@@ -6,11 +6,45 @@ import App from "../../../App";
 import { partyService } from "../../../utils/partyPeer";
 import { ControllerConnectView } from "../ControllerConnectView";
 
+// App подключает ControllerLobbyView/ControllerConnectView через React.lazy().
+// Первый рендер App в CONTROLLER-режиме в этом файле запускает холодный
+// динамический импорт чанка лобби: на пустом кэше импорт + повторный рендер
+// Suspense занимает 0.3–0.9 c и под параллельной нагрузкой полного прогона
+// может превысить дефолтный 1 c таймаут findBy*. Даём запас по времени,
+// не ослабляя сами проверки (ассерты остаются прежними).
+const SLOW_RENDER = { timeout: 3000 } as const;
+
+// jsdom реализует WebSocket, поэтому partyService.connect() в тестах пытается
+// открыть реальное соединение с ws://localhost:1999. Если на машине запущен
+// PartyKit-dev сервер, приложение может получить настоящие ROOM_STATUS/ERROR
+// и выкинуть контроллер из лобби раньше проверки. Подменяем сокет на
+// детерминированную заглушку: сетевые события не приходят, а проверки очистки
+// сессии и вызова disconnect() остаются прежними.
+class FakeWebSocket {
+  static readonly CONNECTING = 0;
+  static readonly OPEN = 1;
+  static readonly CLOSING = 2;
+  static readonly CLOSED = 3;
+  readyState = FakeWebSocket.CONNECTING;
+  onopen: ((ev: unknown) => void) | null = null;
+  onclose: ((ev: unknown) => void) | null = null;
+  onerror: ((ev: unknown) => void) | null = null;
+  onmessage: ((ev: unknown) => void) | null = null;
+  constructor(public readonly url: string) {}
+  send(): void {
+    // no-op: сеть в тестах не используется
+  }
+  close(): void {
+    this.readyState = FakeWebSocket.CLOSED;
+  }
+}
+
 describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
   beforeEach(() => {
     localStorage.clear();
     sessionStorage.clear();
     vi.restoreAllMocks();
+    vi.stubGlobal("WebSocket", FakeWebSocket);
   });
 
   afterEach(() => {
@@ -18,6 +52,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     cleanup();
     localStorage.clear();
     sessionStorage.clear();
+    vi.unstubAllGlobals();
   });
 
   it("ControllerConnectView renders noticeMessage banner with close button", () => {
@@ -54,7 +89,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     render(<App />);
 
     // Since room is waiting and not playing, lobby screen must be rendered
-    const lobbyTitle = await screen.findByText("ВЫ В ЛОББИ");
+    const lobbyTitle = await screen.findByText("ВЫ В ЛОББИ", {}, SLOW_RENDER);
     expect(lobbyTitle).toBeDefined();
     expect(screen.getByText(/КОМНАТА #77777/i)).toBeDefined();
 
@@ -78,7 +113,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     expect(disconnectSpy).toHaveBeenCalled();
 
     // Should return to connect screen (Camera / Morse)
-    expect(await screen.findByText(/ПОДКЛЮЧЕНИЕ К ТВ|ШИФРОВАННЫЙ КАНАЛ/i)).toBeDefined();
+    expect(await screen.findByText(/ПОДКЛЮЧЕНИЕ К ТВ|ШИФРОВАННЫЙ КАНАЛ/i, {}, SLOW_RENDER)).toBeDefined();
   });
 
   it("automatically kicks controller back to connect screen with notice when TV host disconnects in lobby", async () => {
@@ -88,7 +123,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("ВЫ В ЛОББИ")).toBeDefined();
+    expect(await screen.findByText("ВЫ В ЛОББИ", {}, SLOW_RENDER)).toBeDefined();
 
     // Simulate server broadcasting TV_DISCONNECTED event
     act(() => {
@@ -96,7 +131,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     });
 
     // Should automatically clear session and show notice banner on connect screen
-    expect(await screen.findByText("ТВ-хост отключился")).toBeDefined();
+    expect(await screen.findByText("ТВ-хост отключился", {}, SLOW_RENDER)).toBeDefined();
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
     expect(localStorage.getItem("tv_session_room_code")).toBeNull();
   });
@@ -107,7 +142,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("ВЫ В ЛОББИ")).toBeDefined();
+    expect(await screen.findByText("ВЫ В ЛОББИ", {}, SLOW_RENDER)).toBeDefined();
 
     // Simulate server status update where TV is missing
     act(() => {
@@ -120,7 +155,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
       });
     });
 
-    expect(await screen.findByText("ТВ-хост отключился")).toBeDefined();
+    expect(await screen.findByText("ТВ-хост отключился", {}, SLOW_RENDER)).toBeDefined();
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
   });
 
@@ -130,7 +165,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
 
     render(<App />);
 
-    expect(await screen.findByText("ВЫ В ЛОББИ")).toBeDefined();
+    expect(await screen.findByText("ВЫ В ЛОББИ", {}, SLOW_RENDER)).toBeDefined();
 
     act(() => {
       partyService.onAction?.({
@@ -139,7 +174,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
       });
     });
 
-    expect(await screen.findByText("ТВ-хост отключился")).toBeDefined();
+    expect(await screen.findByText("ТВ-хост отключился", {}, SLOW_RENDER)).toBeDefined();
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
   });
 });

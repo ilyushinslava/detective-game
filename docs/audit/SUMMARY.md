@@ -2,7 +2,7 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**  
 > Статус системы: **Релиз v2.0.0**  
-> Актуальное состояние тестов (прогон 2026-11-30): **115 тест-файлов, 810 тестов — 100% passed** (зелёный полный сьют; jsdom-шум `HTMLMediaElement.play()` устранён через [setupJsdomMedia.ts](file:///c:/Projects/detective-game/src/test/setupJsdomMedia.ts) и `vitest.config.ts`)
+> Актуальное состояние тестов (прогон 2026-11-30) — **813 тестов в 115 файлах прошли**.
 > Статус сборки: **✓ built (0 ошибок TypeScript, строгий режим, PWA precache: 105 ассетов, ~5.0 МБ)**
 
 ---
@@ -39,7 +39,7 @@
 - [x] **SEC-NET-04 (HIGH):** блокировка `RESTART_DUEL` / `RESOLVE_DUEL_TIE_BREAK` закрыта в коде двумя слоями: ранний фильтр в [`onMessage`](file:///c:/Projects/detective-game/src/server/index.ts#L1376-L1385) и код `PROHIBITED_ACTION` в [`validateActionLogic`](file:///c:/Projects/detective-game/src/server/index.ts#L1141-L1147). Тестами покрыто частично (см. бэклог `SEC-NET-04-T`).
 - [x] **SEC-NET-06 (P2):** гонка состояния при реконнекте сокетов с `authToken` — закрыта: `sessionEpoch`, stale-close guard, коды `SESSION_SUPERSEDED` / `SESSION_CONFLICT`, защита границ таймеров. Merge `bff0d69` → `afed166`.
 - [x] **SEC-NET-04-T:** тесты дуэльных блокировок `RESTART_DUEL` / `RESOLVE_DUEL_TIE_BREAK` — [duelProhibitedActions.test.ts](file:///c:/Projects/detective-game/src/server/__tests__/duelProhibitedActions.test.ts), 5 тестов. Merge `b6178eb` → `78bb22a`.
-- [x] **TV-REJECT:** плашка причины отказа на ТВ-экране в 10-foot UI + граничные тесты [TvRejectEdgeCases.test.tsx](file:///c:/Projects/detective-game/src/components/tv/__tests__/TvRejectEdgeCases.test.tsx). Merge `84cb630` → `6f155e7`, `de321d7` → `d277ee4`.
+- [x] **TV-REJECT:** нейтральная плашка отказа на ТВ с иконкой и звуком. По сети ТВ получает только факт отказа, инициатор получает причину. Контракт проверяет [tvRejectRelay.test.ts](file:///c:/Projects/detective-game/src/server/__tests__/tvRejectRelay.test.ts), поведение плашки — [TvRejectEdgeCases.test.tsx](file:///c:/Projects/detective-game/src/components/tv/__tests__/TvRejectEdgeCases.test.tsx).
 - [x] **Плашка на контроллере:** инлайн-причина отказа на мобильном контроллере. Merge `a41abed` → `b323c63`.
 - [x] **MEM-RES-03 / SEC-NET-07:** устранение утечек памяти и сетевых остатков подписок. Merge `42131a3` → `981327a`.
 - [x] **SEC-ENV-01 / SEC-ENV-02:** CSP для production и CORS-allowlist на сервере. Merge `225dcfb` → `613166d`.
@@ -111,7 +111,7 @@
 
 Проект полностью стабилизирован:
 
-- **810 тестов Vitest: 100% passed** (115 тест-файлов, 0 failed; jsdom-шум `HTMLMediaElement.play()` устранён через [setupJsdomMedia.ts](file:///c:/Projects/detective-game/src/test/setupJsdomMedia.ts) и `vitest.config.ts`, проверка отсутствия реальных ошибок сохранена).
+- **813 тестов Vitest в 115 файлах прошли.** Состояние проверок зафиксировано в [PROJECT_STATUS.md](file:///c:/Projects/detective-game/docs/PROJECT_STATUS.md).
 - Сборка чистая и быстрая.
 - Безопасность авторитетного сервера PartyKit подтверждена.
 - Все 3 активных режима игры согласованы с официальными правилами.

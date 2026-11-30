@@ -66,7 +66,7 @@ function emitAction(action: any) {
   });
 }
 
-describe("TvBoardView: плашка причины отказа (10-foot UI)", () => {
+describe("TvBoardView: нейтральная плашка отказа", () => {
   beforeEach(() => {
     partyService.clearAllListeners();
     vi.clearAllMocks();
@@ -80,38 +80,38 @@ describe("TvBoardView: плашка причины отказа (10-foot UI)", (
     vi.restoreAllMocks();
   });
 
-  it("1) ACTION_REJECTED TARGET_NOT_IN_RADIUS показывает полный текст причины без truncate", () => {
+  it("1) пакет без подробностей показывает нейтральную плашку и воспроизводит deny", () => {
+    const playSpy = vi.spyOn(soundManager, "play").mockImplementation(() => {});
     renderTv();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    emitAction({ type: "ACTION_REJECTED" });
 
     const banner = screen.getByTestId("tv-reject-banner");
-    expect(banner).toBeDefined();
-    expect(screen.getByText(/ДЕЙСТВИЕ ОТКЛОНЕНО/i)).toBeDefined();
-
-    const reason = screen.getByTestId("tv-reject-reason");
-    expect(reason.textContent).toContain("Цель вне радиуса 3×3");
-    expect(reason.className).not.toContain("truncate");
-    expect(reason.className).not.toContain("line-clamp");
-    expect(reason.className).not.toContain("overflow-hidden");
+    expect(banner.textContent).toBe("Действие отклонено");
+    expect(banner.querySelector("svg")).not.toBeNull();
+    expect(playSpy.mock.calls.filter(([sound]) => sound === "deny")).toHaveLength(1);
   });
 
-  it("2) ACTION_REJECTED ACTION_NOT_APPLIED показывает соответствующий текст", () => {
-    renderTv();
+  it("2) подробный пакет старого сервера показывает ту же плашку без подсветки цели", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    const { container } = render(<TvBoardView gameState={state} />);
 
-    emitAction({ type: "ACTION_REJECTED", reason: "ACTION_NOT_APPLIED" });
+    emitAction({
+      type: "ACTION_REJECTED",
+      reason: "TARGET_NOT_IN_RADIUS",
+      actionType: "KILL_CHARACTER",
+      payload: { targetId: state.board[0][0].id },
+    });
 
-    expect(screen.getByTestId("tv-reject-banner")).toBeDefined();
-    expect(screen.getByTestId("tv-reject-reason").textContent).toContain(
-      "Действие не было применено"
-    );
+    expect(screen.getByTestId("tv-reject-banner").textContent).toBe("Действие отклонено");
+    expect(container.querySelector('[class~="ring-rose-500/80"]')).toBeNull();
   });
 
   it("3) авто-скрытие через 5500 мс", () => {
     vi.useFakeTimers();
     renderTv();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    emitAction({ type: "ACTION_REJECTED" });
     expect(screen.queryByTestId("tv-reject-banner")).not.toBeNull();
 
     act(() => {
@@ -124,7 +124,7 @@ describe("TvBoardView: плашка причины отказа (10-foot UI)", (
   it("4) STATE_UPDATE после отказа не скрывает плашку", () => {
     renderTv();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    emitAction({ type: "ACTION_REJECTED" });
     expect(screen.queryByTestId("tv-reject-banner")).not.toBeNull();
 
     emitAction({ type: "STATE_UPDATE", state: {}, gameState: {} });
@@ -162,7 +162,7 @@ describe("TvBoardView: плашка причины отказа (10-foot UI)", (
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
     const { unmount } = renderTv();
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    emitAction({ type: "ACTION_REJECTED" });
 
     unmount();
 

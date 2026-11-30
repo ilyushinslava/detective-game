@@ -43,5 +43,7 @@ vitest_conf.txt
 
 
 coverage/
+playwright-report/
+test-results/
 screenshots/
 tmp-*/

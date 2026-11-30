@@ -44,21 +44,23 @@
 - **Облачная база данных и профили:** Supabase (PostgreSQL, Row Level Security, RPC `record_match_result` с защитой от спидхака) с оффлайн-фоллбэком. Авторизация по логину/паролю без сбора персональных данных (Email).
 - **Хранилище данных:** Безопасный фасад `storage.ts` (`safeLocalStorage`, `safeSessionStorage`, IndexedDB `requiem_game_db`) с защитой от сбоев в приватных вкладках браузера.
 - **Нативная интеграция:** Capacitor 8 (`@capacitor/haptics` для тактильного отклика на смартфонах).
-- **Тестирование и CI:** Vitest + React Testing Library (95 тест-сьютов, 618 тестов, 100% pass) + автоматический GitHub Actions CI (`.github/workflows/ci.yml`).
+- **Тестирование и CI:** Vitest, React Testing Library и Playwright. Проверки запускаются в GitHub Actions.
 
 ---
 
 ## 🚀 Быстрый старт
 
 ### 1. Установка зависимостей
+
+Для локальной разработки используйте Node.js 24, как в CI.
 ```bash
-npm install
+npm ci
 ```
 
 ### 2. Запуск frontend в режиме разработки
 ```bash
 npm run dev
-# Сервер разработки Vite будет доступен по локальному адресу (по умолчанию: http://localhost:5173/)
+# Сервер разработки Vite: http://localhost:5173/detective-game/
 ```
 
 ### 3. Запуск backend / WebSocket сервера
@@ -98,6 +100,22 @@ npm run build
 # Компилирует TypeScript и выполняет оптимизированную сборку Vite в папку dist/
 ```
 
+### Сквозные тесты Playwright
+
+```bash
+npx playwright install chromium
+npm run test:e2e
+```
+
+Playwright сам запускает Vite на `127.0.0.1:17317/detective-game/` и standalone WebSocket-сервер на `127.0.0.1:17399`. Оба порта должны быть свободны. Игровая комната локальная, Supabase отключён. Браузерный сценарий открывает только локальные ресурсы. По завершении прогона Playwright останавливает серверы.
+
+Сценарий TV Party использует три изолированных контекста Chromium. ТВ работает в 1280×720, мобильный контроллер — в профиле iPhone SE, настольный клиент — в 1280×800. Проверяются сообщения реального игрового сервера и отображение отказов на экранах.
+
+- `npm run test:e2e -- --headed` открывает браузер для отладки.
+- `npx playwright show-report` открывает отчёт. При падении сохраняются снимки и трассировка. GitHub Actions прикладывает их к неуспешному прогону.
+- При недоступности загрузки Chromium можно запустить сценарий на установленном Chrome. В PowerShell выполните `$env:E2E_CHROMIUM_CHANNEL = "chrome"`, затем `npm run test:e2e`. CI использует закреплённую версию Chromium.
+- Если среда разработки запрещает запросы к `127.0.0.1` (`EACCES`), запусти всю команду Playwright в окружении с доступом к loopback. Диагноз можно проверить коротким HTTP-запросом к серверу из того же процесса.
+
 ### 6. Оптимизация медиа-ресурсов
 ```bash
 npm run optimize:assets
@@ -119,7 +137,7 @@ npm run optimize:assets
   - [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — глубокая архитектура клиента и сервера.
   - [`GAME_MODES.md`](docs/GAME_MODES.md) — подробные правила 3 активных режимов, статус `LINE_UP` и спецификация TV Party.
   - [`GAME_RULES.md`](docs/GAME_RULES.md) — канонический свод правил и инвариантов поля 5×5.
-  - [`TECHNICAL_DEBT.md`](docs/TECHNICAL_DEBT.md) — реестр технического долга.
+  - [`TECHNICAL_DEBT.md`](docs/archive/TECHNICAL_DEBT.md) — исторический реестр технического долга.
   - [`DECISIONS.md`](docs/DECISIONS.md) — журнал архитектурных решений (ADR).
   - [`audit/SUMMARY.md`](docs/audit/SUMMARY.md) — сводка аудита и статус спринтов.
 
@@ -128,7 +146,7 @@ npm run optimize:assets
 ## 📌 Текущий статус проекта
 
 - **Ветка:** `main` (Релиз `v2.0.0`)
-- **Тестовое покрытие:** 95 файлов тестов пройдены успешно (618 тестов, 100% pass, включая интеграционный сьют Академии v2, аудио-каналы и сетевую безопасность).
+- **Результаты проверок:** см. [текущий статус проекта](docs/PROJECT_STATUS.md).
 - **Безопасность:** Полный комплекс «Стальной Щит» — RLS политики Supabase, RPC античит `record_match_result`, маскирование ролей `maskStateForPlayer` и `maskStateForTv`, защита от Prototype Pollution / XSS, авторитетный `matchPot`.
 - **ТВ-режим:** 16:9 геометрия, D-Pad навигация, вырезка 3×3 на смартфонах, 2-этапный маневр поля, подключение только по QR-коду и коду Морзе, аварийный выход.
 - **Обучение:** Академия v2 на 11 шагов с Zero-Jump вёрсткой и наградой 500 монет.

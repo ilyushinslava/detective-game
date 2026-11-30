@@ -1,6 +1,6 @@
 // @vitest-environment node
-// Ран C: пересылка текстовой причины отказа действия на ТВ-дисплеи (10-foot UI).
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { getAdjacentCharacters } from "../../utils/gameLogic";
 import GameRoomServer, {
   publicRoomsRegistry,
   roomToMorseRegistry,
@@ -129,8 +129,8 @@ afterEach(() => {
   activeServers = [];
 });
 
-describe("Пересылка ACTION_REJECTED на ТВ-дисплеи (Ран C)", () => {
-  it("8) отказ игрового действия доходит до ТВ-дисплея, но не до соперника", () => {
+describe("Приватность игрового отказа в TV Party", () => {
+  it("при отказе проверки игрок получает причину, ТВ получает только факт отказа", () => {
     const { server, hostConn, guestConn, tvConn } = startPlayingRoomWithTv();
     const gs = server.state.gameState!;
     gs.currentTurn = "KILLER";
@@ -143,37 +143,65 @@ describe("Пересылка ACTION_REJECTED на ТВ-дисплеи (Ран C)
       hostConn
     );
 
-    // Отправитель получает ровно один ACTION_REJECTED.
-    const hostRejects = messagesOfType(hostConn, "ACTION_REJECTED");
-    expect(hostRejects).toHaveLength(1);
-    expect(hostRejects[0].reason).toBe("TARGET_NOT_IN_RADIUS");
-
-    // ТВ-дисплей получает текстовую причину отказа ровно один раз.
-    const tvRejects = messagesOfType(tvConn, "ACTION_REJECTED");
-    expect(tvRejects).toHaveLength(1);
-    expect(tvRejects[0].reason).toBe("TARGET_NOT_IN_RADIUS");
-
-    // Соперник отказа НЕ получает.
+    expect(messagesOfType(hostConn, "ACTION_REJECTED")).toStrictEqual([
+      { type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" },
+    ]);
+    expect(messagesOfType(hostConn, "SYNC_ERROR")).toStrictEqual([
+      { type: "SYNC_ERROR", reason: "TARGET_NOT_IN_RADIUS", actionType: "KILL_CHARACTER" },
+    ]);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toStrictEqual([
+      { type: "ACTION_REJECTED" },
+    ]);
+    expect(messagesOfType(tvConn, "SYNC_ERROR")).toHaveLength(0);
     expect(messagesOfType(guestConn, "ACTION_REJECTED")).toHaveLength(0);
+    expect(messagesOfType(guestConn, "SYNC_ERROR")).toHaveLength(0);
   });
 
-  it("9) helper не дублирует сообщение ТВ-отправителю; не-хост TV_CONFIRM_RESTART отклоняется один раз", () => {
+  it("ТВ получает тот же пакет, если действие прошло проверку, но не изменило состояние", () => {
+    const { server, hostConn, guestConn, tvConn } = startPlayingRoomWithTv();
+    const gs = server.state.gameState!;
+    gs.currentTurn = "DETECTIVE";
+    gs.killerSecretId = gs.board[0][0].id;
+    const target = gs.board[4][4];
+    gs.detectiveSecretId = getAdjacentCharacters(gs.board, target.id)[0].id;
+    gs.board[4][4] = { ...target, isExonerated: true };
+
+    server.onMessage(
+      JSON.stringify({ type: "ACCUSE", payload: { targetId: target.id } }),
+      guestConn
+    );
+
+    expect(messagesOfType(guestConn, "ACTION_REJECTED")).toStrictEqual([
+      { type: "ACTION_REJECTED", reason: "ACTION_NOT_APPLIED" },
+    ]);
+    expect(messagesOfType(guestConn, "SYNC_ERROR")).toStrictEqual([
+      { type: "SYNC_ERROR", reason: "ACTION_NOT_APPLIED", actionType: "ACCUSE" },
+    ]);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toStrictEqual([
+      { type: "ACTION_REJECTED" },
+    ]);
+    expect(messagesOfType(tvConn, "SYNC_ERROR")).toHaveLength(0);
+    expect(messagesOfType(hostConn, "ACTION_REJECTED")).toHaveLength(0);
+    expect(messagesOfType(hostConn, "SYNC_ERROR")).toHaveLength(0);
+  });
+
+  it("ТВ не получает подробный ответ на попытку выполнить игровое действие", () => {
+    const { server, tvConn } = startPlayingRoomWithTv();
+    const targetId = server.state.gameState!.board[0][0].id;
+    server.onMessage(JSON.stringify({ type: "KILL_CHARACTER", payload: { targetId } }), tvConn);
+
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(0);
+    expect(messagesOfType(tvConn, "SYNC_ERROR")).toHaveLength(0);
+  });
+
+  it("отказ на команду реванша от не-хоста остаётся на его устройстве", () => {
     const { server, guestConn, tvConn } = startPlayingRoomWithTv();
 
-    // Прямая проверка guard helper'а: если отправитель — сам ТВ, дубль не шлём.
-    const before = messagesOfType(tvConn, "ACTION_REJECTED").length;
-    (server as any).notifyTvDisplaysOfRejection(
-      "NOT_HOST",
-      "TV_CONFIRM_RESTART",
-      tvConn.id
-    );
-    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(before);
-
-    // Реальная ветка отказа TV_CONFIRM_RESTART (не-хост) — ровно одно сообщение,
-    // без дубля от helper'а пересылки на ТВ.
     server.onMessage(JSON.stringify({ type: "TV_CONFIRM_RESTART" }), guestConn);
-    const guestRejects = messagesOfType(guestConn, "ACTION_REJECTED");
-    expect(guestRejects).toHaveLength(1);
-    expect(guestRejects[0].reason).toBe("NOT_HOST");
+
+    expect(messagesOfType(guestConn, "ACTION_REJECTED")).toStrictEqual([
+      { type: "ACTION_REJECTED", reason: "NOT_HOST" },
+    ]);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(0);
   });
 });

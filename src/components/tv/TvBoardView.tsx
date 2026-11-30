@@ -24,7 +24,7 @@ import { partyService } from '../../utils/partyPeer';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { playShiftSound, playEliminateSound, playRadarPing, playArrestSound, playStealSound } from '../../utils/tvAudio';
 import { soundManager } from '../../utils/audio';
-import { getServerRejectReasonText, isActionRejectReason } from '../../utils/serverEvents';
+import { isActionRejectReason } from '../../utils/serverEvents';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Button } from '../ui/Button';
 import { TvPauseModal } from './TvPauseModal';
@@ -414,8 +414,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const [internalDisconnected, setInternalDisconnected] = useState<{ role?: string; graceTimeoutSec: number } | null>(null);
   const [tvGraceLeft, setTvGraceLeft] = useState(60);
 
-  // 10-foot уведомление о причине отказа действия (крупный читаемый текст)
-  const [rejectMessage, setRejectMessage] = useState<string | null>(null);
+  const [showRejectNotice, setShowRejectNotice] = useState(false);
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorCardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -650,23 +649,15 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           errorCardTimeoutRef.current = setTimeout(() => setErrorCardId(null), 500);
         }
       } else if (action?.type === 'ACTION_REJECTED') {
-        const reason = typeof action.reason === 'string' ? action.reason : undefined;
         if (rejectTimerRef.current) {
           clearTimeout(rejectTimerRef.current);
-          rejectTimerRef.current = null;
         }
-        setRejectMessage(getServerRejectReasonText(reason));
+        setShowRejectNotice(true);
         rejectTimerRef.current = setTimeout(() => {
-          setRejectMessage(null);
+          setShowRejectNotice(false);
           rejectTimerRef.current = null;
         }, TV_REJECT_NOTICE_MS);
         soundManager.play('deny');
-        const errId = action.payload?.errorCardId || action.payload?.targetId || action.errorCardId;
-        if (errId) {
-          setErrorCardId(errId);
-          if (errorCardTimeoutRef.current) clearTimeout(errorCardTimeoutRef.current);
-          errorCardTimeoutRef.current = setTimeout(() => setErrorCardId(null), 500);
-        }
       } else if (action?.type === 'ERROR') {
         soundManager.play('deny');
         const errId = action.payload?.errorCardId || action.payload?.targetId || action.errorCardId;
@@ -1145,9 +1136,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               )}
             </AnimatePresence>
 
-            {/* 10-foot Плашка текстовой причины отказа действия */}
             <AnimatePresence>
-              {rejectMessage && (
+              {showRejectNotice && (
                 <motion.div
                   key="tv-reject-banner"
                   data-testid="tv-reject-banner"
@@ -1159,21 +1149,13 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 max-w-[92%] pointer-events-none"
                 >
-                  <div className="neo-card flex items-start gap-3 bg-rose-950/95 border border-rose-500/70 text-rose-100 rounded-2xl px-5 py-3 shadow-2xl">
-                    <span className="shrink-0 text-rose-300 mt-0.5" aria-hidden="true">
+                  <div className="neo-card flex items-center gap-3 bg-rose-950/95 border border-rose-500/70 text-rose-100 rounded-2xl px-5 py-3 shadow-2xl">
+                    <span className="shrink-0 text-rose-300" aria-hidden="true">
                       <Icons.AlertCircle />
                     </span>
-                    <div className="flex flex-col gap-0.5 min-w-0">
-                      <span className="font-display text-xs sm:text-sm uppercase tracking-wider text-rose-300">
-                        ДЕЙСТВИЕ ОТКЛОНЕНО
-                      </span>
-                      <span
-                        data-testid="tv-reject-reason"
-                        className="font-sans text-base sm:text-lg 2xl:text-xl leading-snug whitespace-normal break-words"
-                      >
-                        {rejectMessage}
-                      </span>
-                    </div>
+                    <span className="font-display text-base sm:text-lg 2xl:text-xl uppercase tracking-wider leading-snug whitespace-normal break-words">
+                      Действие отклонено
+                    </span>
                   </div>
                 </motion.div>
               )}

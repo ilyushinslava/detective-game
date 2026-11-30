@@ -2,7 +2,7 @@
 
 > **Статус:** Актуальная техническая спецификация системы (Релиз v2.0.0)  
 > **Стек:** React 18, TypeScript (строгий режим `noImplicitAny`, `strictNullChecks`), Tailwind CSS, Framer Motion, Supabase (PostgreSQL, RLS, RPC), PartyKit WebSocket, Vite, IndexedDB, Capacitor 8.  
-> **Тесты:** 95 сьютов, 618 тестов (100% pass) + GitHub Actions CI.
+> **Тесты:** Vitest и GitHub Actions. Результаты последнего прогона в [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
 
@@ -144,7 +144,7 @@
    - `ROOM_RESOLVED` / `RESOLVE_FAILED` — ответ клиенту на запрос `RESOLVE_ROOM`.
    - `ROOM_STATUS` — широковещательное обновление списка участников, готовности и кода Морзе.
    - `GAME_STATE` — трансляция авторитетного состояния игры после применения действия в `gameReducer` (персонально маскируется для каждого клиента и для ТВ).
-   - `ACTION_REJECTED` — отказ в выполнении действия с указанием конкретной причины (`NOT_YOUR_TURN`, `NOT_HOST`, `INVALID_ACTION_FOR_MODE`).
+   - `ACTION_REJECTED` — личное устройство отправителя получает код причины (например, `NOT_YOUR_TURN`). Для игровых отказов телевизору отправляется ровно `{ "type": "ACTION_REJECTED" }`. Экран показывает «Действие отклонено», иконку и воспроизводит `deny`. Сопернику уведомление не отправляется.
    - `ERROR` — сетевые ошибки (`MAX_TV_REACHED`, `ROOM_FULL`, `ROOM_NOT_FOUND`).
 
 ---

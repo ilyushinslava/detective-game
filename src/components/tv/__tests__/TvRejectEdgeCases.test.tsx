@@ -230,14 +230,12 @@ describe("TvBoardView: граничные случаи плашки отказа
     expect(stateWarnings).toHaveLength(0);
   });
 
-  it("д) два ACTION_REJECTED подряд: показывается последняя причина, таймер перезапускается", () => {
+  it("д) два ACTION_REJECTED подряд перезапускают таймер одной плашки", () => {
     vi.useFakeTimers();
     renderTv();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
-    expect(screen.getByTestId("tv-reject-reason").textContent).toContain(
-      "Цель вне радиуса 3×3"
-    );
+    emitAction({ type: "ACTION_REJECTED" });
+    expect(screen.getByText("Действие отклонено")).toBeDefined();
 
     // Первый таймер почти истёк, но приходит второй отказ.
     act(() => {
@@ -245,10 +243,7 @@ describe("TvBoardView: граничные случаи плашки отказа
     });
     expect(screen.queryByTestId("tv-reject-banner")).not.toBeNull();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "ACTION_NOT_APPLIED" });
-    expect(screen.getByTestId("tv-reject-reason").textContent).toContain(
-      "Действие не было применено"
-    );
+    emitAction({ type: "ACTION_REJECTED" });
     expect(screen.getAllByTestId("tv-reject-banner")).toHaveLength(1);
 
     // Если бы таймер не перезапустился — плашка исчезла бы уже здесь.
@@ -267,7 +262,7 @@ describe("TvBoardView: граничные случаи плашки отказа
   it("е) разметка плашки: role=status, aria-live=polite, pointer-events-none, max-w-[92%], текст без обрезки", () => {
     renderTv();
 
-    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    emitAction({ type: "ACTION_REJECTED" });
 
     const banner = screen.getByTestId("tv-reject-banner");
     expect(banner.getAttribute("role")).toBe("status");
@@ -275,11 +270,11 @@ describe("TvBoardView: граничные случаи плашки отказа
     expect(banner.className).toContain("pointer-events-none");
     expect(banner.className).toContain("max-w-[92%]");
 
-    const reason = screen.getByTestId("tv-reject-reason");
-    expect(reason.className).not.toContain("truncate");
-    expect(reason.className).not.toContain("line-clamp");
-    expect(reason.className).not.toContain("overflow-hidden");
-    expect(reason.className).toContain("break-words");
+    const label = screen.getByText("Действие отклонено");
+    expect(label.className).not.toContain("truncate");
+    expect(label.className).not.toContain("line-clamp");
+    expect(label.className).not.toContain("overflow-hidden");
+    expect(label.className).toContain("break-words");
   });
 
   it("ж) 16:9: корень доски скрывает переполнение, плашка позиционирована абсолютно и не влияет на высоту", () => {

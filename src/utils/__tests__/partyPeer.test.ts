@@ -377,6 +377,19 @@ describe("PartyService Network Client", () => {
       });
     });
 
+    it("передаёт ТВ уведомление об отказе без дополнительных полей", () => {
+      const actionSpy = vi.fn();
+      partyService.onAction = actionSpy;
+
+      partyService.connect("ROOM_TV_REJECT", "ТВ", false, "TV_DISPLAY");
+      const ws = MockWebSocket.instances[0];
+      ws.simulateOpen();
+
+      ws.simulateMessage({ type: "ACTION_REJECTED" });
+
+      expect(actionSpy.mock.calls).toStrictEqual([[{ type: "ACTION_REJECTED" }]]);
+    });
+
     it("STATE_UPDATE не эмитит serverEvent, но доходит до onAction", () => {
       const serverEventSpy = vi.fn();
       const actionSpy = vi.fn();

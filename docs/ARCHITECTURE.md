@@ -211,7 +211,7 @@
   - **Аудиобиблиотека:** строго 25 оригинальных mp3 сэмплов из папки `public/sounds/`. Процедурный синтез через `createOscillator` полностью запрещён регламентом проекта.
 - **Тактильный отклик (`src/utils/haptics.ts`):** Использует Capacitor Haptics с безопасным каскадом веб-фоллбэков (`navigator.vibrate`).
 - **PWA (Progressive Web App):** Настроен через `vite-plugin-pwa`. Включает компонент `PwaUpdateToast.tsx` (`registerType: "prompt"`), гранулярный код-сплиттинг `manualChunks` и кэширование 105 ассетов (~5.0 МБ) для полной офлайн-работы.
-- **CI/CD:** Автоматический сьют проверок на GitHub Actions (`.github/workflows/ci.yml`), валидирующий TypeScript, линтер и 618 тестов Vitest при каждом push и pull request.
+- **CI:** GitHub Actions запускает проверку TypeScript, Vitest, production-сборку и Playwright при push в `main` и в Pull Request в `main`. Актуальные результаты и команды запуска приведены в [статусе проекта](PROJECT_STATUS.md).
 
 ---
 

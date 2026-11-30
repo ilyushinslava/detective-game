@@ -137,7 +137,7 @@ npm run optimize:assets
   - [`ARCHITECTURE.md`](docs/ARCHITECTURE.md) — глубокая архитектура клиента и сервера.
   - [`GAME_MODES.md`](docs/GAME_MODES.md) — подробные правила 3 активных режимов, статус `LINE_UP` и спецификация TV Party.
   - [`GAME_RULES.md`](docs/GAME_RULES.md) — канонический свод правил и инвариантов поля 5×5.
-  - [`TECHNICAL_DEBT.md`](docs/TECHNICAL_DEBT.md) — реестр технического долга.
+  - [`TECHNICAL_DEBT.md`](docs/archive/TECHNICAL_DEBT.md) — исторический реестр технического долга.
   - [`DECISIONS.md`](docs/DECISIONS.md) — журнал архитектурных решений (ADR).
   - [`audit/SUMMARY.md`](docs/audit/SUMMARY.md) — сводка аудита и статус спринтов.
 

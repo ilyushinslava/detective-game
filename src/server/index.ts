@@ -62,6 +62,13 @@ export interface ServerRoomState {
   isPassAndPlay?: boolean;
   isPrivate?: boolean;
   hostToken?: string | null;
+  /**
+   * E-4: предыдущий hostToken, который ещё принимается в течение окна
+   * совместимости после ротации (см. HOST_TOKEN_ROTATION_GRACE_MS).
+   */
+  previousHostToken?: string | null;
+  /** Метка (Date.now()) истечения окна совместимости предыдущего hostToken. */
+  previousHostTokenExpiresAt?: number;
   restartRequestedBy?: string | null;
   pendingRematchMode?: string | null;
   bet?: number;
@@ -113,6 +120,12 @@ export const DISCONNECT_GRACE_PERIOD_MS = TURN_GRACE_PERIOD_SECONDS * 1000;
  * сервер продолжает принимать предыдущий токен (защита от гонок при реконнекте).
  */
 export const AUTH_TOKEN_ROTATION_GRACE_MS = 60_000;
+
+/**
+ * E-4: окно совместимости, в течение которого после ротации hostToken
+ * сервер продолжает принимать предыдущий hostToken при восстановлении хоста.
+ */
+export const HOST_TOKEN_ROTATION_GRACE_MS = 60_000;
 
 /** Генерация криптостойкого токена сессии с fallback для окружений без crypto.randomUUID. */
 const generateAuthToken = (): string =>
@@ -598,7 +611,7 @@ export default class GameRoomServer {
       const hasValidMorse = Boolean(expectedMorse) && incomingMorse === expectedMorse;
       const hasValidParticipantToken = Boolean(
         incomingAuthToken &&
-          ((this.state.hostToken && incomingAuthToken === this.state.hostToken) ||
+          (this.isValidHostToken(incomingAuthToken) ||
             Object.values(this.state.players).some((p) =>
               this.isValidAuthToken(p, incomingAuthToken)
             ))
@@ -712,17 +725,24 @@ export default class GameRoomServer {
     }
 
     // P0-2: Хост может восстановить свою сессию только при предъявлении валидного hostToken.
+    // E-4: принимается текущий hostToken либо предыдущий в пределах окна совместимости.
     const incomingHostTokenParam = url.searchParams.get("hostToken") || "";
-    if (
-      !existingPlayerId &&
-      incomingHostTokenParam &&
-      this.state.hostToken &&
-      incomingHostTokenParam === this.state.hostToken
-    ) {
-      const hostEntry = Object.values(this.state.players).find((p) => p.isHost);
-      if (hostEntry) {
-        existingPlayerId = hostEntry.clientId;
-        incomingAuthToken = incomingAuthToken || hostEntry.authToken || null;
+    let restoredViaHostToken = false;
+    if (!existingPlayerId && incomingHostTokenParam) {
+      if (this.isValidHostToken(incomingHostTokenParam)) {
+        const hostEntry = Object.values(this.state.players).find((p) => p.isHost);
+        if (hostEntry) {
+          existingPlayerId = hostEntry.clientId;
+          incomingAuthToken = incomingAuthToken || hostEntry.authToken || null;
+          restoredViaHostToken = true;
+        }
+      } else if (Object.values(this.state.players).some((p) => p.isHost)) {
+        // E-4: истёкший/недействительный hostToken при живом хосте — отказ в восстановлении.
+        try {
+          conn.send(JSON.stringify({ type: "ERROR", message: "UNAUTHORIZED_SESSION" }));
+          conn.close();
+        } catch (_err) {}
+        return;
       }
     }
 
@@ -808,6 +828,13 @@ export default class GameRoomServer {
       // Прежний токен остаётся валидным в течение окна совместимости.
       const rotatedAuthToken = this.rotateAuthToken(this.state.players[clientId]);
 
+      // E-4: при восстановлении хоста по hostToken ротируем и его.
+      // Прежний hostToken остаётся валидным в течение окна совместимости.
+      const rotatedHostToken =
+        restoredViaHostToken && this.state.players[clientId].isHost
+          ? this.rotateHostToken()
+          : null;
+
       // SEC-NET-06: замещаем живой старый сокет новым (один authToken = один сокет).
       if (previousConnectionId && previousConnectionId !== conn.id) {
         const activeConnections: any[] = this.room?._connectionsMap
@@ -851,6 +878,7 @@ export default class GameRoomServer {
           JSON.stringify({
             type: "AUTH_TOKEN",
             authToken: rotatedAuthToken,
+            ...(rotatedHostToken ? { hostToken: rotatedHostToken } : {}),
             clientId,
           })
         );
@@ -897,8 +925,7 @@ export default class GameRoomServer {
     // не имеет права занимать чужой активный слот игрока.
     if (this.state.status === "PLAYING") {
       const incomingHostToken = url.searchParams.get("hostToken") || "";
-      const hasValidHostToken =
-        Boolean(this.state.hostToken) && incomingHostToken === this.state.hostToken;
+      const hasValidHostToken = this.isValidHostToken(incomingHostToken);
       if (!hasValidHostToken) {
         try {
           conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_IN_PROGRESS" }));
@@ -935,17 +962,20 @@ export default class GameRoomServer {
 
     // P0-1: isHost из query НЕ является источником правды.
     // Хостом признаётся только первый создатель комнаты либо владелец валидного hostToken.
+    // E-4: валиден текущий hostToken либо предыдущий в пределах окна совместимости.
     const hostTokenFromQuery = url.searchParams.get("hostToken") || incomingAuthToken || "";
-    const hasValidHostToken = Boolean(
-      this.state.hostToken && hostTokenFromQuery && hostTokenFromQuery === this.state.hostToken
-    );
+    const hasValidHostToken = this.isValidHostToken(hostTokenFromQuery);
     const isRoomCreator = activePlayersCount === 0;
     const isAuthorizedHost = isRoomCreator || hasValidHostToken;
 
     if (isAuthorizedHost) {
       const authToken = generateToken();
       // P0-1: hostToken выдаётся только создателю/владельцу комнаты.
-      this.state.hostToken = authToken;
+      // E-4: при восстановлении по действующему hostToken ротируем его
+      // (прежний остаётся валидным в окне совместимости), иначе выдаём новый.
+      const hostToken = hasValidHostToken
+        ? this.rotateHostToken()
+        : (this.state.hostToken = authToken);
       this.state.mode = mode;
       this.state.status = "WAITING";
       this.state.players[clientId] = {
@@ -964,7 +994,7 @@ export default class GameRoomServer {
           JSON.stringify({
             type: "AUTH_TOKEN",
             authToken,
-            hostToken: authToken,
+            hostToken,
             clientId,
           })
         );
@@ -2331,6 +2361,43 @@ export default class GameRoomServer {
       delete player.previousAuthTokenExpiresAt;
     }
     player.authToken = nextToken;
+    return nextToken;
+  }
+
+  /**
+   * E-4: hostToken валиден, если он текущий либо действующий предыдущий
+   * в пределах окна совместимости. Истёкший предыдущий очищается лениво.
+   */
+  private isValidHostToken(token: string | null | undefined): boolean {
+    if (!token) return false;
+    if (this.state.hostToken && token === this.state.hostToken) return true;
+    if (this.state.previousHostToken && token === this.state.previousHostToken) {
+      if (
+        this.state.previousHostTokenExpiresAt &&
+        this.state.previousHostTokenExpiresAt > Date.now()
+      ) {
+        return true;
+      }
+      delete this.state.previousHostToken;
+      delete this.state.previousHostTokenExpiresAt;
+    }
+    return false;
+  }
+
+  /**
+   * E-4: ротация hostToken при восстановлении хоста.
+   * Прежний токен сохраняется как previousHostToken с окном совместимости.
+   */
+  private rotateHostToken(): string {
+    const nextToken = generateAuthToken();
+    if (this.state.hostToken) {
+      this.state.previousHostToken = this.state.hostToken;
+      this.state.previousHostTokenExpiresAt = Date.now() + HOST_TOKEN_ROTATION_GRACE_MS;
+    } else {
+      delete this.state.previousHostToken;
+      delete this.state.previousHostTokenExpiresAt;
+    }
+    this.state.hostToken = nextToken;
     return nextToken;
   }
 

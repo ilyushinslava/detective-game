@@ -92,3 +92,107 @@ describe("SEC-NET-07: освобождение номеров guestRegistry", ()
     expect(guestRegistry.claimNumber(888)).toBe(888);
   });
 });
+
+// E-1: generateCallsign должен вызываться ЛЕНИВО — номер гостя расходуется
+// только когда ник пустой/невалидный, а не на каждом подключении.
+describe("E-1: ленивая генерация позывного гостя", () => {
+  beforeEach(() => {
+    guestRegistry.reset();
+    vi.useFakeTimers();
+  });
+
+  afterEach(() => {
+    vi.useRealTimers();
+    guestRegistry.reset();
+  });
+
+  it("подключение с валидным ником не занимает номер гостя", () => {
+    const roomId = "parties/main/lazy-callsign-valid";
+    const server = new GameRoomServer(createMockRoom(roomId));
+    const conn = createMockConn("conn_valid");
+
+    const req = new Request(
+      `http://localhost:1999/party/lazy-callsign-valid?clientId=c_valid&isHost=true&nickname=${encodeURIComponent(
+        "Иван Петров"
+      )}&mode=MANIAC_VS_OPERATIVE`
+    );
+    server.onConnect(conn, { request: req });
+
+    // Имя в UI не изменилось.
+    expect(server.state.players["c_valid"]?.nickname).toBe("Иван Петров");
+    // Номер не израсходован: реестр пуст, и номер 777 по-прежнему свободен.
+    expect(guestRegistry.getOccupiedCount()).toBe(0);
+    expect(guestRegistry.claimNumber(777)).toBe(777);
+
+    server.close();
+  });
+
+  it("ТВ-подключение с валидным именем не занимает номер гостя", () => {
+    const roomId = "parties/main/lazy-callsign-tv";
+    const server = new GameRoomServer(createMockRoom(roomId));
+    const conn = createMockConn("conn_tv");
+
+    const req = new Request(
+      `http://localhost:1999/party/lazy-callsign-tv?clientId=c_tv&clientType=TV_DISPLAY&nickname=${encodeURIComponent(
+        "Телевизор"
+      )}&mode=MANIAC_VS_OPERATIVE`
+    );
+    server.onConnect(conn, { request: req });
+
+    expect(server.state.tvDisplays["c_tv"]).toBeDefined();
+    expect(guestRegistry.getOccupiedCount()).toBe(0);
+
+    server.close();
+  });
+
+  it("подключение с невалидным ником выдаёт и регистрирует позывной ровно один раз", () => {
+    const roomId = "parties/main/lazy-callsign-invalid";
+    const server = new GameRoomServer(createMockRoom(roomId));
+    const conn = createMockConn("conn_invalid");
+
+    const req = new Request(
+      `http://localhost:1999/party/lazy-callsign-invalid?clientId=c_invalid&isHost=true&nickname=${encodeURIComponent(
+        "cyka"
+      )}&mode=MANIAC_VS_OPERATIVE`
+    );
+    server.onConnect(conn, { request: req });
+
+    const nickname = server.state.players["c_invalid"]?.nickname || "";
+    expect(nickname).toMatch(/^Агент #\d{3,4}$/);
+
+    const num = guestRegistry.parseNumberFromCallsign(nickname);
+    expect(num).not.toBeNull();
+    // Ровно один номер занят автопозывным.
+    expect(guestRegistry.getOccupiedCount()).toBe(1);
+    // Номер зарегистрирован: повторный claim не отдаёт его.
+    expect(guestRegistry.claimNumber(num as number)).not.toBe(num);
+
+    server.close();
+  });
+
+  it("при отключении гостя с автопозывным номер освобождается (SEC-NET-07)", () => {
+    const roomId = "parties/main/lazy-callsign-release";
+    const server = new GameRoomServer(createMockRoom(roomId));
+    const conn = createMockConn("conn_rel");
+
+    const req = new Request(
+      `http://localhost:1999/party/lazy-callsign-release?clientId=c_rel&isHost=true&nickname=${encodeURIComponent(
+        "cyka"
+      )}&mode=MANIAC_VS_OPERATIVE`
+    );
+    server.onConnect(conn, { request: req });
+
+    const nickname = server.state.players["c_rel"]?.nickname || "";
+    const num = guestRegistry.parseNumberFromCallsign(nickname);
+    expect(num).not.toBeNull();
+    // До закрытия номер занят.
+    expect(guestRegistry.claimNumber(num as number)).not.toBe(num);
+
+    server.onClose(conn);
+
+    // После отключения номер снова доступен для выдачи.
+    expect(guestRegistry.claimNumber(num as number)).toBe(num);
+
+    server.close();
+  });
+});

@@ -2,8 +2,8 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**
 > Дата сводки: **2026-11-30**
-> Ветка: **`main`**, HEAD **`9385503`** (merge стабилизации теста), синхронизирован с `origin/main`
-> Вердикт: **полный сьют зелёный — 114 тест-файлов, 805 тестов, 100% passed (~42 с); `npx tsc --noEmit` — exit 0; `npm run build` — успешно, CSP-мета присутствует в `dist/index.html`.**
+> Ветка: **`main`**, HEAD **`5f773ad`** (merge ротации `hostToken`), синхронизирован с `origin/main`
+> Вердикт: **полный сьют зелёный — 115 тест-файлов, 810 тестов, 100% passed; `npx tsc --noEmit` — exit 0; `npm run build` — успешно, CSP-мета присутствует в `dist/index.html`.**
 
 Это оперативная сводка, а не полный отчёт. Детали и приоритизированный бэклог — в [docs/audit/SUMMARY.md](file:///c:/Projects/detective-game/docs/audit/SUMMARY.md) и [docs/archive/TECHNICAL_DEBT.md](file:///c:/Projects/detective-game/docs/archive/TECHNICAL_DEBT.md).
 
@@ -27,7 +27,7 @@
 | 12  | **MEM-RES-03 / SEC-NET-07**       | Refs таймеров подсветки; освобождение позывных в `guestRegistry`.                                                                                                                                                                                                                                                                       | `42131a3` → merge `981327a` |
 | 13  | **SEC-ENV-01 / SEC-ENV-02**       | CSP для production [cspPolicy.ts](file:///c:/Projects/detective-game/src/config/cspPolicy.ts) и CORS-allowlist [cors.ts](file:///c:/Projects/detective-game/src/server/cors.ts).                                                                                                                                                        | `225dcfb` → merge `613166d` |
 | 14  | **Документация**                  | Актуальные числа и статусы в базе знаний.                                                                                                                                                                                                                                                                                               | `f36627b` → merge `a10c848` |
-| 15  | **Фикс jsdom-шума**               | Устранён шум `HTMLMediaElement.play()` в ТВ-тесте, полный сьют 805/805.                                                                                                                                                                                                                                                                 | `04ec708` → merge `b7cd640` |
+| 15  | **Фикс jsdom-шума**               | Устранён шум `HTMLMediaElement.play()` в ТВ-тесте, полный сьют 810/810.                                                                                                                                                                                                                                                                 | `04ec708` → merge `b7cd640` |
 
 Итог: сетевой спринт 2 (`SEC-NET`) закрыт, кроме отложенного `DEBT-01` (см. раздел 2.D).
 
@@ -63,7 +63,8 @@
 - ✅ **Выполнено (2026-11-30, E-1, коммит `a4ee5af`, merge `15e42e7`):** `guestRegistry.generateCallsign()` вызывался как аргумент `sanitizePlayerName` на каждом подключении (включая ТВ) и занимал лишний номер позывного — исправлено ленивой генерацией позывного только при пустом/невалидном нике.
 - ✅ **Выполнено (2026-11-30, E-2, коммиты `37eedce` (тесты) и `35df0e4` (документация), merge `cb53d90`):** jsdom-шум `HTMLMediaElement.play()/pause()` печатался в `stderr` в ряде ТВ- и UI-тестов (не падения) — устранён через `src/test/setupJsdomMedia.ts` (безопасные заглушки `play`/`pause`) и `vitest.config.ts` с `test.setupFiles`; node-окружение не затронуто.
 - ✅ **Выполнено (2026-11-30, E-3, коммит `8c34a70`, merge `9385503`):** устранён флейк [EmergencyExitAndSessionClear.test.tsx](file:///c:/Projects/detective-game/src/components/controller/__tests__/EmergencyExitAndSessionClear.test.tsx) — в единичном полном прогоне не находился текст «ВЫ В ЛОББИ». Причина: первый рендер `App` в CONTROLLER-режиме запускает холодный динамический импорт ленивого чанка `ControllerLobbyView` (0.3–0.9 c), и под параллельной нагрузкой полного прогона это превышало дефолтный 1 c таймаут `findBy*`. Ожидания переведены на явные `timeout: 3000`, `WebSocket` подменён детерминированной заглушкой; проверки выхода в лобби и очистки сессии сохранены без ослабления.
-- ✅ **Выполнено (2026-11-30, E-4, коммит `a35d8af`):** `hostToken` теперь ротируется с окном совместимости 60 с (по аналогии с `authToken`). При восстановлении хоста по действующему `hostToken` сервер выдаёт новый токен и продолжает принимать предыдущий в пределах `HOST_TOKEN_ROTATION_GRACE_MS`; истёкший — отклоняется с `UNAUTHORIZED_SESSION`. Предыдущий токен хранится в `ServerRoomState.previousHostToken`/`previousHostTokenExpiresAt` и не попадает в публичные сообщения. Покрыто сьютом [hostTokenRotation.test.ts](file:///c:/Projects/detective-game/src/server/__tests__/hostTokenRotation.test.ts).
+- ✅ **Выполнено (2026-11-30, E-4, коммиты `a35d8af` (код) и `37e0a19` (документация), merge `5f773ad`):** `hostToken` теперь ротируется с окном совместимости 60 с (по аналогии с `authToken`). При восстановлении хоста по действующему `hostToken` сервер выдаёт новый токен и продолжает принимать предыдущий в пределах `HOST_TOKEN_ROTATION_GRACE_MS`; истёкший — отклоняется с `UNAUTHORIZED_SESSION`. Предыдущий токен хранится в `ServerRoomState.previousHostToken`/`previousHostTokenExpiresAt` и не попадает в публичные сообщения. Покрыто сьютом [hostTokenRotation.test.ts](file:///c:/Projects/detective-game/src/server/__tests__/hostTokenRotation.test.ts).
+- ⚠️ **Ограничение (выявлено при реализации E-4, требует решения владельца):** клиент не персистит `hostToken` — восстановление хоста на практике идёт по `authToken`; клиентский резервный вход по `hostToken` не реализован (требует решения владельца). Клиент [partyPeer.ts](file:///c:/Projects/detective-game/src/utils/partyPeer.ts) сохраняет и отправляет только `authToken`, а `hostToken` из пакета `AUTH_TOKEN` не сохраняет. Серверная ротация `hostToken` при этом корректна и покрыта тестами.
 
 ---
 
@@ -75,7 +76,7 @@ npx vitest run
 npm run build
 ```
 
-Ожидаемо: типы без ошибок, **805 тестов — 100% passed**, production-сборка успешна с CSP-метой в `dist/index.html`.
+Ожидаемо: типы без ошибок, **810 тестов — 100% passed**, production-сборка успешна с CSP-метой в `dist/index.html`.
 
 ---
 

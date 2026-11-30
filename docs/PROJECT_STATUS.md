@@ -2,7 +2,7 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**
 > Дата сводки: **2026-11-30**
-> Ветка: **`main`**, HEAD **`b7cd640`**, синхронизирован с `origin/main`
+> Ветка: **`main`**, HEAD **`9385503`** (merge стабилизации теста), синхронизирован с `origin/main`
 > Вердикт: **полный сьют зелёный — 114 тест-файлов, 805 тестов, 100% passed (~42 с); `npx tsc --noEmit` — exit 0; `npm run build` — успешно, CSP-мета присутствует в `dist/index.html`.**
 
 Это оперативная сводка, а не полный отчёт. Детали и приоритизированный бэклог — в [docs/audit/SUMMARY.md](file:///c:/Projects/detective-game/docs/audit/SUMMARY.md) и [docs/archive/TECHNICAL_DEBT.md](file:///c:/Projects/detective-game/docs/archive/TECHNICAL_DEBT.md).
@@ -62,7 +62,7 @@
 
 - ✅ **Выполнено (2026-11-30, E-1, коммит `a4ee5af`, merge `15e42e7`):** `guestRegistry.generateCallsign()` вызывался как аргумент `sanitizePlayerName` на каждом подключении (включая ТВ) и занимал лишний номер позывного — исправлено ленивой генерацией позывного только при пустом/невалидном нике.
 - ✅ **Выполнено (2026-11-30, E-2, коммиты `37eedce` (тесты) и `35df0e4` (документация), merge `cb53d90`):** jsdom-шум `HTMLMediaElement.play()/pause()` печатался в `stderr` в ряде ТВ- и UI-тестов (не падения) — устранён через `src/test/setupJsdomMedia.ts` (безопасные заглушки `play`/`pause`) и `vitest.config.ts` с `test.setupFiles`; node-окружение не затронуто.
-- ⚠️ **Известный флейк (2026-11-30):** [EmergencyExitAndSessionClear.test.tsx](file:///c:/Projects/detective-game/src/components/controller/__tests__/EmergencyExitAndSessionClear.test.tsx) — падает нестабильно только в полном прогоне (не найден текст «ВЫ В ЛОББИ»), изолированно и в повторном полном прогоне проходит; причина не установлена, к правкам E-2 не относится.
+- ✅ **Выполнено (2026-11-30, E-3, коммит `8c34a70`, merge `9385503`):** устранён флейк [EmergencyExitAndSessionClear.test.tsx](file:///c:/Projects/detective-game/src/components/controller/__tests__/EmergencyExitAndSessionClear.test.tsx) — в единичном полном прогоне не находился текст «ВЫ В ЛОББИ». Причина: первый рендер `App` в CONTROLLER-режиме запускает холодный динамический импорт ленивого чанка `ControllerLobbyView` (0.3–0.9 c), и под параллельной нагрузкой полного прогона это превышало дефолтный 1 c таймаут `findBy*`. Ожидания переведены на явные `timeout: 3000`, `WebSocket` подменён детерминированной заглушкой; проверки выхода в лобби и очистки сессии сохранены без ослабления.
 - `hostToken` не ротируется, в отличие от `authToken`.
 
 ---

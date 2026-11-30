@@ -321,7 +321,7 @@ wss.on('connection', (ws, req) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
-  server.listen(PORT, () => {
+  server.listen({ port: Number(PORT), host: process.env.STANDALONE_HOST }, () => {
     console.log(`[Standalone Server] Running on port ${PORT}`);
   });
 }

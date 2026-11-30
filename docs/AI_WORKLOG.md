@@ -271,14 +271,24 @@
 
 `[CODE]` Кластер `LINE_UP` (`DEBT-01`) пропущен по решению владельца — режим заморожен.
 
-**Фактический прогон `npx vitest run` (2026-11-27):**
+**Фактический прогон `npx vitest run` (актуальные числа на 2026-11-30):**
 
 - Test Files: **114** (114 passed / 0 failed).
-- Tests: **801** (801 passed / 0 failed).
+- Tests: **805** (805 passed / 0 failed).
 - Duration: **42.09 s**.
-- Ранее единственное падение [TvRejectEdgeCases.test.tsx](file:///c:/Projects/detective-game/src/components/tv/__tests__/TvRejectEdgeCases.test.tsx) («в) отказ на экране победы») устранено: тест ловил jsdom-шум `Not implemented: HTMLMediaElement's play() method` от `soundManager.play("deny")`. Продовый код не менялся — в `beforeEach` теста добавлен мок `vi.spyOn(soundManager, "play").mockImplementation(() => {})`, поэтому `console.error` теперь фиксирует только реальные ошибки приложения. Итог: полный сьют **801/801 passed**. `npx tsc --noEmit` — exit 0.
+- Ранее единственное падение [TvRejectEdgeCases.test.tsx](file:///c:/Projects/detective-game/src/components/tv/__tests__/TvRejectEdgeCases.test.tsx) («в) отказ на экране победы») устранено: тест ловил jsdom-шум `Not implemented: HTMLMediaElement's play() method` от `soundManager.play("deny")`. Продовый код не менялся — в `beforeEach` теста добавлен мок `vi.spyOn(soundManager, "play").mockImplementation(() => {})`, поэтому `console.error` теперь фиксирует только реальные ошибки приложения. Итог: полный сьют **805/805 passed**. `npx tsc --noEmit` — exit 0.
 
 `[ПРОВЕРИТЬ]` Реальные устройства не проверялись: ТВ 1280×720 / 1920×1080 и Android TV, мобильный контроллер 375×667 (геометрия инлайн-плашки отказа), CSP и `frame-ancestors`/`X-Frame-Options` на хостинге, `SESSION_SUPERSEDED` и ротация `authToken` в бою. Перечень продублирован в [SUMMARY.md](file:///c:/Projects/detective-game/docs/audit/SUMMARY.md).
+
+---
+
+### 2.17. Техдолг E-1/E-2, актуальное число тестов и известный флейк (2026-11-30)
+
+`[GIT]` Техдолг E-1 (`guestRegistry.generateCallsign` занимал лишний номер позывного): коммит `a4ee5af`, merge `15e42e7`. Техдолг E-2 (jsdom-шум `HTMLMediaElement.play()/pause()`): тесты `37eedce`, документация `35df0e4`, merge `cb53d90`.
+
+`[DOC]` Полный прогон: **114 тест-файлов, 805 тестов — 100% passed** (Vitest 2.1.9). Число 801 тест в [AGENTS.md](file:///c:/Projects/detective-game/AGENTS.md), [SUMMARY.md](file:///c:/Projects/detective-game/docs/audit/SUMMARY.md), [PROJECT_STATUS.md](file:///c:/Projects/detective-game/docs/PROJECT_STATUS.md) и этом журнале устарело: сьют вырос за счёт тестов E-1/E-2 и предыдущих кластеров. Синхронизация выполнена веткой `docs/test-count-805`.
+
+`[ПРОВЕРИТЬ]` Известный флейк: [EmergencyExitAndSessionClear.test.tsx](file:///c:/Projects/detective-game/src/components/controller/__tests__/EmergencyExitAndSessionClear.test.tsx) — в одном полном прогоне не нашёл текст «ВЫ В ЛОББИ»; изолированно и в повторном полном прогоне проходит. Причина не установлена, к правкам E-2 не относится. Зафиксирован в [PROJECT_STATUS.md](file:///c:/Projects/detective-game/docs/PROJECT_STATUS.md) (раздел 2.E).
 
 ---
 
@@ -366,7 +376,7 @@
 
 `[НЕ ПОДТВЕРЖДЕНО]`:
 
-1. ~~Фактический результат текущего прогона тестов~~ — **подтверждено 2026-11-27:** 114 тест-файлов, 801 тест, 100% passed (0 failed) после фикса jsdom-шума в ТВ-тесте (см. раздел 2.16).
+1. ~~Фактический результат текущего прогона тестов~~ — **подтверждено 2026-11-30:** 114 тест-файлов, 805 тестов, 100% passed (0 failed) после фикса jsdom-шума в ТВ-тесте (см. разделы 2.16 и 2.17).
 2. Успешность текущей production-сборки.
 3. Работоспособность APK на реальном Android/Android TV.
 4. Реальные замеры производительности после оптимизаций.

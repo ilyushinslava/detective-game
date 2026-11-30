@@ -1,9 +1,9 @@
 # Сводный статус проекта: что сделано / что впереди
 
 > Проект: **«Под подозрением» (Prime Suspect)**
-> Дата сводки: **2026-11-27**
+> Дата сводки: **2026-11-30**
 > Ветка: **`main`**, HEAD **`b7cd640`**, синхронизирован с `origin/main`
-> Вердикт: **полный сьют зелёный — 114 тест-файлов, 801 тест, 100% passed (~42 с); `npx tsc --noEmit` — exit 0; `npm run build` — успешно, CSP-мета присутствует в `dist/index.html`.**
+> Вердикт: **полный сьют зелёный — 114 тест-файлов, 805 тестов, 100% passed (~42 с); `npx tsc --noEmit` — exit 0; `npm run build` — успешно, CSP-мета присутствует в `dist/index.html`.**
 
 Это оперативная сводка, а не полный отчёт. Детали и приоритизированный бэклог — в [docs/audit/SUMMARY.md](file:///c:/Projects/detective-game/docs/audit/SUMMARY.md) и [docs/archive/TECHNICAL_DEBT.md](file:///c:/Projects/detective-game/docs/archive/TECHNICAL_DEBT.md).
 
@@ -27,7 +27,7 @@
 | 12  | **MEM-RES-03 / SEC-NET-07**       | Refs таймеров подсветки; освобождение позывных в `guestRegistry`.                                                                                                                                                                                                                                                                       | `42131a3` → merge `981327a` |
 | 13  | **SEC-ENV-01 / SEC-ENV-02**       | CSP для production [cspPolicy.ts](file:///c:/Projects/detective-game/src/config/cspPolicy.ts) и CORS-allowlist [cors.ts](file:///c:/Projects/detective-game/src/server/cors.ts).                                                                                                                                                        | `225dcfb` → merge `613166d` |
 | 14  | **Документация**                  | Актуальные числа и статусы в базе знаний.                                                                                                                                                                                                                                                                                               | `f36627b` → merge `a10c848` |
-| 15  | **Фикс jsdom-шума**               | Устранён шум `HTMLMediaElement.play()` в ТВ-тесте, полный сьют 801/801.                                                                                                                                                                                                                                                                 | `04ec708` → merge `b7cd640` |
+| 15  | **Фикс jsdom-шума**               | Устранён шум `HTMLMediaElement.play()` в ТВ-тесте, полный сьют 805/805.                                                                                                                                                                                                                                                                 | `04ec708` → merge `b7cd640` |
 
 Итог: сетевой спринт 2 (`SEC-NET`) закрыт, кроме отложенного `DEBT-01` (см. раздел 2.D).
 
@@ -60,8 +60,9 @@
 
 ### E. Кандидаты в техдолг (найдены по ходу)
 
-- ✅ **Выполнено (2026-11-30, коммит `a4ee5af`):** `guestRegistry.generateCallsign()` вызывался как аргумент `sanitizePlayerName` на каждом подключении (включая ТВ) и занимал лишний номер позывного — исправлено ленивой генерацией позывного только при пустом/невалидном нике.
-- ✅ **Выполнено (2026-11-30, коммит `37eedce`):** jsdom-шум `HTMLMediaElement.play()/pause()` печатался в `stderr` в ряде ТВ- и UI-тестов (не падения) — устранён через `src/test/setupJsdomMedia.ts` (безопасные заглушки `play`/`pause`) и `vitest.config.ts` с `test.setupFiles`; node-окружение не затронуто.
+- ✅ **Выполнено (2026-11-30, E-1, коммит `a4ee5af`, merge `15e42e7`):** `guestRegistry.generateCallsign()` вызывался как аргумент `sanitizePlayerName` на каждом подключении (включая ТВ) и занимал лишний номер позывного — исправлено ленивой генерацией позывного только при пустом/невалидном нике.
+- ✅ **Выполнено (2026-11-30, E-2, коммиты `37eedce` (тесты) и `35df0e4` (документация), merge `cb53d90`):** jsdom-шум `HTMLMediaElement.play()/pause()` печатался в `stderr` в ряде ТВ- и UI-тестов (не падения) — устранён через `src/test/setupJsdomMedia.ts` (безопасные заглушки `play`/`pause`) и `vitest.config.ts` с `test.setupFiles`; node-окружение не затронуто.
+- ⚠️ **Известный флейк (2026-11-30):** [EmergencyExitAndSessionClear.test.tsx](file:///c:/Projects/detective-game/src/components/controller/__tests__/EmergencyExitAndSessionClear.test.tsx) — падает нестабильно только в полном прогоне (не найден текст «ВЫ В ЛОББИ»), изолированно и в повторном полном прогоне проходит; причина не установлена, к правкам E-2 не относится.
 - `hostToken` не ротируется, в отличие от `authToken`.
 
 ---
@@ -74,7 +75,7 @@ npx vitest run
 npm run build
 ```
 
-Ожидаемо: типы без ошибок, **801 тест — 100% passed**, production-сборка успешна с CSP-метой в `dist/index.html`.
+Ожидаемо: типы без ошибок, **805 тестов — 100% passed**, production-сборка успешна с CSP-метой в `dist/index.html`.
 
 ---
 

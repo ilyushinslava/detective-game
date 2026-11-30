@@ -1,7 +1,7 @@
 import { areAdjacent, createInitialState, isOppositeShift } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
-import { sanitizePlayerName } from "../utils/nameFilter";
+import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
 import type { GameState, Role, GameModeType } from "../types/game";
 import type { ClientDeviceType } from "../types/multiplayer";
 import { TURN_TIME_LIMIT_MS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
@@ -615,9 +615,13 @@ export default class GameRoomServer {
       }
     }
 
-    // Санитизация имени через фильтр цензуры и разрешение коллизий одинаковых имен в комнате
+    // Санитизация имени через фильтр цензуры и разрешение коллизий одинаковых имен в комнате.
+    // E-1: позывной генерируется ЛЕНИВО — номер гостя расходуется только если ник пустой
+    // или невалидный. При валидном нике (включая ТВ-подключения) номер не занимается.
     const busyNames = Object.values(this.state.players).map((p) => p.nickname);
-    let nickname = sanitizePlayerName(incomingNickname, guestRegistry.generateCallsign(busyNames));
+    let nickname = validatePlayerName(incomingNickname).isValid
+      ? sanitizePlayerName(incomingNickname)
+      : guestRegistry.generateCallsign(busyNames);
     if (busyNames.includes(nickname)) {
       nickname = guestRegistry.generateCallsign(busyNames);
     }

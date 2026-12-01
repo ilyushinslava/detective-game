@@ -63,6 +63,7 @@ export interface GameState {
   gameEndReason?: string;
   log: string[];
   lastShift: LastShift | null;
+  showLastShiftTrail?: boolean;
   lastInterrogation: InterrogationResult | null;
   lastRobbedId?: string | null;
   inspectorChoices?: string[];

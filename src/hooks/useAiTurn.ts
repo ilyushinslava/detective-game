@@ -1,5 +1,6 @@
 import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { GameState } from "../types/game";
+import { didAdvanceTurn } from "../utils/gameLogic";
 import { partyService } from "../utils/partyPeer";
 import { soundManager } from "../utils/audio";
 import {
@@ -58,6 +59,8 @@ export function useAiTurn({
           if (prev.winner) return prev;
           const nextState = calculateNextAIMove(prev);
 
+          const shifted = nextState.lastShift !== null && nextState.lastShift !== prev.lastShift;
+
           if (nextState.killCount > prev.killCount) {
             soundManager.play('kill');
           } else if ((nextState.trophiesKiller ?? 0) > (prev.trophiesKiller ?? 0)) {
@@ -68,7 +71,7 @@ export function useAiTurn({
             soundManager.play('patrol');
           } else if (nextState.killerSecretId !== prev.killerSecretId) {
             soundManager.play('disguise');
-          } else if (nextState.lastShift !== prev.lastShift && nextState.lastShift !== null) {
+          } else if (shifted) {
             soundManager.play('slide');
           }
 
@@ -79,6 +82,10 @@ export function useAiTurn({
             }
           }
 
+          if (shifted) return { ...nextState, showLastShiftTrail: true };
+          if (prev.showLastShiftTrail && didAdvanceTurn(prev, nextState)) {
+            return { ...nextState, showLastShiftTrail: false };
+          }
           return nextState;
         });
         setIsAIThinking(false);

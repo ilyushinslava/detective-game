@@ -1,3 +1,4 @@
+import { ShiftTrailCell } from "../board/ShiftTrailCell";
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { GameState, Role, Character } from '../../types/game';
@@ -1591,8 +1592,17 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         setSelectedTargetId(char.id);
                       }}
                     />
+                    {gameState.showLastShiftTrail && !isSelected && (
+                      <ShiftTrailCell
+                        shift={gameState.lastShift}
+                        row={cell.nr}
+                        col={cell.nc}
+                        rows={gameState.board.length}
+                        cols={gameState.board[0].length}
+                      />
+                    )}
                     {isCenter && (
-                      <span className="absolute top-1 right-1 px-1.5 py-0.5 rounded bg-zinc-950/90 border border-blue-500/40 text-[8px] font-black uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider">
+                      <span className="absolute z-10 top-1 right-1 px-1.5 py-0.5 rounded bg-zinc-950/90 border border-blue-500/40 text-[8px] font-black uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider">
                         ВЫ
                       </span>
                     )}

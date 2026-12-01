@@ -1183,6 +1183,12 @@ export function swearInOfficer(
  * при убийстве, аресте или конспирации (смене личности).
  * Базовые маневры (сдвиг) и промахи НЕ должны вызывать лишний клик.
  */
+export function didAdvanceTurn(previous: GameState, next: GameState): boolean {
+  return previous.currentTurn !== next.currentTurn ||
+    previous.activeSpyIndex !== next.activeSpyIndex ||
+    previous.winner !== next.winner;
+}
+
 export function isRoleChangeTrigger(
   prev: GameState,
   next: GameState,

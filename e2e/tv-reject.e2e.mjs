@@ -131,14 +131,61 @@ test("Общий ТВ и личные клиенты получают разны
       { type: "ACTION_REJECTED", reason: "NOT_YOUR_TURN" },
     ]);
 
-    await sendAction(mobile, {
-      ...invalidShift,
-      payload: { ...invalidShift.payload, index: 0 },
-    });
-    // Оба отказа сохранили ход. Допустимый ход применён и разослан всем трём экранам.
-    await expect.poll(() => [tvPackets, mobilePackets, desktopPackets].every(
-      (packets) => packets.some(({ type, state }) => type === "STATE_UPDATE" && state?.lastShift?.index === 0)
-    )).toBe(true);
+    const stateOf = (packets) => packets.findLast(({ type }) => type === "STATE_UPDATE")?.state;
+    const screens = [tvPackets, mobilePackets, desktopPackets];
+    const tvTrail = tv.getByTestId("shift-trail-cell");
+    const desktopTrail = desktop.getByTestId("shift-trail-cell");
+    const phoneTrail = mobile.getByTestId("shift-trail-cell");
+
+    const checkShift = async (page, shiftType, index, direction) => {
+      await sendAction(page, { type: "SHIFT_BOARD", payload: { shiftType, index, direction } });
+      await expect.poll(() => screens.map((packets) => {
+        const state = stateOf(packets);
+        return state?.showLastShiftTrail ? state.lastShift : null;
+      })).toEqual(screens.map(() => ({ type: shiftType, index, direction })));
+      await expect(tvTrail).toHaveCount(5);
+      await expect(desktopTrail).toHaveCount(5);
+      await expect(tvTrail.first()).toHaveAttribute("data-shift-direction", direction);
+    };
+
+    await checkShift(mobile, "ROW", 0, "FORWARD");
+    const phoneColumn = stateOf(mobilePackets).board
+      .flat().findIndex(({ id }) => id === stateOf(mobilePackets).killerSecretId) % 5;
+    expect(phoneColumn).toBeGreaterThanOrEqual(0);
+    await checkShift(desktop, "COL", phoneColumn, "FORWARD");
+    await expect(phoneTrail.first()).toHaveAttribute("data-shift-axis", "COL");
+    await expect(phoneTrail.first()).toHaveAttribute("data-shift-index", String(phoneColumn));
+
+    // The CSS wave is still running after the main card movement has finished.
+    await expect.poll(() => tvTrail.first().evaluate(
+      (element) => element.getAnimations().find((animation) => animation.animationName === "shift-trail-wave")?.currentTime ?? 0
+    )).toBeGreaterThan(700);
+    await sendAction(mobile, invalidShift);
+    await expect(mobile.getByTestId("controller-reject-reason")).toHaveText(invalidLineText);
+    await expect(tvTrail).toHaveCount(5);
+    await expect(phoneTrail.first()).toBeAttached();
+
+    await tv.reload({ waitUntil: "domcontentloaded" });
+    await expect(tvTrail).toHaveCount(5);
+    await expect(tvTrail.first()).toHaveAttribute("data-shift-index", String(phoneColumn));
+
+    await mobile.reload({ waitUntil: "domcontentloaded" });
+    await expect(phoneTrail.first()).toHaveAttribute("data-shift-index", String(phoneColumn));
+
+    await checkShift(mobile, "ROW", 1, "BACKWARD");
+    await checkShift(desktop, "COL", phoneColumn, "BACKWARD");
+    await sendAction(mobile, { type: "END_TURN" });
+    await expect.poll(() => screens.map((packets) => stateOf(packets)?.showLastShiftTrail))
+      .toEqual([false, false, false]);
+    await expect(tvTrail).toHaveCount(0);
+    await expect(desktopTrail).toHaveCount(0);
+
+    await checkShift(desktop, "ROW", 2, "FORWARD");
+    await sendAction(tv, { type: "TV_CONFIRM_RESTART", payload: { roleAction: "SAME" } });
+    await expect.poll(() => screens.map((packets) => stateOf(packets)?.lastShift))
+      .toEqual([null, null, null]);
+    await expect(tvTrail).toHaveCount(0);
+    await expect(desktopTrail).toHaveCount(0);
   } finally {
     await Promise.all([tvContext, mobileContext, desktopContext].map((context) => context.close()));
   }

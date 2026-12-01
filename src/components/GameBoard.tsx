@@ -1,6 +1,7 @@
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { motion, LayoutGroup } from "framer-motion";
 import type { Character, LastShift, GameModeType } from "../types/game";
+import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
 import { isOppositeShift, getAdjacentCharacters } from "../utils/gameLogic";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
@@ -30,6 +31,7 @@ interface GameBoardProps {
   killerSecretId?: string | null;
   detectiveSecretId?: string | null;
   lastShift: LastShift | null;
+  showLastShiftTrail?: boolean;
   lastRobbedId?: string | null;
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
   uniformedOfficerIds?: string[];
@@ -65,6 +67,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     board,
     blockedShift,
     lastShift,
+    showLastShiftTrail,
     lastRobbedId = null,
     uniformedOfficerIds,
     targetVictimId,
@@ -382,6 +385,9 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       onClick={() => handleCardClick(character.id)}
                     />
 
+                    {showLastShiftTrail && !isSelected && !isRadarCell && !isRadarTarget && (
+                      <ShiftTrailCell shift={lastShift} row={rIdx} col={cIdx} rows={numRows} cols={numCols} />
+                    )}
                     {(isRadarCell || isRadarTarget) && (
                       <BoardCellOverlay
                         isRadarTarget={isRadarTarget}

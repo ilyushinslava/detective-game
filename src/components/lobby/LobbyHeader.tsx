@@ -44,10 +44,10 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           return (
             <button
               onClick={onOpenProfile}
-              className="h-10 flex items-center gap-2 sm:gap-2.5 px-2.5 sm:px-3 rounded-full bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 transition cursor-pointer shadow-sm active:scale-95 group text-left shrink-0"
+              className="h-10 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 transition cursor-pointer shadow-sm active:scale-95 group text-left shrink-0"
               title={h.profileTitle}
             >
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-full bg-zinc-950/80 border border-white/10 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
+              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-pill bg-zinc-950/80 border border-white/10 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
                 {portraitUrl ? (
                   <img src={portraitUrl} alt={h.profileTitle} className="w-full h-full object-cover" />
                 ) : (
@@ -72,7 +72,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Dev Panel Cash Pill (кликабелен только в DEV-режиме) */}
         <div
           onClick={import.meta.env.DEV ? onOpenDevPanel : undefined}
-          className={`h-10 px-2.5 sm:px-3.5 rounded-full bg-background-surface/40 backdrop-blur-sm border border-white/5 flex items-center gap-1.5 shadow-sm shrink-0 ${
+          className={`h-10 px-2.5 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 flex items-center gap-1.5 shadow-sm shrink-0 ${
             import.meta.env.DEV
               ? "hover:border-amber-500/30 hover:bg-background-surface/60 cursor-pointer transition active:scale-95"
               : ""
@@ -87,7 +87,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {isAnonymous && onOpenLogin && (
           <button
             onClick={onOpenLogin}
-            className="h-10 px-3 sm:px-3.5 rounded-full bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-accent-primary/30 hover:bg-background-surface/60 text-accent-primary hover:text-blue-300 text-[10px] sm:text-xs font-mono font-bold uppercase transition cursor-pointer shadow-sm active:scale-95 flex items-center justify-center shrink-0"
+            className="h-10 px-3 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-accent-primary/30 hover:bg-background-surface/60 text-accent-primary hover:text-blue-300 text-[10px] sm:text-xs font-mono font-bold uppercase transition cursor-pointer shadow-sm active:scale-95 flex items-center justify-center shrink-0"
             title={h.signIn}
           >
             {h.signIn}
@@ -97,7 +97,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Settings Cog Button */}
         <button
           onClick={onOpenSettings}
-          className="w-10 h-10 rounded-full bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
+          className="w-10 h-10 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
           title={h.settings}
         >
           <Icons.Settings className="w-4 h-4 xl:w-5 xl:h-5" />

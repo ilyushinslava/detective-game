@@ -208,7 +208,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
 
   return (
     <div
-      className={`relative w-full aspect-square rounded-xl sm:rounded-2xl overflow-hidden backdrop-blur-md border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
+      className={`relative w-full aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden backdrop-blur-md border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
         isError
           ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-red-950/90 via-red-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
           : isLineActive
@@ -217,7 +217,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-red-950/70 to-black z-20'
               : inRadarArea
                 ? 'border-blue-400/80 border-t-2 border-t-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.45)] bg-gradient-to-b from-blue-950/50 to-black z-10'
-                : 'border-white/15 bg-gradient-to-b from-white/[0.08] via-zinc-900/80 to-black/90 hover:border-white/30 shadow-[0_4px_16px_rgba(0,0,0,0.6)]'
+                : 'border-[color:var(--neo-card-edge)] bg-[image:var(--neo-card-tv-fill)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card'
       }`}
     >
       {/* 1. Фоновое изображение персонажа или силуэт (bg-cover bg-center) */}
@@ -1034,9 +1034,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   return (
     <div className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border">
       {/* Кинематографичный радиальный градиент Neo-Noir */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,#2d0814_0%,#120c16_45%,theme(colors.background.main)_100%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.1),transparent_60%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_50%)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
       {/* Верхний компактный хедер телевизора */}
       <div className="neo-card flex items-center justify-between px-neo-panel py-2 rounded-neo-panel border-t-2 border-t-rose-500/50 shadow-[0_4px_24px_rgba(0,0,0,0.7)] shrink-0 z-10">

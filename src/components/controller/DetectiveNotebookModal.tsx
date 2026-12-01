@@ -122,7 +122,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
   return (
     <div
       onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-black/85 backdrop-blur-md select-none font-sans animate-fadeIn"
+      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neo-scrim/85 backdrop-blur-md select-none font-sans"
     >
       <div
         onClick={(e) => e.stopPropagation()}

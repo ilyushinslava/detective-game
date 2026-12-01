@@ -107,7 +107,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
     return (
       <div
         data-testid="tv-player-disconnected-banner"
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-black/85 backdrop-blur-md p-6 select-none font-sans"
+        className="fixed inset-0 z-[70] flex items-center justify-center bg-neo-scrim/85 backdrop-blur-md p-6 select-none font-sans"
       >
         <div className={`neo-card w-full max-w-4xl border-t-2 ${isTimeExpired ? 'border-t-rose-600' : 'border-t-amber-500'} bg-zinc-950/95 p-8 shadow-2xl relative overflow-hidden transition-all duration-300`}>
           <div className="flex items-center justify-between pb-6 border-b border-zinc-800">
@@ -271,11 +271,11 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   return (
     <div
       aria-hidden={!isOpen}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-black/80 backdrop-blur-2xl p-6 select-none transition-all duration-300 ${
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-neo-scrim/80 backdrop-blur-2xl p-6 select-none transition-all duration-300 ${
         isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
       }`}
     >
-      <div className="neo-card w-full max-w-md p-6 sm:p-8 rounded-3xl border-t-2 border-t-blue-500/60 shadow-[0_30px_90px_rgba(0,0,0,0.95)] space-y-6 text-center">
+      <div className="neo-card w-full max-w-md p-6 sm:p-8 rounded-neo-panel-large border-t-2 border-t-blue-500/60 shadow-[0_30px_90px_rgba(0,0,0,0.95)] space-y-6 text-center">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-3">
             <span className="text-blue-400 text-xl font-mono">❚❚</span>

@@ -30,6 +30,12 @@ export interface ProfileScreenProps {
   onBack?: () => void;
 }
 
+const profileTabs = [
+  { id: "overview", label: "Сводка", Icon: ProfileIcons.User },
+  { id: "modes", label: "Режимы", Icon: ProfileIcons.Activity },
+  { id: "achievements", label: "Награды", Icon: ProfileIcons.Award },
+] as const;
+
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   profile,
   onUpdateProfile,
@@ -199,7 +205,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               aria-label={p.back || "Назад"}
               title={p.back || "Назад"}
-              className="hidden md:inline-flex w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
+              className="hidden md:inline-flex w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
             >
               <ProfileIcons.ChevronLeft />
             </button>
@@ -219,7 +225,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               aria-label="Settings"
               title="Settings"
-              className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-11 sm:h-11 sm:min-w-[44px] sm:min-h-[44px] rounded-xl bg-white/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
+              className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-11 sm:h-11 sm:min-w-[44px] sm:min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
             >
               <ProfileIcons.Settings className="w-5 h-5" />
             </button>
@@ -231,11 +237,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4 overflow-y-auto custom-scrollbar">
         
         {/* Карточка агента (Удостоверение) */}
-        <div className="neo-card border-t-white/20 rounded-2xl py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
+        <div className="neo-card border-t-white/20 rounded-neo-panel py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
           <div className="flex flex-col items-center gap-3 relative z-10 text-center">
             {/* Аватар */}
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl overflow-hidden border border-white/20 border-t-white/40 bg-zinc-900 shadow-xl relative z-10">
+              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-neo-panel overflow-hidden border border-white/20 border-t-white/40 bg-zinc-900 shadow-xl relative z-10">
                 <img
                   src={avatarPortraitUrl}
                   alt="Avatar"
@@ -248,7 +254,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     triggerHaptic('light');
                     setIsAvatarPickerOpen(true);
                   }}
-                  className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
+                  className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
                   title={p.changeAvatar}
                 >
                   <ProfileIcons.Camera className="w-4 h-4" />
@@ -333,7 +339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   type="button"
                   onClick={() => handleCopyUserId(profile.id)}
                   title="Скопировать ID в буфер обмена"
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-white/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 hover:border-white/20 text-zinc-400 hover:text-white transition-all cursor-pointer touch-manipulation group select-none"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-neo-glass/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 hover:border-white/20 text-zinc-400 hover:text-white transition-all cursor-pointer touch-manipulation group select-none"
                 >
                   <span className="text-zinc-500 text-[11px] font-mono">ID:</span>
                   <span className="text-zinc-300 group-hover:text-zinc-100 text-[11px] font-mono font-medium">
@@ -347,57 +353,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {/* Переключатель разделов профиля (Neo-Noir Segmented Control) */}
-        <div className="bg-zinc-900/90 border border-white/10 rounded-2xl p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.play('tapMenu');
-              triggerHaptic('light');
-              setActiveTab('overview');
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
-              activeTab === 'overview'
-                ? 'bg-white/15 border border-white/20 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ProfileIcons.User className="w-3.5 h-3.5" />
-            <span>Сводка</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.play('tapMenu');
-              triggerHaptic('light');
-              setActiveTab('modes');
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
-              activeTab === 'modes'
-                ? 'bg-white/15 border border-white/20 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ProfileIcons.Activity className="w-3.5 h-3.5" />
-            <span>Режимы</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.play('tapMenu');
-              triggerHaptic('light');
-              setActiveTab('achievements');
-            }}
-            className={`flex items-center justify-center gap-1.5 rounded-xl text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
-              activeTab === 'achievements'
-                ? 'bg-white/15 border border-white/20 text-white shadow-sm'
-                : 'text-zinc-400 hover:text-white'
-            }`}
-          >
-            <ProfileIcons.Award className="w-3.5 h-3.5" />
-            <span>Награды</span>
-          </button>
+        <div className="bg-zinc-900/90 border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
+          {profileTabs.map(({ id, label, Icon }) => (
+            <button
+              key={id}
+              type="button"
+              aria-pressed={activeTab === id}
+              onClick={() => {
+                soundManager.play('tapMenu');
+                triggerHaptic('light');
+                setActiveTab(id);
+              }}
+              className={`flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
+                activeTab === id
+                  ? 'bg-neo-glass/15 border border-border-strong text-white shadow-sm'
+                  : 'text-zinc-400 hover:text-white'
+              }`}
+            >
+              <Icon className="w-3.5 h-3.5" />
+              <span>{label}</span>
+            </button>
+          ))}
         </div>
 
         {activeTab === 'overview' && (
@@ -437,7 +413,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 setIsMatchHistoryOpen(true);
               }}
-              className="neo-card border-t-white/20 rounded-2xl p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] transition-all cursor-pointer group shrink-0"
+              className="neo-card border-t-white/20 rounded-neo-panel p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] transition-all cursor-pointer group shrink-0"
             >
               <div className="flex items-center gap-2.5">
                 <span className="p-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 group-hover:text-white transition-colors">

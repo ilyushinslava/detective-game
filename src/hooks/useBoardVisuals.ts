@@ -300,32 +300,13 @@ export function useBoardVisuals({
     return "••••••••";
   }, [isInspectorPending, showDetectiveRole, showSpyP2Role, gameState.mode, allChars, gameState.spies, detectiveChar]);
 
-    const pillClasses = useMemo(() => {
-    if (gameState.mode === "SECRET_SERVICE") {
-      const isP1Turn = gameState.activeSpyIndex === 0;
-      return isP1Turn
-        ? "bg-rose-950/80 border border-rose-500/50 text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-        : "bg-blue-950/80 border border-blue-500/50 text-blue-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]";
-    }
-    if (gameState.mode === "THIEF_HUNT" && !isKillerTurn) {
-      return "bg-blue-900/40 border border-blue-700/50 text-blue-300";
-    }
-    return isKillerTurn
-      ? "bg-rose-950/80 border border-rose-500/50 text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
-      : "bg-blue-950/80 border border-blue-500/50 text-blue-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]";
-  }, [gameState.mode, gameState.activeSpyIndex, isKillerTurn]);
-
-  const dotClasses = useMemo(() => {
-    if (gameState.mode === "SECRET_SERVICE") {
-      const isP1Turn = gameState.activeSpyIndex === 0;
-      return isP1Turn
-        ? "bg-rose-500 animate-pulse"
-        : "bg-blue-500 animate-pulse";
-    }
-    return isKillerTurn
-      ? "bg-rose-500 animate-pulse"
-      : "bg-blue-500 animate-pulse";
-  }, [gameState.mode, gameState.activeSpyIndex, isKillerTurn]);
+  const isThreatTurn = gameState.mode === "SECRET_SERVICE" ? gameState.activeSpyIndex === 0 : isKillerTurn;
+  const pillClasses = gameState.mode === "THIEF_HUNT" && !isThreatTurn
+    ? "bg-blue-900/40 border border-blue-700/50 text-blue-300"
+    : isThreatTurn
+      ? "bg-rose-950/80 border border-rose-500/50 text-rose-100 shadow-neo-status"
+      : "bg-blue-950/80 border border-blue-500/50 text-blue-100 shadow-neo-status";
+  const dotClasses = isThreatTurn ? "bg-rose-500 animate-pulse" : "bg-blue-500 animate-pulse";
 
   return {
     allChars,

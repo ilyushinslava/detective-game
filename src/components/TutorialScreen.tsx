@@ -301,7 +301,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] h-[100dvh] w-full bg-[#080a0f] flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100">
+    <div className="fixed inset-0 z-[100] h-[100dvh] w-full bg-background-main flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100">
       {/* Слот 1: Шапка урока (фиксированная высота h-14 + pt-safe) */}
       <div className="h-14 shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md z-20 box-content">
         <button
@@ -390,13 +390,13 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md"
+            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-[#0b0e17] border border-white/15 rounded-2xl max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4"
+              className="bg-background-instruction border border-border-medium rounded-neo-panel max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4"
             >
               <div className="flex flex-col gap-1 text-center">
                 <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-semibold">

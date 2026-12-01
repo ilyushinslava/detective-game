@@ -35,7 +35,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
   return (
     <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 shrink-0">
       {/* Рейтинг */}
-      <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-200">
+      <div className="neo-card border-t-white/20 rounded-neo-panel p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.rating}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
@@ -54,7 +54,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       </div>
 
       {/* Винрейт */}
-      <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-200">
+      <div className="neo-card border-t-white/20 rounded-neo-panel p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.winrate}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
@@ -74,7 +74,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       </div>
 
       {/* Всего игр */}
-      <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-200">
+      <div className="neo-card border-t-white/20 rounded-neo-panel p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.totalGames}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
@@ -93,7 +93,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       </div>
 
       {/* Баланс сторон */}
-      <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-200">
+      <div className="neo-card border-t-white/20 rounded-neo-panel p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
           <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.sideBalance}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">

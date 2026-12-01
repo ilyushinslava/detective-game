@@ -798,7 +798,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md select-none font-sans"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
           data-testid="opponent-reconnecting-banner"
         >
           <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-slate-950/98 via-zinc-950/98 to-black/98 border border-white/15 p-6 text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] flex flex-col items-center">
@@ -1111,7 +1111,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (shiftStep === 'IDLE') return null;
 
     return (
-      <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/75 backdrop-blur-sm select-none">
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
@@ -1716,7 +1716,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Модальное окно подтверждения действия */}
       {pendingAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn font-sans">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
           <div className="w-full max-w-sm neo-card rounded-3xl p-6 flex flex-col items-center text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] relative">
             <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mb-3 shadow-lg ${
               pendingAction.isRed

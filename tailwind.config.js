@@ -15,7 +15,10 @@ export default {
         xs: '380px',
       },
       colors: {
+        'neo-scrim': 'rgb(var(--neo-scrim) / <alpha-value>)',
+        'neo-glass': 'rgb(var(--neo-glass) / <alpha-value>)',
         background: {
+          instruction: 'rgb(var(--neo-background-instruction) / <alpha-value>)',
           main: 'rgb(var(--neo-background-main) / <alpha-value>)',
           surface: 'rgb(var(--neo-background-surface) / <alpha-value>)',
           panel: 'rgb(var(--neo-background-panel) / <alpha-value>)',
@@ -37,8 +40,9 @@ export default {
           strong: 'var(--neo-border-strong)',
           glow: 'var(--neo-border-glow)',
         },
-        blue: { ...colors.blue, 500: 'rgb(var(--neo-accent-primary) / <alpha-value>)', 600: 'rgb(var(--neo-law) / <alpha-value>)' },
-        rose: { ...colors.rose, 500: 'rgb(var(--neo-accent-danger) / <alpha-value>)', 600: 'rgb(var(--neo-threat) / <alpha-value>)' },
+        zinc: { ...colors.zinc, 900: 'rgb(var(--neo-recess) / <alpha-value>)' },
+        blue: { ...colors.blue, 950: 'rgb(var(--neo-law-deep) / <alpha-value>)', 500: 'rgb(var(--neo-accent-primary) / <alpha-value>)', 600: 'rgb(var(--neo-law) / <alpha-value>)' },
+        rose: { ...colors.rose, 100: 'rgb(var(--neo-alert-text) / <alpha-value>)', 950: 'rgb(var(--neo-alert) / <alpha-value>)', 500: 'rgb(var(--neo-accent-danger) / <alpha-value>)', 600: 'rgb(var(--neo-threat) / <alpha-value>)' },
       },
       fontFamily: {
         sans: 'var(--neo-font-sans)',
@@ -48,6 +52,7 @@ export default {
       fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
       borderRadius: {
         'neo-panel': 'var(--neo-radius-panel)',
+        'neo-panel-large': 'var(--neo-radius-panel-large)',
         'neo-control': 'var(--neo-radius-control)',
         'neo-card-compact': 'var(--neo-radius-card-compact)',
         'neo-pill': 'var(--neo-radius-pill)',
@@ -59,7 +64,9 @@ export default {
         'neo-panel': 'var(--neo-space-panel)',
       },
       boxShadow: {
+        'neo-status': 'var(--neo-status-depth)',
         'neo-card': 'var(--neo-card-depth)',
+        'neo-tv-panel': 'var(--neo-tv-panel-depth)',
         'neo-notice': 'var(--neo-notice-depth)',
       },
       keyframes: {
@@ -72,7 +79,9 @@ export default {
           },
         },
       },
+      transitionDuration: { DEFAULT: 'var(--neo-motion-ui)', 'neo-surface': 'var(--neo-motion-surface)' },
       animation: {
+        pulse: 'pulse var(--neo-motion-pulse) cubic-bezier(0.4, 0, 0.6, 1) infinite',
         'liquid': 'liquid-gradient var(--neo-motion-liquid) ease infinite',
       },
     },

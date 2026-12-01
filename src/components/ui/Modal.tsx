@@ -32,7 +32,7 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 select-none modal-backdrop touch-none ${overlayClassName}`}
+          className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-neo-scrim/80 backdrop-blur-sm p-4 select-none modal-backdrop touch-none ${overlayClassName}`}
           onClick={onClose}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}

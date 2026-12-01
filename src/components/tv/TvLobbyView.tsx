@@ -7,6 +7,7 @@ import { Button } from '../ui/Button';
 import { soundManager } from '../../utils/audio';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { safeLocalStorage } from '../../utils/storage';
+import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { useWakeLock } from '../../hooks/useWakeLock';
 
 export interface TvLobbyViewProps {
@@ -103,34 +104,14 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   useSpatialNavigation({ initialFocusSelector: '[data-tv-start-btn="true"]' });
   useWakeLock({ enabled: true });
 
-  const isLocalDev = useMemo(() => {
-    return typeof window !== 'undefined' &&
-      (window.location.hostname === 'localhost' || window.location.hostname === '127.0.0.1');
+  useEffect(() => {
+    const { hostname, search } = window.location;
+    if (hostname !== 'localhost' && hostname !== '127.0.0.1') return;
+    const lanHost = new URLSearchParams(search).get('lanHost')?.trim();
+    if (lanHost) safeLocalStorage.setItem('dev_tv_lan_host', lanHost);
   }, []);
 
-  const [lanHost] = useState<string>(() => {
-    if (typeof window !== 'undefined') {
-      const urlParam = new URLSearchParams(window.location.search).get('lanHost');
-      if (urlParam) {
-        const clean = urlParam.trim();
-        safeLocalStorage.setItem('dev_tv_lan_host', clean);
-        return clean;
-      }
-      return safeLocalStorage.getItem('dev_tv_lan_host') || '';
-    }
-    return '';
-  });
-
-  const joinUrl = useMemo(() => {
-    let origin = typeof window !== 'undefined' ? window.location.origin : '';
-    if (isLocalDev && lanHost) {
-      const protocol = typeof window !== 'undefined' ? window.location.protocol : 'http:';
-      origin = `${protocol}//${lanHost}`;
-    }
-    const pathname = typeof window !== 'undefined' ? window.location.pathname : '';
-    const cleanRoomCode = encodeURIComponent(roomCode || '');
-    return `${origin}${pathname}?room=${cleanRoomCode}&clientType=CONTROLLER`;
-  }, [isLocalDev, lanHost, roomCode]);
+  const joinUrl = getTvControllerJoinUrl(roomCode);
 
   const [selectedMode, setSelectedMode] = useState<GameModeType>('MANIAC_VS_OPERATIVE');
   const [isPassAndPlay, setIsPassAndPlay] = useState<boolean>(false);

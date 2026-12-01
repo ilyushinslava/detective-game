@@ -194,10 +194,11 @@ export function useProfile() {
           createdAt: p.created_at,
         }));
 
-        setProfile((prev) => ({
-          ...prev,
-          recentMatches: history,
-        }));
+        setProfile((prev) => {
+          const next = { ...prev, recentMatches: history };
+          storage.setSyncAndPersist("crime_city_profile", next);
+          return next;
+        });
       }
     } catch (err: any) {
       console.warn("[useProfile] Не удалось синхронизировать профиль с облаком:", err);

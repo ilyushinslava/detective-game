@@ -4,6 +4,7 @@ import { renderHook, act } from "@testing-library/react";
 import { useLobbyNetwork } from "../useLobbyNetwork";
 import { partyService } from "../../utils/partyPeer";
 import type { UserProfile } from "../../types/profile";
+import { TIMINGS } from "../../constants/gameRules";
 
 vi.mock("../../utils/audio", () => ({
   soundManager: {
@@ -201,5 +202,43 @@ describe("useLobbyNetwork Hook", () => {
     expect(disconnectSpy).toHaveBeenCalled();
     expect(result.current.isWaitingForOpponent).toBe(false);
     expect(result.current.morseCode).toBeNull();
+  });
+
+  it("ждёт предыдущий ответ при переходе в список столов и прекращает опрос после выхода", async () => {
+    vi.useFakeTimers();
+    let finishRequest!: (rooms: []) => void;
+    const fetchRooms = vi.spyOn(partyService, "fetchPublicRooms").mockImplementation(
+      () => new Promise((resolve) => { finishRequest = resolve; })
+    );
+    const onStartGame = vi.fn();
+
+    try {
+      const { rerender, unmount } = renderHook(
+        ({ screen }: { screen: "HOME" | "TABLES" }) =>
+          useLobbyNetwork({ profile: mockProfile, screen, onStartGame }),
+        { initialProps: { screen: "HOME" } }
+      );
+      const interval = TIMINGS.LOBBY_POLL_INTERVAL_MS;
+
+      rerender({ screen: "TABLES" });
+      await act(async () => { await vi.advanceTimersByTimeAsync(interval * 3); });
+      expect(fetchRooms).toHaveBeenCalledTimes(1);
+
+      await act(async () => { finishRequest([]); });
+      await act(async () => { await vi.advanceTimersByTimeAsync(interval - 1); });
+      expect(fetchRooms).toHaveBeenCalledTimes(1);
+      await act(async () => { await vi.advanceTimersByTimeAsync(1); });
+      expect(fetchRooms).toHaveBeenCalledTimes(2);
+
+      unmount();
+      await act(async () => {
+        finishRequest([]);
+        await vi.advanceTimersByTimeAsync(interval * 3);
+      });
+      expect(fetchRooms).toHaveBeenCalledTimes(2);
+    } finally {
+      fetchRooms.mockRestore();
+      vi.useRealTimers();
+    }
   });
 });

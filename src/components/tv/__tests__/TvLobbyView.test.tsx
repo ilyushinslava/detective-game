@@ -2,6 +2,11 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { TvLobbyView } from "../TvLobbyView";
+import { TvPauseModal } from "../TvPauseModal";
+
+vi.mock("qrcode.react", () => ({
+  QRCodeSVG: ({ value }: { value: string }) => <svg data-testid="join-qr" data-url={value} />,
+}));
 
 describe("TvLobbyView Component (TASK-NET-002)", () => {
   beforeEach(() => {
@@ -52,6 +57,36 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
     expect(screen.getByText("Агент 1")).toBeDefined();
     expect(screen.getByText("Агент 2")).toBeDefined();
     expect(screen.getByText(/4 ЦЕЛИ/i)).toBeDefined();
+  });
+
+  it("сохраняет адрес локальной сети в QR-коде повторного входа", () => {
+    const originalUrl = window.location.href;
+    const oldHost = localStorage.getItem("dev_tv_lan_host");
+    const roomCode = "TEST+ROOM";
+    const expectedUrl = "http://192.168.1.50:5173/detective-game/?room=TEST%2BROOM&clientType=CONTROLLER";
+    try {
+      window.history.replaceState(null, "", "/detective-game/?lanHost=192.168.1.50%3A5173");
+      const { unmount } = render(<TvLobbyView roomCode={roomCode} />);
+      expect(screen.getByTestId("join-qr").getAttribute("data-url")).toBe(expectedUrl);
+      unmount();
+
+      window.history.replaceState(null, "", "/detective-game/?clientType=TV_DISPLAY");
+      render(
+        <TvPauseModal
+          isOpen
+          roomCode={roomCode}
+          onExit={vi.fn()}
+          onRestart={vi.fn()}
+          onResume={vi.fn()}
+          disconnectedPlayer={{ playerId: "guest", name: "Игрок" }}
+        />
+      );
+      expect(screen.getByTestId("join-qr").getAttribute("data-url")).toBe(expectedUrl);
+    } finally {
+      window.history.replaceState(null, "", originalUrl);
+      if (oldHost === null) localStorage.removeItem("dev_tv_lan_host");
+      else localStorage.setItem("dev_tv_lan_host", oldHost);
+    }
   });
 
   it("enforces start button to be enabled strictly when roomStatus is READY_TO_START and both players are ready", () => {

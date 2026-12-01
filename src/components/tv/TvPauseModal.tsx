@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { Button } from '../ui/Button';
 import { roomCodeToMorse } from './TvLobbyView';
 
@@ -85,16 +86,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
 
   const isTimeExpired = isDisconnected && timeLeft === 0;
 
-  // Формируем чистый URL для контроллера аналогично TvLobbyView
-  const getControllerJoinUrl = () => {
-    if (typeof window === 'undefined') return '';
-    const origin = window.location.origin;
-    const pathname = window.location.pathname;
-    const cleanRoomCode = encodeURIComponent(roomCode || '');
-    return `${origin}${pathname}?room=${cleanRoomCode}&clientType=CONTROLLER`;
-  };
-
-  const qrUrl = getControllerJoinUrl();
+  const qrUrl = isDisconnected ? getTvControllerJoinUrl(roomCode) : '';
   const effectiveMorse = morseCode || (roomCode ? roomCodeToMorse(roomCode) : '');
 
   // 1. Аварийный режим отключения игрока (2 колонки: статус + QR/Морзе)

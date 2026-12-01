@@ -10,15 +10,17 @@
  */
 
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act } from "@testing-library/react";
+import { renderHook, act, waitFor } from "@testing-library/react";
 
-const { rpcMock, processedMatches } = vi.hoisted(() => ({
+const { rpcMock, processedMatches, cloudConnected, fetchHistory } = vi.hoisted(() => ({
   rpcMock: vi.fn(),
   processedMatches: new Map<string, { is_winner: boolean; mmr_delta: number; cash_awarded: number }>(),
+  cloudConnected: vi.fn(() => true),
+  fetchHistory: vi.fn(),
 }));
 
 vi.mock("../../contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { id: "test-user" }, isCloudConnected: true }),
+  useAuth: () => ({ user: { id: "test-user" }, isCloudConnected: cloudConnected() }),
 }));
 
 vi.mock("../../lib/supabase", () => {
@@ -29,7 +31,7 @@ vi.mock("../../lib/supabase", () => {
   chain.maybeSingle = async () => ({ data: null, error: null });
   chain.insert = () => Promise.resolve({ error: null });
   chain.update = () => ({ eq: () => Promise.resolve({ error: null }) });
-  chain.then = (resolve: any) => Promise.resolve({ data: [], error: null }).then(resolve);
+  chain.then = (resolve: any) => Promise.resolve({ data: fetchHistory(), error: null }).then(resolve);
 
   return {
     isSupabaseConfigured: true,
@@ -51,6 +53,8 @@ describe("useProfile.recordMatchResult — античит и синхрониз�
     sessionStorage.clear();
     processedMatches.clear();
     rpcMock.mockReset();
+    cloudConnected.mockReturnValue(true);
+    fetchHistory.mockReturnValue([]);
 
     // Серверное зеркало: результат считается по role/winnerRole,
     // клиентские p_is_winner / p_mmr_delta игнорируются.
@@ -94,6 +98,28 @@ describe("useProfile.recordMatchResult — античит и синхрониз�
         error: null,
       };
     });
+  });
+
+  it("показывает полученную из облака историю после повторного открытия профиля офлайн", async () => {
+    fetchHistory.mockReturnValue([{
+      id: "participant-1",
+      match_id: "cloud-match-1",
+      role: "DETECTIVE",
+      is_winner: true,
+      mmr_delta: 25,
+      created_at: "2026-12-01T10:00:00Z",
+      matches: { mode: "MANIAC_VS_OPERATIVE", winner_role: "DETECTIVE", duration_seconds: 90 },
+    }]);
+
+    const online = renderHook(() => useProfile());
+    await waitFor(() => {
+      expect(online.result.current.profile.recentMatches?.[0]?.matchId).toBe("cloud-match-1");
+    });
+    online.unmount();
+
+    cloudConnected.mockReturnValue(false);
+    const offline = renderHook(() => useProfile());
+    expect(offline.result.current.profile.recentMatches?.[0]?.matchId).toBe("cloud-match-1");
   });
 
   it("не начисляет победу, если сервер определил поражение (клиентский isWin игнорируется)", async () => {

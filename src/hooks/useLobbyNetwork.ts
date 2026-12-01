@@ -74,10 +74,11 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
   const [networkError, setNetworkError] = useState<string | null>(null);
 
   const clearNetworkError = () => setNetworkError(null);
+  const shouldPollRooms = screen === "TABLES" || screen === "HOME";
 
   // Поллинг публичных комнат при нахождении на вкладке TABLES или HOME (для ПК-сайдбара)
   useEffect(() => {
-    let timer: NodeJS.Timeout | null = null;
+    let timer: ReturnType<typeof setTimeout> | null = null;
     let isSubscribed = true;
 
     const loadRooms = async () => {
@@ -96,21 +97,21 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
         } else {
           console.warn("fetchPublicRooms error:", e);
         }
+      } finally {
+        if (isSubscribed && shouldPollRooms) {
+          timer = setTimeout(loadRooms, TIMINGS.LOBBY_POLL_INTERVAL_MS);
+        }
       }
     };
 
     // Первичный вызов для мгновенного отображения счетчика в ПК-сайдбаре и на радаре
     loadRooms();
 
-    if (screen === "TABLES" || screen === "HOME") {
-      timer = setInterval(loadRooms, TIMINGS.LOBBY_POLL_INTERVAL_MS);
-    }
-
     return () => {
       isSubscribed = false;
-      if (timer) clearInterval(timer);
+      if (timer !== null) clearTimeout(timer);
     };
-  }, [screen, useMockRooms]);
+  }, [shouldPollRooms, useMockRooms]);
 
   // Слушатель событий ожидания соперника: получение Морзе и автоматический запуск матча
   useEffect(() => {

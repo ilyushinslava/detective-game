@@ -11,6 +11,7 @@
         "party:dev": "partykit dev",
         "dev": "vite --host",
         "build": "tsc && vite build",
+        "android:sync": "npm run build -- --base / --outDir dist-android && cap sync android",
         "preview": "vite preview",
         "test": "vitest run",
         "test:e2e": "playwright test",

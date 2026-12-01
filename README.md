@@ -100,6 +100,14 @@ npm run build
 # Компилирует TypeScript и выполняет оптимизированную сборку Vite в папку dist/
 ```
 
+### Подготовка Android и Android TV
+
+```bash
+npm run android:sync
+```
+
+Команда собирает веб-часть для Capacitor в `dist-android/` и переносит её в нативный проект. После этого APK можно собрать в Android Studio с JDK 21 в настройках Gradle. Для сайта используйте `npm run build`, который создаёт сборку GitHub Pages в `dist/`.
+
 ### Сквозные тесты Playwright
 
 ```bash

@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { App as CapApp } from '@capacitor/app';
 import { TvVictoryScreen } from './TvVictoryScreen';
 import { ActionIcons } from '../ui/ActionIcons';
+import { ShiftTrailCell } from "../board/ShiftTrailCell";
 import { renderSilhouette } from '../CharacterCard';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import type { GameState, LastShift, GameModeType } from '../../types/game';
@@ -140,6 +141,7 @@ interface TvCellProps {
   row: number;
   col: number;
   isError?: boolean;
+  shiftTrail: React.ComponentProps<typeof ShiftTrailCell>["shift"];
 }
 
 const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
@@ -156,6 +158,9 @@ const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
   if (prev.selectedLineDir !== next.selectedLineDir) return false;
   if (prev.selectedLineType !== next.selectedLineType) return false;
   if (prev.isError !== next.isError) return false;
+  if (prev.shiftTrail?.type !== next.shiftTrail?.type) return false;
+  if (prev.shiftTrail?.index !== next.shiftTrail?.index) return false;
+  if (prev.shiftTrail?.direction !== next.shiftTrail?.direction) return false;
 
   const prevChar = prev.char;
   const nextChar = next.char;
@@ -188,6 +193,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
   row,
   col,
   isError = false,
+  shiftTrail,
 }) => {
   const [imgError, setImgError] = useState(false);
   const isDead = !char.isAlive;
@@ -235,6 +241,10 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
 
       {/* 2. Тонкий стеклянный блик на верхней кромке карточки */}
       <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-xl z-[1]" />
+
+      {!inRadarArea && !inRadarCenter && (
+        <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
+      )}
 
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
       <div className="flex items-center justify-between p-1 sm:p-1.5 z-10 w-full pointer-events-none">
@@ -1217,6 +1227,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       row={row}
                       col={col}
                       isError={char.id === errorCardId}
+                      shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
                     />
                   </motion.div>
                 );

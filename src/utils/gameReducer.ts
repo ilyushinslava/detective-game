@@ -20,6 +20,7 @@ import {
   setInspectorRole,
   createGameBoard,
   isRoleChangeTrigger,
+  didAdvanceTurn,
 } from "./gameLogic";
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
@@ -55,6 +56,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         board,
         boardSize: 5,
+        showLastShiftTrail: false,
         winner: null,
         log: [...state.log, "Матч начался."],
       };
@@ -106,6 +108,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         currentTurn: nextTurn,
         activeSpyIndex: nextSpyIndex,
         lastShift: { type: shiftType, index, direction },
+        showLastShiftTrail: true,
         lastInterrogation: null,
         lastSpyInterrogation: null,
         interrogationRadar: null,
@@ -552,7 +555,13 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
   };
 
-  const nextState = computeNextState();
+  const computedState = computeNextState();
+  const isAutomaticPass = action.type === "TURN_TIMEOUT" ||
+    action.type === "TIMEOUT_PASS" || action.type === "DUEL_TIMEOUT_PASS";
+  const nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&
+    !isAutomaticPass && didAdvanceTurn(state, computedState)
+    ? { ...computedState, showLastShiftTrail: false }
+    : computedState;
 
   // Управление шторкой тайны личности (Privacy Screen / Pass & Play)
   // СТРОГО для локального PVP режима. В PVE (против ИИ) или при победе шторка ВСЕГДА блокируется (false).

@@ -272,6 +272,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               onCardClick={handleCardClick}
               onShift={handleShift}
               lastShift={gameState.lastShift}
+              showLastShiftTrail={gameState.showLastShiftTrail}
               killerAdjacentIds={killerAdjacentIds}
               detectiveAdjacentIds={detectiveAdjacentIds}
               activeAgentAdjacentIds={activeAgentAdjacentIds}

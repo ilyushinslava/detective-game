@@ -93,7 +93,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             key={action.id}
             onClick={action.onClick}
             disabled={action.disabled}
-            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-md ${colorClasses} ${
+            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-neo-control shadow-md ${colorClasses} ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -143,7 +143,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           <button
             onClick={() => setIsHandSheetOpen(true)}
             disabled={Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0)}
-            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 neo-button-primary active:scale-[0.97] rounded-xl ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md ${
+            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 neo-button-primary active:scale-[0.97] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >

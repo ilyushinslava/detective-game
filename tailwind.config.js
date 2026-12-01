@@ -1,3 +1,5 @@
+import colors from "tailwindcss/colors.js";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   future: {
@@ -14,31 +16,51 @@ export default {
       },
       colors: {
         background: {
-          main: '#080a0f',
-          surface: '#111827',
-          panel: '#1f2937',
-          card: '#12161f',
-          tv: '#08090e',
+          main: 'rgb(var(--neo-background-main) / <alpha-value>)',
+          surface: 'rgb(var(--neo-background-surface) / <alpha-value>)',
+          panel: 'rgb(var(--neo-background-panel) / <alpha-value>)',
+          card: 'rgb(var(--neo-background-card) / <alpha-value>)',
+          tv: 'rgb(var(--neo-background-tv) / <alpha-value>)',
+          controller: 'rgb(var(--neo-background-controller) / <alpha-value>)',
         },
         accent: {
-          primary: '#3b82f6',
-          secondary: '#6366f1',
-          success: '#10b981',
-          danger: '#f43f5e',
-          warning: '#f59e0b',
-          purple: '#a855f7',
+          primary: 'rgb(var(--neo-accent-primary) / <alpha-value>)',
+          secondary: 'rgb(var(--neo-accent-secondary) / <alpha-value>)',
+          success: 'rgb(var(--neo-accent-success) / <alpha-value>)',
+          danger: 'rgb(var(--neo-accent-danger) / <alpha-value>)',
+          warning: 'rgb(var(--neo-accent-warning) / <alpha-value>)',
+          purple: 'rgb(var(--neo-accent-purple) / <alpha-value>)',
         },
         border: {
-          subtle: 'rgba(255, 255, 255, 0.1)',
-          medium: 'rgba(255, 255, 255, 0.15)',
-          strong: 'rgba(255, 255, 255, 0.2)',
-          glow: 'rgba(59, 130, 246, 0.5)',
+          subtle: 'var(--neo-border-subtle)',
+          medium: 'var(--neo-border-medium)',
+          strong: 'var(--neo-border-strong)',
+          glow: 'var(--neo-border-glow)',
         },
+        blue: { ...colors.blue, 500: 'rgb(var(--neo-accent-primary) / <alpha-value>)', 600: 'rgb(var(--neo-law) / <alpha-value>)' },
+        rose: { ...colors.rose, 500: 'rgb(var(--neo-accent-danger) / <alpha-value>)', 600: 'rgb(var(--neo-threat) / <alpha-value>)' },
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-        display: ["Oswald", "Rajdhani", "Inter", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: 'var(--neo-font-sans)',
+        display: 'var(--neo-font-display)',
+        mono: 'var(--neo-font-mono)',
+      },
+      fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
+      borderRadius: {
+        'neo-panel': 'var(--neo-radius-panel)',
+        'neo-control': 'var(--neo-radius-control)',
+        'neo-card-compact': 'var(--neo-radius-card-compact)',
+        'neo-pill': 'var(--neo-radius-pill)',
+      },
+      spacing: {
+        'neo-inline': 'var(--neo-space-inline)',
+        'neo-notice-x': 'var(--neo-space-notice-x)',
+        'neo-notice-y': 'var(--neo-space-notice-y)',
+        'neo-panel': 'var(--neo-space-panel)',
+      },
+      boxShadow: {
+        'neo-card': 'var(--neo-card-depth)',
+        'neo-notice': 'var(--neo-notice-depth)',
       },
       keyframes: {
         'liquid-gradient': {
@@ -51,7 +73,7 @@ export default {
         },
       },
       animation: {
-        'liquid': 'liquid-gradient 24s ease infinite',
+        'liquid': 'liquid-gradient var(--neo-motion-liquid) ease infinite',
       },
     },
   },

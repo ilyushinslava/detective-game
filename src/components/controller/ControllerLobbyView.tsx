@@ -52,7 +52,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
 
   return (
     <div
-      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#07090e] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
+      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}

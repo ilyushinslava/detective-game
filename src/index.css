@@ -1,3 +1,5 @@
+@import "./styles/neo-noir.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -158,61 +160,31 @@ img, svg, button {
 }
 
 .animate-dropdownSlideDown {
-  animation: dropdownSlideDown 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+  animation: dropdownSlideDown var(--neo-motion-dropdown) var(--neo-control-ease) forwards;
   transform-origin: top center;
   will-change: transform, opacity;
 }
 
 /* Дизайн-система Neo-Noir: Базовые переиспользуемые классы */
-.neo-card {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(9, 9, 11, 0.75) 50%, rgba(0, 0, 0, 0.9) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(255, 255, 255, 0.25);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 1px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
+.neo-card,
+.neo-card-interactive {
+  background: var(--neo-panel-fill);
+  border: 1px solid var(--neo-border-subtle);
+  border-top-color: var(--neo-panel-edge);
+  box-shadow: var(--neo-panel-depth);
+  backdrop-filter: blur(var(--neo-panel-blur));
+  -webkit-backdrop-filter: blur(var(--neo-panel-blur));
 }
 
 .neo-card-interactive {
-  background: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(9, 9, 11, 0.75) 50%, rgba(0, 0, 0, 0.9) 100%);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-top-color: rgba(255, 255, 255, 0.25);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 1px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.5);
-  backdrop-filter: blur(16px);
-  -webkit-backdrop-filter: blur(16px);
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  transition: all var(--neo-motion-surface) var(--neo-control-ease);
 }
 
 .neo-card-interactive:hover {
-  border-color: rgba(255, 255, 255, 0.22);
-  border-top-color: rgba(255, 255, 255, 0.45);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 1px rgba(0, 0, 0, 0.8), 0 12px 32px rgba(0, 0, 0, 0.7);
-  background: linear-gradient(180deg, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.8) 50%, rgba(0, 0, 0, 0.95) 100%);
-}
-
-:root {
-  --neo-radius-control: 0.75rem;
-  --neo-control-duration: 180ms;
-  --neo-control-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --neo-control-press: 0.95;
-  --neo-control-disabled: 0.4;
-  --neo-control-focus: rgb(147 197 253);
-  --neo-control-relief: inset 0 1px 0 rgb(255 255 255 / 25%), inset 0 -1px 2px rgb(0 0 0 / 70%), 0 4px 16px rgb(0 0 0 / 60%);
-  --neo-control-relief-hover: inset 0 1px 0 rgb(255 255 255 / 35%), inset 0 -1px 2px rgb(0 0 0 / 70%), 0 6px 20px rgb(0 0 0 / 70%);
-  --neo-control-primary: linear-gradient(180deg, #1e293b 0%, #0f172a 60%, #090e17 100%);
-  --neo-control-primary-hover: linear-gradient(180deg, #334155 0%, #1e293b 60%, #0f172a 100%);
-  --neo-control-secondary: linear-gradient(180deg, #27272a 0%, #18181b 60%, #09090b 100%);
-  --neo-control-secondary-hover: linear-gradient(180deg, #3f3f46 0%, #27272a 60%, #18181b 100%);
-  --neo-control-law: linear-gradient(180deg, #1e3a8a 0%, #172554 55%, #0f172a 100%);
-  --neo-control-law-hover: linear-gradient(180deg, #1e40af 0%, #1e3a8a 55%, #172554 100%);
-  --neo-control-danger: linear-gradient(180deg, #881337 0%, #4c0519 55%, #1f030a 100%);
-  --neo-control-danger-hover: linear-gradient(180deg, #9f1239 0%, #600720 55%, #25040d 100%);
-  --neo-control-reward: linear-gradient(180deg, #78350f 0%, #451a03 55%, #241006 100%);
-  --neo-control-reward-hover: linear-gradient(180deg, #92400e 0%, #78350f 55%, #451a03 100%);
-  --neo-control-neutral-edge: 255 255 255;
-  --neo-control-law-edge: 147 197 253;
-  --neo-control-danger-edge: 251 113 133;
-  --neo-control-reward-edge: 252 211 77;
+  border-color: var(--neo-panel-border-hover);
+  border-top-color: var(--neo-panel-edge-hover);
+  box-shadow: var(--neo-panel-depth-hover);
+  background: var(--neo-panel-fill-hover);
 }
 
 .neo-control {

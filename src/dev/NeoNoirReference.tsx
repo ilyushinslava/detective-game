@@ -18,7 +18,7 @@ const match = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE");
 
 function Section({ title, children }: { title: string; children: ReactNode }) {
   return (
-    <section className="neo-card min-w-0 rounded-2xl p-4 sm:p-5 space-y-4">
+    <section className="neo-card min-w-0 rounded-neo-panel p-4 sm:p-5 space-y-4">
       <h2 className="font-display text-lg font-semibold">{title}</h2>
       {children}
     </section>

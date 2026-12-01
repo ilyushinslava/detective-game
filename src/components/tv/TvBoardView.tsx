@@ -1039,7 +1039,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_50%)] pointer-events-none" />
 
       {/* Верхний компактный хедер телевизора */}
-      <div className="neo-card flex items-center justify-between px-6 py-2 rounded-2xl border-t-2 border-t-rose-500/50 shadow-[0_4px_24px_rgba(0,0,0,0.7)] shrink-0 z-10">
+      <div className="neo-card flex items-center justify-between px-neo-panel py-2 rounded-neo-panel border-t-2 border-t-rose-500/50 shadow-[0_4px_24px_rgba(0,0,0,0.7)] shrink-0 z-10">
         {/* Статусы и счета участников */}
         <div className="flex items-center gap-6 lg:gap-8">
           {isSecretService && spies.length > 0 ? (

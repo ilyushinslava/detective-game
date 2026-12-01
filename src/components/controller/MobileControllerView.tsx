@@ -712,7 +712,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[10000] flex flex-col items-center justify-between bg-[#07090e]/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
+          className="fixed inset-0 z-[10000] flex flex-col items-center justify-between bg-background-controller/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
           data-testid="connection-loss-overlay"
         >
           <div className="w-full flex justify-between items-center border-b border-white/10 pb-3">
@@ -845,7 +845,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   ) {
     return (
       <div
-        className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-[#07090e] p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
+        className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -909,7 +909,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
     return (
       <div
-        className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#07090e] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
+        className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -1380,7 +1380,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   // =========================================================================
   return (
     <div
-      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#07090e] p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-y-auto overflow-x-hidden font-sans relative overscroll-none touch-manipulation touch-pan-y"
+      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-y-auto overflow-x-hidden font-sans relative overscroll-none touch-manipulation touch-pan-y"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}

@@ -68,7 +68,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
         <div
           role="status"
           aria-live="polite"
-          className="neo-card flex items-center gap-2.5 px-4 py-2 rounded-2xl backdrop-blur-md border bg-rose-950/85 border-rose-500/40 text-rose-200 text-[11px] font-mono font-medium tracking-wide shadow-[0_4px_20px_rgba(0,0,0,0.6)] max-w-[calc(100vw-1.5rem)]"
+          className="neo-card flex items-center gap-neo-inline px-neo-notice-x py-neo-notice-y rounded-neo-panel backdrop-blur-md border bg-rose-950/85 border-rose-500/40 text-rose-200 text-neo-notice font-mono font-medium tracking-wide shadow-neo-notice max-w-[calc(100vw-1.5rem)]"
         >
           <span className="text-rose-400 shrink-0">
             <Icons.AlertCircle className="w-4 h-4" />
@@ -100,7 +100,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
       <div
         role="status"
         aria-live="polite"
-        className={`neo-card flex items-center gap-2.5 px-4 py-2 rounded-full backdrop-blur-md border text-[11px] font-mono font-medium tracking-wide shadow-[0_4px_20px_rgba(0,0,0,0.6)] ${
+        className={`neo-card flex items-center gap-neo-inline px-neo-notice-x py-neo-notice-y rounded-neo-pill backdrop-blur-md border text-neo-notice font-mono font-medium tracking-wide shadow-neo-notice ${
           isDual
             ? "bg-rose-950/85 border-rose-500/40 text-rose-200"
             : "bg-zinc-950/85 border-blue-500/40 text-blue-200"

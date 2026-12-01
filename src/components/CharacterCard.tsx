@@ -89,7 +89,7 @@ const CharacterCardComponent = ({
       style={{ willChange: "transform", transform: "translateZ(0)" }}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}
-      className={`relative w-full aspect-square rounded-md sm:rounded-xl p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer overflow-hidden ${
+      className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer overflow-hidden ${
         isError
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
@@ -102,7 +102,7 @@ const CharacterCardComponent = ({
                 ? "bg-blue-950/80 border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20"
                 : isExonerated
                   ? "bg-gradient-to-b from-blue-950/50 to-zinc-900 border-zinc-800 shadow-[0_0_10px_rgba(59,130,246,0.25)]"
-                  : "bg-gradient-to-b from-white/[0.08] via-zinc-900/90 to-black/95 border-[rgba(255,255,255,0.15)] hover:border-[rgba(255,255,255,0.3)] backdrop-blur-md shadow-[0_4px_16px_rgba(0,0,0,0.6)]"
+                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] backdrop-blur-md shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
         isSelected
           ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30 scale-[0.96]`
@@ -110,13 +110,13 @@ const CharacterCardComponent = ({
       }`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-md sm:rounded-t-xl z-[1]" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-[1]" />
 
       {/* Подсветка зоны 3x3: соседи персонажа (тонкий пунктир без жирного свечения, не перекрывает центр) */}
       {neighborRole && !isMyCharacter && (
         <div
           data-testid="neighbor-highlight"
-          className={`absolute inset-0 rounded-md sm:rounded-xl pointer-events-none z-10 border-2 border-dashed ${
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border-2 border-dashed ${
             neighborRole === "red"
               ? "border-red-500/80"
               : neighborRole === "blue"
@@ -130,7 +130,7 @@ const CharacterCardComponent = ({
       {isMyCharacter && !isDead && (
         <div
           data-testid="my-character-highlight"
-          className={`absolute inset-0 rounded-md sm:rounded-xl pointer-events-none z-20 border-2 ${
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border-2 ${
             myRoleColor === "red"
               ? "border-red-400 ring-1 ring-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
               : "border-blue-400 ring-1 ring-blue-500/70 shadow-[0_0_10px_rgba(59,130,246,0.5)]"

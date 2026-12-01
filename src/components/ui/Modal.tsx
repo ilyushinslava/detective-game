@@ -46,7 +46,7 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`w-full ${maxWidth} neo-card rounded-2xl p-6 shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${className}`}
+            className={`w-full ${maxWidth} neo-card rounded-neo-panel p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}

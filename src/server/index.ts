@@ -1137,6 +1137,8 @@ export default class GameRoomServer {
     if (this.state.status === "READY_TO_START" && this.state.readyClients.size < 2) {
       this.state.status = "WAITING";
       this.broadcastStatus();
+    } else if (this.state.status === "WAITING" || this.state.status === "READY_TO_START") {
+      this.broadcastStatus(true);
     }
     if (playerWhoLeft?.isHost && this.state.status === "WAITING") {
       // SEC-NET-07: комната уничтожается сразу, не дожидаясь grace-таймера,
@@ -1915,9 +1917,24 @@ export default class GameRoomServer {
           console.warn("[GameRoomServer] Action rejected: START_MATCH can only be initiated by host or TV.");
           return;
         }
+        const isPassAndPlay = Boolean(action.payload?.isPassAndPlay);
+        if (isTvSender) {
+          const connectedPlayers = Object.entries(this.state.players)
+            .filter(([, participant]) => !participant.isDisconnected);
+          const canStart = isPassAndPlay
+            ? connectedPlayers.length >= 1
+            : this.state.status === "READY_TO_START" && connectedPlayers.length >= 2 &&
+              connectedPlayers.every(([id]) => this.state.readyClients.has(id));
+          if (!canStart) {
+            try {
+              sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
+            } catch (_err) {}
+            return;
+          }
+        }
         this.state.status = "PLAYING";
         this.matchStartedAt = Date.now();
-        this.state.isPassAndPlay = Boolean(action.payload?.isPassAndPlay);
+        this.state.isPassAndPlay = isPassAndPlay;
         const playerKeys = Object.keys(this.state.players);
         const p2Name = playerKeys[1] ? this.state.players[playerKeys[1]].nickname : "Player 2";
         const mode = action.payload?.mode || this.state.mode;
@@ -2110,6 +2127,10 @@ export default class GameRoomServer {
 
   /** Отправляет на общие ТВ-экраны только факт отказа. */
   private notifyTvDisplaysOfRejection(): void {
+    this.sendToTvDisplays(JSON.stringify({ type: "ACTION_REJECTED" }));
+  }
+
+  private sendToTvDisplays(payload: string): void {
     const tvDisplays = Object.values(this.state.tvDisplays || {});
     if (tvDisplays.length === 0) return;
 
@@ -2127,8 +2148,6 @@ export default class GameRoomServer {
         : [];
     if (connections.length === 0) return;
 
-    const payload = JSON.stringify({ type: "ACTION_REJECTED" });
-
     for (const conn of connections) {
       if (!conn || typeof conn.id !== "string") continue;
       if (!tvConnectionIds.has(conn.id)) continue;
@@ -2140,7 +2159,9 @@ export default class GameRoomServer {
     }
   }
 
-  broadcastStatus(): void {
+  broadcastStatus(tvOnly = false): void {
+    if (tvOnly && Object.keys(this.state.tvDisplays).length === 0) return;
+
     const sanitizedPlayers: Record<
       string,
       Omit<PlayerInfo, "authToken" | "previousAuthToken" | "previousAuthTokenExpiresAt">
@@ -2164,7 +2185,8 @@ export default class GameRoomServer {
       hasTvDisplay: Object.keys(this.state.tvDisplays).length > 0,
       isPassAndPlay: Boolean(this.state.isPassAndPlay),
     });
-    this.broadcastRaw(payload);
+    if (tvOnly) this.sendToTvDisplays(payload);
+    else this.broadcastRaw(payload);
   }
 
   broadcastState(): void {

@@ -141,7 +141,7 @@ export default function App() {
     return "NONE";
   });
   const [tvLinePreview, setTvLinePreview] = useState<ShiftPayload | null>(null);
-  const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; isHost?: boolean }>>({});
+  const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>>({});
   const [tvReadyClients, setTvReadyClients] = useState<Set<string>>(new Set());
   const [tvSelectedMode, setTvSelectedMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [tvRoleDistribution, setTvRoleDistribution] = useState<"RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE">("RANDOM");
@@ -351,7 +351,6 @@ export default function App() {
         setTvRoleDistribution(data.roleDistribution);
       }
       if (data?.status === "PLAYING" || data?.status === "FINISHED") {
-        setTvPartyState((prev) => (prev === "TV_LOBBY" ? "TV_BOARD" : prev));
         setControllerRoomStatus(data.status);
       } else if (data?.status === "WAITING" || data?.status === "READY_TO_START") {
         setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
@@ -1376,7 +1375,6 @@ export default function App() {
                 roomCode={tvRoomCode}
                 morseCode={tvMorseCode}
                 players={tvPlayers}
-                connectedPlayers={tvPlayers}
                 readyClients={tvReadyClients}
                 selectedMode={tvSelectedMode}
                 roleDistribution={tvRoleDistribution}
@@ -1386,22 +1384,8 @@ export default function App() {
                   setIsTvPassAndPlay(passAndPlay);
                   partyService.sendAction({
                     type: "START_MATCH",
-                    senderId: "TV_HOST",
                     payload: { mode, isPassAndPlay: passAndPlay },
-                  } as any);
-
-                  const playerKeys = Object.keys(tvPlayers);
-                  const p2Name = playerKeys[1] ? tvPlayers[playerKeys[1]].nickname : "Player 2";
-                  setGameState(createInitialState(
-                    mode,
-                    "ONLINE",
-                    "KILLER",
-                    Math.max(2, playerKeys.length),
-                    mode === "SECRET_SERVICE" ? 2 : 3,
-                    16,
-                    p2Name
-                  ));
-                  setTvPartyState("TV_BOARD");
+                  });
                 }}
                 onExit={handleExitTvParty}
               />

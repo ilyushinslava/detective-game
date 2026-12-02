@@ -71,12 +71,19 @@ function connect(
 
 let activeServers: GameRoomServer[] = [];
 
-function startPlayingRoomWithTv() {
+function createRoomWithTv() {
   const connections: any[] = [];
   const server = new GameRoomServer(
     createMockRoom("parties/main/tv-reject", connections)
   );
   activeServers.push(server);
+
+  const tvConn = connect(server, connections, {
+    id: "conn_tv",
+    clientId: "tv_1",
+    nickname: "TV",
+    clientType: "TV_DISPLAY",
+  });
 
   const hostConn = connect(server, connections, {
     id: "conn_host",
@@ -92,13 +99,12 @@ function startPlayingRoomWithTv() {
     isHost: false,
     clientType: "CONTROLLER",
   });
-  const tvConn = connect(server, connections, {
-    id: "conn_tv",
-    clientId: "tv_1",
-    nickname: "TV",
-    clientType: "TV_DISPLAY",
-  });
 
+  return { server, hostConn, guestConn, tvConn };
+}
+
+function startPlayingRoomWithTv() {
+  const { server, hostConn, guestConn, tvConn } = createRoomWithTv();
   server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), hostConn);
   server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guestConn);
 
@@ -127,6 +133,43 @@ afterEach(() => {
     } catch (_) {}
   }
   activeServers = [];
+});
+
+describe("Запуск с общего экрана TV Party", () => {
+  it("ждёт разрешения сервера и повторно проверяет игроков при старте", () => {
+    const { server, hostConn, guestConn, tvConn } = createRoomWithTv();
+    const requestStart = () => server.onMessage(JSON.stringify({ type: "START_MATCH" }), tvConn);
+
+    const initialStatus = server.state.status;
+    requestStart();
+    expect(server.state.status).toBe(initialStatus);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(1);
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), hostConn);
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guestConn);
+    expect(server.state.status).toBe("READY_TO_START");
+
+    server.state.status = "WAITING";
+    requestStart();
+    expect(server.state.status).toBe("WAITING");
+    server.state.status = "READY_TO_START";
+
+    server.onClose(guestConn);
+    requestStart();
+    expect(server.state.status).toBe("WAITING");
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(3);
+  });
+
+  it("обновляет список на ТВ в ожидающей комнате и запускает Pass & Play с одним пультом", () => {
+    const { server, guestConn, tvConn } = createRoomWithTv();
+    const lastStatus = () => messagesOfType(tvConn, "ROOM_STATUS").at(-1);
+
+    server.onClose(guestConn);
+    expect(lastStatus().players.c_guest.isDisconnected).toBe(true);
+    expect(lastStatus().status).toBe("WAITING");
+    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), tvConn);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.isPassAndPlay).toBe(true);
+  });
 });
 
 describe("Приватность игрового отказа в TV Party", () => {

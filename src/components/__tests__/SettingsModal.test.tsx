@@ -104,22 +104,19 @@ describe("SettingsModal (MainMenu)", () => {
   });
 
   it("открывает окно настроек при клике по иконке настроек в шапке", () => {
-    const { container } = render(<MainMenu {...defaultProps} />);
-    const buttons = Array.from(container.querySelectorAll("button"));
-    // Иконка настроек в шапке имеет класс w-10 h-10 rounded-full
-    const settingsBtn = buttons.find(b => b.className.includes("w-10 h-10 rounded-full"));
+    render(<MainMenu {...defaultProps} />);
+    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
     
-    expect(settingsBtn).toBeDefined();
-    fireEvent.click(settingsBtn!);
+
+    fireEvent.click(settingsBtn);
     
     expect(screen.getByText("SETTINGS")).toBeDefined();
   });
 
   it("переключает звуковые эффекты (SFX) и фоновый звук (Ambient)", () => {
     const { container } = render(<MainMenu {...defaultProps} />);
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const settingsBtn = buttons.find(b => b.className.includes("w-10 h-10 rounded-full"));
-    fireEvent.click(settingsBtn!);
+    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    fireEvent.click(settingsBtn);
 
     // Тумблеры настроек имеют классы w-12 h-6
     const toggles = Array.from(container.querySelectorAll("button")).filter(b => b.className.includes("w-12 h-6"));
@@ -134,9 +131,8 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("переключает тактильную отдачу (Haptics)", () => {
     const { container } = render(<MainMenu {...defaultProps} />);
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const settingsBtn = buttons.find(b => b.className.includes("w-10 h-10 rounded-full"));
-    fireEvent.click(settingsBtn!);
+    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    fireEvent.click(settingsBtn);
 
     const toggles = Array.from(container.querySelectorAll("button")).filter(b => b.className.includes("w-12 h-6"));
     expect(toggles.length).toBeGreaterThanOrEqual(3);
@@ -146,10 +142,9 @@ describe("SettingsModal (MainMenu)", () => {
   });
 
   it("закрывает окно настроек по кнопке закрытия", () => {
-    const { container } = render(<MainMenu {...defaultProps} />);
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const settingsBtn = buttons.find(b => b.className.includes("w-10 h-10 rounded-full"));
-    fireEvent.click(settingsBtn!);
+    render(<MainMenu {...defaultProps} />);
+    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    fireEvent.click(settingsBtn);
     
     expect(screen.getByText("SETTINGS")).toBeDefined();
 
@@ -160,10 +155,9 @@ describe("SettingsModal (MainMenu)", () => {
   });
 
   it("отображает блок 'О проекте' с версией и кнопками 'Отзыв' и 'Инфо'", () => {
-    const { container } = render(<MainMenu {...defaultProps} />);
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const settingsBtn = buttons.find((b) => b.className.includes("w-10 h-10 rounded-full"));
-    fireEvent.click(settingsBtn!);
+    render(<MainMenu {...defaultProps} />);
+    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    fireEvent.click(settingsBtn);
 
     expect(screen.getByText("О проекте")).toBeDefined();
     expect(screen.getByText("Отзыв")).toBeDefined();

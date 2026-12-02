@@ -160,9 +160,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   return (
     <div className="flex h-screen w-screen flex-col justify-between bg-background-main text-white select-none p-4 sm:p-5 lg:p-6 overflow-hidden font-sans relative box-border">
       {/* Глубокий кинематографичный градиент: от темно-бордового к глубокому угольному */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,#2d0814_0%,#120c16_45%,theme(colors.background.main)_100%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.1),transparent_60%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_50%)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
       {/* Верхний лаконичный статус-бар */}
       <div className="flex items-center justify-between border-b border-border-subtle pb-3 relative z-10 shrink-0">
@@ -197,7 +195,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       <div className="grid grid-cols-2 gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl mx-auto relative z-10 py-2">
         
         {/* ЛЕВАЯ КОЛОНКА: Терминал доступа (Чистый QR + Морзе, сбалансированная верстка без пустот) */}
-        <div className="neo-card flex flex-col items-center justify-center gap-5 lg:gap-8 p-5 lg:p-6 rounded-3xl border-t-2 border-t-rose-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.7)] text-center h-full min-h-0">
+        <div className="neo-card flex flex-col items-center justify-center gap-5 lg:gap-8 p-5 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel text-center h-full min-h-0">
           <div className="w-full flex flex-col items-center">
             <div className="text-rose-200/80 tracking-[0.35em] font-display font-bold text-xs uppercase mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
@@ -243,7 +241,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         <div className="flex flex-col justify-between gap-3 lg:gap-4 h-full min-h-0">
           
           {/* Секция 1: Выбор режима и формата с цветовым кодированием */}
-          <div className="neo-card p-4 lg:p-5 rounded-3xl border-t-2 border-t-rose-500/60 shadow-[0_20px_50px_rgba(0,0,0,0.7)] space-y-3 shrink-0">
+          <div className="neo-card p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel space-y-3 shrink-0">
             <div className="flex items-center justify-between">
               <span className="text-xs font-display font-bold uppercase tracking-wider text-white/70">
                 РЕЖИМ СЕССИИ
@@ -312,7 +310,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           </div>
 
           {/* Секция 2: Зона «ИГРОКИ» — компактная сетка без скроллбара */}
-          <div className="neo-card p-4 lg:p-5 rounded-3xl border-t-2 border-t-blue-500/50 shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex-1 flex flex-col justify-between min-h-0">
+          <div className="neo-card p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-blue-500/50 shadow-neo-tv-panel flex-1 flex flex-col justify-between min-h-0">
             <div className="flex items-center justify-between mb-2 shrink-0">
               <span className="text-xs sm:text-sm font-display font-bold uppercase tracking-widest text-zinc-300">
                 ИГРОКИ В СЕТИ ({playerEntries.length}/2)

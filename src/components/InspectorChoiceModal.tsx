@@ -45,7 +45,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
   return (
     <div className="fixed inset-0 z-[70] flex flex-col items-center justify-end sm:justify-center p-4 select-none pointer-events-none overflow-hidden pt-16">
       {isPVP && !isPassConfirmed ? (
-        <div className="absolute inset-0 bg-black/90 backdrop-blur-xl flex items-center justify-center p-4 pointer-events-auto">
+        <div className="absolute inset-0 bg-neo-scrim/90 backdrop-blur-xl flex items-center justify-center p-4 pointer-events-auto">
           <div className="w-full max-w-sm neo-card border-t-white/20 rounded-3xl p-6 text-center shadow-2xl flex flex-col items-center">
             <div className="w-16 h-16 rounded-2xl bg-blue-950/60 border border-blue-500/60 flex items-center justify-center text-blue-400 font-black text-2xl mb-6 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
@@ -75,7 +75,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
       ) : (
         <>
           <div
-            className={`absolute inset-0 bg-black/40 transition-opacity duration-500 ease-out pointer-events-auto ${
+            className={`absolute inset-0 bg-neo-scrim/40 transition-opacity duration-500 ease-out pointer-events-auto ${
               isMinimized ? "opacity-0 pointer-events-none" : "opacity-100"
             }`}
             onClick={() => setIsMinimized(true)}

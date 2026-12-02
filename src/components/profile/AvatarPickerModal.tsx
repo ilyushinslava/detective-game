@@ -24,7 +24,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
   if (!isOpen) return null;
 
   return (
-    <div className="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4">
+    <div className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-md flex items-center justify-center p-4">
       <div className="bg-[#0b0e14] border border-white/20 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-hidden">
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>

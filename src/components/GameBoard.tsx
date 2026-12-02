@@ -31,6 +31,7 @@ interface GameBoardProps {
   killerSecretId?: string | null;
   detectiveSecretId?: string | null;
   lastShift: LastShift | null;
+  sharedShiftGrid?: boolean;
   showLastShiftTrail?: boolean;
   lastRobbedId?: string | null;
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
@@ -67,6 +68,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     board,
     blockedShift,
     lastShift,
+    sharedShiftGrid = false,
     showLastShiftTrail,
     lastRobbedId = null,
     uniformedOfficerIds,
@@ -249,8 +251,19 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     }
   };
 
+  const useSharedGrid = sharedShiftGrid && !isLineUp;
+  const tracks = {
+    "--board-cols": `repeat(${numCols}, minmax(0, 1fr))`,
+    "--board-rows": `repeat(${numRows}, minmax(0, 1fr))`,
+  } as React.CSSProperties;
+
   return (
-    <div className="relative flex flex-col items-center justify-between p-0.5 select-none mx-auto w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full shrink-0 touch-none">
+    <div
+      className={useSharedGrid
+        ? "match-board relative isolate mx-auto aspect-square shrink-0 touch-none select-none"
+        : "relative flex flex-col items-center justify-between p-0.5 select-none mx-auto w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full shrink-0 touch-none"}
+      style={useSharedGrid ? tracks : undefined}
+    >
       <style>{`
         @keyframes radarMarch {
           from { stroke-dashoffset: 0; } 
@@ -267,6 +280,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
         <ColShiftBar
           direction="up"
           numCols={numCols}
+          inBoardGrid={useSharedGrid}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}
@@ -277,11 +291,12 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
       )}
 
       {/* ЦЕНТРАЛЬНАЯ ЧАСТЬ: Левые стрелки + Доска + Правые стрелки */}
-      <div className="w-full flex-1 min-h-0 flex items-stretch justify-center gap-0.5 sm:gap-1">
+      <div className={useSharedGrid ? "contents" : "w-full flex-1 min-h-0 flex items-stretch justify-center gap-0.5 sm:gap-1"}>
         {!isLineUp && (
           <RowShiftBar
             direction="left"
             numRows={numRows}
+            inBoardGrid={useSharedGrid}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -294,10 +309,10 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
         {/* ЕДИНЫЙ GRID ИГРОВОГО ПОЛЯ */}
         <LayoutGroup id="game-board-grid">
           <div
-            className="h-full aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"
+            className={useSharedGrid ? "match-board-cells grid min-w-0 min-h-0 touch-none select-none relative isolate" : "h-full aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"}
             style={{
-              gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))`,
-              gridTemplateRows: `repeat(${numRows}, minmax(0, 1fr))`,
+              gridTemplateColumns: useSharedGrid ? undefined : `repeat(${numCols}, minmax(0, 1fr))`,
+              gridTemplateRows: useSharedGrid ? undefined : `repeat(${numRows}, minmax(0, 1fr))`,
               touchAction: "none",
             }}
           >
@@ -349,6 +364,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                 return (
                   <motion.div
                     key={character.id}
+                    data-board-cell={`${rIdx},${cIdx}`}
                     layout
                     style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
                     animate={{
@@ -360,7 +376,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       bounce: 0.2,
                       duration: 0.5,
                     }}
-                    className={`w-full h-full aspect-square relative touch-none select-none overflow-visible ${
+                    className={`w-full h-full min-h-0 min-w-0 aspect-square relative touch-none select-none overflow-visible ${
                       character.isAlive ? "z-10" : "z-0"
                     } ${cellZIndex}`}
                     onTouchStart={(e) => handleTouchStart(rIdx, cIdx, e)}
@@ -405,6 +421,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           <RowShiftBar
             direction="right"
             numRows={numRows}
+            inBoardGrid={useSharedGrid}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -420,6 +437,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
         <ColShiftBar
           direction="down"
           numCols={numCols}
+          inBoardGrid={useSharedGrid}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}

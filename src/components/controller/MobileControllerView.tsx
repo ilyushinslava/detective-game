@@ -712,7 +712,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[10000] flex flex-col items-center justify-between bg-[#07090e]/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
+          className="fixed inset-0 z-[10000] flex flex-col items-center justify-between bg-background-controller/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
           data-testid="connection-loss-overlay"
         >
           <div className="w-full flex justify-between items-center border-b border-white/10 pb-3">
@@ -798,7 +798,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-black/80 backdrop-blur-md select-none font-sans"
+          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
           data-testid="opponent-reconnecting-banner"
         >
           <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-slate-950/98 via-zinc-950/98 to-black/98 border border-white/15 p-6 text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] flex flex-col items-center">
@@ -845,7 +845,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   ) {
     return (
       <div
-        className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-[#07090e] p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
+        className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -909,7 +909,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
     return (
       <div
-        className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#07090e] p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
+        className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -1111,7 +1111,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (shiftStep === 'IDLE') return null;
 
     return (
-      <div className="fixed inset-0 z-50 flex flex-col justify-end bg-black/75 backdrop-blur-sm select-none">
+      <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/75 backdrop-blur-sm select-none">
         <motion.div
           initial={{ y: '100%' }}
           animate={{ y: 0 }}
@@ -1380,7 +1380,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   // =========================================================================
   return (
     <div
-      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#07090e] p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-y-auto overflow-x-hidden font-sans relative overscroll-none touch-manipulation touch-pan-y"
+      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-y-auto overflow-x-hidden font-sans relative overscroll-none touch-manipulation touch-pan-y"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -1716,7 +1716,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Модальное окно подтверждения действия */}
       {pendingAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md animate-fadeIn font-sans">
+        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
           <div className="w-full max-w-sm neo-card rounded-3xl p-6 flex flex-col items-center text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] relative">
             <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mb-3 shadow-lg ${
               pendingAction.isRed

@@ -25,7 +25,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[100] bg-[#080a0f] flex justify-center overflow-hidden font-sans select-none text-zinc-100 h-full w-full"
+      className="fixed inset-0 z-[100] bg-background-main flex justify-center overflow-hidden font-sans select-none text-zinc-100 h-full w-full"
     >
       <div className="w-full max-w-lg md:max-w-2xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-zinc-950 md:border-x md:border-white/10 shadow-2xl">
         {/* Шапка */}
@@ -33,7 +33,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
           <button
             onClick={onExit}
             aria-label="В главное меню"
-            className="w-11 h-11 shrink-0 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="w-11 h-11 shrink-0 rounded-neo-control bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
               <line x1="18" y1="6" x2="6" y2="18" />
@@ -66,7 +66,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               <div
                 key={mod.id}
                 onClick={() => onStartModule(mod.id)}
-                className={`p-4 rounded-2xl neo-card transition cursor-pointer shadow-lg active:scale-99 border ${
+                className={`p-4 rounded-neo-panel neo-card transition cursor-pointer shadow-lg active:scale-99 border ${
                   isCompleted
                     ? "border-emerald-500/40 bg-emerald-950/10 hover:border-emerald-500/60"
                     : "border-white/10 bg-zinc-900/50 hover:border-blue-500/40"
@@ -101,7 +101,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               <button
                 onClick={onExit}
                 data-testid="tutorial-main-action-btn"
-                className="w-full py-3.5 px-4 rounded-xl min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-800 text-zinc-300 border border-white/10 hover:bg-zinc-700 transition cursor-pointer touch-manipulation flex items-center justify-center"
+                className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-800 text-zinc-300 border border-white/10 hover:bg-zinc-700 transition cursor-pointer touch-manipulation flex items-center justify-center"
               >
                 Курс пройден (В меню)
               </button>
@@ -109,7 +109,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               <button
                 onClick={onFinish}
                 data-testid="tutorial-main-action-btn"
-                className="w-full py-3.5 px-4 rounded-xl min-h-[44px] font-black uppercase tracking-wider text-xs bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_25px_rgba(37,99,235,0.4)] transition cursor-pointer touch-manipulation active:scale-98 flex items-center justify-center gap-2"
+                className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_25px_rgba(37,99,235,0.4)] transition cursor-pointer touch-manipulation active:scale-98 flex items-center justify-center gap-2"
               >
                 Завершить курс (+500 монет)
               </button>
@@ -118,7 +118,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
             <button
               onClick={onExit}
               data-testid="tutorial-main-action-btn"
-              className="w-full py-3.5 px-4 rounded-xl min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-900 text-zinc-400 border border-white/10 hover:text-white hover:bg-zinc-800 transition cursor-pointer touch-manipulation flex items-center justify-center"
+              className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-900 text-zinc-400 border border-white/10 hover:text-white hover:bg-zinc-800 transition cursor-pointer touch-manipulation flex items-center justify-center"
             >
               В главное меню
             </button>

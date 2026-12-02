@@ -47,7 +47,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-md select-none font-sans">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md select-none font-sans">
       <div className="neo-card w-full max-w-sm border-t-2 border-t-blue-500/60 bg-zinc-950/95 p-6 shadow-2xl relative overflow-hidden transition-all duration-200 rounded-3xl">
         {/* Заголовок пульта */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">

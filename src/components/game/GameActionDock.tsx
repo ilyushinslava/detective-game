@@ -93,7 +93,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             key={action.id}
             onClick={action.onClick}
             disabled={action.disabled}
-            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-xl shadow-md ${colorClasses} ${
+            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-neo-control shadow-md ${colorClasses} ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -130,7 +130,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
               </svg>
             )}
-            <span className="whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="min-w-0 break-words text-center leading-tight">
               {selectedCharacter && !action.disabled ? `${action.label}` : action.label}
             </span>
           </button>
@@ -143,7 +143,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           <button
             onClick={() => setIsHandSheetOpen(true)}
             disabled={Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0)}
-            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 neo-button-primary active:scale-[0.97] rounded-xl ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md ${
+            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-primary active:scale-[0.97] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -151,7 +151,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1-2.5-2.5z" />
               <path d="M6 6h10M6 10h10M6 14h6" />
             </svg>
-            <span className="whitespace-nowrap overflow-hidden text-ellipsis">
+            <span className="min-w-0 break-words text-center leading-tight">
               Досье ({gameState.detectiveHand.length})
             </span>
           </button>
@@ -164,7 +164,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           <button
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
-            className={`min-w-0 h-10 sm:h-11 md:h-12 px-2 neo-button-danger active:scale-[0.97] rounded-xl ${ACTION_BTN_TYPOGRAPHY} transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1.5 select-none shadow-md ${
+            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-danger active:scale-[0.97] rounded-xl ${ACTION_BTN_TYPOGRAPHY} transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1.5 select-none shadow-md ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -172,7 +172,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               <circle cx="12" cy="12" r="9" />
               <path d="M9 10h.01M15 10h.01M10 15h4" />
             </svg>
-            <span className="whitespace-nowrap overflow-hidden text-ellipsis">Зачистка</span>
+            <span className="min-w-0 break-words text-center leading-tight">Зачистка</span>
           </button>
         );
       })()}
@@ -248,7 +248,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
 }) => {
   void logContainerRef;
   return (
-    <footer className="landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-white/10 bg-slate-950/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
+    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-white/10 bg-slate-950/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
       <div className="flex-1 flex flex-col justify-center min-w-0">
         <GameActionButtons
           gameState={gameState}

@@ -1,3 +1,5 @@
+import colors from "tailwindcss/colors.js";
+
 /** @type {import('tailwindcss').Config} */
 export default {
   future: {
@@ -13,32 +15,59 @@ export default {
         xs: '380px',
       },
       colors: {
+        'neo-scrim': 'rgb(var(--neo-scrim) / <alpha-value>)',
+        'neo-glass': 'rgb(var(--neo-glass) / <alpha-value>)',
         background: {
-          main: '#080a0f',
-          surface: '#111827',
-          panel: '#1f2937',
-          card: '#12161f',
-          tv: '#08090e',
+          instruction: 'rgb(var(--neo-background-instruction) / <alpha-value>)',
+          main: 'rgb(var(--neo-background-main) / <alpha-value>)',
+          surface: 'rgb(var(--neo-background-surface) / <alpha-value>)',
+          panel: 'rgb(var(--neo-background-panel) / <alpha-value>)',
+          card: 'rgb(var(--neo-background-card) / <alpha-value>)',
+          tv: 'rgb(var(--neo-background-tv) / <alpha-value>)',
+          controller: 'rgb(var(--neo-background-controller) / <alpha-value>)',
         },
         accent: {
-          primary: '#3b82f6',
-          secondary: '#6366f1',
-          success: '#10b981',
-          danger: '#f43f5e',
-          warning: '#f59e0b',
-          purple: '#a855f7',
+          primary: 'rgb(var(--neo-accent-primary) / <alpha-value>)',
+          secondary: 'rgb(var(--neo-accent-secondary) / <alpha-value>)',
+          success: 'rgb(var(--neo-accent-success) / <alpha-value>)',
+          danger: 'rgb(var(--neo-accent-danger) / <alpha-value>)',
+          warning: 'rgb(var(--neo-accent-warning) / <alpha-value>)',
+          purple: 'rgb(var(--neo-accent-purple) / <alpha-value>)',
         },
         border: {
-          subtle: 'rgba(255, 255, 255, 0.1)',
-          medium: 'rgba(255, 255, 255, 0.15)',
-          strong: 'rgba(255, 255, 255, 0.2)',
-          glow: 'rgba(59, 130, 246, 0.5)',
+          subtle: 'var(--neo-border-subtle)',
+          medium: 'var(--neo-border-medium)',
+          strong: 'var(--neo-border-strong)',
+          glow: 'var(--neo-border-glow)',
         },
+        zinc: { ...colors.zinc, 900: 'rgb(var(--neo-recess) / <alpha-value>)' },
+        blue: { ...colors.blue, 950: 'rgb(var(--neo-law-deep) / <alpha-value>)', 500: 'rgb(var(--neo-accent-primary) / <alpha-value>)', 600: 'rgb(var(--neo-law) / <alpha-value>)' },
+        rose: { ...colors.rose, 100: 'rgb(var(--neo-alert-text) / <alpha-value>)', 950: 'rgb(var(--neo-alert) / <alpha-value>)', 500: 'rgb(var(--neo-accent-danger) / <alpha-value>)', 600: 'rgb(var(--neo-threat) / <alpha-value>)' },
       },
       fontFamily: {
-        sans: ["Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", "sans-serif"],
-        display: ["Oswald", "Rajdhani", "Inter", "sans-serif"],
-        mono: ["JetBrains Mono", "Fira Code", "ui-monospace", "SFMono-Regular", "monospace"],
+        sans: 'var(--neo-font-sans)',
+        display: 'var(--neo-font-display)',
+        mono: 'var(--neo-font-mono)',
+      },
+      fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
+      borderRadius: {
+        'neo-panel': 'var(--neo-radius-panel)',
+        'neo-panel-large': 'var(--neo-radius-panel-large)',
+        'neo-control': 'var(--neo-radius-control)',
+        'neo-card-compact': 'var(--neo-radius-card-compact)',
+        'neo-pill': 'var(--neo-radius-pill)',
+      },
+      spacing: {
+        'neo-inline': 'var(--neo-space-inline)',
+        'neo-notice-x': 'var(--neo-space-notice-x)',
+        'neo-notice-y': 'var(--neo-space-notice-y)',
+        'neo-panel': 'var(--neo-space-panel)',
+      },
+      boxShadow: {
+        'neo-status': 'var(--neo-status-depth)',
+        'neo-card': 'var(--neo-card-depth)',
+        'neo-tv-panel': 'var(--neo-tv-panel-depth)',
+        'neo-notice': 'var(--neo-notice-depth)',
       },
       keyframes: {
         'liquid-gradient': {
@@ -50,8 +79,10 @@ export default {
           },
         },
       },
+      transitionDuration: { DEFAULT: 'var(--neo-motion-ui)', 'neo-surface': 'var(--neo-motion-surface)' },
       animation: {
-        'liquid': 'liquid-gradient 24s ease infinite',
+        pulse: 'pulse var(--neo-motion-pulse) cubic-bezier(0.4, 0, 0.6, 1) infinite',
+        'liquid': 'liquid-gradient var(--neo-motion-liquid) ease infinite',
       },
     },
   },

@@ -47,7 +47,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-sm flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"
@@ -125,7 +125,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-black/80 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-sm flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"

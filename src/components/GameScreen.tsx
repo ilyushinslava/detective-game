@@ -226,7 +226,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   const isCurtainVisible = Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive);
 
   return (
-    <div className="relative w-screen h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">
+    <div className="mobile-match relative w-screen h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">
       {/* Шапка экрана */}
       <GameTopHeader
         gameState={gameState}
@@ -261,12 +261,13 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
       />
 
       {/* Игровое поле и панели */}
-      <div className="flex-1 min-h-0 min-w-0 w-full flex flex-col landscape:flex-row items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-2 sm:px-4 md:px-6 py-1 landscape:py-2 overflow-hidden">
+      <div className="match-body flex-1 min-h-0 min-w-0 w-full flex flex-col landscape:flex-row items-center justify-between gap-2 sm:gap-4 lg:gap-6 px-2 sm:px-4 md:px-6 py-1 landscape:py-2 overflow-hidden">
         {/* Левая / центральная зона: Игровое поле на всю доступную высоту */}
         <main className="flex-1 min-h-0 min-w-0 w-full h-full flex flex-col items-center justify-center relative antialiased p-0.5 overflow-hidden">
-          <div className="w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full flex items-center justify-center relative antialiased">
+          <div className={gameState.mode === "LINE_UP" ? "w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full flex items-center justify-center relative antialiased" : "match-board-slot flex h-full w-full items-center justify-center"}>
             <GameBoard
               mode={gameState.mode}
+              sharedShiftGrid
               board={gameState.board}
               selectedCharacterId={selectedId}
               onCardClick={handleCardClick}

@@ -7,11 +7,13 @@ export interface ActionButtonItem {
   label: string;
   disabled?: boolean;
   isRed?: boolean;
+  compactPair?: boolean;
   onClick: () => void;
 }
 
 interface ActionButtonsBarProps {
   actions: ActionButtonItem[];
+  controllerLayout?: boolean;
   cleanupAction?: {
     disabled?: boolean;
     onClick: () => void;
@@ -23,6 +25,7 @@ const actionButtonClass = "w-full min-h-[44px] !h-auto py-2.5 px-3 text-xs sm:te
 
 export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
   actions,
+  controllerLayout = false,
   cleanupAction,
   className = '',
 }) => {
@@ -44,7 +47,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
 
   return (
     <div className={`w-full flex flex-col gap-2 ${className}`}>
-      <div className="w-full grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div className={controllerLayout ? "controller-action-grid w-full grid grid-cols-2 gap-2" : "w-full grid grid-cols-1 sm:grid-cols-2 gap-2"}>
         {actions.map((act) => {
           const isRed = act.id.includes('KILL') || act.id.includes('ATTACK') || act.id === 'kill_basic' || act.id === 'capture_spy';
           const isAmber = act.id.includes('ROB') || act.id === 'rob_basic';
@@ -57,6 +60,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               variant={variant}
               icon={renderIcon(act.id)}
               data-action-id={act.id}
+              data-compact-pair={controllerLayout && act.compactPair ? true : undefined}
               onClick={act.onClick}
               disabled={act.disabled}
               className={actionButtonClass}

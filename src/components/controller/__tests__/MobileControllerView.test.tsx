@@ -218,7 +218,7 @@ describe("MobileControllerView Component", () => {
 
     // Clicking center card is enabled and marks it as target
     fireEvent.click(centerCardContainer!);
-    expect(centerCardContainer?.className).toContain("scale-105");
+    expect(centerCardContainer?.getAttribute("data-selected")).toBe("true");
   });
 
   it("opens DetectiveNotebookModal when clicking БЛОКНОТ button both on turn and waiting screen", () => {

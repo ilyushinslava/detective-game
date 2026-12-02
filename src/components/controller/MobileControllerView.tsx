@@ -363,7 +363,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [activeDisconnectedOpponent]);
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
-  const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [isHandSheetOpen, setIsHandSheetOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
@@ -402,7 +401,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     setSelectedTargetId(null);
     setPendingAction(null);
     setShiftStep('IDLE');
-    setIsDossierOpen(false);
     setIsPeeking(false);
     setIsAwaitingTurnEnd(false);
   }, [gameState.currentTurn, gameState.activeSpyIndex, gameState.lastShift, gameState.log?.length]);
@@ -480,12 +478,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     });
   }, [mySecretId, gameState.board]);
 
-  const handCards = useMemo(() => {
-    const handIds = isKiller ? (gameState.killerHand || []) : (gameState.detectiveHand || []);
-    if (!handIds || handIds.length === 0 || !gameState.board) return [];
-    const all = gameState.board.flat();
-    return handIds.map((id) => all.find((c) => c.id === id)).filter(Boolean) as Character[];
-  }, [isKiller, gameState.killerHand, gameState.detectiveHand, gameState.board]);
+  const isMaskHand = isThiefHuntMode(gameState.mode) && isKiller;
+  const handIds = isMaskHand
+    ? gameState.killerHand ?? []
+    : isManiacMode(gameState.mode) && !isKiller
+      ? gameState.detectiveHand ?? []
+      : [];
 
   const isInspectorPending =
     gameState.mode === ('SKHVATKA' as any) &&
@@ -625,10 +623,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId: 'q_gender' } });
       return;
     }
+    if (act.id === 'EXONERATE') {
+      if (handIds.length > 0) setIsHandSheetOpen(true);
+      return;
+    }
     if (act.id === 'FAST_DISGUISE') {
-      if (handCards.length > 0) {
-        handleFastDisguise(handCards[0].id);
-      }
+      const firstMask = handIds.find(id => currentMatchCharacters.some(card => card.id === id));
+      if (firstMask) handleFastDisguise(firstMask);
       return;
     }
     if (act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
@@ -1368,14 +1369,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       compactPair: gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC"),
       disabled:
         activeAIThinking ||
-        (act.requiresTarget && neighbors.length === 0) ||
+        (act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
         (act.id === 'SWEAR_IN_OFFICER' &&
           (!selectedTargetId ||
             !gameState.uniformedOfficers?.includes(selectedTargetId) ||
             gameState.evidenceDeck?.length === 0)),
       onClick: () => handleExecuteAction(act),
     }));
-  const compactPairs = controllerActions.filter(action => action.compactPair).length === 2 ? 1 : 0;
 
   return (
     <div
@@ -1476,60 +1476,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         </div>
       </div>
 
-      {/* Рука игрока (маски / алиби) */}
-      {handCards.length > 0 && (
-        <div
-          onClick={() => {
-            triggerHaptic('light');
-            setIsHandSheetOpen(true);
-          }}
-          className="p-1.5 sm:p-2.5 rounded-neo-panel bg-gradient-to-br from-slate-900/40 via-zinc-950/80 to-slate-950/80 border border-white/10 shadow-xl cursor-pointer active:scale-[0.99] transition-transform backdrop-blur-xl relative z-10 shrink-0"
-        >
-          <div className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
-            <span>{isKiller ? 'КАРТЫ МАСОК (В РУКЕ)' : 'ДОСЬЕ АЛИБИ (В РУКЕ)'}</span>
-            <span className="text-[10px] text-zinc-400 font-mono">КАРТ: {handCards.length}</span>
-          </div>
-          <div className="flex gap-2 overflow-x-auto scrollbar-none">
-            {handCards.map((char) => (
-              <div
-                key={char.id}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerHaptic('light');
-                  if (isThiefHuntMode(gameState.mode) && isKiller) {
-                    setPendingAction({
-                      id: 'FAST_DISGUISE',
-                      label: 'Конспирация',
-                      requiresTarget: true,
-                    });
-                    setSelectedTargetId(char.id);
-                  } else if (!isKiller) {
-                    setPendingAction({
-                      id: 'EXONERATE',
-                      label: 'Проверка алиби',
-                      requiresTarget: true,
-                    });
-                    setSelectedTargetId(char.id);
-                  }
-                }}
-                className="w-16 sm:w-20 shrink-0 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/90 p-1 hover:border-zinc-500 active:scale-95 transition cursor-pointer"
-              >
-                <div className="aspect-square w-full rounded-xl overflow-hidden bg-zinc-950">
-                  <CharacterCard
-                    mode={gameState.mode}
-                    character={char}
-                    isSelected={selectedTargetId === char.id}
-                    isError={char.id === errorTargetId}
-                    isPVP={true}
-                    onClick={() => {}}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Пространственная вырезка 3x3 игрового поля (Соседи) */}
       <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
         <div className="controller-locator-content">
@@ -1621,13 +1567,20 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       {renderCompactShiftPanel()}
 
       {/* Доступные действия (SSOT ActionButtonsBar) */}
-      <div className="controller-actions relative z-10 flex min-h-[6rem] flex-col" style={{ "--controller-action-count": controllerActions.length, "--controller-action-pairs": compactPairs } as React.CSSProperties}>
-        <div className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
-          <span>ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
-          {activeAIThinking && (
-            <span className="text-[10px] font-mono text-blue-400 font-bold animate-pulse">
-              [ХОД БОТА...]
-            </span>
+      <div className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
+        <div className="mb-1 flex min-h-11 shrink-0 items-center justify-between gap-2">
+          <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
+          {handIds.length > 0 && (
+            <Button
+              variant="secondary"
+              className="!h-11 px-3 text-xs touch-manipulation"
+              onClick={() => {
+                triggerHaptic('light');
+                setIsHandSheetOpen(true);
+              }}
+            >
+              {isMaskHand ? 'Маски' : 'Досье'} ({handIds.length})
+            </Button>
           )}
         </div>
         {activeAIThinking && (
@@ -1690,11 +1643,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         isHumanTurn={isTurnActuallyMine}
         isDetectiveTurn={!isKiller}
         isKillerTurn={isKiller}
-        isHandSheetOpen={isHandSheetOpen || isDossierOpen}
-        setIsHandSheetOpen={(val) => {
-          setIsHandSheetOpen(val);
-          if (!val) setIsDossierOpen(false);
-        }}
+        isHandSheetOpen={isHandSheetOpen}
+        setIsHandSheetOpen={setIsHandSheetOpen}
         isLogOpen={isLogOpen}
         setIsLogOpen={setIsLogOpen}
         logContainerRef={logContainerRef}

@@ -10,6 +10,28 @@ describe("MobileControllerView Component", () => {
     cleanup();
   });
 
+  it.each([
+    { mode: "MANIAC_VS_OPERATIVE", role: "DETECTIVE", button: "Досье (2)", card: "dossier-card", action: "EXONERATE" },
+    { mode: "THIEF_HUNT", role: "KILLER", button: "Маски (2)", card: "thief-mask-card", action: "FAST_DISGUISE" },
+  ] as const)("dispatches the selected card from the shared hand sheet in $mode", ({ mode, role, button, card, action }) => {
+    const state = createInitialState(mode, "ONLINE", role);
+    state.currentTurn = role;
+    const hand = state.board[0].slice(0, 2).map(character => character.id);
+    if (role === "DETECTIVE") state.detectiveHand = hand;
+    else state.killerHand = hand;
+    const dispatch = vi.fn();
+
+    render(<MobileControllerView gameState={state} playerRole={role} onDispatchAction={dispatch} />);
+    expect(screen.queryByTestId("hand-sheet-content")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: button }));
+    expect(screen.getByTestId("hand-sheet-content")).toBeDefined();
+    expect(dispatch).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByTestId(`${card}-${hand[1]}`));
+    expect(dispatch).toHaveBeenCalledTimes(1);
+    expect(dispatch).toHaveBeenCalledWith({ type: action, payload: { targetId: hand[1] } });
+  });
+
   it("renders waiting screen when it is not player's turn", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "DETECTIVE";

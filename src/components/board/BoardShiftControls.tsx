@@ -68,7 +68,7 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
   const hasAnyHighlight = Boolean(highlightedArrowId);
 
   return (
-    <div className={inBoardGrid ? `match-board-cols contents ${isUp ? "match-board-above" : "match-board-below"}` : `w-full h-4 sm:h-5 md:h-7 lg:h-8 xl:h-9 min-h-[16px] sm:min-h-[20px] lg:min-h-[32px] xl:min-h-[36px] flex items-center gap-0.5 sm:gap-1 ${isUp ? "mb-0.5" : "mt-0.5"} shrink-0`}>
+    <div className={inBoardGrid ? `contents ${isUp ? "match-board-above" : "match-board-below"}` : `w-full h-4 sm:h-5 md:h-7 lg:h-8 xl:h-9 min-h-[16px] sm:min-h-[20px] lg:min-h-[32px] xl:min-h-[36px] flex items-center gap-0.5 sm:gap-1 ${isUp ? "mb-0.5" : "mt-0.5"} shrink-0`}>
       {!inBoardGrid && <div className="w-3.5 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0" />}
       <div
         className={inBoardGrid ? "match-board-column-controls" : "grid gap-0.5 sm:gap-1 flex-1"}

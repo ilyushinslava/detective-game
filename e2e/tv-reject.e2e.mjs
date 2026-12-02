@@ -57,6 +57,7 @@ async function expectMobileBoardGeometry(page) {
             errors.push(`Плашку перекрывает кнопка ${button.title || button.textContent}`);
           }
         }
+        if (Math.abs((badgeBounds.left + badgeBounds.right) / 2 - innerWidth / 2) > 1) errors.push("Плашка смещена относительно центра");
         if (badgeBounds.left < 0 || badgeBounds.right > innerWidth) errors.push("Плашка выходит за экран");
 
         const cell = (row, column) => document.querySelector(`[data-board-cell="${row},${column}"]`);

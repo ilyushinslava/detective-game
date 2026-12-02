@@ -118,7 +118,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       )}
 
       {/* Окно оперативных показаний / опрос */}
-      <div className="w-full px-2 sm:px-4 md:px-6 py-1 min-h-9 md:min-h-10 shrink-0 flex items-center justify-center">
+      <div className="match-status-detail w-full px-2 sm:px-4 md:px-6 py-1 min-h-9 md:min-h-10 shrink-0 flex items-center justify-center">
         {gameState.lastInterrogation && !gameState.winner ? (
           <div
             className={`w-full self-stretch py-1 px-3 rounded-xl border flex items-center justify-between text-[10px] md:text-xs shadow-md backdrop-blur-xl ${
@@ -181,7 +181,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[10px] md:text-xs">
                 Цель:
               </span>
-              <span className="min-w-0 [overflow-wrap:anywhere] text-zinc-100 font-black">
+              <span className="min-w-0 text-zinc-100 font-black">
                 {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
                   gameState.victimList[0]}
               </span>

@@ -248,7 +248,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
 }) => {
   void logContainerRef;
   return (
-    <footer className="landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-white/10 bg-slate-950/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
+    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-white/10 bg-slate-950/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
       <div className="flex-1 flex flex-col justify-center min-w-0">
         <GameActionButtons
           gameState={gameState}

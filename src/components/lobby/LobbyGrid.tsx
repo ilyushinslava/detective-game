@@ -28,7 +28,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
   t,
 }) => {
   return (
-    <div className="w-[58%] xl:w-[60%] flex flex-col justify-between min-h-0">
+    <div className="w-[58%] xl:w-[60%] flex flex-col">
       {/* Аккуратная верхняя строка быстрых ссылок: Обучение и Справочник */}
       <div className="flex items-center gap-2 mb-2 xl:mb-2.5 shrink-0">
         <button
@@ -58,7 +58,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
       </div>
 
       {/* Сетка 3-х локальных режимов: 2 одиночных слота сверху + 1 широкий ТВ-режим снизу */}
-      <div className="grid grid-cols-2 gap-2.5 xl:gap-3.5 flex-1 min-h-0">
+      <div className="grid grid-cols-2 gap-2.5 xl:gap-3.5">
         {/* Карточка 1 (1 колонка): Одиночные дела (PVE) */}
         <ModeCard
           variant="pve"

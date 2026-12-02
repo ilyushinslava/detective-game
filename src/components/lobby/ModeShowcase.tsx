@@ -54,9 +54,9 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 1. ДЕСКТОП (lg и выше) - СХЕМА «ГЛАВНОЕ МЕНЮ: ЛОКАЛЬНЫЙ ХАБ И БЫСТРЫЕ ДЕЙСТВИЯ» */}
       {/* ========================================================================= */}
-      <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 justify-between">
+      <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
         {/* Десктопный Hero-блок без резких рамок и синего прямоугольника */}
-        <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
+        <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0 [@media(max-height:720px)]:py-1">
           {/* Мягкая радиальная подсветка без видимых углов и прямоугольных швов */}
           <div className="absolute w-96 h-20 rounded-full bg-slate-800/25 blur-3xl pointer-events-none -z-10" />
 
@@ -72,7 +72,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </p>
         </div>
 
-        <div className="flex flex-row gap-x-6 xl:gap-x-10 w-full flex-1 min-h-0 items-stretch">
+        <div className="flex flex-row gap-x-6 xl:gap-x-10 w-full shrink-0 items-start">
           {/* Левая колонка: Обучение/Справочник + Сетка 3-х режимов (PVE, PVP, TV широкий) */}
           <LobbyGrid
             onSelectSolo={onSelectSolo}

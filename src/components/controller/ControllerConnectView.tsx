@@ -218,7 +218,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           return;
         }
 
-        setErrorMessage('Неверный код комнаты. Проверьте код на экране ТВ.');
+        setErrorMessage('Неверный код комнаты. Проверьте шифр и повторите ввод.');
         soundManager.play('error');
         triggerHaptic('error');
       } catch (_err) {
@@ -288,7 +288,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           onClick={onBackToMenu}
           className="min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider"
         >
-          В МЕНЮ
+          {targetRoomCode ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
       </div>
 
@@ -327,7 +327,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <div className="neo-card p-3 rounded-2xl space-y-1">
           <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
             <span>ПОЗЫВНОЙ АГЕНТА</span>
-            <span className="text-blue-400 tracking-wider">ПОДКЛЮЧЕНИЕ К ТВ</span>
+            <span className="text-blue-400 tracking-wider">
+              {targetRoomCode ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
+            </span>
           </div>
           <input
             type="text"
@@ -341,51 +343,53 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       </div>
 
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
-      <div className="max-w-sm mx-auto w-full mb-3 relative z-10 shrink-0">
-        <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setActiveTab('CAMERA');
-            }}
-            className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
-              activeTab === 'CAMERA'
-                ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
-              <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
-              <circle cx="12" cy="13" r="4" />
-            </svg>
-            <span>КАМЕРА</span>
-          </button>
+      {!targetRoomCode && (
+        <div className="max-w-sm mx-auto w-full mb-3 relative z-10 shrink-0">
+          <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('CAMERA');
+              }}
+              className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
+                activeTab === 'CAMERA'
+                  ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
+                <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
+                <circle cx="12" cy="13" r="4" />
+              </svg>
+              <span>КАМЕРА</span>
+            </button>
 
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setActiveTab('MORSE');
-            }}
-            className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
-              activeTab === 'MORSE'
-                ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
-                : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
-            }`}
-          >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
-              <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
-            </svg>
-            <span>МОРЗЕ</span>
-          </button>
+            <button
+              type="button"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveTab('MORSE');
+              }}
+              className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
+                activeTab === 'MORSE'
+                  ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
+                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
+              }`}
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
+                <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
+              </svg>
+              <span>МОРЗЕ</span>
+            </button>
+          </div>
         </div>
-      </div>
+      )}
 
       {/* ============================================================ */}
       {/* ВКЛАДКА 1: КАМЕРА (Встроенный QR-сканер)                       */}
       {/* ============================================================ */}
-      {activeTab === 'CAMERA' && (
+      {!targetRoomCode && activeTab === 'CAMERA' && (
         <div className="flex-1 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
           <Suspense
             fallback={
@@ -408,7 +412,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ============================================================ */}
       {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
       {/* ============================================================ */}
-      {activeTab === 'MORSE' && (
+      {(targetRoomCode || activeTab === 'MORSE') && (
         <div className="flex-1 flex flex-col justify-between max-w-sm mx-auto w-full relative z-10 py-1">
           {/* Дисплей сигналов Морзе */}
           <div className="flex flex-col items-center text-center w-full space-y-2 mb-2">
@@ -515,6 +519,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   )}
                 </button>
               </div>
+
+              {targetRoomCode && (
+                <p className="text-xs text-zinc-300 text-center">
+                  Короткое нажатие — точка. Удержание — тире.
+                </p>
+              )}
 
               {/* Управление буфером */}
               <div className="flex items-center justify-between w-full px-2 gap-2">

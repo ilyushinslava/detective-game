@@ -148,6 +148,11 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
       />
     );
 
+    expect(screen.queryByRole("button", { name: /камера/i })).toBeNull();
+    expect(screen.getByRole("button", { name: /к списку комнат/i })).toBeDefined();
+    expect(screen.getByText("ВХОД В ПРИВАТНУЮ КОМНАТУ")).toBeDefined();
+    expect(screen.getByText("Короткое нажатие — точка. Удержание — тире.")).toBeDefined();
+
     const telegraphBtn = screen.getByRole("button", { name: "Ключ телеграфа" });
     let simulatedTime = 1000;
     vi.spyOn(performance, "now").mockImplementation(() => simulatedTime);
@@ -166,7 +171,7 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
     });
 
     expect(connectSpy).not.toHaveBeenCalled();
-    expect(await screen.findByText(/Неверный код комнаты|Неверный шифр доступа/i)).toBeDefined();
+    expect(await screen.findByText("Неверный код комнаты. Проверьте шифр и повторите ввод.")).toBeDefined();
   });
 
   it("успешно верифицирует пароль Морзе для targetRoomCode", async () => {

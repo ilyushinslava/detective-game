@@ -28,7 +28,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   t,
 }) => {
   return (
-    <div className="w-[42%] xl:w-[40%] flex flex-col rounded-2xl xl:rounded-3xl bg-gradient-to-br from-background-surface/90 to-background-main/80 border border-border-subtle border-t border-t-border-strong shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl p-3.5 xl:p-5 relative overflow-hidden justify-between min-h-0">
+    <div className="w-[42%] xl:w-[40%] flex flex-col rounded-2xl xl:rounded-3xl bg-gradient-to-br from-background-surface/90 to-background-main/80 border border-border-subtle border-t border-t-border-strong shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl p-3.5 xl:p-5 relative overflow-hidden">
       {/* Декоративное терминальное свечение в глубине фона */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-accent-primary/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-accent-purple/10 rounded-full blur-3xl pointer-events-none" />
@@ -87,7 +87,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
       </div>
 
       {/* Блок 2: СЕТЕВЫЕ СТОЛЫ (доступ к открытым сетевым комнатам) */}
-      <div className="relative z-10 flex flex-col justify-between flex-1 min-h-0 pt-3 xl:pt-4">
+      <div className="relative z-10 flex flex-col pt-3 xl:pt-4">
         <div>
           <div className="flex items-center justify-between pb-1.5 mb-1.5">
             <div className="flex items-center gap-2">
@@ -103,7 +103,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
             </span>
           </div>
 
-          <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug whitespace-normal line-clamp-2 mb-2">
+          <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug whitespace-normal line-clamp-2">
             Открытые оперативные столы по кодам комнат и приватные сессии расследований.
           </p>
         </div>

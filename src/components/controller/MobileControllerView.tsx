@@ -233,6 +233,11 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   // Понятная причина отказа сервера (инлайн-плашка, без блокирующих модалок)
   const [rejectMessage, setRejectMessage] = useState<string | null>(null);
+  const actionsScrollRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (rejectMessage && actionsScrollRef.current) actionsScrollRef.current.scrollTop = 0;
+  }, [rejectMessage]);
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   // MEM-RES-03: таймер сброса подсветки ошибочной цели.
   const errorTargetTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -358,7 +363,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [activeDisconnectedOpponent]);
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
-  const [isDossierOpen, setIsDossierOpen] = useState(false);
   const [isHandSheetOpen, setIsHandSheetOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
@@ -397,7 +401,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     setSelectedTargetId(null);
     setPendingAction(null);
     setShiftStep('IDLE');
-    setIsDossierOpen(false);
     setIsPeeking(false);
     setIsAwaitingTurnEnd(false);
   }, [gameState.currentTurn, gameState.activeSpyIndex, gameState.lastShift, gameState.log?.length]);
@@ -475,12 +478,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     });
   }, [mySecretId, gameState.board]);
 
-  const handCards = useMemo(() => {
-    const handIds = isKiller ? (gameState.killerHand || []) : (gameState.detectiveHand || []);
-    if (!handIds || handIds.length === 0 || !gameState.board) return [];
-    const all = gameState.board.flat();
-    return handIds.map((id) => all.find((c) => c.id === id)).filter(Boolean) as Character[];
-  }, [isKiller, gameState.killerHand, gameState.detectiveHand, gameState.board]);
+  const isMaskHand = isThiefHuntMode(gameState.mode) && isKiller;
+  const handIds = isMaskHand
+    ? gameState.killerHand ?? []
+    : isManiacMode(gameState.mode) && !isKiller
+      ? gameState.detectiveHand ?? []
+      : [];
 
   const isInspectorPending =
     gameState.mode === ('SKHVATKA' as any) &&
@@ -620,10 +623,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId: 'q_gender' } });
       return;
     }
+    if (act.id === 'EXONERATE') {
+      if (handIds.length > 0) setIsHandSheetOpen(true);
+      return;
+    }
     if (act.id === 'FAST_DISGUISE') {
-      if (handCards.length > 0) {
-        handleFastDisguise(handCards[0].id);
-      }
+      const firstMask = handIds.find(id => currentMatchCharacters.some(card => card.id === id));
+      if (firstMask) handleFastDisguise(firstMask);
       return;
     }
     if (act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
@@ -1117,10 +1123,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           animate={{ y: 0 }}
           exit={{ y: '100%' }}
           transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className="w-full max-h-[85vh] p-4 pb-[max(1rem,env(safe-area-inset-bottom))] bg-gradient-to-b from-slate-950/98 via-zinc-950/98 to-black/98 border-t border-white/15 rounded-t-3xl shadow-[0_-20px_50px_rgba(0,0,0,0.9)] backdrop-blur-md flex flex-col justify-between overflow-y-auto custom-scrollbar"
+          className="w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] neo-card rounded-t-neo-panel flex flex-col overflow-hidden"
         >
           {/* Шапка панели маневра — фиксированная высота (Zero Layout Shift) */}
-          <div className="h-8 flex items-center justify-between border-b border-white/10 pb-2 shrink-0">
+          <div className="min-h-12 flex flex-wrap items-center justify-between gap-1 border-b border-border-subtle pb-2 shrink-0">
             <div className="flex items-center gap-2">
               <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
                 МАНЕВР ПОЛЯ
@@ -1129,17 +1135,17 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 {shiftStep === 'SELECT_DIR' ? 'ЭТАП 2/2' : shiftStep === 'CONFIRM' ? 'ПОДТВЕРЖДЕНИЕ' : 'ЭТАП 1/2'}
               </span>
             </div>
-            <button
+            <Button variant="secondary"
               onClick={handleResetShift}
-              className="min-h-[32px] text-xs text-zinc-400 uppercase font-mono cursor-pointer hover:text-white transition px-2.5 py-1 rounded-xl border border-white/10 bg-zinc-900/80 hover:bg-zinc-800 active:scale-95 flex items-center gap-1.5"
+              className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase"
             >
               <Icons.Close className="w-3 h-3 text-zinc-400" />
               <span>Отмена</span>
-            </button>
+            </Button>
           </div>
 
           {/* Центральная зона с плавной анимацией шагов без скачков высоты */}
-          <div className="flex-1 min-h-0 flex flex-col justify-center py-2 relative">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar py-2 relative">
             {/* ЭТАП 1: ВЫБОР ТИПА ЛИНИИ И ЕЁ НОМЕРА (1–5) С ПОДСВЕТКОЙ НА ТВ */}
             {(shiftStep === 'SELECT_LINE' || shiftStep === 'SELECT_AXIS' || shiftStep === 'SELECT_INDEX') && (
               <div className="w-full space-y-2">
@@ -1154,47 +1160,39 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
                 {/* Переключатель оси: Горизонталь (Ряды) / Вертикаль (Столбцы) */}
                 <div className="grid grid-cols-2 gap-2 w-full max-w-xs mx-auto">
-                  <button
+                  <Button variant={selectedAxis === 'ROW' ? 'law' : 'secondary'} aria-pressed={selectedAxis === 'ROW'}
                     onClick={() => {
                       setSelectedAxis('ROW');
                       updateLinePreview({ type: 'ROW', index: selectedIndex });
                     }}
-                    className={`min-h-[40px] py-2 px-3 rounded-xl font-display text-xs font-bold uppercase tracking-wider transition duration-75 active:scale-95 touch-manipulation cursor-pointer flex items-center justify-center gap-1.5 ${
-                      selectedAxis === 'ROW'
-                        ? 'bg-blue-600 text-white shadow-md border border-blue-400/50'
-                        : 'bg-zinc-900/90 text-zinc-400 border border-white/10 hover:text-white hover:border-zinc-500 active:bg-zinc-800'
-                    }`}
+                    className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
                   >
                     <Icons.AxisHorizontal className="w-3.5 h-3.5" />
                     <span>Горизонталь</span>
-                  </button>
-                  <button
+                  </Button>
+                  <Button variant={selectedAxis === 'COL' ? 'law' : 'secondary'} aria-pressed={selectedAxis === 'COL'}
                     onClick={() => {
                       setSelectedAxis('COL');
                       updateLinePreview({ type: 'COL', index: selectedIndex });
                     }}
-                    className={`min-h-[40px] py-2 px-3 rounded-xl font-display text-xs font-bold uppercase tracking-wider transition duration-75 active:scale-95 touch-manipulation cursor-pointer flex items-center justify-center gap-1.5 ${
-                      selectedAxis === 'COL'
-                        ? 'bg-blue-600 text-white shadow-md border border-blue-400/50'
-                        : 'bg-zinc-900/90 text-zinc-400 border border-white/10 hover:text-white hover:border-zinc-500 active:bg-zinc-800'
-                    }`}
+                    className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
                   >
                     <Icons.AxisVertical className="w-3.5 h-3.5" />
                     <span>Вертикаль</span>
-                  </button>
+                  </Button>
                 </div>
 
                 {/* Выбор номера линии 1–5 */}
                 <div className="flex flex-col gap-1 w-full max-w-xs mx-auto">
                   {Array.from({ length: boardSize }, (_, i) => i).map((i) => (
-                    <button
+                    <Button variant="secondary"
                       key={i}
                       onClick={() => {
                         setSelectedIndex(i);
                         updateLinePreview({ type: selectedAxis, index: i });
                         setShiftStep('SELECT_DIR');
                       }}
-                      className="w-full min-h-[38px] h-10 rounded-xl bg-zinc-900/90 border border-white/10 hover:border-blue-400 hover:bg-zinc-800/80 flex items-center justify-between px-3 transition duration-75 cursor-pointer active:scale-[0.98] active:bg-zinc-800 touch-manipulation shadow-sm group"
+                      className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation w-full !justify-between group"
                     >
                       <div className="flex items-center gap-2">
                         <span className="w-5 h-5 rounded bg-zinc-950 border border-white/10 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-300 group-hover:border-blue-400 group-hover:text-blue-300">
@@ -1207,7 +1205,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       <div className="flex items-center gap-1 text-zinc-500 group-hover:text-blue-400">
                         <span className="text-[10px] font-mono font-bold">Выбрать →</span>
                       </div>
-                    </button>
+                    </Button>
                   ))}
                 </div>
               </div>
@@ -1228,69 +1226,53 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 <div className="grid grid-cols-2 gap-3 w-full pt-1 max-w-xs mx-auto">
                   {selectedAxis === 'ROW' ? (
                     <>
-                      <button
+                      <Button variant="law"
                         onClick={() => handleExecuteShift('LEFT')}
                         disabled={isDirUndo('LEFT')}
-                        className={`min-h-[80px] p-4 rounded-2xl text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5 shadow-md duration-75 touch-manipulation ${
-                          isDirUndo('LEFT')
-                            ? 'bg-zinc-950/80 border border-rose-950/50 text-zinc-600 opacity-40 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 text-white active:scale-95 active:bg-blue-700 shadow-lg'
-                        }`}
+                        className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation min-h-20 flex-col gap-1.5"
                       >
                         <Icons.ArrowLeft />
                         <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВЛЕВО</div>
                         <span className="text-[9px] font-mono text-blue-200">
                           {isDirUndo('LEFT') ? 'Anti-Undo' : 'Ход в 1 касание'}
                         </span>
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="law"
                         onClick={() => handleExecuteShift('RIGHT')}
                         disabled={isDirUndo('RIGHT')}
-                        className={`min-h-[80px] p-4 rounded-2xl text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5 shadow-md duration-75 touch-manipulation ${
-                          isDirUndo('RIGHT')
-                            ? 'bg-zinc-950/80 border border-rose-950/50 text-zinc-600 opacity-40 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 text-white active:scale-95 active:bg-blue-700 shadow-lg'
-                        }`}
+                        className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation min-h-20 flex-col gap-1.5"
                       >
                         <Icons.ArrowRight />
                         <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВПРАВО</div>
                         <span className="text-[9px] font-mono text-blue-200">
                           {isDirUndo('RIGHT') ? 'Anti-Undo' : 'Ход в 1 касание'}
                         </span>
-                      </button>
+                      </Button>
                     </>
                   ) : (
                     <>
-                      <button
+                      <Button variant="law"
                         onClick={() => handleExecuteShift('UP')}
                         disabled={isDirUndo('UP')}
-                        className={`min-h-[80px] p-4 rounded-2xl text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5 shadow-md duration-75 touch-manipulation ${
-                          isDirUndo('UP')
-                            ? 'bg-zinc-950/80 border border-rose-950/50 text-zinc-600 opacity-40 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 text-white active:scale-95 active:bg-blue-700 shadow-lg'
-                        }`}
+                        className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation min-h-20 flex-col gap-1.5"
                       >
                         <Icons.ArrowUp />
                         <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВВЕРХ</div>
                         <span className="text-[9px] font-mono text-blue-200">
                           {isDirUndo('UP') ? 'Anti-Undo' : 'Ход в 1 касание'}
                         </span>
-                      </button>
-                      <button
+                      </Button>
+                      <Button variant="law"
                         onClick={() => handleExecuteShift('DOWN')}
                         disabled={isDirUndo('DOWN')}
-                        className={`min-h-[80px] p-4 rounded-2xl text-center transition cursor-pointer flex flex-col items-center justify-center gap-1.5 shadow-md duration-75 touch-manipulation ${
-                          isDirUndo('DOWN')
-                            ? 'bg-zinc-950/80 border border-rose-950/50 text-zinc-600 opacity-40 cursor-not-allowed'
-                            : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 text-white active:scale-95 active:bg-blue-700 shadow-lg'
-                        }`}
+                        className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation min-h-20 flex-col gap-1.5"
                       >
                         <Icons.ArrowDown />
                         <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВНИЗ</div>
                         <span className="text-[9px] font-mono text-blue-200">
                           {isDirUndo('DOWN') ? 'Anti-Undo' : 'Ход в 1 касание'}
                         </span>
-                      </button>
+                      </Button>
                     </>
                   )}
                 </div>
@@ -1332,41 +1314,41 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           {/* Фиксированная нижняя панель навигации */}
           <div className="h-14 flex items-center gap-2 pt-2 border-t border-zinc-800/60 shrink-0">
             {(shiftStep === 'SELECT_LINE' || shiftStep === 'SELECT_AXIS' || shiftStep === 'SELECT_INDEX') && (
-              <button
+              <Button variant="secondary"
                 onClick={handleResetShift}
-                className="w-full min-h-[44px] py-2.5 rounded-xl border border-white/10 text-xs font-mono uppercase text-zinc-400 hover:text-zinc-200 transition cursor-pointer bg-zinc-900/50"
+                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation w-full uppercase"
               >
                 Отмена и возврат к пульту
-              </button>
+              </Button>
             )}
 
             {shiftStep === 'SELECT_DIR' && (
-              <button
+              <Button variant="secondary"
                 onClick={() => {
                   setShiftStep('SELECT_LINE');
                   updateLinePreview({ type: selectedAxis, index: selectedIndex });
                 }}
-                className="w-full min-h-[44px] py-2.5 rounded-xl border border-white/10 text-xs font-mono uppercase text-zinc-400 hover:text-zinc-200 transition cursor-pointer bg-zinc-900/50"
+                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation w-full uppercase"
               >
                 ← Назад к выбору линии
-              </button>
+              </Button>
             )}
 
             {shiftStep === 'CONFIRM' && (
               <div className="grid grid-cols-2 gap-2.5 w-full">
-                <button
+                <Button variant="secondary"
                   onClick={() => setShiftStep('SELECT_DIR')}
-                  className="min-h-[44px] py-2.5 rounded-xl bg-zinc-950 border border-white/10 text-xs font-bold uppercase text-zinc-400 hover:text-white cursor-pointer transition font-display tracking-wider"
+                  className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase"
                 >
                   Отмена
-                </button>
-                <button
+                </Button>
+                <Button variant="law"
                   onClick={handleConfirmShift}
                   disabled={isUndoMove}
-                  className="min-h-[44px] py-2.5 rounded-xl bg-blue-600 hover:bg-blue-500 disabled:opacity-40 disabled:cursor-not-allowed text-xs font-black uppercase text-white shadow-lg cursor-pointer transition active:scale-95 font-display tracking-wider"
+                  className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation"
                 >
                   Подтвердить
-                </button>
+                </Button>
               </div>
             )}
           </div>
@@ -1378,9 +1360,26 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   // =========================================================================
   // 3. ОСНОВНОЙ ЭКРАН ХОДА КОНТРОЛЛЕРА
   // =========================================================================
+  const controllerActions = [
+      ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: 'Маневр', isRed: false, requiresTarget: false }]),
+      ...getAvailableActionDescriptors(gameState, playerRole),
+    ].map((act) => ({
+      id: act.id,
+      label: act.label,
+      compactPair: gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC"),
+      disabled:
+        activeAIThinking ||
+        (act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
+        (act.id === 'SWEAR_IN_OFFICER' &&
+          (!selectedTargetId ||
+            !gameState.uniformedOfficers?.includes(selectedTargetId) ||
+            gameState.evidenceDeck?.length === 0)),
+      onClick: () => handleExecuteAction(act),
+    }));
+
   return (
     <div
-      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-y-auto overflow-x-hidden font-sans relative overscroll-none touch-manipulation touch-pan-y"
+      className="controller-match flex h-[100dvh] w-full max-w-full flex-col gap-1.5 sm:gap-2 bg-background-controller px-3 sm:px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-hidden font-sans relative overscroll-none touch-manipulation"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -1397,9 +1396,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.03),transparent_40%)] pointer-events-none" />
 
       {/* Верхний статус роли */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
+      <div className="flex items-center justify-between border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex-1 min-w-0">
-          <div className="flex items-center gap-2 p-1.5 sm:p-2 rounded-xl bg-gradient-to-r from-slate-900/80 via-zinc-950/80 to-slate-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0">
+          <div className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-slate-900/80 via-zinc-950/80 to-slate-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0">
             <span
               className={`font-display text-[9px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:py-1 rounded-md tracking-wider shrink-0 shadow-sm ${
                 isKiller
@@ -1411,7 +1410,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             >
               {roleName}
             </span>
-            <span className="text-xs sm:text-sm font-bold text-zinc-100 truncate leading-tight">
+            <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight">
               {myCharacter?.name || '••••••••'}
             </span>
           </div>
@@ -1438,7 +1437,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               triggerHaptic('light');
               setIsNotebookOpen(true);
             }}
-            className="h-11 min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-zinc-900/90 border border-white/20 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center gap-1.5"
+            aria-label="Блокнот"
+            className="h-11 min-w-11 min-h-[44px] justify-center px-2.5 sm:px-3 rounded-neo-control bg-zinc-900/90 border border-white/20 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center gap-1.5"
           >
             <Icons.Notebook />
             <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
@@ -1476,214 +1476,155 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         </div>
       </div>
 
-      {/* Рука игрока (маски / алиби) */}
-      {handCards.length > 0 && (
-        <div
-          onClick={() => {
-            triggerHaptic('light');
-            setIsHandSheetOpen(true);
-          }}
-          className="my-1 sm:my-2 p-2.5 rounded-2xl bg-gradient-to-br from-slate-900/40 via-zinc-950/80 to-slate-950/80 border border-white/10 shadow-xl cursor-pointer active:scale-[0.99] transition-transform backdrop-blur-xl relative z-10 shrink-0"
-        >
-          <div className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5 flex items-center justify-between">
-            <span>{isKiller ? 'КАРТЫ МАСОК (В РУКЕ)' : 'ДОСЬЕ АЛИБИ (В РУКЕ)'}</span>
-            <span className="text-[10px] text-zinc-400 font-mono">КАРТ: {handCards.length}</span>
-          </div>
-          <div className="flex gap-2 overflow-x-auto pb-1 scrollbar-none">
-            {handCards.map((char) => (
-              <div
-                key={char.id}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  triggerHaptic('light');
-                  if (isThiefHuntMode(gameState.mode) && isKiller) {
-                    setPendingAction({
-                      id: 'FAST_DISGUISE',
-                      label: 'Конспирация',
-                      requiresTarget: true,
-                    });
-                    setSelectedTargetId(char.id);
-                  } else if (!isKiller) {
-                    setPendingAction({
-                      id: 'EXONERATE',
-                      label: 'Проверка алиби',
-                      requiresTarget: true,
-                    });
-                    setSelectedTargetId(char.id);
-                  }
-                }}
-                className="w-16 sm:w-20 shrink-0 rounded-2xl overflow-hidden border border-white/10 bg-zinc-900/90 p-1 hover:border-zinc-500 active:scale-95 transition cursor-pointer"
-              >
-                <div className="aspect-square w-full rounded-xl overflow-hidden bg-zinc-950">
-                  <CharacterCard
-                    mode={gameState.mode}
-                    character={char}
-                    isSelected={selectedTargetId === char.id}
-                    isError={char.id === errorTargetId}
-                    isPVP={true}
-                    onClick={() => {}}
-                  />
-                </div>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
       {/* Пространственная вырезка 3x3 игрового поля (Соседи) */}
-      <div className="my-1 sm:my-2 relative z-10 shrink-0">
+      <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
+        <div className="controller-locator-content">
         <div className="flex items-center justify-between font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1 sm:mb-2">
-          <span>{`ВАШИ СОСЕДИ (ВЫРЕЗКА 3×3)`}</span>
-          <span className="text-[10px] text-zinc-500 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
+          <span className="whitespace-nowrap">СОСЕДИ 3×3</span>
+          <span className="whitespace-nowrap text-[10px] text-zinc-500 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
         </div>
         {locatorGrid.length === 0 ? (
           <div className="p-3 sm:p-4 rounded-2xl border border-dashed border-white/10 bg-zinc-950/40 text-center">
             <span className="text-xs text-zinc-500 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
           </div>
         ) : (
-          <div className="grid grid-cols-3 grid-rows-3 gap-1 sm:gap-2 w-full max-w-[220px] sm:max-w-xs aspect-square mx-auto my-1 sm:my-2">
-            {locatorGrid.map((cell, idx) => {
-              if (cell.isOutOfBounds) {
+            <div data-testid="controller-locator" className="controller-locator-grid grid w-full aspect-square grid-cols-3 grid-rows-3 gap-1 sm:gap-2">
+              {locatorGrid.map((cell, idx) => {
+                if (cell.isOutOfBounds) {
+                  return (
+                    <div
+                      key={`bound_${idx}`}
+                      className="aspect-square rounded-2xl border border-dashed border-white/10 bg-zinc-950/30 flex flex-col items-center justify-center pointer-events-none select-none text-[8px] font-mono text-zinc-600 tracking-wider"
+                    >
+                      <span>КРАЙ</span>
+                      <span>ПОЛЯ</span>
+                    </div>
+                  );
+                }
+                const char = cell.char;
+                if (!char) return <div key={`empty_${idx}`} className="aspect-square rounded-2xl bg-zinc-950/20 border border-white/5" />;
+                const isSelected = selectedTargetId === char.id;
+                const isCenter = cell.isCenter;
                 return (
                   <div
-                    key={`bound_${idx}`}
-                    className="aspect-square rounded-2xl border border-dashed border-white/10 bg-zinc-950/30 flex flex-col items-center justify-center pointer-events-none select-none text-[8px] font-mono text-zinc-600 tracking-wider"
+                    key={char.id}
+                    data-selected={isSelected ? true : undefined}
+                    onClick={() => {
+                      triggerHaptic('light');
+                      setSelectedTargetId(char.id);
+                    }}
+                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-75 touch-manipulation relative ${
+                      isSelected
+                        ? `${targetBorderClass} z-10 cursor-pointer`
+                        : isCenter
+                          ? 'border-blue-500/40 bg-blue-950/20 shadow-[0_0_12px_rgba(59,130,246,0.2)] hover:border-blue-400/60 cursor-pointer active:scale-95'
+                          : 'border-white/10 bg-zinc-950/70 hover:border-zinc-400 cursor-pointer active:scale-95'
+                    }`}
                   >
-                    <span>КРАЙ</span>
-                    <span>ПОЛЯ</span>
+                    <div className="w-full h-full rounded-xl overflow-hidden bg-zinc-900 relative">
+                      <CharacterCard
+                        mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
+                        character={char}
+                        isSelected={isSelected}
+                        isError={char.id === errorTargetId}
+                        isPVP={true}
+                        onClick={() => {
+                          if (activeAIThinking) return;
+                          if (!char.isAlive) {
+                            playLocalSound('deny');
+                            triggerHaptic('error');
+                            flashErrorTarget(char.id);
+                            return;
+                          }
+                          triggerHaptic('light');
+                          setSelectedTargetId(char.id);
+                        }}
+                      />
+                      {gameState.showLastShiftTrail && !isSelected && (
+                        <ShiftTrailCell
+                          shift={gameState.lastShift}
+                          row={cell.nr}
+                          col={cell.nc}
+                          rows={gameState.board.length}
+                          cols={gameState.board[0].length}
+                        />
+                      )}
+                      {isCenter && (
+                        <span className="absolute z-10 top-0.5 right-0.5 px-0.5 py-0.5 rounded bg-zinc-950/90 border border-blue-500/40 text-[8px] font-black uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider">
+                          ВЫ
+                        </span>
+                      )}
+                    </div>
                   </div>
                 );
-              }
-              const char = cell.char;
-              if (!char) return <div key={`empty_${idx}`} className="aspect-square rounded-2xl bg-zinc-950/20 border border-white/5" />;
-              const isSelected = selectedTargetId === char.id;
-              const isCenter = cell.isCenter;
-              return (
-                <div
-                  key={char.id}
-                  onClick={() => {
-                    triggerHaptic('light');
-                    setSelectedTargetId(char.id);
-                  }}
-                  className={`aspect-square rounded-2xl border p-1 transition-all duration-75 touch-manipulation relative ${
-                    isSelected
-                      ? `${targetBorderClass} scale-105 z-10 cursor-pointer`
-                      : isCenter
-                        ? 'border-blue-500/40 bg-blue-950/20 shadow-[0_0_12px_rgba(59,130,246,0.2)] hover:border-blue-400/60 cursor-pointer active:scale-95'
-                        : 'border-white/10 bg-zinc-950/70 hover:border-zinc-400 cursor-pointer active:scale-95'
-                  }`}
-                >
-                  <div className="w-full h-full rounded-xl overflow-hidden bg-zinc-900 relative">
-                    <CharacterCard
-                      mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
-                      character={char}
-                      isSelected={isSelected}
-                      isError={char.id === errorTargetId}
-                      isPVP={true}
-                      onClick={() => {
-                        if (activeAIThinking) return;
-                        if (!char.isAlive) {
-                          playLocalSound('deny');
-                          triggerHaptic('error');
-                          flashErrorTarget(char.id);
-                          return;
-                        }
-                        triggerHaptic('light');
-                        setSelectedTargetId(char.id);
-                      }}
-                    />
-                    {gameState.showLastShiftTrail && !isSelected && (
-                      <ShiftTrailCell
-                        shift={gameState.lastShift}
-                        row={cell.nr}
-                        col={cell.nc}
-                        rows={gameState.board.length}
-                        cols={gameState.board[0].length}
-                      />
-                    )}
-                    {isCenter && (
-                      <span className="absolute z-10 top-1 right-1 px-1.5 py-0.5 rounded bg-zinc-950/90 border border-blue-500/40 text-[8px] font-black uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider">
-                        ВЫ
-                      </span>
-                    )}
-                  </div>
-                </div>
-              );
-            })}
+              })}
           </div>
         )}
+        </div>
       </div>
 
       {/* Компактная панель маневра (Вариант Б) */}
       {renderCompactShiftPanel()}
 
       {/* Доступные действия (SSOT ActionButtonsBar) */}
-      <div className="space-y-2 mb-2 relative z-10">
-        <div className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1 flex items-center justify-between">
-          <span>ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
-          {activeAIThinking && (
-            <span className="text-[10px] font-mono text-blue-400 font-bold animate-pulse">
-              [ХОД БОТА...]
-            </span>
+      <div className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
+        <div className="mb-1 flex min-h-11 shrink-0 items-center justify-between gap-2">
+          <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
+          {handIds.length > 0 && (
+            <Button
+              variant="secondary"
+              className="!h-11 px-3 text-xs touch-manipulation"
+              onClick={() => {
+                triggerHaptic('light');
+                setIsHandSheetOpen(true);
+              }}
+            >
+              {isMaskHand ? 'Маски' : 'Досье'} ({handIds.length})
+            </Button>
           )}
         </div>
         {activeAIThinking && (
           <ThinkingBanner label="ХОД ПРОТИВНИКА" className="mb-2" />
         )}
-        <ActionButtonsBar
-          actions={[
-            ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: 'Маневр', isRed: false, requiresTarget: false }]),
-            ...getAvailableActionDescriptors(gameState, playerRole),
-          ].map((act) => ({
-            id: act.id,
-            label: act.label,
-            isRed: act.isRed,
-            disabled:
-              activeAIThinking ||
-              (act.requiresTarget && neighbors.length === 0) ||
-              (act.id === 'SWEAR_IN_OFFICER' &&
-                (!selectedTargetId ||
-                  !gameState.uniformedOfficers?.includes(selectedTargetId) ||
-                  gameState.evidenceDeck?.length === 0)),
-            onClick: () => handleExecuteAction(act),
-          }))}
-        />
-
-        {/* Инлайн-плашка причины отказа сервера (без блокирующих модалок).
-            Абсолютный слой над доком действий: не участвует в потоке раскладки,
-            поэтому не создаёт вертикального скролла на 375×667. */}
-        <AnimatePresence>
-          {rejectMessage && (
-            <motion.div
-              key="controller-reject-banner"
-              data-testid="controller-reject-banner"
-              role="status"
-              aria-live="polite"
-              initial={{ opacity: 0, y: 6 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 6 }}
-              transition={{ duration: 0.2, ease: 'easeOut' }}
-              className="absolute bottom-full mb-2 inset-x-0 z-30 pointer-events-none"
-            >
-              <div className="neo-card flex items-start gap-2.5 bg-rose-950/95 border border-rose-500/70 text-rose-100 rounded-xl px-3 py-2 shadow-2xl">
-                <span className="shrink-0 text-rose-300 mt-0.5" aria-hidden="true">
-                  <UiIcons.AlertCircle className="w-4 h-4" />
-                </span>
-                <div className="flex flex-col gap-0.5 min-w-0">
-                  <span className="font-display text-[10px] uppercase tracking-wider text-rose-300">
-                    ДЕЙСТВИЕ ОТКЛОНЕНО
+        <div ref={actionsScrollRef} data-testid="controller-actions-scroll" className="min-h-0 space-y-2 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y">
+          <AnimatePresence>
+            {rejectMessage && (
+              <motion.div
+                key="controller-reject-banner"
+                data-testid="controller-reject-banner"
+                role="status"
+                aria-live="polite"
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: 6 }}
+                transition={{ duration: 0.2, ease: 'easeOut' }}
+                className="min-w-0"
+              >
+                <div className="neo-card flex items-start gap-2.5 bg-rose-950/95 border border-rose-500/70 text-rose-100 rounded-neo-control px-3 py-2 shadow-2xl">
+                  <span className="shrink-0 text-rose-300 mt-0.5" aria-hidden="true">
+                    <UiIcons.AlertCircle className="w-4 h-4" />
                   </span>
-                  <span
-                    data-testid="controller-reject-reason"
-                    className="font-sans text-sm leading-snug whitespace-normal break-words"
-                  >
-                    {rejectMessage}
-                  </span>
+                  <div className="flex flex-col gap-0.5 min-w-0">
+                    <span className="font-display text-[10px] uppercase tracking-wider text-rose-300">
+                      ДЕЙСТВИЕ ОТКЛОНЕНО
+                    </span>
+                    <span
+                      data-testid="controller-reject-reason"
+                      className="font-sans text-sm leading-snug whitespace-normal break-words"
+                    >
+                      {rejectMessage}
+                    </span>
+                  </div>
                 </div>
-              </div>
-            </motion.div>
-          )}
-        </AnimatePresence>
+              </motion.div>
+            )}
+          </AnimatePresence>
+          <ActionButtonsBar
+            controllerLayout
+            actions={controllerActions}
+          />
+
+        </div>
       </div>
 
       {/* Шторка Pass-and-Play */}
@@ -1702,11 +1643,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         isHumanTurn={isTurnActuallyMine}
         isDetectiveTurn={!isKiller}
         isKillerTurn={isKiller}
-        isHandSheetOpen={isHandSheetOpen || isDossierOpen}
-        setIsHandSheetOpen={(val) => {
-          setIsHandSheetOpen(val);
-          if (!val) setIsDossierOpen(false);
-        }}
+        isHandSheetOpen={isHandSheetOpen}
+        setIsHandSheetOpen={setIsHandSheetOpen}
         isLogOpen={isLogOpen}
         setIsLogOpen={setIsLogOpen}
         logContainerRef={logContainerRef}

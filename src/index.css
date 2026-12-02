@@ -347,3 +347,32 @@ img, svg, button {
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
   }
 }
+
+/* The locator uses the space left by the header and action list. */
+.controller-locator-slot {
+  min-block-size: 10.25rem;
+  container-type: size;
+}
+
+.controller-locator-content { width: min(100cqw, calc(100cqh - 1.25rem)); }
+.controller-locator-grid { container-type: inline-size; }
+.controller-locator-grid .character-name { font-size: clamp(0.46875rem, 3cqw, 0.75rem); }
+
+.controller-match .character-name-plate { inset-inline: 0; }
+.controller-match .character-name {
+  display: block;
+  padding-inline: 0;
+}
+
+.controller-actions {
+  --controller-action-rows: 4;
+  flex: 0 1 calc(var(--controller-action-rows) * 3.25rem + 2.75rem);
+}
+
+.controller-action-grid > button { grid-column: 1 / -1; }
+
+@media (max-height: 42rem) {
+  .controller-match .character-name { text-transform: none; }
+  .controller-actions { --controller-action-rows: 3; }
+  .controller-action-grid > [data-compact-pair] { grid-column: auto; }
+}

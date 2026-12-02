@@ -189,12 +189,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       </div>
 
       {/* Основной контент: строго 2 изолированные колонки с эффектом плотного матового стекла */}
-      <div className="grid grid-cols-2 gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl mx-auto relative z-10 py-2">
+      <div className="grid grid-cols-2 gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl tv-lobby-wide:max-w-[100rem] mx-auto relative z-10 py-2">
         
         {/* ЛЕВАЯ КОЛОНКА: Терминал доступа (Чистый QR + Морзе, сбалансированная верстка без пустот) */}
         <div className="neo-card flex flex-col items-center justify-center gap-4 2xl:gap-8 p-4 2xl:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel text-center h-full min-h-0">
           <div className="w-full flex flex-col items-center">
-            <div className="text-rose-200/80 tracking-[0.35em] font-display font-bold text-xs uppercase mb-3">
+            <div className="text-rose-200/80 tracking-[0.35em] font-display font-bold text-xs tv-lobby-wide:text-base uppercase mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
             </div>
 
@@ -203,14 +203,14 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               <QRCodeSVG value={joinUrl} size={270} level="M" />
             </div>
 
-            <div className="text-sm font-sans text-white/75 max-w-sm mx-auto leading-normal">
+            <div className="text-sm font-sans text-white/75 max-w-sm mx-auto leading-normal tv-lobby-wide:text-base">
               Наведите камеру смартфона для быстрого входа
             </div>
           </div>
 
           {/* Блок Морзе: крупные контрастные символы для уверенного считывания с 3 метров */}
           <div className="w-full pt-4 border-t border-white/10 flex flex-col items-center shrink-0">
-            <div className="text-sm font-display font-black uppercase tracking-[0.3em] text-rose-300 mb-2">
+            <div className="text-sm font-display font-black uppercase tracking-[0.3em] text-rose-300 mb-2 tv-lobby-wide:text-lg">
               КОД МОРЗЕ
             </div>
 
@@ -228,7 +228,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               ))}
             </div>
 
-            <div className="text-xs font-sans text-white/70 mt-2 font-medium">
+            <div className="text-xs font-sans text-white/70 mt-2 font-medium tv-lobby-wide:text-sm">
               Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
             </div>
           </div>
@@ -289,7 +289,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       soundManager.play('click');
                       setSelectedMode(m.id);
                     }}
-                    className={`p-2.5 lg:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[2.5em_auto_auto] justify-items-start gap-1.5 text-sm backdrop-blur-md ${
+                    className={`p-2.5 lg:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[2.5em_auto_auto] justify-items-start gap-1.5 text-sm tv-lobby-wide:text-base backdrop-blur-md ${
                       isSelected ? theme.selected : theme.normal
                     } ${remoteFocus}`}
                   >
@@ -299,7 +299,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                     <span className={`text-xs font-display font-bold px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${theme.badge}`}>
                       {m.badge}
                     </span>
-                    <span className="text-xs font-sans text-white/70 whitespace-nowrap">
+                    <span className="text-xs font-sans text-white/70 whitespace-nowrap tv-lobby-wide:text-sm">
                       {m.desc}
                     </span>
                   </button>
@@ -311,15 +311,15 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           {/* Секция 2: Зона «ИГРОКИ» — компактная сетка без скроллбара */}
           <div className="neo-card p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-blue-500/50 shadow-neo-tv-panel flex-1 flex flex-col justify-between min-h-0">
             <div className="flex items-center justify-between mb-2 shrink-0">
-              <span className="text-lg font-display font-bold uppercase tracking-widest text-zinc-200">
+              <span className="text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
                 ИГРОКИ В СЕТИ ({playerEntries.length})
               </span>
-              <span className="text-xs font-sans text-white/50 font-medium">
+              <span className="text-xs font-sans text-white/50 font-medium tv-lobby-wide:text-sm">
                 {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 content-center auto-rows-[minmax(0,7rem)] 2xl:auto-rows-[minmax(0,10rem)]">
+            <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 content-center auto-rows-[minmax(0,7rem)] 2xl:auto-rows-[minmax(0,10rem)] tv-lobby-wide:auto-rows-[minmax(0,11rem)]">
               {playerEntries.length === 0 ? (
                 <div className="col-span-2 p-5 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] flex flex-col items-center justify-center text-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
@@ -333,13 +333,13 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   return (
                     <div
                       key={id}
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-neo-panel-large border border-blue-500/30 bg-[image:var(--neo-card-tv-fill)] px-4 py-3 shadow-neo-tv-panel"
+                      className="flex min-w-0 items-center justify-between gap-3 rounded-neo-panel-large border border-blue-500/30 bg-[image:var(--neo-card-tv-fill)] px-4 py-3 tv-lobby-wide:px-6 shadow-neo-tv-panel"
                     >
                       <div className="min-w-0">
                         <div className="truncate font-display text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
                           {player.nickname}
                         </div>
-                        <div className="flex items-center gap-2 font-sans text-sm font-medium text-zinc-200 2xl:text-base">
+                        <div className="flex items-center gap-2 font-sans text-sm font-medium text-zinc-200 2xl:text-base tv-lobby-wide:text-lg">
                           <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${isReady ? 'bg-accent-success' : 'bg-accent-warning'}`} />
                           {isReady ? 'Готов' : 'Не готов'}
                         </div>
@@ -368,7 +368,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                 onStartGame?.(activeMode, isPassAndPlay);
               }}
               disabled={!canStart}
-              className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg transition-all duration-300 cursor-pointer ${
+              className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg tv-lobby-wide:text-xl transition-all duration-300 cursor-pointer ${
                 canStart
                   ? 'bg-gradient-to-r from-red-700 via-rose-700 to-red-800 hover:from-red-600 hover:via-rose-600 hover:to-red-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)]'
                   : 'bg-white/[0.03] border border-border-subtle text-white/70 cursor-not-allowed'
@@ -379,7 +379,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   {canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
                 </span>
                 {canStart && (
-                  <kbd className="rounded-neo-control border border-border-strong bg-background-main/80 px-2 py-0.5 font-mono text-xs font-semibold text-white/90 shadow-inner">
+                  <kbd className="rounded-neo-control border border-border-strong bg-background-main/80 px-2 py-0.5 font-tv-key text-xs font-semibold text-white/90 shadow-inner">
                     ENTER
                   </kbd>
                 )}

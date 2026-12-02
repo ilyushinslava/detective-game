@@ -13,6 +13,7 @@ export default {
     extend: {
       screens: {
         xs: '380px',
+        'tv-lobby-wide': { raw: '(min-width: 1600px) and (min-height: 900px)' },
       },
       colors: {
         'neo-scrim': 'rgb(var(--neo-scrim) / <alpha-value>)',
@@ -48,6 +49,7 @@ export default {
         sans: 'var(--neo-font-sans)',
         display: 'var(--neo-font-display)',
         mono: 'var(--neo-font-mono)',
+        'tv-key': 'var(--neo-font-tv-key)',
       },
       fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
       borderRadius: {

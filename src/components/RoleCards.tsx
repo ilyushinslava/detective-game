@@ -150,7 +150,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   return (
     <div className={containerClass}>
       {showKillerCard && (
-        <div className="flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
+        <div className="match-role-card min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
           <div className="flex flex-col gap-1 w-full">
             <div className="flex items-center justify-between w-full min-h-[22px]">
               <span className="text-[8.5px] sm:text-[9px] md:text-[10px] font-black text-rose-200 uppercase bg-rose-950/80 border border-rose-700/60 px-2 py-0.5 rounded-md shrink-0 tracking-widest whitespace-nowrap shadow-sm">
@@ -162,7 +162,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             </div>
             <div
               title={displayedKillerName}
-              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug truncate w-full min-h-[16px]"
+              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug [overflow-wrap:anywhere] w-full min-h-[16px]"
             >
               {displayedKillerName}
             </div>
@@ -176,7 +176,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={handleKillerClick}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
-            className={`w-full h-8 sm:h-9 md:h-10 rounded-xl text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
+            className={`match-role-button w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
               !canPeekKiller
                 ? "bg-zinc-950/60 text-zinc-600 border border-white/5 cursor-not-allowed opacity-50"
                 : isKillerActive
@@ -194,7 +194,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
       )}
 
       {showDetectiveCard && (
-        <div className="flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
+        <div className="match-role-card min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
           <div className="flex flex-col gap-1 w-full">
             <div className="flex items-center justify-between w-full min-h-[22px]">
               <span className={`text-[8.5px] sm:text-[9px] md:text-[10px] font-black uppercase px-2 py-0.5 rounded-md shrink-0 tracking-widest whitespace-nowrap shadow-sm ${
@@ -210,7 +210,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             </div>
             <div
               title={displayedDetectiveName}
-              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug truncate w-full min-h-[16px]"
+              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug [overflow-wrap:anywhere] w-full min-h-[16px]"
             >
               {displayedDetectiveName}
             </div>
@@ -224,7 +224,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={handleDetectiveClick}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
-            className={`w-full h-8 sm:h-9 md:h-10 rounded-xl text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
+            className={`match-role-button w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
               !canPeekDetective
                 ? "bg-zinc-950/60 text-zinc-600 border border-white/5 cursor-not-allowed opacity-50"
                 : isDetectiveActive

@@ -40,7 +40,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
       <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           onClick={() => setIsMenuOpen(true)}
-          className="w-11 h-11 neo-card-interactive rounded-xl flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation"
+          className="w-11 h-11 neo-card-interactive rounded-neo-control flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation"
           title="Пауза и меню"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -51,7 +51,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         <button
           type="button"
           onClick={() => setIsNotebookOpen?.(true)}
-          className="w-11 h-11 neo-card-interactive rounded-xl flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation"
+          className="w-11 h-11 neo-card-interactive rounded-neo-control flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation"
           title="Блокнот подозреваемых"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -64,7 +64,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
             setIsLogOpen(true);
             setUnreadLogCount(0);
           }}
-          className="relative w-11 h-11 neo-card-interactive rounded-xl flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation landscape:hidden"
+          className="relative w-11 h-11 neo-card-interactive rounded-neo-control flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation landscape:hidden"
           title="Блокнот расследования"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -83,7 +83,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
 
       <div className="flex-1 min-w-0 flex justify-center items-center px-0.5 sm:px-1 z-0">
         <div
-          className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-3 md:px-5 py-1 md:py-2.5 rounded-neo-pill border text-[10px] sm:text-[11px] md:text-xs font-black tracking-wider uppercase transition-all shadow-lg backdrop-blur-xl shrink-0 whitespace-nowrap ${
+          data-turn-status
+          className={`flex min-w-0 max-w-full items-center gap-1 sm:gap-1.5 px-2 sm:px-3 md:px-5 py-1 md:py-2.5 rounded-neo-pill border text-[10px] sm:text-[11px] md:text-xs font-black tracking-wider uppercase transition-all shadow-lg backdrop-blur-xl ${
             gameState.winner === "KILLER"
               ? "bg-rose-950/80 border-rose-500/50 border-t-rose-400/80 text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.2)]"
               : gameState.winner === "DETECTIVE"
@@ -100,7 +101,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
               <span className={`relative inline-flex rounded-full h-1.5 w-1.5 md:h-2 md:w-2 ${dotClasses}`} />
             </span>
           )}
-          <span className="whitespace-nowrap">
+          <span className="min-w-0 break-words text-center leading-tight">
             {gameState.winner !== null
               ? gameState.winner === "KILLER"
                 ? "ПОБЕДА КРИМИНАЛА"
@@ -120,14 +121,14 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         </div>
         <button
           onClick={onReset}
-          className="h-11 px-3 rounded-xl neo-card-interactive border-t-white/25 text-zinc-200 hover:text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer shadow-md touch-manipulation"
+          className="h-11 min-w-11 justify-center px-2 sm:px-3 rounded-neo-control neo-card-interactive border-t-white/25 text-zinc-200 hover:text-white text-xs font-bold uppercase tracking-wider transition-all active:scale-95 flex items-center gap-1.5 shrink-0 cursor-pointer shadow-md touch-manipulation"
           title="Перезапустить партию"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5">
             <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
             <path d="M3 3v5h5" />
           </svg>
-          <span>Заново</span>
+          <span className="hidden sm:inline">Заново</span>
         </button>
       </div>
     </header>

@@ -247,3 +247,66 @@ img, svg, button {
     opacity: 0.35;
   }
 }
+
+/* The cards and controls share the inner tracks of the same frame. */
+.match-board-slot { container-type: size; }
+
+.match-board {
+  --board-edge: 1.75rem;
+  --board-gap: 0.25rem;
+  display: grid;
+  width: min(100cqw, 100cqh);
+  grid-template-columns: var(--board-edge) minmax(0, 1fr) var(--board-edge);
+  grid-template-rows: var(--board-edge) minmax(0, 1fr) var(--board-edge);
+  gap: var(--board-gap);
+}
+
+.match-board-cells,
+.match-board-column-controls,
+.match-board-row-controls {
+  display: grid;
+  gap: var(--board-gap);
+}
+
+.match-board-cells {
+  grid-area: 2 / 2;
+  grid-template-columns: var(--board-cols);
+  grid-template-rows: var(--board-rows);
+}
+
+.match-board-column-controls { grid-template-columns: var(--board-cols); }
+.match-board-row-controls { grid-template-rows: var(--board-rows); }
+.match-board-above > div { grid-area: 1 / 2; }
+.match-board-below > div { grid-area: 3 / 2; }
+.match-board-left { grid-area: 2 / 1; }
+.match-board-right { grid-area: 2 / 3; }
+
+@media (orientation: portrait) {
+  .match-board {
+    --board-edge: 2.75rem;
+    --board-gap: 0.125rem;
+  }
+
+  .match-board .character-name {
+    display: block;
+    font-size: max(8px, 0.5rem);
+    overflow-wrap: anywhere;
+    white-space: pre-line;
+    text-wrap: balance;
+  }
+
+  .mobile-match-role .match-role-card {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: center;
+    border-radius: var(--neo-radius-panel);
+    padding: 0.375rem 0.5rem;
+  }
+
+  .mobile-match-role .match-role-button {
+    width: auto;
+    min-width: 4rem;
+    min-height: 2.75rem;
+    padding-inline: 0.5rem;
+  }
+}

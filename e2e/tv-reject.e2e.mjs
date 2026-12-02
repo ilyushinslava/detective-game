@@ -37,6 +37,62 @@ async function openLocalPage(context) {
   return context.newPage();
 }
 
+async function expectMobileBoardGeometry(page) {
+  const viewport = page.viewportSize();
+  try {
+    for (const [width, height] of [[320, 568], [375, 667], [390, 650], [430, 932]]) {
+      await page.setViewportSize({ width, height });
+      await expect.poll(() => page.evaluate(() => {
+        const errors = [];
+        const badge = document.querySelector("[data-turn-status]");
+        const header = badge?.closest("header");
+        if (!badge || !header) return ["Нет плашки хода в шапке"];
+        const intersection = (a, b) =>
+          a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
+        const badgeBounds = badge.getBoundingClientRect();
+        for (const button of header.querySelectorAll("button")) {
+          const bounds = button.getBoundingClientRect();
+          if (bounds.width && (bounds.width < 44 || bounds.height < 44)) errors.push("Кнопка шапки меньше 44×44");
+          if (bounds.width && intersection(badgeBounds, bounds)) {
+            errors.push(`Плашку перекрывает кнопка ${button.title || button.textContent}`);
+          }
+        }
+        if (badgeBounds.left < 0 || badgeBounds.right > innerWidth) errors.push("Плашка выходит за экран");
+
+        const cell = (row, column) => document.querySelector(`[data-board-cell="${row},${column}"]`);
+        const center = (bounds, axis) => axis === "x"
+          ? bounds.left + bounds.width / 2 : bounds.top + bounds.height / 2;
+        for (let i = 0; i < 5; i += 1) {
+          const checks = [
+            ["col-up", cell(0, i), "x"],
+            ["col-down", cell(0, i), "x"],
+            ["row-left", cell(i, 0), "y"],
+            ["row-right", cell(i, 0), "y"],
+          ];
+          for (const [direction, card, axis] of checks) {
+            const id = `${direction}-${i}`;
+            const arrow = document.querySelector(`[data-testid="${id}"]`);
+            if (!card || !arrow || Math.abs(
+              center(card.getBoundingClientRect(), axis) - center(arrow.getBoundingClientRect(), axis),
+            ) > 1.5) errors.push(`Стрелка ${id} смещена относительно поля`);
+          }
+        }
+
+        const board = [...document.querySelectorAll("[data-board-cell]")];
+        if (board.length !== 25 || board.some((card) => {
+          const bounds = card.getBoundingClientRect();
+          return bounds.top < 0 || bounds.left < 0 || bounds.bottom > innerHeight || bounds.right > innerWidth;
+        })) errors.push("Поле выходит за экран");
+        if (document.documentElement.scrollHeight > innerHeight ||
+            document.documentElement.scrollWidth > innerWidth) errors.push("Страница требует прокрутки");
+        return errors;
+      }), { message: `Мобильное поле ${width}×${height}` }).toEqual([]);
+    }
+  } finally {
+    await page.setViewportSize(viewport);
+  }
+}
+
 test("Общий ТВ и личные клиенты получают разные данные об игровом отказе", async ({ browser, baseURL }) => {
   const room = `e2e-${randomUUID().slice(0, 8)}`;
   const contextOptions = { baseURL, serviceWorkers: "block" };
@@ -84,6 +140,8 @@ test("Общий ТВ и личные клиенты получают разны
       expect(mobile.getByRole("button", { name: "Маневр", exact: true })).toBeVisible(),
       expect(desktop.getByTitle("Пауза и меню")).toBeVisible(),
     ]);
+
+    await expectMobileBoardGeometry(desktop);
 
     await tv.evaluate(async () => {
       const { soundManager } = await import("/detective-game/src/utils/audio.ts");
@@ -149,6 +207,7 @@ test("Общий ТВ и личные клиенты получают разны
     };
 
     await checkShift(mobile, "ROW", 0, "FORWARD");
+    await expectMobileBoardGeometry(desktop);
     const phoneColumn = stateOf(mobilePackets).board
       .flat().findIndex(({ id }) => id === stateOf(mobilePackets).killerSecretId) % 5;
     expect(phoneColumn).toBeGreaterThanOrEqual(0);

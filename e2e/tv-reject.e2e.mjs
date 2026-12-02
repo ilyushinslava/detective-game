@@ -163,8 +163,19 @@ test("Общий ТВ и личные клиенты получают разны
       ({ type }) => type === "ACTION_REJECTED" || type === "SYNC_ERROR"
     );
 
+    const controllerBoard = mobile.getByTestId("controller-locator");
+    const actionList = mobile.getByTestId("controller-actions-scroll");
+    const beforeReject = await controllerBoard.boundingBox();
+    expect(beforeReject).not.toBeNull();
+    expect(Math.abs(beforeReject.width - beforeReject.height)).toBeLessThan(1);
+
     await sendAction(mobile, invalidShift);
-    await expect(mobile.getByTestId("controller-reject-reason")).toHaveText(invalidLineText);
+    await expect(actionList.getByTestId("controller-reject-reason")).toHaveText(invalidLineText);
+    const afterReject = await controllerBoard.boundingBox();
+    expect(afterReject).not.toBeNull();
+    for (const key of ["x", "y", "width", "height"]) {
+      expect(Math.abs(afterReject[key] - beforeReject[key])).toBeLessThan(1);
+    }
     await expect(tvBanner).toBeVisible();
     await expect(tvBanner).toHaveText(neutralText);
     expect(await tv.evaluate(() => window.tvDenyCalls)).toBe(1);

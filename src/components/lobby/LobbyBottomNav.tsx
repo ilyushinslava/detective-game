@@ -22,7 +22,7 @@ export const LobbyBottomNav: React.FC<LobbyBottomNavProps> = ({
   const isProfileActive = currentScreen === "PROFILE";
 
   return (
-    <nav className="w-full shrink-0 bg-background-main/90 backdrop-blur-xl border-t border-border-subtle pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-6 flex md:hidden justify-around items-center z-40">
+    <nav className="w-full shrink-0 bg-background-main/90 backdrop-blur-xl border-t border-border-subtle pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] px-6 flex justify-around items-center z-40">
       <button
         type="button"
         onClick={() => {

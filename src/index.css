@@ -37,6 +37,21 @@ img, svg, button {
   }
 }
 
+@media (max-width: 639px) {
+  .tutorial-board .character-name {
+    display: block;
+    font-size: var(--neo-font-tutorial-name);
+    overflow-wrap: anywhere;
+    text-transform: none;
+    letter-spacing: normal;
+  }
+
+  .tutorial-board .character-number,
+  .tutorial-board .character-self {
+    font-size: var(--neo-font-tutorial-marker);
+  }
+}
+
 @supports (-webkit-backdrop-filter: none) or (backdrop-filter: none) {
   .backdrop-blur-sm {
     -webkit-backdrop-filter: blur(4px);

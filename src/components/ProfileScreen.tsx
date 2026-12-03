@@ -52,6 +52,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     historyTab: 'История матчей',
     save: 'Сохранить',
     editCallsign: 'Изменить позывной',
+    viewCallsign: 'Полный позывной',
     changeAvatar: 'Сменить аватар',
     rating: 'РЕЙТИНГ',
     winrate: 'ВИНРЕЙТ',
@@ -86,6 +87,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   };
 
   const [isEditing, setIsEditing] = useState(false);
+  const [isCallsignOpen, setIsCallsignOpen] = useState(false);
+  const callsign = profile.agentName || profile.nickname || 'Агент';
   const [nicknameInput, setNicknameInput] = useState(profile.agentName || profile.nickname || '');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
@@ -305,18 +308,27 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="flex items-center gap-2 group justify-center">
-                  <h2 className="text-xl sm:text-2xl font-black uppercase tracking-wider text-white truncate max-w-xs sm:max-w-md">
-                    {profile.agentName || profile.nickname || 'Агент'}
+                <div className="flex min-w-0 max-w-full items-center gap-2 justify-center">
+                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-black uppercase tracking-wider text-white">
+                    <button
+                      type="button"
+                      className="block w-full min-h-11 truncate rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
+                      title={p.viewCallsign}
+                      onClick={() => setIsCallsignOpen(true)}
+                    >
+                      {callsign}
+                    </button>
                   </h2>
                   <button
+                    type="button"
                     onClick={() => {
                       soundManager.play('click');
                       triggerHaptic('light');
                       setIsEditing(true);
                     }}
-                    className="p-1 rounded hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer"
+                    className="w-11 h-11 shrink-0 grid place-items-center rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation"
                     title={p.editCallsign}
+                    aria-label={p.editCallsign}
                   >
                     <ProfileIcons.Edit className="w-3.5 h-3.5" />
                   </button>
@@ -463,6 +475,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       </Modal>
 
       {/* Модальное окно выбора аватара */}
+      <Modal
+        isOpen={isCallsignOpen}
+        onClose={() => setIsCallsignOpen(false)}
+        title={p.viewCallsign}
+        showCloseButton
+        className="gap-2"
+      >
+        <p className="text-lg font-bold text-zinc-100 [overflow-wrap:anywhere]">{callsign}</p>
+      </Modal>
+
       <AvatarPickerModal
         isOpen={isAvatarPickerOpen}
         currentAvatarId={currentAvatarId}

@@ -46,6 +46,7 @@ export const en: TranslationSchema = {
     historyTab: "Match History",
     save: "Save",
     editCallsign: "Edit Callsign",
+    viewCallsign: "Full Callsign",
     changeAvatar: "Change Avatar",
     rating: "RATING",
     winrate: "WIN RATE",

@@ -338,7 +338,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       )}
 
       {/* Слот 3: Контейнер доски 5×5 (flex-1 min-h-0, абсолютно неподвижный) */}
-      <div className="flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2 relative overflow-hidden">
+      <div className="tutorial-board flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2 relative overflow-hidden">
         <GameBoard
           mode={
             currentModule === "MANIAC"

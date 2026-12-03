@@ -44,6 +44,7 @@ export const ru = {
     historyTab: "История матчей",
     save: "Сохранить",
     editCallsign: "Изменить позывной",
+    viewCallsign: "Полный позывной",
     changeAvatar: "Сменить аватар",
     rating: "РЕЙТИНГ",
     winrate: "ВИНРЕЙТ",

@@ -61,12 +61,12 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
           <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 border border-zinc-700 rounded px-2 py-0.5">Free</span>
         </div>
 
-        <label className="flex items-center gap-3 cursor-pointer p-1">
+        <label className="flex min-h-11 items-center gap-3 cursor-pointer touch-manipulation p-1">
           <input
             type="checkbox"
             checked={isPrivate}
             onChange={(e) => onTogglePrivate(e.target.checked)}
-            className="w-4 h-4 accent-blue-500 bg-zinc-900 border-zinc-700 rounded-sm"
+            className="w-4 h-4 shrink-0 accent-blue-500 bg-zinc-900 border-zinc-700 rounded-sm"
           />
           <span className="text-[10px] font-black tracking-widest text-zinc-300 uppercase">Приватный стол (по коду)</span>
         </label>

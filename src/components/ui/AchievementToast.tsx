@@ -12,12 +12,14 @@ export interface AchievementToastProps {
   achievement: Achievement | null;
   onClose: () => void;
   autoDismissMs?: number;
+  obscured?: boolean;
 }
 
 export const AchievementToast: React.FC<AchievementToastProps> = ({
   achievement,
   onClose,
   autoDismissMs = 4000,
+  obscured = false,
 }) => {
   useEffect(() => {
     if (achievement) {
@@ -43,6 +45,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
           className="fixed top-4 sm:top-6 left-1/2 -translate-x-1/2 z-[150] w-[92%] max-w-md pointer-events-auto select-none"
           role="alert"
           aria-live="polite"
+          style={{ visibility: obscured ? "hidden" : undefined }}
         >
           <div className="neo-card bg-[#0b0e17]/95 border-t-amber-500/40 border border-white/15 rounded-2xl p-3.5 sm:p-4 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl flex items-center justify-between gap-3">
             {/* Иконка награды */}

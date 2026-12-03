@@ -39,9 +39,7 @@ export function useMatchEndHandler({
   secondsElapsed,
   onRatingCalculated,
 }: UseMatchEndHandlerParams) {
-  // Стабильный UUID текущего матча: генерируется один раз и служит ключом
-  // идемпотентности для record_match_result (повтор не начислит награду).
-  const matchIdRef = useRef<string | null>(null);
+  const completedMatchRef = useRef(false);
 
   useEffect(() => {
     // Аннулированный матч (оба игрока оффлайн) не имеет победителя:
@@ -53,12 +51,15 @@ export function useMatchEndHandler({
       return;
     }
 
+    if (!gameState.winner && completedMatchRef.current) {
+      completedMatchRef.current = false;
+      matchResultRecordedRef.current = false;
+    }
+
     if (gameState.winner && !matchResultRecordedRef.current) {
       // Защита от повторной фиксации результата матча
       matchResultRecordedRef.current = true;
-      if (!matchIdRef.current) {
-        matchIdRef.current = createMatchId();
-      }
+      completedMatchRef.current = true;
 
       let isLocalWin = false;
       let localRole = gameState.playerRole || "DETECTIVE";
@@ -102,7 +103,7 @@ export function useMatchEndHandler({
         isFlawless: isLocalWin && (gameState.playerRole === "DETECTIVE" ? (gameState.killCount || 0) === 0 : true),
         // turnCount не входит в GameState, но может приходить из внешнего стора
         shiftsCount: (gameState as GameState & { turnCount?: number }).turnCount || 0,
-        matchId: matchIdRef.current,
+        matchId: createMatchId(),
       };
 
       // Фиксация результатов матча (Supabase + локальный офлайн-кэш)

@@ -158,6 +158,25 @@ describe("useMatchEndHandler", () => {
     expect(mockRecord).toHaveBeenCalledTimes(1);
   });
 
+  it("фиксирует результат реванша один раз с отдельным идентификатором", () => {
+    const record = vi.fn();
+    const matchResultRecordedRef = { current: false };
+    const finished = createMockGameState({ winner: "DETECTIVE", opponent: "ONLINE" });
+    const { rerender } = renderHook(({ gameState }) => useMatchEndHandler({
+      gameState, matchResultRecordedRef, recordMatchResult: record,
+    }), { initialProps: { gameState: finished } });
+
+    rerender({ gameState: { ...finished } });
+    rerender({ gameState: { ...finished, winner: null } });
+    rerender({ gameState: { ...finished, winner: "KILLER" } });
+    rerender({ gameState: { ...finished, winner: "KILLER" } });
+
+    expect(record).toHaveBeenCalledTimes(2);
+    const ids = record.mock.calls.map(([, details]) => details.matchId);
+    expect(ids.every(Boolean)).toBe(true);
+    expect(new Set(ids).size).toBe(2);
+  });
+
   it("начисляет приз только при победе в онлайн-матче", () => {
     const mockAwardPrize = vi.fn();
     const mockRecord = vi.fn();

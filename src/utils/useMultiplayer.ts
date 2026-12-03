@@ -301,7 +301,7 @@ export function useMultiplayer({
       }
       if (action.type === "TURN_TIMEOUT") {
         setToastMessage("Время хода истекло. Ход передан оппоненту.");
-        dispatchAction({ type: "TURN_TIMEOUT", senderId: "remote" });
+        // Состояние после пропуска приходит отдельным серверным снимком.
         return;
       }
       if (action.type === "REQUEST_RESTART") {

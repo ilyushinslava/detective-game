@@ -148,6 +148,20 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.opponentDisconnectedNotice).toBe(false);
     });
 
+    it("повторные TURN_TIMEOUT не отправляют ход и не меняют состояние до серверного снимка", () => {
+      renderHook(() => useMultiplayer(mockParams));
+      vi.mocked(mockParams.setGameState).mockClear();
+
+      act(() => {
+        partyService.onAction?.({ type: "TURN_TIMEOUT" });
+        partyService.onAction?.({ type: "TURN_TIMEOUT" });
+      });
+
+      expect(mockParams.setGameState).not.toHaveBeenCalled();
+      expect(mockParams.dispatchAction).not.toHaveBeenCalled();
+      expect(mockParams.setToastMessage).toHaveBeenCalled();
+    });
+
     it("onAction REQUEST_RESTART и REJECT_RESTART перенаправляются в dispatchAction", () => {
       renderHook(() => useMultiplayer(mockParams));
 

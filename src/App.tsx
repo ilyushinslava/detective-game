@@ -318,6 +318,11 @@ export default function App() {
   }, [clientTypeParam, tvRoomCode]);
 
   const isTvPartyActive = tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD";
+  const isLiveTvMatch = tvPartyState === "TV_BOARD" && !gameState.winner;
+
+  useEffect(() => {
+    if (isLiveTvMatch) clearLatestUnlockedAchievement();
+  }, [isLiveTvMatch, clearLatestUnlockedAchievement]);
 
   useEffect(() => {
     if (!isTvPartyActive || !tvRoomCode) return;
@@ -458,6 +463,11 @@ export default function App() {
   }, [gameState.currentTurn, gameState.activeSpyIndex, gameState.isPrivacyScreenActive]);
 
   const dispatchAction = (action: GameAction) => {
+    if (action.senderId === "remote") {
+      setGameState((prev) => gameReducer(prev, action));
+      return;
+    }
+
     if ((tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD") && action.type !== "START_MATCH") {
       return;
     }
@@ -873,7 +883,11 @@ export default function App() {
           dispatchAction({ type: "REJECT_RESTART", senderId: "local" });
           setGameState((prev) => ({ ...prev, restartRequestedBy: undefined }));
         }}
-        isOpponentDisconnectedNotice={Boolean(isOpponentPermanentlyLeft && gameState.opponent === "ONLINE")}
+        isOpponentDisconnectedNotice={Boolean(
+          isOpponentPermanentlyLeft &&
+          gameState.opponent === "ONLINE" &&
+          (!gameState.winner || gameState.gameEndReason === "OPPONENT_ABANDONED")
+        )}
         onExitToMenu={handleExitToMenu}
         isPauseOpen={isPauseOpen}
         onClosePause={() => setIsPauseOpen(false)}
@@ -1451,6 +1465,7 @@ export default function App() {
       <AchievementToast
         achievement={latestUnlockedAchievement}
         onClose={clearLatestUnlockedAchievement}
+        obscured={isLiveTvMatch || isTvDisconnected || (isTvPartyActive && Boolean(tvDisconnectedPlayer))}
       />
 
       {/* Уведомление об обновлении Service Worker (PWA) */}

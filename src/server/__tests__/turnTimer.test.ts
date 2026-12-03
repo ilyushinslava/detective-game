@@ -113,21 +113,29 @@ describe("Server turn timer lifecycle & duration limits", () => {
     expect(server.state.gameState?.currentTurn).toBe("DETECTIVE");
   });
 
-  it("по таймауту перезапускает таймер для следующего хода", () => {
-    const { hostConn } = connectBoth();
+  it("по таймауту перезапускает таймер и рассылает одно уведомление за ход", () => {
+    const { hostConn, guestConn } = connectBoth();
 
     server.onMessage(
       JSON.stringify({ type: "START_MATCH", senderClientId: "c_host" }),
       hostConn
     );
 
+    const boardBeforeTimeout = JSON.stringify(server.state.gameState?.board);
+    const countTimeouts = (connection: ReturnType<typeof createMockConn>) =>
+      connection.sent.filter((packet) => JSON.parse(packet).type === "TURN_TIMEOUT").length;
+
     // KILLER -> DETECTIVE
     vi.advanceTimersByTime(TURN_TIME_LIMIT_MS);
     expect(server.state.gameState?.currentTurn).toBe("DETECTIVE");
+    expect([countTimeouts(hostConn), countTimeouts(guestConn)]).toEqual([1, 1]);
 
     // DETECTIVE -> KILLER (таймер перезапущен автоматически)
     vi.advanceTimersByTime(TURN_TIME_LIMIT_MS);
     expect(server.state.gameState?.currentTurn).toBe("KILLER");
+    expect([countTimeouts(hostConn), countTimeouts(guestConn)]).toEqual([2, 2]);
+    expect(server.state.status).toBe("PLAYING");
+    expect(JSON.stringify(server.state.gameState?.board)).toBe(boardBeforeTimeout);
   });
 
   it("транслирует TURN_TIMEOUT игрокам при истечении хода", () => {

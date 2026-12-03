@@ -224,9 +224,10 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   }, [isInspectorChoosing, setErrorCardId, setSelectedId]);
 
   const isCurtainVisible = Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive);
+  const matchWidth = gameState.opponent === "ONLINE" ? "w-full" : "w-screen";
 
   return (
-    <div className="mobile-match relative w-screen h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">
+    <div className={`mobile-match relative ${matchWidth} h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none`}>
       {/* Шапка экрана */}
       <GameTopHeader
         gameState={gameState}

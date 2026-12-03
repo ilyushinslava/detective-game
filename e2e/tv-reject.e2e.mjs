@@ -37,6 +37,27 @@ async function openLocalPage(context) {
   return context.newPage();
 }
 
+async function expectDesktopMatchGeometry(page) {
+  const originalViewport = page.viewportSize();
+  try {
+    for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
+      await page.setViewportSize({ width, height });
+      for (const name of [/^Заново$/i, /^Роль$/i, /^Задержание$/i, /^Досье \(/i]) {
+        await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
+      }
+      const match = page.locator(".mobile-match");
+      expect(await match.evaluate((element) => ({
+        center: element.getBoundingClientRect().left + element.clientWidth / 2,
+        width: element.clientWidth,
+        contentWidth: element.scrollWidth,
+        documentWidth: document.documentElement.scrollWidth,
+      }))).toEqual({ center: width / 2, width: 1280, contentWidth: 1280, documentWidth: width });
+    }
+  } finally {
+    await page.setViewportSize(originalViewport);
+  }
+}
+
 async function expectMobileBoardGeometry(page) {
   const viewport = page.viewportSize();
   try {
@@ -142,6 +163,7 @@ test("Общий ТВ и личные клиенты получают разны
       expect(desktop.getByTitle("Пауза и меню")).toBeVisible(),
     ]);
 
+    await expectDesktopMatchGeometry(desktop);
     await expectMobileBoardGeometry(desktop);
 
     await tv.evaluate(async () => {

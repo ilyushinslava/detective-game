@@ -1,4 +1,4 @@
-import React, { useState, useMemo } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameBoard } from "./GameBoard";
 import { shiftBoard, getAdjacentCharacters } from "../utils/gameLogic";
@@ -31,6 +31,10 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   onFinish,
 }) => {
   const [currentModule, setCurrentModule] = useState<TutorialModule>("MENU");
+  const lessonBackRef = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    lessonBackRef.current?.focus();
+  }, [currentModule]);
   const [step, setStep] = useState<number>(1);
   const [board, setBoard] = useState<Character[][]>(() => getInitialBoard("MENU"));
   const [selectedId, setSelectedId] = useState<string | null>(null);
@@ -305,6 +309,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       {/* Слот 1: Шапка урока (фиксированная высота h-14 + pt-safe) */}
       <div className="h-14 shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md z-20 box-content">
         <button
+          ref={lessonBackRef}
           onClick={() => setCurrentModule("MENU")}
           aria-label="В главное меню"
           className="w-11 h-11 shrink-0 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"

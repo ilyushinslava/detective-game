@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 import { TUTORIAL_MODULES_LIST } from "./tutorialProgress";
@@ -19,6 +19,11 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
   onFinish,
 }) => {
   const allModulesCompleted = completedModules.length >= 3;
+  const closeRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    closeRef.current?.focus();
+  }, []);
 
   return (
     <motion.div
@@ -31,6 +36,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         {/* Шапка */}
         <div className="flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0 border-b border-white/10 bg-zinc-950">
           <button
+            ref={closeRef}
             onClick={onExit}
             aria-label="В главное меню"
             className="w-11 h-11 shrink-0 rounded-neo-control bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
@@ -63,19 +69,20 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
             const isCompleted = completedModules.includes(mod.id);
 
             return (
-              <div
+              <button
+                type="button"
                 key={mod.id}
                 onClick={() => onStartModule(mod.id)}
-                className={`p-4 rounded-neo-panel neo-card transition cursor-pointer shadow-lg active:scale-99 border ${
+                className={`block w-full text-left p-4 rounded-neo-panel neo-card neo-control transition cursor-pointer shadow-lg border ${
                   isCompleted
                     ? "border-emerald-500/40 bg-emerald-950/10 hover:border-emerald-500/60"
                     : "border-white/10 bg-zinc-900/50 hover:border-blue-500/40"
                 }`}
               >
-                <div className="flex items-center justify-between mb-1">
-                  <h3 className="text-base font-black text-white uppercase tracking-wider">
+                <span className="flex items-center justify-between mb-1">
+                  <span className="text-base font-black text-white uppercase tracking-wider">
                     {mod.title}
-                  </h3>
+                  </span>
                   {isCompleted ? (
                     <span className="text-[11px] font-sans text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
                       Сдано
@@ -85,11 +92,11 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                       Начать
                     </span>
                   )}
-                </div>
-                <p className="text-xs text-zinc-400 font-sans leading-relaxed">
+                </span>
+                <span className="block text-xs text-zinc-400 font-sans leading-relaxed">
                   {mod.subtitle}
-                </p>
-              </div>
+                </span>
+              </button>
             );
           })}
         </div>

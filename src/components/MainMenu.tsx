@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
@@ -36,6 +36,49 @@ const TutorialFullscreenFallback = () => (
     </div>
   </div>
 );
+
+function AcademyDialog({ onExit, onFinish }: { onExit: () => void; onFinish: () => void }) {
+  const dialogRef = useRef<HTMLDialogElement>(null);
+
+  useLayoutEffect(() => {
+    const dialog = dialogRef.current!;
+    dialog.showModal();
+    return () => dialog.close();
+  }, []);
+
+  return (
+    <dialog
+      ref={dialogRef}
+      aria-label="Академия детективов"
+      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-background-main p-0"
+      onCancel={(event) => {
+        event.preventDefault();
+        onExit();
+      }}
+      onKeyDown={(event) => {
+        if (event.key !== "Tab" || event.defaultPrevented) return;
+        const dialog = event.currentTarget;
+        const controls = Array.from(dialog.querySelectorAll<HTMLElement>(
+          'button, a[href], input, select, textarea, [tabindex]',
+        )).filter((control) =>
+          control.tabIndex >= 0 && !control.matches(":disabled") &&
+          control.getClientRects().length > 0 && getComputedStyle(control).visibility === "visible"
+        );
+        const first = controls[0];
+        const last = controls.at(-1);
+        const active = document.activeElement;
+        if (!first || active === dialog || active === (event.shiftKey ? first : last)) {
+          event.preventDefault();
+          (event.shiftKey ? last : first)?.focus();
+        }
+      }}
+    >
+      <Suspense fallback={<TutorialFullscreenFallback />}>
+        <TutorialScreen onExit={onExit} onFinish={onFinish} />
+      </Suspense>
+    </dialog>
+  );
+}
 
 const MODE_BANNER_IMAGE: Record<GameModeType, string> = {
   MANIAC_VS_OPERATIVE: "/assets/modes/maniac-banner.webp",
@@ -372,9 +415,7 @@ export const MainMenu = ({
       />
 
       {isTutorialOpen && (
-        <Suspense fallback={<TutorialFullscreenFallback />}>
-          <TutorialScreen onExit={() => setIsTutorialOpen(false)} onFinish={handleFinishTutorial} />
-        </Suspense>
+        <AcademyDialog onExit={() => setIsTutorialOpen(false)} onFinish={handleFinishTutorial} />
       )}
 
       <TvPartyModal

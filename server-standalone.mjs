@@ -6,6 +6,7 @@ import { dirname, resolve } from 'node:path';
 import { mkdirSync } from 'node:fs';
 import { openMatchResultStore } from './server-match-results.mjs';
 import { createSupabaseIdentityVerifier } from './server-supabase-identity.mjs';
+import { createMatchResultSender, startMatchResultDelivery } from './server-match-delivery.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -346,8 +347,39 @@ wss.on('connection', (ws, req) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  let stopDelivery;
+  let shuttingDown = false;
+  async function shutdown() {
+    if (shuttingDown) return;
+    shuttingDown = true;
+    const stopped = stopDelivery?.();
+    const closed = new Promise((resolve) => server.close(resolve));
+    for (const socket of wss.clients) socket.terminate();
+    server.closeAllConnections();
+    await Promise.all([stopped, closed]);
+    matchResults.close();
+    process.exit(0);
+  }
+  process.on('SIGINT', shutdown);
+  process.on('SIGTERM', shutdown);
   server.listen({ port: Number(PORT), host: process.env.STANDALONE_HOST }, () => {
-    console.log(`[Standalone Server] Running on port ${PORT}`);
+    console.log(`[Standalone Server] Running on port ${server.address().port}`);
+    if (shuttingDown) return;
+    try {
+      const send = createMatchResultSender({
+        url: process.env.STANDALONE_SUPABASE_URL,
+        serviceRoleKey: process.env.STANDALONE_SUPABASE_SERVICE_ROLE_KEY,
+      });
+      if (!send) {
+        console.log('[Standalone Server] Cloud match delivery is disabled: service_role key is missing.');
+        return;
+      }
+      stopDelivery = startMatchResultDelivery(matchResults, send, {
+        onStoreError: () => console.warn('[Standalone Server] Could not process SQLite match delivery queue.'),
+      });
+    } catch {
+      console.warn('[Standalone Server] Cloud match delivery is disabled: invalid Supabase URL or service_role key.');
+    }
   });
 }
 

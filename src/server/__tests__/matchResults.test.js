@@ -16,12 +16,12 @@ describe("Standalone match results", () => {
   const firstProfile = "c41200c4-f542-47b6-a366-8f31b3092d7a";
   const secondProfile = "2488be7f-cd11-4850-a77e-fa50dd03e775";
   let store, server, path, players, results, finalize, verify;
-  const connect = (index, token = "", clientId = `player-${index}`) => {
+  const connect = (index, token = "", clientId = `player-${index}`, clientType = "PLAYER") => {
     const packets = [];
     const conn = { id: `socket-${clientId}`, send: (packet) => packets.push(JSON.parse(packet)), close() {}, packets };
     players.push(conn);
     const url = new URL("http://localhost/party/results-test");
-    url.search = new URLSearchParams({ clientId, isHost: String(index === 0), nickname: `Agent ${index}`, authToken: token });
+    url.search = new URLSearchParams({ clientId, isHost: String(index === 0), nickname: `Agent ${index}`, authToken: token, clientType });
     server.onConnect(conn, { request: new Request(url) });
     return conn;
   };
@@ -47,7 +47,7 @@ describe("Standalone match results", () => {
     try {
       return {
         matches: db.prepare("SELECT match_id FROM match_results WHERE match_id = ?").all(matchId),
-        jobs: db.prepare("SELECT seat_no FROM match_sync_jobs WHERE match_id = ? ORDER BY seat_no").all(matchId),
+        jobs: db.prepare("SELECT status FROM match_sync_jobs WHERE match_id = ?").all(matchId),
       };
     } finally {
       db.close();
@@ -56,7 +56,9 @@ describe("Standalone match results", () => {
   const decisiveResult = () => ({
     matchId: store.createMatchId(),
     mode: "MANIAC_VS_OPERATIVE",
-    finishedAt: new Date().toISOString(),
+    format: "standalone_online",
+    startedAt: "2026-12-04T10:00:00.000Z",
+    finishedAt: "2026-12-04T10:01:00.000Z",
     durationSeconds: 60,
     reason: "OPPONENT_ABANDONED",
     winnerRole: "KILLER",
@@ -100,6 +102,7 @@ describe("Standalone match results", () => {
     expect(reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY")).toEqual(seats[0]);
     finish();
     expect((await (await recover(seats[0])).json()).seat.profileId).toBe(firstProfile);
+    expect(results.mock.calls[0][0]).toMatchObject({ format: "standalone_online", startedAt: expect.any(String) });
 
     await prepareIdentity(reconnected, "second");
     server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), reconnected);
@@ -108,6 +111,7 @@ describe("Standalone match results", () => {
     const next = reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY");
     expect(next.matchId).not.toBe(seats[0].matchId);
     finish();
+    expect(results.mock.calls[1][0]).toMatchObject({ format: "standalone_rematch", matchId: next.matchId });
     expect((await (await recover(next)).json()).seat.profileId).toBe(secondProfile);
     expect((await (await recover(seats[0])).json()).seat.profileId).toBe(firstProfile);
   });
@@ -130,6 +134,16 @@ describe("Standalone match results", () => {
     await Promise.resolve();
     finish();
     expect((await (await recover(seat)).json()).seat.profileId).toBeUndefined();
+  });
+
+  it.each(["PLAYER", "CONTROLLER"])("classifies the initial ready flow using device type %s", (device) => {
+    const host = connect(0, "", "host", device);
+    const guest = connect(1, "", "guest", device);
+    for (const socket of [host, guest]) server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), socket);
+    finish();
+    const [result] = results.mock.calls[0];
+    expect(result.format).toBe(device === "PLAYER" ? "standalone_online" : undefined);
+    expect(rows(result.matchId).jobs).toEqual(device === "PLAYER" ? [{ status: "awaiting_profiles" }] : []);
   });
 
   it("saves guests during Auth outage and binds only the first verified claim for each seat", async () => {
@@ -166,7 +180,7 @@ describe("Standalone match results", () => {
     const path = resolve(mkdtempSync(resolve(directory, "legacy-")), "results.sqlite");
     const db = new DatabaseSync(path);
     const key = store.createCredentials();
-    const result = decisiveResult();
+    const { format, startedAt, ...result } = decisiveResult();
     result.seats[0].keyHash = key.keyHash;
     try {
       db.exec("CREATE TABLE match_results (match_id TEXT PRIMARY KEY, result TEXT NOT NULL)");
@@ -232,7 +246,7 @@ describe("Standalone match results", () => {
 
     expect(rows(matchId)).toEqual({
       matches: [{ match_id: matchId }],
-      jobs: [{ seat_no: 0 }, { seat_no: 1 }],
+      jobs: [{ status: "awaiting_profiles" }],
     });
     const db = new DatabaseSync(path, { readOnly: true });
     try {
@@ -243,32 +257,32 @@ describe("Standalone match results", () => {
     }
   });
 
-  it("rolls back the result and first job when inserting the second job fails", () => {
+  it("rolls back the result and bound seat when inserting the delivery job fails", () => {
     const result = decisiveResult();
     result.seats[0].profileId = firstProfile;
     const { matchId } = result;
     const db = new DatabaseSync(path);
     try {
       db.exec(`
-        CREATE TRIGGER fail_second_job
+        CREATE TRIGGER fail_job
         BEFORE INSERT ON match_sync_jobs
-        WHEN NEW.seat_no = 1 AND EXISTS (
-          SELECT 1 FROM match_sync_jobs WHERE match_id = NEW.match_id AND seat_no = 0
+        WHEN EXISTS (
+          SELECT 1 FROM match_seat_owners WHERE match_id = NEW.match_id AND seat_no = 0
         )
         BEGIN
-          SELECT RAISE(ABORT, 'second job insert failed');
+          SELECT RAISE(ABORT, 'job insert failed');
         END;
       `);
 
-      expect(() => store.finalize(result)).toThrow("second job insert failed");
+      expect(() => store.finalize(result)).toThrow("job insert failed");
       expect(rows(matchId)).toEqual({ matches: [], jobs: [] });
       expect(db.prepare("SELECT count(*) AS total FROM match_seat_owners WHERE match_id = ?").get(matchId).total).toBe(0);
 
-      db.exec("DROP TRIGGER fail_second_job");
+      db.exec("DROP TRIGGER fail_job");
       store.finalize(result);
       expect(rows(matchId)).toEqual({
         matches: [{ match_id: matchId }],
-        jobs: [{ seat_no: 0 }, { seat_no: 1 }],
+        jobs: [{ status: "awaiting_profiles" }],
       });
     } finally {
       db.close();
@@ -304,7 +318,7 @@ describe("Standalone match results", () => {
     expect((await recover(seats[0])).status).toBe(404);
   });
 
-  it("commits one result and two seat jobs when the reconnect deadline expires", async () => {
+  it("commits one result and one delivery job when the reconnect deadline expires", async () => {
     const host = connect(0);
     const guest = connect(1);
     const seats = start(host);
@@ -320,7 +334,7 @@ describe("Standalone match results", () => {
     expect(results).toHaveBeenCalledOnce();
     expect(rows(matchId)).toEqual({
       matches: [{ match_id: matchId }],
-      jobs: [{ seat_no: 0 }, { seat_no: 1 }],
+      jobs: [{ status: "awaiting_profiles" }],
     });
     expect(host.packets.findLast((packet) => packet.type === "MATCH_OVER")?.reason).toBe("OPPONENT_ABANDONED");
     const recovered = await Promise.all(seats.map(async (seat) => (await recover(seat)).json()));

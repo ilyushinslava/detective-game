@@ -1,3 +1,5 @@
+export type MatchDeliveryFormat = "standalone_online" | "standalone_rematch";
+
 export interface MatchResult {
   matchId: string;
   mode: string;
@@ -5,6 +7,8 @@ export interface MatchResult {
   durationSeconds: number;
   reason: string;
   winnerRole: string | null;
+  startedAt?: string;
+  format?: MatchDeliveryFormat;
   seats: Array<{
     seatNo: number;
     role: string;
@@ -33,6 +37,6 @@ export type MatchIdentity =
   | { status: "guest" | "invalid" | "unavailable" };
 export type VerifyMatchIdentity = (token: string, signal?: AbortSignal) => Promise<MatchIdentity>;
 
-type RecoveredMatch = Omit<MatchResult, "seats"> & {
+type RecoveredMatch = Omit<MatchResult, "seats" | "startedAt" | "format"> & {
   seat: Omit<MatchResult["seats"][number], "keyHash">;
 };

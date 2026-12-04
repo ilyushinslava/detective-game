@@ -4,35 +4,39 @@ import { createRequire } from 'node:module';
 const { DatabaseSync } = createRequire(import.meta.url)('node:sqlite');
 
 const hash = (key) => createHash('sha256').update(key).digest('hex');
+const formats = new Set(['standalone_online', 'standalone_rematch']);
+const modes = new Set(['MANIAC_VS_OPERATIVE', 'THIEF_HUNT', 'SECRET_SERVICE', 'LINE_UP']);
+const roles = new Set(['DETECTIVE', 'KILLER', 'SPY']);
+const reasons = new Set([
+  'GAME_COMPLETED', 'TURN_TIMEOUT', 'OPPONENT_ABANDONED', 'ACCUSATION',
+  'ACCUSATIONS_EXHAUSTED', 'TIE_BREAK_PENALTIES', 'TIE_BREAK_CANDIDATES', 'TIE_BREAK_DRAW',
+]);
+const uuid = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
+const leaseMs = 60_000;
+
+function deliverySeats(result) {
+  const { matchId, format, mode, reason, startedAt, finishedAt, durationSeconds, winnerRole, seats } = result;
+  const start = Date.parse(startedAt);
+  const finish = Date.parse(finishedAt);
+  if (!uuid.test(matchId) || !formats.has(format) || !modes.has(mode) || !reasons.has(reason) ||
+      !Number.isFinite(start) || !Number.isFinite(finish) || finish < start ||
+      new Date(start).toISOString() !== startedAt || new Date(finish).toISOString() !== finishedAt ||
+      durationSeconds !== Math.floor((finish - start) / 1000) || durationSeconds > 2147483647 ||
+      seats.length !== 2) return null;
+
+  const ordered = [seats.find(({ seatNo }) => seatNo === 0), seats.find(({ seatNo }) => seatNo === 1)];
+  if (!ordered.every((seat) => seat && roles.has(seat.role))) return null;
+  if (winnerRole === 'DRAW') {
+    return reason !== 'OPPONENT_ABANDONED' && ordered.every(({ outcome }) => outcome === 'draw')
+      ? ordered : null;
+  }
+  const winner = ordered.find(({ outcome }) => outcome === 'win');
+  return reason !== 'TIE_BREAK_DRAW' && roles.has(winnerRole) && winner &&
+    ordered[1 - winner.seatNo].outcome === 'loss' ? ordered : null;
+}
 
 export function openMatchResultStore(path) {
   const db = new DatabaseSync(path);
-  db.exec(`
-    PRAGMA journal_mode = WAL;
-    PRAGMA synchronous = FULL;
-    PRAGMA busy_timeout = 2000;
-    CREATE TABLE IF NOT EXISTS match_results (
-      match_id TEXT PRIMARY KEY,
-      result TEXT NOT NULL
-    );
-    CREATE TABLE IF NOT EXISTS match_sync_jobs (
-      match_id TEXT NOT NULL REFERENCES match_results(match_id),
-      seat_no INTEGER NOT NULL,
-      status TEXT NOT NULL DEFAULT 'awaiting_profile',
-      PRIMARY KEY (match_id, seat_no)
-    );
-    CREATE TABLE IF NOT EXISTS match_seat_owners (
-      match_id TEXT NOT NULL REFERENCES match_results(match_id),
-      seat_no INTEGER NOT NULL,
-      profile_id TEXT NOT NULL,
-      PRIMARY KEY (match_id, seat_no)
-    );
-  `);
-  const insert = db.prepare('INSERT INTO match_results VALUES (?, ?) ON CONFLICT DO NOTHING');
-  const enqueue = db.prepare('INSERT INTO match_sync_jobs (match_id, seat_no) VALUES (?, ?)');
-  const select = db.prepare('SELECT result FROM match_results WHERE match_id = ?');
-  const bind = db.prepare('INSERT INTO match_seat_owners VALUES (?, ?, ?) ON CONFLICT DO NOTHING');
-  const selectOwner = db.prepare('SELECT profile_id FROM match_seat_owners WHERE match_id = ? AND seat_no = ?');
   function transaction(run) {
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -44,10 +48,111 @@ export function openMatchResultStore(path) {
       throw error;
     }
   }
+  try {
+    db.exec(`
+      PRAGMA busy_timeout = 2000;
+      PRAGMA journal_mode = WAL;
+      PRAGMA synchronous = FULL;
+    `);
+    transaction(() => {
+      // Keep old jobs for inspection. They lack trusted start and format metadata.
+      if (db.prepare("SELECT 1 FROM pragma_table_info('match_sync_jobs') WHERE name = 'seat_no'").get()) {
+        db.exec('ALTER TABLE match_sync_jobs RENAME TO match_sync_jobs_legacy');
+      }
+      db.exec(`
+        CREATE TABLE IF NOT EXISTS match_results (
+          match_id TEXT PRIMARY KEY,
+          result TEXT NOT NULL
+        );
+        CREATE TABLE IF NOT EXISTS match_seat_owners (
+          match_id TEXT NOT NULL REFERENCES match_results(match_id),
+          seat_no INTEGER NOT NULL,
+          profile_id TEXT NOT NULL,
+          PRIMARY KEY (match_id, seat_no)
+        );
+        CREATE TABLE IF NOT EXISTS match_sync_jobs (
+          match_id TEXT NOT NULL PRIMARY KEY REFERENCES match_results(match_id),
+          status TEXT NOT NULL CHECK (status IN (
+            'awaiting_profiles', 'pending', 'processing', 'delivered', 'retryable_error', 'permanent_error'
+          )),
+          payload TEXT,
+          attempts INTEGER NOT NULL DEFAULT 0,
+          next_attempt_at INTEGER,
+          last_attempt_at INTEGER,
+          last_error_code TEXT,
+          last_error_message TEXT,
+          delivered_at INTEGER,
+          lease_token TEXT,
+          lease_expires_at INTEGER,
+          CHECK ((status = 'awaiting_profiles') = (payload IS NULL)),
+          CHECK ((status = 'processing') = (lease_token IS NOT NULL AND lease_expires_at IS NOT NULL))
+        );
+        CREATE INDEX IF NOT EXISTS match_sync_jobs_due ON match_sync_jobs (status, next_attempt_at);
+        CREATE INDEX IF NOT EXISTS match_sync_jobs_leases ON match_sync_jobs (status, lease_expires_at);
+        CREATE TRIGGER IF NOT EXISTS match_sync_jobs_immutable
+        BEFORE UPDATE OF payload, match_id ON match_sync_jobs
+        WHEN NEW.match_id IS NOT OLD.match_id OR (OLD.payload IS NOT NULL AND NEW.payload IS NOT OLD.payload)
+        BEGIN
+          SELECT RAISE(ABORT, 'match delivery payload is immutable');
+        END;
+        CREATE TRIGGER IF NOT EXISTS match_sync_jobs_no_replace
+        BEFORE INSERT ON match_sync_jobs
+        WHEN EXISTS (SELECT 1 FROM match_sync_jobs WHERE match_id = NEW.match_id AND payload IS NOT NULL)
+        BEGIN
+          SELECT RAISE(ABORT, 'match delivery payload is immutable');
+        END;
+      `);
+    });
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+  const insert = db.prepare('INSERT INTO match_results VALUES (?, ?) ON CONFLICT DO NOTHING');
+  const enqueue = db.prepare("INSERT INTO match_sync_jobs (match_id, status) VALUES (?, 'awaiting_profiles')");
+  const awaiting = db.prepare("SELECT 1 FROM match_sync_jobs WHERE match_id = ? AND status = 'awaiting_profiles'");
+  const freeze = db.prepare(`
+    UPDATE match_sync_jobs SET status = 'pending', payload = ?, next_attempt_at = ?
+    WHERE match_id = ? AND status = 'awaiting_profiles'
+  `);
+  const acquire = db.prepare(`
+    UPDATE match_sync_jobs
+    SET status = 'processing', attempts = attempts + 1, last_attempt_at = ?,
+        next_attempt_at = NULL, lease_token = ?, lease_expires_at = ?
+    WHERE match_id = (
+      SELECT match_id FROM match_sync_jobs
+      WHERE (status IN ('pending', 'retryable_error') AND next_attempt_at <= ?)
+         OR (status = 'processing' AND lease_expires_at <= ?)
+      ORDER BY coalesce(next_attempt_at, lease_expires_at), match_id LIMIT 1
+    )
+    RETURNING match_id, payload, attempts, lease_token, lease_expires_at
+  `);
+  const complete = db.prepare(`
+    UPDATE match_sync_jobs
+    SET status = ?, next_attempt_at = ?, last_error_code = ?, last_error_message = ?,
+        delivered_at = ?, lease_token = NULL, lease_expires_at = NULL
+    WHERE match_id = ? AND status = 'processing' AND lease_token = ? AND lease_expires_at > ?
+  `);
+  const select = db.prepare('SELECT result FROM match_results WHERE match_id = ?');
+  const bind = db.prepare('INSERT INTO match_seat_owners VALUES (?, ?, ?) ON CONFLICT DO NOTHING');
+  const selectOwner = db.prepare('SELECT profile_id FROM match_seat_owners WHERE match_id = ? AND seat_no = ?');
+  function prepareDelivery(result, seats) {
+    const [first, second] = seats.map(({ seatNo }) => selectOwner.get(result.matchId, seatNo)?.profile_id);
+    if (!uuid.test(first) || !uuid.test(second)) return;
+    const [seat0, seat1] = seats;
+    const payload = {
+      p_match_id: result.matchId, p_format: result.format, p_mode: result.mode,
+      p_finish_reason: result.reason, p_started_at: result.startedAt, p_finished_at: result.finishedAt,
+      p_duration_seconds: result.durationSeconds,
+      p_winning_seat: result.winnerRole === 'DRAW' ? null : seat0.outcome === 'win' ? 0 : 1,
+      p_profile_0: first, p_role_0: seat0.role, p_outcome_0: seat0.outcome,
+      p_profile_1: second, p_role_1: seat1.role, p_outcome_1: seat1.outcome,
+    };
+    freeze.run(JSON.stringify(payload), Date.now(), result.matchId);
+  }
   function recoverSeat(matchId, seatNo, key) {
     const row = select.get(matchId);
     if (!row) return null;
-    const { seats, ...result } = JSON.parse(row.result);
+    const { seats, startedAt, format, ...result } = JSON.parse(row.result);
     const seat = seats.find((entry) => entry.seatNo === seatNo);
     if (!seat || !timingSafeEqual(Buffer.from(seat.keyHash), Buffer.from(hash(key)))) return null;
     const { keyHash, ...publicSeat } = seat;
@@ -66,7 +171,11 @@ export function openMatchResultStore(path) {
         if (!inserted) return;
         for (const seat of result.seats) {
           if (seat.profileId) bind.run(result.matchId, seat.seatNo, seat.profileId);
-          if (result.winnerRole !== null) enqueue.run(result.matchId, seat.seatNo);
+        }
+        const eligible = deliverySeats(result);
+        if (eligible) {
+          enqueue.run(result.matchId);
+          prepareDelivery(result, eligible);
         }
       });
     },
@@ -80,9 +189,36 @@ export function openMatchResultStore(path) {
     claim(matchId, seatNo, key, profileId) {
       return transaction(() => {
         if (!recoverSeat(matchId, seatNo, key)) return 'not_found';
-        if (bind.run(matchId, seatNo, profileId).changes) return 'bound';
+        if (bind.run(matchId, seatNo, profileId).changes) {
+          if (awaiting.get(matchId)) {
+            const result = JSON.parse(select.get(matchId).result);
+            prepareDelivery(result, deliverySeats(result));
+          }
+          return 'bound';
+        }
         return selectOwner.get(matchId, seatNo).profile_id === profileId ? 'already_bound' : 'conflict';
       });
+    },
+    acquireDelivery(now = Date.now()) {
+      const job = acquire.get(now, randomUUID(), now + leaseMs, now, now);
+      if (!job) return null;
+      return {
+        matchId: job.match_id, payload: JSON.parse(job.payload), attempts: job.attempts,
+        leaseToken: job.lease_token, leaseExpiresAt: job.lease_expires_at,
+      };
+    },
+    completeDelivery(matchId, leaseToken, { status, errorCode, nextAttemptAt }, now = Date.now()) {
+      const delivered = status === 'delivered';
+      const retry = status === 'retryable_error';
+      if (!delivered && !retry && status !== 'permanent_error') throw new TypeError('Invalid delivery status');
+      if (retry && (!Number.isSafeInteger(nextAttemptAt) || nextAttemptAt < now)) {
+        throw new TypeError('Invalid delivery retry time');
+      }
+      // Codes only, with fixed descriptions. Remote response bodies and credentials stay out of SQLite.
+      const code = delivered ? null : /^[A-Z0-9_]{1,32}$/.test(errorCode ?? '') ? errorCode : 'DELIVERY_ERROR';
+      const message = delivered ? null : retry ? 'Temporary delivery failure' : 'Permanent delivery failure';
+      return complete.run(status, retry ? nextAttemptAt : null, code, message,
+        delivered ? now : null, matchId, leaseToken, now).changes === 1;
     },
     close: () => db.close(),
   };

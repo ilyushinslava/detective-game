@@ -168,6 +168,8 @@ export default class GameRoomServer {
   private dualDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private dualDisconnectStartedAt: number | null = null;
   private matchStartedAt: number | null = null;
+  private matchFormat?: MatchResult["format"];
+  private rematchReady = false;
   private matchId?: string;
   private seats = new Map<PlayerInfo, { seatNo: number; key: string; keyHash: string; role: Role; profileId?: string }>();
   private identityRound = 0;
@@ -436,12 +438,19 @@ export default class GameRoomServer {
     };
   }
 
-  private beginMatch(): void {
+  private beginMatch(online = false): void {
     this.matchStartedAt = Date.now();
+    const players = Object.values(this.state.players);
+    const ordinaryOnline = online && !this.state.isPassAndPlay && players.length === 2 &&
+      players.every(({ clientType }) => clientType === "PLAYER") && Object.keys(this.state.tvDisplays).length === 0;
+    this.matchFormat = ordinaryOnline
+      ? (this.rematchReady ? "standalone_rematch" : "standalone_online")
+      : undefined;
+    this.rematchReady = false;
     const store = this.resultStore;
     if (!store) return;
     this.matchId = store.createMatchId();
-    this.seats = new Map(Object.values(this.state.players).map((player, seatNo) => {
+    this.seats = new Map(players.map((player, seatNo) => {
       const prepared = this.identities.get(player);
       const identity = prepared?.identity;
       const profileId = !player.isDisconnected && !this.state.isPassAndPlay &&
@@ -516,6 +525,9 @@ export default class GameRoomServer {
       durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (this.matchStartedAt ?? finishedAt.getTime())) / 1000)),
       reason,
       winnerRole,
+      ...(this.matchFormat && this.matchStartedAt !== null
+        ? { startedAt: new Date(this.matchStartedAt).toISOString(), format: this.matchFormat }
+        : {}),
       seats: Array.from(this.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
         const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
           ? seatNo === (winnerRole === "KILLER" ? 0 : 1)
@@ -1991,6 +2003,7 @@ export default class GameRoomServer {
           }
         }
         this.state.status = "READY_TO_START";
+        this.rematchReady = Boolean(this.matchFormat);
         this.state.readyClients.clear();
         this.state.gameState = createInitialState(
           this.state.mode,
@@ -2089,6 +2102,7 @@ export default class GameRoomServer {
         }
         this.clearTurnTimer();
         this.matchStartedAt = null;
+        this.rematchReady = false;
         this.matchId = undefined;
         this.seats.clear();
         this.state.status = "WAITING";
@@ -2144,7 +2158,7 @@ export default class GameRoomServer {
         const playersCount = Math.max(2, playerKeys.length);
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
-        this.beginMatch();
+        this.beginMatch(!isTvSender);
         publicRoomsRegistry.delete(this.getRoomCode());
         // Запускаем серверный таймер хода при старте матча (START_MATCH),
         // а не только при рестарте ТВ.
@@ -2165,7 +2179,7 @@ export default class GameRoomServer {
             this.state.status = "READY_TO_START";
           } else {
             this.state.status = "PLAYING";
-            if (!wasPlaying) this.beginMatch();
+            if (!wasPlaying) this.beginMatch(this.state.gameState?.opponent === "ONLINE");
             publicRoomsRegistry.delete(this.getRoomCode());
             // Запускаем серверный таймер хода при переходе в PLAYING по готовности
             // обоих игроков (PLAYER_READY), без ТВ-экрана.

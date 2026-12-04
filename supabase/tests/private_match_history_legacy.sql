@@ -1,0 +1,12 @@
+INSERT INTO auth.users VALUES ('10000000-0000-0000-0000-000000000001');
+INSERT INTO public.profiles (id, agent_name)
+VALUES ('10000000-0000-0000-0000-000000000001', 'Legacy');
+
+SET ROLE authenticated;
+SET request.jwt.claim.sub = '10000000-0000-0000-0000-000000000001';
+SELECT public.record_match_result(
+    'MANIAC_VS_OPERATIVE', 'DETECTIVE', 60, 'DETECTIVE', true, 0,
+    '20000000-0000-0000-0000-000000000001'
+);
+RESET ROLE;
+RESET request.jwt.claim.sub;

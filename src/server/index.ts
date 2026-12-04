@@ -6,6 +6,7 @@ import type { GameState, Role, GameModeType } from "../types/game";
 import type { ClientDeviceType } from "../types/multiplayer";
 import { TURN_TIME_LIMIT_MS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
+import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity } from "./matchResults";
 
 /**
  * Пространственные действия, которые обязаны изменить состояние игры.
@@ -167,6 +168,16 @@ export default class GameRoomServer {
   private dualDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private dualDisconnectStartedAt: number | null = null;
   private matchStartedAt: number | null = null;
+  private matchId?: string;
+  private seats = new Map<PlayerInfo, { seatNo: number; key: string; keyHash: string; role: Role; profileId?: string }>();
+  private identityRound = 0;
+  private readonly identities = new WeakMap<PlayerInfo, {
+    round: number;
+    epoch: number | undefined;
+    controller: AbortController;
+    identity?: MatchIdentity;
+  }>();
+  private finalizing = false;
   private turnTimerState: {
     role: Role | null;
     remainingMs: number;
@@ -254,15 +265,18 @@ export default class GameRoomServer {
     }
 
     const nextState = gameReducer(this.state.gameState, { type: "TURN_TIMEOUT" });
+    if (nextState.winner) {
+      this.finishMatch(nextState, nextState.winReason ?? "TURN_TIMEOUT", () => {
+        this.broadcastStatus();
+        this.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
+        this.broadcastState();
+      });
+      return;
+    }
     if (nextState !== this.state.gameState) {
       this.state.gameState = nextState;
-      if (nextState.winner) {
-        this.state.status = "FINISHED";
-        this.broadcastStatus();
-      } else {
-        const nextRole = nextState.currentTurn || "DETECTIVE";
-        this.startTurnTimer(nextRole, this.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS);
-      }
+      const nextRole = nextState.currentTurn || "DETECTIVE";
+      this.startTurnTimer(nextRole, this.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS);
       this.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
       this.broadcastState();
     } else {
@@ -282,27 +296,25 @@ export default class GameRoomServer {
     }
 
     if (this.state.status === "PLAYING") {
-      this.state.status = "FINISHED";
-      if (this.state.gameState) {
-        this.state.gameState.winner = null;
-        (this.state.gameState as any).gameResult = {
-          winner: null,
-          reason: "DRAW_DISCONNECT",
-        };
-      }
-      this.broadcastRaw(
-        JSON.stringify({
+      const nextState: GameState | null = this.state.gameState && {
+        ...this.state.gameState,
+        winner: null,
+        gameResult: { winner: null, reason: "DRAW_DISCONNECT" },
+      };
+      this.finishMatch(nextState, "DRAW_DISCONNECT", () => {
+        this.broadcastRaw(JSON.stringify({
           type: "MATCH_ANNULLED",
           reason: "DRAW_DISCONNECT",
           message: "Матч аннулирован: оба игрока не вернулись в игру.",
-        })
-      );
-      this.broadcastStatus();
-      this.broadcastState();
+        }));
+        this.broadcastStatus();
+        this.broadcastState();
+      });
     }
   }
 
   private handleIndividualGraceTimeout(clientId: string): void {
+    if (this.finalizing) return;
     // SEC-NET-06: устаревший таймер не должен удалять вернувшегося игрока
     // или сессию, перенесённую на новый clientId.
     if (this.state.players[clientId]?.isDisconnected !== true) {
@@ -343,23 +355,26 @@ export default class GameRoomServer {
           remainingPlayers[0].isHost = true;
         }
       }
-      this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
       if (this.state.status === "PLAYING") {
         const winnerRole = playerWhoLeft?.role === "KILLER" ? "DETECTIVE" : "KILLER";
-        if (this.state.gameState) {
-          (this.state.gameState as any).winner = winnerRole;
-          (this.state.gameState as any).gameEndReason = "OPPONENT_ABANDONED";
-        }
-        this.broadcastRaw(
-          JSON.stringify({
+        const nextState: GameState | null = this.state.gameState && {
+          ...this.state.gameState,
+          winner: winnerRole,
+          gameEndReason: "OPPONENT_ABANDONED",
+        };
+        this.finishMatch(nextState, "OPPONENT_ABANDONED", () => {
+          this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+          this.broadcastRaw(JSON.stringify({
             type: "MATCH_OVER",
             winner: winnerRole,
             reason: "OPPONENT_ABANDONED",
             message: "Соперник не вернулся в игру по истечении 60 секунд. Зафиксировано техническое поражение.",
-          })
-        );
-        this.state.status = "FINISHED";
+          }));
+          this.broadcastStatus();
+        }, playerWhoLeft);
+        return;
       } else {
+        this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
         this.state.status = "WAITING";
         const hostPlayer =
           remainingPlayers.find((p) => p.isHost) ||
@@ -407,7 +422,7 @@ export default class GameRoomServer {
     return code;
   }
 
-  constructor(room: any) {
+  constructor(room: any, private readonly resultStore?: MatchResultStore, private readonly verifyIdentity?: VerifyMatchIdentity) {
     this.room = room;
     this.state = {
       status: "EMPTY",
@@ -421,6 +436,162 @@ export default class GameRoomServer {
     };
   }
 
+  private beginMatch(): void {
+    this.matchStartedAt = Date.now();
+    const store = this.resultStore;
+    if (!store) return;
+    this.matchId = store.createMatchId();
+    this.seats = new Map(Object.values(this.state.players).map((player, seatNo) => {
+      const prepared = this.identities.get(player);
+      const identity = prepared?.identity;
+      const profileId = !player.isDisconnected && !this.state.isPassAndPlay &&
+        prepared?.round === this.identityRound && prepared.epoch === player.sessionEpoch &&
+        identity?.status === "verified" && identity.expiresAt > Date.now() ? identity.profileId : undefined;
+      prepared?.controller.abort();
+      this.identities.delete(player);
+      return [player, { seatNo, role: player.role, ...store.createCredentials(), ...(profileId ? { profileId } : {}) }];
+    }));
+    this.identityRound += 1;
+    for (const conn of this.room.getConnections?.() ?? this.room._connectionsMap?.values() ?? []) {
+      const id = this.getClientIdByConnId(conn.id);
+      if (id) this.sendRecovery(conn, this.state.players[id]);
+    }
+  }
+
+  private requestIdentity(conn: { send(message: string): void }): void {
+    if (!this.verifyIdentity || this.state.status === "PLAYING" || this.state.isPassAndPlay) return;
+    try {
+      conn.send(JSON.stringify({ type: "MATCH_IDENTITY_REQUEST", round: this.identityRound }));
+    } catch {
+      // Reconnection will request a fresh identity for the same preparation.
+    }
+  }
+
+  private async prepareIdentity(conn: { id: string; send(message: string): void }, round: unknown, token: unknown): Promise<void> {
+    const clientId = this.getClientIdByConnId(conn.id);
+    const player = clientId ? this.state.players[clientId] : undefined;
+    if (!this.verifyIdentity || !player || this.state.status === "PLAYING" ||
+        player.isDisconnected || round !== this.identityRound) return;
+    this.identities.get(player)?.controller.abort();
+    this.identities.delete(player);
+    if (typeof token !== "string" || token.length > 8192) return;
+    const pending = { round: this.identityRound, epoch: player.sessionEpoch, controller: new AbortController(), identity: undefined as MatchIdentity | undefined };
+    this.identities.set(player, pending);
+    try {
+      const identity = await this.verifyIdentity(token, pending.controller.signal);
+      if (this.identities.get(player) === pending && this.identityRound === pending.round &&
+          player.sessionEpoch === pending.epoch && player.connectionId === conn.id && !player.isDisconnected &&
+          this.state.players[player.clientId] === player) {
+        pending.identity = identity;
+        conn.send(JSON.stringify({ type: "MATCH_IDENTITY_STATUS", round, status: identity.status }));
+      }
+    } catch {
+      // An unavailable verifier leaves the seat eligible for guest recovery.
+    }
+  }
+
+  private sendRecovery(conn: { send(message: string): void }, player: PlayerInfo): void {
+    const seat = this.seats.get(player);
+    if (!seat) return;
+    try {
+      conn.send(JSON.stringify({ type: "MATCH_RECOVERY", matchId: this.matchId, seatNo: seat.seatNo, key: seat.key }));
+    } catch {
+      // Delivery can be repeated on reconnect.
+    }
+  }
+
+  private playerIndex(clientId: string): number {
+    return this.seats.get(this.state.players[clientId])?.seatNo ?? Object.keys(this.state.players).indexOf(clientId);
+  }
+
+  private finishMatch(nextState: GameState | null, reason: string, publish: () => void, abandoned?: PlayerInfo): void {
+    if (this.finalizing) return;
+    this.clearTurnTimer();
+    const winnerRole = nextState?.winner ?? null;
+    const finishedAt = new Date();
+    const result: MatchResult | undefined = this.matchId && this.resultStore ? {
+      matchId: this.matchId,
+      mode: nextState?.mode ?? this.state.mode,
+      finishedAt: finishedAt.toISOString(),
+      durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (this.matchStartedAt ?? finishedAt.getTime())) / 1000)),
+      reason,
+      winnerRole,
+      seats: Array.from(this.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
+        const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
+          ? seatNo === (winnerRole === "KILLER" ? 0 : 1)
+          : role === winnerRole;
+        return { seatNo, role, keyHash, ...(profileId ? { profileId } : {}), outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss" };
+      }),
+    } : undefined;
+    this.finalizing = true;
+    const complete = () => {
+      this.state.gameState = nextState;
+      this.state.status = "FINISHED";
+      this.finalizing = false;
+      for (const conn of this.room.getConnections?.() ?? this.room._connectionsMap?.values() ?? []) {
+        if (this.getClientIdByConnId(conn.id)) this.requestIdentity(conn);
+      }
+      publish();
+    };
+    const retry = (error: unknown) => {
+      console.error("[GameRoomServer] Match result write failed:", error);
+      setTimeout(commit, 1000);
+    };
+    const commit = () => {
+      let pending: void | Promise<void>;
+      try {
+        pending = result ? this.resultStore?.finalize(result) : undefined;
+      } catch (error) {
+        retry(error);
+        return;
+      }
+      if (pending) void pending.then(complete, retry);
+      else complete();
+    };
+    commit();
+  }
+
+  private async claimMatch(req: Request, url: URL, cors: Record<string, string>): Promise<Response> {
+    const respond = (status: number, body: string) => Response.json({ status: body }, {
+      status, headers: { ...cors, "Cache-Control": "no-store" },
+    });
+    if (req.method !== "POST") return respond(405, "method_not_allowed");
+    const matchId = url.searchParams.get("matchId") ?? "";
+    const seatNo = url.searchParams.get("seatNo") ?? "";
+    const key = req.headers.get("x-match-recovery-key") ?? "";
+    const token = req.headers.get("authorization")?.match(/^Bearer (\S{1,8192})$/i)?.[1];
+    if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(matchId) ||
+        !/^\d{1,2}$/.test(seatNo) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return respond(404, "not_found");
+    if (!token) return respond(401, "invalid");
+    if (!this.verifyIdentity || !this.resultStore) return respond(503, "unavailable");
+    try {
+      if (!await this.resultStore.recover(matchId, Number(seatNo), key)) return respond(404, "not_found");
+      const identity = await this.verifyIdentity(token, req.signal);
+      if (identity.status === "unavailable") return respond(503, "unavailable");
+      if (identity.status !== "verified") return respond(401, identity.status);
+      const status = await this.resultStore.claim(matchId, Number(seatNo), key, identity.profileId);
+      return respond(status === "not_found" ? 404 : status === "conflict" ? 409 : 200, status);
+    } catch {
+      return respond(503, "unavailable");
+    }
+  }
+
+  private async recoverMatch(req: Request, url: URL, cors: Record<string, string>): Promise<Response> {
+    const headers = { ...cors, "Cache-Control": "no-store", "Content-Type": "application/json" };
+    if (req.method !== "GET") return new Response(null, { status: 405, headers });
+    const matchId = url.searchParams.get("matchId") ?? "";
+    const seatNo = url.searchParams.get("seatNo") ?? "";
+    const key = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/i)?.[1];
+    try {
+      const result = key && /^[0-9a-f-]{36}$/i.test(matchId) && /^\d{1,2}$/.test(seatNo)
+        ? await this.resultStore?.recover(matchId, Number(seatNo), key)
+        : null;
+      return result ? new Response(JSON.stringify(result), { headers }) : new Response(null, { status: 404, headers });
+    } catch {
+      return new Response(null, { status: 503, headers });
+    }
+  }
+
   async onRequest(req: Request): Promise<Response> {
     // SEC-ENV-02: cross-origin разрешён только доверенным origins (ALLOWED_ORIGINS).
     const allowedOrigins = resolveAllowedOrigins(
@@ -431,6 +602,8 @@ export default class GameRoomServer {
 
     const corsHeaders = buildCorsHeaders(req.headers.get("origin"), allowedOrigins);
     const url = new URL(req.url);
+    if (url.pathname === "/parties/main/match-result") return this.recoverMatch(req, url, corsHeaders);
+    if (url.pathname === "/parties/main/match-result/claim") return this.claimMatch(req, url, corsHeaders);
 
     if (url.searchParams.get("action") === "verify_morse") {
       const targetRoomCode = url.searchParams.get("roomCode");
@@ -818,6 +991,8 @@ export default class GameRoomServer {
 
       // SEC-NET-06: инкремент epoch и обновление connectionId делаются ДО закрытия
       // старого сокета, чтобы его последующий onClose уже видел несовпадение.
+      this.identities.get(existingPlayer)?.controller.abort();
+      this.identities.delete(existingPlayer);
       this.state.players[clientId].connectionId = conn.id;
       this.state.players[clientId].clientType = clientType;
       this.state.players[clientId].isDisconnected = false;
@@ -864,7 +1039,7 @@ export default class GameRoomServer {
       try {
         // SEC-NET-06: индекс игрока считаем по НОВОМУ clientId (после переноса сессии),
         // а не по удалённому existingPlayerId (иначе получаем -1).
-        const playerIndex = Object.keys(this.state.players).indexOf(clientId);
+        const playerIndex = this.playerIndex(clientId);
         const maskedSnapshot = this.state.gameState
           ? this.maskStateForPlayer(
               this.state.gameState,
@@ -906,6 +1081,8 @@ export default class GameRoomServer {
         );
       } catch (_err) {}
 
+      this.sendRecovery(conn, existingPlayer);
+      this.requestIdentity(conn);
       defer(() => {
         this.broadcastRaw(JSON.stringify({ type: "PRESENCE_CHANGED", connected: true }));
         this.broadcastRaw(
@@ -1000,6 +1177,7 @@ export default class GameRoomServer {
         );
       } catch (_err) {}
 
+      this.requestIdentity(conn);
       this.state.isPrivate = isPrivate;
       this.state.bet = incomingBet;
 
@@ -1048,6 +1226,7 @@ export default class GameRoomServer {
         );
       } catch (_err) {}
 
+      this.requestIdentity(conn);
       this.state.readyClients.clear();
       this.state.gameState = createInitialState(
         this.state.mode,
@@ -1131,6 +1310,8 @@ export default class GameRoomServer {
 
     const playerWhoLeft = this.state.players[clientId];
     if (playerWhoLeft) {
+      this.identities.get(playerWhoLeft)?.controller.abort();
+      this.identities.delete(playerWhoLeft);
       playerWhoLeft.isDisconnected = true;
     }
     this.state.readyClients.delete(clientId);
@@ -1237,7 +1418,7 @@ export default class GameRoomServer {
     if (!isSoloTvPassAndPlay && player) {
       if (this.state.mode === "SECRET_SERVICE") {
         const activeSpyIndex = this.state.gameState.activeSpyIndex ?? 0;
-        const playerIndex = Object.keys(this.state.players).indexOf(player.clientId);
+        const playerIndex = this.playerIndex(player.clientId);
         const isTurnValid = playerIndex !== -1
           ? activeSpyIndex === playerIndex
           : (player.isHost ? activeSpyIndex === 0 : activeSpyIndex === 1);
@@ -1388,6 +1569,7 @@ export default class GameRoomServer {
   }
 
   onMessage(message: string, sender: any): void {
+    if (this.finalizing) return;
     try {
       if (typeof message !== "string" || message.length > 512 * 1024) {
         return;
@@ -1415,6 +1597,11 @@ export default class GameRoomServer {
         try {
           sender?.send(JSON.stringify({ type: "PONG" }));
         } catch (_) {}
+        return;
+      }
+
+      if (action.type === "MATCH_IDENTITY") {
+        if (sender?.id) void this.prepareIdentity(sender, action.round, action.token);
         return;
       }
 
@@ -1606,7 +1793,7 @@ export default class GameRoomServer {
         this.broadcastStatus();
         this.broadcastState();
         try {
-          const playerIndex = senderClientId ? Object.keys(this.state.players).indexOf(senderClientId) : -1;
+          const playerIndex = senderClientId ? this.playerIndex(senderClientId) : -1;
           const masked = isTvSender
             ? this.maskStateForTv(this.state.gameState)
             : this.maskStateForPlayer(
@@ -1661,10 +1848,14 @@ export default class GameRoomServer {
                 remainingPlayers[0].isHost = true;
               }
             }
-            this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
             if (this.state.status === "PLAYING") {
-              this.state.status = "FINISHED";
+              this.finishMatch(this.state.gameState, "PLAYER_LEFT_EXPLICIT", () => {
+                this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+                this.broadcastStatus();
+              });
+              return;
             } else {
+              this.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
               this.state.status = "WAITING";
               const hostPlayer =
                 remainingPlayers.find((p) => p.isHost) ||
@@ -1882,7 +2073,7 @@ export default class GameRoomServer {
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
         this.state.status = "PLAYING";
-        this.matchStartedAt = Date.now();
+        this.beginMatch();
         this.startTurnTimer(this.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
         this.broadcastStatus();
         this.broadcastState();
@@ -1898,6 +2089,8 @@ export default class GameRoomServer {
         }
         this.clearTurnTimer();
         this.matchStartedAt = null;
+        this.matchId = undefined;
+        this.seats.clear();
         this.state.status = "WAITING";
         this.state.readyClients.clear();
         this.state.gameState = null;
@@ -1933,7 +2126,6 @@ export default class GameRoomServer {
           }
         }
         this.state.status = "PLAYING";
-        this.matchStartedAt = Date.now();
         this.state.isPassAndPlay = isPassAndPlay;
         const playerKeys = Object.keys(this.state.players);
         const p2Name = playerKeys[1] ? this.state.players[playerKeys[1]].nickname : "Player 2";
@@ -1952,6 +2144,7 @@ export default class GameRoomServer {
         const playersCount = Math.max(2, playerKeys.length);
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
+        this.beginMatch();
         publicRoomsRegistry.delete(this.getRoomCode());
         // Запускаем серверный таймер хода при старте матча (START_MATCH),
         // а не только при рестарте ТВ.
@@ -1962,6 +2155,7 @@ export default class GameRoomServer {
       }
 
       if (action.type === "PLAYER_READY") {
+        const wasPlaying = this.state.status === "PLAYING";
         if (senderClientId) {
           this.state.readyClients.add(senderClientId);
         }
@@ -1971,7 +2165,7 @@ export default class GameRoomServer {
             this.state.status = "READY_TO_START";
           } else {
             this.state.status = "PLAYING";
-            this.matchStartedAt = Date.now();
+            if (!wasPlaying) this.beginMatch();
             publicRoomsRegistry.delete(this.getRoomCode());
             // Запускаем серверный таймер хода при переходе в PLAYING по готовности
             // обоих игроков (PLAYER_READY), без ТВ-экрана.
@@ -2048,7 +2242,7 @@ export default class GameRoomServer {
       if (action.type === "CAPTURE_SPY" && this.state.mode === "SECRET_SERVICE") {
         const payload = action.payload || {};
         const targetId = payload.targetId || payload.targetCardId;
-        const playerIndex = Object.keys(this.state.players).indexOf(senderClientId || "");
+        const playerIndex = this.playerIndex(senderClientId || "");
         const attackerSpyIndex = this.state.gameState.activeSpyIndex ?? (playerIndex !== -1 ? playerIndex : (player?.isHost ? 0 : 1));
         const spies = this.state.gameState.spies || [];
         const attackerSpy = spies[attackerSpyIndex];
@@ -2092,12 +2286,15 @@ export default class GameRoomServer {
 
       const nextState = gameReducer(this.state.gameState, action);
       if (nextState !== this.state.gameState) {
-        this.state.gameState = nextState;
         if (nextState.winner) {
-          this.state.status = "FINISHED";
-          this.broadcastStatus();
+          this.finishMatch(nextState, nextState.gameEndReason ?? nextState.winReason ?? "GAME_COMPLETED", () => {
+            this.broadcastStatus();
+            this.broadcastState();
+          });
+        } else {
+          this.state.gameState = nextState;
+          this.broadcastState();
         }
-        this.broadcastState();
       } else if (SPATIAL_ACTIONS.has(action.type)) {
         // Страховка от «тихого» no-op: пространственное действие не изменило состояние.
         // Сообщаем только отправителю, не рассылая отказ всем игрокам.
@@ -2231,7 +2428,7 @@ export default class GameRoomServer {
 
       const clientId = this.getClientIdByConnId(conn.id);
       const player = clientId ? this.state.players[clientId] : null;
-      const playerIndex = clientId ? Object.keys(this.state.players).indexOf(clientId) : -1;
+      const playerIndex = clientId ? this.playerIndex(clientId) : -1;
       const maskedState = this.maskStateForPlayer(
         this.state.gameState,
         player?.role,

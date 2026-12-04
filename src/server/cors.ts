@@ -42,7 +42,7 @@ export const DEFAULT_ALLOWED_ORIGINS: readonly string[] = [
 const ALLOWED_METHODS = "GET, POST, OPTIONS";
 
 /** Разрешённые заголовки для preflight-запроса. */
-const ALLOWED_HEADERS = "Content-Type, Authorization";
+const ALLOWED_HEADERS = "Content-Type, Authorization, X-Match-Recovery-Key";
 
 /** Время кэширования preflight-ответа браузером (10 минут). */
 const PREFLIGHT_MAX_AGE = "600";

@@ -13,7 +13,9 @@ const directory = resolve(".match-data");
 mkdirSync(directory, { recursive: true });
 
 describe("Standalone match results", () => {
-  let store, server, path, players, results, finalize;
+  const firstProfile = "c41200c4-f542-47b6-a366-8f31b3092d7a";
+  const secondProfile = "2488be7f-cd11-4850-a77e-fa50dd03e775";
+  let store, server, path, players, results, finalize, verify;
   const connect = (index, token = "", clientId = `player-${index}`) => {
     const packets = [];
     const conn = { id: `socket-${clientId}`, send: (packet) => packets.push(JSON.parse(packet)), close() {}, packets };
@@ -31,6 +33,15 @@ describe("Standalone match results", () => {
     const url = `http://localhost/parties/main/match-result?matchId=${seat.matchId}&seatNo=${seat.seatNo}`;
     return server.onRequest(new Request(url, { headers: { Authorization: `Bearer ${key}` } }));
   };
+  const claim = (seat, token, key = seat.key) => server.onRequest(new Request(
+    `http://localhost/parties/main/match-result/claim?matchId=${seat.matchId}&seatNo=${seat.seatNo}`,
+    { method: "POST", headers: { Authorization: `Bearer ${token}`, "X-Match-Recovery-Key": key } },
+  ));
+  const prepareIdentity = async (socket, token, round = socket.packets.findLast((m) => m.type === "MATCH_IDENTITY_REQUEST")?.round) => {
+    server.onMessage(JSON.stringify({ type: "MATCH_IDENTITY", round, token, profileId: "forged" }), socket);
+    await Promise.resolve();
+  };
+  const finish = () => server.finishMatch({ ...server.state.gameState, winner: "KILLER" }, "GAME_COMPLETED", () => {});
   const rows = (matchId) => {
     const db = new DatabaseSync(path, { readOnly: true });
     try {
@@ -62,7 +73,12 @@ describe("Standalone match results", () => {
     finalize = store.finalize;
     results = vi.spyOn(store, "finalize");
     players = [];
-    server = new GameRoomServer({ id: "results-test", getConnections: () => players }, store);
+    verify = vi.fn(async (token) => {
+      if (token === "offline") return { status: "unavailable" };
+      if (token !== "first" && token !== "second") return { status: "guest" };
+      return { status: "verified", profileId: token === "first" ? firstProfile : secondProfile, expiresAt: Date.now() + 120_000 };
+    });
+    server = new GameRoomServer({ id: "results-test", getConnections: () => players }, store, verify);
   });
 
   afterEach(() => {
@@ -71,6 +87,103 @@ describe("Standalone match results", () => {
     vi.useRealTimers();
     store.close();
     vi.restoreAllMocks();
+  });
+
+  it("uses the verified profile, retains it on reconnect and rechecks identity for a rematch", async () => {
+    const host = connect(0);
+    const guest = connect(1);
+    await prepareIdentity(host, "first");
+    const seats = start(host);
+    const token = host.packets.findLast((m) => m.type === "AUTH_TOKEN").authToken;
+    const reconnected = connect(0, token, "replacement");
+    await prepareIdentity(reconnected, "second", 0);
+    expect(reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY")).toEqual(seats[0]);
+    finish();
+    expect((await (await recover(seats[0])).json()).seat.profileId).toBe(firstProfile);
+
+    await prepareIdentity(reconnected, "second");
+    server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), reconnected);
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), reconnected);
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guest);
+    const next = reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY");
+    expect(next.matchId).not.toBe(seats[0].matchId);
+    finish();
+    expect((await (await recover(next)).json()).seat.profileId).toBe(secondProfile);
+    expect((await (await recover(seats[0])).json()).seat.profileId).toBe(firstProfile);
+  });
+
+  it("ignores a verification from a superseded socket and a response that arrives after start", async () => {
+    const host = connect(0);
+    connect(1);
+    let resolveOld, resolveLate;
+    verify.mockImplementationOnce(() => new Promise((resolve) => { resolveOld = resolve; }));
+    verify.mockImplementationOnce(() => new Promise((resolve) => { resolveLate = resolve; }));
+    await prepareIdentity(host, "first");
+    const token = host.packets.findLast((m) => m.type === "AUTH_TOKEN").authToken;
+    const reconnected = connect(0, token, "replacement");
+    await prepareIdentity(reconnected, "second");
+    resolveOld({ status: "verified", profileId: firstProfile, expiresAt: Date.now() + 30_000 });
+    await Promise.resolve();
+    server.onMessage(JSON.stringify({ type: "START_MATCH" }), reconnected);
+    const seat = reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY");
+    resolveLate({ status: "verified", profileId: secondProfile, expiresAt: Date.now() + 30_000 });
+    await Promise.resolve();
+    finish();
+    expect((await (await recover(seat)).json()).seat.profileId).toBeUndefined();
+  });
+
+  it("saves guests during Auth outage and binds only the first verified claim for each seat", async () => {
+    const host = connect(0);
+    connect(1);
+    await prepareIdentity(host, "offline");
+    const [guest, otherSeat] = start(host);
+    finish();
+    expect((await (await recover(guest)).json()).seat.profileId).toBeUndefined();
+    expect((await claim(guest, "offline")).status).toBe(503);
+    expect((await claim(guest, "guest")).status).toBe(401);
+    expect((await claim(guest, "first", otherSeat.key)).status).toBe(404);
+    const claims = await Promise.all([claim(guest, "first"), claim(guest, "second")]);
+    expect(claims.map((response) => response.status).sort()).toEqual([200, 409]);
+    const winner = claims[0].status === 200 ? "first" : "second";
+    const owner = winner === "first" ? firstProfile : secondProfile;
+    expect(await (await claim(guest, winner)).json()).toEqual({ status: "already_bound" });
+    expect((await (await recover(guest)).json()).seat.profileId).toBe(owner);
+    expect((await (await recover(otherSeat)).json()).seat.profileId).toBeUndefined();
+
+    finalize({ ...results.mock.calls[0][0], seats: results.mock.calls[0][0].seats.map((seat) => ({
+      ...seat, profileId: owner === firstProfile ? secondProfile : firstProfile,
+    })) });
+    const reopened = openMatchResultStore(path);
+    try {
+      expect(reopened.recover(guest.matchId, guest.seatNo, guest.key).seat.profileId).toBe(owner);
+      expect(reopened.recover(otherSeat.matchId, otherSeat.seatNo, otherSeat.key).seat.profileId).toBeUndefined();
+    } finally {
+      reopened.close();
+    }
+  });
+
+  it("opens a pre-binding SQLite database and can claim a legacy guest seat", () => {
+    const path = resolve(mkdtempSync(resolve(directory, "legacy-")), "results.sqlite");
+    const db = new DatabaseSync(path);
+    const key = store.createCredentials();
+    const result = decisiveResult();
+    result.seats[0].keyHash = key.keyHash;
+    try {
+      db.exec("CREATE TABLE match_results (match_id TEXT PRIMARY KEY, result TEXT NOT NULL)");
+      db.prepare("INSERT INTO match_results VALUES (?, ?)").run(result.matchId, JSON.stringify(result));
+    } finally {
+      db.close();
+    }
+    const migrated = openMatchResultStore(path);
+    try {
+      const { seat } = migrated.recover(result.matchId, 0, key.key);
+      expect(seat).toMatchObject({ outcome: "win" });
+      expect(seat.profileId).toBeUndefined();
+      expect(migrated.claim(result.matchId, 0, key.key, firstProfile)).toBe("bound");
+      expect(migrated.recover(result.matchId, 0, key.key).seat.profileId).toBe(firstProfile);
+    } finally {
+      migrated.close();
+    }
   });
 
   it("commits both seats and the queue before sending the technical result", async () => {
@@ -132,6 +245,7 @@ describe("Standalone match results", () => {
 
   it("rolls back the result and first job when inserting the second job fails", () => {
     const result = decisiveResult();
+    result.seats[0].profileId = firstProfile;
     const { matchId } = result;
     const db = new DatabaseSync(path);
     try {
@@ -148,6 +262,7 @@ describe("Standalone match results", () => {
 
       expect(() => store.finalize(result)).toThrow("second job insert failed");
       expect(rows(matchId)).toEqual({ matches: [], jobs: [] });
+      expect(db.prepare("SELECT count(*) AS total FROM match_seat_owners WHERE match_id = ?").get(matchId).total).toBe(0);
 
       db.exec("DROP TRIGGER fail_second_job");
       store.finalize(result);

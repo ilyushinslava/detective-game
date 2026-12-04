@@ -87,6 +87,8 @@ class PartyService {
   isPrivate: boolean = false;
   myClientId: string = "local-stub";
   authToken: string | null = null;
+  private matchIdentityToken: string | null = null;
+  private matchIdentityRound: number | null = null;
   isHost: boolean = true;
   myRole: Role | null = null;
   lastSyncedState: any = null;
@@ -597,6 +599,7 @@ class PartyService {
     try {
       const ws = new WebSocket(url);
       this.socket = ws;
+      this.matchIdentityRound = null;
 
       ws.onopen = () => {
         if (this.socket === ws) {
@@ -669,6 +672,24 @@ class PartyService {
             this.authToken = data.authToken;
             if (this.roomCode) {
               safeSessionStorage.setItem(`crime_city_auth_${this.roomCode}`, data.authToken);
+            }
+            return;
+          }
+
+          if (data.type === "MATCH_IDENTITY_REQUEST" && Number.isSafeInteger(data.round) && data.round >= 0) {
+            if (this.socket === ws) {
+              this.matchIdentityRound = data.round;
+              this.sendMatchIdentity();
+            }
+            return;
+          }
+
+          if (data.type === "MATCH_RECOVERY") {
+            if (this.socket === ws && typeof data.matchId === "string" &&
+                /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.matchId) &&
+                Number.isInteger(data.seatNo) && data.seatNo >= 0 && data.seatNo <= 99 &&
+                typeof data.key === "string" && /^[A-Za-z0-9_-]{43}$/.test(data.key)) {
+              safeSessionStorage.setItem(`crime_city_match_${data.matchId}_${data.seatNo}`, data.key);
             }
             return;
           }
@@ -894,6 +915,28 @@ class PartyService {
       attempt: 0,
       maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
     });
+  }
+
+  setMatchIdentityToken(token: string | null): void {
+    if (this.matchIdentityToken === token) return;
+    this.matchIdentityToken = token;
+    this.sendMatchIdentity();
+  }
+
+  private sendMatchIdentity(): void {
+    const socket = this.socket;
+    if (this.matchIdentityRound === null || !socket || socket.readyState !== WebSocket.OPEN) return;
+    const url = new URL(socket.url);
+    if (url.protocol !== "wss:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
+    try {
+      socket.send(JSON.stringify({
+        type: "MATCH_IDENTITY",
+        round: this.matchIdentityRound,
+        token: this.matchIdentityToken,
+      }));
+    } catch {
+      // The next connection will receive a new identity request.
+    }
   }
 
   sendAction(action: GameAction): void {

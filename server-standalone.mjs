@@ -2,7 +2,10 @@ import http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import jiti from 'jiti';
 import { fileURLToPath } from 'node:url';
-import { dirname } from 'node:path';
+import { dirname, resolve } from 'node:path';
+import { mkdirSync } from 'node:fs';
+import { openMatchResultStore } from './server-match-results.mjs';
+import { createSupabaseIdentityVerifier } from './server-supabase-identity.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
@@ -18,6 +21,18 @@ const MatchmakerServerModule = _load('./src/server/matchmaker.ts');
 const MatchmakerServer = MatchmakerServerModule.default || MatchmakerServerModule;
 
 const PORT = process.env.PORT || 1999;
+const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
+mkdirSync(dirname(matchDbPath), { recursive: true });
+const matchResults = openMatchResultStore(matchDbPath);
+let verifyIdentity;
+try {
+  verifyIdentity = createSupabaseIdentityVerifier({
+    url: process.env.STANDALONE_SUPABASE_URL,
+    publicKey: process.env.STANDALONE_SUPABASE_PUBLIC_KEY,
+  });
+} catch {
+  console.warn('[Standalone Server] Supabase identity configuration is invalid. Matches can run as guests.');
+}
 const EMPTY_ROOM_CLEANUP_DELAY_MS = 90000;
 
 const rooms = new Map();
@@ -43,7 +58,7 @@ function getOrCreateRoom(roomId) {
   let entry = rooms.get(roomId);
   if (!entry) {
     const roomCtx = new StandaloneRoomContext(roomId);
-    const server = new GameRoomServer(roomCtx);
+    const server = new GameRoomServer(roomCtx, matchResults, verifyIdentity);
     entry = {
       roomCtx,
       server,
@@ -63,6 +78,16 @@ function setCorsHeaders(res) {
 }
 
 const server = http.createServer(async (req, res) => {
+  const recoveryUrl = new URL(req.url, 'http://localhost');
+  if (['/parties/main/match-result', '/parties/main/match-result/claim'].includes(recoveryUrl.pathname)) {
+    const response = await getOrCreateRoom('main').server.onRequest(new Request(recoveryUrl, {
+      method: req.method,
+      headers: req.headers,
+    }));
+    res.writeHead(response.status, Object.fromEntries(response.headers));
+    res.end(await response.text());
+    return;
+  }
   setCorsHeaders(res);
 
   if (req.method === 'OPTIONS') {

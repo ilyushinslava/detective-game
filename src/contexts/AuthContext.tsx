@@ -6,6 +6,7 @@ import React, { createContext, useContext, useEffect, useState, useMemo } from "
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { safeLocalStorage } from "../utils/storage";
+import { partyService } from "../utils/partyPeer";
 
 export const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
@@ -75,6 +76,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null)
   );
   const [isLoading, setIsLoading] = useState(true);
+
+  useEffect(() => {
+    partyService.setMatchIdentityToken(session?.access_token ?? null);
+  }, [session?.access_token]);
 
   useEffect(() => {
     let isMounted = true;

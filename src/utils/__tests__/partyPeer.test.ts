@@ -48,6 +48,7 @@ describe("PartyService Network Client", () => {
     MockWebSocket.instances = [];
     vi.stubGlobal("WebSocket", MockWebSocket);
     partyService.disconnect();
+    partyService.setMatchIdentityToken(null);
     partyService.clearAllListeners();
     // lastServerEvent — снимок последнего события; сбрасываем для изоляции кейсов.
     partyService.lastServerEvent = null;
@@ -55,10 +56,43 @@ describe("PartyService Network Client", () => {
 
   afterEach(() => {
     partyService.disconnect();
+    partyService.setMatchIdentityToken(null);
     partyService.clearAllListeners();
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it("sends a match access token only after a private identity request and handles sign-out", () => {
+    partyService.setMatchIdentityToken("synthetic-access-token");
+    partyService.connect("IDENTITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
+    const ws = MockWebSocket.instances[0];
+    ws.url = "wss://game.invalid/party/IDENTITY_ROOM";
+    ws.simulateOpen();
+    expect(ws.url).not.toContain("synthetic-access-token");
+    expect(ws.sentMessages).toEqual([]);
+    ws.simulateMessage({ type: "MATCH_IDENTITY_REQUEST", round: 7 });
+    expect(JSON.parse(ws.sentMessages.at(-1)!)).toEqual({
+      type: "MATCH_IDENTITY", round: 7, token: "synthetic-access-token",
+    });
+    partyService.setMatchIdentityToken(null);
+    expect(JSON.parse(ws.sentMessages.at(-1)!)).toEqual({ type: "MATCH_IDENTITY", round: 7, token: null });
+  });
+
+  it("keeps the recovery key in session storage without forwarding it to game listeners", () => {
+    partyService.connect("RECOVERY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
+    const ws = MockWebSocket.instances[0];
+    const matchId = "c41200c4-f542-47b6-a366-8f31b3092d7a";
+    const key = "a".repeat(43);
+    const listener = vi.spyOn(partyService, "onAction");
+    try {
+      ws.simulateMessage({ type: "MATCH_RECOVERY", matchId, seatNo: 0, key });
+      expect(sessionStorage.getItem(`crime_city_match_${matchId}_0`)).toBe(key);
+      expect(listener).not.toHaveBeenCalled();
+    } finally {
+      listener.mockRestore();
+      sessionStorage.removeItem(`crime_city_match_${matchId}_0`);
+    }
   });
 
   describe("Резолв адресов (resolveEndpoints)", () => {

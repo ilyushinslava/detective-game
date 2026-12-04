@@ -14,9 +14,19 @@ import {
   calculateMmrDelta,
   clampMatchDuration,
   createMatchId,
+  getLocalMatchRank,
   normalizeMode,
   resolveMatchOutcome,
 } from "../utils/matchRewards";
+import type { RecoveredMatch } from "../server/matchResults";
+import {
+  applyRecoveredRewards,
+  listRecoveredMatches,
+  mergeMatchHistory,
+  recoveredHistoryEntry,
+  recoverPendingMatches,
+  subscribeToRecoveredMatches,
+} from "../utils/matchRecovery";
 import type { Achievement } from "../data/achievements";
 
 const DEFAULT_AVATAR = "c1";
@@ -59,31 +69,75 @@ const DEFAULT_LOCAL_PROFILE: UserProfile = migrateProfileStats({
 });
 
 export function useProfile() {
-  let authContext: any = null;
+  let authContext: ReturnType<typeof useAuth> | null = null;
   try {
     authContext = useAuth();
   } catch (_) {
     // Безопасный fallback при рендере вне AuthProvider (например, в изолированных тестах)
   }
-  const user = authContext?.user ?? null;
+  const sessionUser = authContext?.session?.user ?? (isSupabaseConfigured ? null : authContext?.user);
+  const user = sessionUser && !sessionUser.is_anonymous ? sessionUser : null;
   const isCloudConnected = authContext?.isCloudConnected ?? isSupabaseConfigured;
-  const [profile, setProfile] = useState<UserProfile>(() => {
-    const saved = storage.getSyncItem<Partial<UserProfile> | null>("crime_city_profile", null);
-    if (saved) {
-      const validCallsign = sanitizePlayerName(
-        saved.nickname || saved.agentName || "",
-        guestRegistry.generateCallsign()
-      );
-      return migrateProfileStats({
-        ...DEFAULT_LOCAL_PROFILE,
-        ...saved,
-        nickname: validCallsign,
-        agentName: validCallsign,
-        stats: saved.stats || DEFAULT_LOCAL_PROFILE.stats,
-      });
-    }
-    return DEFAULT_LOCAL_PROFILE;
-  });
+  const owner = user?.id ?? null;
+  const profileKey = "crime_city_owned_profile:" + (owner ?? "guest");
+  const currentKey = useRef(profileKey);
+  currentKey.current = profileKey;
+  const [stored, setStored] = useState<{ key: string; profile: UserProfile }>();
+  const profile = stored?.key === profileKey
+    ? stored.profile
+    : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+
+  const setProfile = useCallback((update: (previous: UserProfile) => UserProfile) => {
+    setStored(previous => {
+      if (currentKey.current !== profileKey) return previous;
+      const base = previous?.key === profileKey
+        ? previous.profile
+        : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+      return { key: profileKey, profile: update(base) };
+    });
+  }, [profileKey]);
+
+  const [recovery, setRecovery] = useState<{ key: string; matches: RecoveredMatch[] }>();
+  const recoveredMatches = recovery?.key === profileKey ? recovery.matches : [];
+
+  useEffect(() => {
+    let active = true;
+    const refresh = () => {
+      void listRecoveredMatches(owner).then(matches => {
+        if (active) setRecovery({ key: profileKey, matches });
+      }).catch(() => {});
+    };
+    const retry = () => void recoverPendingMatches().catch(() => {});
+    const unsubscribe = subscribeToRecoveredMatches(refresh);
+    window.addEventListener("online", retry);
+    refresh();
+    retry();
+    return () => {
+      active = false;
+      unsubscribe();
+      window.removeEventListener("online", retry);
+    };
+  }, [owner, profileKey, authContext?.session?.access_token]);
+
+  useEffect(() => {
+    void storage.archiveLegacyProfile().catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    if (stored?.key === profileKey) storage.setSyncAndPersist(profileKey, stored.profile);
+  }, [profileKey, stored]);
+
+  const cloudKey = profileKey + ":cloud";
+  const [cloud, setCloud] = useState<{ key: string; profile: UserProfile }>();
+  const cloudProfile = cloud?.key === cloudKey
+    ? cloud.profile
+    : storage.getSyncItem<UserProfile | null>(cloudKey, null);
+  const cloudHistoryKey = profileKey + ":history";
+  const [cloudHistory, setCloudHistory] = useState<{ key: string; entries: MatchHistoryEntry[] }>();
+  const confirmedHistory = cloudHistory?.key === cloudHistoryKey
+    ? cloudHistory.entries
+    : storage.getSyncItem<MatchHistoryEntry[]>(cloudHistoryKey, []);
+  const syncGeneration = useRef(0);
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -95,21 +149,66 @@ export function useProfile() {
 
   // Синхронизация с Supabase при наличии авторизованного пользователя
   const syncWithCloud = useCallback(async (userId: string) => {
-    if (!isCloudConnected) return;
+    if (!isCloudConnected || currentKey.current !== profileKey) return;
+    const generation = ++syncGeneration.current;
+    const isCurrent = () => currentKey.current === profileKey && syncGeneration.current === generation;
     setIsLoading(true);
     setError(null);
 
     try {
-      // 1. Запрашиваем профиль из таблицы profiles
+      // Запрашиваем всю приватную историю постранично.
+      const pageSize = 100;
+      const history: MatchHistoryEntry[] = [];
+      for (let offset = 0; ; offset += pageSize) {
+        const { data: participants, error: matchesError } = await supabase
+          .from("match_participants")
+          .select(`
+          id,
+          match_id,
+          seat_no,
+          outcome,
+          role,
+          is_winner,
+          mmr_delta,
+          created_at,
+          matches:match_id (
+            id,
+            mode,
+            winner_role,
+            duration_seconds
+          )
+        `)
+          .eq("profile_id", userId)
+          .order("created_at", { ascending: false })
+          .order("id", { ascending: false })
+          .range(offset, offset + pageSize - 1);
+
+        if (matchesError) throw matchesError;
+        if (!isCurrent()) return;
+        history.push(...(participants ?? []).map(p => ({
+          id: p.id,
+          matchId: p.match_id,
+          seatNo: p.seat_no ?? undefined,
+          outcome: p.outcome ?? undefined,
+          mode: p.matches?.mode || "MANIAC_VS_OPERATIVE",
+          winnerRole: p.matches?.winner_role || "DETECTIVE",
+          role: p.role,
+          isWinner: p.is_winner,
+          mmrDelta: p.mmr_delta,
+          durationSeconds: p.matches?.duration_seconds || 0,
+          createdAt: p.created_at,
+        })));
+        if ((participants?.length ?? 0) < pageSize) break;
+      }
+      // Читаем баланс после истории, чтобы увидеть уже подтверждённые начисления.
       const { data: dbProfile, error: fetchError } = await supabase
         .from("profiles")
         .select("*")
         .eq("id", userId)
         .maybeSingle();
 
-      if (fetchError) {
-        console.warn("[useProfile] Ошибка загрузки профиля:", fetchError.message);
-      }
+      if (!isCurrent()) return;
+      if (fetchError) throw fetchError;
 
       if (dbProfile) {
         // Профиль найден в БД — обновляем локальное состояние
@@ -134,25 +233,16 @@ export function useProfile() {
           },
         };
 
-        setProfile((prev) => {
-          const merged = { ...prev, ...cloudProfile };
-          storage.setSyncAndPersist("crime_city_profile", merged);
-          return merged;
-        });
+        storage.setSyncAndPersist(cloudKey, cloudProfile);
+        setCloud({ key: cloudKey, profile: cloudProfile });
       } else {
         // Профиль еще не создан — создаем начальный профиль в Supabase
-        const initialName = profile.agentName || profile.nickname || getInitialCallsign();
-        const initialAvatarId = profile.avatarId || DEFAULT_AVATAR_ID;
+        const initialName = guestRegistry.generateCallsign();
 
         const { error: insertError } = await supabase.from("profiles").insert({
           id: userId,
           agent_name: initialName,
-          avatar_id: initialAvatarId,
-          mmr: 1000,
-          cash: profile.cash || 1500,
-          xp: profile.xp || 0,
-          level: profile.level || 1,
-          rank: profile.rank || "Стажёр",
+          avatar_id: DEFAULT_AVATAR_ID,
         });
 
         if (insertError) {
@@ -160,59 +250,41 @@ export function useProfile() {
         }
       }
 
-      // 2. Запрашиваем историю последних 10 матчей
-      const { data: participants, error: matchesError } = await supabase
-        .from("match_participants")
-        .select(`
-          id,
-          match_id,
-          role,
-          is_winner,
-          mmr_delta,
-          created_at,
-          matches:match_id (
-            id,
-            mode,
-            winner_role,
-            duration_seconds
-          )
-        `)
-        .eq("profile_id", userId)
-        .order("created_at", { ascending: false })
-        .limit(10);
-
-      if (!matchesError && participants) {
-        const history: MatchHistoryEntry[] = participants.map((p: any) => ({
-          id: p.id,
-          matchId: p.match_id,
-          mode: p.matches?.mode || "MANIAC_VS_OPERATIVE",
-          winnerRole: p.matches?.winner_role || "DETECTIVE",
-          role: p.role,
-          isWinner: p.is_winner,
-          mmrDelta: p.mmr_delta,
-          durationSeconds: p.matches?.duration_seconds || 0,
-          createdAt: p.created_at,
-        }));
-
-        setProfile((prev) => {
-          const next = { ...prev, recentMatches: history };
-          storage.setSyncAndPersist("crime_city_profile", next);
-          return next;
-        });
-      }
-    } catch (err: any) {
-      console.warn("[useProfile] Не удалось синхронизировать профиль с облаком:", err);
-      setError(err?.message || "Sync error");
+      const historyKey = profileKey + ":history";
+      const merged = await storage.updateItem<MatchHistoryEntry[]>(historyKey, [], saved =>
+        mergeMatchHistory(saved, history)
+      );
+      if (isCurrent()) setCloudHistory({ key: historyKey, entries: merged });
+    } catch (err) {
+      if (isCurrent()) setError(err instanceof Error ? err.message : "Sync error");
     } finally {
-      setIsLoading(false);
+      if (isCurrent()) setIsLoading(false);
     }
-  }, [isCloudConnected, profile.agentName, profile.nickname, profile.avatarId, profile.cash, profile.xp, profile.level, profile.rank]);
+  }, [cloudKey, isCloudConnected, profileKey]);
 
   useEffect(() => {
-    if (user?.id) {
-      syncWithCloud(user.id);
-    }
-  }, [user?.id, syncWithCloud]);
+    if (!owner) return;
+    const sync = () => void syncWithCloud(owner);
+    const unsubscribe = subscribeToRecoveredMatches(sync);
+    window.addEventListener("online", sync);
+    window.addEventListener("focus", sync);
+    sync();
+    return () => {
+      syncGeneration.current++;
+      unsubscribe();
+      window.removeEventListener("online", sync);
+      window.removeEventListener("focus", sync);
+    };
+  }, [owner, syncWithCloud, authContext?.session?.access_token]);
+
+  const awaitingCloud = recoveredMatches.some(match => !confirmedHistory.some(entry =>
+    entry.matchId === match.matchId && entry.seatNo === match.seat.seatNo
+  ));
+  useEffect(() => {
+    if (!owner || !awaitingCloud) return;
+    const interval = window.setInterval(() => void syncWithCloud(owner), 15_000);
+    return () => window.clearInterval(interval);
+  }, [owner, awaitingCloud, syncWithCloud]);
 
   // Обновление позывного или аватара
   const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
@@ -225,8 +297,8 @@ export function useProfile() {
 
     setProfile((prev) => {
       const next = { ...prev, ...safeUpdates };
-      storage.setSyncAndPersist("crime_city_profile", next);
-      if (sanitizedName) {
+
+      if (sanitizedName && !owner) {
         safeLocalStorage.setItem("crime_city_callsign", sanitizedName);
       }
       return next;
@@ -236,7 +308,6 @@ export function useProfile() {
       const dbUpdates: {
         agent_name?: string;
         avatar_id?: string;
-        updated_at?: string;
       } = {};
       if (sanitizedName) {
         dbUpdates.agent_name = sanitizedName;
@@ -246,7 +317,6 @@ export function useProfile() {
       }
 
       if (Object.keys(dbUpdates).length > 0) {
-        dbUpdates.updated_at = new Date().toISOString();
         const { error: updateError } = await supabase
           .from("profiles")
           .update(dbUpdates)
@@ -254,15 +324,14 @@ export function useProfile() {
 
         if (updateError) {
           console.warn("[useProfile] Ошибка сохранения профиля в облаке:", updateError.message);
+        } else {
+          await syncWithCloud(user.id);
         }
       }
     }
-  }, [user?.id, isCloudConnected]);
+  }, [user?.id, owner, isCloudConnected, setProfile, syncWithCloud]);
 
-  // Запись результатов матча (локально + вызов RPC record_match_result).
-  // Клиентские isWin/mmrDelta — только подсказки: доверенные значения MMR/cash
-  // приходят из ответа RPC (онлайн) или рассчитываются по тем же серверным
-  // правилам локально (оффлайн / mock-клиент).
+  // Офлайн-матчи обновляют только локальный профиль.
   const processedMatchesRef = useRef<
     Map<
       string,
@@ -292,6 +361,7 @@ export function useProfile() {
       matchId?: string;
     }
   ) => {
+    if (matchDetails?.isOnline) return;
     const mode = normalizeMode(matchDetails?.mode);
     const role = matchDetails?.role || (profile.rank.includes("Маньяк") ? "KILLER" : "DETECTIVE");
     const winnerRole =
@@ -302,47 +372,20 @@ export function useProfile() {
     // того же матча не должна начислять награду дважды.
     const matchId = matchDetails?.matchId || createMatchId();
 
-    const cached = processedMatchesRef.current.get(matchId);
+    const cacheKey = profileKey + ":" + matchId;
+    const cached = processedMatchesRef.current.get(cacheKey);
     if (cached) {
       return cached;
     }
 
     // Серверные правила: не доверяем клиентским isWin/mmrDelta
-    let isWinner = resolveMatchOutcome({ mode, role, winnerRole, fallbackIsWinner: isWin });
-    let mmrDelta = calculateMmrDelta(isWinner);
-    let cashAwarded = calculateMatchCashReward(isWinner);
+    const isWinner = resolveMatchOutcome({ mode, role, winnerRole, fallbackIsWinner: isWin });
+    const mmrDelta = calculateMmrDelta(isWinner);
+    const cashAwarded = calculateMatchCashReward(isWinner);
 
     // Реальная длительность матча (без искусственного Math.max(11, ...)),
     // приведённая к серверным рамкам режима.
     const durationSeconds = clampMatchDuration(mode, matchDetails?.durationSeconds);
-
-    // Облачная запись через защищённую RPC функцию.
-    // p_is_winner / p_mmr_delta передаются лишь как подсказка: сервер
-    // пересчитывает результат, MMR и cash по своим правилам.
-    if (user?.id && isCloudConnected) {
-      try {
-        const { data, error } = await (supabase.rpc as any)("record_match_result", {
-          p_mode: mode,
-          p_winner_role: winnerRole,
-          p_duration_seconds: durationSeconds,
-          p_role: role,
-          p_is_winner: isWinner,
-          p_mmr_delta: mmrDelta,
-          p_match_id: matchId,
-        });
-
-        if (error) {
-          console.warn("[useProfile] Ошибка записи матча в Supabase RPC:", error.message || error);
-        } else if (data) {
-          // Доверенные значения из ответа RPC имеют приоритет
-          if (typeof data.is_winner === "boolean") isWinner = data.is_winner;
-          if (typeof data.mmr_delta === "number") mmrDelta = data.mmr_delta;
-          if (typeof data.cash_awarded === "number") cashAwarded = data.cash_awarded;
-        }
-      } catch (rpcErr) {
-        console.warn("[useProfile] Ошибка записи матча в Supabase RPC:", rpcErr);
-      }
-    }
 
     const isDetWin = isWinner && role === "DETECTIVE";
     const isManWin = isWinner && role === "KILLER";
@@ -350,6 +393,7 @@ export function useProfile() {
     let newlyUnlockedList: Achievement[] = [];
 
     setProfile((prev) => {
+      if (prev.recentMatches?.some(entry => entry.seatNo === undefined && entry.id === matchId)) return prev;
       const newWins = (prev.stats?.wins || 0) + (isWinner ? 1 : 0);
       const newLosses = (prev.stats?.losses || 0) + (isWinner ? 0 : 1);
       const newXp = prev.xp + (isWinner ? 50 : 15);
@@ -357,12 +401,7 @@ export function useProfile() {
       const newMmr = Math.max(100, prev.mmr + mmrDelta);
       finalMmr = newMmr;
 
-      let newRank = prev.rank;
-      if (newMmr >= 2000) newRank = "Магистр";
-      else if (newMmr >= 1600) newRank = "Шериф";
-      else if (newMmr >= 1300) newRank = "Инспектор";
-      else if (newMmr >= 1100) newRank = "Сыщик";
-      else newRank = "Стажёр";
+      const newRank = getLocalMatchRank(newMmr);
 
       const newMatchEntry: MatchHistoryEntry = {
         id: matchId,
@@ -375,7 +414,7 @@ export function useProfile() {
         durationSeconds: durationSeconds,
         createdAt: new Date().toISOString(),
       };
-      const recentMatches = [newMatchEntry, ...(prev.recentMatches || [])].slice(0, 10);
+      const recentMatches = mergeMatchHistory(prev.recentMatches ?? [], [newMatchEntry]);
 
       const nextBase: UserProfile = {
         ...prev,
@@ -408,7 +447,6 @@ export function useProfile() {
         setLatestUnlockedAchievement(evalRes.newlyUnlocked[0]);
       }
 
-      storage.setSyncAndPersist("crime_city_profile", evalRes.updatedProfile);
       return evalRes.updatedProfile;
     });
 
@@ -421,39 +459,76 @@ export function useProfile() {
       newlyUnlocked: newlyUnlockedList,
     };
 
-    processedMatchesRef.current.set(matchId, result);
+    processedMatchesRef.current.set(cacheKey, result);
     return result;
-  }, [user?.id, isCloudConnected, profile.rank, profile.mmr]);
+  }, [profileKey, setProfile, profile.rank, profile.mmr]);
 
   const awardPrize = useCallback((pot: number) => {
     if (pot <= 0) return;
     setProfile((prev) => {
       const next = { ...prev, cash: prev.cash + pot };
-      storage.setSyncAndPersist("crime_city_profile", next);
+
       return next;
     });
-  }, []);
+  }, [setProfile]);
 
   const reserveBet = useCallback((amount: number): boolean => {
     if (amount <= 0) return true;
     if (profile.cash < amount) return false;
     const next = { ...profile, cash: profile.cash - amount };
-    setProfile(next);
-    storage.setSyncAndPersist("crime_city_profile", next);
+    setProfile(() => next);
+
     return true;
-  }, [profile.cash]);
+  }, [profile, setProfile]);
 
   const refundBet = useCallback((amount: number) => {
     if (amount <= 0) return;
     setProfile((prev) => {
       const next = { ...prev, cash: prev.cash + amount };
-      storage.setSyncAndPersist("crime_city_profile", next);
+
       return next;
     });
-  }, []);
+  }, [setProfile]);
 
+  const cash = profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
+  const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
+  const xp = profile.xp + (cloudProfile?.xp ?? 0);
+  const confirmedSeats = new Set<string>();
+  const gamesWithoutWinOrLoss = new Set<string>();
+  for (const match of confirmedHistory) {
+    if (match.seatNo === undefined) continue;
+    if (match.outcome === "draw" || confirmedSeats.has(match.matchId)) gamesWithoutWinOrLoss.add(match.matchId);
+    confirmedSeats.add(match.matchId);
+  }
+  const cloudLosses = Math.max(0, (cloudProfile?.stats?.losses ?? 0) - gamesWithoutWinOrLoss.size);
   return {
-    profile,
+    profile: applyRecoveredRewards({
+      ...profile,
+      ...(cloudProfile && {
+        id: cloudProfile.id,
+        nickname: cloudProfile.nickname,
+        agentName: cloudProfile.agentName,
+        avatar: cloudProfile.avatar,
+        avatarId: cloudProfile.avatarId,
+        rank: cloudProfile.rank,
+      }),
+      cash: Math.max(0, cash),
+      mmr: Math.max(100, mmr),
+      xp,
+      level: Math.floor(xp / 100) + 1,
+      matchesPlayed: profile.matchesPlayed + (cloudProfile?.matchesPlayed ?? 0),
+      winsDetective: profile.winsDetective + (cloudProfile?.winsDetective ?? 0),
+      winsManiac: profile.winsManiac + (cloudProfile?.winsManiac ?? 0),
+      stats: {
+        wins: (profile.stats?.wins ?? 0) + (cloudProfile?.stats?.wins ?? 0),
+        losses: (profile.stats?.losses ?? 0) + cloudLosses,
+      },
+      recentMatches: mergeMatchHistory(
+        recoveredMatches.map(recoveredHistoryEntry),
+        profile.recentMatches ?? [],
+        confirmedHistory,
+      ),
+    }, recoveredMatches, Boolean(owner)),
     isLoading,
     error,
     latestUnlockedAchievement,

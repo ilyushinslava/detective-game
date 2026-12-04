@@ -50,6 +50,14 @@ export function normalizeRole(role?: MatchRole | null): string {
   return (role || "").trim().toUpperCase();
 }
 
+export function getLocalMatchRank(mmr: number): string {
+  if (mmr >= 2000) return "Магистр";
+  if (mmr >= 1600) return "Шериф";
+  if (mmr >= 1300) return "Инспектор";
+  if (mmr >= 1100) return "Сыщик";
+  return "Стажёр";
+}
+
 export function isKnownMode(mode?: string | null): boolean {
   return (KNOWN_MODES as readonly string[]).includes(normalizeMode(mode));
 }

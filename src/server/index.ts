@@ -171,7 +171,7 @@ export default class GameRoomServer {
   private matchFormat?: MatchResult["format"];
   private rematchReady = false;
   private matchId?: string;
-  private seats = new Map<PlayerInfo, { seatNo: number; key: string; keyHash: string; role: Role; profileId?: string }>();
+  private seats = new Map<PlayerInfo, { seatNo: number; key: string; keyHash: string; role: Role; profileId?: string; guest?: boolean }>();
   private identityRound = 0;
   private readonly identities = new WeakMap<PlayerInfo, {
     round: number;
@@ -456,9 +456,12 @@ export default class GameRoomServer {
       const profileId = !player.isDisconnected && !this.state.isPassAndPlay &&
         prepared?.round === this.identityRound && prepared.epoch === player.sessionEpoch &&
         identity?.status === "verified" && identity.expiresAt > Date.now() ? identity.profileId : undefined;
+      const guest = prepared?.round === this.identityRound && prepared.epoch === player.sessionEpoch
+        ? identity?.status === "guest"
+        : undefined;
       prepared?.controller.abort();
       this.identities.delete(player);
-      return [player, { seatNo, role: player.role, ...store.createCredentials(), ...(profileId ? { profileId } : {}) }];
+      return [player, { seatNo, role: player.role, guest, ...store.createCredentials(), ...(profileId ? { profileId } : {}) }];
     }));
     this.identityRound += 1;
     for (const conn of this.room.getConnections?.() ?? this.room._connectionsMap?.values() ?? []) {
@@ -483,9 +486,13 @@ export default class GameRoomServer {
         player.isDisconnected || round !== this.identityRound) return;
     this.identities.get(player)?.controller.abort();
     this.identities.delete(player);
-    if (typeof token !== "string" || token.length > 8192) return;
+    if (token !== null && (typeof token !== "string" || token.length > 8192)) return;
     const pending = { round: this.identityRound, epoch: player.sessionEpoch, controller: new AbortController(), identity: undefined as MatchIdentity | undefined };
     this.identities.set(player, pending);
+    if (token === null) {
+      pending.identity = { status: "guest" };
+      return;
+    }
     try {
       const identity = await this.verifyIdentity(token, pending.controller.signal);
       if (this.identities.get(player) === pending && this.identityRound === pending.round &&
@@ -503,7 +510,9 @@ export default class GameRoomServer {
     const seat = this.seats.get(player);
     if (!seat) return;
     try {
-      conn.send(JSON.stringify({ type: "MATCH_RECOVERY", matchId: this.matchId, seatNo: seat.seatNo, key: seat.key }));
+      conn.send(JSON.stringify({
+        type: "MATCH_RECOVERY", matchId: this.matchId, seatNo: seat.seatNo, key: seat.key, guest: seat.guest,
+      }));
     } catch {
       // Delivery can be repeated on reconnect.
     }
@@ -525,6 +534,7 @@ export default class GameRoomServer {
       durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (this.matchStartedAt ?? finishedAt.getTime())) / 1000)),
       reason,
       winnerRole,
+      matchPot: nextState?.matchPot ?? this.state.gameState?.matchPot ?? 0,
       ...(this.matchFormat && this.matchStartedAt !== null
         ? { startedAt: new Date(this.matchStartedAt).toISOString(), format: this.matchFormat }
         : {}),
@@ -532,7 +542,11 @@ export default class GameRoomServer {
         const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
           ? seatNo === (winnerRole === "KILLER" ? 0 : 1)
           : role === winnerRole;
-        return { seatNo, role, keyHash, ...(profileId ? { profileId } : {}), outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss" };
+        return {
+          seatNo, role, keyHash, ...(profileId ? { profileId } : {}),
+          outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss",
+          isFlawless: won && (role !== "DETECTIVE" || (nextState?.killCount ?? 0) === 0),
+        };
       }),
     } : undefined;
     this.finalizing = true;

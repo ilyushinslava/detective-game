@@ -1,0 +1,205 @@
+import type { MatchHistoryEntry, UserProfile } from "../types/profile";
+import type { RecoveredMatch } from "../server/matchResults";
+import { calculateMatchCashReward, calculateMmrDelta, getLocalMatchRank } from "./matchRewards";
+import { evaluateAchievements } from "./achievementEngine";
+
+type Seat = {
+  endpoint: string;
+  matchId: string;
+  seatNo: number;
+  key: string;
+  guest: boolean;
+  result?: RecoveredMatch;
+  claimPending?: boolean;
+};
+
+const change = new EventTarget();
+let database: Promise<IDBDatabase> | undefined;
+let channel: BroadcastChannel | undefined;
+
+function openDatabase() {
+  database ??= new Promise<IDBDatabase>((resolve, reject) => {
+    const request = indexedDB.open("crime_city_match_recovery", 1);
+    request.onupgradeneeded = () => request.result.createObjectStore("seats");
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+  return database;
+}
+
+function seatId(seat: Pick<Seat, "matchId" | "seatNo">) {
+  return `${seat.matchId}:${seat.seatNo}`;
+}
+
+async function writeSeat(seat: Seat) {
+  const db = await openDatabase();
+  await new Promise<void>((resolve, reject) => {
+    const transaction = db.transaction("seats", "readwrite");
+    const store = transaction.objectStore("seats");
+    const read = store.get(seatId(seat));
+    read.onsuccess = () => {
+      const previous: Seat | undefined = read.result;
+      if (previous?.key !== undefined && previous.key !== seat.key) return;
+      if (!previous || !previous.result || (seat.result && !previous.result.seat.profileId)) {
+        store.put({ ...previous, ...seat, guest: previous?.guest ?? seat.guest }, seatId(seat));
+      }
+    };
+    transaction.oncomplete = () => resolve();
+    transaction.onabort = () => reject(transaction.error);
+  });
+}
+
+async function readSeats(): Promise<Seat[]> {
+  const db = await openDatabase();
+  return new Promise((resolve, reject) => {
+    const request = db.transaction("seats").objectStore("seats").getAll();
+    request.onsuccess = () => resolve(request.result);
+    request.onerror = () => reject(request.error);
+  });
+}
+
+function notify() {
+  change.dispatchEvent(new Event("change"));
+  channel?.postMessage(null);
+}
+
+export function subscribeToRecoveredMatches(listener: () => void) {
+  if (!channel && typeof BroadcastChannel !== "undefined" && typeof indexedDB !== "undefined") {
+    channel = new BroadcastChannel("crime_city_recovered_matches");
+    channel.onmessage = () => change.dispatchEvent(new Event("change"));
+  }
+  change.addEventListener("change", listener);
+  return () => change.removeEventListener("change", listener);
+}
+
+function resultUrl(seat: Seat, claim = false) {
+  const url = new URL(claim ? "/parties/main/match-result/claim" : "/parties/main/match-result", seat.endpoint);
+  url.searchParams.set("matchId", seat.matchId);
+  url.searchParams.set("seatNo", String(seat.seatNo));
+  return url;
+}
+
+async function recover(seat: Seat) {
+  const response = await fetch(resultUrl(seat), {
+    headers: { Authorization: `Bearer ${seat.key}` },
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return false;
+  const result: RecoveredMatch = await response.json();
+  if (result.matchId !== seat.matchId || result.seat.seatNo !== seat.seatNo) return false;
+  await writeSeat({ ...seat, result, claimPending: seat.claimPending && !result.seat.profileId });
+  notify();
+  return true;
+}
+
+export async function rememberMatchSeat(seat: Seat) {
+  await writeSeat(seat);
+  const existing = (await readSeats()).find(entry => seatId(entry) === seatId(seat));
+  if (existing && !existing.result) await recover(existing);
+}
+
+export async function recoverPendingMatches() {
+  if (typeof indexedDB === "undefined") return;
+  const seats = await readSeats();
+  await Promise.allSettled(seats.filter(seat => !seat.result || seat.claimPending).map(recover));
+}
+
+export async function listRecoveredMatches(profileId: string | null) {
+  if (typeof indexedDB === "undefined") return [];
+  const seats = await readSeats();
+  return seats.flatMap(({ guest, result }) => {
+    if (!result || result.seat.outcome === "annulled") return [];
+    if (profileId ? result.seat.profileId !== profileId : !guest || result.seat.profileId) return [];
+    return [result];
+  });
+}
+
+export async function listClaimableMatches() {
+  return listRecoveredMatches(null);
+}
+
+export async function claimGuestMatch(matchId: string, seatNo: number, token: string) {
+  const seat = (await readSeats()).find(entry => entry.matchId === matchId && entry.seatNo === seatNo);
+  if (!seat?.guest || !seat.result || seat.result.seat.outcome === "annulled") return false;
+  const pending = { ...seat, claimPending: true };
+  await writeSeat(pending);
+  const response = await fetch(resultUrl(seat, true), {
+    method: "POST",
+    headers: { Authorization: `Bearer ${token}`, "X-Match-Recovery-Key": seat.key },
+    cache: "no-store",
+    credentials: "omit",
+    redirect: "error",
+    signal: AbortSignal.timeout(8000),
+  });
+  if (!response.ok) return false;
+  return recover(pending);
+}
+
+export function recoveredHistoryEntry(result: RecoveredMatch): MatchHistoryEntry {
+  const { seat } = result;
+  return {
+    id: seatId({ matchId: result.matchId, seatNo: seat.seatNo }),
+    matchId: result.matchId,
+    seatNo: seat.seatNo,
+    mode: result.mode,
+    winnerRole: result.winnerRole ?? "DRAW",
+    role: seat.role,
+    isWinner: seat.outcome === "win",
+    outcome: seat.outcome === "annulled" ? undefined : seat.outcome,
+    mmrDelta: seat.profileId || seat.outcome === "draw" ? 0 : calculateMmrDelta(seat.outcome === "win"),
+    durationSeconds: result.durationSeconds,
+    createdAt: result.finishedAt,
+  };
+}
+
+export function applyRecoveredRewards(base: UserProfile, matches: RecoveredMatch[], account: boolean): UserProfile {
+  const seatCounts = new Map<string, number>();
+  for (const match of matches) seatCounts.set(match.matchId, (seatCounts.get(match.matchId) ?? 0) + 1);
+  const counted = new Set<string>();
+  const ordered = [...matches].sort((first, second) => first.finishedAt.localeCompare(second.finishedAt));
+  let profile = { ...base };
+  for (const match of ordered) {
+    const { seat } = match;
+    if (seat.outcome === "annulled") continue;
+    const isWin = seat.outcome === "win";
+    if (isWin) profile.cash += match.matchPot ?? 0;
+    // Облачная транзакция начисляет статистику, MMR, cash и XP аккаунта.
+    if (account || counted.has(match.matchId)) continue;
+    counted.add(match.matchId);
+    profile.matchesPlayed++;
+    if (seatCounts.get(match.matchId) !== 1 || seat.outcome === "draw") continue;
+    profile.mmr = Math.max(100, profile.mmr + calculateMmrDelta(isWin));
+    profile.rank = getLocalMatchRank(profile.mmr);
+    profile.xp += isWin ? 50 : 15;
+    profile.level = Math.floor(profile.xp / 100) + 1;
+    profile.cash += calculateMatchCashReward(isWin);
+    profile.stats = {
+      wins: (profile.stats?.wins ?? 0) + Number(isWin),
+      losses: (profile.stats?.losses ?? 0) + Number(!isWin),
+    };
+    profile.winsDetective += Number(isWin && seat.role === "DETECTIVE");
+    profile.winsManiac += Number(isWin && seat.role === "KILLER");
+    profile = evaluateAchievements(profile, {
+      mode: match.mode,
+      role: seat.role,
+      isWin,
+      durationSeconds: match.durationSeconds,
+      isOnline: true,
+      isFlawless: seat.isFlawless,
+    }).updatedProfile;
+  }
+  return profile;
+}
+
+export function mergeMatchHistory(...histories: MatchHistoryEntry[][]) {
+  const entries = new Map<string, MatchHistoryEntry>();
+  for (const history of histories) {
+    for (const entry of history) {
+      entries.set(entry.seatNo === undefined ? `legacy:${entry.id}` : seatId({ matchId: entry.matchId, seatNo: entry.seatNo }), entry);
+    }
+  }
+  return [...entries.values()].sort((first, second) => second.createdAt.localeCompare(first.createdAt));
+}

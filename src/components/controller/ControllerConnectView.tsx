@@ -51,15 +51,13 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
   const [nickname, setNickname] = useState(() => {
     if (initialNickname) return initialNickname;
-    const profile = safeLocalStorage.getJSON<{ nickname?: string } | null>('crime_city_profile', null);
-    return profile?.nickname || 'Агент';
+    return safeLocalStorage.getItem('crime_city_controller_callsign') || 'Агент';
   });
 
   const handleNicknameChange = (val: string) => {
     setNickname(val);
     onUpdateNickname?.(val);
-    const base = safeLocalStorage.getJSON<Record<string, any>>('crime_city_profile', {});
-    safeLocalStorage.setJSON('crime_city_profile', { ...base, nickname: val });
+    safeLocalStorage.setItem('crime_city_controller_callsign', val);
   };
 
   // ==========================================

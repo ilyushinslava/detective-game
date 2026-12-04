@@ -5,6 +5,7 @@ import { DEFAULT_BET } from "../constants/gameRules";
 import { normalizeMorse } from "./morse";
 import { parseServerEvent } from "./serverEvents";
 import { safeSessionStorage } from "./storage";
+import { recoverPendingMatches, rememberMatchSeat } from "./matchRecovery";
 
 export type { MorseCandidate };
 
@@ -558,6 +559,7 @@ class PartyService {
       this.disconnect();
     }
 
+    this.activeMatchSeat = null;
     this.roomCode = roomCode;
     this.isHost = isHost;
     this.nick = nickname || "Агент";
@@ -603,6 +605,7 @@ class PartyService {
 
       ws.onopen = () => {
         if (this.socket === ws) {
+          void recoverPendingMatches().catch(() => {});
           this.failedAttempts = 0;
           this.reconnectAttempts = 0;
           this.onPresenceChanged?.(true);
@@ -689,7 +692,16 @@ class PartyService {
                 /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.matchId) &&
                 Number.isInteger(data.seatNo) && data.seatNo >= 0 && data.seatNo <= 99 &&
                 typeof data.key === "string" && /^[A-Za-z0-9_-]{43}$/.test(data.key)) {
-              safeSessionStorage.setItem(`crime_city_match_${data.matchId}_${data.seatNo}`, data.key);
+              this.activeMatchSeat = { matchId: data.matchId, seatNo: data.seatNo };
+              const endpoint = new URL(ws.url);
+              endpoint.protocol = endpoint.protocol === "wss:" ? "https:" : "http:";
+              void rememberMatchSeat({
+                endpoint: endpoint.origin,
+                matchId: data.matchId,
+                seatNo: data.seatNo,
+                key: data.key,
+                guest: typeof data.guest === "boolean" ? data.guest : this.recoveryGuest,
+              }).catch(() => {});
             }
             return;
           }
@@ -724,6 +736,9 @@ class PartyService {
             }
             const nextState = data.state || data.gameState;
             this.lastSyncedState = nextState;
+            if (data.status === "FINISHED" || nextState?.winner) {
+              void recoverPendingMatches().catch(() => {});
+            }
             if (data.morseCode) {
               this.morseCode = data.morseCode;
             }
@@ -752,6 +767,10 @@ class PartyService {
             this.onAllPlayersReady?.();
             this.onAction?.(data);
             return;
+          }
+
+          if (data.type === "MATCH_OVER" || data.type === "MATCH_ANNULLED" || data.type === "OPPONENT_LEFT") {
+            void recoverPendingMatches().catch(() => {});
           }
 
           if (data.type === "OPPONENT_LEFT") {
@@ -917,7 +936,11 @@ class PartyService {
     });
   }
 
-  setMatchIdentityToken(token: string | null): void {
+  private recoveryGuest = false;
+  activeMatchSeat: { matchId: string; seatNo: number } | null = null;
+
+  setMatchIdentityToken(token: string | null, guest = !token): void {
+    this.recoveryGuest = guest;
     if (this.matchIdentityToken === token) return;
     this.matchIdentityToken = token;
     this.sendMatchIdentity();

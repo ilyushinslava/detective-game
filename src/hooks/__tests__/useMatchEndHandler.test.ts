@@ -161,7 +161,7 @@ describe("useMatchEndHandler", () => {
   it("фиксирует результат реванша один раз с отдельным идентификатором", () => {
     const record = vi.fn();
     const matchResultRecordedRef = { current: false };
-    const finished = createMockGameState({ winner: "DETECTIVE", opponent: "ONLINE" });
+    const finished = createMockGameState({ winner: "DETECTIVE", opponent: "AI" });
     const { rerender } = renderHook(({ gameState }) => useMatchEndHandler({
       gameState, matchResultRecordedRef, recordMatchResult: record,
     }), { initialProps: { gameState: finished } });
@@ -177,7 +177,7 @@ describe("useMatchEndHandler", () => {
     expect(new Set(ids).size).toBe(2);
   });
 
-  it("начисляет приз только при победе в онлайн-матче", () => {
+  it("передаёт запись и начисление онлайн-результата серверному восстановлению", () => {
     const mockAwardPrize = vi.fn();
     const mockRecord = vi.fn();
     const matchRecordedRef = { current: false };
@@ -196,8 +196,8 @@ describe("useMatchEndHandler", () => {
       })
     );
 
-    expect(mockAwardPrize).toHaveBeenCalledWith(500);
-    expect(mockRecord).toHaveBeenCalledWith(true, expect.anything());
+    expect(mockAwardPrize).not.toHaveBeenCalled();
+    expect(mockRecord).not.toHaveBeenCalled();
   });
 
   it("не записывает результат и не начисляет приз при gameEndReason MATCH_ANNULLED", () => {

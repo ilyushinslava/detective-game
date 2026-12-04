@@ -15,6 +15,7 @@ export interface MatchHistorySectionProps {
     maniac: string;
     win: string;
     loss: string;
+    draw?: string;
   };
 }
 
@@ -42,7 +43,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
 
       {recentMatches && recentMatches.length > 0 ? (
         <div className="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-y-auto pr-1 custom-scrollbar">
-          {recentMatches.map((match: MatchHistoryEntry, idx: number) => {
+          {recentMatches.slice(0, 10).map((match: MatchHistoryEntry, idx: number) => {
             const isWin = match.isWinner;
             return (
               <div
@@ -79,7 +80,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                       ? 'bg-slate-800 text-slate-200 border-white/15'
                       : 'bg-zinc-900 text-zinc-400 border-white/5'
                   }`}>
-                    {isWin ? p.win : p.loss}
+                    {match.outcome === "draw" ? p.draw : isWin ? p.win : p.loss}
                   </span>
                 </div>
               </div>

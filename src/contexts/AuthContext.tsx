@@ -78,8 +78,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
-    partyService.setMatchIdentityToken(session?.access_token ?? null);
-  }, [session?.access_token]);
+    if (isLoading) {
+      partyService.setMatchIdentityToken(null, false);
+      return;
+    }
+    partyService.setMatchIdentityToken(session?.access_token ?? null, !session || Boolean(session.user.is_anonymous));
+  }, [session, isLoading]);
 
   useEffect(() => {
     let isMounted = true;

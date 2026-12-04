@@ -1,217 +1,190 @@
 // @vitest-environment jsdom
-/**
- * P0-4: Клиентская интеграция античита record_match_result.
- *
- * Проверяет, что useProfile:
- *  1. Не доверяет клиентским isWin/mmrDelta — серверный ответ побеждает.
- *  2. Передаёт уникальный match_id (не null) и не начисляет награду повторно.
- *  3. Передаёт фактическую длительность матча (без Math.max(11, ...)).
- *  4. Синхронизирует cash из ответа RPC с локальным профилем.
- */
+import { act, renderHook, waitFor } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { useProfile } from "../useProfile";
+import { safeLocalStorage } from "../../utils/storage";
 
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { renderHook, act, waitFor } from "@testing-library/react";
-
-const { rpcMock, processedMatches, cloudConnected, fetchHistory } = vi.hoisted(() => ({
-  rpcMock: vi.fn(),
-  processedMatches: new Map<string, { is_winner: boolean; mmr_delta: number; cash_awarded: number }>(),
-  cloudConnected: vi.fn(() => true),
-  fetchHistory: vi.fn(),
+const mocks = vi.hoisted(() => ({
+  owner: "account-a",
+  history: vi.fn(),
+  rpc: vi.fn(),
+  insert: vi.fn(),
+  profile: vi.fn(),
 }));
 
 vi.mock("../../contexts/AuthContext", () => ({
-  useAuth: () => ({ user: { id: "test-user" }, isCloudConnected: cloudConnected() }),
+  useAuth: () => ({
+    session: mocks.owner ? { user: { id: mocks.owner } } : null,
+    isCloudConnected: true,
+  }),
 }));
 
-vi.mock("../../lib/supabase", () => {
-  const chain: any = {};
-  ["select", "eq", "order", "limit"].forEach((method) => {
-    chain[method] = () => chain;
-  });
-  chain.maybeSingle = async () => ({ data: null, error: null });
-  chain.insert = () => Promise.resolve({ error: null });
-  chain.update = () => ({ eq: () => Promise.resolve({ error: null }) });
-  chain.then = (resolve: any) => Promise.resolve({ data: fetchHistory(), error: null }).then(resolve);
-
-  return {
-    isSupabaseConfigured: true,
-    supabase: {
-      rpc: (...args: any[]) => rpcMock(...args),
-      from: () => chain,
+vi.mock("../../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    rpc: mocks.rpc,
+    from(table: string) {
+      let owner: string;
+      const query = {
+        select: () => query,
+        eq: (_: string, value: string) => { owner = value; return query; },
+        order: () => query,
+        maybeSingle: async () => ({ data: mocks.profile(owner), error: null }),
+        insert: mocks.insert,
+        range: (start: number, end: number) => mocks.history(owner, start, end),
+      };
+      return table === "profiles" || table === "match_participants" ? query : undefined;
     },
-  };
+  },
+}));
+
+const participant = (id: string, seat_no: number | null, mmr_delta = 25) => ({
+  id,
+  match_id: "match-1",
+  seat_no,
+  role: "DETECTIVE",
+  is_winner: true,
+  mmr_delta,
+  created_at: "2026-12-01T10:00:00Z",
+  matches: { mode: "MANIAC_VS_OPERATIVE", winner_role: "DETECTIVE", duration_seconds: 90 },
 });
 
-import { useProfile } from "../useProfile";
-import { createMatchId } from "../../utils/matchRewards";
-import { safeLocalStorage } from "../../utils/storage";
+beforeEach(() => {
+  safeLocalStorage.clear();
+  mocks.owner = "account-a";
+  mocks.rpc.mockClear();
+  mocks.insert.mockResolvedValue({ error: null });
+  mocks.profile.mockReturnValue(null);
+  mocks.history.mockResolvedValue({ data: [], error: null });
+});
 
-describe("useProfile.recordMatchResult — античит и синхронизация награды", () => {
-  beforeEach(() => {
-    safeLocalStorage.clear();
-    localStorage.clear();
-    sessionStorage.clear();
-    processedMatches.clear();
-    rpcMock.mockReset();
-    cloudConnected.mockReturnValue(true);
-    fetchHistory.mockReturnValue([]);
-
-    // Серверное зеркало: результат считается по role/winnerRole,
-    // клиентские p_is_winner / p_mmr_delta игнорируются.
-    rpcMock.mockImplementation(async (_fn: string, params: any) => {
-      const existing = processedMatches.get(params.p_match_id);
-      if (existing) {
-        return {
-          data: {
-            ok: true,
-            idempotent: true,
-            match_id: params.p_match_id,
-            is_winner: existing.is_winner,
-            mmr_delta: 0,
-            cash_awarded: 0,
-            new_mmr: 1000,
-            new_cash: 1500,
-            duration_seconds: params.p_duration_seconds,
-          },
-          error: null,
-        };
-      }
-
-      const isWinner = params.p_role === params.p_winner_role;
-      const record = {
-        is_winner: isWinner,
-        mmr_delta: isWinner ? 25 : -20,
-        cash_awarded: isWinner ? 100 : 25,
-      };
-      processedMatches.set(params.p_match_id, record);
-
-      return {
-        data: {
-          ok: true,
-          idempotent: false,
-          match_id: params.p_match_id,
-          ...record,
-          new_mmr: isWinner ? 1025 : 980,
-          new_cash: isWinner ? 1600 : 1525,
-          duration_seconds: params.p_duration_seconds,
-        },
-        error: null,
-      };
-    });
-  });
-
-  it("показывает полученную из облака историю после повторного открытия профиля офлайн", async () => {
-    fetchHistory.mockReturnValue([{
-      id: "participant-1",
-      match_id: "cloud-match-1",
-      role: "DETECTIVE",
-      is_winner: true,
-      mmr_delta: 25,
-      created_at: "2026-12-01T10:00:00Z",
-      matches: { mode: "MANIAC_VS_OPERATIVE", winner_role: "DETECTIVE", duration_seconds: 90 },
-    }]);
-
-    const online = renderHook(() => useProfile());
-    await waitFor(() => {
-      expect(online.result.current.profile.recentMatches?.[0]?.matchId).toBe("cloud-match-1");
-    });
-    online.unmount();
-
-    cloudConnected.mockReturnValue(false);
-    const offline = renderHook(() => useProfile());
-    expect(offline.result.current.profile.recentMatches?.[0]?.matchId).toBe("cloud-match-1");
-  });
-
-  it("не начисляет победу, если сервер определил поражение (клиентский isWin игнорируется)", async () => {
-    const { result } = renderHook(() => useProfile());
+describe("Изоляция и объединение истории в профиле", () => {
+  it("архивирует исходный профиль и сохраняет офлайн-результат без облачной записи", async () => {
+    const legacy = { id: "ambiguous", cash: 9000, xp: 900, recentMatches: [{ id: "legacy" }] };
+    localStorage.setItem("crime_city_profile", JSON.stringify(legacy));
+    const { result } = renderHook(useProfile);
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(JSON.parse(localStorage.getItem("crime_city_profile:archive")!)).toEqual(legacy);
+    expect(result.current.profile.cash).toBe(1500);
+    expect(result.current.profile.xp).toBe(0);
+    expect(result.current.profile.recentMatches).toEqual([]);
 
     await act(async () => {
       await result.current.recordMatchResult(true, {
-        mode: "MANIAC_VS_OPERATIVE",
-        role: "DETECTIVE",
-        winnerRole: "KILLER", // фактически проигрыш
-        durationSeconds: 120,
-        mmrDelta: 9999, // попытка накрутки
-        matchId: createMatchId(),
-      });
-    });
-
-    const [, params] = rpcMock.mock.calls[0];
-    expect(params.p_is_winner).toBe(false);
-    expect(params.p_mmr_delta).toBe(-20);
-
-    expect(result.current.profile.mmr).toBe(980);
-    expect(result.current.profile.stats.wins).toBe(0);
-    expect(result.current.profile.stats.losses).toBe(1);
-  });
-
-  it("не начисляет MMR/cash дважды при повторном завершении с тем же match_id", async () => {
-    const { result } = renderHook(() => useProfile());
-    const matchId = createMatchId();
-
-    const details = {
-      mode: "MANIAC_VS_OPERATIVE",
-      role: "DETECTIVE",
-      winnerRole: "DETECTIVE",
-      durationSeconds: 120,
-      matchId,
-    };
-
-    await act(async () => {
-      await result.current.recordMatchResult(true, details);
-    });
-
-    const afterFirst = {
-      mmr: result.current.profile.mmr,
-      cash: result.current.profile.cash,
-      matchesPlayed: result.current.profile.matchesPlayed,
-    };
-
-    await act(async () => {
-      await result.current.recordMatchResult(true, details);
-    });
-
-    expect(matchId).not.toBeNull();
-    expect(result.current.profile.mmr).toBe(afterFirst.mmr);
-    expect(result.current.profile.cash).toBe(afterFirst.cash);
-    expect(result.current.profile.matchesPlayed).toBe(1);
-  });
-
-  it("передаёт фактическую длительность матча, а не Math.max(11, ...)", async () => {
-    const { result } = renderHook(() => useProfile());
-
-    await act(async () => {
-      await result.current.recordMatchResult(true, {
-        mode: "THIEF_HUNT",
-        role: "DETECTIVE",
+        matchId: "offline",
         winnerRole: "DETECTIVE",
-        durationSeconds: 42,
-        matchId: createMatchId(),
+        role: "DETECTIVE",
       });
+      await result.current.recordMatchResult(true, { matchId: "online", isOnline: true });
     });
-
-    const [, params] = rpcMock.mock.calls[0];
-    expect(params.p_duration_seconds).toBe(42);
+    expect(result.current.profile.recentMatches?.map(match => match.id)).toEqual(["offline"]);
+    expect(mocks.rpc).not.toHaveBeenCalled();
+    expect(mocks.insert).toHaveBeenCalledWith({
+      id: "account-a", agent_name: expect.any(String), avatar_id: "c1",
+    });
   });
 
-  it("синхронизирует cash из ответа RPC с локальным профилем", async () => {
-    const { result } = renderHook(() => useProfile());
+  it("объединяет два места и старые UUID, переживает пустую выборку и восстанавливает сеть", async () => {
+    mocks.history.mockResolvedValue({ data: [
+      participant("old-1", null), participant("old-2", null),
+      participant("seat-0", 0), participant("seat-1", 1),
+    ], error: null });
+    const { result } = renderHook(useProfile);
+    await waitFor(() => expect(result.current.profile.recentMatches).toHaveLength(4));
 
-    await act(async () => {
-      await result.current.recordMatchResult(true, {
-        mode: "MANIAC_VS_OPERATIVE",
-        role: "DETECTIVE",
-        winnerRole: "DETECTIVE",
-        durationSeconds: 120,
-        matchId: createMatchId(),
-      });
+    mocks.history.mockResolvedValue({ data: [], error: null });
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(result.current.profile.recentMatches).toHaveLength(4);
+
+    mocks.history.mockResolvedValue({ error: new Error("offline") });
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(result.current.profile.recentMatches).toHaveLength(4);
+    expect(result.current.error).toBe("offline");
+
+    mocks.history.mockResolvedValue({ data: [participant("confirmed", 0, 0)], error: null });
+    await act(async () => window.dispatchEvent(new Event("online")));
+    expect(result.current.profile.recentMatches).toHaveLength(4);
+    expect(result.current.profile.recentMatches?.find(match => match.seatNo === 0)).toMatchObject({
+      id: "confirmed", mmrDelta: 0,
     });
+  });
 
-    const [, params] = rpcMock.mock.calls[0];
-    expect(params.p_match_id).not.toBeNull();
-    expect(typeof params.p_match_id).toBe("string");
+  it("не превращает ничью и два места одного профиля в поражения", async () => {
+    mocks.profile.mockReturnValue({
+      id: "account-a", agent_name: "Агент 1", avatar_id: "c1", cash: 1500, xp: 0,
+      mmr: 1000, level: 1, rank: "Стажёр", matches_played: 2, wins_detective: 0, wins_maniac: 0,
+    });
+    mocks.history.mockResolvedValue({ data: [
+      { ...participant("self-win", 0), outcome: "win" },
+      { ...participant("self-loss", 1), outcome: "loss" },
+      { ...participant("draw", 0), match_id: "match-2", outcome: "draw" },
+    ], error: null });
+    const { result } = renderHook(useProfile);
+    await waitFor(() => expect(result.current.profile.recentMatches).toHaveLength(3));
+    expect(result.current.profile).toMatchObject({
+      matchesPlayed: 2, cash: 1500, xp: 0, mmr: 1000, stats: { wins: 0, losses: 0 },
+    });
+  });
 
-    // 1500 стартовых + 100 награда из ответа RPC + 150 за достижение
-    expect(result.current.profile.cash).toBe(1750);
+  it("не показывает чужие результаты при смене аккаунта и выходе в гостя", async () => {
+    mocks.history.mockImplementation(async owner => ({
+      data: owner === "account-a" ? [participant("account-a-match", 0)] : [],
+      error: null,
+    }));
+    const { result, rerender } = renderHook(useProfile);
+    await waitFor(() => expect(result.current.profile.recentMatches).toHaveLength(1));
+
+    mocks.owner = "account-b";
+    rerender();
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+    expect(result.current.profile.recentMatches).toEqual([]);
+
+    mocks.owner = "";
+    rerender();
+    expect(result.current.profile.recentMatches).toEqual([]);
+
+    mocks.owner = "account-a";
+    rerender();
+    expect(result.current.profile.recentMatches?.[0]?.id).toBe("account-a-match");
+    await waitFor(() => expect(result.current.isLoading).toBe(false));
+  });
+});
+
+describe("Начисления восстановленного матча", () => {
+  const match = {
+    matchId: "match-1",
+    mode: "MANIAC_VS_OPERATIVE",
+    finishedAt: "2026-12-04T10:00:00Z",
+    durationSeconds: 100,
+    reason: "GAME_COMPLETED",
+    winnerRole: "KILLER",
+    matchPot: 500,
+    seat: { seatNo: 0, role: "KILLER", outcome: "win" as const },
+  };
+
+  it("вычисляет банк из сохранённого итога при каждом чтении", async () => {
+    const { applyRecoveredRewards } = await import("../../utils/matchRecovery");
+    mocks.owner = "";
+    const { result } = renderHook(useProfile);
+    const base = result.current.profile;
+    const first = applyRecoveredRewards(base, [match], false);
+    const second = applyRecoveredRewards(base, [match], false);
+    expect(first).toEqual(second);
+    expect(first.matchesPlayed).toBe(1);
+    expect(first.cash).toBeGreaterThanOrEqual(2100);
+    expect(base.cash).toBe(1500);
+    expect(applyRecoveredRewards(base, [match], true)).toMatchObject({
+      matchesPlayed: 0, cash: 2000, xp: 0, mmr: 1000,
+    });
+  });
+
+  it("при двух местах сохраняет банк и учитывает одну сыгранную партию", async () => {
+    const { applyRecoveredRewards } = await import("../../utils/matchRecovery");
+    mocks.owner = "";
+    const { result } = renderHook(useProfile);
+    const opposite = { ...match, seat: { seatNo: 1, role: "DETECTIVE", outcome: "loss" as const } };
+    expect(applyRecoveredRewards(result.current.profile, [match, opposite], false)).toMatchObject({
+      matchesPlayed: 1, cash: 2000, xp: 0, mmr: 1000, stats: { wins: 0, losses: 0 },
+    });
   });
 });

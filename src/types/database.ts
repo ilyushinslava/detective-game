@@ -89,6 +89,8 @@ export interface Database {
           id: string;
           match_id: string;
           profile_id: string;
+          seat_no: number | null;
+          outcome: "win" | "loss" | "draw" | null;
           role: string;
           is_winner: boolean;
           mmr_delta: number;

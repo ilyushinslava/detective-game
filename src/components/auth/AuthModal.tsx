@@ -5,7 +5,7 @@ import { useAuthSafe, validateLogin, validatePassword } from "../../contexts/Aut
 import { useTranslation } from "../../i18n/context";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
-import { storage, safeLocalStorage } from "../../utils/storage";
+import { safeLocalStorage } from "../../utils/storage";
 import { RecoveryKeyView, generateRecoveryKey } from "./RecoveryKeyView";
 
 export interface AuthModalProps {
@@ -81,10 +81,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const callsign = useMemo(() => {
     if (currentCallsign) return currentCallsign;
     try {
-      const savedProfile = storage.getSyncItem<any>("crime_city_profile", null);
-      if (savedProfile?.agentName || savedProfile?.nickname) {
-        return savedProfile.agentName || savedProfile.nickname;
-      }
       const saved = safeLocalStorage.getItem("crime_city_callsign");
       if (saved) return saved;
       if (user?.user_metadata?.agent_name || user?.user_metadata?.login) {

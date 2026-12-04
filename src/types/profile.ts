@@ -4,6 +4,8 @@
 export interface MatchHistoryEntry {
   id: string;
   matchId: string;
+  seatNo?: number;
+  outcome?: "win" | "loss" | "draw";
   mode: string;
   winnerRole: string;
   role: string;

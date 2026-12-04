@@ -2,6 +2,12 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { partyService } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
+import { rememberMatchSeat } from "../matchRecovery";
+
+vi.mock("../matchRecovery", () => ({
+  rememberMatchSeat: vi.fn(async () => {}),
+  recoverPendingMatches: vi.fn(async () => {}),
+}));
 
 class MockWebSocket {
   static readonly CONNECTING = 0;
@@ -79,7 +85,7 @@ describe("PartyService Network Client", () => {
     expect(JSON.parse(ws.sentMessages.at(-1)!)).toEqual({ type: "MATCH_IDENTITY", round: 7, token: null });
   });
 
-  it("keeps the recovery key in session storage without forwarding it to game listeners", () => {
+  it("passes the recovery key only to the recovery store", () => {
     partyService.connect("RECOVERY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
     const ws = MockWebSocket.instances[0];
     const matchId = "c41200c4-f542-47b6-a366-8f31b3092d7a";
@@ -87,7 +93,8 @@ describe("PartyService Network Client", () => {
     const listener = vi.spyOn(partyService, "onAction");
     try {
       ws.simulateMessage({ type: "MATCH_RECOVERY", matchId, seatNo: 0, key });
-      expect(sessionStorage.getItem(`crime_city_match_${matchId}_0`)).toBe(key);
+      expect(rememberMatchSeat).toHaveBeenCalledWith(expect.objectContaining({ matchId, seatNo: 0, key }));
+      expect(sessionStorage.getItem(`crime_city_match_${matchId}_0`)).toBeNull();
       expect(listener).not.toHaveBeenCalled();
     } finally {
       listener.mockRestore();

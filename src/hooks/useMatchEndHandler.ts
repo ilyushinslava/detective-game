@@ -34,7 +34,6 @@ export interface UseMatchEndHandlerParams {
 export function useMatchEndHandler({
   gameState,
   matchResultRecordedRef,
-  awardPrize,
   recordMatchResult,
   secondsElapsed,
   onRatingCalculated,
@@ -84,9 +83,7 @@ export function useMatchEndHandler({
       soundManager.play(isLocalWin ? "win" : "lose");
       triggerHaptic(isLocalWin ? "success" : "error");
 
-      if (gameState.opponent === "ONLINE" && isLocalWin && awardPrize) {
-        awardPrize(gameState.matchPot || 0);
-      }
+      if (gameState.opponent === "ONLINE") return;
 
       // Расчет дельты рейтинга (+25 за победу, -20 за поражение)
       const mmrDelta = isLocalWin ? 25 : -20;
@@ -98,7 +95,7 @@ export function useMatchEndHandler({
         // Фактическая длительность матча (без искусственного завышения)
         durationSeconds: secondsElapsed,
         mmrDelta,
-        isOnline: gameState.opponent === "ONLINE",
+        isOnline: false,
         isTvParty: false,
         isFlawless: isLocalWin && (gameState.playerRole === "DETECTIVE" ? (gameState.killCount || 0) === 0 : true),
         // turnCount не входит в GameState, но может приходить из внешнего стора
@@ -143,7 +140,6 @@ export function useMatchEndHandler({
     gameState.spies,
     gameState.spyTargetTrophies,
     secondsElapsed,
-    awardPrize,
     recordMatchResult,
     matchResultRecordedRef,
     onRatingCalculated,

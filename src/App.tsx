@@ -821,6 +821,11 @@ export default function App() {
           ? "red"
           : "blue";
 
+  const activeSeat = partyService.activeMatchSeat;
+  const onlineResult = gameState.opponent === "ONLINE" && activeSeat
+    ? profile.recentMatches?.find(match => match.matchId === activeSeat.matchId && match.seatNo === activeSeat.seatNo)
+    : undefined;
+
   return (
     <BannerViewerProvider>
       <div className="fixed inset-0 w-full h-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
@@ -1229,8 +1234,8 @@ export default function App() {
             handleSelectInspectorRole={handleSelectInspectorRole}
             requestRematch={requestRematch}
             setFullscreenImage={setFullscreenImage}
-            rating={matchRatingInfo?.rating}
-            ratingDelta={matchRatingInfo?.ratingDelta}
+            rating={onlineResult ? profile.mmr : matchRatingInfo?.rating}
+            ratingDelta={onlineResult?.mmrDelta ?? matchRatingInfo?.ratingDelta}
           />
         )}
       </div>

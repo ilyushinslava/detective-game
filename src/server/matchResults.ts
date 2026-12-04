@@ -7,6 +7,7 @@ export interface MatchResult {
   durationSeconds: number;
   reason: string;
   winnerRole: string | null;
+  matchPot?: number;
   startedAt?: string;
   format?: MatchDeliveryFormat;
   seats: Array<{
@@ -15,6 +16,7 @@ export interface MatchResult {
     keyHash: string;
     profileId?: string;
     outcome: "win" | "loss" | "draw" | "annulled";
+    isFlawless?: boolean;
   }>;
 }
 
@@ -37,6 +39,6 @@ export type MatchIdentity =
   | { status: "guest" | "invalid" | "unavailable" };
 export type VerifyMatchIdentity = (token: string, signal?: AbortSignal) => Promise<MatchIdentity>;
 
-type RecoveredMatch = Omit<MatchResult, "seats" | "startedAt" | "format"> & {
+export type RecoveredMatch = Omit<MatchResult, "seats" | "startedAt" | "format"> & {
   seat: Omit<MatchResult["seats"][number], "keyHash">;
 };

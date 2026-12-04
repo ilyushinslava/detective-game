@@ -10,6 +10,7 @@ import { useAuthSafe } from '../contexts/AuthContext';
 import { AuthModal } from './auth';
 import { Modal } from './ui/Modal';
 import { Toast } from './Toast';
+import { claimGuestMatch, listClaimableMatches, subscribeToRecoveredMatches } from '../utils/matchRecovery';
 import {
   ProfileIcons,
   AvatarPickerModal,
@@ -67,6 +68,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     emptyHistory: 'История игр пуста. Сыграйте матч, чтобы увидеть результаты здесь.',
     win: 'ПОБЕДА',
     loss: 'ПОРАЖЕНИЕ',
+    draw: 'НИЧЬЯ',
+    claimGuestMatch: 'Привязать гостевой матч',
+    claimGuestMatchError: 'Не удалось привязать матч. Попробуйте ещё раз.',
     rolePrefix: 'Роль:',
     selectAvatar: 'ВЫБЕРИТЕ АВАТАР',
     close: 'Закрыть',
@@ -96,7 +100,39 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'overview' | 'modes' | 'achievements'>('overview');
 
   // Логика аутентификации и защиты аккаунта
-  const { isAnonymous } = useAuthSafe();
+  const { isAnonymous, session } = useAuthSafe();
+  const [claimable, setClaimable] = useState<Awaited<ReturnType<typeof listClaimableMatches>>>([]);
+  const [claiming, setClaiming] = useState(false);
+  const [claimFailed, setClaimFailed] = useState(false);
+
+  useEffect(() => {
+    if (!isMatchHistoryOpen || isAnonymous || !session) return;
+    let active = true;
+    const refresh = () => {
+      void listClaimableMatches().then(matches => {
+        if (active) setClaimable(matches);
+      }).catch(() => {});
+    };
+    refresh();
+    const unsubscribe = subscribeToRecoveredMatches(refresh);
+    return () => {
+      active = false;
+      unsubscribe();
+    };
+  }, [isMatchHistoryOpen, isAnonymous, session]);
+
+  const claimMatch = async (matchId: string, seatNo: number) => {
+    if (isAnonymous || !session || claiming) return;
+    setClaiming(true);
+    setClaimFailed(false);
+    try {
+      setClaimFailed(!await claimGuestMatch(matchId, seatNo, session.access_token));
+    } catch {
+      setClaimFailed(true);
+    } finally {
+      setClaiming(false);
+    }
+  };
   const [isAccountProtectedSuccess, setIsAccountProtectedSuccess] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [authModalTab, setAuthModalTab] = useState<"CREATE_PROFILE" | "SIGN_IN">("CREATE_PROFILE");
@@ -471,6 +507,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             formatDuration={formatDuration}
             translations={p}
           />
+          {!isAnonymous && session && claimable.length > 0 && (
+            <div className="flex flex-col gap-2 overflow-y-auto">
+              {claimable.map(match => (
+                <Button
+                  key={match.matchId + ":" + match.seat.seatNo}
+                  disabled={claiming}
+                  onClick={() => void claimMatch(match.matchId, match.seat.seatNo)}
+                >
+                  {p.claimGuestMatch} · {getModeLabel(match.mode)} · {new Date(match.finishedAt).toLocaleString()}
+                </Button>
+              ))}
+              {claimFailed && <p role="status">{p.claimGuestMatchError}</p>}
+            </div>
+          )}
         </div>
       </Modal>
 

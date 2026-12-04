@@ -4,12 +4,18 @@ const localOnly = (route) =>
   new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort();
 const roomUrl = (url) => new URL(url).pathname.match(/^\/party\/(room_[^/]+)$/)?.[1];
 const latestState = (player) => player.packets.findLast(({ type }) => type === "STATE_UPDATE");
-const profileMatches = (player) => player.page.evaluate(() =>
-  JSON.parse(localStorage.getItem("crime_city_profile") || "{}").matchesPlayed ?? 0);
+const profileMatches = (player) => player.page.evaluate(async () => {
+  const { listRecoveredMatches } = await import("/detective-game/src/utils/matchRecovery.ts");
+  const matches = await listRecoveredMatches(null);
+  return new Set(matches.map(match => match.matchId)).size;
+});
 
 async function send(player, action) {
   await player.page.evaluate(async (packet) => {
-    const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
+    const moduleUrl = performance.getEntriesByType("resource").find(resource =>
+      new URL(resource.name).pathname.endsWith("/src/utils/partyPeer.ts")
+    )?.name ?? "/detective-game/src/utils/partyPeer.ts";
+    const { partyService } = await import(moduleUrl);
     if (partyService.socket?.readyState !== WebSocket.OPEN) throw new Error("Сокет матча закрыт");
     partyService.sendAction(packet);
   }, action);
@@ -168,13 +174,13 @@ test("Обычный сетевой матч завершается у обои�
     await finishByArrest(players);
     await expect.poll(() => Promise.all(players.map(profileMatches))).toEqual([2, 2]);
     await host.page.getByRole("button", { name: "В главное меню", exact: true }).click();
-    await expect(host.page.getByRole("heading", { name: "Под подозрением" })).toBeVisible();
+    await expect(host.page.getByRole("button", { name: /Создать партию/ })).toBeVisible();
     await expect.poll(() => guest.packets.some(({ type }) => type === "OPPONENT_LEFT")).toBe(true);
     await expect(guest.page.getByRole("heading", { name: "Соперник покинул игру" })).toHaveCount(0);
     await expect(guest.page.getByText(/ВАША ПОБЕДА|ВАШЕ ПОРАЖЕНИЕ/, { exact: true })).toBeVisible();
     expect(await profileMatches(guest)).toBe(2);
     await guest.page.getByRole("button", { name: "В главное меню", exact: true }).click();
-    await expect(guest.page.getByRole("heading", { name: "Под подозрением" })).toBeVisible();
+    await expect(guest.page.getByRole("button", { name: /Создать партию/ })).toBeVisible();
   } finally {
     await Promise.all(players.map((player) => player.context.close()));
   }
@@ -191,7 +197,10 @@ test("После переподключения серверный тайм-ау
     const other = players.find((player) => player !== active);
     const before = latestState(active).state;
     await active.page.evaluate(async () => {
-      const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
+      const moduleUrl = performance.getEntriesByType("resource").find(resource =>
+        new URL(resource.name).pathname.endsWith("/src/utils/partyPeer.ts")
+      )?.name ?? "/detective-game/src/utils/partyPeer.ts";
+      const { partyService } = await import(moduleUrl);
       partyService.socket.close(4000, "local test disconnect");
     });
     await expect.poll(() => other.packets.some(({ type }) => type === "PLAYER_DISCONNECTED")).toBe(true);

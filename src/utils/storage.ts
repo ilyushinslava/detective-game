@@ -131,6 +131,55 @@ class StorageService {
     });
   }
 
+  async updateItem<T>(key: string, fallback: T, update: (previous: T) => T): Promise<T> {
+    const db = await this.getDB();
+    let value: T;
+    if (db) {
+      value = await new Promise<T>((resolve, reject) => {
+        const transaction = db.transaction(STORE_NAME, "readwrite");
+        const store = transaction.objectStore(STORE_NAME);
+        const request = store.get(key);
+        let next: T;
+        request.onsuccess = () => {
+          next = update(request.result ?? this.getSyncItem(key, fallback));
+          store.put(next, key);
+        };
+        transaction.oncomplete = () => resolve(next);
+        transaction.onabort = () => reject(transaction.error);
+      });
+    } else {
+      value = update(this.getSyncItem(key, fallback));
+    }
+    safeLocalStorage.setJSON(key, value);
+    return value;
+  }
+
+  async archiveLegacyProfile(): Promise<void> {
+    const key = "crime_city_profile";
+    const local = safeLocalStorage.getItem(key);
+    if (local !== null && safeLocalStorage.getItem(`${key}:archive`) === null) {
+      safeLocalStorage.setItem(`${key}:archive`, local);
+    }
+    const db = await this.getDB();
+    if (!db) return;
+    await new Promise<void>((resolve, reject) => {
+      const transaction = db.transaction(STORE_NAME, "readwrite");
+      const store = transaction.objectStore(STORE_NAME);
+      const archive = store.get(`${key}:archive`);
+      archive.onsuccess = () => {
+        if (archive.result !== undefined) return;
+        const legacy = store.get(key);
+        legacy.onsuccess = () => {
+          if (legacy.result !== undefined || local !== null) {
+            store.put({ indexed: legacy.result, local }, `${key}:archive`);
+          }
+        };
+      };
+      transaction.oncomplete = () => resolve();
+      transaction.onabort = () => reject(transaction.error);
+    });
+  }
+
   getSyncItem<T>(key: string, fallbackValue: T): T {
     return safeLocalStorage.getJSON(key, fallbackValue);
   }

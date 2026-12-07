@@ -3,7 +3,7 @@ import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
 import type { GameState, Role, GameModeType } from "../types/game";
-import type { ClientDeviceType } from "../types/multiplayer";
+import type { ClientDeviceType, RoomStatusPayload, RoomStatusPlayer } from "../types/multiplayer";
 import { TURN_TIME_LIMIT_MS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
 import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity } from "./matchResults";
@@ -100,7 +100,7 @@ import {
   resolveRoomByMorse,
   resolveRoomByPin,
   unregisterRoom,
-  maskPrivateRoomMeta,
+  listNetworkRooms,
   maskPrivateMorseCandidate,
 } from "./lobby";
 
@@ -161,9 +161,30 @@ export function isActionAllowedForMode(mode: GameModeType, actionType: string): 
   return allowedModes.includes(mode);
 }
 
+const ROLE_RESTRICTED_ACTIONS = new Map<string, Role>([
+  ["KILL_CHARACTER", "KILLER"],
+  ["TARGET_KILL", "KILLER"],
+  ["ROB_NEIGHBOR", "KILLER"],
+  ["ROB", "KILLER"],
+  ["STEAL", "KILLER"],
+  ["DISGUISE", "KILLER"],
+  ["FAST_DISGUISE", "KILLER"],
+  ["ESCAPE_MANIAC", "KILLER"],
+  ["CLEANUP", "KILLER"],
+  ["EXONERATE", "DETECTIVE"],
+  ["ACCUSE", "DETECTIVE"],
+  ["ARREST", "DETECTIVE"],
+  ["SWEAR_IN_OFFICER", "DETECTIVE"],
+  ["SET_INSPECTOR_ROLE", "DETECTIVE"],
+]);
+
 export default class GameRoomServer {
   room: any;
   state: ServerRoomState;
+  private isTvParty = false;
+  private tvSessionToken?: string;
+  private tvLobbyDisconnectTimer?: ReturnType<typeof setTimeout>;
+  private tvLobbyClosed = false;
   private disconnectTimers: Map<string, ReturnType<typeof setTimeout>> = new Map();
   private dualDisconnectTimer: ReturnType<typeof setTimeout> | null = null;
   private dualDisconnectStartedAt: number | null = null;
@@ -341,8 +362,8 @@ export default class GameRoomServer {
 
     if (remainingPlayersCount === 0) {
       const hasTv = Object.keys(this.state.tvDisplays).length > 0;
-      if (hasTv) {
-        // ТВ-экран в сети! Не уничтожаем комнату, переводим в статус ожидания подключения
+      if (hasTv || this.tvLobbyDisconnectTimer) {
+        // ТВ-экран в сети или возвращается в лобби. Не уничтожаем комнату, переводим в статус ожидания подключения
         this.state.status = "WAITING";
         this.broadcastStatus();
         return;
@@ -352,7 +373,7 @@ export default class GameRoomServer {
       unregisterRoom(roomCode);
       this.state.readyClients.clear();
     } else {
-      if (playerWhoLeft?.isHost && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
+      if (!this.isTvParty && playerWhoLeft?.isHost && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
         if (!remainingPlayers.some((p) => p.isHost)) {
           remainingPlayers[0].isHost = true;
         }
@@ -381,7 +402,7 @@ export default class GameRoomServer {
         const hostPlayer =
           remainingPlayers.find((p) => p.isHost) ||
           remainingPlayers[0];
-        publicRoomsRegistry.set(roomCode, {
+        if (!this.isTvParty) publicRoomsRegistry.set(roomCode, {
           roomCode,
           morseCode: this.getMorseCode(),
           mode: this.state.mode,
@@ -412,6 +433,7 @@ export default class GameRoomServer {
     let code = roomToMorseRegistry.get(roomCode);
     if (!code) {
       code = generateUniqueMorseCode(morseToRoomRegistry);
+      if (!code) return "";
       roomToMorseRegistry.set(roomCode, code);
       morseToRoomRegistry.set(code, roomCode);
       let set = morseToRoomsRegistry.get(code);
@@ -420,6 +442,18 @@ export default class GameRoomServer {
         morseToRoomsRegistry.set(code, set);
       }
       set.add(roomCode);
+    }
+    return code;
+  }
+
+  private reserveMorseCode(conn: any): string {
+    const code = this.getMorseCode();
+    if (!code) {
+      try {
+        conn.send(JSON.stringify({ type: "ERROR", message: "MORSE_POOL_EXHAUSTED" }));
+      } finally {
+        conn.close();
+      }
     }
     return code;
   }
@@ -632,9 +666,15 @@ export default class GameRoomServer {
     if (url.pathname === "/parties/main/match-result/claim") return this.claimMatch(req, url, corsHeaders);
 
     if (url.searchParams.get("action") === "verify_morse") {
-      const targetRoomCode = url.searchParams.get("roomCode");
+      const privateJoinId = url.searchParams.get("privateJoinId");
+      const roomCode = url.searchParams.get("roomCode");
+      const targetMeta = privateJoinId
+        ? Array.from(publicRoomsRegistry.values()).find(
+            (room) => room.isPrivate && room.status === "WAITING" && room.privateJoinId === privateJoinId
+          )
+        : roomCode ? publicRoomsRegistry.get(roomCode) : undefined;
+      const targetRoomCode = targetMeta?.roomCode;
       const submittedMorse = normalizeMorse(url.searchParams.get("morse") || "");
-      const targetMeta = targetRoomCode ? publicRoomsRegistry.get(targetRoomCode) : null;
       const expectedMorse = targetRoomCode
         ? roomToMorseRegistry.get(targetRoomCode) || targetMeta?.morseCode
         : null;
@@ -684,7 +724,9 @@ export default class GameRoomServer {
             maxPlayers: single.maxPlayers,
           };
           // P0-1: приватная комната не раскрывает roomCode/morseCode.
-          const payload = single.isPrivate
+          const isTvController = url.searchParams.get("clientType") === "CONTROLLER" &&
+            publicRoomsRegistry.get(single.roomCode)?.isTvParty;
+          const payload = single.isPrivate && !isTvController
             ? { ...base, isPrivate: true }
             : { ...base, roomCode: single.roomCode, morseCode: normalizeMorse(rawMorse) };
           return new Response(JSON.stringify(payload), {
@@ -766,9 +808,7 @@ export default class GameRoomServer {
       url.searchParams.get("action") === "list";
 
     if (isRoomsListRequest) {
-      const waitingRooms = Array.from(publicRoomsRegistry.values())
-        .filter((r) => r.status === "WAITING")
-        .map(maskPrivateRoomMeta);
+      const waitingRooms = listNetworkRooms(true);
       return new Response(JSON.stringify(waitingRooms), {
         headers: {
           "Content-Type": "application/json",
@@ -776,7 +816,7 @@ export default class GameRoomServer {
         },
       });
     }
-    const allRooms = Array.from(publicRoomsRegistry.values()).map(maskPrivateRoomMeta);
+    const allRooms = listNetworkRooms();
     return new Response(JSON.stringify(allRooms), {
       headers: {
         "Content-Type": "application/json",
@@ -799,10 +839,10 @@ export default class GameRoomServer {
     const incomingBet = !isNaN(rawBet) && rawBet > 0 ? rawBet : 250;
     const roomCode = this.getRoomCode();
 
-    // P0-1: Проверка доступа к приватной комнате выполняется ДО обработки ветки TV_DISPLAY,
-    // чтобы телевизионный экран не мог обойти защиту приватной комнаты.
+    // У обычного приватного стола вход по Морзе или токену. TV Party
+    // сохраняет отдельные пути входа по приглашению QR и по Морзе.
     let incomingAuthToken = url.searchParams.get("authToken");
-    if (this.state.isPrivate) {
+    if (this.state.isPrivate && !this.isTvParty) {
       const expectedMorse = normalizeMorse(
         roomToMorseRegistry.get(roomCode) || this.getMorseCode() || ""
       );
@@ -815,7 +855,9 @@ export default class GameRoomServer {
               this.isValidAuthToken(p, incomingAuthToken)
             ))
       );
-      if (!hasValidMorse && !hasValidParticipantToken) {
+      const hasValidTvToken = clientType === "TV_DISPLAY" && this.tvSessionToken &&
+        incomingAuthToken === this.tvSessionToken;
+      if (!hasValidMorse && !hasValidParticipantToken && !hasValidTvToken) {
         try {
           conn.send(JSON.stringify({ type: "ERROR", message: "INVALID_MORSE_CODE" }));
           conn.close();
@@ -838,6 +880,14 @@ export default class GameRoomServer {
       nickname = guestRegistry.generateCallsign(busyNames);
     }
 
+    const returningTvWithoutRoom = clientType === "TV_DISPLAY" && incomingAuthToken &&
+      !this.tvSessionToken && Object.keys(this.state.players).length === 0;
+    if (this.tvLobbyClosed || returningTvWithoutRoom) {
+      conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_NOT_FOUND" }));
+      conn.close();
+      return;
+    }
+
     // Режим ТВ-экрана: экран не занимает слот игрока, а подписывается на события
     if (clientType === "TV_DISPLAY") {
       const existingTvIds = Object.keys(this.state.tvDisplays);
@@ -853,12 +903,42 @@ export default class GameRoomServer {
         return;
       }
 
+      if (this.tvSessionToken && incomingAuthToken !== this.tvSessionToken) {
+        try {
+          conn.send(JSON.stringify({ type: "ERROR", message: "UNAUTHORIZED_SESSION" }));
+          conn.close();
+        } catch (_err) {}
+        return;
+      }
+
+      const morseCode = this.reserveMorseCode(conn);
+      if (!morseCode) return;
+      const existingRoom = publicRoomsRegistry.get(roomCode);
+      if (!this.tvSessionToken) {
+        this.tvSessionToken = generateAuthToken();
+        this.isTvParty = Object.keys(this.state.players).length === 0;
+        if (this.isTvParty) this.state.isPrivate = true;
+      }
+      clearTimeout(this.tvLobbyDisconnectTimer);
+      this.tvLobbyDisconnectTimer = undefined;
+      const previousTvConnectionId = this.state.tvDisplays[clientId]?.connectionId;
       this.state.tvDisplays[clientId] = { clientId, connectionId: conn.id };
+      if (this.isTvParty && previousTvConnectionId && previousTvConnectionId !== conn.id) {
+        const connections = this.room?.getConnections?.() ?? this.room?._connectionsMap?.values() ?? [];
+        for (const previous of connections) {
+          if (previous.id === previousTvConnectionId) {
+            try { previous.close(4001, "SESSION_SUPERSEDED"); } catch (_) {}
+            break;
+          }
+        }
+      }
+      try {
+        conn.send(JSON.stringify({ type: "AUTH_TOKEN", authToken: this.tvSessionToken, clientId }));
+      } catch (_err) {}
       if (!this.state.status || this.state.status === "EMPTY") {
         this.state.status = "WAITING";
         this.state.mode = mode;
       }
-      const existingRoom = publicRoomsRegistry.get(roomCode);
       const roomBet = existingRoom?.bet || incomingBet || 250;
       this.state.bet = roomBet;
 
@@ -875,9 +955,9 @@ export default class GameRoomServer {
         this.state.gameState.matchPot = roomBet * 2;
       }
 
-      publicRoomsRegistry.set(roomCode, {
+      if (this.isTvParty) publicRoomsRegistry.set(roomCode, {
         roomCode,
-        morseCode: this.getMorseCode(),
+        morseCode,
         mode: this.state.mode,
         hostName: nickname || "TV_HOST",
         status: this.state.status,
@@ -885,6 +965,7 @@ export default class GameRoomServer {
         maxPlayers: this.getMaxPlayersForMode(this.state.mode),
         bet: roomBet,
         isPrivate: true,
+        isTvParty: true,
       });
 
       defer(() => {
@@ -1114,13 +1195,18 @@ export default class GameRoomServer {
         this.broadcastRaw(
           JSON.stringify({
             type: "PLAYER_RECONNECTED",
-            role: existingPlayer.role,
             clientId,
           })
         );
         this.broadcastStatus();
         this.broadcastState();
       });
+      return;
+    }
+
+    if (this.tvLobbyDisconnectTimer) {
+      conn.send(JSON.stringify({ type: "ERROR", message: "TV_LOBBY_UNAVAILABLE" }));
+      conn.close();
       return;
     }
 
@@ -1169,9 +1255,11 @@ export default class GameRoomServer {
     const hostTokenFromQuery = url.searchParams.get("hostToken") || incomingAuthToken || "";
     const hasValidHostToken = this.isValidHostToken(hostTokenFromQuery);
     const isRoomCreator = activePlayersCount === 0;
-    const isAuthorizedHost = isRoomCreator || hasValidHostToken;
+    const isAuthorizedHost = !this.isTvParty && (isRoomCreator || hasValidHostToken);
 
     if (isAuthorizedHost) {
+      const morseCode = this.reserveMorseCode(conn);
+      if (!morseCode) return;
       const authToken = generateToken();
       // P0-1: hostToken выдаётся только создателю/владельцу комнаты.
       // E-4: при восстановлении по действующему hostToken ротируем его
@@ -1204,12 +1292,12 @@ export default class GameRoomServer {
       } catch (_err) {}
 
       this.requestIdentity(conn);
-      this.state.isPrivate = isPrivate;
+      if (!this.isTvParty) this.state.isPrivate = isPrivate;
       this.state.bet = incomingBet;
 
-      publicRoomsRegistry.set(roomCode, {
+      if (!this.isTvParty) publicRoomsRegistry.set(roomCode, {
         roomCode,
-        morseCode: this.getMorseCode(),
+        morseCode,
         mode,
         hostName: nickname,
         status: "WAITING",
@@ -1217,6 +1305,7 @@ export default class GameRoomServer {
         maxPlayers: 2,
         bet: incomingBet,
         isPrivate,
+        privateJoinId: isPrivate ? (publicRoomsRegistry.get(roomCode)?.privateJoinId ?? generateToken()) : undefined,
       });
       defer(() => {
         this.broadcastStatus();
@@ -1235,7 +1324,7 @@ export default class GameRoomServer {
         clientId,
         nickname,
         isHost: false,
-        role: hostIsKiller ? "DETECTIVE" : "KILLER",
+        role: hostIsKiller && hostPlayer ? "DETECTIVE" : "KILLER",
         connectionId: conn.id,
         clientType,
         authToken,
@@ -1253,6 +1342,10 @@ export default class GameRoomServer {
       } catch (_err) {}
 
       this.requestIdentity(conn);
+      if (this.isTvParty && activePlayersCount === 0) {
+        defer(() => this.broadcastStatus());
+        return;
+      }
       this.state.readyClients.clear();
       this.state.gameState = createInitialState(
         this.state.mode,
@@ -1268,9 +1361,9 @@ export default class GameRoomServer {
       this.state.bet = roomBet;
       this.state.gameState.matchBet = roomBet;
       this.state.gameState.matchPot = roomBet * 2;
-      this.state.status = "READY_TO_START";
+      this.state.status = this.isTvParty ? "WAITING" : "READY_TO_START";
       if (existingRoom) {
-        existingRoom.status = "READY_TO_START";
+        existingRoom.status = this.state.status;
         existingRoom.playersCount = 2;
       } else {
         publicRoomsRegistry.set(roomCode, {
@@ -1296,6 +1389,34 @@ export default class GameRoomServer {
     }
   }
 
+  private closeTvLobby(): void {
+    this.tvLobbyClosed = true;
+    const playerConnectionIds = new Set(Object.values(this.state.players).map(({ connectionId }) => connectionId));
+    const tvConnectionIds = new Set(Object.values(this.state.tvDisplays).map(({ connectionId }) => connectionId));
+    for (const player of Object.values(this.state.players)) {
+      this.identities.get(player)?.controller.abort();
+      this.identities.delete(player);
+    }
+    this.close();
+    this.tvSessionToken = undefined;
+    this.state.players = {};
+    this.state.tvDisplays = {};
+    this.state.readyClients.clear();
+    this.state.status = "EMPTY";
+    this.state.gameState = null;
+    const connections = this.room?.getConnections?.() ?? this.room?._connectionsMap?.values() ?? [];
+    for (const conn of connections) {
+      try {
+        if (playerConnectionIds.has(conn.id)) {
+          conn.send(JSON.stringify({ type: "ERROR", message: "TV_LOBBY_CLOSED" }));
+          conn.close();
+        } else if (tvConnectionIds.has(conn.id)) {
+          conn.close();
+        }
+      } catch (_) {}
+    }
+  }
+
   onClose(conn: any): void {
     // Проверяем, не ТВ ли это отключился
     for (const [tvId, tv] of Object.entries(this.state.tvDisplays)) {
@@ -1303,7 +1424,10 @@ export default class GameRoomServer {
         delete this.state.tvDisplays[tvId];
         const remainingTvCount = Object.keys(this.state.tvDisplays).length;
         const remainingPlayersCount = Object.keys(this.state.players).length;
-        if (remainingTvCount === 0 && remainingPlayersCount === 0) {
+        if (this.isTvParty && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
+          this.tvLobbyDisconnectTimer = setTimeout(() => this.closeTvLobby(), DISCONNECT_GRACE_PERIOD_MS);
+          this.broadcastStatus();
+        } else if (remainingTvCount === 0 && remainingPlayersCount === 0) {
           this.state.status = "EMPTY";
           this.state.gameState = null;
           unregisterRoom(this.getRoomCode());
@@ -1344,10 +1468,11 @@ export default class GameRoomServer {
     if (this.state.status === "READY_TO_START" && this.state.readyClients.size < 2) {
       this.state.status = "WAITING";
       this.broadcastStatus();
-    } else if (this.state.status === "WAITING" || this.state.status === "READY_TO_START") {
-      this.broadcastStatus(true);
+    } else if (this.isTvParty) {
+      this.broadcastStatus();
     }
-    if (playerWhoLeft?.isHost && this.state.status === "WAITING") {
+    if (!this.isTvParty && playerWhoLeft?.isHost && this.state.status === "WAITING" &&
+      Object.keys(this.state.tvDisplays).length === 0) {
       // SEC-NET-07: комната уничтожается сразу, не дожидаясь grace-таймера,
       // поэтому номер гостя нужно освободить здесь же, иначе он «зависнет» занятым.
       if (playerWhoLeft.nickname) {
@@ -1365,7 +1490,6 @@ export default class GameRoomServer {
       this.broadcastRaw(
         JSON.stringify({
           type: "PLAYER_DISCONNECTED",
-          role: playerWhoLeft?.role,
           clientId,
           nickname: playerWhoLeft?.nickname,
           graceTimeoutSec: Math.round(DISCONNECT_GRACE_PERIOD_MS / 1000),
@@ -1497,6 +1621,16 @@ export default class GameRoomServer {
     // P0-3: Режимная валидация действий — действие обязано принадлежать активному режиму.
     if (!isActionAllowedForMode(this.state.mode, action.type)) {
       return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
+    }
+
+    // В SECRET_SERVICE очередь уже проверена по номеру места активного агента.
+    // Зачистка доступна обоим агентам, когда им принадлежит ход.
+    if (!isSoloTvPassAndPlay && player && this.state.mode !== "LINE_UP" &&
+        !(this.state.mode === "SECRET_SERVICE" && action.type === "CLEANUP")) {
+      const requiredRole = ROLE_RESTRICTED_ACTIONS.get(action.type);
+      if (requiredRole && player.role !== requiredRole) {
+        return { valid: false, reason: "INVALID_ACTION_FOR_ROLE" };
+      }
     }
 
     if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
@@ -1753,6 +1887,7 @@ export default class GameRoomServer {
         "START_MATCH",
         "TV_CONFIRM_RESTART",
         "TV_EXIT_TO_LOBBY",
+        "TV_CLOSE_LOBBY",
         "TV_TOGGLE_PAUSE",
         "TV_TOGGLE_MUTE",
       ];
@@ -1774,6 +1909,18 @@ export default class GameRoomServer {
 
       const player = senderClientId ? this.state.players[senderClientId] : null;
 
+      if (this.isTvParty && !isTvSender && (
+        TV_ALLOWED_ACTIONS.includes(action.type) ||
+        ["REQUEST_RESTART", "REJECT_RESTART", "CONFIRM_RESTART", "CHANGE_SETTINGS",
+          "INIT", "INIT_ROOM", "CREATE_ROOM", "START_GAME"].includes(action.type)
+      )) {
+        sender.send(JSON.stringify({
+          type: "ACTION_REJECTED",
+          reason: action.type === "START_MATCH" ? "TV_START_REQUIRED" : "NOT_HOST",
+        }));
+        return;
+      }
+
       const SYSTEM_ACTIONS = [
         "PING",
         "INIT",
@@ -1793,6 +1940,7 @@ export default class GameRoomServer {
         "TV_TOGGLE_MUTE",
         "TV_CONFIRM_RESTART",
         "TV_EXIT_TO_LOBBY",
+        "TV_CLOSE_LOBBY",
       ];
       if (!SYSTEM_ACTIONS.includes(action.type)) {
         if (!player && !((typeof process !== "undefined" && (process.env?.VITEST || process.env?.NODE_ENV === "test")) && action.type === "LINE_PREVIEW")) {
@@ -1864,12 +2012,14 @@ export default class GameRoomServer {
           const remainingPlayersCount = remainingPlayers.length;
 
           if (remainingPlayersCount === 0) {
-            this.state.status = "EMPTY";
+            const hasTv = Object.keys(this.state.tvDisplays).length > 0 || Boolean(this.tvLobbyDisconnectTimer);
+            this.state.status = hasTv ? "WAITING" : "EMPTY";
             this.state.gameState = null;
-            unregisterRoom(roomCode);
+            if (!hasTv) unregisterRoom(roomCode);
             this.state.readyClients.clear();
+            if (hasTv) this.broadcastStatus();
           } else {
-            if (player?.isHost && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
+            if (!this.isTvParty && player?.isHost && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
               if (!remainingPlayers.some((p) => p.isHost)) {
                 remainingPlayers[0].isHost = true;
               }
@@ -1886,7 +2036,7 @@ export default class GameRoomServer {
               const hostPlayer =
                 remainingPlayers.find((p) => p.isHost) ||
                 remainingPlayers[0];
-              publicRoomsRegistry.set(roomCode, {
+              if (!this.isTvParty) publicRoomsRegistry.set(roomCode, {
                 roomCode,
                 morseCode: this.getMorseCode(),
                 mode: this.state.mode,
@@ -2073,6 +2223,14 @@ export default class GameRoomServer {
       }
 
       if (action.type === "TV_CONFIRM_RESTART") {
+        if (this.isTvParty && (
+          (this.state.status !== "PLAYING" && this.state.status !== "FINISHED") ||
+          Object.values(this.state.players).filter((participant) => !participant.isDisconnected).length <
+            (this.state.isPassAndPlay ? 1 : 2)
+        )) {
+          sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
+          return;
+        }
         if (!player?.isHost && !isTvSender) {
           try {
             sender?.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
@@ -2107,6 +2265,12 @@ export default class GameRoomServer {
         return;
       }
 
+      if (action.type === "TV_CLOSE_LOBBY") {
+        if (this.isTvParty && isTvSender &&
+            (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) this.closeTvLobby();
+        return;
+      }
+
       if (action.type === "TV_EXIT_TO_LOBBY") {
         if (!player?.isHost && !isTvSender) {
           try {
@@ -2128,24 +2292,25 @@ export default class GameRoomServer {
       }
 
       if (action.type === "START_MATCH") {
-        if (this.state.status === "PLAYING") {
-          return;
-        }
-        if (!player?.isHost && !isTvSender) {
+        if (this.isTvParty ? !isTvSender : !player?.isHost) {
           try {
-            sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
+            sender.send(JSON.stringify({
+              type: "ACTION_REJECTED",
+              reason: this.isTvParty ? "TV_START_REQUIRED" : "NOT_HOST",
+            }));
           } catch (_err) {}
-          console.warn("[GameRoomServer] Action rejected: START_MATCH can only be initiated by host or TV.");
           return;
         }
+        if (this.state.status === "PLAYING") return;
         const isPassAndPlay = Boolean(action.payload?.isPassAndPlay);
         if (isTvSender) {
           const connectedPlayers = Object.entries(this.state.players)
             .filter(([, participant]) => !participant.isDisconnected);
-          const canStart = isPassAndPlay
+          const isLobby = this.state.status === "WAITING" || this.state.status === "READY_TO_START";
+          const canStart = isLobby && (isPassAndPlay
             ? connectedPlayers.length >= 1
             : this.state.status === "READY_TO_START" && connectedPlayers.length >= 2 &&
-              connectedPlayers.every(([id]) => this.state.readyClients.has(id));
+              connectedPlayers.every(([id]) => this.state.readyClients.has(id)));
           if (!canStart) {
             try {
               sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
@@ -2173,7 +2338,7 @@ export default class GameRoomServer {
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
         this.beginMatch(!isTvSender);
-        publicRoomsRegistry.delete(this.getRoomCode());
+        if (!this.isTvParty) publicRoomsRegistry.delete(this.getRoomCode());
         // Запускаем серверный таймер хода при старте матча (START_MATCH),
         // а не только при рестарте ТВ.
         this.startTurnTimer(this.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
@@ -2183,13 +2348,14 @@ export default class GameRoomServer {
       }
 
       if (action.type === "PLAYER_READY") {
+        if (this.isTvParty && (player?.isDisconnected ||
+          (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START"))) return;
         const wasPlaying = this.state.status === "PLAYING";
         if (senderClientId) {
           this.state.readyClients.add(senderClientId);
         }
-        const hasTvDisplay = Object.keys(this.state.tvDisplays).length > 0;
         if (this.state.readyClients.size >= 2) {
-          if (hasTvDisplay) {
+          if (this.isTvParty || Object.keys(this.state.tvDisplays).length > 0) {
             this.state.status = "READY_TO_START";
           } else {
             this.state.status = "PLAYING";
@@ -2384,34 +2550,55 @@ export default class GameRoomServer {
     }
   }
 
-  broadcastStatus(tvOnly = false): void {
-    if (tvOnly && Object.keys(this.state.tvDisplays).length === 0) return;
-
-    const sanitizedPlayers: Record<
-      string,
-      Omit<PlayerInfo, "authToken" | "previousAuthToken" | "previousAuthTokenExpiresAt">
-    > = {};
-    for (const [id, p] of Object.entries(this.state.players)) {
-      const { authToken, previousAuthToken, previousAuthTokenExpiresAt, ...rest } = p;
-      sanitizedPlayers[id] = rest;
+  broadcastStatus(): void {
+    const roomCode = this.getRoomCode();
+    const roomMeta = publicRoomsRegistry.get(roomCode);
+    if (this.isTvParty && roomMeta) {
+      roomMeta.status = this.state.status;
+      roomMeta.mode = this.state.mode;
+      roomMeta.playersCount = Object.values(this.state.players).filter((player) => !player.isDisconnected).length;
     }
 
-    const payload = JSON.stringify({
+    const players = Object.fromEntries(
+      Object.entries(this.state.players).map(([id, player]) => {
+        const { clientId, nickname, isHost, clientType, isDisconnected, isBackground } = player;
+        const card: RoomStatusPlayer = { clientId, nickname, isHost, clientType, isDisconnected, isBackground };
+        return [id, card];
+      })
+    );
+    const payload: RoomStatusPayload = {
       type: "ROOM_STATUS",
       status: this.state.status,
-      roomCode: this.getRoomCode(),
-      morseCode: this.getMorseCode(),
+      roomCode,
+      morseCode: this.isTvParty ? (roomToMorseRegistry.get(roomCode) ?? "") : this.getMorseCode(),
       mode: this.state.mode,
       roleDistribution: this.state.roleDistribution || "RANDOM",
-      players: sanitizedPlayers,
+      players,
       isReady: this.state.status === "READY_TO_START" || this.state.status === "PLAYING",
       ready: this.state.status === "READY_TO_START" || this.state.status === "PLAYING",
       readyClients: Array.from(this.state.readyClients),
       hasTvDisplay: Object.keys(this.state.tvDisplays).length > 0,
+      ...(this.tvLobbyDisconnectTimer ? { tvReconnecting: true } : {}),
       isPassAndPlay: Boolean(this.state.isPassAndPlay),
-    });
-    if (tvOnly) this.sendToTvDisplays(payload);
-    else this.broadcastRaw(payload);
+    };
+    const publicStatus = JSON.stringify(payload);
+    const tvConnectionIds = new Set(Object.values(this.state.tvDisplays).map((tv) => tv.connectionId));
+    const connections = this.room?._connectionsMap?.values() ?? this.room?.getConnections?.() ?? [];
+    for (const conn of connections) {
+      if (!conn || (typeof conn.readyState === "number" && conn.readyState !== 1)) continue;
+      const clientId = tvConnectionIds.has(conn.id) ? undefined : this.getClientIdByConnId(conn.id);
+      const player = clientId ? this.state.players[clientId] : undefined;
+      try {
+        conn.send(clientId && player && !player.isDisconnected
+          ? JSON.stringify({
+              ...payload,
+              players: { ...players, [clientId]: { ...players[clientId], role: player.role } },
+            })
+          : publicStatus);
+      } catch {
+        // Остальные соединения продолжают получать статус.
+      }
+    }
   }
 
   broadcastState(): void {
@@ -2654,6 +2841,8 @@ export default class GameRoomServer {
   }
 
   close(): void {
+    clearTimeout(this.tvLobbyDisconnectTimer);
+    this.tvLobbyDisconnectTimer = undefined;
     if (this.dualDisconnectTimer) {
       clearTimeout(this.dualDisconnectTimer);
       this.dualDisconnectTimer = null;

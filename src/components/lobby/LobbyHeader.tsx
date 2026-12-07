@@ -32,9 +32,9 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
   };
 
   return (
-    <header className="flex items-center justify-end shrink-0 py-1.5 xl:py-2.5 px-3 sm:px-6 lg:px-10 border-b border-white/[0.06] w-full max-w-full bg-zinc-950/40 backdrop-blur-md z-30">
+    <header className="flex items-center justify-end shrink-0 py-1.5 xl:py-2.5 px-3 [@media(max-width:349px)]:px-2 sm:px-6 lg:px-10 border-b border-white/[0.06] w-full max-w-full bg-zinc-950/40 backdrop-blur-md z-30">
       {/* Правая группа: Профиль, баланс, настройки */}
-      <div className="flex items-center gap-2.5 sm:gap-3 shrink-0 ml-auto">
+      <div className="flex items-center gap-2.5 [@media(max-width:349px)]:gap-1 sm:gap-3 shrink-0 ml-auto">
         {/* Profile Button */}
         {(() => {
           const avatarKey = profile.avatarId || profile.avatar || 'c1';
@@ -44,7 +44,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           return (
             <button
               onClick={onOpenProfile}
-              className="h-10 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 transition cursor-pointer shadow-sm active:scale-95 group text-left shrink-0"
+              className="h-10 min-h-11 sm:min-h-0 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 transition cursor-pointer touch-manipulation shadow-sm active:scale-95 group text-left shrink-0"
               title={h.profileTitle}
             >
               <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-pill bg-zinc-950/80 border border-white/10 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
@@ -87,7 +87,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {isAnonymous && onOpenLogin && (
           <button
             onClick={onOpenLogin}
-            className="h-10 px-3 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-accent-primary/30 hover:bg-background-surface/60 text-accent-primary hover:text-blue-300 text-[10px] sm:text-xs font-mono font-bold uppercase transition cursor-pointer shadow-sm active:scale-95 flex items-center justify-center shrink-0"
+            className="h-10 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-3 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-accent-primary/30 hover:bg-background-surface/60 text-accent-primary hover:text-blue-300 text-[10px] sm:text-xs font-mono font-bold uppercase transition cursor-pointer touch-manipulation shadow-sm active:scale-95 flex items-center justify-center shrink-0"
             title={h.signIn}
           >
             {h.signIn}
@@ -97,7 +97,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Settings Cog Button */}
         <button
           onClick={onOpenSettings}
-          className="w-10 h-10 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
+          className="w-10 h-10 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer touch-manipulation shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
           title={h.settings}
         >
           <Icons.Settings className="w-4 h-4 xl:w-5 xl:h-5" />

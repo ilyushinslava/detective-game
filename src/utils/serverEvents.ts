@@ -92,6 +92,7 @@ const REJECT_REASON_TEXT: Record<string, string> = {
   NOT_HOST: "Это действие доступно только хосту комнаты.",
   NOT_AUTHORIZED_RESTART: "Запросить реванш может только участник матча.",
   INVALID_ACTION_FOR_MODE: "Действие недоступно в выбранном режиме игры.",
+  INVALID_ACTION_FOR_ROLE: "Это действие недоступно для вашей роли.",
   GAME_NOT_FOUND: "Матч не найден. Переподключитесь к комнате.",
   GAME_ALREADY_FINISHED: "Матч уже завершён.",
   TARGET_NOT_IN_RADIUS:

@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "../ui/Button";
+import type { RoomListStatus } from "../../hooks/useLobbyNetwork";
 
 interface TablesEmptyStateProps {
   lobbyTab: "PUBLIC" | "PRIVATE";
@@ -7,6 +8,8 @@ interface TablesEmptyStateProps {
   onToggleMockRooms?: () => void;
   useMockRooms?: boolean;
   showCreateButton?: boolean;
+  status?: RoomListStatus;
+  onRetry?: () => void;
 }
 
 export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
@@ -15,12 +18,16 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
   onToggleMockRooms,
   useMockRooms: _useMockRooms,
   showCreateButton = false,
+  status = "ready",
+  onRetry,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center py-12 px-6 text-center border border-border-subtle border-t border-t-border-strong rounded-2xl bg-gradient-to-br from-background-surface/80 to-background-main/80 shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl my-auto max-w-lg mx-auto w-full">
-      <div className="relative mb-5 flex flex-col items-center justify-center">
+    <div className="flex flex-col items-center justify-center py-12 [@media(max-height:700px)]:py-4 px-6 text-center border border-border-subtle border-t border-t-border-strong rounded-2xl bg-gradient-to-br from-background-surface/80 to-background-main/80 shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl my-auto max-w-lg mx-auto w-full">
+      <div className={`relative mb-5 [@media(max-height:620px)]:mb-2 flex flex-col items-center justify-center ${
+        status === "error" ? "[@media(max-height:620px)]:hidden" : ""
+      }`}>
         {/* Оптический видоискатель слежки */}
-        <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-2xl border border-white/10 bg-zinc-950/80 p-3 flex items-center justify-center relative shadow-[inset_0_2px_20px_rgba(0,0,0,0.9)] backdrop-blur-md">
+        <div className="size-20 sm:size-24 [@media(max-height:620px)]:size-12 rounded-2xl border border-white/10 bg-zinc-950/80 p-3 flex items-center justify-center relative shadow-[inset_0_2px_20px_rgba(0,0,0,0.9)] backdrop-blur-md">
           {/* Угловые засечки видоискателя */}
           <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t-2 border-l-2 border-white/30 rounded-tl-[2px]" />
           <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t-2 border-r-2 border-white/30 rounded-tr-[2px]" />
@@ -52,20 +59,37 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
         </div>
 
         {/* Статус поиска столов */}
-        <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-sans tracking-widest text-blue-400 uppercase">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-          <span>СВОБОДНЫХ СТОЛОВ НЕ НАЙДЕНО</span>
-        </div>
+        {status === "ready" && (
+          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-sans tracking-widest text-blue-400 uppercase">
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+            <span>СВОБОДНЫХ СТОЛОВ НЕ НАЙДЕНО</span>
+          </div>
+        )}
       </div>
-      <span className="text-xs sm:text-sm font-black tracking-widest text-zinc-200 uppercase mb-1">
-        {lobbyTab === "PUBLIC" ? "Открытых комнат не найдено" : "Приватных комнат не найдено"}
+      <span
+        role={status === "error" ? "alert" : status === "loading" ? "status" : undefined}
+        className="text-xs sm:text-sm font-black tracking-widest text-zinc-200 uppercase mb-1"
+      >
+        {status === "loading" ? "Загрузка списка столов…" :
+          status === "error" ? "Не удалось загрузить список столов" :
+          lobbyTab === "PUBLIC" ? "Открытых комнат не найдено" : "Приватных комнат не найдено"}
       </span>
-      <p className="text-[10px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 font-sans">
-        {lobbyTab === "PUBLIC"
-          ? "В списке комнат нет активных открытых игр. Создайте партию для подключения игроков."
-          : "В списке комнат нет активных приватных игр. Создайте партию с паролем."}
-      </p>
-      {showCreateButton && (
+      {status === "ready" && (
+        <p className="text-[10px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 font-sans">
+          {lobbyTab === "PUBLIC"
+            ? "В списке комнат нет активных открытых игр. Создайте партию для подключения игроков."
+            : "В списке комнат нет активных приватных игр. Создайте партию с паролем."}
+        </p>
+      )}
+      {status === "error" && (
+        <>
+          <p className="text-[10px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 [@media(max-height:620px)]:mb-2 font-sans">
+            Проверьте подключение к интернету и попробуйте ещё раз.
+          </p>
+          <Button variant="secondary" onClick={onRetry}>Повторить загрузку</Button>
+        </>
+      )}
+      {status === "ready" && showCreateButton && (
         <Button
           variant="primary"
           onClick={onCreateRoom}

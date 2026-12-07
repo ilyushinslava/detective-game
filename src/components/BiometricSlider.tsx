@@ -54,6 +54,7 @@ export const BiometricSlider = ({
   return (
     <div
       ref={trackRef}
+      data-testid="quick-play-slider"
       className={`relative w-full h-11 sm:h-12 md:h-13 rounded-full border transition-all duration-500 backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
         isTriggered
           ? "bg-red-600 border-red-400/80 shadow-[0_0_25px_rgba(220,38,38,0.7)]"

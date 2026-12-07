@@ -223,6 +223,25 @@ test("Общий ТВ и личные клиенты получают разны
       { type: "ACTION_REJECTED", reason: "NOT_YOUR_TURN" },
     ]);
 
+    for (const [packets, ownRoles] of [[tvPackets, 0], [mobilePackets, 1], [desktopPackets, 1]]) {
+      const { players } = packets.findLast(({ type }) => type === "ROOM_STATUS");
+      const cards = Object.values(players);
+      expect(cards).toHaveLength(2);
+      expect(cards.filter((card) => Object.hasOwn(card, "role"))).toHaveLength(ownRoles);
+      for (const card of cards) {
+        expect(card).not.toHaveProperty("connectionId");
+        expect(card).not.toHaveProperty("sessionEpoch");
+      }
+    }
+
+    await sendAction(mobile, { type: "ACCUSE" });
+    await expect(actionList.getByTestId("controller-reject-reason")).toHaveText("Это действие недоступно для вашей роли.");
+    await expect(tvBanner).toHaveText(neutralText);
+    expect(rejections(mobilePackets).at(-1)).toEqual({
+      type: "ACTION_REJECTED", reason: "INVALID_ACTION_FOR_ROLE",
+    });
+    expect(rejections(tvPackets).at(-1)).toEqual({ type: "ACTION_REJECTED" });
+
     const stateOf = (packets) => packets.findLast(({ type }) => type === "STATE_UPDATE")?.state;
     const screens = [tvPackets, mobilePackets, desktopPackets];
     const tvTrail = tv.getByTestId("shift-trail-cell");
@@ -279,6 +298,36 @@ test("Общий ТВ и личные клиенты получают разны
       .toEqual([null, null, null]);
     await expect(tvTrail).toHaveCount(0);
     await expect(desktopTrail).toHaveCount(0);
+
+    const mobileId = mobilePackets.findLast(({ type }) => type === "AUTH_TOKEN").clientId;
+    const { nickname } = tvPackets.findLast(({ type }) => type === "ROOM_STATUS").players[mobileId];
+    const ownRole = mobilePackets.findLast(({ type }) => type === "STATE_UPDATE").role;
+    const reconnectCounts = screens.map((packets) =>
+      packets.filter(({ type }) => type === "PLAYER_RECONNECTED").length
+    );
+    await mobile.evaluate(async () => {
+      const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
+      partyService.socket.onclose = null;
+      partyService.socket.close();
+    });
+
+    const pauseBanner = tv.getByTestId("tv-player-disconnected-banner");
+    const disconnected = { type: "PLAYER_DISCONNECTED", clientId: mobileId, nickname, graceTimeoutSec: 60 };
+    for (const packets of [tvPackets, desktopPackets]) {
+      await expect.poll(() => packets.findLast(({ type }) => type === "PLAYER_DISCONNECTED")).toEqual(disconnected);
+    }
+    await expect(pauseBanner.getByText(nickname, { exact: true })).toBeVisible();
+    await expect(pauseBanner.getByText(/^(Преступник|Детектив)$/i)).toHaveCount(0);
+    await expect(pauseBanner.getByText(/^00:5[0-9]$/)).toBeVisible();
+
+    const restoreCount = mobilePackets.filter(({ type }) => type === "SESSION_RESTORED").length;
+    await mobile.reload({ waitUntil: "domcontentloaded" });
+    await expect.poll(() => screens.map((packets, index) =>
+      packets.filter(({ type }) => type === "PLAYER_RECONNECTED").slice(reconnectCounts[index])
+    )).toEqual(screens.map(() => [{ type: "PLAYER_RECONNECTED", clientId: mobileId }]));
+    await expect.poll(() => mobilePackets.filter(({ type }) => type === "SESSION_RESTORED").slice(restoreCount))
+      .toEqual([expect.objectContaining({ clientId: mobileId, role: ownRole, authToken: expect.any(String) })]);
+    await expect(pauseBanner).toBeHidden();
   } finally {
     await Promise.all([tvContext, mobileContext, desktopContext].map((context) => context.close()));
   }

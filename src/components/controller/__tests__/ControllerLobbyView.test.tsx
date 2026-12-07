@@ -29,7 +29,6 @@ describe('ControllerLobbyView Component (Stage 3)', () => {
         readyClients={new Set()}
         selectedMode="MANIAC_VS_OPERATIVE"
         roleDistribution="RANDOM"
-        canStartMatch={false}
       />
     );
 
@@ -64,7 +63,6 @@ describe('ControllerLobbyView Component (Stage 3)', () => {
         onSelectMode={onSelectMode}
         roleDistribution="RANDOM"
         onSelectRoleDistribution={onSelectRoleDistribution}
-        canStartMatch={false}
       />
     );
 
@@ -85,34 +83,8 @@ describe('ControllerLobbyView Component (Stage 3)', () => {
     expect(onSelectRoleDistribution).toHaveBeenCalledWith('HOST_KILLER');
   });
 
-  it('кнопка «НАЧАТЬ МАТЧ» у хоста неактивна при неполной готовности и активна при canStartMatch', () => {
-    const onStartMatch = vi.fn();
-
-    const { rerender } = render(
-      <ControllerLobbyView
-        roomCode="12345"
-        isHost={true}
-        myNickname="Хост_Тест"
-        isReady={true}
-        onToggleReady={vi.fn()}
-        players={{
-          c1: { nickname: 'Хост_Тест', isHost: true },
-          c2: { nickname: 'Гость_Тест', isHost: false },
-        }}
-        readyClients={new Set(['c1'])}
-        selectedMode="MANIAC_VS_OPERATIVE"
-        roleDistribution="RANDOM"
-        canStartMatch={false}
-        onStartMatch={onStartMatch}
-      />
-    );
-
-    const startBtn = screen.getByTestId('controller-start-btn');
-    expect(startBtn).toBeDefined();
-    expect(startBtn.hasAttribute('disabled')).toBe(true);
-
-    // Оба игрока готовы
-    rerender(
+  it('ведущий ждёт запуска с телевизора даже после готовности обоих игроков', () => {
+    render(
       <ControllerLobbyView
         roomCode="12345"
         isHost={true}
@@ -126,16 +98,10 @@ describe('ControllerLobbyView Component (Stage 3)', () => {
         readyClients={new Set(['c1', 'c2'])}
         selectedMode="MANIAC_VS_OPERATIVE"
         roleDistribution="RANDOM"
-        canStartMatch={true}
-        onStartMatch={onStartMatch}
       />
     );
 
-    const activeStartBtn = screen.getByTestId('controller-start-btn');
-    expect(activeStartBtn).toBeDefined();
-    expect(activeStartBtn.hasAttribute('disabled')).toBe(false);
-
-    fireEvent.click(activeStartBtn);
-    expect(onStartMatch).toHaveBeenCalledTimes(1);
+    expect(screen.queryByRole('button', { name: /НАЧАТЬ МАТЧ/i })).toBeNull();
+    expect(screen.getByText('Матч запускается с телевизора')).toBeDefined();
   });
 });

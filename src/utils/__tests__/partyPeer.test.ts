@@ -115,6 +115,25 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Подключение и обмен сообщениями", () => {
+    it("завершает попытку создания комнаты при исчерпании кодов Морзе", () => {
+      const error = vi.fn();
+      partyService.subscribe("error", error);
+      sessionStorage.setItem("mp_session", JSON.stringify({ roomCode: "OVERFLOW_ROOM" }));
+      partyService.connect("OVERFLOW_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
+      const ws = MockWebSocket.instances[0];
+      ws.simulateOpen();
+
+      const packet = { type: "ERROR", message: "MORSE_POOL_EXHAUSTED" };
+      ws.simulateMessage(packet);
+      vi.advanceTimersByTime(60_000);
+      partyService.ensureConnection();
+
+      expect(error).toHaveBeenCalledWith(packet);
+      expect(ws.readyState).toBe(MockWebSocket.CLOSED);
+      expect(sessionStorage.getItem("mp_session")).toBeNull();
+      expect(MockWebSocket.instances).toHaveLength(1);
+    });
+
     it("формирует корректный URL комнаты и переходит в статус online при открытии сокета", () => {
       const presenceSpy = vi.fn();
       partyService.onPresenceChanged = presenceSpy;
@@ -204,6 +223,22 @@ describe("PartyService Network Client", () => {
       expect(ws2.sentMessages.length).toBe(1);
       const sent = JSON.parse(ws2.sentMessages[0]);
       expect(sent.type).toBe("KILL_CHARACTER");
+    });
+  });
+
+  it.each(["CONTROLLER", "TV_DISPLAY"])("ограничивает попытки %s, если сокет открывается без статуса комнаты", (device) => {
+    const states = vi.fn();
+    partyService.subscribe("connectionStateChange", states);
+    partyService.connect("TV_RECONNECT", "Агент", false, "MANIAC_VS_OPERATIVE", "client", device);
+    for (let attempt = 0; attempt < 4; attempt++) {
+      const socket = MockWebSocket.instances[attempt];
+      socket.simulateOpen();
+      socket.close();
+      vi.advanceTimersByTime(4_000);
+    }
+    expect(MockWebSocket.instances).toHaveLength(4);
+    expect(states).toHaveBeenLastCalledWith({
+      isConnected: false, isReconnecting: false, attempt: 3, maxAttempts: 3,
     });
   });
 

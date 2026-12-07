@@ -155,7 +155,7 @@ class PartyService {
     };
   }
 
-  async resolveRoom(query: { morse?: string; pin?: string }): Promise<ResolveRoomResponse> {
+  async resolveRoom(query: { morse?: string; pin?: string; clientType?: "CONTROLLER" }): Promise<ResolveRoomResponse> {
     // В тестовом окружении без запущенного сетевого сервера PartyKit обращаемся к реестру напрямую
     const isTestEnv =
       (typeof process !== "undefined" && (Boolean(process.env?.VITEST) || process.env?.NODE_ENV === "test")) ||
@@ -235,6 +235,7 @@ class PartyService {
     const params = new URLSearchParams({ action: "resolve" });
     if (query.morse) params.set("morse", query.morse);
     if (query.pin) params.set("pin", query.pin);
+    if (query.clientType) params.set("clientType", query.clientType);
 
     const url = `${httpProtocol}//${host}/party/main?${params.toString()}`;
     try {
@@ -392,7 +393,7 @@ class PartyService {
   get onPlayerDisconnected() {
     return ((...args: any[]) => this.emit("playerDisconnected", ...args)) as any;
   }
-  set onPlayerDisconnected(fn: ((info: { role?: Role; clientId: string; graceTimeoutSec: number }) => void) | null) {
+  set onPlayerDisconnected(fn: ((info: { clientId: string; nickname?: string; graceTimeoutSec: number }) => void) | null) {
     if (this.legacyHandlers.playerDisconnected) {
       this.off("playerDisconnected", this.legacyHandlers.playerDisconnected);
       this.legacyHandlers.playerDisconnected = null;
@@ -406,7 +407,7 @@ class PartyService {
   get onPlayerReconnected() {
     return ((...args: any[]) => this.emit("playerReconnected", ...args)) as any;
   }
-  set onPlayerReconnected(fn: ((info: { role?: Role; clientId: string }) => void) | null) {
+  set onPlayerReconnected(fn: ((info: { clientId: string }) => void) | null) {
     if (this.legacyHandlers.playerReconnected) {
       this.off("playerReconnected", this.legacyHandlers.playerReconnected);
       this.legacyHandlers.playerReconnected = null;
@@ -602,19 +603,24 @@ class PartyService {
       const ws = new WebSocket(url);
       this.socket = ws;
       this.matchIdentityRound = null;
+      const waitsForRoomStatus = this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER";
+      let receivedRoomStatus = false;
+      const reportConnected = () => {
+        this.reconnectAttempts = 0;
+        this.onPresenceChanged?.(true);
+        this.onConnectionStateChange?.({
+          isConnected: true,
+          isReconnecting: false,
+          attempt: 0,
+          maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+        });
+      };
 
       ws.onopen = () => {
         if (this.socket === ws) {
           void recoverPendingMatches().catch(() => {});
           this.failedAttempts = 0;
-          this.reconnectAttempts = 0;
-          this.onPresenceChanged?.(true);
-          this.onConnectionStateChange?.({
-            isConnected: true,
-            isReconnecting: false,
-            attempt: 0,
-            maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
-          });
+          if (!waitsForRoomStatus) reportConnected();
           this.stopHeartbeat();
           this.pingInterval = setInterval(() => {
             if (this.socket && this.socket.readyState === WebSocket.OPEN) {
@@ -668,6 +674,10 @@ class PartyService {
           if (data.type === "ERROR") {
             this.onError?.(data);
             this.onAction?.(data);
+            if (data.message === "MORSE_POOL_EXHAUSTED" && this.socket === ws) {
+              safeSessionStorage.removeItem("mp_session");
+              this.disconnect();
+            }
             return;
           }
 
@@ -749,6 +759,10 @@ class PartyService {
           }
 
           if (data.type === "ROOM_STATUS") {
+            if (waitsForRoomStatus && !receivedRoomStatus) {
+              receivedRoomStatus = true;
+              reportConnected();
+            }
             if (data.morseCode) {
               this.morseCode = data.morseCode;
             }
@@ -785,11 +799,15 @@ class PartyService {
         }
       };
 
-      ws.onclose = () => {
+      ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopHeartbeat();
           this.socket = null;
           this.onPresenceChanged?.(false);
+          if (this.clientType === "TV_DISPLAY" && event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") {
+            this.isSessionSuperseded = true;
+            this.onAction?.({ type: "ERROR", message: "SESSION_SUPERSEDED" });
+          }
 
           if (
             !this.isExplicitDisconnect &&
@@ -849,7 +867,7 @@ class PartyService {
           this.onConnectionStateChange?.({
             isConnected: false,
             isReconnecting: true,
-            attempt: this.reconnectAttempts + 1,
+            attempt: Math.min(this.reconnectAttempts + 1, GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS),
             maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
           });
         }
@@ -863,6 +881,8 @@ class PartyService {
     if (!this.roomCode) return;
     // Замещённую сессию не восстанавливаем автоматически (фокус вкладки, visibility).
     if (this.isSessionSuperseded) return;
+    if ((this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER") &&
+        this.reconnectTimeout) return;
 
     if (
       !this.socket ||
@@ -990,13 +1010,13 @@ class PartyService {
     }
   }
 
-  async verifyRoomMorse(roomCode: string, morse: string): Promise<{ ok: boolean; roomCode?: string; error?: string }> {
+  async verifyRoomMorse(roomCode: string, morse: string, targetParam: "roomCode" | "privateJoinId" = "roomCode"): Promise<{ ok: boolean; roomCode?: string; error?: string }> {
     const cleanMorse = morse.replace(/[•\.]/g, ".").replace(/[—–\-]/g, "-").replace(/[^.\-]/g, "");
     const isTestEnv =
       (typeof process !== "undefined" && (Boolean(process.env?.VITEST) || process.env?.NODE_ENV === "test")) ||
       import.meta.env?.MODE === "test" ||
       Boolean(import.meta.env?.VITEST);
-    if (isTestEnv) {
+    if (isTestEnv && targetParam === "roomCode") {
       try {
         const { publicRoomsRegistry, roomToMorseRegistry } = await import("../server/index");
         const meta = publicRoomsRegistry.get(roomCode);
@@ -1012,7 +1032,7 @@ class PartyService {
       } catch (_) {}
     }
 
-    if (import.meta.env.DEV) {
+    if (import.meta.env.DEV && targetParam === "roomCode") {
       try {
         const { MOCK_PRIVATE_ROOM_PASSWORDS } = await import("./mockRooms");
         if (MOCK_PRIVATE_ROOM_PASSWORDS[roomCode] && MOCK_PRIVATE_ROOM_PASSWORDS[roomCode] === cleanMorse) {
@@ -1023,7 +1043,8 @@ class PartyService {
 
     const { httpProtocol, host } = this.resolveEndpoints();
     try {
-      const url = `${httpProtocol}//${host}/party/main?action=verify_morse&roomCode=${encodeURIComponent(roomCode)}&morse=${encodeURIComponent(cleanMorse)}`;
+      const query = new URLSearchParams({ action: "verify_morse", [targetParam]: roomCode, morse: cleanMorse });
+      const url = `${httpProtocol}//${host}/party/main?${query}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
       const data = await res.json();
       return data;
@@ -1033,45 +1054,24 @@ class PartyService {
   }
 
   async fetchPublicRooms(): Promise<any[]> {
-    if (typeof window === "undefined" || typeof fetch === "undefined") {
-      return [];
-    }
     const { httpProtocol, host } = this.resolveEndpoints();
+    const paths = ["/party/main", "/parties/lobby/main", "/parties/main/lobby"];
+    let lastError: unknown;
 
-    try {
-      const res = await fetch(`${httpProtocol}//${host}/party/main?action=list`, {
-        signal: AbortSignal.timeout(2000),
-      });
-      if (res.ok) {
-        const rooms = await res.json();
-        if (Array.isArray(rooms) && rooms.length > 0) {
-          return rooms;
-        }
+    for (const path of paths) {
+      try {
+        const response = await fetch(`${httpProtocol}//${host}${path}?action=list`, {
+          signal: AbortSignal.timeout(2000),
+        });
+        if (!response.ok) throw new Error(`Room list HTTP ${response.status}`);
+        const rooms: unknown = await response.json();
+        if (Array.isArray(rooms)) return rooms;
+        throw new Error("Invalid room list response");
+      } catch (error) {
+        lastError = error;
       }
-    } catch (_) {}
-
-    try {
-      const res = await fetch(`${httpProtocol}//${host}/parties/lobby/main?action=list`, {
-        signal: AbortSignal.timeout(2000),
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch (_) {
-      // fallback to legacy /parties/main/lobby
     }
-
-    try {
-      const res = await fetch(`${httpProtocol}//${host}/parties/main/lobby?action=list`, {
-        signal: AbortSignal.timeout(2000),
-      });
-      if (res.ok) {
-        return await res.json();
-      }
-    } catch (_) {
-      // fallback
-    }
-    return [];
+    throw new Error("Room list unavailable", { cause: lastError });
   }
 
   private matchmakingSocket: WebSocket | null = null;

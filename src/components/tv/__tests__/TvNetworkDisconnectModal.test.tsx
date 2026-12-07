@@ -36,6 +36,22 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
     expect(preventDefaultSpy).toHaveBeenCalled();
   });
 
+  it('moves focus to the exit and restores remote focus after reconnecting', () => {
+    const view = (isOpen: boolean) => (
+      <>
+        <button>Начать матч</button>
+        <TvNetworkDisconnectModal isOpen={isOpen} />
+      </>
+    );
+    const { rerender } = render(view(false));
+    const start = screen.getByRole('button', { name: 'Начать матч' });
+    start.focus();
+    rerender(view(true));
+    expect(document.activeElement).toBe(screen.getByTestId('connection-loss-cancel-btn'));
+    rerender(view(false));
+    expect(document.activeElement).toBe(start);
+  });
+
   it('cleanly removes window listeners upon unmount', () => {
     const removeEventListenerSpy = vi.spyOn(window, 'removeEventListener');
     const { unmount } = render(<TvNetworkDisconnectModal isOpen={true} />);

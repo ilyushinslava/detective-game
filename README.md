@@ -75,6 +75,12 @@ npm run dev
   npm run server:standalone
   # запускает server-standalone.mjs на порту process.env.PORT || 1999
   ```
+  Используйте Node.js 24. SQLite хранит результаты и очередь в `.match-data/results.sqlite`.
+  Задайте `MATCH_RESULTS_DB_PATH` на постоянном диске, чтобы новый процесс открыл ту же базу.
+  Каждое место получает приватный пакет `MATCH_RECOVERY` до завершения матча.
+  Результат доступен по `GET /parties/main/match-result?matchId=…&seatNo=…` с персональным
+  ключом в `Authorization: Bearer …`. Очередь ожидает будущей привязки профилей.
+  Постоянное хранение в PartyKit зависит от отдельного адаптера.
 - **Одновременный запуск frontend и backend одной командой:**
   ```bash
   npm run dev:all

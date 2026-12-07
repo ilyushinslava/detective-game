@@ -91,6 +91,41 @@ describe("Standalone match results", () => {
     vi.restoreAllMocks();
   });
 
+  it("preserves the TV result before allowing the TV session to start a new match", async () => {
+    const tv = connect(0, "", "tv", "TV_DISPLAY");
+    const phones = [connect(1, "", "phone-1", "CONTROLLER"), connect(2, "", "phone-2", "CONTROLLER")];
+    const send = (conn, type) => server.onMessage(JSON.stringify({ type }), conn);
+    const recoverySeat = (conn) => conn.packets.findLast((packet) => packet.type === "MATCH_RECOVERY");
+    for (const phone of phones) send(phone, "PLAYER_READY");
+    send(tv, "START_MATCH");
+    const previousSeat = recoverySeat(phones[0]);
+
+    let commitResult;
+    results.mockImplementationOnce((result) => new Promise((resolve) => {
+      commitResult = () => {
+        finalize(result);
+        resolve();
+      };
+    }));
+    finish();
+    send(tv, "TV_CONFIRM_RESTART");
+    expect(recoverySeat(phones[0])).toBe(previousSeat);
+    expect(rows(previousSeat.matchId).matches).toHaveLength(0);
+
+    commitResult();
+    await Promise.resolve();
+    expect(server.state.status).toBe("FINISHED");
+    for (const phone of phones) {
+      send(phone, "TV_CONFIRM_RESTART");
+      expect(phone.packets.at(-1)).toMatchObject({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
+    }
+    send(tv, "TV_CONFIRM_RESTART");
+    expect(server.state.status).toBe("PLAYING");
+    expect(recoverySeat(phones[0]).matchId).not.toBe(previousSeat.matchId);
+    expect(rows(previousSeat.matchId)).toMatchObject({ matches: [{ match_id: previousSeat.matchId }], jobs: [] });
+    expect((await recover(previousSeat)).status).toBe(200);
+  });
+
   it("uses the verified profile, retains it on reconnect and rechecks identity for a rematch", async () => {
     const host = connect(0);
     const guest = connect(1);

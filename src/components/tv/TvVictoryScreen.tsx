@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import type { Character, GameModeType, Role } from '../../types/game';
 import { getKillerRoleName, getDetectiveRoleName, getGameModeTitle } from '../../constants/gameMeta';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
@@ -35,6 +35,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 }) => {
   const isKillerWinner = winner === 'KILLER';
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
+  const restartRef = useRef<HTMLButtonElement>(null);
+  const lobbyRef = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    const control = focusedControl === 'RESTART' ? restartRef.current : lobbyRef.current;
+    control?.focus({ preventScroll: true });
+  }, [focusedControl]);
 
   const killerRoleName = getKillerRoleName(mode);
   const detectiveRoleName = getDetectiveRoleName(mode);
@@ -43,6 +50,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   // Клавиатурная навигация D-Pad для пульта ТВ
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       if (e.key === 'ArrowLeft' || e.keyCode === 37 || e.keyCode === 21) {
         e.preventDefault();
         soundManager.play('click');
@@ -218,9 +226,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       <div className="w-full relative z-10 shrink-0 pt-2 border-t border-white/10 flex flex-col items-center gap-2">
         <div className="flex items-center justify-center gap-4 w-full max-w-2xl">
           <Button
+            ref={restartRef}
             variant={focusedControl === 'RESTART' ? 'primary-danger' : 'secondary'}
             data-tv-victory-btn="restart"
             tabIndex={0}
+            onFocus={() => setFocusedControl('RESTART')}
             onClick={() => {
               soundManager.play('confirm');
               onRestart();
@@ -238,9 +248,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           </Button>
 
           <Button
+            ref={lobbyRef}
             variant={focusedControl === 'LOBBY' ? 'primary' : 'secondary'}
             data-tv-victory-btn="lobby"
             tabIndex={0}
+            onFocus={() => setFocusedControl('LOBBY')}
             onClick={() => {
               soundManager.play('confirm');
               onExitToLobby();
@@ -259,7 +271,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         </div>
 
         <div className="text-[11px] font-sans uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-2">
-          <span>D-PAD: ВЛЕВО/ВПРАВО • ВЫБОР: [ENTER] • ХОСТ МОЖЕТ ВЫБРАТЬ РЕВАНШ НА ТЕЛЕФОНЕ</span>
+          <span>D-PAD: ВЛЕВО/ВПРАВО • ВЫБОР: [ENTER]</span>
         </div>
       </div>
     </div>

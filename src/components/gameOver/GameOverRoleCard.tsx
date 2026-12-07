@@ -35,7 +35,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
     ? isKillerSide
       ? 'border-2 border-rose-500/80 shadow-[0_0_20px_rgba(244,63,94,0.35)] ring-1 ring-rose-400/40 bg-zinc-950'
       : 'border-2 border-blue-500/80 shadow-[0_0_20px_rgba(59,130,246,0.35)] ring-1 ring-blue-400/40 bg-zinc-950'
-    : 'border border-white/5 bg-zinc-950/60 opacity-40 hover:opacity-75';
+    : 'border border-white/10 bg-zinc-950/60';
 
   return (
     <div
@@ -44,7 +44,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
           onSelectPhoto(char);
         }
       }}
-      className={`group relative h-44 sm:h-48 overflow-hidden rounded-2xl flex flex-col justify-between p-3 select-none transition-all duration-200 ${winnerCardClass} ${
+      className={`game-over-participant group relative min-h-44 sm:min-h-48 min-w-0 overflow-hidden rounded-2xl flex flex-col justify-between p-3 select-none transition-all duration-200 ${winnerCardClass} ${
         char && imgUrl ? 'cursor-pointer active:scale-[0.98]' : ''
       }`}
     >
@@ -65,13 +65,13 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 flex items-center justify-between w-full">
+      <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-1 w-full">
         {isCharWinner ? (
           <span className="bg-white text-zinc-950 font-black font-sans text-[9px] uppercase px-2 py-0.5 rounded shadow-sm">
             {winnerLabel}
           </span>
         ) : (
-          <span className="bg-zinc-900 text-zinc-500 border border-white/5 font-sans font-bold text-[9px] uppercase px-1.5 py-0.5 rounded">
+          <span className="bg-zinc-900 text-zinc-300 border border-white/5 font-sans font-bold text-[9px] uppercase px-1.5 py-0.5 rounded">
             {defeatLabel}
           </span>
         )}
@@ -80,7 +80,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </span>
       </div>
 
-      <div className="relative z-10 mt-auto pr-5">
+      <div className="game-over-participant-name relative z-10 mt-auto pr-5">
         <span
           className={`inline-block text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
         >
@@ -92,7 +92,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
       </div>
 
       {char && imgUrl && (
-        <div className="absolute bottom-2.5 right-2.5 z-10 w-5 h-5 rounded-md bg-black/60 backdrop-blur-sm flex items-center justify-center text-zinc-400 group-hover:text-white transition-colors">
+        <div className="game-over-photo-hint absolute bottom-2.5 right-2.5 z-10 w-5 h-5 rounded-md bg-black/60 backdrop-blur-sm flex items-center justify-center text-zinc-400 group-hover:text-white transition-colors">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />

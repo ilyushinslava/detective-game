@@ -72,10 +72,13 @@ function getOrCreateRoom(roomId) {
   return entry;
 }
 
-function setCorsHeaders(res) {
-  res.setHeader('Access-Control-Allow-Origin', '*');
-  res.setHeader('Access-Control-Allow-Methods', 'GET, POST, OPTIONS');
-  res.setHeader('Access-Control-Allow-Headers', 'Content-Type, Authorization');
+async function sendHandlerResponse(res, response) {
+  const body = response.body === null ? undefined : Buffer.from(await response.arrayBuffer());
+  const headers = Object.fromEntries(response.headers);
+  const cookies = response.headers.getSetCookie();
+  if (cookies.length > 0) headers['set-cookie'] = cookies;
+  res.writeHead(response.status, headers);
+  res.end(body);
 }
 
 const server = http.createServer(async (req, res) => {
@@ -85,16 +88,24 @@ const server = http.createServer(async (req, res) => {
       method: req.method,
       headers: req.headers,
     }));
-    res.writeHead(response.status, Object.fromEntries(response.headers));
-    res.end(await response.text());
+    await sendHandlerResponse(res, response);
     return;
   }
-  setCorsHeaders(res);
-
-  if (req.method === 'OPTIONS') {
-    res.writeHead(204);
-    res.end();
-    return;
+  // 1. Маршрутизация к Matchmaker Party
+  if (recoveryUrl.pathname.startsWith('/parties/matchmaker')) {
+    try {
+      const response = await matchmakerServer.onRequest(new Request(recoveryUrl, {
+        method: req.method,
+        headers: req.headers,
+      }));
+      await sendHandlerResponse(res, response);
+      return;
+    } catch (err) {
+      console.error('[Standalone Server] Matchmaker HTTP Handler Error:', err);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Internal Matchmaker Error' }));
+      return;
+    }
   }
 
   const hostHeader = req.headers.host || `localhost:${PORT}`;
@@ -106,24 +117,6 @@ const server = http.createServer(async (req, res) => {
     headers: req.headers,
   });
 
-  // 1. Маршрутизация к Matchmaker Party
-  if (reqUrl.pathname.startsWith('/parties/matchmaker')) {
-    try {
-      const response = await matchmakerServer.onRequest(standardReq);
-      const body = await response.text();
-      res.writeHead(response.status || 200, {
-        'Content-Type': response.headers.get('Content-Type') || 'application/json',
-      });
-      res.end(body);
-      return;
-    } catch (err) {
-      console.error('[Standalone Server] Matchmaker HTTP Handler Error:', err);
-      res.writeHead(500, { 'Content-Type': 'application/json' });
-      res.end(JSON.stringify({ error: 'Internal Matchmaker Error' }));
-      return;
-    }
-  }
-
   // 2. Маршрутизация к Lobby Party
   if (
     reqUrl.pathname === '/rooms' ||
@@ -134,11 +127,7 @@ const server = http.createServer(async (req, res) => {
   ) {
     try {
       const response = await lobbyServer.onRequest(standardReq);
-      const body = await response.text();
-      res.writeHead(response.status || 200, {
-        'Content-Type': response.headers.get('Content-Type') || 'application/json',
-      });
-      res.end(body);
+      await sendHandlerResponse(res, response);
       return;
     } catch (err) {
       console.error('[Standalone Server] Lobby HTTP Handler Error:', err);
@@ -153,11 +142,7 @@ const server = http.createServer(async (req, res) => {
     try {
       const defaultRoom = getOrCreateRoom('main').server;
       const response = await defaultRoom.onRequest(standardReq);
-      const body = await response.text();
-      res.writeHead(response.status || 200, {
-        'Content-Type': response.headers.get('Content-Type') || 'application/json',
-      });
-      res.end(body);
+      await sendHandlerResponse(res, response);
       return;
     } catch (err) {
       console.error('[Standalone Server] HTTP Handler Error:', err);

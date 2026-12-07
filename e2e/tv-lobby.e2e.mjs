@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { devices, expect, test } from "@playwright/test";
+import { expectInSafeArea, expectNoDocumentScroll, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
 
 const waitingForConnection = "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ ИГРОКОВ";
 const waitingForReadiness = "ОЖИДАНИЕ ГОТОВНОСТИ ИГРОКОВ";
@@ -111,6 +112,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await host.goto(`./?clientType=CONTROLLER&room=${room}`);
       const hostReady = host.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" });
       await expect(hostReady).toBeVisible();
+      await expect(host.getByText("Матч запускается с телевизора")).toBeVisible();
+      await expect(host.getByRole("button", { name: "НАЧАТЬ МАТЧ" })).toHaveCount(0);
       await count(1);
       await frame("02-one-player", waitingForConnection);
 
@@ -118,7 +121,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       const guestReady = guest.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" });
       await expect(guestReady).toBeVisible();
       await count(2);
-      await host.getByRole("button", { name: "Я — ПРЕСТУПНИК" }).click();
+      for (const phone of [host, guest]) {
+        await expect(phone.getByText("ИГРОК", { exact: true })).toBeVisible();
+        await expect(phone.getByText("ХОСТ КОМНАТЫ")).toHaveCount(0);
+        await expect(phone.getByRole("button", { name: "Я — ПРЕСТУПНИК" })).toHaveCount(0);
+      }
       await hostReady.click();
       await expect(tv.getByText("Готов", { exact: true })).toBeVisible();
       await expect(tv.getByText("Не готов", { exact: true })).toBeVisible();
@@ -141,12 +148,12 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect(passAndPlay).toHaveAttribute("aria-pressed", "true");
       await frame("06-pass-and-play", "НАЧАТЬ МАТЧ", true);
 
-      const hostId = Object.keys(readyPacket.players).find((id) => readyPacket.players[id].isHost);
+      const phoneId = Object.keys(readyPacket.players)[0];
       tvSocket.send(JSON.stringify({
         ...readyPacket,
         status: "WAITING",
-        players: { [hostId]: { ...readyPacket.players[hostId], nickname: longName } },
-        readyClients: [hostId],
+        players: { [phoneId]: { ...readyPacket.players[phoneId], nickname: longName } },
+        readyClients: [phoneId],
       }));
       const thiefMode = tv.getByRole("button", { name: /ОЦЕПЛЕНИЕ/ });
       await tv.keyboard.press("ArrowDown");
@@ -157,7 +164,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await tv.keyboard.press("Enter");
       await expect(thiefMode).toHaveAttribute("aria-pressed", "true");
       await expect(tv.getByTitle(longName)).toBeVisible();
-      await expect(tv.getByText("HOST", { exact: true })).toBeVisible();
+      await expect(tv.getByText("HOST", { exact: true })).toHaveCount(0);
       await expect(tv.getByText("Готов", { exact: true })).toBeVisible();
       await frame("08-long-name", "НАЧАТЬ МАТЧ", true);
       await tv.keyboard.press("ArrowDown");
@@ -169,3 +176,230 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     }
   });
 }
+
+test("TV Party сохраняет приглашение при обрыве и после выхода последнего телефона", async ({ browser, baseURL }, testInfo) => {
+  const room = `tv-lobby-${randomUUID().slice(0, 8)}`;
+  const options = { baseURL, serviceWorkers: "block" };
+  const contexts = await Promise.all([
+    browser.newContext({ ...options, viewport: { width: 1280, height: 720 } }),
+    browser.newContext({ ...options, ...devices["iPhone SE"] }),
+    browser.newContext({ ...options, ...devices["iPhone SE"] }),
+  ]);
+  try {
+    for (const context of contexts) {
+      await context.route("**/*", (route) =>
+        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+    }
+    const [tv, host, guest] = await Promise.all(contexts.map((context) => context.newPage()));
+    const phoneUrl = `./?clientType=CONTROLLER&room=${room}`;
+    const count = (n) => expect(tv.getByText(`ИГРОКИ В СЕТИ (${n})`, { exact: true })).toBeVisible();
+    const leave = (phone) => phone.getByRole("button", { name: "ПОКИНУТЬ ЛОББИ" });
+    await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
+    const code = tv.getByRole("img", { name: /^[.-]{7}$/ });
+    await expect(code).toBeVisible();
+    const morse = await code.getAttribute("aria-label");
+
+    await host.goto(phoneUrl);
+    await count(1);
+    await guest.goto(phoneUrl);
+    await count(2);
+    const checkMobile = async (...controls) => {
+      for (const viewport of mobileViewports) {
+        await guest.setViewportSize(viewport);
+        for (const control of controls) {
+          await expectInSafeArea(control);
+          const box = await control.boundingBox();
+          expect(box.width).toBeGreaterThanOrEqual(44);
+          expect(box.height).toBeGreaterThanOrEqual(44);
+        }
+        await expectNoDocumentScroll(guest);
+      }
+      await guest.setViewportSize({ width: 375, height: 667 });
+    };
+    await setMobileSafeArea(guest);
+    await checkMobile(leave(guest), guest.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" }));
+    await host.goto("about:blank");
+    await count(1);
+    await expect(guest.getByText("Ожидание подключения...")).toBeVisible();
+    await guest.screenshot({ path: testInfo.outputPath("tv-phone-waiting.png") });
+    await expect(code).toHaveAttribute("aria-label", morse);
+
+    await host.goto(phoneUrl);
+    await expect(host.getByText("ИГРОК", { exact: true })).toBeVisible();
+    await count(2);
+    await leave(guest).click();
+    await count(1);
+    await leave(host).click();
+    await count(0);
+    await expect(code).toHaveAttribute("aria-label", morse);
+
+    const morseTab = guest.getByRole("button", { name: "МОРЗЕ", exact: true });
+    await checkMobile(morseTab);
+    await morseTab.tap();
+    await expect(morseTab).toHaveAttribute("aria-pressed", "true");
+    const key = guest.getByRole("button", { name: "Ключ телеграфа" });
+    const connect = guest.getByRole("button", { name: "ПОДКЛЮЧИТЬСЯ", exact: true });
+    await checkMobile(key, connect, guest.getByRole("button", { name: "В МЕНЮ", exact: true }));
+    await expect(connect).toBeDisabled();
+    for (const symbol of morse) {
+      await key.click({ delay: symbol === "-" ? 350 : 0 });
+    }
+    await expect(connect).toBeEnabled();
+    await checkMobile(key, connect, guest.getByRole("button", { name: "Удалить", exact: true }));
+    await guest.screenshot({ path: testInfo.outputPath("tv-morse-complete.png") });
+    await connect.tap();
+    await expect(leave(guest)).toBeVisible();
+    await count(1);
+    await expect(code).toHaveAttribute("aria-label", morse);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test("TV Party принимает команду реванша только от ТВ", async ({ browser, baseURL }) => {
+  const room = `tv-rematch-${randomUUID().slice(0, 8)}`;
+  const contexts = await Promise.all([
+    browser.newContext({ baseURL, serviceWorkers: "block", viewport: { width: 1280, height: 720 } }),
+    ...[1, 2].map(() => browser.newContext({ baseURL, serviceWorkers: "block", ...devices["iPhone SE"] })),
+  ]);
+  try {
+    for (const context of contexts) {
+      await context.route("**/*", (route) =>
+        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+    }
+    const [tv, ...phones] = await Promise.all(contexts.map((context) => context.newPage()));
+    const observed = phones.map((phone) => {
+      const packets = [];
+      phone.on("websocket", (socket) => {
+        if (new URL(socket.url()).pathname !== `/party/${room}`) return;
+        socket.on("framereceived", ({ payload }) => {
+          if (typeof payload === "string") packets.push(JSON.parse(payload));
+        });
+      });
+      return packets;
+    });
+    const send = (page, packet) => page.evaluate(async (message) => {
+      const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
+      partyService.socket.send(JSON.stringify(message));
+    }, packet);
+    const matchIds = (packets) => packets.filter(({ type }) => type === "MATCH_RECOVERY").map(({ matchId }) => matchId);
+
+    await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
+    await expect(tv.getByRole("img", { name: /^[.-]{7}$/ })).toBeVisible();
+    for (const phone of phones) await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
+    for (const phone of phones) await phone.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" }).click();
+    await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
+    await expect.poll(() => observed.map((packets) => matchIds(packets).length)).toEqual([1, 1]);
+    const [matchId] = matchIds(observed[0]);
+
+    for (const [index, phone] of phones.entries()) {
+      await send(phone, { type: "TV_CONFIRM_RESTART", payload: { requestedBy: "HOST", roleAction: "SWAP" } });
+      await expect.poll(() => observed[index].findLast(({ type }) => type === "ACTION_REJECTED")?.reason)
+        .toBe("NOT_HOST");
+    }
+    expect(observed.map(matchIds)).toEqual([[matchId], [matchId]]);
+
+    await send(tv, { type: "TV_CONFIRM_RESTART" });
+    await expect.poll(() => observed.map((packets) => matchIds(packets).length)).toEqual([2, 2]);
+    const [, rematchId] = matchIds(observed[0]);
+    expect(rematchId).not.toBe(matchId);
+    expect(matchIds(observed[1])).toEqual([matchId, rematchId]);
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});
+
+test("TV Party автоматически возвращает телефон и ТВ и сообщает об окончательной потере ТВ", async ({ browser, baseURL }) => {
+  test.setTimeout(110_000);
+  const room = `tv-reconnect-${randomUUID().slice(0, 8)}`;
+  const options = { baseURL, serviceWorkers: "block" };
+  const contexts = await Promise.all([
+    browser.newContext({ ...options, viewport: { width: 1280, height: 720 } }),
+    ...[1, 2].map(() => browser.newContext({ ...options, ...devices["iPhone SE"] })),
+  ]);
+  try {
+    for (const context of contexts) {
+      await context.route("**/*", (route) =>
+        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+    }
+    const [tv, first, second] = await Promise.all(contexts.map((context) => context.newPage()));
+    const fault = async (page) => {
+      let link;
+      let blocked = false;
+      await page.routeWebSocket((url) => url.pathname === `/party/${room}`, (client) => {
+        if (blocked) {
+          client.close({ code: 1013 });
+          return;
+        }
+        link = { client, server: client.connectToServer() };
+      });
+      return {
+        drop() {
+          blocked = true;
+          link.server.close();
+          link.client.close();
+        },
+        restore() { blocked = false; },
+      };
+    };
+    const tvNetwork = await fault(tv);
+    const phoneNetwork = await fault(first);
+    const packets = [];
+    second.on("websocket", (socket) => {
+      if (new URL(socket.url()).pathname !== `/party/${room}`) return;
+      socket.on("framereceived", ({ payload }) => {
+        if (typeof payload === "string") packets.push(JSON.parse(payload));
+      });
+    });
+    const roomStatus = () => packets.findLast(({ type }) => type === "ROOM_STATUS");
+    const ready = (page) => page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" });
+    const count = (n) => expect(tv.getByText(`ИГРОКИ В СЕТИ (${n})`, { exact: true })).toBeVisible();
+
+    await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
+    const morse = tv.getByRole("img", { name: /^[.-]{7}$/ });
+    await expect(morse).toBeVisible();
+    const invitation = await morse.getAttribute("aria-label");
+    await first.goto(`./?clientType=CONTROLLER&room=${room}`);
+    await count(1);
+    await second.goto(`./?clientType=CONTROLLER&room=${room}`);
+    await count(2);
+    await ready(first).click();
+    await ready(second).click();
+    await expect.poll(() => roomStatus()?.status).toBe("READY_TO_START");
+    const [firstId, secondId] = Object.keys(roomStatus().players);
+
+    phoneNetwork.drop();
+    await expect(first.getByText(/ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ/)).toBeVisible();
+    await count(1);
+    await expect.poll(() => roomStatus()?.players[firstId]?.isDisconnected).toBe(true);
+    phoneNetwork.restore();
+    await count(2);
+    await expect(ready(first)).toBeVisible();
+    await expect.poll(() => roomStatus()?.readyClients).toEqual([secondId]);
+    expect(Object.keys(roomStatus().players)).toEqual([firstId, secondId]);
+    expect(roomStatus().players[firstId].isHost).toBe(false);
+    await ready(first).click();
+    const start = tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" });
+    await expect(start).toBeEnabled();
+    await start.focus();
+
+    tvNetwork.drop();
+    await expect(tv.getByText(/ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ/)).toBeVisible();
+    for (const phone of [first, second]) await expect(phone.getByText("ТВ восстанавливает связь…")).toBeVisible();
+    tvNetwork.restore();
+    await expect(morse).toHaveAttribute("aria-label", invitation);
+    await expect(start).toBeEnabled();
+    await expect(start).toBeFocused();
+    await expect(first.getByText("Матч запускается с телевизора")).toBeVisible();
+
+    tvNetwork.drop();
+    await expect(tv.getByText(/Сервер недоступен/)).toBeVisible({ timeout: 15_000 });
+    await expect(tv.getByText(/Попытка \d из/)).toHaveCount(0);
+    for (const phone of [first, second]) {
+      await expect(phone.getByText(/ТВ-хост отключился. Подключитесь по новому приглашению/))
+        .toBeVisible({ timeout: 65_000 });
+    }
+  } finally {
+    await Promise.all(contexts.map((context) => context.close()));
+  }
+});

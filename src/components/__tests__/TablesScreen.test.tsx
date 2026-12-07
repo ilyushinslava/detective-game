@@ -88,7 +88,7 @@ describe("TablesScreen", () => {
     expect(screen.getByText(/Комната заполнена: нет свободных мест./i)).toBeDefined();
     
     // Проверяем кнопку закрытия ошибки
-    const closeErrorBtn = screen.getByTitle("Закрыть");
+    const closeErrorBtn = screen.getByRole("button", { name: "Закрыть" });
     fireEvent.click(closeErrorBtn);
     expect(mockClear).toHaveBeenCalled();
 

@@ -76,6 +76,68 @@ function startPlayingRoom(mode: string) {
 
 let activeServers: GameRoomServer[] = [];
 
+describe("Полномочия игровых ролей", () => {
+  const actions = [
+    ["MANIAC_VS_OPERATIVE", "KILL_CHARACTER", "KILLER"],
+    ["MANIAC_VS_OPERATIVE", "TARGET_KILL", "KILLER"],
+    ["THIEF_HUNT", "ROB_NEIGHBOR", "KILLER"],
+    ["THIEF_HUNT", "ROB", "KILLER"],
+    ["THIEF_HUNT", "STEAL", "KILLER"],
+    ["MANIAC_VS_OPERATIVE", "DISGUISE", "KILLER"],
+    ["THIEF_HUNT", "FAST_DISGUISE", "KILLER"],
+    ["MANIAC_VS_OPERATIVE", "ESCAPE_MANIAC", "KILLER"],
+    ["MANIAC_VS_OPERATIVE", "CLEANUP", "KILLER"],
+    ["MANIAC_VS_OPERATIVE", "EXONERATE", "DETECTIVE"],
+    ["MANIAC_VS_OPERATIVE", "ACCUSE", "DETECTIVE"],
+    ["THIEF_HUNT", "ARREST", "DETECTIVE"],
+    ["THIEF_HUNT", "SWEAR_IN_OFFICER", "DETECTIVE"],
+    ["MANIAC_VS_OPERATIVE", "SET_INSPECTOR_ROLE", "DETECTIVE"],
+  ] as const;
+
+  it.each(actions)("%s: %s доступно роли %s в её ход", (mode, type, role) => {
+    const { server } = startPlayingRoom(mode);
+    const host = server.state.players.c_host;
+    const guest = server.state.players.c_guest;
+    host.role = role;
+    guest.role = role === "KILLER" ? "DETECTIVE" : "KILLER";
+    server.state.gameState!.currentTurn = role;
+    expect(server.validateActionLogic({ type }, host)).toEqual({ valid: true });
+    server.state.gameState!.currentTurn = guest.role;
+    expect(server.validateActionLogic({ type }, guest)).toEqual({
+      valid: false, reason: "INVALID_ACTION_FOR_ROLE",
+    });
+  });
+
+  it.each(["CAPTURE_SPY", "INTERROGATE", "CLEANUP"])("%s доступно активному агенту обеих ролей", (type) => {
+    const { server } = startPlayingRoom("SECRET_SERVICE");
+    const players = Object.values(server.state.players);
+    players.forEach((active, index) => {
+      server.state.gameState!.activeSpyIndex = index;
+      expect(server.validateActionLogic({ type }, active)).toEqual({ valid: true });
+      expect(server.validateActionLogic({ type }, players[1 - index])).toEqual({
+        valid: false, reason: "NOT_YOUR_TURN",
+      });
+    });
+  });
+
+  it("сохраняет допустимость общего ACCUSE в LINE_UP для обеих ролей", () => {
+    const { server } = startPlayingRoom("LINE_UP");
+    for (const player of Object.values(server.state.players)) {
+      server.state.gameState!.currentTurn = player.role;
+      expect(server.validateActionLogic({ type: "ACCUSE" }, player)).toEqual({ valid: true });
+    }
+  });
+
+  it("разрешает одному контроллеру действия обеих ролей в Pass & Play", () => {
+    const { server } = startPlayingRoom("MANIAC_VS_OPERATIVE");
+    server.state.isPassAndPlay = true;
+    const player = server.state.players.c_host;
+    for (const type of ["KILL_CHARACTER", "ACCUSE"]) {
+      expect(server.validateActionLogic({ type }, player)).toEqual({ valid: true });
+    }
+  });
+});
+
 beforeEach(() => {
   publicRoomsRegistry.clear();
   roomToMorseRegistry.clear();

@@ -1,4 +1,4 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Icons } from '../ui/Icons';
 
@@ -7,6 +7,8 @@ export interface TvNetworkDisconnectModalProps {
   attempt?: number;
   maxAttempts?: number;
   onCancel?: () => void;
+  failureMessage?: string | null;
+  isController?: boolean;
 }
 
 /**
@@ -19,23 +21,35 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   attempt = 1,
   maxAttempts = 10,
   onCancel,
+  failureMessage,
+  isController,
 }) => {
+  const cancelButton = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const previousFocus = document.activeElement;
+    cancelButton.current?.focus();
+    return () => {
+      if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
+    };
+  }, [isOpen]);
+
   // Блокировка игрового ввода с пульта (D-Pad, клавиатура, указатели), кроме кнопки аварийного выхода
   useEffect(() => {
     if (!isOpen) return;
 
     const blockAllInput = (e: Event) => {
       const target = e.target as HTMLElement | null;
-      if (target && typeof target.closest === 'function' && target.closest('[data-emergency-exit="true"]')) {
-        return; // Разрешаем клик и фокус по кнопке аварийного выхода
-      }
-
       if (e.type === 'keydown' && (e as KeyboardEvent).key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         onCancel?.();
         return;
       }
+
+      if (target?.closest?.('[data-emergency-exit="true"]') &&
+          (!(e instanceof KeyboardEvent) || e.key === 'Enter' || e.key === ' ')) return;
 
       e.preventDefault();
       e.stopPropagation();
@@ -78,21 +92,24 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
 
           {/* Акцидентный заголовок */}
           <h2 className="font-display text-2xl sm:text-4xl 2xl:text-5xl font-black uppercase tracking-wider text-red-500 drop-shadow-[0_0_35px_rgba(239,68,68,0.85)] text-center px-6 leading-tight mb-4">
-            ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...
+            {failureMessage ?? 'ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...'}
           </h2>
 
-          {/* Диагностическая информация */}
-          <p className="font-mono text-xs sm:text-sm uppercase tracking-widest text-zinc-400 text-center mb-2">
-            Восстановление канала PartyKit • Попытка {attempt} из {maxAttempts}
-          </p>
-
-          <p className="font-mono text-[11px] text-zinc-500 uppercase tracking-widest text-center mb-6">
-            Управление пультом временно заблокировано до восстановления связи
-          </p>
+          {!failureMessage && (
+            <>
+              <p className="font-mono text-xs sm:text-sm uppercase tracking-widest text-zinc-400 text-center mb-2">
+                Попытка {attempt} из {maxAttempts}
+              </p>
+              <p className="font-mono text-[11px] text-zinc-500 uppercase tracking-widest text-center mb-6">
+                {isController ? 'Ожидаем восстановления связи' : 'Управление пультом временно заблокировано до восстановления связи'}
+              </p>
+            </>
+          )}
 
           {/* Аварийный выход: разрыв переподключения и возврат в главное меню */}
           <button
             type="button"
+            ref={cancelButton}
             data-emergency-exit="true"
             data-testid="connection-loss-cancel-btn"
             onClick={() => {
@@ -103,7 +120,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
             className="px-6 py-3.5 rounded-2xl border border-rose-500/40 hover:border-rose-500/80 bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(244,63,94,0.3)] hover:shadow-[0_0_30px_rgba(244,63,94,0.5)] active:scale-95 flex items-center gap-2"
           >
             <Icons.Close className="w-4 h-4 text-rose-300" />
-            <span>В ГЛАВНОЕ МЕНЮ (ОТМЕНА)</span>
+            <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>
           </button>
         </motion.div>
       )}

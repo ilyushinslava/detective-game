@@ -159,7 +159,28 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
   });
 
-  it("automatically cleans up stale session on ROOM_NOT_FOUND error", async () => {
+  it("возвращает телефон к подключению, когда сервер недоступен после всех попыток", async () => {
+    localStorage.setItem("tv_session_party_state", "CONTROLLER");
+    localStorage.setItem("tv_session_room_code", "77778");
+    render(<App />);
+    expect(await screen.findByText("ВЫ В ЛОББИ", {}, SLOW_RENDER)).toBeDefined();
+
+    act(() => {
+      partyService.onConnectionStateChange?.({
+        isConnected: false, isReconnecting: false, attempt: 3, maxAttempts: 3,
+      });
+    });
+
+    expect(await screen.findByText(/Сервер недоступен. Проверьте связь/, {}, SLOW_RENDER)).toBeDefined();
+    expect(localStorage.getItem("tv_session_room_code")).toBeNull();
+  });
+
+  it.each([
+    ["ROOM_NOT_FOUND", "Комната не найдена. Проверьте код приглашения на ТВ."],
+    ["ROOM_FULL", "Комната заполнена. Повторите вход, когда освободится место."],
+    ["ROOM_IN_PROGRESS", "Матч уже начался. Дождитесь возврата в лобби."],
+    ["TV_LOBBY_CLOSED", "ТВ-хост отключился. Подключитесь по новому приглашению."],
+  ])("clears the session and explains %s", async (code, notice) => {
     localStorage.setItem("tv_session_party_state", "CONTROLLER");
     localStorage.setItem("tv_session_room_code", "00000");
 
@@ -170,11 +191,11 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     act(() => {
       partyService.onAction?.({
         type: "ERROR",
-        message: "ROOM_NOT_FOUND",
+        message: code,
       });
     });
 
-    expect(await screen.findByText("ТВ-хост отключился", {}, SLOW_RENDER)).toBeDefined();
+    expect(await screen.findByText(notice, {}, SLOW_RENDER)).toBeDefined();
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
   });
 });

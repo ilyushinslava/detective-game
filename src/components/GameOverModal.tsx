@@ -96,7 +96,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onRematchRandom,
   onRematchSame,
 }) => {
-  useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]' });
+  useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]', preventInitialScroll: true });
   const { t } = useTranslation();
   const go = t?.gameOver || {
     protocol: "Протокол закрытия дела",
@@ -182,20 +182,20 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       <Modal
         isOpen={true}
         maxWidth="max-w-md sm:max-w-lg"
-        overlayClassName="bg-black/90 backdrop-blur-3xl"
-        className={`items-center p-6 sm:p-8 rounded-3xl border transition-all duration-500 ${
+        overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        className={`game-over-screen items-center p-6 sm:p-8 rounded-3xl border transition-colors duration-500 ${
           isKillerWinner
             ? 'border-rose-500/30 bg-gradient-to-b from-red-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(244,63,94,0.2)]'
             : 'border-blue-500/30 bg-gradient-to-b from-blue-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(59,130,246,0.2)]'
         }`}
       >
-        <div className="text-[10px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
+        <div className="game-over-decoration text-[10px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
           {go.protocol}
         </div>
 
         {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
         <div
-          className={`w-24 h-24 rounded-3xl flex items-center justify-center mb-4 border transition-all duration-500 ${
+          className={`game-over-decoration w-24 h-24 rounded-3xl flex items-center justify-center mb-4 border transition-all duration-500 ${
             isKillerWinner
               ? 'bg-gradient-to-br from-red-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_40px_rgba(244,63,94,0.4)] ring-1 ring-rose-400/40'
               : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_40px_rgba(59,130,246,0.4)] ring-1 ring-blue-400/40'
@@ -206,7 +206,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {/* Акцидентный заголовок Neo-Noir */}
         <h3
-          className={`font-display text-4xl sm:text-5xl 2xl:text-6xl font-black uppercase tracking-wider mb-2 leading-tight text-center ${
+          className={`game-over-heading font-display text-4xl sm:text-5xl 2xl:text-6xl font-black uppercase tracking-wider mb-2 leading-tight text-center ${
             isKillerWinner
               ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(244,63,94,0.5)]'
               : 'text-blue-400 drop-shadow-[0_0_25px_rgba(59,130,246,0.5)]'
@@ -217,7 +217,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {playerRole && (
           <div
-            className={`text-[10px] sm:text-xs font-sans font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-3 ${
+            className={`game-over-outcome text-xs font-sans font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-3 ${
               isVictory
                 ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
                 : 'bg-red-950/80 text-red-300 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
@@ -227,17 +227,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
         )}
 
-        <RatingDeltaBadge
-          label={go.rating}
-          rating={rating}
-          ratingDelta={ratingDelta}
-        />
+        <div className="game-over-details flex flex-col items-center mb-5">
+          <RatingDeltaBadge
+            label={go.rating}
+            rating={rating}
+            ratingDelta={ratingDelta}
+          />
+          <p className="text-xs font-medium text-zinc-400 uppercase">
+            {go.operationTime} <span className="font-mono font-bold text-zinc-200">{elapsedTime}</span>
+          </p>
+        </div>
 
-        <p className="text-[10px] sm:text-xs font-medium tracking-normal text-zinc-400 uppercase mb-5">
-          {go.operationTime} <span className="font-mono font-bold text-zinc-200">{elapsedTime}</span>
-        </p>
-
-        <div className="w-full grid grid-cols-2 gap-3 mb-6 text-left">
+        <div className="game-over-participants w-full grid grid-cols-2 gap-3 mb-6 text-left">
           <GameOverRoleCard
             char={killer}
             roleName={killerTitle}

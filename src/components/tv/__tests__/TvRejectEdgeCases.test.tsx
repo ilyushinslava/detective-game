@@ -141,7 +141,7 @@ describe("TvBoardView: граничные случаи плашки отказа
     renderTv();
 
     // Оверлей временной потери связи (ветка дисконнекта TvPauseModal).
-    emitEvent("playerDisconnected", { role: "KILLER", graceTimeoutSec: 30 });
+    emitEvent("playerDisconnected", { graceTimeoutSec: 30 });
 
     const disconnectOverlay = screen.getByTestId("tv-player-disconnected-banner");
     expect(disconnectOverlay.className).toContain("z-[70]");

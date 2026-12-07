@@ -14,7 +14,7 @@ export const RatingDeltaBadge: React.FC<RatingDeltaBadgeProps> = ({
   if (rating === undefined) return null;
 
   return (
-    <div className="flex items-center gap-1.5 text-xs font-mono mb-3 px-3 py-1 rounded-lg bg-zinc-900/90 border border-white/10 text-zinc-300">
+    <div className="game-over-rating flex items-center gap-1.5 text-xs font-mono mb-3 px-3 py-1 rounded-lg bg-zinc-900/90 border border-white/10 text-zinc-300">
       <span>{label}</span>
       <span className="font-bold text-white">{rating}</span>
       {ratingDelta !== undefined && (

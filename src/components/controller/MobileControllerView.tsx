@@ -45,7 +45,7 @@ export interface MobileControllerViewProps {
   isPassAndPlay?: boolean;
   isLocalDisconnected?: boolean;
   reconnectAttempt?: number;
-  disconnectedOpponent?: { role?: Role; graceTimeoutSec: number } | null;
+  disconnectedOpponent?: { graceTimeoutSec: number } | null;
   onForceReconnect?: () => void;
   roomStatus?: string;
   onLeaveLobby?: () => void;
@@ -257,7 +257,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   // Сетевые состояния потери связи и грейс-периода
   const [internalLocalDisconnected, setInternalLocalDisconnected] = useState(false);
   const [internalReconnectAttempt, setInternalReconnectAttempt] = useState(0);
-  const [internalDisconnectedOpponent, setInternalDisconnectedOpponent] = useState<{ role?: Role; graceTimeoutSec: number } | null>(null);
+  const [internalDisconnectedOpponent, setInternalDisconnectedOpponent] = useState<{ graceTimeoutSec: number } | null>(null);
   const [graceSecondsLeft, setGraceSecondsLeft] = useState(TURN_GRACE_PERIOD_SECONDS);
 
   const activeLocalDisconnected = propIsLocalDisconnected ?? internalLocalDisconnected;
@@ -278,7 +278,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       setInternalLocalDisconnected(!st.isConnected && st.isReconnecting);
       setInternalReconnectAttempt(st.attempt);
     };
-    const handleDisc = (info: { role?: Role; graceTimeoutSec: number }) => {
+    const handleDisc = (info: { graceTimeoutSec: number }) => {
       setInternalDisconnectedOpponent(info);
       setGraceSecondsLeft(info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS);
     };
@@ -939,7 +939,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 isWinner ? 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]'
               }`}
             />
-            <span className="text-[11px] sm:text-xs font-mono uppercase tracking-widest text-zinc-300 font-bold truncate">
+            <span className="text-[11px] sm:text-xs font-mono uppercase tracking-widest text-zinc-300 font-bold">
               {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
             </span>
           </div>
@@ -950,7 +950,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 triggerHaptic('light');
                 onExit();
               }}
-              className="text-[11px] h-8 px-2 text-zinc-400 hover:text-white shrink-0"
+              className="text-[11px] !h-11 px-2 text-zinc-400 hover:text-white shrink-0"
             >
               В МЕНЮ
             </Button>

@@ -317,6 +317,8 @@ export const MainMenu = ({
             soundManager={soundManager}
             networkError={network.networkError}
             clearNetworkError={network.clearNetworkError}
+            roomListStatus={network.roomListStatus}
+            onRetryRooms={network.retryRooms}
             useMockRooms={network.useMockRooms}
             toggleMockRooms={network.toggleMockRooms}
             onBack={() => { setNavDirection("none"); setScreen("HOME"); onTabChange("LOBBY"); }}

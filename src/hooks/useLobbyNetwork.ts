@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
 import { partyService } from "../utils/partyPeer";
@@ -17,6 +17,8 @@ export interface PublicRoomInfo {
   maxPlayers: number;
   bet?: number;
 }
+
+export type RoomListStatus = "loading" | "ready" | "error";
 
 export interface UseLobbyNetworkOptions {
   profile: UserProfile;
@@ -72,43 +74,55 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
   const [activeRoomBet, setActiveRoomBet] = useState<number>(DEFAULT_BET);
   const [matchmakingCancel, setMatchmakingCancel] = useState<(() => void) | null>(null);
   const [networkError, setNetworkError] = useState<string | null>(null);
+  const [roomListStatus, setRoomListStatus] = useState<RoomListStatus>("loading");
+  const retryRoomsRef = useRef<(() => void) | null>(null);
 
   const clearNetworkError = () => setNetworkError(null);
   const shouldPollRooms = screen === "TABLES" || screen === "HOME";
 
   // Поллинг публичных комнат при нахождении на вкладке TABLES или HOME (для ПК-сайдбара)
   useEffect(() => {
+    if (!shouldPollRooms) return;
+    if (useMockRooms) {
+      setPublicRooms(MOCK_NETWORK_ROOMS);
+      setRoomListStatus("ready");
+      return;
+    }
+
     let timer: ReturnType<typeof setTimeout> | null = null;
     let isSubscribed = true;
+    let inFlight = false;
 
     const loadRooms = async () => {
+      if (!isSubscribed || inFlight) return;
+      if (timer !== null) clearTimeout(timer);
+      timer = null;
+      inFlight = true;
       try {
         const rooms = await partyService.fetchPublicRooms();
         if (isSubscribed) {
-          if (useMockRooms) {
-            setPublicRooms(MOCK_NETWORK_ROOMS as any);
-          } else {
-            setPublicRooms(rooms as any);
-          }
+          setPublicRooms(rooms);
+          setRoomListStatus("ready");
         }
-      } catch (e) {
-        if (isSubscribed && useMockRooms) {
-          setPublicRooms(MOCK_NETWORK_ROOMS as any);
-        } else {
-          console.warn("fetchPublicRooms error:", e);
-        }
+      } catch {
+        if (isSubscribed) setRoomListStatus("error");
       } finally {
-        if (isSubscribed && shouldPollRooms) {
+        inFlight = false;
+        if (isSubscribed) {
           timer = setTimeout(loadRooms, TIMINGS.LOBBY_POLL_INTERVAL_MS);
         }
       }
     };
 
-    // Первичный вызов для мгновенного отображения счетчика в ПК-сайдбаре и на радаре
-    loadRooms();
+    retryRoomsRef.current = () => {
+      setRoomListStatus("loading");
+      void loadRooms();
+    };
+    retryRoomsRef.current();
 
     return () => {
       isSubscribed = false;
+      retryRoomsRef.current = null;
       if (timer !== null) clearTimeout(timer);
     };
   }, [shouldPollRooms, useMockRooms]);
@@ -135,6 +149,8 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
         msg = "Комната заполнена: нет свободных мест.";
       } else if (errorMsg === "ROOM_NOT_FOUND") {
         msg = "Комната не найдена или закрыта.";
+      } else if (errorMsg === "MORSE_POOL_EXHAUSTED") {
+        msg = "Все коды комнат заняты. Попробуйте создать стол чуть позже.";
       } else if (errorMsg === "INVALID_PASSCODE" || errorMsg === "INVALID_MORSE_CODE") {
         msg = "Неверный пароль комнаты.";
       }
@@ -302,6 +318,8 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
     handleCancelWaiting,
     networkError,
     clearNetworkError,
+    roomListStatus,
+    retryRooms: () => retryRoomsRef.current?.(),
     useMockRooms,
     toggleMockRooms,
   };

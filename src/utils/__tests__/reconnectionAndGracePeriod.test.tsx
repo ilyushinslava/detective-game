@@ -66,10 +66,12 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       const hostReceived = hostConn.sent.map((s) => JSON.parse(s));
       const disconnectNotice = hostReceived.find((m) => m.type === "PLAYER_DISCONNECTED");
 
-      expect(disconnectNotice).toBeDefined();
-      expect(disconnectNotice.role).toBe(server.state.players["c_guest"].role);
-      expect(disconnectNotice.clientId).toBe("c_guest");
-      expect(disconnectNotice.graceTimeoutSec).toBe(60);
+      expect(disconnectNotice).toEqual({
+        type: "PLAYER_DISCONNECTED",
+        clientId: "c_guest",
+        nickname: server.state.players["c_guest"].nickname,
+        graceTimeoutSec: 60,
+      });
     });
 
     it("бесшовно восстанавливает сессию по authToken в пределах 60 секунд (SESSION_RESTORED и PLAYER_RECONNECTED)", () => {
@@ -119,8 +121,11 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       // Проверяем отправку PLAYER_RECONNECTED хосту
       const hostReceived = hostConn.sent.map((s) => JSON.parse(s));
       const reconnectedMsg = hostReceived.find((m) => m.type === "PLAYER_RECONNECTED");
-      expect(reconnectedMsg).toBeDefined();
-      expect(reconnectedMsg.clientId).toBe("c_guest_new");
+      expect(reconnectedMsg).toEqual({ type: "PLAYER_RECONNECTED", clientId: "c_guest_new" });
+      expect(guestReceived.find((m) => m.type === "PLAYER_RECONNECTED")).toEqual(reconnectedMsg);
+      expect(restoredMsg.role).toBe(server.state.players["c_guest_new"].role);
+      expect(restoredMsg.authToken).toBe(server.state.players["c_guest_new"].authToken);
+      expect(hostReceived.some((m) => m.type === "SESSION_RESTORED")).toBe(false);
     });
 
     it("фиксирует техническое поражение при истечении 60 секунд грейс-периода", () => {
@@ -264,7 +269,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
           gameState={{ ...mockState, currentTurn: "KILLER" }}
           playerRole="KILLER"
           onDispatchAction={vi.fn()}
-          disconnectedOpponent={{ role: "DETECTIVE", graceTimeoutSec: 45 }}
+          disconnectedOpponent={{ graceTimeoutSec: 45 }}
         />
       );
 
@@ -278,7 +283,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       render(
         <TvBoardView
           gameState={{ ...mockState, status: "PLAYING" as any }}
-          disconnectedPlayer={{ role: "KILLER", graceTimeoutSec: 50 }}
+          disconnectedPlayer={{ graceTimeoutSec: 50 }}
         />
       );
 

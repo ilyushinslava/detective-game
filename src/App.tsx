@@ -32,6 +32,7 @@ import { gameReducer } from "./utils/gameReducer";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
 import { useRulesModal } from "./hooks/useRulesModal";
 import { characterImages } from "./constants/characterImages";
+import { GAME_CONFIG } from "./config/gameConfig";
 import { DEFAULT_BET, TIMINGS } from "./constants/gameRules";
 import { safeLocalStorage, safeSessionStorage } from "./utils/storage";
 import { ScreenFallback } from "./components/ui/ScreenFallback";
@@ -160,7 +161,9 @@ export default function App() {
   const [isTvPassAndPlay, setIsTvPassAndPlay] = useState<boolean>(false);
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
   const [controllerConnectNotice, setControllerConnectNotice] = useState<string | null>(null);
-  const [tvDisconnectedPlayer, setTvDisconnectedPlayer] = useState<{ role?: string; nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
+  const [isTvHostReconnecting, setIsTvHostReconnecting] = useState(false);
+  const [isControllerReconnecting, setIsControllerReconnecting] = useState(false);
+  const [tvDisconnectedPlayer, setTvDisconnectedPlayer] = useState<{ nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
 
   const handleLeaveControllerLobby = (notice?: string) => {
     try {
@@ -191,6 +194,8 @@ export default function App() {
     setTvRoomCode("");
     setTvPartyState("CONTROLLER");
     setControllerRoomStatus("WAITING");
+    setIsTvHostReconnecting(false);
+    setIsControllerReconnecting(false);
     if (notice) {
       setControllerConnectNotice(notice);
     }
@@ -219,6 +224,7 @@ export default function App() {
   // Отслеживание разрыва сетевого соединения (PartyKit)
   const [isTvDisconnected, setIsTvDisconnected] = useState(false);
   const [tvReconnectAttempt, setTvReconnectAttempt] = useState(1);
+  const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
 
   useEffect(() => {
         safeSessionStorage.removeItem("mp_session");
@@ -255,9 +261,10 @@ export default function App() {
         if (data?.roleDistribution) {
           setTvRoleDistribution(data.roleDistribution);
         }
-        // Защита от мертвых комнат: если хост (ТВ) отключился или отсутствует в лобби
-        if (data && data.hasTvDisplay === false && controllerRoomStatusRef.current !== "PLAYING") {
-          console.warn("[Controller] TV host is not present in room, kicking to connect screen");
+        setIsControllerReconnecting(false);
+        setIsTvHostReconnecting(data?.tvReconnecting === true);
+        if (data?.hasTvDisplay === false && !data.tvReconnecting &&
+            (data.status ?? controllerRoomStatusRef.current) !== "PLAYING") {
           handleLeaveControllerLobby("ТВ-хост отключился");
         }
       });
@@ -268,12 +275,28 @@ export default function App() {
             console.warn("[Controller] TV host disconnected event received");
             handleLeaveControllerLobby("ТВ-хост отключился");
           }
-        } else if (
-          action?.type === "ERROR" &&
-          (action?.message === "ROOM_NOT_FOUND" || action?.error === "ROOM_NOT_FOUND")
-        ) {
-          console.warn("[Controller] Room not found, clearing stale session");
-          handleLeaveControllerLobby("ТВ-хост отключился");
+        } else if (action?.type === "ERROR") {
+          const notices: Record<string, string> = {
+            ROOM_NOT_FOUND: "Комната не найдена. Проверьте код приглашения на ТВ.",
+            ROOM_FULL: "Комната заполнена. Повторите вход, когда освободится место.",
+            ROOM_IN_PROGRESS: "Матч уже начался. Дождитесь возврата в лобби.",
+            TV_LOBBY_UNAVAILABLE: "ТВ восстанавливает связь. Повторите вход, когда он подключится.",
+            TV_LOBBY_CLOSED: "ТВ-хост отключился. Подключитесь по новому приглашению.",
+            UNAUTHORIZED_SESSION: "Сессия истекла. Подключитесь заново по приглашению с ТВ.",
+            SESSION_CONFLICT: "Подключитесь заново по приглашению с ТВ.",
+          };
+          const notice = notices[action.message ?? action.error];
+          if (typeof notice === "string") handleLeaveControllerLobby(notice);
+        }
+      });
+
+      const unsubConn = partyService.subscribe("connectionStateChange", (state) => {
+        if (controllerRoomStatusRef.current === "PLAYING" || controllerRoomStatusRef.current === "FINISHED") return;
+        if (state.isReconnecting) {
+          setIsControllerReconnecting(true);
+          setTvReconnectAttempt(state.attempt);
+        } else if (!state.isConnected && state.attempt >= state.maxAttempts) {
+          handleLeaveControllerLobby("Сервер недоступен. Проверьте связь и попробуйте подключиться снова.");
         }
       });
 
@@ -313,6 +336,7 @@ export default function App() {
         unsubRoomStatus();
         unsubAction();
         unsubSyncState();
+        unsubConn();
       };
     }
   }, [clientTypeParam, tvRoomCode]);
@@ -330,16 +354,18 @@ export default function App() {
     partyService.connect(tvRoomCode, 'TV_HOST', true, 'MANIAC_VS_OPERATIVE', `tv_${tvRoomCode}`, 'TV_DISPLAY');
 
     const unsubConn = partyService.subscribe("connectionStateChange", (st: any) => {
-      if (st.isConnected) {
-        setIsTvDisconnected(false);
-        setTvReconnectAttempt(1);
-      } else if (st.isReconnecting) {
+      if (st.isReconnecting) {
         setIsTvDisconnected(true);
         setTvReconnectAttempt(st.attempt || 1);
+      } else if (!st.isConnected && st.attempt >= st.maxAttempts) {
+        partyService.disconnect();
+        setIsTvDisconnected(true);
+        setTvConnectionFailure("Сервер недоступен. Проверьте связь и создайте комнату заново.");
       }
     });
 
     const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
+      setIsTvDisconnected(false);
       if (data?.players) {
         setTvPlayers(data.players);
       }
@@ -379,13 +405,16 @@ export default function App() {
     });
 
     const unsubAction = partyService.subscribe("action", (action: any) => {
-      if (action?.type === "LINE_PREVIEW") {
+      if (action?.type === "ERROR") {
+        partyService.disconnect();
+        setIsTvDisconnected(true);
+        setTvConnectionFailure("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
+      } else if (action?.type === "LINE_PREVIEW") {
         setTvLinePreview(action.payload?.line ?? null);
       } else if (action?.type === "PREVIEW_SHIFT") {
         setTvLinePreview(action.payload ?? null);
       } else if (action?.type === "PLAYER_DISCONNECTED") {
         setTvDisconnectedPlayer({
-          role: action.role,
           nickname: action.nickname,
           clientId: action.clientId,
           graceTimeoutSec: action.graceTimeoutSec || 60,
@@ -700,6 +729,7 @@ export default function App() {
   };
 
   const handleExitTvParty = () => {
+    if (tvPartyState === "TV_LOBBY") partyService.sendAction({ type: "TV_CLOSE_LOBBY" });
     partyService.disconnect();
     try {
       safeSessionStorage.removeItem("tv_party_room");
@@ -730,6 +760,7 @@ export default function App() {
 
   const handleEmergencyDisconnectCancel = () => {
     setIsTvDisconnected(false);
+    setTvConnectionFailure(null);
     partyService.disconnect();
     try {
       safeSessionStorage.removeItem("mp_session");
@@ -1244,11 +1275,6 @@ export default function App() {
       {tvPartyState === "CONTROLLER" && (() => {
         const isControllerInGame = controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED";
         const myClientId = partyService.myClientId;
-        const isHostController = Boolean(
-          partyService.isHost ||
-          (myClientId && tvPlayers[myClientId]?.isHost) ||
-          (myClientId && Object.keys(tvPlayers)[0] === myClientId)
-        );
         return (
           <div className="fixed inset-0 z-50 bg-[#080a0f]">
             <Suspense fallback={<ScreenFallback />}>
@@ -1281,7 +1307,9 @@ export default function App() {
               ) : !isControllerInGame ? (
                 <ControllerLobbyView
                   roomCode={tvRoomCode}
-                  isHost={isHostController}
+                  isHost={false}
+                  myClientId={myClientId ?? undefined}
+                  isTvReconnecting={isTvHostReconnecting}
                   myNickname={profile.nickname || "Агент"}
                   isReady={Boolean(myClientId && tvReadyClients.has(myClientId))}
                   onToggleReady={() => {
@@ -1293,28 +1321,7 @@ export default function App() {
                   players={tvPlayers}
                   readyClients={tvReadyClients}
                   selectedMode={tvSelectedMode}
-                  onSelectMode={(mode) => {
-                    setTvSelectedMode(mode);
-                    partyService.sendAction({
-                      type: "CHANGE_SETTINGS",
-                      payload: { mode },
-                    });
-                  }}
                   roleDistribution={tvRoleDistribution}
-                  onSelectRoleDistribution={(dist) => {
-                    setTvRoleDistribution(dist);
-                    partyService.sendAction({
-                      type: "CHANGE_SETTINGS",
-                      payload: { roleDistribution: dist },
-                    });
-                  }}
-                  canStartMatch={Object.keys(tvPlayers).length >= 2 && tvReadyClients.size >= 2}
-                  onStartMatch={() => {
-                    partyService.sendAction({
-                      type: "START_MATCH",
-                      payload: { mode: tvSelectedMode },
-                    });
-                  }}
                   onLeaveRoom={() => {
                     handleLeaveControllerLobby();
                   }}
@@ -1331,7 +1338,6 @@ export default function App() {
                   }
                   isPassAndPlay={isTvPassAndPlay}
                   isTvParty={Boolean(controllerRoomStatus)}
-                  isHost={isHostController}
                   roomStatus={controllerRoomStatus}
                   isAIThinking={isAIThinking}
                   onLeaveLobby={() => handleLeaveControllerLobby()}
@@ -1459,10 +1465,12 @@ export default function App() {
       {/* Оверлей разрыва сетевого соединения (PartyKit) */}
       <Suspense fallback={null}>
         <TvNetworkDisconnectModal
-          isOpen={isTvDisconnected}
+          isOpen={isTvDisconnected || isControllerReconnecting}
           attempt={tvReconnectAttempt}
-          maxAttempts={10}
-          onCancel={handleEmergencyDisconnectCancel}
+          maxAttempts={GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS}
+          failureMessage={tvConnectionFailure}
+          isController={isControllerReconnecting}
+          onCancel={isControllerReconnecting ? () => handleLeaveControllerLobby() : handleEmergencyDisconnectCancel}
         />
       </Suspense>
 

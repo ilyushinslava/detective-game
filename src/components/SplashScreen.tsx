@@ -49,6 +49,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   }, [autoDismissDelayMs, isTv]);
 
   useEffect(() => {
+    if (isTriggered) return;
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.code === 'Space' || e.code === 'Enter') {
         e.preventDefault();

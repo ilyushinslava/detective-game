@@ -8,23 +8,25 @@ import { triggerHaptic } from '../../utils/haptics';
 export interface ControllerLobbyViewProps {
   roomCode: string;
   isHost: boolean;
+  myClientId?: string;
+  isTvReconnecting?: boolean;
   myNickname: string;
   isReady: boolean;
   onToggleReady: () => void;
-  players: Record<string, { nickname: string; isHost?: boolean }>;
+  players: Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>;
   readyClients: Set<string>;
   selectedMode: GameModeType;
   onSelectMode?: (mode: GameModeType) => void;
   roleDistribution: 'RANDOM' | 'HOST_KILLER' | 'HOST_DETECTIVE';
   onSelectRoleDistribution?: (dist: 'RANDOM' | 'HOST_KILLER' | 'HOST_DETECTIVE') => void;
-  canStartMatch: boolean;
-  onStartMatch?: () => void;
   onLeaveRoom?: () => void;
 }
 
 export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
   roomCode,
   isHost,
+  myClientId,
+  isTvReconnecting,
   myNickname,
   isReady,
   onToggleReady,
@@ -34,12 +36,12 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
   onSelectMode,
   roleDistribution,
   onSelectRoleDistribution,
-  canStartMatch,
-  onStartMatch,
   onLeaveRoom,
 }) => {
   const playerEntries = Object.entries(players || {});
-  const opponentEntry = playerEntries.find(([_, p]) => (isHost ? !p.isHost : p.isHost));
+  const opponentEntry = playerEntries.find(([id, player]) =>
+    !player.isDisconnected && (myClientId ? id !== myClientId : isHost ? !player.isHost : player.isHost)
+  );
   const opponent = opponentEntry ? opponentEntry[1] : null;
   const opponentId = opponentEntry ? opponentEntry[0] : null;
   const opponentReady = opponentId ? readyClients.has(opponentId) : false;
@@ -64,25 +66,25 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2 w-2 rounded-full shrink-0 bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]" />
-          <span className="text-[11px] sm:text-xs font-display uppercase tracking-wider text-zinc-200 font-bold truncate">
-            ВЫ В ЛОББИ
-          </span>
+          <div className="min-w-0">
+            <div className="text-[11px] sm:text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
+              ВЫ В ЛОББИ
+            </div>
+            <div className="text-xs font-mono font-bold text-zinc-400 [overflow-wrap:anywhere]">КОМНАТА #{roomCode}</div>
+          </div>
         </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <span className="text-xs font-mono font-bold text-zinc-400">КОМНАТА #{roomCode}</span>
-          {onLeaveRoom && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                triggerHaptic('light');
-                onLeaveRoom();
-              }}
-              className="text-[11px] h-8 px-2.5 font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
-            >
-              ПОКИНУТЬ ЛОББИ
-            </Button>
-          )}
-        </div>
+        {onLeaveRoom && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              triggerHaptic('light');
+              onLeaveRoom();
+            }}
+            className="shrink-0 text-[11px] !h-11 px-2.5 font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
+          >
+            ПОКИНУТЬ ЛОББИ
+          </Button>
+        )}
       </div>
 
       {/* Центральный блок контента */}
@@ -228,30 +230,10 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
 
       {/* Нижняя панель действий */}
       <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
-        {isHost ? (
-          <Button
-            data-testid="controller-start-btn"
-            variant={canStartMatch ? 'primary' : 'secondary'}
-            onClick={() => {
-              if (canStartMatch && onStartMatch) {
-                triggerHaptic('heavy');
-                onStartMatch();
-              }
-            }}
-            disabled={!canStartMatch}
-            className="w-full h-12 min-h-[48px] rounded-2xl font-sans font-bold uppercase tracking-wider text-sm sm:text-base transition-all"
-          >
-            <div className="flex items-center justify-center gap-2">
-              <Icons.Play className="w-4 h-4" />
-              <span>{canStartMatch ? 'НАЧАТЬ МАТЧ' : 'ОЖИДАНИЕ ГОТОВНОСТИ (2/2)'}</span>
-            </div>
-          </Button>
-        ) : (
-          <div className="p-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-center text-xs text-zinc-400 font-sans flex items-center justify-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-            <span>Ожидайте запуска игры хостом после подтверждения готовности</span>
-          </div>
-        )}
+        <div className="p-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-center text-xs text-zinc-400 font-sans flex items-center justify-center gap-2">
+          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
+          <span role="status">{isTvReconnecting ? 'ТВ восстанавливает связь…' : 'Матч запускается с телевизора'}</span>
+        </div>
       </div>
     </div>
   );

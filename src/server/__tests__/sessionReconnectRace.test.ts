@@ -117,6 +117,8 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
 
   it("(б) onClose старого сокета после реконнекта с новым clientId не меняет состояние и не шлёт PRESENCE_CHANGED{connected:false}", () => {
     const { hostConn, guestConn, guestToken } = createTwoPlayers();
+    server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
+    expect(server.state.status).toBe("PLAYING");
 
     const guestReconnect = createMockConn("conn_guest_new");
     connections.push(guestReconnect);
@@ -141,6 +143,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
       (m: any) => m.connected === false
     );
     expect(disconnectPresence).toHaveLength(0);
+    expect(findAllMsgs(hostConn, "PLAYER_DISCONNECTED")).toHaveLength(0);
 
     // Таймер грейса не создан.
     expect((server as any).disconnectTimers.size).toBe(0);

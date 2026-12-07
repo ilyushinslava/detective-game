@@ -17,6 +17,15 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
     cleanup();
   });
 
+  it("показывает Морзе только после получения семи символов от сервера", () => {
+    const { rerender } = render(<TvLobbyView roomCode="tv-waiting" />);
+    expect(screen.getByRole("status").textContent).toContain("Ожидание кода от сервера");
+    expect(screen.queryByRole("img", { name: /^[.-]{7}$/ })).toBeNull();
+
+    rerender(<TvLobbyView roomCode="tv-waiting" morseCode="--..--." />);
+    expect(screen.getByRole("img", { name: "--..--." }).children).toHaveLength(7);
+  });
+
   it("renders QR code containing ?room=${cleanRoomCode}&clientType=CONTROLLER", () => {
     const { container } = render(
       <TvLobbyView

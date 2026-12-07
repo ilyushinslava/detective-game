@@ -1,4 +1,4 @@
-import React, { useState, useMemo, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 import type { GameModeType } from '../../types/game';
@@ -22,23 +22,6 @@ export interface TvLobbyViewProps {
   onStartGame?: (mode: GameModeType, isPassAndPlay: boolean) => void;
   onExit?: () => void;
   hideExit?: boolean;
-}
-
-/**
- * Детерминированный конвертер кода комнаты в 7-символьный шифр Морзе.
- * Стандарт приватного подключения Prime Suspect.
- */
-export function roomCodeToMorse(code: string): string {
-  if (!code) return '.-.-.-.';
-  let hash = 0;
-  for (let i = 0; i < code.length; i++) {
-    hash = (hash * 31 + code.charCodeAt(i)) >>> 0;
-  }
-  let res = '';
-  for (let i = 0; i < 7; i++) {
-    res += (hash & (1 << i)) ? '-' : '.';
-  }
-  return res;
 }
 
 const MODE_THEMES: Record<
@@ -113,12 +96,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const activeMode = selectedMode ?? propSelectedMode ?? 'MANIAC_VS_OPERATIVE';
 
   // Мгновенная визуализация кода комнаты в виде Морзе (точки и тире)
-  const displayMorse = useMemo(() => {
-    if (morseCode && morseCode.trim().length >= 4) {
-      return morseCode.trim();
-    }
-    return roomCodeToMorse(roomCode || '00000');
-  }, [morseCode, roomCode]);
+  const displayMorse = morseCode?.trim() ?? '';
+  const hasMorseCode = /^[.-]{7}$/.test(displayMorse);
 
   const GAME_MODES: Array<{ id: GameModeType; label: string; badge: string; desc: string }> = [
     { id: 'MANIAC_VS_OPERATIVE', label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru, badge: '4 ЦЕЛИ', desc: 'По следу маньяка' },
@@ -215,8 +194,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             </div>
 
             {/* Крупные визуальные пилюли точек и тире со свечением */}
-            <div className="flex items-center justify-center gap-2 lg:gap-3.5 py-2 w-full" role="img" aria-label={displayMorse}>
-              {displayMorse.split('').map((sym, idx) => (
+            <div className="flex items-center justify-center gap-2 lg:gap-3.5 py-2 w-full min-h-11" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
+              {hasMorseCode ? displayMorse.split('').map((sym, idx) => (
                 <div
                   key={idx}
                   className={`flex items-center justify-center min-w-0 border border-white/40 ${
@@ -225,7 +204,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       : 'w-16 h-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
                   }`}
                 />
-              ))}
+              )) : <span className="text-sm text-white/75">Ожидание кода от сервера</span>}
             </div>
 
             <div className="text-xs font-sans text-white/70 mt-2 font-medium tv-lobby-wide:text-sm">

@@ -1,8 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { Button } from '../ui/Button';
-import { roomCodeToMorse } from './TvLobbyView';
 
 export interface TvPauseModalProps {
   isOpen: boolean;
@@ -18,7 +17,6 @@ export interface TvPauseModalProps {
   morseCode?: string;
   disconnectedPlayer?: {
     playerId?: string;
-    role?: string;
     name?: string;
   } | null;
   gracePeriodSeconds?: number;
@@ -41,6 +39,14 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
 }) => {
   const effectiveDisconnected = propActiveDisconnected || propDisconnectedPlayer;
   const isDisconnected = Boolean(effectiveDisconnected);
+  const pauseRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (isOpen && !isDisconnected) {
+      pauseRef.current?.querySelector<HTMLElement>(`[data-pause-control="${focusedControl}"]`)
+        ?.focus({ preventScroll: true });
+    }
+  }, [focusedControl, isDisconnected, isOpen]);
 
   const initialSeconds = typeof propTvGraceLeft === 'number'
     ? propTvGraceLeft
@@ -87,7 +93,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   const isTimeExpired = isDisconnected && timeLeft === 0;
 
   const qrUrl = isDisconnected ? getTvControllerJoinUrl(roomCode) : '';
-  const effectiveMorse = morseCode || (roomCode ? roomCodeToMorse(roomCode) : '');
+  const effectiveMorse = morseCode || '';
 
   // 1. Аварийный режим отключения игрока (2 колонки: статус + QR/Морзе)
   if (isDisconnected) {
@@ -98,11 +104,6 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
       rawName && !rawName.startsWith('client_') && rawName !== effectiveDisconnected?.clientId
         ? rawName
         : 'Игрок';
-
-    const playerRole =
-      effectiveDisconnected?.role === 'criminal' || effectiveDisconnected?.role === 'KILLER'
-        ? 'Преступник'
-        : 'Детектив';
 
     return (
       <div
@@ -143,9 +144,6 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   </div>
                   <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 font-display">
                     <span className="text-rose-400">{playerName}</span>
-                    <span className="text-xs font-sans uppercase px-2.5 py-0.5 rounded-full bg-zinc-800 text-zinc-300 border border-white/10 font-bold">
-                      {playerRole}
-                    </span>
                   </div>
                 </div>
 
@@ -270,9 +268,10 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   // 2. Стандартное меню паузы ТВ (по Escape / кнопке пульта)
   return (
     <div
+      ref={pauseRef}
       aria-hidden={!isOpen}
-      className={`fixed inset-0 z-50 flex items-center justify-center bg-neo-scrim/80 backdrop-blur-2xl p-6 select-none transition-all duration-300 ${
-        isOpen ? 'opacity-100 pointer-events-auto' : 'opacity-0 pointer-events-none'
+      className={`fixed inset-0 z-50 flex items-center justify-center bg-neo-scrim/80 backdrop-blur-2xl p-6 select-none transition-opacity duration-300 ${
+        isOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'
       }`}
     >
       <div className="neo-card w-full max-w-md p-6 sm:p-8 rounded-neo-panel-large border-t-2 border-t-blue-500/60 shadow-[0_30px_90px_rgba(0,0,0,0.95)] space-y-6 text-center">
@@ -299,6 +298,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
             variant="primary"
             fullWidth
             data-tv-focus-primary="true"
+            data-pause-control="CONTINUE"
             tabIndex={0}
             onClick={handleResume}
             className={`font-sans font-bold text-sm tracking-wider uppercase ${
@@ -317,6 +317,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               tabIndex={0}
               onClick={onRestart}
               data-testid="tv-restart-btn"
+              data-pause-control="RESTART"
               className={`font-sans font-bold text-sm tracking-wider uppercase ${
                 focusedControl === 'RESTART'
                   ? 'border-2 border-white ring-2 ring-white bg-white/20 text-white scale-105 shadow-[0_0_30px_rgba(255,255,255,0.45)]'
@@ -334,6 +335,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               tabIndex={0}
               onClick={onExit}
               data-testid="tv-exit-btn"
+              data-pause-control="EXIT"
               className={`font-sans font-bold text-sm tracking-wider uppercase ${
                 focusedControl === 'EXIT'
                   ? 'border-2 border-white ring-2 ring-red-500 scale-105 shadow-[0_0_35px_rgba(244,63,94,0.7)]'

@@ -75,7 +75,6 @@ describe("TvPauseModal Component", () => {
         morseCode=".- -... -.-."
         disconnectedPlayer={{
           playerId: "player-123",
-          role: "criminal",
           name: "Криминальный Босс",
         }}
         gracePeriodSeconds={30}
@@ -84,7 +83,7 @@ describe("TvPauseModal Component", () => {
 
     expect(screen.getByText(/ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА В СЕТЬ/i)).toBeDefined();
     expect(screen.getByText(/Криминальный Босс/i)).toBeDefined();
-    expect(screen.getByText(/Преступник/i)).toBeDefined();
+    expect(screen.queryByText(/^(Преступник|Детектив)$/i)).toBeNull();
     expect(screen.getByText(/00:30/i)).toBeDefined();
 
     // QR-код присутствует
@@ -113,7 +112,6 @@ describe("TvPauseModal Component", () => {
         roomCode="7788"
         disconnectedPlayer={{
           playerId: "p-detective",
-          role: "detective",
           name: "Инспектор",
         }}
         gracePeriodSeconds={5}

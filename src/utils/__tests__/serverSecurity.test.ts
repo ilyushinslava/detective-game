@@ -60,23 +60,29 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       expect(guestAuthMsg.authToken).not.toBe(authMsg?.authToken);
     });
 
-    it("sanitizes ROOM_STATUS: authToken is never leaked to other players", () => {
+    it("sends each socket only its own role and public player fields", () => {
       const hostConn = createMockConn("conn_h");
-      connections.push(hostConn);
+      const guestConn = createMockConn("conn_g");
+      const observer = createMockConn("observer");
+      connections.push(hostConn, guestConn, observer);
       server.onConnect(hostConn, {
         request: new Request("http://localhost:1999/party/security-test-room?clientId=c_host&isHost=true"),
       });
-
-      const broadcastSpy = vi.spyOn(server, "broadcastRaw");
+      server.onConnect(guestConn, {
+        request: new Request("http://localhost:1999/party/security-test-room?clientId=c_guest"),
+      });
       server.broadcastStatus();
 
-      expect(broadcastSpy).toHaveBeenCalled();
-      const lastPayload = JSON.parse(broadcastSpy.mock.calls[broadcastSpy.mock.calls.length - 1][0]);
-
-      expect(lastPayload.type).toBe("ROOM_STATUS");
-      expect(lastPayload.players.c_host).toBeDefined();
-      // authToken must be stripped
-      expect(lastPayload.players.c_host.authToken).toBeUndefined();
+      for (const [conn, owner] of [[hostConn, "c_host"], [guestConn, "c_guest"], [observer, undefined]] as const) {
+        const status = conn.sent.map((s) => JSON.parse(s)).filter((packet) => packet.type === "ROOM_STATUS").at(-1);
+        expect(Object.keys(status.players)).toEqual(["c_host", "c_guest"]);
+        for (const id of Object.keys(status.players)) {
+          expect(status.players[id].role).toBe(id === owner ? server.state.players[id].role : undefined);
+          for (const field of ["connectionId", "sessionEpoch", "authToken", "previousAuthToken", "previousAuthTokenExpiresAt"]) {
+            expect(status.players[id]).not.toHaveProperty(field);
+          }
+        }
+      }
     });
 
     it("rejects unauthorized reconnection attempt with mismatched or missing authToken", () => {
@@ -360,6 +366,13 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       // Прежний токен сохраняется как предыдущий для окна совместимости.
       expect(server.state.players["brand_new_client_id"].previousAuthToken).toBe(validToken);
       expect(server.state.players["brand_new_client_id"].connectionId).toBe("conn_p1_reloaded");
+      server.broadcastStatus();
+      const latestStatus = (conn: typeof p1Conn) => conn.sent.map((s) => JSON.parse(s))
+        .filter((packet) => packet.type === "ROOM_STATUS").at(-1);
+      expect(latestStatus(p1NewConn).players.brand_new_client_id.role)
+        .toBe(server.state.players.brand_new_client_id.role);
+      expect(latestStatus(p1NewConn).players).not.toHaveProperty("initial_client_id");
+      expect(latestStatus(p1Conn).players.brand_new_client_id).not.toHaveProperty("role");
     });
   });
 

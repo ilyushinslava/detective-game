@@ -62,6 +62,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 }) => {
   return (
     <div
+      data-testid="controller-waiting"
       className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
       style={{ overscrollBehavior: "none", touchAction: "manipulation" }}
     >
@@ -155,8 +156,8 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
       </div>
 
       {/* Центральный блок: Тактический радар ожидания */}
-      <div className="my-auto flex flex-col items-center max-w-sm w-full px-1 py-1 sm:py-2 relative z-10">
-        <div className="relative w-20 h-20 sm:w-28 sm:h-28 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 sm:mb-3">
+      <div className="my-auto min-h-0 flex flex-col items-center max-w-sm w-full px-1 py-1 sm:py-2 relative z-10">
+        <div className="relative size-20 sm:size-28 [@media(max-height:620px)]:size-16 shrink-0 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 sm:mb-3">
           <div className="absolute inset-1.5 sm:inset-2 rounded-full border border-white/5" />
           <div className="absolute inset-4 sm:inset-6 rounded-full border border-white/5" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -256,12 +257,12 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
         {/* Сводка соседей персонажа */}
         {neighbors.length > 0 && (
-          <div className="p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-slate-900/40 via-zinc-950/70 to-slate-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
-            <div className="text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
+          <div className="min-h-0 flex flex-col p-2.5 sm:p-3 rounded-2xl bg-gradient-to-br from-slate-900/40 via-zinc-950/70 to-slate-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
+            <div className="shrink-0 text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
               <span>ВАШИ СОСЕДИ</span>
               <span className="text-zinc-400 font-mono">({neighbors.length})</span>
             </div>
-            <div className="flex flex-wrap gap-1 sm:gap-1.5">
+            <div className="flex flex-wrap overflow-y-auto custom-scrollbar gap-1 sm:gap-1.5">
               {neighbors.map((c) => (
                 <span
                   key={c.id}

@@ -11,6 +11,7 @@ export interface ModalProps {
   overlayClassName?: string;
   showCloseButton?: boolean;
   zIndexClass?: string;
+  scrollable?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -23,6 +24,7 @@ export const Modal: React.FC<ModalProps> = ({
   overlayClassName = '',
   showCloseButton = false,
   zIndexClass = 'z-50',
+  scrollable = false,
 }) => {
   return (
     <AnimatePresence>
@@ -32,7 +34,9 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-neo-scrim/80 backdrop-blur-sm p-4 select-none modal-backdrop touch-none ${overlayClassName}`}
+          className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-neo-scrim/80 backdrop-blur-sm p-4 select-none ${
+            scrollable ? 'touch-pan-y overscroll-contain' : 'modal-backdrop touch-none'
+          } ${overlayClassName}`}
           onClick={onClose}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
@@ -46,7 +50,9 @@ export const Modal: React.FC<ModalProps> = ({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`w-full ${maxWidth} neo-card rounded-neo-panel p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${className}`}
+            className={`w-full ${maxWidth} neo-card rounded-neo-panel p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
+              scrollable ? 'max-h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0' : ''
+            } ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}

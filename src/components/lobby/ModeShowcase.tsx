@@ -99,9 +99,9 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 2. МОБИЛКА (до lg) - ОРИГИНАЛЬНАЯ BOTTOM-HEAVY THUMB-ZONE (СНИЗУ ВВЕРХ)   */}
       {/* ========================================================================= */}
-      <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3">
+      <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:pb-2">
         {/* [ВЕРХНЯЯ ПОЛОВИНА]: Премиальная кинематографичная типографика (Cinematic Typography 2.0) */}
-        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl border border-white/[0.04]">
+        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl border border-white/[0.04] [@media(max-height:700px)]:min-h-min [@media(max-height:700px)]:py-1">
           {/* Фоновая тактическая сетка */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
           {/* Мягкая рассеянная неоновая сфера (flare) прямо за названием игры */}
@@ -121,21 +121,21 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </h1>
 
           {/* Подзаголовок прямо под названием */}
-          <div className="text-xs sm:text-sm font-sans tracking-[0.25em] sm:tracking-[0.3em] uppercase text-accent-primary font-bold mt-1.5 sm:mt-2.5">
+          <div className="text-xs sm:text-sm font-sans tracking-[0.25em] sm:tracking-[0.3em] uppercase text-accent-primary font-bold mt-1.5 sm:mt-2.5 [@media(max-height:620px)]:hidden">
             ТАКТИЧЕСКИЙ ДЕТЕКТИВ
           </div>
 
           {/* Тонкий неоновый разделитель */}
-          <div className="w-24 sm:w-36 h-px bg-gradient-to-r from-transparent via-accent-primary/40 to-transparent my-2 sm:my-3.5" />
+          <div className="w-24 sm:w-36 h-px bg-gradient-to-r from-transparent via-accent-primary/40 to-transparent my-2 sm:my-3.5 [@media(max-height:700px)]:hidden" />
 
           {/* Лозунг игры */}
-          <p className="text-xs sm:text-sm font-sans text-zinc-300 tracking-wide max-w-[280px] sm:max-w-sm leading-relaxed">
+          <p className="text-xs sm:text-sm font-sans text-zinc-300 tracking-wide max-w-[280px] sm:max-w-sm leading-relaxed [@media(max-height:700px)]:hidden">
             Манипулируй. Вычисляй. Не выдавай себя.
           </p>
         </div>
 
         {/* [НИЖНЯЯ ЧАСТЬ / THUMB-ZONE]: Интерактивный стек (снизу вверх: Быстрая игра, Сетка режимов, Справочник/Обучение) */}
-        <div className="w-full flex flex-col gap-3 shrink-0">
+        <div className="w-full flex flex-col gap-3 shrink-0 [@media(max-height:700px)]:gap-2">
           {/* [ЕЩЕ ВЫШЕ] Горизонтальный ряд «Справочник» и «Обучение» */}
           {/* Верхняя панель: Справочник и Обучение */}
           <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
@@ -184,7 +184,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 1 (1 колонка): Одиночная (PVE) */}
             <button
               onClick={onSelectSolo}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none"
+              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-16 [@media(max-height:620px)]:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Cards className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -199,7 +199,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 2 (1 колонка): На одном экране (Pass & Play PVP) */}
             <button
               onClick={onSelectLocalDuel}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none"
+              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-16 [@media(max-height:620px)]:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -214,7 +214,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 3 (2 колонки - широкий ТВ-режим): ТВ Режим (TV PARTY) */}
             <button
               onClick={onOpenTvParty}
-              className="col-span-2 min-h-[85px] sm:min-h-[95px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none"
+              className="col-span-2 min-h-[85px] sm:min-h-[95px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-14 [@media(max-height:620px)]:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">
@@ -261,10 +261,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               </button>
             )}
 
-            <div className="w-full flex flex-col bg-zinc-950/70 hover:bg-zinc-950/90 border border-blue-500/30 hover:border-blue-400/60 backdrop-blur-xl rounded-2xl p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group">
+            <div className="w-full flex flex-col bg-zinc-950/70 hover:bg-zinc-950/90 border border-blue-500/30 hover:border-blue-400/60 backdrop-blur-xl rounded-2xl p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group [@media(max-height:620px)]:p-2">
               <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
 
-              <div className="relative z-10 flex flex-col mb-2">
+              <div className="relative z-10 flex flex-col mb-2 [@media(max-height:620px)]:hidden">
                 <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
                   {t.menu.quickPlay || "Быстрая игра"}
                 </h2>

@@ -15,6 +15,8 @@ export interface PublicRoomMeta {
   maxPlayers: number;
   bet?: number;
   isPrivate?: boolean;
+  isTvParty?: boolean;
+  privateJoinId?: string;
 }
 
 // Global shared registries for in-memory and standalone fallback
@@ -36,6 +38,12 @@ export function maskPrivateRoomMeta(room: PublicRoomMeta): Partial<PublicRoomMet
   return rest;
 }
 
+export function listNetworkRooms(waitingOnly = false): Partial<PublicRoomMeta>[] {
+  return Array.from(publicRoomsRegistry.values())
+    .filter((room) => !room.isTvParty && (!waitingOnly || room.status === "WAITING"))
+    .map(maskPrivateRoomMeta);
+}
+
 export function maskPrivateMorseCandidate(
   candidate: MorseCandidate
 ): Partial<MorseCandidate> {
@@ -46,10 +54,7 @@ export function maskPrivateMorseCandidate(
 
 export function generateUniqueMorseCode(
   existingCodes: Set<string> | Map<string, any> = morseToRoomRegistry
-): string {
-  const hasCode = (c: string) =>
-    existingCodes instanceof Set ? existingCodes.has(c) : existingCodes.has(c);
-
+): string | undefined {
   const candidates: string[] = [];
   // Ровно 128 комбинаций из 7 символов (TASK: 7-значный Морзе как единый стандарт)
   for (let i = 0; i < 128; i++) {
@@ -65,21 +70,12 @@ export function generateUniqueMorseCode(
   }
 
   for (const c of candidates) {
-    if (!hasCode(c)) {
+    if (!existingCodes.has(c)) {
       return c;
     }
   }
 
-  // Расширение до 8 символов при переполнении пула
-  for (let i = 0; i < 256; i++) {
-    const c = i
-      .toString(2)
-      .padStart(8, "0")
-      .replace(/0/g, ".")
-      .replace(/1/g, "-");
-    if (!hasCode(c)) return c;
-  }
-  return ".......-";
+  return undefined;
 }
 
 export function resolveRoomsByMorse(morse: string): MorseCandidate[] {
@@ -92,7 +88,7 @@ export function resolveRoomsByMorse(morse: string): MorseCandidate[] {
   if (roomSet && roomSet.size > 0) {
     for (const code of roomSet) {
       const meta = publicRoomsRegistry.get(code);
-      if (meta && meta.status !== "FINISHED") {
+      if (meta && (meta.isTvParty || meta.status !== "FINISHED")) {
         candidates.push({
           roomCode: code,
           hostName: meta.hostName || "Хост",
@@ -178,7 +174,7 @@ export default class LobbyServer {
     const corsHeaders = buildCorsHeaders(req.headers.get("origin"), allowedOrigins);
 
     if (action === "list" || url.pathname.endsWith("/rooms")) {
-      const rooms = Array.from(publicRoomsRegistry.values()).map(maskPrivateRoomMeta);
+      const rooms = listNetworkRooms();
       return new Response(JSON.stringify(rooms), {
         status: 200,
         headers: { "Content-Type": "application/json", ...corsHeaders },
@@ -267,7 +263,7 @@ export default class LobbyServer {
 
   onConnect(conn: any): void {
     // Broadcast active rooms status to newly connected lobby client
-    const rooms = Array.from(publicRoomsRegistry.values()).map(maskPrivateRoomMeta);
+    const rooms = listNetworkRooms();
     try {
       conn.send(JSON.stringify({ type: "LOBBY_ROOMS_UPDATE", payload: { rooms } }));
     } catch (_) {}

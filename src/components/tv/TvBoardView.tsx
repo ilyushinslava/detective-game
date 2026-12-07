@@ -41,7 +41,7 @@ export interface TvBoardViewProps {
   onExit?: () => void;
   onRestart?: () => void;
   onExitToLobby?: () => void;
-  disconnectedPlayer?: { role?: string; nickname?: string; clientId?: string; graceTimeoutSec: number } | null;
+  disconnectedPlayer?: { nickname?: string; clientId?: string; graceTimeoutSec: number } | null;
   hideExit?: boolean;
   isAIThinking?: boolean;
   roomCode?: string;
@@ -415,13 +415,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   morseCode,
   players,
 }) => {
-  useSpatialNavigation({ initialFocusSelector: '[data-tv-pause-btn="true"]' });
   useWakeLock({ enabled: true });
 
   const [focusedControl, setFocusedControl] = useState<'NONE' | 'CONTINUE' | 'RESTART' | 'EXIT'>('NONE');
-  const [isPauseOpen, setIsPauseOpen] = useState<boolean>(false);
+  const isPauseOpen = focusedControl !== 'NONE';
+  const isFinished = Boolean(gameState?.winner);
+  const boardRef = useRef<HTMLDivElement>(null);
+  useSpatialNavigation({
+    containerRef: boardRef,
+    initialFocusSelector: '[data-tv-pause-btn="true"]',
+    preventInitialScroll: true,
+    enabled: !isFinished && !isPauseOpen,
+  });
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
-  const [internalDisconnected, setInternalDisconnected] = useState<{ role?: string; graceTimeoutSec: number } | null>(null);
+  const [internalDisconnected, setInternalDisconnected] = useState<{ nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
   const [tvGraceLeft, setTvGraceLeft] = useState(60);
 
   const [showRejectNotice, setShowRejectNotice] = useState(false);
@@ -677,7 +684,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           errorCardTimeoutRef.current = setTimeout(() => setErrorCardId(null), 500);
         }
       } else if (action?.type === 'TV_PAUSE_CHANGED') {
-        setIsPauseOpen(Boolean(action.isPaused));
+        setFocusedControl(action.isPaused ? 'CONTINUE' : 'NONE');
       } else if (action?.type === 'TV_TOGGLE_MUTE') {
         soundManager.toggleMute();
       } else if (action?.type === 'TV_EXIT_TO_LOBBY') {
@@ -710,7 +717,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
   // Слушатель событий дисконнекта игроков
   useEffect(() => {
-    const handleDisc = (info: { role?: string; graceTimeoutSec: number }) => {
+    const handleDisc = (info: { nickname?: string; clientId?: string; graceTimeoutSec: number }) => {
       setInternalDisconnected(info);
       setTvGraceLeft(info.graceTimeoutSec || 60);
     };
@@ -738,17 +745,13 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
   // Перехват аппаратной кнопки Назад на Android TV через Capacitor App API
   useEffect(() => {
+    if (isFinished) return;
     let listenerHandle: any = null;
     let isMounted = true;
+    const togglePause = () => setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
 
     try {
-      CapApp.addListener('backButton', () => {
-        setIsPauseOpen((prev) => {
-          const next = !prev;
-          setFocusedControl(next ? 'CONTINUE' : 'NONE');
-          return next;
-        });
-      }).then((handle) => {
+      CapApp.addListener('backButton', togglePause).then((handle) => {
         if (isMounted) {
           listenerHandle = handle;
         } else {
@@ -763,11 +766,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
     const handleDomBackButton = (e: Event) => {
       e.preventDefault();
-      setIsPauseOpen((prev) => {
-        const next = !prev;
-        setFocusedControl(next ? 'CONTINUE' : 'NONE');
-        return next;
-      });
+      togglePause();
     };
     document.addEventListener('backbutton', handleDomBackButton);
 
@@ -780,11 +779,13 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         // Защитный fallback
       }
     };
-  }, []);
+  }, [isFinished]);
 
   // Обработчик клавиатуры и ТВ-пульта: изоляция паузы и навигации
   useEffect(() => {
+    if (isFinished) return;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       // Escape / Back (ESCAPE = 27, KEYCODE_BACK = 4, Backspace, BrowserBack)
       if (
         e.key === 'Escape' ||
@@ -796,20 +797,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       ) {
         e.preventDefault();
         e.stopPropagation();
-        setIsPauseOpen((prev) => {
-          const next = !prev;
-          setFocusedControl(next ? 'CONTINUE' : 'NONE');
-          return next;
-        });
+        setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
         return;
       }
 
-      // Если модалка паузы ЗАКРЫТА: стрелки D-Pad НЕ открывают паузу!
-      if (!isPauseOpen) {
-        if (gameState?.winner) {
-          // Когда матч завершён, навигацией управляет TvVictoryScreen
-          return;
-        }
+      if (!isPauseOpen) return;
+
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        const controls: (typeof focusedControl)[] = ['CONTINUE'];
+        if (onRestart) controls.push('RESTART');
+        if (onExit && !hideExit) controls.push('EXIT');
+        const index = controls.indexOf(focusedControl);
+        const direction = e.shiftKey ? -1 : 1;
+        setFocusedControl(controls[(index + direction + controls.length) % controls.length]);
         return;
       }
 
@@ -847,15 +848,12 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 23 || e.keyCode === 66) {
         e.preventDefault();
         if (focusedControl === 'RESTART' && onRestart) {
-          setIsPauseOpen(false);
           setFocusedControl('NONE');
           onRestart();
         } else if (focusedControl === 'EXIT' && onExit) {
-          setIsPauseOpen(false);
           setFocusedControl('NONE');
           onExit();
         } else if (focusedControl === 'CONTINUE') {
-          setIsPauseOpen(false);
           setFocusedControl('NONE');
         }
         return;
@@ -864,7 +862,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedControl, isPauseOpen, onRestart, onExit, hideExit, gameState?.winner]);
+  }, [focusedControl, isPauseOpen, onRestart, onExit, hideExit, isFinished]);
+
+  useEffect(() => {
+    if (isFinished) setFocusedControl('NONE');
+  }, [isFinished]);
 
   const isSecretService = gameState?.mode === 'SECRET_SERVICE';
   const spies = gameState?.spies || [];
@@ -1032,7 +1034,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   }
 
   return (
-    <div className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border">
+    <div ref={boardRef} className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border">
       {/* Кинематографичный радиальный градиент Neo-Noir */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
@@ -1083,10 +1085,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             variant="secondary"
             data-tv-pause-btn="true"
             tabIndex={0}
-            onClick={() => {
-              setIsPauseOpen(true);
-              setFocusedControl('CONTINUE');
-            }}
+            onClick={() => setFocusedControl('CONTINUE')}
             className="px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wider gap-2 focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
           >
             <Icons.Settings />
@@ -1402,19 +1401,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
       {/* МОДАЛЬНОЕ МЕНЮ ПАУЗЫ И ОВЕРЛЕЙ ДИСКОННЕКТА */}
       <TvPauseModal
-        isOpen={isPauseOpen || focusedControl !== 'NONE'}
+        isOpen={isPauseOpen}
         focusedControl={focusedControl}
-        onClose={() => {
-          setIsPauseOpen(false);
-          setFocusedControl('NONE');
-        }}
+        onClose={() => setFocusedControl('NONE')}
         onRestart={onRestart ? () => {
-          setIsPauseOpen(false);
           setFocusedControl('NONE');
           onRestart();
         } : undefined}
         onExit={onExit ? () => {
-          setIsPauseOpen(false);
           setFocusedControl('NONE');
           onExit();
         } : undefined}

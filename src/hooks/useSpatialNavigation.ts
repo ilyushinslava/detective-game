@@ -4,6 +4,7 @@ import { playHoverSound, playClickSound } from '../utils/tvAudio';
 export interface SpatialNavigationOptions {
   containerRef?: React.RefObject<HTMLElement | null>;
   initialFocusSelector?: string;
+  preventInitialScroll?: boolean;
   enabled?: boolean;
 }
 
@@ -15,6 +16,7 @@ export interface SpatialNavigationOptions {
 export function useSpatialNavigation({
   containerRef,
   initialFocusSelector,
+  preventInitialScroll = false,
   enabled = true,
 }: SpatialNavigationOptions = {}) {
   const getFocusableElements = useCallback((): HTMLElement[] => {
@@ -42,24 +44,25 @@ export function useSpatialNavigation({
       if (initialFocusSelector) {
         const initialEl = root.querySelector<HTMLElement>(initialFocusSelector);
         if (initialEl) {
-          initialEl.focus();
+          initialEl.focus({ preventScroll: preventInitialScroll });
           return;
         }
       }
       const focusables = getFocusableElements();
       if (focusables.length > 0 && (!document.activeElement || document.activeElement === document.body)) {
-        focusables[0].focus();
+        focusables[0].focus({ preventScroll: preventInitialScroll });
       }
     }, 150);
 
     return () => clearTimeout(timer);
-  }, [enabled, initialFocusSelector, containerRef, getFocusableElements]);
+  }, [enabled, initialFocusSelector, preventInitialScroll, containerRef, getFocusableElements]);
 
   // Обработка аппаратных кнопок пульта Android TV
   useEffect(() => {
     if (!enabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.defaultPrevented) return;
       const target = e.target as HTMLElement | null;
       const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
 
@@ -75,7 +78,9 @@ export function useSpatialNavigation({
 
       if (isEnter) {
         const active = document.activeElement as HTMLElement | null;
-        if (active && typeof active.click === 'function' && active !== document.body) {
+        const container = containerRef?.current;
+        if (active && typeof active.click === 'function' && active !== document.body &&
+            (!containerRef || container?.contains(active))) {
           e.preventDefault();
           playClickSound();
           active.click();
@@ -135,5 +140,5 @@ export function useSpatialNavigation({
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [enabled, getFocusableElements]);
+  }, [containerRef, enabled, getFocusableElements]);
 }

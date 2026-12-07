@@ -4,6 +4,33 @@ export type ClientDeviceType = "TV_DISPLAY" | "CONTROLLER" | "PLAYER" | "SPECTAT
 
 export type RoomStatus = "EMPTY" | "WAITING" | "READY_TO_START" | "PLAYING" | "PAUSED" | "FINISHED";
 
+export interface RoomStatusPlayer {
+  clientId: string;
+  nickname: string;
+  isHost: boolean;
+  clientType: ClientDeviceType;
+  isDisconnected?: boolean;
+  isBackground?: boolean;
+  /** Только для владельца карточки. */
+  role?: Role;
+}
+
+export interface RoomStatusPayload {
+  type: "ROOM_STATUS";
+  status: RoomStatus;
+  roomCode: string;
+  morseCode: string;
+  mode: GameModeType;
+  roleDistribution: "RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE";
+  players: Record<string, RoomStatusPlayer>;
+  isReady: boolean;
+  ready: boolean;
+  readyClients: string[];
+  hasTvDisplay: boolean;
+  tvReconnecting?: boolean;
+  isPassAndPlay: boolean;
+}
+
 export interface MorseCandidate {
   roomCode: string;
   hostName: string;
@@ -63,6 +90,7 @@ export type GameAction = BaseGameAction & (
   | { type: "TV_TOGGLE_PAUSE" }
   | { type: "TV_TOGGLE_MUTE" }
   | { type: "TV_CONFIRM_RESTART"; payload?: { roleAction?: "SWAP" | "SAME" } }
+  | { type: "TV_CLOSE_LOBBY" }
   | { type: "TV_EXIT_TO_LOBBY" }
 );
 

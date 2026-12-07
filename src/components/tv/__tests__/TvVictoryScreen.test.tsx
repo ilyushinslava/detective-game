@@ -81,11 +81,13 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
     expect(screen.getByText(/ПОБЕДА: ГРАБИТЕЛЬ/i)).toBeDefined();
 
     // Начальный фокус на RESTART -> нажатие Enter вызывает onRestart
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: /СЫГРАТЬ ЕЩЁ/ }));
     fireEvent.keyDown(window, { key: 'Enter', keyCode: 13 });
     expect(onRestart).toHaveBeenCalledTimes(1);
 
     // Нажатие ArrowRight переключает фокус на LOBBY
     fireEvent.keyDown(window, { key: 'ArrowRight', keyCode: 39 });
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'В ТВ-ЛОББИ' }));
 
     // Нажатие Enter вызывает onExitToLobby
     fireEvent.keyDown(window, { key: 'Enter', keyCode: 13 });

@@ -1,10 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { afterEach, describe, it, expect, vi } from "vitest";
+import { cleanup, render, screen, fireEvent } from "@testing-library/react";
 import { TvBoardView } from "../TvBoardView";
 import { createInitialState } from "../../../utils/gameLogic";
 
 describe("TvBoardView Component", () => {
+  afterEach(cleanup);
+
   it("отрисовывает 25 персонажей доски и статус текущего хода", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
@@ -54,9 +56,11 @@ describe("TvBoardView Component", () => {
 
     // 2. Escape открывает меню паузы
     fireEvent.keyDown(window, { key: "Escape", keyCode: 27 });
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "ПРОДОЛЖИТЬ" }));
 
     // D-Pad Left -> переключение фокуса на Сброс (НАЧАТЬ ЗАНОВО)
     fireEvent.keyDown(window, { key: "ArrowLeft", keyCode: 37 });
+    expect(document.activeElement).toBe(restartBtn);
     expect(restartBtn.className).toContain("ring-white");
 
     // Enter вызывает onRestart

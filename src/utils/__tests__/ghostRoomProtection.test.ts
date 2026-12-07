@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import GameRoomServer from "../../server/index";
+import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../../server/index";
 import { partyService } from "../partyPeer";
 import { publicRoomsRegistry, roomToMorseRegistry, morseToRoomRegistry } from "../../server/lobby";
 
@@ -14,7 +14,8 @@ describe("Защита от эффекта «комнаты-призрака» (
   });
 
   describe("1. Сервер: Очистка и аннулирование комнаты при отключении ТВ-хоста", () => {
-    it("удаляет комнату из реестра лобби, если ТВ-хост отключается и игроков нет", () => {
+    it("удаляет пустое ТВ-лобби по истечении окна возврата", () => {
+      vi.useFakeTimers();
       const server = new GameRoomServer();
       server.room = { id: "99881" };
 
@@ -32,13 +33,15 @@ describe("Защита от эффекта «комнаты-призрака» (
       server.onClose(tvConn);
 
       expect(Object.keys(server.state.tvDisplays).length).toBe(0);
+      vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+      vi.useRealTimers();
       expect(server.state.status).toBe("EMPTY");
       // Проверяем: комната полностью вычищена из реестра, а не осталась висеть призраком!
       expect(publicRoomsRegistry.has("99881")).toBe(false);
       expect(roomToMorseRegistry.has("99881")).toBe(false);
     });
 
-    it("оставляет комнату активной и шлет TV_DISCONNECTED, если в комнате еще остались игроки", () => {
+    it("оставляет комнату активной при временном отключении ТВ и наличии игрока", () => {
       const server = new GameRoomServer();
       server.room = { id: "99882" };
 
@@ -62,7 +65,8 @@ describe("Защита от эффекта «комнаты-призрака» (
       expect(Object.keys(server.state.tvDisplays).length).toBe(0);
       expect(Object.keys(server.state.players).length).toBe(1);
       // Комната не пустая, поэтому пока не вычищена
-      expect(p1Conn.send).toHaveBeenCalled();
+      expect(publicRoomsRegistry.has("99882")).toBe(true);
+      server.close();
     });
   });
 

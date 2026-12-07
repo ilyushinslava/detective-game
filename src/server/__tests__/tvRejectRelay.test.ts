@@ -108,10 +108,9 @@ function startPlayingRoomWithTv() {
   server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), hostConn);
   server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guestConn);
 
-  // При наличии ТВ-дисплея матч стартует явной командой START_MATCH хоста
-  // (статус READY_TO_START), а не автоматически.
+  // Готовность телефонов разрешает запуск с ТВ.
   expect(server.state.status).toBe("READY_TO_START");
-  server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
+  server.onMessage(JSON.stringify({ type: "START_MATCH" }), tvConn);
 
   expect(server.state.status).toBe("PLAYING");
   expect(Object.keys(server.state.tvDisplays)).toHaveLength(1);
@@ -159,13 +158,27 @@ describe("Запуск с общего экрана TV Party", () => {
     expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(3);
   });
 
-  it("обновляет список на ТВ в ожидающей комнате и запускает Pass & Play с одним пультом", () => {
-    const { server, guestConn, tvConn } = createRoomWithTv();
+  it("обновляет состав на ТВ и оставшемся телефоне и запускает Pass & Play с одним пультом", () => {
+    const { server, hostConn, guestConn, tvConn } = createRoomWithTv();
     const lastStatus = () => messagesOfType(tvConn, "ROOM_STATUS").at(-1);
+    server.broadcastStatus();
+    const initialStatus = lastStatus();
+    const hostStatusCount = messagesOfType(hostConn, "ROOM_STATUS").length;
+    server.state.status = "WAITING";
 
     server.onClose(guestConn);
     expect(lastStatus().players.c_guest.isDisconnected).toBe(true);
     expect(lastStatus().status).toBe("WAITING");
+    const hostStatuses = messagesOfType(hostConn, "ROOM_STATUS");
+    expect(hostStatuses).toHaveLength(hostStatusCount + 1);
+    expect(hostStatuses.at(-1).players.c_guest.isDisconnected).toBe(true);
+    for (const status of [initialStatus, lastStatus()]) {
+      for (const player of Object.values(status.players)) {
+        for (const field of ["role", "connectionId", "sessionEpoch", "authToken"]) {
+          expect(player).not.toHaveProperty(field);
+        }
+      }
+    }
     server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), tvConn);
     expect(server.state.status).toBe("PLAYING");
     expect(server.state.isPassAndPlay).toBe(true);
@@ -173,6 +186,19 @@ describe("Запуск с общего экрана TV Party", () => {
 });
 
 describe("Приватность игрового отказа в TV Party", () => {
+  it("отклоняет действие чужой роли в свой ход и скрывает причину от ТВ", () => {
+    const { server, guestConn, tvConn } = startPlayingRoomWithTv();
+    const state = server.state.gameState!;
+    state.currentTurn = "DETECTIVE";
+    server.onMessage(JSON.stringify({ type: "KILL_CHARACTER" }), guestConn);
+
+    expect(server.state.gameState).toBe(state);
+    expect(messagesOfType(guestConn, "ACTION_REJECTED")).toEqual([
+      { type: "ACTION_REJECTED", reason: "INVALID_ACTION_FOR_ROLE" },
+    ]);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED")).toEqual([{ type: "ACTION_REJECTED" }]);
+  });
+
   it("при отказе проверки игрок получает причину, ТВ получает только факт отказа", () => {
     const { server, hostConn, guestConn, tvConn } = startPlayingRoomWithTv();
     const gs = server.state.gameState!;

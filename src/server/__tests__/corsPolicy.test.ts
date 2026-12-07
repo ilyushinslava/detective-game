@@ -8,6 +8,7 @@ import GameRoomServer, {
   morseToRoomsRegistry,
 } from "../index";
 import LobbyServer from "../lobby";
+import MatchmakerServer from "../matchmaker";
 import {
   DEFAULT_ALLOWED_ORIGINS,
   buildCorsHeaders,
@@ -195,6 +196,71 @@ describe("SEC-ENV-02: CORS allowlist", () => {
       expect(res.status).toBe(404);
       expect(res.headers.get("access-control-allow-origin")).toBe(ALLOWED_ORIGIN);
       await expect(res.json()).resolves.toMatchObject({ ok: false, error: "ROOM_NOT_FOUND" });
+    });
+  });
+
+  describe("MatchmakerServer.onRequest", () => {
+    const url = "http://localhost:1999/parties/matchmaker/default";
+
+    it.each(["", "?action=status"])("применяет CORS к HTTP-ответу %s", async (query) => {
+      const server = new MatchmakerServer(createMockRoom("matchmaker-default"));
+      for (const [origin, expected] of [
+        [ALLOWED_ORIGIN, ALLOWED_ORIGIN],
+        [DENIED_ORIGIN, null],
+        [null, null],
+      ] as const) {
+        const res = await server.onRequest(new Request(url + query, {
+          headers: origin ? { Origin: origin } : undefined,
+        }));
+        expect(res.status).toBe(200);
+        expect(res.headers.get("access-control-allow-origin")).toBe(expected);
+        if (expected) expect(res.headers.get("vary")).toContain("Origin");
+        await expect(res.json()).resolves.toEqual({
+          ok: true,
+          queueLength: 0,
+          ...(query ? { tickets: [] } : {}),
+        });
+      }
+    });
+
+    it("использует список комнаты раньше списка процесса", async () => {
+      const server = new MatchmakerServer({
+        ...createMockRoom("matchmaker-default"),
+        env: { ALLOWED_ORIGINS: " https://rooms.test/ , https://*.preview.test " },
+      });
+      for (const origin of ["https://rooms.test", "https://branch.preview.test", ALLOWED_ORIGIN]) {
+        const res = await server.onRequest(new Request(url, { headers: { Origin: origin } }));
+        expect(res.headers.get("access-control-allow-origin")).toBe(
+          origin === ALLOWED_ORIGIN ? null : origin
+        );
+      }
+    });
+
+    it.each([
+      [ALLOWED_ORIGIN, 204, ALLOWED_ORIGIN],
+      [DENIED_ORIGIN, 403, null],
+      [null, 204, null],
+    ])("обрабатывает OPTIONS с Origin %s", async (origin, status, expected) => {
+      const server = new MatchmakerServer(createMockRoom("matchmaker-default"));
+      const res = await server.onRequest(new Request(url, {
+        method: "OPTIONS",
+        headers: origin ? {
+          Origin: origin,
+          "Access-Control-Request-Method": "GET",
+          "Access-Control-Request-Headers": "x-match-recovery-key",
+        } : undefined,
+      }));
+
+      expect(res.status).toBe(status);
+      expect(res.headers.get("access-control-allow-origin")).toBe(expected);
+      if (expected) {
+        expect(res.headers.get("access-control-allow-methods")).toContain("GET");
+        expect(res.headers.get("access-control-allow-headers")).toContain("X-Match-Recovery-Key");
+        expect(res.headers.get("vary")).toContain("Origin");
+      } else {
+        expect(res.headers.get("access-control-allow-headers")).toBeNull();
+      }
+      await expect(res.text()).resolves.toBe("");
     });
   });
 

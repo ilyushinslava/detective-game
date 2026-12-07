@@ -87,7 +87,7 @@ describe("GameOverModal", () => {
   });
 
   it("отображает кнопки реванша в мультиплеерном режиме", () => {
-    const { container } = render(
+    render(
       <GameOverModal
         winner="KILLER"
         mode="SKHVATKA"
@@ -99,18 +99,16 @@ describe("GameOverModal", () => {
       />
     );
 
-    const buttons = Array.from(container.querySelectorAll("button"));
-    // Кнопка смены ролей красная, случайных ролей - синяя
-    const swapBtn = buttons.find(b => b.className.includes("from-red-950"));
-    const randomBtn = buttons.find(b => b.className.includes("from-blue-950"));
+    const swapBtn = screen.getByRole("button", { name: /реванш.*смена ролей/i });
+    const randomBtn = screen.getByRole("button", { name: /реванш.*случайные роли/i });
 
-    expect(swapBtn).toBeDefined();
-    expect(randomBtn).toBeDefined();
+    expect(swapBtn.classList.contains("neo-button-primary")).toBe(true);
+    expect(randomBtn.classList.contains("neo-button-secondary")).toBe(true);
 
-    fireEvent.click(swapBtn!);
+    fireEvent.click(swapBtn);
     expect(mockOnRematchSwap).toHaveBeenCalled();
 
-    fireEvent.click(randomBtn!);
+    fireEvent.click(randomBtn);
     expect(mockOnRematchRandom).toHaveBeenCalled();
   });
 

@@ -241,4 +241,34 @@ describe("useLobbyNetwork Hook", () => {
       vi.useRealTimers();
     }
   });
+
+  it("различает ошибку списка и пустой ответ, повторяя запрос без параллельной загрузки", async () => {
+    vi.useFakeTimers();
+    let finishRetry!: (rooms: []) => void;
+    const fetchRooms = vi.spyOn(partyService, "fetchPublicRooms")
+      .mockRejectedValueOnce(new TypeError("Failed to fetch"))
+      .mockImplementationOnce(() => new Promise((resolve) => { finishRetry = resolve; }));
+    try {
+      const { result } = renderHook(() =>
+        useLobbyNetwork({ profile: mockProfile, screen: "TABLES", onStartGame: vi.fn() })
+      );
+      await act(async () => {});
+      expect(result.current.roomListStatus).toBe("error");
+      expect(result.current.networkError).toBeNull();
+
+      act(() => {
+        result.current.retryRooms();
+        result.current.retryRooms();
+      });
+      expect(result.current.roomListStatus).toBe("loading");
+      await act(async () => { await vi.advanceTimersByTimeAsync(TIMINGS.LOBBY_POLL_INTERVAL_MS * 2); });
+      expect(fetchRooms).toHaveBeenCalledTimes(2);
+      await act(async () => { finishRetry([]); });
+      expect(result.current.roomListStatus).toBe("ready");
+      expect(result.current.publicRooms).toEqual([]);
+    } finally {
+      fetchRooms.mockRestore();
+      vi.useRealTimers();
+    }
+  });
 });

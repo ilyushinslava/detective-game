@@ -32,6 +32,30 @@ describe("TV Hardening Regression Tests (Bugs 1-5)", () => {
   });
 
   describe("Bug 3: fetchPublicRooms uses correct /parties/lobby/main?action=list path", () => {
+    it("принимает корректный пустой список и не обращается к запасным маршрутам", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json([]));
+      try {
+        await expect(partyService.fetchPublicRooms()).resolves.toEqual([]);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it.each(["http", "network", "invalid payload"])("сообщает об ошибке списка (%s)", async (failure) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        if (failure === "http") return new Response(null, { status: 503 });
+        if (failure === "network") throw new TypeError("Failed to fetch");
+        return Response.json({ error: "Unexpected response" });
+      });
+      try {
+        await expect(partyService.fetchPublicRooms()).rejects.toThrow("Room list unavailable");
+        expect(fetchSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
     it("запрашивает комнаты по валидному пути PartyKit /parties/lobby/main?action=list", async () => {
       const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url: any) => {
         if (typeof url === "string" && url.includes("/parties/lobby/main?action=list")) {

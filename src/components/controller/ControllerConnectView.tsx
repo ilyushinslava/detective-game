@@ -20,6 +20,7 @@ export interface ControllerConnectViewProps {
   initialNickname?: string;
   onUpdateNickname?: (nickname: string) => void;
   targetRoomCode?: string;
+  targetPrivateJoinId?: string;
   targetHostName?: string;
   /** @deprecated Используйте серверную верификацию verifyRoomMorse */
   targetExpectedMorse?: string;
@@ -36,6 +37,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   initialNickname,
   onUpdateNickname,
   targetRoomCode,
+  targetPrivateJoinId,
   targetHostName,
   targetExpectedMorse,
   noticeMessage,
@@ -43,9 +45,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   initialTab,
 }) => {
   useWakeLock({ enabled: true });
+  const targetId = targetPrivateJoinId || targetRoomCode;
   const [activeTab, setActiveTab] = useState<ConnectTab>(() => {
     if (initialTab) return initialTab;
-    if (targetExpectedMorse || targetRoomCode) return 'MORSE';
+    if (targetExpectedMorse || targetId) return 'MORSE';
     return 'CAMERA';
   });
 
@@ -198,21 +201,24 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     setIsSearching(true);
     setErrorMessage(null);
 
-    if (targetRoomCode) {
+    if (targetId) {
       try {
-        let isMatch = false;
-        const verifyRes = await partyService.verifyRoomMorse(targetRoomCode, cleanMorse);
-        isMatch = Boolean(verifyRes?.ok);
+        const verifyRes = targetPrivateJoinId
+          ? await partyService.verifyRoomMorse(targetId, cleanMorse, "privateJoinId")
+          : await partyService.verifyRoomMorse(targetId, cleanMorse);
+        let verifiedRoomCode = verifyRes?.ok
+          ? (targetPrivateJoinId ? verifyRes.roomCode : targetRoomCode)
+          : undefined;
 
         // Fallback только для изолированных unit-тестов с моковым targetExpectedMorse
-        if (!isMatch && targetExpectedMorse) {
-          isMatch = normalizeMorse(targetExpectedMorse) === cleanMorse;
+        if (!verifiedRoomCode && targetExpectedMorse && normalizeMorse(targetExpectedMorse) === cleanMorse) {
+          verifiedRoomCode = targetRoomCode;
         }
 
-        if (isMatch) {
+        if (verifiedRoomCode) {
           soundManager.play('impact');
           triggerHaptic('success');
-          onConnect(targetRoomCode, cleanMorse);
+          onConnect(verifiedRoomCode, cleanMorse);
           return;
         }
 
@@ -230,7 +236,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     }
 
     try {
-      const res = await partyService.resolveRoom({ morse: cleanMorse });
+      const res = await partyService.resolveRoom({ morse: cleanMorse, clientType: "CONTROLLER" });
 
       if (res?.ok && res.roomCode) {
         soundManager.play('impact');
@@ -267,14 +273,14 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   return (
-    <div className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-[#080a0f] p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-hidden font-sans relative">
+    <div className="flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y">
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,rgba(37,99,235,0.22),transparent_70%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.10),transparent_50%)] pointer-events-none" />
       <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_40%)] pointer-events-none" />
 
       {/* Верхний статус-бар */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 relative z-10 shrink-0">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3 [@media(max-height:620px)]:pb-1 relative z-10 shrink-0">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold">
@@ -284,13 +290,13 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <Button
           variant="ghost"
           onClick={onBackToMenu}
-          className="min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider"
+          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? '[@media(max-height:620px)]:h-11' : ''}`}
         >
-          {targetRoomCode ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
+          {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
       </div>
 
-      {/* Плавающий оверлей системных уведомлений и ошибок (Zero Layout Shift) */}
+      {/* Уведомление занимает собственное место и не накрывает поля ввода. */}
       <AnimatePresence>
         {activeBannerText && (
           <motion.div
@@ -298,35 +304,36 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             animate={{ opacity: 1, y: 0, scale: 1 }}
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
-            className="absolute left-4 right-4 top-[calc(max(0.75rem,env(safe-area-inset-top))+3.75rem)] z-50 max-w-sm mx-auto pointer-events-auto"
+            role="alert"
+            className="relative z-10 mt-2 [@media(max-height:620px)]:mt-1 w-full max-w-sm mx-auto shrink-0"
           >
-            <div className="neo-card flex items-center justify-between rounded-2xl border border-rose-500/60 bg-rose-950/95 p-3 backdrop-blur-xl shadow-[0_12px_30px_rgba(0,0,0,0.85),0_0_20px_rgba(244,63,94,0.4)]">
+            <div className="neo-card flex items-center justify-between rounded-2xl border border-rose-500/60 bg-rose-950/95 pl-3 pr-1">
               <div className="flex items-center gap-2.5 min-w-0 pr-2">
                 <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.9)]" />
-                <span className="font-display text-xs font-bold uppercase tracking-wider text-rose-100 truncate">
+                <span className="py-2 font-display text-xs font-bold uppercase tracking-wider text-rose-100 whitespace-normal break-words min-w-0">
                   {activeBannerText}
                 </span>
               </div>
-              <button
-                type="button"
+              <Button
+                variant="ghost"
                 onClick={handleDismissBanner}
-                className="text-xs text-rose-300 hover:text-white p-1 rounded-lg cursor-pointer transition touch-manipulation flex items-center justify-center shrink-0 hover:bg-white/10"
+                className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
                 aria-label="Закрыть"
               >
                 <Icons.Close className="w-3.5 h-3.5" />
-              </button>
+              </Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
       {/* Позывной агента */}
-      <div className="max-w-sm mx-auto w-full my-2 relative z-10 shrink-0">
-        <div className="neo-card p-3 rounded-2xl space-y-1">
+      <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:620px)]:my-1 relative z-10 shrink-0">
+        <div className="neo-card p-3 [@media(max-height:620px)]:p-2 rounded-2xl space-y-1">
           <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
             <span>ПОЗЫВНОЙ АГЕНТА</span>
             <span className="text-blue-400 tracking-wider">
-              {targetRoomCode ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
+              {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
             </span>
           </div>
           <input
@@ -341,45 +348,41 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       </div>
 
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
-      {!targetRoomCode && (
-        <div className="max-w-sm mx-auto w-full mb-3 relative z-10 shrink-0">
+      {!targetId && (
+        <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:620px)]:mb-1 relative z-10 shrink-0">
           <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
-            <button
+            <Button
+              variant={activeTab === 'CAMERA' ? 'primary' : 'ghost'}
+              aria-pressed={activeTab === 'CAMERA'}
               type="button"
               onClick={() => {
                 triggerHaptic('light');
                 setActiveTab('CAMERA');
               }}
-              className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
-                activeTab === 'CAMERA'
-                  ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
-              }`}
+              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
               <span>КАМЕРА</span>
-            </button>
+            </Button>
 
-            <button
+            <Button
+              variant={activeTab === 'MORSE' ? 'primary' : 'ghost'}
+              aria-pressed={activeTab === 'MORSE'}
               type="button"
               onClick={() => {
                 triggerHaptic('light');
                 setActiveTab('MORSE');
               }}
-              className={`min-h-[44px] flex items-center justify-center gap-1.5 rounded-xl text-xs font-display tracking-wider uppercase transition-all duration-75 active:scale-95 touch-manipulation cursor-pointer ${
-                activeTab === 'MORSE'
-                  ? 'bg-blue-600 text-white shadow-[0_0_15px_rgba(37,99,235,0.4)] font-bold'
-                  : 'text-zinc-400 hover:text-zinc-200 hover:bg-white/5 font-semibold'
-              }`}
+              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
               </svg>
               <span>МОРЗЕ</span>
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -387,8 +390,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ============================================================ */}
       {/* ВКЛАДКА 1: КАМЕРА (Встроенный QR-сканер)                       */}
       {/* ============================================================ */}
-      {!targetRoomCode && activeTab === 'CAMERA' && (
-        <div className="flex-1 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
+      {!targetId && activeTab === 'CAMERA' && (
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
           <Suspense
             fallback={
               <div className="w-full aspect-square max-h-[340px] flex items-center justify-center neo-card rounded-2xl">
@@ -401,7 +404,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 onConnect(scannedCode);
               }}
               onManualSwitch={() => setActiveTab('MORSE')}
-              className="w-full aspect-square max-h-[340px] shadow-2xl"
+              className="w-full aspect-square max-h-[min(340px,100%)] shadow-2xl"
             />
           </Suspense>
         </div>
@@ -410,10 +413,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ============================================================ */}
       {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
       {/* ============================================================ */}
-      {(targetRoomCode || activeTab === 'MORSE') && (
-        <div className="flex-1 flex flex-col justify-between max-w-sm mx-auto w-full relative z-10 py-1">
+      {(targetId || activeTab === 'MORSE') && (
+        <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? '[@media(max-height:620px)]:py-0' : ''}`}>
           {/* Дисплей сигналов Морзе */}
-          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2">
+          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 [@media(max-height:620px)]:space-y-1 [@media(max-height:620px)]:mb-1">
             <div className="flex items-center justify-between w-full px-1">
               <span className="text-[10px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
                 КОД МОРЗЕ
@@ -423,7 +426,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               </span>
             </div>
 
-            <div className="flex items-center justify-center gap-2 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md">
+            <div className={`flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md ${activeBannerText ? '[@media(max-height:620px)]:h-8' : '[@media(max-height:620px)]:h-10'}`}>
               {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
                 const sym = morseBuffer[idx];
                 return (
@@ -444,9 +447,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           </div>
 
           {/* Телеграфный ключ */}
-          <div className="my-auto flex flex-col items-center justify-center w-full">
-            <div className="w-full flex flex-col items-center space-y-3">
-              <div className="relative w-44 h-44 flex items-center justify-center select-none touch-none">
+          <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
+            <div className={`w-full flex flex-col items-center space-y-3 ${activeBannerText ? '[@media(max-height:620px)]:space-y-0' : '[@media(max-height:620px)]:space-y-1'}`}>
+              <div className={`relative size-44 [@media(min-height:621px)_and_(max-height:700px)]:size-32 flex items-center justify-center select-none touch-none ${activeBannerText ? '[@media(max-height:620px)]:size-[5.5rem] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : '[@media(max-height:620px)]:size-24'}`}>
                 <svg
                   className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                   viewBox="0 0 180 180"
@@ -489,7 +492,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`w-32 h-32 rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 [@media(max-height:620px)]:size-20 [@media(max-height:620px)]:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
@@ -518,7 +521,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 </button>
               </div>
 
-              {targetRoomCode && (
+              {targetId && (
                 <p className="text-xs text-zinc-300 text-center">
                   Короткое нажатие — точка. Удержание — тире.
                 </p>
@@ -551,19 +554,15 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           </div>
 
           {/* Нижняя кнопка отправки кода Морзе */}
-          <div className="w-full pt-2">
+          <div className="w-full pt-2 [@media(max-height:620px)]:pt-0">
             <Button
-              variant="secondary"
+              variant="primary"
               fullWidth
               onClick={handleResolveAndConnect}
               disabled={!isReadyMorse || isSearching}
-              className={`min-h-[50px] rounded-2xl text-xs font-sans font-bold uppercase tracking-widest transition cursor-pointer ${
-                !isReadyMorse || isSearching
-                  ? 'opacity-40 cursor-not-allowed bg-zinc-900/50 border-white/10 text-zinc-500'
-                  : 'bg-gradient-to-r from-blue-600 via-indigo-600 to-blue-700 hover:from-blue-500 border border-blue-400/50 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)] active:scale-95'
-              }`}
+              className="min-h-[50px] rounded-2xl text-xs font-sans font-bold uppercase tracking-widest"
             >
-              {targetRoomCode
+              {targetId
                 ? isSearching
                   ? 'ПРОВЕРКА КОДА...'
                   : 'ПОДТВЕРДИТЬ'

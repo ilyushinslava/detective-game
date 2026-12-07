@@ -6,6 +6,7 @@ import { Icons } from './ui/Icons';
 import { Toast } from './Toast';
 import { triggerHaptic } from '../utils/haptics';
 import { useAuthSafe } from '../contexts/AuthContext';
+import type { RoomListStatus } from '../hooks/useLobbyNetwork';
 
 const ControllerConnectView = lazy(() =>
   import('./controller/ControllerConnectView').then((m) => ({ default: m.ControllerConnectView }))
@@ -25,6 +26,8 @@ interface TablesScreenProps {
   onBack?: () => void;
   networkError?: string | null;
   clearNetworkError?: () => void;
+  roomListStatus?: RoomListStatus;
+  onRetryRooms?: () => void;
   useMockRooms?: boolean;
   toggleMockRooms?: () => void;
 }
@@ -43,6 +46,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   onBack,
   networkError,
   clearNetworkError,
+  roomListStatus = "ready",
+  onRetryRooms,
   useMockRooms,
   toggleMockRooms,
 }) => {
@@ -140,17 +145,17 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
         <div className="mx-4 sm:mx-6 mt-3 p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-mono flex items-center justify-between shadow-lg shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
-            <span className="truncate">{networkError}</span>
+            <span className="min-w-0 break-words" role="alert">{networkError}</span>
           </div>
           {clearNetworkError && (
-            <button
-              type="button"
+            <Button
+              variant="ghost"
               onClick={clearNetworkError}
-              className="text-rose-400 hover:text-white px-2 py-0.5 rounded cursor-pointer transition shrink-0 ml-2"
-              title="Закрыть"
+              className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
+              aria-label="Закрыть"
             >
               ✕
-            </button>
+            </Button>
           )}
         </div>
       )}
@@ -160,9 +165,11 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
         <>
           {/* Rooms List / Empty State */}
           <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 custom-scrollbar">
-            {sortedRooms.length === 0 ? (
+            {roomListStatus !== "ready" || sortedRooms.length === 0 ? (
               <TablesEmptyState
                 lobbyTab={lobbyTab}
+                status={roomListStatus}
+                onRetry={onRetryRooms}
                 onCreateRoom={() => setIsCreateRoomOpen(true)}
                 onToggleMockRooms={toggleMockRooms}
                 useMockRooms={useMockRooms}
@@ -171,7 +178,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
               <div className="w-full max-w-4xl mx-auto flex flex-col sm:grid sm:grid-cols-2 gap-3 pb-4">
                 {sortedRooms.map((room) => (
                   <RoomItemCard
-                    key={room.roomCode}
+                    key={room.privateJoinId ?? room.roomCode}
                     room={room}
                     gameModes={GAME_MODES}
                     isJoining={joiningRoomCode === room.roomCode}
@@ -297,6 +304,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
             <ControllerConnectView
               initialTab="MORSE"
               targetRoomCode={selectedPrivateRoom?.roomCode}
+              targetPrivateJoinId={selectedPrivateRoom?.privateJoinId}
               targetHostName={selectedPrivateRoom?.hostName}
               onConnect={(roomCode, morseCode) => {
                 setIsMorseOpen(false);

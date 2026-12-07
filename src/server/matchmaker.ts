@@ -1,5 +1,6 @@
 // src/server/matchmaker.ts
 import type { GameModeType, Role } from "../types/game";
+import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
 
 export interface MatchmakingTicket {
   ticketId: string;
@@ -329,15 +330,11 @@ export default class MatchmakerServer {
   }
 
   async onRequest(req: Request): Promise<Response> {
-    const corsHeaders = {
-      "Access-Control-Allow-Origin": "*",
-      "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-      "Access-Control-Allow-Headers": "Content-Type, Authorization",
-    };
+    const allowedOrigins = resolveAllowedOrigins(this.room?.env);
+    const preflightResponse = buildPreflightResponse(req, allowedOrigins);
+    if (preflightResponse) return preflightResponse;
 
-    if (req.method === "OPTIONS") {
-      return new Response(null, { status: 204, headers: corsHeaders });
-    }
+    const corsHeaders = buildCorsHeaders(req.headers.get("origin"), allowedOrigins);
 
     const url = new URL(req.url);
     if (url.searchParams.get("action") === "status") {

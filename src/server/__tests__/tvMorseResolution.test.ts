@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { describe, it, expect, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach, vi } from "vitest";
 import GameRoomServer, {
   generateUniqueMorseCode,
   normalizeMorse,
@@ -45,21 +45,46 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       expect(generated.size).toBe(50);
     });
 
-    it("expands gracefully to 8 symbols without crashing when 128 combinations are exhausted", () => {
-      const fullSet = new Set<string>();
-      // Fill all 128 7-symbol combinations
-      for (let i = 0; i < 128; i++) {
-        fullSet.add(i.toString(2).padStart(7, "0").replace(/0/g, ".").replace(/1/g, "-"));
-      }
-      expect(fullSet.size).toBe(128);
-
-      const overflowCode = generateUniqueMorseCode(fullSet);
-      expect(overflowCode.length).toBe(8);
-      expect(fullSet.has(overflowCode)).toBe(false);
-    });
   });
 
   describe("GameRoomServer Morse Registration & Resolution", () => {
+    it("rejects private room creation when all 128 codes are used and accepts a retry after release", () => {
+      for (let i = 0; i < 128; i++) {
+        const code = i.toString(2).padStart(7, "0").replace(/0/g, ".").replace(/1/g, "-");
+        const roomCode = `occupied-${i}`;
+        morseToRoomRegistry.set(code, roomCode);
+        roomToMorseRegistry.set(roomCode, code);
+      }
+
+      const roomCode = "private-overflow";
+      const server = new GameRoomServer({ id: roomCode });
+      const conn = { id: "host", send: vi.fn(), close: vi.fn() };
+      const request = new Request(`http://localhost/party/${roomCode}?isHost=true&isPrivate=true`);
+      server.onConnect(conn, { request });
+
+      expect(conn.send.mock.calls.map(([packet]) => JSON.parse(packet))).toEqual([
+        { type: "ERROR", message: "MORSE_POOL_EXHAUSTED" },
+      ]);
+      expect(conn.close).toHaveBeenCalledOnce();
+      expect(server.state.status).toBe("EMPTY");
+      expect(server.state.players).toEqual({});
+      expect(publicRoomsRegistry.has(roomCode)).toBe(false);
+      expect(roomToMorseRegistry.has(roomCode)).toBe(false);
+      expect(morseToRoomRegistry.size).toBe(128);
+
+      unregisterRoom("occupied-0");
+      const retry = { id: "host-retry", send: vi.fn(), close: vi.fn() };
+      server.onConnect(retry, { request });
+
+      expect(retry.close).not.toHaveBeenCalled();
+      expect(publicRoomsRegistry.get(roomCode)).toMatchObject({
+        isPrivate: true,
+        morseCode: ".......",
+        status: "WAITING",
+      });
+      expect(morseToRoomRegistry.get(".......")).toBe(roomCode);
+    });
+
     it("registers and retrieves a tactical callsign for a room", () => {
       const mockRoom = { id: "parties/main/room-alpha-123" };
       const server = new GameRoomServer(mockRoom);
@@ -254,6 +279,10 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       const mockRoom = { id: "parties/main/priv-room-101" };
       const server = new GameRoomServer(mockRoom);
       const expectedMorse = server.getMorseCode();
+      for (let i = 0; i < 128; i++) {
+        const code = i.toString(2).padStart(7, "0").replace(/0/g, ".").replace(/1/g, "-");
+        if (code !== expectedMorse) morseToRoomRegistry.set(code, `occupied-${i}`);
+      }
 
       // 1. Хост подключается и создает приватную комнату
       const hostMessages: any[] = [];

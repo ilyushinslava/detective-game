@@ -113,6 +113,22 @@ img, svg, button {
   -webkit-overflow-scrolling: touch;
 }
 
+/* Итоги матча в низком viewport. Портреты по-прежнему открываются целиком. */
+@media (max-height: 900px) {
+  .game-over-screen { @apply p-3; }
+  .game-over-screen .game-over-decoration { @apply hidden; }
+  .game-over-screen .game-over-heading { @apply mb-1 text-2xl leading-tight; }
+  .game-over-screen .game-over-outcome { @apply mb-2; }
+  .game-over-screen .game-over-details { @apply mb-2 flex-row flex-wrap justify-center gap-x-3 gap-y-1; }
+  .game-over-details .game-over-rating { @apply mb-0; }
+  .game-over-screen .game-over-participants { @apply mb-3 gap-2; }
+  .game-over-participants .game-over-participant { @apply min-h-24 gap-2 p-2; }
+  .game-over-participant .game-over-participant-name { @apply pr-0; }
+  .game-over-participant .game-over-photo-hint { @apply hidden; }
+  .game-over-screen .game-over-rematches { @apply gap-1.5; }
+  .game-over-screen .game-over-exit { @apply mt-1.5; }
+}
+
 /* DEBT-06: Адаптивное масштабирование интерфейса TV Party для больших экранов */
 .tv-root {
   font-size: 14px;
@@ -217,6 +233,14 @@ img, svg, button {
 
 .neo-control:active:not(:disabled) { transform: scale(var(--neo-control-press)); }
 .neo-control:disabled { opacity: var(--neo-control-disabled); }
+
+.neo-tab[aria-pressed="false"]:not(:disabled) {
+  @apply text-zinc-300;
+}
+
+.neo-tab[aria-pressed="false"]:not(:disabled):hover {
+  @apply text-zinc-100;
+}
 
 .neo-button-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }
 .neo-button-secondary { --control-fill: var(--neo-control-secondary); --control-hover: var(--neo-control-secondary-hover); }

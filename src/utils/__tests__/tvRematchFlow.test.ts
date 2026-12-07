@@ -1,6 +1,5 @@
 import { describe, it, expect, beforeEach, afterEach, vi } from "vitest";
 import GameRoomServer from "../../server/index";
-import { createInitialState } from "../gameLogic";
 
 describe("TV Lobby Readiness & Rematch Flow (Stage 3)", () => {
   let server: any;
@@ -31,7 +30,7 @@ describe("TV Lobby Readiness & Rematch Flow (Stage 3)", () => {
       clientId: "client-host",
       connectionId: "host-conn-1",
       nickname: "Хост_Тест",
-      isHost: true,
+      isHost: false,
       role: "KILLER",
       clientType: "CONTROLLER",
       authToken: "auth_host_123",
@@ -47,6 +46,7 @@ describe("TV Lobby Readiness & Rematch Flow (Stage 3)", () => {
       authToken: "auth_guest_456",
     };
 
+    server.isTvParty = true;
     server.state.status = "WAITING";
     server.state.readyClients.clear();
   });
@@ -97,13 +97,13 @@ describe("TV Lobby Readiness & Rematch Flow (Stage 3)", () => {
     expect(server.state.players["client-host"].role).toBe("KILLER");
     expect(server.state.players["client-guest"].role).toBe("DETECTIVE");
 
-    // Хост выбирает реванш со сменой ролей
+    // ТВ выбирает реванш со сменой ролей
     server.onMessage(
       JSON.stringify({
         type: "TV_CONFIRM_RESTART",
         payload: { roleAction: "SWAP" },
       }),
-      mockHostConn
+      mockTvConn
     );
 
     expect(server.state.status).toBe("PLAYING");

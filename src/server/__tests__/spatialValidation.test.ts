@@ -120,14 +120,6 @@ describe("Полномочия игровых ролей", () => {
     });
   });
 
-  it("сохраняет допустимость общего ACCUSE в LINE_UP для обеих ролей", () => {
-    const { server } = startPlayingRoom("LINE_UP");
-    for (const player of Object.values(server.state.players)) {
-      server.state.gameState!.currentTurn = player.role;
-      expect(server.validateActionLogic({ type: "ACCUSE" }, player)).toEqual({ valid: true });
-    }
-  });
-
   it("разрешает одному контроллеру действия обеих ролей в Pass & Play", () => {
     const { server } = startPlayingRoom("MANIAC_VS_OPERATIVE");
     server.state.isPassAndPlay = true;
@@ -398,18 +390,6 @@ describe("Серверная проверка соседства 3x3 (Сприн
 
     expect(findMessage(hostConn, "ACTION_REJECTED")).toBeUndefined();
     expect(server.state.gameState!.activeSpyIndex).toBe(1);
-  });
-
-  it("h) LINE_UP: DUEL_ASK_QUESTION / DUEL_ACCUSE не отклоняются проверкой радиуса", () => {
-    const { server } = startPlayingRoom("LINE_UP");
-
-    const ask = server.validateActionLogic({ type: "DUEL_ASK_QUESTION", payload: {} }, null);
-    expect(ask.valid).toBe(true);
-    expect(ask.reason).not.toBe("TARGET_NOT_IN_RADIUS");
-
-    const accuse = server.validateActionLogic({ type: "DUEL_ACCUSE", payload: {} }, null);
-    expect(accuse.valid).toBe(true);
-    expect(accuse.reason).not.toBe("TARGET_NOT_IN_RADIUS");
   });
 
   it("i) Соседство 3x3 не замыкается тором на доске 5x5", () => {

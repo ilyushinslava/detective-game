@@ -544,4 +544,52 @@ describe("PartyService Network Client", () => {
       expect(MockWebSocket.instances.length).toBe(2);
     });
   });
+
+  describe("fetchPublicRooms", () => {
+    it("принимает корректный пустой список и не обращается к запасным маршрутам", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json([]));
+      try {
+        await expect(partyService.fetchPublicRooms()).resolves.toEqual([]);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it.each(["http", "network", "invalid payload"])("сообщает об ошибке списка (%s)", async (failure) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        if (failure === "http") return new Response(null, { status: 503 });
+        if (failure === "network") throw new TypeError("Failed to fetch");
+        return Response.json({ error: "Unexpected response" });
+      });
+      try {
+        await expect(partyService.fetchPublicRooms()).rejects.toThrow("Room list unavailable");
+        expect(fetchSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("запрашивает комнаты по валидному пути PartyKit /parties/lobby/main?action=list", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url: any) => {
+        if (typeof url === "string" && url.includes("/parties/lobby/main?action=list")) {
+          return new Response(JSON.stringify([{ roomCode: "12345", mode: "MANIAC_VS_OPERATIVE" }]), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      const rooms = await partyService.fetchPublicRooms();
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/parties/lobby/main?action=list"),
+        expect.any(Object)
+      );
+      expect(rooms).toHaveLength(1);
+      expect(rooms[0].roomCode).toBe("12345");
+
+      fetchSpy.mockRestore();
+    });
+  });
 });

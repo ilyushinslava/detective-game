@@ -47,7 +47,7 @@ function findMessage(conn: { sent: string[] }, type: string): any | undefined {
 }
 
 /**
- * Поднимает комнату LINE_UP с хостом и гостем и переводит её в PLAYING
+ * Поднимает комнату с хостом и гостем и переводит её в PLAYING
  * через PLAYER_READY обоих игроков (без ТВ-экрана).
  */
 function startDuelRoom() {
@@ -60,7 +60,7 @@ function startDuelRoom() {
   connections.push(hostConn);
   server.onConnect(hostConn, {
     request: new Request(
-      "http://localhost:1999/party/duel-prohibited-room?clientId=c_host&isHost=true&nickname=Host&mode=LINE_UP"
+      "http://localhost:1999/party/duel-prohibited-room?clientId=c_host&isHost=true&nickname=Host&mode=MANIAC_VS_OPERATIVE"
     ),
   });
 
@@ -68,7 +68,7 @@ function startDuelRoom() {
   connections.push(guestConn);
   server.onConnect(guestConn, {
     request: new Request(
-      "http://localhost:1999/party/duel-prohibited-room?clientId=c_guest&isHost=false&nickname=Guest&mode=LINE_UP"
+      "http://localhost:1999/party/duel-prohibited-room?clientId=c_guest&isHost=false&nickname=Guest&mode=MANIAC_VS_OPERATIVE"
     ),
   });
 
@@ -184,25 +184,6 @@ describe("SEC-NET-04-T: блокировка дуэльных эксплойто
     // Запрещённая команда отсекается ещё до валидатора — обойти ранний фильтр
     // штатным путём onMessage нельзя.
     expect(validateSpy).not.toHaveBeenCalled();
-  });
-
-  it("(б) RESOLVE_DUEL_TIE_BREAK в LINE_UP не меняет winner/дуэльные поля и не рассылает STATE_UPDATE", () => {
-    const { server, hostConn, guestConn } = startTrackedDuelRoom();
-    const before = snapshotDuelState(server);
-
-    server.onMessage(
-      JSON.stringify({
-        type: "RESOLVE_DUEL_TIE_BREAK",
-        payload: {},
-        senderClientId: "c_host",
-      }),
-      hostConn
-    );
-
-    expect(server.state.gameState!.winner).toBe(before.winner);
-    expect(snapshotDuelState(server)).toEqual(before);
-    expect(findMessage(hostConn, "STATE_UPDATE")).toBeUndefined();
-    expect(findMessage(guestConn, "STATE_UPDATE")).toBeUndefined();
   });
 
   it("(г) validateActionLogic возвращает код PROHIBITED_ACTION для SET_MATCH_POT, RESTART_DUEL и RESOLVE_DUEL_TIE_BREAK", () => {

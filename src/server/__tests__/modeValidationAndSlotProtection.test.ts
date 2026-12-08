@@ -9,7 +9,6 @@ import GameRoomServer, {
   morseToRoomsRegistry,
 } from "../index";
 import { getAdjacentCharacters } from "../../utils/gameLogic";
-import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 
 function createMockConn(id: string) {
   const sent: string[] = [];
@@ -48,7 +47,7 @@ function findMessage(conn: { sent: string[] }, type: string): any | undefined {
  * Поднимает комнату с хостом и гостем, переводит её в PLAYING.
  * Возвращает соединения и выданные authToken-ы.
  */
-function startPlayingRoom(mode: "MANIAC_VS_OPERATIVE" | "LINE_UP") {
+function startPlayingRoom(mode: "MANIAC_VS_OPERATIVE") {
   const connections: any[] = [];
   const server = new GameRoomServer(createMockRoom(`parties/main/mode-room-${mode}`, connections));
 
@@ -174,12 +173,9 @@ describe("P0-3: Режимная валидация действий", () => {
   });
 
   it("хелпер isActionAllowedForMode корректно ограничивает действия по режимам", () => {
-    expect(isActionAllowedForMode("LINE_UP", "DUEL_ACCUSE")).toBe(true);
-    expect(isActionAllowedForMode("LINE_UP", "DUEL_ASK_QUESTION")).toBe(true);
     expect(isActionAllowedForMode("MANIAC_VS_OPERATIVE", "DUEL_ACCUSE")).toBe(false);
 
     expect(isActionAllowedForMode("MANIAC_VS_OPERATIVE", "KILL_CHARACTER")).toBe(true);
-    expect(isActionAllowedForMode("LINE_UP", "KILL_CHARACTER")).toBe(false);
 
     expect(isActionAllowedForMode("THIEF_HUNT", "SWEAR_IN_OFFICER")).toBe(true);
     expect(isActionAllowedForMode("MANIAC_VS_OPERATIVE", "SWEAR_IN_OFFICER")).toBe(false);
@@ -187,10 +183,9 @@ describe("P0-3: Режимная валидация действий", () => {
     // Зачистка — штатное действие и для MANIAC_VS_OPERATIVE, и для SECRET_SERVICE.
     expect(isActionAllowedForMode("MANIAC_VS_OPERATIVE", "CLEANUP")).toBe(true);
     expect(isActionAllowedForMode("SECRET_SERVICE", "CLEANUP")).toBe(true);
-    expect(isActionAllowedForMode("LINE_UP", "CLEANUP")).toBe(false);
 
     // Универсальные действия не ограничены.
-    expect(isActionAllowedForMode("LINE_UP", "SHIFT_BOARD")).toBe(true);
+    expect(isActionAllowedForMode("MANIAC_VS_OPERATIVE", "SHIFT_BOARD")).toBe(true);
   });
 
   it("отклоняет DUEL_ACCUSE в режиме MANIAC_VS_OPERATIVE, не мутируя состояние и не ломая комнату", () => {
@@ -228,41 +223,6 @@ describe("P0-3: Режимная валидация действий", () => {
     );
 
     expect(server.state.gameState!.killCount).toBe(1);
-    expect(server.state.status).toBe("PLAYING");
-  });
-
-  it("разрешает DUEL_ASK_QUESTION в LINE_UP, но отклоняет KILL_CHARACTER из чужого режима", () => {
-    const { server, hostConn, guestConn } = startPlayingRoom("LINE_UP");
-
-    // В LINE_UP первый ход за DETECTIVE (гость).
-    expect(server.state.gameState!.currentTurn).toBe("DETECTIVE");
-    const questionId = DUEL_QUESTIONS[0].id;
-
-    guestConn.sent.length = 0;
-    server.onMessage(
-      JSON.stringify({
-        type: "DUEL_ASK_QUESTION",
-        payload: { questionId },
-      }),
-      guestConn
-    );
-
-    // Позитивный кейс: вопрос применён, ход перешёл к KILLER.
-    expect(server.state.gameState!.duelHistory?.length).toBe(1);
-    expect(server.state.gameState!.currentTurn).toBe("KILLER");
-
-    const snapshotBefore = JSON.stringify(server.state.gameState);
-    hostConn.sent.length = 0;
-    server.onMessage(
-      JSON.stringify({
-        type: "KILL_CHARACTER",
-        payload: { targetId: server.state.gameState!.board[0][0].id },
-      }),
-      hostConn
-    );
-
-    expect(findMessage(hostConn, "ACTION_REJECTED")?.reason).toBe("INVALID_ACTION_FOR_MODE");
-    expect(JSON.stringify(server.state.gameState)).toBe(snapshotBefore);
     expect(server.state.status).toBe("PLAYING");
   });
 });

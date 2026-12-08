@@ -58,7 +58,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
                 )}
               </div>
               <div className="flex flex-col leading-none justify-center">
-                <span className="text-[10px] sm:text-xs font-black tracking-wider text-zinc-200 uppercase group-hover:text-white transition truncate max-w-[65px] sm:max-w-[120px]">
+                <span className="text-[10px] sm:text-xs font-black tracking-wider text-zinc-200 uppercase group-hover:text-white transition truncate max-w-[96px] sm:max-w-[140px]">
                   {profile.agentName || profile.nickname}
                 </span>
                 <span className="text-[8px] sm:text-[9px] font-mono text-zinc-500 tracking-widest uppercase mt-0.5">

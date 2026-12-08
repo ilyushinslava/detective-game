@@ -7,7 +7,7 @@ import { Input } from '../ui/Input';
 import { partyService } from '../../utils/partyPeer';
 import { normalizeMorse } from '../../utils/morse';
 import { TIMINGS, AUDIO_CONFIG } from '../../constants/gameRules';
-import { safeLocalStorage } from '../../utils/storage';
+import { safeLocalStorage, safeSessionStorage } from '../../utils/storage';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Icons } from '../ui/Icons';
 
@@ -56,6 +56,28 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const [nickname, setNickname] = useState(() => {
     if (initialNickname) return initialNickname;
     return safeLocalStorage.getItem('crime_city_controller_callsign') || 'Агент';
+  });
+
+  const [recentRoom] = useState<{ roomCode: string; playerName?: string } | null>(() => {
+    try {
+      const raw = safeSessionStorage.getItem('crime_city_last_room');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.roomCode === 'string' &&
+        parsed.roomCode.trim().length > 0 &&
+        typeof parsed.savedAt === 'number' &&
+        Date.now() - parsed.savedAt <= 5 * 60 * 1000
+      ) {
+        return {
+          roomCode: parsed.roomCode.trim(),
+          playerName: typeof parsed.playerName === 'string' ? parsed.playerName : undefined,
+        };
+      }
+      safeSessionStorage.removeItem('crime_city_last_room');
+    } catch {}
+    return null;
   });
 
   const handleNicknameChange = (val: string) => {
@@ -337,7 +359,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           </div>
           <Input
             type="text"
-            maxLength={16}
+            maxLength={18}
             value={nickname}
             onChange={(e) => handleNicknameChange(e.target.value)}
             placeholder="Агент"
@@ -345,6 +367,35 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           />
         </div>
       </div>
+
+      {/* Быстрый возврат в последнюю комнату (TTL 5 мин) */}
+      {recentRoom && !targetId && !morseBuffer && (
+        <div className="max-w-sm mx-auto w-full mb-2 relative z-10 shrink-0">
+          <button
+            type="button"
+            data-testid="quick-reconnect-btn"
+            onClick={() => {
+              triggerHaptic('medium');
+              soundManager.play('confirm');
+              if (recentRoom.playerName && (!nickname || nickname === 'Агент')) {
+                handleNicknameChange(recentRoom.playerName);
+              }
+              onConnect(recentRoom.roomCode);
+            }}
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-blue-500/40 bg-blue-950/50 hover:bg-blue-900/60 hover:border-blue-400/70 text-blue-100 flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] shadow-md"
+          >
+            <span className="flex items-center gap-2 min-w-0">
+              <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
+              <span className="text-xs font-display font-bold uppercase tracking-wider truncate">
+                Вернуться в комнату {recentRoom.roomCode}
+              </span>
+            </span>
+            <span className="text-[10px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
+              В 1 ТАП →
+            </span>
+          </button>
+        </div>
+      )}
 
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
       {!targetId && (

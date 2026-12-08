@@ -9,7 +9,7 @@ import {
   type TvDisconnectedPlayer,
   type TvDisconnectedPlayersMap,
 } from '../../utils/tvDisconnectState';
-import { TvVictoryScreen } from './TvVictoryScreen';
+import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
 import { ActionIcons } from '../ui/ActionIcons';
 import { ShiftTrailCell } from "../board/ShiftTrailCell";
 import { renderSilhouette } from '../CharacterCard';
@@ -47,7 +47,7 @@ export interface TvBoardViewProps {
   selectedLine?: LastShift | { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null;
   secondsLeft?: number;
   onExit?: () => void;
-  onRestart?: () => void;
+  onRestart?: (roleAction?: TvRematchRoleAction) => void;
   onExitToLobby?: () => void;
   disconnectedPlayer?: { nickname?: string; clientId?: string; graceTimeoutSec: number } | null;
   hideExit?: boolean;

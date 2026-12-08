@@ -1688,8 +1688,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Модальное окно подтверждения действия */}
       {pendingAction && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
-          <div className="w-full max-w-sm neo-card rounded-3xl p-6 flex flex-col items-center text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] relative">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
+          <div className="w-full max-w-sm neo-card rounded-t-2xl rounded-b-none sm:rounded-2xl p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col items-center text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] relative">
             <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mb-3 shadow-lg ${
               pendingAction.isRed
                 ? 'border-rose-500/40 bg-rose-950/50 text-rose-300 shadow-[0_0_15px_rgba(239,68,68,0.3)]'

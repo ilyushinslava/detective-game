@@ -6,6 +6,8 @@ import { Button } from '../ui/Button';
 import { Icons } from '../ui/Icons';
 import { soundManager } from '../../utils/audio';
 
+export type TvRematchRoleAction = 'SWAP' | 'RANDOM' | 'SAME';
+
 export interface TvVictoryScreenProps {
   winner: Role;
   mode: GameModeType;
@@ -16,7 +18,7 @@ export interface TvVictoryScreenProps {
   elapsedTime?: string;
   turnCount?: number;
   eliminatedCount?: number;
-  onRestart: () => void;
+  onRestart: (roleAction?: TvRematchRoleAction) => void;
   onExitToLobby: () => void;
 }
 
@@ -34,6 +36,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   onExitToLobby,
 }) => {
   const isKillerWinner = winner === 'KILLER';
+  const [rematchRoleAction, setRematchRoleAction] = useState<TvRematchRoleAction>('SWAP');
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
   const restartRef = useRef<HTMLButtonElement>(null);
   const lobbyRef = useRef<HTMLButtonElement>(null);
@@ -63,7 +66,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         e.preventDefault();
         soundManager.play('confirm');
         if (focusedControl === 'RESTART') {
-          onRestart();
+          onRestart(rematchRoleAction);
         } else {
           onExitToLobby();
         }
@@ -72,7 +75,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedControl, onRestart, onExitToLobby]);
+  }, [focusedControl, rematchRoleAction, onRestart, onExitToLobby]);
 
   const killerPortraitUrl = killer?.id ? getCharacterPortraitPath(killer.id) : '';
   const detectivePortraitUrl = detective?.id ? getCharacterPortraitPath(detective.id) : '';
@@ -224,6 +227,35 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
       {/* Нижняя панель действий (D-Pad TV навигация) */}
       <div className="w-full relative z-10 shrink-0 pt-2 border-t border-white/10 flex flex-col items-center gap-2">
+        <div className="flex items-center justify-center gap-2 w-full max-w-2xl" role="radiogroup" aria-label="Распределение ролей на реванш">
+          {([
+            { id: 'SWAP', label: '⇄ Поменяться ролями' },
+            { id: 'RANDOM', label: '[RND] Случайные роли' },
+            { id: 'SAME', label: '↻ Те же роли' },
+          ] as const).map((opt) => {
+            const isSelected = rematchRoleAction === opt.id;
+            return (
+              <button
+                key={opt.id}
+                type="button"
+                role="radio"
+                aria-checked={isSelected}
+                onClick={() => {
+                  soundManager.play('click');
+                  setRematchRoleAction(opt.id);
+                }}
+                className={`px-3 py-1.5 rounded-xl border text-xs lg:text-sm font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                  isSelected
+                    ? 'bg-blue-950/80 border-blue-400/70 text-blue-100 shadow-[0_0_15px_rgba(59,130,246,0.3)]'
+                    : 'bg-zinc-900/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25'
+                }`}
+              >
+                {opt.label}
+              </button>
+            );
+          })}
+        </div>
+
         <div className="flex items-center justify-center gap-4 w-full max-w-2xl">
           <Button
             ref={restartRef}
@@ -233,7 +265,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             onFocus={() => setFocusedControl('RESTART')}
             onClick={() => {
               soundManager.play('confirm');
-              onRestart();
+              onRestart(rematchRoleAction);
             }}
             className={`flex-1 h-12 lg:h-14 rounded-2xl font-display font-black uppercase tracking-wider text-sm lg:text-base transition-all duration-300 cursor-pointer ${
               focusedControl === 'RESTART'

@@ -178,6 +178,18 @@ export default function App() {
 
   const handleLeaveControllerLobby = (notice?: string) => {
     try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
+    } catch {}
+    try {
       safeLocalStorage.removeItem("tv_session_party_state");
       safeLocalStorage.removeItem("tv_session_room_code");
       safeLocalStorage.removeItem("tv_controller_client_id");
@@ -250,6 +262,14 @@ export default function App() {
       }
       if (typeof window !== "undefined") {
         safeSessionStorage.setItem("tv_controller_room", tvRoomCode);
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
       }
       partyService.connect(tvRoomCode, profile.nickname || 'Агент', false, 'MANIAC_VS_OPERATIVE', controllerClientId || undefined, 'CONTROLLER');
 
@@ -779,6 +799,16 @@ export default function App() {
     setTvConnectionFailure(null);
     partyService.disconnect();
     try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
       safeSessionStorage.removeItem("mp_session");
       safeSessionStorage.removeItem("tv_party_room");
       safeSessionStorage.removeItem("tv_controller_room");
@@ -1469,10 +1499,10 @@ export default function App() {
                   partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
                   setTvPartyState("TV_LOBBY");
                 }}
-                onRestart={() => {
+                onRestart={(roleAction = "SWAP") => {
                   partyService.sendAction({
                     type: "TV_CONFIRM_RESTART",
-                    payload: { roleAction: "SAME" },
+                    payload: { roleAction },
                   });
                 }}
               />

@@ -34,6 +34,8 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>
           <button
+            type="button"
+            aria-label="Закрыть"
             onClick={onClose}
             className="text-zinc-400 hover:text-white p-1 text-sm font-mono cursor-pointer"
           >

@@ -71,14 +71,14 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
                 PRIME SUSPECT
               </span>
             </div>
-            <span className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.45em] text-white/30">
+            <span className="text-xs font-mono uppercase tracking-[0.45em] text-white/30">
               ПОД ПОДОЗРЕНИЕМ • OLED PROTECTION
             </span>
           </motion.div>
 
           {/* Индикатор возврата */}
           <div className="absolute bottom-10 inset-x-0 text-center">
-            <span className="text-[11px] font-mono tracking-widest uppercase text-white/20">
+            <span className="text-xs font-mono tracking-widest uppercase text-white/20">
               Нажмите любую кнопку на пульте для возврата
             </span>
           </div>

@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType, type OpponentType, type Role, type GameState } from "./types/game";
@@ -874,6 +874,7 @@ export default function App() {
     : undefined;
 
   return (
+    <MotionConfig reducedMotion="user">
     <BannerViewerProvider>
       <div className="fixed inset-0 w-full h-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
         {/* Фоновые сферы не должны расширять прокручиваемую область экрана. */}
@@ -1507,5 +1508,6 @@ export default function App() {
       <PwaUpdateToast />
     </div>
   </BannerViewerProvider>
+  </MotionConfig>
   );
 }

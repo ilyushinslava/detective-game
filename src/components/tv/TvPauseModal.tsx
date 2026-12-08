@@ -42,8 +42,9 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   const pauseRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
-    if (isOpen && !isDisconnected) {
-      pauseRef.current?.querySelector<HTMLElement>(`[data-pause-control="${focusedControl}"]`)
+    if (isOpen || isDisconnected) {
+      const targetControl = focusedControl === 'NONE' ? 'CONTINUE' : focusedControl;
+      pauseRef.current?.querySelector<HTMLElement>(`[data-pause-control="${targetControl}"]`)
         ?.focus({ preventScroll: true });
     }
   }, [focusedControl, isDisconnected, isOpen]);
@@ -107,6 +108,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
 
     return (
       <div
+        ref={pauseRef}
         data-testid="tv-player-disconnected-banner"
         className="fixed inset-0 z-popover flex items-center justify-center bg-neo-scrim/85 backdrop-blur-md p-6 select-none font-sans"
       >
@@ -179,8 +181,14 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                 <Button
                   variant="primary"
                   fullWidth
+                  data-pause-control="CONTINUE"
+                  tabIndex={0}
                   onClick={handleResume}
-                  className="font-sans font-bold tracking-wider uppercase text-sm"
+                  className={`font-sans font-bold tracking-wider uppercase text-sm ${
+                    focusedControl === 'CONTINUE'
+                      ? 'border-2 border-white ring-2 ring-white scale-105 shadow-[0_0_35px_rgba(59,130,246,0.65)]'
+                      : ''
+                  }`}
                 >
                   ПРОДОЛЖИТЬ ИГРУ
                 </Button>
@@ -188,9 +196,15 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   {onRestart && (
                     <Button
                       variant="secondary"
+                      tabIndex={0}
                       onClick={onRestart}
                       data-testid="tv-restart-btn"
-                      className="font-sans font-bold text-xs tracking-wider uppercase"
+                      data-pause-control="RESTART"
+                      className={`font-sans font-bold text-xs tracking-wider uppercase ${
+                        focusedControl === 'RESTART'
+                          ? 'border-2 border-white ring-2 ring-white bg-white/20 text-white scale-105 shadow-[0_0_30px_rgba(255,255,255,0.45)]'
+                          : ''
+                      }`}
                     >
                       ПЕРЕЗАПУСК
                     </Button>
@@ -198,9 +212,15 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   {!hideExit && onExit && (
                     <Button
                       variant="danger"
+                      tabIndex={0}
                       onClick={onExit}
                       data-testid="tv-exit-btn"
-                      className="font-sans font-bold text-xs tracking-wider uppercase"
+                      data-pause-control="EXIT"
+                      className={`font-sans font-bold text-xs tracking-wider uppercase ${
+                        focusedControl === 'EXIT'
+                          ? 'border-2 border-white ring-2 ring-rose-500 scale-105 shadow-[0_0_35px_rgba(244,63,94,0.7)]'
+                          : ''
+                      }`}
                     >
                       ВЫЙТИ В МЕНЮ
                     </Button>
@@ -215,7 +235,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                 <div className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold mb-1">
                   Быстрое переподключение
                 </div>
-                <div className="text-[11px] text-zinc-400 font-sans">
+                <div className="text-xs text-zinc-400 font-sans">
                   Наведите камеру смартфона на QR-код
                 </div>
               </div>
@@ -233,7 +253,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               {/* Код Морзе со светящимися пилюлями точек и тире */}
               {effectiveMorse && (
                 <div className="w-full text-center space-y-2 pt-2 border-t border-white/10">
-                  <div className="text-[11px] font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
+                  <div className="text-xs font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
                     Резервный ввод (код Морзе)
                   </div>
                   <div className="flex flex-nowrap items-center justify-center gap-2.5 py-1.5 w-full">
@@ -253,7 +273,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       {chunk}
                     </span>
                   ))}
-                  <div className="text-[10px] font-sans text-zinc-400">
+                  <div className="text-xs font-sans text-zinc-400">
                     Клик = Точка (•), Удержание = Тире (—)
                   </div>
                 </div>

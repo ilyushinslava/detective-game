@@ -278,7 +278,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   if (soundManager?.play) soundManager.play("tapMenu");
                   onFilterChange(filter.id);
                 }}
-                className="neo-tab h-7 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus:outline-none active:scale-95"
+                className="neo-tab h-7 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 active:scale-95"
               >
                 {filter.label}
               </button>

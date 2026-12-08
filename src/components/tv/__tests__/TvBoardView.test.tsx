@@ -2,6 +2,7 @@
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent, act } from "@testing-library/react";
 import { TvBoardView } from "../TvBoardView";
+import { Modal } from "../../ui/Modal";
 import { createInitialState } from "../../../utils/gameLogic";
 import { partyService } from "../../../utils/partyPeer";
 
@@ -139,5 +140,90 @@ describe("TvBoardView Component", () => {
     } finally {
       subSpy.mockRestore();
     }
+  });
+
+  it("поддерживает последовательную навигацию ArrowDown/ArrowUp, возврат фокуса и D-Pad в баннере отключения", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    const onExit = vi.fn();
+    const onRestart = vi.fn();
+
+    const { container, rerender } = render(
+      <TvBoardView
+        gameState={state}
+        onExit={onExit}
+        onRestart={onRestart}
+      />
+    );
+
+    const restartBtn = screen.getByTestId("tv-restart-btn");
+    const exitBtn = screen.getByTestId("tv-exit-btn");
+    const pauseBtn = container.querySelector('[data-tv-pause-btn="true"]') as HTMLElement;
+
+    // Открываем паузу
+    fireEvent.keyDown(window, { key: "Escape", keyCode: 27 });
+    const continueBtn = screen.getByRole("button", { name: "ПРОДОЛЖИТЬ" });
+    expect(document.activeElement).toBe(continueBtn);
+
+    // ArrowDown: CONTINUE -> RESTART -> EXIT -> CONTINUE
+    fireEvent.keyDown(window, { key: "ArrowDown", keyCode: 40 });
+    expect(document.activeElement).toBe(restartBtn);
+    fireEvent.keyDown(window, { key: "ArrowDown", keyCode: 40 });
+    expect(document.activeElement).toBe(exitBtn);
+    fireEvent.keyDown(window, { key: "ArrowDown", keyCode: 40 });
+    expect(document.activeElement).toBe(continueBtn);
+
+    // ArrowUp: CONTINUE -> EXIT -> RESTART -> CONTINUE
+    fireEvent.keyDown(window, { key: "ArrowUp", keyCode: 38 });
+    expect(document.activeElement).toBe(exitBtn);
+    fireEvent.keyDown(window, { key: "ArrowUp", keyCode: 38 });
+    expect(document.activeElement).toBe(restartBtn);
+
+    // Закрытие паузы возвращает фокус на кнопку паузы
+    fireEvent.keyDown(window, { key: "Escape", keyCode: 27 });
+    expect(document.activeElement).toBe(pauseBtn);
+
+    // При активном баннере отключения игрока работает D-Pad навигация
+    rerender(
+      <TvBoardView
+        gameState={state}
+        onExit={onExit}
+        onRestart={onRestart}
+        disconnectedPlayer={{ playerId: "p1", name: "Игрок 1" }}
+      />
+    );
+
+    expect(screen.getByTestId("tv-player-disconnected-banner")).toBeDefined();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: "ПРОДОЛЖИТЬ ИГРУ" }));
+
+    fireEvent.keyDown(window, { key: "ArrowDown", keyCode: 40 });
+    expect(document.activeElement).toBe(screen.getByTestId("tv-restart-btn"));
+  });
+
+  it("Modal устанавливает role='dialog', aria-modal='true', закрывается по Escape и возвращает фокус", () => {
+    const onClose = vi.fn();
+    const trigger = document.createElement("button");
+    trigger.textContent = "Trigger";
+    document.body.appendChild(trigger);
+    trigger.focus();
+
+    const { rerender } = render(
+      <Modal isOpen={true} onClose={onClose} title="Тестовое окно">
+        <button type="button">Внутри</button>
+      </Modal>
+    );
+
+    const dialog = screen.getByRole("dialog");
+    expect(dialog.getAttribute("aria-modal")).toBe("true");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(onClose).toHaveBeenCalledTimes(1);
+
+    rerender(
+      <Modal isOpen={false} onClose={onClose} title="Тестовое окно">
+        <button type="button">Внутри</button>
+      </Modal>
+    );
+    expect(document.activeElement).toBe(trigger);
+    trigger.remove();
   });
 });

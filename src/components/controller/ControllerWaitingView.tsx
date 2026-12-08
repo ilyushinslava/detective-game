@@ -94,6 +94,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <button
               type="button"
               onClick={onToggleLocalSfx}
+              aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
               title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
               className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition active:scale-95 cursor-pointer backdrop-blur-md ${
                 isLocalSfxEnabled

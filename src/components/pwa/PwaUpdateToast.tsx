@@ -103,7 +103,7 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Отложить обновление"
-                className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-zinc-400 hover:text-white transition-colors touch-manipulation focus:outline-none"
+                className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-zinc-400 hover:text-white transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
               >
                 <svg
                   className="w-4 h-4"

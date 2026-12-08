@@ -72,6 +72,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
           </div>
           <button
             type="button"
+            aria-label="Закрыть"
             onClick={() => {
               triggerHaptic('light');
               setConfirmState('NONE');

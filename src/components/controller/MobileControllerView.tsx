@@ -1415,6 +1415,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           <button
             type="button"
             onClick={toggleLocalSfx}
+            aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
             title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
             className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition active:scale-95 cursor-pointer backdrop-blur-md ${
               isLocalSfxEnabled

@@ -83,9 +83,20 @@ const CharacterCardComponent = ({
   const hasCoin = characterHasCoin(character, mode);
   const isArrested = Boolean(character.isArrested);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={character.name}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
       style={{ willChange: "transform", transform: "translateZ(0)" }}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}

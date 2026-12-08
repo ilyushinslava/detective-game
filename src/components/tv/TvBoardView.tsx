@@ -257,7 +257,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
       <div className="flex items-center justify-between p-1 sm:p-1.5 z-10 w-full pointer-events-none">
         <span
-          className={`text-[10px] sm:text-xs 2xl:text-sm font-mono font-bold px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+          className={`text-xs 2xl:text-sm font-mono font-bold px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
             isDead
               ? 'bg-zinc-950/90 text-zinc-500 line-through'
               : isExonerated
@@ -299,7 +299,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className={`border whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.7)] text-center max-w-full truncate ${
+              <div className={`border whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.7)] text-center max-w-full truncate ${
                 spyMeta
                   ? `${spyMeta.border} bg-zinc-950/95 ${spyMeta.text}`
                   : isSecretService || char.unmaskedSpyIndex !== undefined
@@ -328,7 +328,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className="border border-blue-500/80 bg-zinc-950/95 text-blue-400 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.4)] text-center max-w-full truncate">
+              <div className="border border-blue-500/80 bg-zinc-950/95 text-blue-400 whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.4)] text-center max-w-full truncate">
                 АЛИБИ
               </div>
             </motion.div>
@@ -345,7 +345,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className="border border-blue-500/80 bg-blue-950/95 text-blue-300 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.5)] text-center max-w-full truncate">
+              <div className="border border-blue-500/80 bg-blue-950/95 text-blue-300 whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.5)] text-center max-w-full truncate">
                 АРЕСТОВАН
               </div>
             </motion.div>
@@ -380,7 +380,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
       <div className="absolute inset-x-0 bottom-0 z-10 pt-5 pb-1 sm:pb-1.5 px-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex items-end justify-center pointer-events-none">
         <span
           title={char.name}
-          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-[11px] sm:text-xs 2xl:text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] font-sans line-clamp-2 ${
+          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-xs 2xl:text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] font-sans line-clamp-2 ${
             hasCoin && !isDead ? 'pr-4 sm:pr-5' : ''
           }`}
         >
@@ -429,18 +429,21 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const isPauseOpen = focusedControl !== 'NONE';
   const isFinished = Boolean(gameState?.winner);
   const boardRef = useRef<HTMLDivElement>(null);
-  useSpatialNavigation({
-    containerRef: boardRef,
-    initialFocusSelector: '[data-tv-pause-btn="true"]',
-    preventInitialScroll: true,
-    enabled: !isFinished && !isPauseOpen,
-  });
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
   const [internalDisconnectedPlayers, setInternalDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
   const internalDisconnected: TvDisconnectedPlayer | null = useMemo(
     () => getPrimaryDisconnectedPlayer(internalDisconnectedPlayers),
     [internalDisconnectedPlayers]
   );
+  const activeDisconnected = disconnectedPlayer ?? internalDisconnected;
+  const isDisconnected = Boolean(activeDisconnected);
+
+  useSpatialNavigation({
+    containerRef: boardRef,
+    initialFocusSelector: '[data-tv-pause-btn="true"]',
+    preventInitialScroll: true,
+    enabled: !isFinished && !isPauseOpen && !isDisconnected,
+  });
   const [tvGraceLeft, setTvGraceLeft] = useState(60);
 
   const [showRejectNotice, setShowRejectNotice] = useState(false);
@@ -488,8 +491,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       });
     }, durationMs);
   };
-
-  const activeDisconnected = disconnectedPlayer ?? internalDisconnected;
 
   const isAITurn =
     gameState.opponent === 'AI' &&
@@ -820,16 +821,18 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         return;
       }
 
-      if (!isPauseOpen) return;
+      if (!isPauseOpen && !isDisconnected) return;
+
+      const controls: (typeof focusedControl)[] = ['CONTINUE'];
+      if (onRestart) controls.push('RESTART');
+      if (onExit && !hideExit) controls.push('EXIT');
 
       if (e.key === 'Tab') {
         e.preventDefault();
-        const controls: (typeof focusedControl)[] = ['CONTINUE'];
-        if (onRestart) controls.push('RESTART');
-        if (onExit && !hideExit) controls.push('EXIT');
         const index = controls.indexOf(focusedControl);
+        const currentIndex = index === -1 ? 0 : index;
         const direction = e.shiftKey ? -1 : 1;
-        setFocusedControl(controls[(index + direction + controls.length) % controls.length]);
+        setFocusedControl(controls[(currentIndex + direction + controls.length) % controls.length]);
         return;
       }
 
@@ -848,18 +851,21 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         return;
       }
 
-      // D-Pad Up: фокус на Продолжить
+      // D-Pad Up: последовательно вверх (CONTINUE ↔ RESTART ↔ EXIT)
       if (e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19) {
         e.preventDefault();
-        setFocusedControl('CONTINUE');
+        const index = controls.indexOf(focusedControl);
+        const currentIndex = index === -1 ? 0 : index;
+        setFocusedControl(controls[(currentIndex - 1 + controls.length) % controls.length]);
         return;
       }
 
-      // D-Pad Down: фокус на Выход (или Реванш)
+      // D-Pad Down: последовательно вниз (CONTINUE ↔ RESTART ↔ EXIT)
       if (e.key === 'ArrowDown' || e.keyCode === 40 || e.keyCode === 20) {
         e.preventDefault();
-        if (onExit && !hideExit) setFocusedControl('EXIT');
-        else if (onRestart) setFocusedControl('RESTART');
+        const index = controls.indexOf(focusedControl);
+        const currentIndex = index === -1 ? 0 : index;
+        setFocusedControl(controls[(currentIndex + 1) % controls.length]);
         return;
       }
 
@@ -881,7 +887,23 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedControl, isPauseOpen, onRestart, onExit, hideExit, isFinished]);
+  }, [focusedControl, isPauseOpen, isDisconnected, onRestart, onExit, hideExit, isFinished]);
+
+  useEffect(() => {
+    if (isDisconnected) {
+      setFocusedControl((prev) => (prev === 'NONE' ? 'CONTINUE' : prev));
+    } else {
+      setFocusedControl((prev) => (prev !== 'NONE' ? 'NONE' : prev));
+    }
+  }, [isDisconnected]);
+
+  const prevFocusedControlRef = useRef(focusedControl);
+  useEffect(() => {
+    if (prevFocusedControlRef.current !== 'NONE' && focusedControl === 'NONE' && !isFinished && !isDisconnected) {
+      boardRef.current?.querySelector<HTMLElement>('[data-tv-pause-btn="true"]')?.focus({ preventScroll: true });
+    }
+    prevFocusedControlRef.current = focusedControl;
+  }, [focusedControl, isFinished, isDisconnected]);
 
   useEffect(() => {
     if (isFinished) setFocusedControl('NONE');
@@ -1152,7 +1174,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                         {currentBanner.title}
                       </span>
                       {currentBanner.subtitle && (
-                        <span className="text-[9px] sm:text-[10px] font-display tracking-wider text-zinc-300 opacity-90 uppercase font-bold">
+                        <span className="text-xs font-display tracking-wider text-zinc-300 opacity-90 uppercase font-bold">
                           {currentBanner.subtitle}
                         </span>
                       )}
@@ -1267,7 +1289,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               : 'border-t-blue-500/80 bg-gradient-to-br from-blue-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(37,99,235,0.25)]'
           }`}>
             <div className="flex items-center mb-1">
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-display font-bold uppercase tracking-wider border shadow-xs ${
+              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-display font-bold uppercase tracking-wider border shadow-xs ${
                 isKillerTurn
                   ? 'bg-rose-950/80 border-rose-500/40 text-rose-200'
                   : 'bg-blue-950/80 border-blue-500/40 text-blue-200'
@@ -1286,7 +1308,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 {activeTurnName.charAt(0).toUpperCase()}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[9px] sm:text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold leading-none mb-0.5">
+                <div className="text-xs font-display uppercase tracking-widest text-zinc-400 font-bold leading-none mb-0.5">
                   АКТИВНЫЙ ИГРОК
                 </div>
                 <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase truncate text-white drop-shadow leading-tight font-display">
@@ -1304,14 +1326,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             {/* Блок «Выбранная линия» */}
             {selectedLine ? (
               <div className="px-2 py-1 2xl:p-2 rounded-xl bg-blue-950/40 border border-blue-400/50 shadow-[0_0_15px_rgba(37,99,235,0.25)] flex items-center justify-between gap-2 2xl:block 2xl:space-y-0.5 shrink-0">
-                <div className="text-[9px] sm:text-[10px] font-display uppercase tracking-widest text-blue-300 flex items-center gap-1 font-bold">
+                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1 font-bold">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_4px_rgba(37,99,235,0.8)]" />
                   ВЫБРАННАЯ ЛИНИЯ
                 </div>
                 <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
                   <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
                   {selectedLineDir && (
-                    <span className="text-[10px] sm:text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-md bg-blue-950/90 border border-blue-400/60 shadow-xs">
+                    <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-md bg-blue-950/90 border border-blue-400/60 shadow-xs">
                       {selectedLineType === 'ROW'
                         ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
                         : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
@@ -1322,7 +1344,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             ) : null}
 
             {/* Заголовок блока действий */}
-            <div className="flex items-center text-[11px] sm:text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
+            <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
               <span className="flex items-center gap-1.5">
                 <span className={`h-2 w-2 rounded-full ${isKillerTurn ? 'bg-rose-500' : 'bg-blue-500'}`} />
                 ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
@@ -1349,7 +1371,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   </div>
                 </div>
                 {selectedLine && (
-                  <span className="shrink-0 text-[9px] sm:text-[10px] font-display font-bold px-2 py-0.5 rounded border bg-blue-600 text-white border-blue-400">
+                  <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded border bg-blue-600 text-white border-blue-400">
                     В ПРОЦЕССЕ
                   </span>
                 )}
@@ -1377,7 +1399,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       </div>
                     </div>
                     {act.badge && act.badge !== 'ДОСТУПНО' && (
-                      <span className="shrink-0 text-[9px] sm:text-[10px] font-display font-bold px-2 py-0.5 rounded border bg-amber-950/80 text-amber-300 border-amber-500/50 font-black">
+                      <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded border bg-amber-950/80 text-amber-300 border-amber-500/50 font-black">
                         {act.badge}
                       </span>
                     )}
@@ -1389,7 +1411,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
           {/* БЛОК 3: ХРОНИКА РАССЛЕДОВАНИЯ (КОМПАКТНЫЙ СНИЗУ) */}
           <div className="neo-card p-2.5 sm:p-3 rounded-2xl border border-white/10 border-t-2 border-t-amber-500/50 shadow-xl h-[130px] sm:h-[150px] 2xl:h-[180px] shrink-0 flex flex-col min-h-0 overflow-hidden">
-            <div className="flex items-center text-[11px] sm:text-xs font-display uppercase tracking-widest text-zinc-300 mb-1.5 font-bold shrink-0">
+            <div className="flex items-center text-xs font-display uppercase tracking-widest text-zinc-300 mb-1.5 font-bold shrink-0">
               <span className="flex items-center gap-1.5">
                 <Icons.Terminal />
                 ХРОНИКА РАССЛЕДОВАНИЯ

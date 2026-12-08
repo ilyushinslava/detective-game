@@ -218,6 +218,13 @@ img, svg, button {
   will-change: transform, opacity;
 }
 
+@media (prefers-reduced-motion: reduce) {
+  .animate-scanLaser,
+  .animate-dropdownSlideDown {
+    animation: none;
+  }
+}
+
 /* Дизайн-система Neo-Noir: Базовые переиспользуемые классы */
 .neo-controller-atmosphere {
   --controller-glow-top: rgb(var(--neo-law) / 22%);

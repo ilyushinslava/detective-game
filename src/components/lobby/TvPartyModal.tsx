@@ -32,6 +32,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
         <Button
           variant="ghost"
           onClick={onClose}
+          aria-label="Закрыть"
           className="!h-8 !w-8 !p-0 text-zinc-400 hover:text-white"
           title="Закрыть"
         >

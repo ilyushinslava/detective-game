@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useId, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 export interface ModalProps {
@@ -34,6 +34,32 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const resolvedMaxWidth = maxWidthClassName ?? maxWidth;
   const isSheet = variant === 'sheet';
+  const titleId = useId();
+  const previousFocusRef = useRef<HTMLElement | null>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    return () => {
+      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [isOpen]);
+
+  useEffect(() => {
+    if (!isOpen || !onClose) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, onClose]);
+
   return (
     <AnimatePresence>
       {isOpen && (
@@ -56,6 +82,9 @@ export const Modal: React.FC<ModalProps> = ({
           onPointerUp={(e) => e.stopPropagation()}
         >
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby={title ? titleId : undefined}
             initial={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
             animate={isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1 }}
             exit={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
@@ -83,7 +112,7 @@ export const Modal: React.FC<ModalProps> = ({
               </button>
             )}
             {title && (
-              <div className="text-xl font-black uppercase tracking-wider text-zinc-100 mb-4">
+              <div id={titleId} className="text-xl font-black uppercase tracking-wider text-zinc-100 mb-4">
                 {title}
               </div>
             )}

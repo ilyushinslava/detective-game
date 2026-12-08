@@ -136,7 +136,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         <div className="grid grid-cols-2 gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
           {/* Левая колонка: Сорванная маска преступника */}
           <div className="neo-card p-4 lg:p-6 rounded-3xl border-t-2 border-t-rose-500/60 bg-zinc-950/70 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col items-center justify-between text-center min-h-0">
-            <div className="text-[11px] lg:text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">
+            <div className="text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">
               ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
             </div>
 
@@ -157,14 +157,14 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 <div className="text-sm lg:text-base font-black text-white font-display truncate">
                   {killer?.name || 'Неизвестный'}
                 </div>
-                <div className="text-[10px] lg:text-xs font-sans text-rose-300 font-bold truncate">
+                <div className="text-xs font-sans text-rose-300 font-bold truncate">
                   {killerRoleName}
                 </div>
               </div>
             </div>
 
             <div className="mt-2 w-full pt-2 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
-              <span className="font-sans font-bold uppercase text-[10px]">ИГРОК:</span>
+              <span className="font-sans font-bold uppercase text-xs">ИГРОК:</span>
               <span className="font-bold text-white truncate max-w-[200px]">
                 {killerNickname || 'Агент Преступника'}
               </span>
@@ -174,7 +174,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           {/* Правая колонка: Досье партии и детектив */}
           <div className="neo-card p-4 lg:p-6 rounded-3xl border-t-2 border-t-blue-500/60 bg-zinc-950/70 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col justify-between min-h-0">
             <div className="flex items-center justify-between mb-2">
-              <span className="text-[11px] lg:text-xs font-display uppercase tracking-widest text-blue-300/90 font-bold">
+              <span className="text-xs font-display uppercase tracking-widest text-blue-300/90 font-bold">
                 МАТЕРИАЛЫ СЛЕДСТВИЯ
               </span>
               <span className="text-xs font-mono text-zinc-400 font-bold">{elapsedTime}</span>
@@ -201,19 +201,19 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     className="w-full h-full object-cover object-top"
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-[9px]">
+                  <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
                     СЫЩИК
                   </div>
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[10px] font-display uppercase text-blue-400 font-bold tracking-wider">
+                <div className="text-xs font-display uppercase text-blue-400 font-bold tracking-wider">
                   {detectiveRoleName}
                 </div>
                 <div className="text-sm font-bold text-white truncate font-display">
                   {detective?.name || 'Следственная группа'}
                 </div>
-                <div className="text-[11px] text-zinc-400 truncate font-sans">
+                <div className="text-xs text-zinc-400 truncate font-sans">
                   Игрок: {detectiveNickname || 'Агент Следствия'}
                 </div>
               </div>

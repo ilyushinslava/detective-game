@@ -97,6 +97,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Settings Cog Button */}
         <button
           onClick={onOpenSettings}
+          aria-label={h.settings}
           className="w-10 h-10 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer touch-manipulation shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
           title={h.settings}
         >

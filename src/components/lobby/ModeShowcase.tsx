@@ -144,7 +144,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               as="button"
               variant="interactive"
               onClick={onOpenRules}
-              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
+              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <Icons.Shield />
@@ -165,7 +165,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               onClick={onOpenTutorial}
               data-testid="open-tutorial-btn"
               onPointerEnter={() => import("../TutorialScreen")}
-              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
+              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 sm:w-5 sm:h-5">
@@ -191,7 +191,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               as="button"
               variant="interactive"
               onClick={onSelectSolo}
-              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
+              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-16 h-compact:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Cards className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -208,7 +208,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               as="button"
               variant="interactive"
               onClick={onSelectLocalDuel}
-              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
+              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-16 h-compact:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -225,7 +225,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               as="button"
               variant="interactive"
               onClick={onOpenTvParty}
-              className="col-span-2 min-h-[85px] sm:min-h-[95px] p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-14 h-compact:p-2"
+              className="col-span-2 min-h-[85px] sm:min-h-[95px] p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-14 h-compact:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-neo-control bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">

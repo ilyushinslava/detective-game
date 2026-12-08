@@ -1,4 +1,8 @@
 import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { GAME_CONFIG } from "../config/gameConfig";
+
+const CRASH_REPORT_SESSION_KEY = "tv_crash_reported_v1";
 
 interface TvErrorBoundaryProps {
   children: ReactNode;
@@ -39,7 +43,48 @@ export class TvErrorBoundary extends Component<
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error("[TvErrorBoundary] Uncaught application error:", error, errorInfo);
+    this.reportCrashToSupabase(error, errorInfo);
     this.startCountdown();
+  }
+
+  private reportCrashToSupabase(error: Error, errorInfo: ErrorInfo): void {
+    try {
+      if (!isSupabaseConfigured) return;
+
+      if (typeof window !== "undefined" && window.sessionStorage) {
+        if (window.sessionStorage.getItem(CRASH_REPORT_SESSION_KEY) === "1") {
+          return;
+        }
+        window.sessionStorage.setItem(CRASH_REPORT_SESSION_KEY, "1");
+      }
+
+      const rawDetails = [
+        `[TvErrorBoundary] ${error?.name || "Error"}: ${error?.message || "Unknown error"}`,
+        errorInfo?.componentStack ? `ComponentStack:${errorInfo.componentStack}` : "",
+      ]
+        .filter(Boolean)
+        .join("\n");
+
+      const payload = {
+        user_id: null,
+        category: "bug" as const,
+        message: rawDetails.slice(0, 1500),
+        app_version: GAME_CONFIG.VERSION,
+        metadata: {
+          source: "TvErrorBoundary",
+          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
+          screenWidth: typeof window !== "undefined" ? window.innerWidth : 0,
+          screenHeight: typeof window !== "undefined" ? window.innerHeight : 0,
+          pathname: typeof window !== "undefined" && window.location ? window.location.pathname : "",
+        },
+      };
+
+      void Promise.resolve(supabase.from("feedback").insert(payload)).catch(() => {
+        // Игнорируем ошибки сети при фоновой отправке краша
+      });
+    } catch {
+      // Никогда не блокируем UI и перезагрузку экрана
+    }
   }
 
   componentWillUnmount(): void {

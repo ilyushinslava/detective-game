@@ -31,7 +31,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
         : "primary";
 
   return (
-    <div className="h-[64px] shrink-0 w-full flex items-center justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#080a0f] border-t border-white/5 z-20">
+    <div className="h-[64px] shrink-0 w-full flex items-center justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background-main border-t border-white/5 z-20">
       <div className="w-full max-w-sm flex items-center justify-center h-full">
         {isModuleFinished ? (
           <Button

@@ -19,7 +19,7 @@ describe("BlindfoldCurtain Component", () => {
     expect(container.firstChild).toBeNull();
   });
 
-  it("рендерит шторку с оверлеем z-[9999] и абсолютным черным фоном", () => {
+  it("рендерит шторку с оверлеем z-curtain и абсолютным черным фоном", () => {
     const { container } = render(
       <BlindfoldCurtain
         isOpen={true}
@@ -30,7 +30,7 @@ describe("BlindfoldCurtain Component", () => {
 
     const overlay = container.querySelector('[role="dialog"]');
     expect(overlay).not.toBeNull();
-    expect(overlay?.className).toContain("z-[9999]");
+    expect(overlay?.className).toContain("z-curtain");
     expect(overlay?.className).toContain("bg-black");
   });
 

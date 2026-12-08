@@ -73,11 +73,11 @@ export const DuelCandidatesSheet = ({
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 min-h-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {candidates.length === 0 ? (
-            <div className="flex flex-col items-center justify-center py-12 px-6 text-center border border-red-900/50 rounded-2xl bg-red-950/20 mt-4">
-              <div className="text-red-500 mb-3">
+            <div className="flex flex-col items-center justify-center py-12 px-6 text-center border border-rose-900/50 rounded-2xl bg-rose-950/20 mt-4">
+              <div className="text-rose-500 mb-3">
                 <Icons.Alert />
               </div>
-              <h3 className="text-sm font-black text-red-400 uppercase tracking-widest mb-2">
+              <h3 className="text-sm font-black text-rose-400 uppercase tracking-widest mb-2">
                 Противоречие данных
               </h3>
               <p className="text-xs text-zinc-400 leading-relaxed font-medium tracking-normal">

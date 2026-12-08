@@ -9,6 +9,12 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Рефакторинг дизайн-системы Neo-Noir (Пакет 1) — 2026-12-08
+
+- **Единые фоны и атмосферные градиенты.** Сырые фоны `#080a0f` / `#07080c` / `#0b0e14` / `#0b0e17` переведены на токены `bg-background-main` и `bg-background-surface`. В `TvHomeView.tsx` подключён `--neo-tv-atmosphere`; повторяющиеся тройные `radial-gradient` мобильных пультов объединены в утилиту `.neo-controller-atmosphere` (`-law` / `-threat`) в `src/index.css`.
+- **Каноническая палитра и тени.** Сырые `red-*`, `slate-*`, `sky-*` и `indigo-*` в `src/components/` переведены на `rose-*`, `zinc-*` / `bg-background-surface` и `blue-*`; захардкоженные тени уведомлений заменены на `shadow-neo-notice` и `shadow-neo-card`.
+- **Семантическая шкала `z-index` и запрет `animate-pulse` на рамках.** В `tailwind.config.js` добавлена шкала `base`–`critical`, исправлен `z-25` -> `z-board-overlay`, разрозненные `z-[60]`–`z-[99999]` приведены к строгой иерархии слоёв, убран `animate-pulse` с рамок, контейнеров и заголовков.
+
 ### Очистка и структурирование репозитория — 2026-12-08
 
 - **Корень и `.gitignore`.** Удалены неотслеживаемые временные скриншоты (`*.png`), `tv-lobby-acceptance-2026-12-02.zip`, `node-compile-cache/`, `f4dfa4a638c353e4367d58c2f3d196a6/`, `tmp-*` и `.match-audit-run.log`; правила добавлены в [.gitignore](../.gitignore).

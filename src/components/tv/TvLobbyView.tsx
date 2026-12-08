@@ -34,10 +34,10 @@ const MODE_THEMES: Record<
 > = {
   MANIAC_VS_OPERATIVE: {
     normal:
-      'bg-gradient-to-br from-red-950/30 via-zinc-950/60 to-black/70 border-red-500/25 border-t-2 border-t-red-500/70 hover:border-red-500/50 text-white/80',
+      'bg-gradient-to-br from-rose-950/30 via-zinc-950/60 to-black/70 border-rose-500/25 border-t-2 border-t-rose-500/70 hover:border-rose-500/50 text-white/80',
     selected:
-      'bg-gradient-to-br from-red-950/70 via-red-900/35 to-black/80 border-red-400/80 border-t-2 border-t-red-400 shadow-[0_0_30px_rgba(225,29,72,0.35)] text-white ring-1 ring-red-400/40',
-    badge: 'bg-red-950/80 border border-red-500/50 text-red-200',
+      'bg-gradient-to-br from-rose-950/70 via-rose-900/35 to-black/80 border-rose-400/80 border-t-2 border-t-rose-400 shadow-[0_0_30px_rgba(225,29,72,0.35)] text-white ring-1 ring-rose-400/40',
+    badge: 'bg-rose-950/80 border border-rose-500/50 text-rose-200',
   },
   THIEF_HUNT: {
     normal:
@@ -55,10 +55,10 @@ const MODE_THEMES: Record<
   },
   LINE_UP: {
     normal:
-      'bg-gradient-to-br from-indigo-950/30 via-zinc-950/60 to-black/70 border-indigo-500/25 border-t-2 border-t-indigo-500/70 hover:border-indigo-500/50 text-white/80',
+      'bg-gradient-to-br from-blue-950/30 via-zinc-950/60 to-black/70 border-blue-500/25 border-t-2 border-t-blue-500/70 hover:border-blue-500/50 text-white/80',
     selected:
-      'bg-gradient-to-br from-indigo-950/70 via-indigo-900/35 to-black/80 border-indigo-400/80 border-t-2 border-t-indigo-400 shadow-[0_0_30px_rgba(99,102,241,0.35)] text-white ring-1 ring-indigo-400/40',
-    badge: 'bg-indigo-950/80 border border-indigo-500/50 text-indigo-200',
+      'bg-gradient-to-br from-blue-950/70 via-blue-900/35 to-black/80 border-blue-400/80 border-t-2 border-t-blue-400 shadow-[0_0_30px_rgba(37,99,235,0.35)] text-white ring-1 ring-blue-400/40',
+    badge: 'bg-blue-950/80 border border-blue-500/50 text-blue-200',
   },
 };
 
@@ -344,7 +344,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               disabled={!canStart}
               className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg tv-lobby-wide:text-xl transition-all duration-300 cursor-pointer ${
                 canStart
-                  ? 'bg-gradient-to-r from-red-700 via-rose-700 to-red-800 hover:from-red-600 hover:via-rose-600 hover:to-red-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)]'
+                  ? 'bg-gradient-to-r from-rose-700 via-rose-700 to-rose-800 hover:from-rose-600 hover:via-rose-600 hover:to-rose-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)]'
                   : 'bg-white/[0.03] border border-border-subtle text-white/70 cursor-not-allowed'
               } ${remoteFocus} active:scale-95`}
             >

@@ -215,7 +215,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       maxWidth="max-w-md"
       showCloseButton={true}
-      zIndexClass="z-[90]"
+      zIndexClass="z-popover"
       className="p-5 sm:p-6 text-left"
     >
       {step === "RECOVERY_KEY" ? (

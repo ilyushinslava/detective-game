@@ -15,10 +15,10 @@ export const BoardCellOverlay: React.FC<BoardCellOverlayProps> = ({
         className={`absolute inset-0 rounded-md sm:rounded-xl mix-blend-screen transition-opacity duration-300 ${
           isRadarTarget
             ? isRedRadar
-              ? "bg-red-500/15 shadow-[inset_0_0_15px_rgba(239,68,68,0.25)]"
+              ? "bg-rose-500/15 shadow-[inset_0_0_15px_rgba(239,68,68,0.25)]"
               : "bg-blue-500/15 shadow-[inset_0_0_15px_rgba(59,130,246,0.25)]"
             : isRedRadar
-              ? "bg-red-500/10"
+              ? "bg-rose-500/10"
               : "bg-blue-500/10"
         }`}
       />

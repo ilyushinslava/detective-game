@@ -115,7 +115,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
       isOpen={isOpen}
       onClose={onClose}
       maxWidth="max-w-2xl"
-      zIndexClass="z-[70]"
+      zIndexClass="z-popover"
       className="p-4 sm:p-6 max-h-[90vh] text-left"
     >
       <div
@@ -163,7 +163,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
               triggerHaptic("light");
               setIsDropdownOpen(!isDropdownOpen);
             }}
-            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-slate-900/80 border border-white/10 border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
+            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
           >
             <div className="flex items-center gap-2">
               <span className="text-zinc-500 font-mono text-[10px]">РАЗДЕЛ:</span>
@@ -196,13 +196,13 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                     }}
                     className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-bold uppercase tracking-wider transition-all text-left cursor-pointer touch-manipulation ${
                       isSelected
-                        ? "bg-slate-800/80 text-white border border-white/15"
+                        ? "bg-zinc-800/80 text-white border border-white/15"
                         : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
                     }`}
                   >
                     <span>{tab.label}</span>
                     {isSelected && (
-                      <span className="text-xs font-mono font-bold text-slate-300">✓</span>
+                      <span className="text-xs font-mono font-bold text-zinc-300">✓</span>
                     )}
                   </button>
                 );
@@ -225,7 +225,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                 }}
                 className={`flex-1 min-h-[44px] px-2.5 py-1.5 rounded-xl border text-[11px] lg:text-xs font-black uppercase tracking-wider transition cursor-pointer flex items-center justify-center text-center leading-tight ${
                   isActive
-                    ? "bg-gradient-to-b from-slate-800 to-slate-900 text-white border-white/25 border-t-white/40 shadow-sm"
+                    ? "bg-gradient-to-b from-zinc-800 to-zinc-900 text-white border-white/25 border-t-white/40 shadow-sm"
                     : "bg-zinc-900/60 text-zinc-400 border-white/5 hover:border-white/15 hover:text-zinc-200"
                 }`}
               >
@@ -248,7 +248,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                 }}
                 className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
                   isCurrent
-                    ? "w-6 bg-slate-200 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
+                    ? "w-6 bg-zinc-200 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
                     : "w-2 bg-zinc-800 hover:bg-zinc-700"
                 }`}
                 title={tab.label}

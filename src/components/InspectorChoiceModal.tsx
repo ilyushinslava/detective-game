@@ -43,7 +43,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[70] flex flex-col items-center justify-end sm:justify-center p-4 select-none pointer-events-none overflow-hidden pt-16">
+    <div className="fixed inset-0 z-popover flex flex-col items-center justify-end sm:justify-center p-4 select-none pointer-events-none overflow-hidden pt-16">
       {isPVP && !isPassConfirmed ? (
         <div className="absolute inset-0 bg-neo-scrim/90 backdrop-blur-xl flex items-center justify-center p-4 pointer-events-auto">
           <div className="w-full max-w-sm neo-card border-t-white/20 rounded-3xl p-6 text-center shadow-2xl flex flex-col items-center">

@@ -42,7 +42,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     bannerImage: "/splash-bg.webp",
     role1: {
       name: "Криминал",
-      badgeColor: "bg-red-950/80 text-red-400 border border-red-700/60",
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
       goal: "Скрывать тайную личность среди жителей, маневрировать по сетке и устранять цели или накапливать добычу.",
     },
     role2: {
@@ -84,13 +84,13 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     badge: "Спецоперация",
     format: "5×5 • 2 игрока",
     desc: "Серийный убийца действует по скрытому заказу из 4 жертв. Сыщик идет по горячим следам, чтобы остановить кровавую цепочку.",
-    bannerGradient: "from-red-950 via-zinc-950/70 to-transparent",
-    borderColor: "border-red-500/40",
-    badgeColor: "text-red-400",
+    bannerGradient: "from-rose-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-rose-500/40",
+    badgeColor: "text-rose-400",
     bannerImage: "/assets/modes/maniac-banner.webp",
     role1: {
       name: "Убийца",
-      badgeColor: "bg-red-950/80 text-red-400 border border-red-700/60",
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
       goal: "Устранить 4 цели из фиксированного списка жертв или ликвидировать Сыщика.",
     },
     role2: {
@@ -170,13 +170,13 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     badge: "Контрразведка",
     format: "5×5 • 1-4 игрока",
     desc: "Закрытая операция разведок: опрашивайте связных в секторе 3×3, вычисляйте тайных резидентов конкурентов и собирайте компромат.",
-    bannerGradient: "from-indigo-950 via-zinc-950/70 to-transparent",
-    borderColor: "border-indigo-500/40",
-    badgeColor: "text-indigo-400",
+    bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-blue-500/40",
+    badgeColor: "text-blue-400",
     bannerImage: "/assets/modes/secret-service-banner.webp",
     role1: {
       name: "Агент Альфа",
-      badgeColor: "bg-red-950/80 text-red-400 border border-red-700/60",
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
       goal: "Первым собрать целевой компромат (3 компромата в дуэли, 4 при 3 игроках, 3 при 4+ игроках).",
     },
     role2: {

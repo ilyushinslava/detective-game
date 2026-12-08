@@ -126,7 +126,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   onClick={onToggleSfx}
                   className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isSfxEnabled
-                      ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >
@@ -158,7 +158,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   onClick={onToggleAmbient}
                   className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isAmbientEnabled
-                      ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >
@@ -190,7 +190,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   onClick={onToggleHaptics}
                   className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isHapticsEnabled
-                      ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >

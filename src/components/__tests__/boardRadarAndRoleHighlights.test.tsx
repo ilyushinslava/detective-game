@@ -104,7 +104,7 @@ describe("Защита от регрессий: Радар, подсветка �
     // Центр 'ВЫ' существует
     const myCharHighlight = screen.getByTestId("my-character-highlight");
     expect(myCharHighlight).not.toBeNull();
-    expect(myCharHighlight.className).toContain("border-red-400");
+    expect(myCharHighlight.className).toContain("border-rose-400");
 
     const myCharBadge = screen.getByTestId("my-character-badge");
     expect(myCharBadge).not.toBeNull();

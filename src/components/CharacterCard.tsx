@@ -94,10 +94,10 @@ const CharacterCardComponent = ({
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
             ? isSecretService
-              ? "bg-zinc-950/95 border-red-900/40 opacity-70 shadow-inner"
+              ? "bg-zinc-950/95 border-rose-900/40 opacity-70 shadow-inner"
               : "bg-zinc-950/95 border-zinc-900 opacity-50 shadow-inner"
             : isTargetVictim
-              ? "bg-red-950/40 border-red-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+              ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
               : isArrested
                 ? "bg-blue-950/80 border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20"
                 : isExonerated
@@ -110,7 +110,7 @@ const CharacterCardComponent = ({
       }`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-[1]" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-base" />
 
       {/* Подсветка зоны 3x3: соседи персонажа (тонкий пунктир без жирного свечения, не перекрывает центр) */}
       {neighborRole && !isMyCharacter && (
@@ -118,7 +118,7 @@ const CharacterCardComponent = ({
           data-testid="neighbor-highlight"
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border-2 border-dashed ${
             neighborRole === "red"
-              ? "border-red-500/80"
+              ? "border-rose-500/80"
               : neighborRole === "blue"
                 ? "border-blue-500/80"
                 : "border-purple-500/80"
@@ -132,7 +132,7 @@ const CharacterCardComponent = ({
           data-testid="my-character-highlight"
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border-2 ${
             myRoleColor === "red"
-              ? "border-red-400 ring-1 ring-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
+              ? "border-rose-400 ring-1 ring-rose-500/70 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
               : "border-blue-400 ring-1 ring-blue-500/70 shadow-[0_0_10px_rgba(59,130,246,0.5)]"
           }`}
         />
@@ -183,7 +183,7 @@ const CharacterCardComponent = ({
                 data-testid="my-character-badge"
                 className={`character-self text-[7px] sm:text-[7.5px] md:text-[9px] font-black uppercase px-0.5 sm:px-1 md:px-1.5 py-[0.5px] md:py-0.5 rounded tracking-tight sm:tracking-wider shadow-sm shrink-0 ${
                   isRed
-                    ? "text-red-400 bg-red-950/90 border border-red-500/70 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
+                    ? "text-rose-400 bg-rose-950/90 border border-rose-500/70 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
                     : "text-blue-300 bg-blue-950/90 border border-blue-500/70 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
                 }`}
               >
@@ -201,7 +201,7 @@ const CharacterCardComponent = ({
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
-              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-red-500 animate-pulse drop-shadow-[0_0_5px_rgba(239,68,68,0.8)]"
+              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-rose-500 animate-pulse drop-shadow-[0_0_5px_rgba(239,68,68,0.8)]"
             >
               <circle cx="12" cy="12" r="10" />
               <line x1="22" y1="12" x2="18" y2="12" />
@@ -271,10 +271,10 @@ const CharacterCardComponent = ({
           className={`character-name w-full text-center flex flex-col items-center text-[7.5px] sm:text-[8.5px] md:text-[9.5px] xl:text-[10.5px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/60 backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
             isDead
               ? isSecretService
-                ? "text-red-400 line-through"
+                ? "text-rose-400 line-through"
                 : "text-zinc-400 line-through"
               : isTargetVictim
-                ? "text-red-300"
+                ? "text-rose-300"
                 : isExonerated
                   ? "text-blue-200"
                   : ""

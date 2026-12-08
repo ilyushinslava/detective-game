@@ -64,9 +64,9 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
             ? "border-rose-500/30 text-rose-400 bg-rose-950/20"
             : isSapphire
             ? "border-blue-500/30 text-blue-400 bg-blue-950/20"
-            : "border-slate-500/30 text-slate-300 bg-slate-900/40";
+            : "border-zinc-500/30 text-zinc-300 bg-zinc-900/40";
 
-          const barColorClass = isRuby ? "bg-rose-600" : isSapphire ? "bg-blue-600" : "bg-slate-400";
+          const barColorClass = isRuby ? "bg-rose-600" : isSapphire ? "bg-blue-600" : "bg-zinc-400";
 
           return (
             <div

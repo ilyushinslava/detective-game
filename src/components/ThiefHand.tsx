@@ -33,7 +33,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
       className="w-full neo-card border border-white/10 rounded-2xl p-4 shadow-xl backdrop-blur-xl"
     >
       <div className="flex items-center justify-between mb-3">
-        <span className="text-[11px] font-black uppercase tracking-widest text-red-400">
+        <span className="text-[11px] font-black uppercase tracking-widest text-rose-400">
           Маски вора ({validCards.length} карт)
         </span>
         {!canView && (
@@ -63,7 +63,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
                   key={card.id}
                   data-testid={`thief-mask-card-${card.id}`}
                   onClick={() => onFastDisguise(card.id)}
-                  className="relative overflow-hidden p-3 rounded-xl bg-zinc-900/80 hover:bg-red-950/40 border border-white/10 hover:border-red-500/70 text-red-400 cursor-pointer transition-all flex flex-col justify-between min-h-[90px] shadow-md select-none group active:scale-[0.98] text-left"
+                  className="relative overflow-hidden p-3 rounded-xl bg-zinc-900/80 hover:bg-rose-950/40 border border-white/10 hover:border-rose-500/70 text-rose-400 cursor-pointer transition-all flex flex-col justify-between min-h-[90px] shadow-md select-none group active:scale-[0.98] text-left"
                 >
                   {img && (
                     <img
@@ -74,16 +74,16 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
                   )}
                   <div className="relative z-10 flex items-center justify-between text-[8px] font-mono text-zinc-400 w-full">
                     <span>#{card.num}</span>
-                    <span className="text-red-300 font-black uppercase tracking-wider text-[7px] px-1.5 py-0.5 bg-red-950/80 rounded-md border border-red-500/30">
+                    <span className="text-rose-300 font-black uppercase tracking-wider text-[7px] px-1.5 py-0.5 bg-rose-950/80 rounded-md border border-rose-500/30">
                       Маска
                     </span>
                   </div>
 
-                  <div className="relative z-10 text-xs font-black text-zinc-100 group-hover:text-red-200 uppercase tracking-wider my-1.5 break-words">
+                  <div className="relative z-10 text-xs font-black text-zinc-100 group-hover:text-rose-200 uppercase tracking-wider my-1.5 break-words">
                     {card.name}
                   </div>
 
-                  <div className="relative z-10 text-[9px] text-zinc-400 group-hover:text-red-400 font-bold uppercase tracking-wider flex items-center gap-1">
+                  <div className="relative z-10 text-[9px] text-zinc-400 group-hover:text-rose-400 font-bold uppercase tracking-wider flex items-center gap-1">
                     <span>Сменить маску</span>
                     <span>➔</span>
                   </div>

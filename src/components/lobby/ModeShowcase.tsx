@@ -58,12 +58,12 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
         {/* Десктопный Hero-блок без резких рамок и синего прямоугольника */}
         <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0 [@media(max-height:720px)]:py-1">
           {/* Мягкая радиальная подсветка без видимых углов и прямоугольных швов */}
-          <div className="absolute w-96 h-20 rounded-full bg-slate-800/25 blur-3xl pointer-events-none -z-10" />
+          <div className="absolute w-96 h-20 rounded-full bg-zinc-800/25 blur-3xl pointer-events-none -z-10" />
 
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-400 drop-shadow-[0_4px_25px_rgba(255,255,255,0.15)] leading-tight">
             {title || "ПОД ПОДОЗРЕНИЕМ"}
           </h1>
-          <div className="text-[10px] xl:text-xs font-sans tracking-[0.3em] uppercase text-slate-300 font-bold mt-1">
+          <div className="text-[10px] xl:text-xs font-sans tracking-[0.3em] uppercase text-zinc-300 font-bold mt-1">
             ТАКТИЧЕСКИЙ ДЕТЕКТИВ
           </div>
           <div className="w-28 xl:w-36 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent my-1.5 xl:my-2" />

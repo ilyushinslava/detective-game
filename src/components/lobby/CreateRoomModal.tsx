@@ -75,7 +75,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
         title="Протокол: Новая операция"
         maxWidth="max-w-sm"
         showCloseButton={true}
-        zIndexClass="z-[60]"
+        zIndexClass="z-modal"
       >
         <div className="space-y-4 text-left mt-3">
           <div>

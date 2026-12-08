@@ -57,8 +57,8 @@ export const BiometricSlider = ({
       data-testid="quick-play-slider"
       className={`relative w-full h-11 sm:h-12 md:h-13 rounded-full border transition-all duration-500 backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
         isTriggered
-          ? "bg-red-600 border-red-400/80 shadow-[0_0_25px_rgba(220,38,38,0.7)]"
-          : "bg-gradient-to-r from-red-950/90 via-red-900/40 to-black/70 border-red-500/30 shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
+          ? "bg-rose-600 border-rose-400/80 shadow-[0_0_25px_rgba(220,38,38,0.7)]"
+          : "bg-gradient-to-r from-rose-950/90 via-rose-900/40 to-black/70 border-rose-500/30 shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
       } ${disabled ? "opacity-50 pointer-events-none" : ""}`}
     >
       {/* Слой текста: жесткий отступ слева pl-[72px] исключает физическое пересечение с бегунком в стартовой позиции */}
@@ -98,7 +98,7 @@ export const BiometricSlider = ({
         style={{ x }}
         onDragEnd={handleDragEnd}
         whileTap={!isTriggered ? { scale: 0.96 } : undefined}
-        className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-red-500 bg-zinc-950 flex items-center justify-center text-red-500 z-20 relative shrink-0 transition-shadow duration-300 ${
+        className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-rose-500 bg-zinc-950 flex items-center justify-center text-rose-500 z-20 relative shrink-0 transition-shadow duration-300 ${
           isTriggered
             ? "shadow-[0_0_20px_rgba(255,255,255,0.9)] text-white border-white cursor-default"
             : "shadow-[0_0_15px_rgba(239,68,68,0.8)] cursor-grab active:cursor-grabbing"

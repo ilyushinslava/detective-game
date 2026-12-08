@@ -19,14 +19,14 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
 
   const tiles: ActionTile[] = [];
   const isRed = role === "KILLER" || role === "SPY_P1";
-  const colorClass = isRed ? "text-red-400" : "text-blue-400";
+  const colorClass = isRed ? "text-rose-400" : "text-blue-400";
 
   if (mode === "LINE_UP") {
     if (isRed) {
       tiles.push({
         id: "kill",
         label: "Ликвидация",
-        icon: <RoleRevealIcons.Target className="w-6 h-6 text-red-400" />,
+        icon: <RoleRevealIcons.Target className="w-6 h-6 text-rose-400" />,
         desc: "Устранить соседнего персонажа (включая диагональ). При убийстве невиновного проводится опрос соперника.",
       });
       tiles.push({
@@ -38,7 +38,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "disguise",
         label: "Конспирация",
-        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-red-400" />,
+        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-rose-400" />,
         desc: "Взять карту из колоды и сменить тайную личность.",
       });
     } else {
@@ -51,7 +51,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "shift",
         label: "Маневр",
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-sky-400" />,
+        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
         desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
       });
       tiles.push({
@@ -66,7 +66,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "target_kill",
         label: "Ликвидация",
-        icon: <RoleRevealIcons.Target className="w-6 h-6 text-red-400" />,
+        icon: <RoleRevealIcons.Target className="w-6 h-6 text-rose-400" />,
         desc: "Ликвидировать текущую цель строго по открытому списку из 4 жертв.",
       });
       tiles.push({
@@ -78,7 +78,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "escape",
         label: "Конспирация",
-        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-red-400" />,
+        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-rose-400" />,
         desc: "Взять карту из колоды и сменить тайную личность.",
       });
     } else {
@@ -91,7 +91,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "shift",
         label: "Маневр",
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-sky-400" />,
+        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
         desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
       });
       tiles.push({
@@ -131,13 +131,13 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "shift",
         label: "Маневр",
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-sky-400" />,
+        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
         desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
       });
       tiles.push({
         id: "patrol",
         label: "Вызов патруля",
-        icon: <RoleRevealIcons.Badge className="w-6 h-6 text-indigo-400" />,
+        icon: <RoleRevealIcons.Badge className="w-6 h-6 text-blue-400" />,
         desc: "Заменить открытого патрульного картой из колоды (грабитель получает 1 сокровище).",
       });
     }
@@ -145,19 +145,19 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
     tiles.push({
       id: "capture_spy",
       label: "Разоблачение",
-      icon: <RoleRevealIcons.Target className={`w-6 h-6 ${isRed ? "text-red-400" : "text-blue-400"}`} />,
+      icon: <RoleRevealIcons.Target className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
       desc: "Вскрыть соседнего подозреваемого. Если это чужой агент — забрать компромат.",
     });
     tiles.push({
       id: "shift",
       label: "Маневр",
-      icon: <RoleRevealIcons.Shift className={`w-6 h-6 ${isRed ? "text-rose-500" : "text-sky-400"}`} />,
+      icon: <RoleRevealIcons.Shift className={`w-6 h-6 ${isRed ? "text-rose-500" : "text-blue-400"}`} />,
       desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
     });
     tiles.push({
       id: "interrogate_spy",
       label: "Опрос свидетелей",
-      icon: <RoleRevealIcons.Radar className={`w-6 h-6 ${isRed ? "text-red-400" : "text-blue-400"}`} />,
+      icon: <RoleRevealIcons.Radar className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
       desc: "Узнать, находится ли тайная личность соперника рядом с выбранной целью.",
     });
   }

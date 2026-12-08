@@ -68,16 +68,11 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div
-        className={`absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,${
-          isKiller ? "rgba(225,29,72,0.22)" : "rgba(37,99,235,0.22)"
-        },transparent_70%)] pointer-events-none`}
+        aria-hidden="true"
+        className={`absolute inset-0 neo-controller-atmosphere ${
+          isKiller ? "neo-controller-atmosphere-threat" : "neo-controller-atmosphere-law"
+        } pointer-events-none`}
       />
-      <div
-        className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${
-          isKiller ? "rgba(225,29,72,0.10)" : "rgba(37,99,235,0.10)"
-        },transparent_50%)] pointer-events-none`}
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.03),transparent_40%)] pointer-events-none" />
 
       {/* Верхняя статусная строка синхронизации */}
       <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
@@ -200,7 +195,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         </p>
 
         {/* Карточка досье игрока */}
-        <div className="p-2.5 [@media(max-height:620px)]:p-2 sm:p-3.5 rounded-2xl bg-gradient-to-br from-slate-900/60 via-zinc-950/90 to-slate-950/80 border border-white/10 w-full text-left shadow-xl backdrop-blur-xl mb-2 [@media(max-height:620px)]:mb-1.5 sm:mb-3 shrink-0">
+        <div className="p-2.5 [@media(max-height:620px)]:p-2 sm:p-3.5 rounded-2xl bg-gradient-to-br from-zinc-900/60 via-zinc-950/90 to-zinc-950/80 border border-white/10 w-full text-left shadow-xl backdrop-blur-xl mb-2 [@media(max-height:620px)]:mb-1.5 sm:mb-3 shrink-0">
           <div className="text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
             <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
             <span className="text-zinc-400 font-display text-[9px] font-bold tracking-wider">ПРИВАТНО</span>
@@ -257,7 +252,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
         {/* Сводка соседей персонажа */}
         {neighbors.length > 0 && (
-          <div className="min-h-0 flex-initial overflow-hidden flex flex-col p-2.5 [@media(max-height:620px)]:p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-slate-900/40 via-zinc-950/70 to-slate-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
+          <div className="min-h-0 flex-initial overflow-hidden flex flex-col p-2.5 [@media(max-height:620px)]:p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-zinc-900/40 via-zinc-950/70 to-zinc-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
             <div className="shrink-0 text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
               <span>ВАШИ СОСЕДИ</span>
               <span className="text-zinc-400 font-mono">({neighbors.length})</span>

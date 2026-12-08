@@ -306,7 +306,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-[100] h-[100dvh] w-full bg-background-main flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100">
+    <div className="fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100">
       {/* Слот 1: Шапка урока (фиксированная высота h-14 + pt-safe) */}
       <div className="h-14 shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md z-20 box-content">
         <button

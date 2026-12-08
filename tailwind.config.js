@@ -71,6 +71,18 @@ export default {
         'neo-tv-panel': 'var(--neo-tv-panel-depth)',
         'neo-notice': 'var(--neo-notice-depth)',
       },
+      zIndex: {
+        base: '1',
+        elevated: '10',
+        'board-overlay': '25',
+        header: '30',
+        dock: '40',
+        modal: '50',
+        popover: '60',
+        toast: '80',
+        curtain: '100',
+        critical: '9999',
+      },
       keyframes: {
         'liquid-gradient': {
           '0%, 100%': {

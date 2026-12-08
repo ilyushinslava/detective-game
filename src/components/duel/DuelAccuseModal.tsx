@@ -52,7 +52,7 @@ export const DuelAccuseModal = ({
       className="items-center"
     >
       {/* Header Icon */}
-      <div className="w-16 h-16 rounded-full bg-red-950/50 border border-red-500/50 flex items-center justify-center text-red-500 mb-4 shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
+      <div className="w-16 h-16 rounded-full bg-rose-950/50 border border-rose-500/50 flex items-center justify-center text-rose-500 mb-4 shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
         <Icons.Shield />
       </div>
 
@@ -64,7 +64,7 @@ export const DuelAccuseModal = ({
       </p>
 
       {/* Target Character Card */}
-      <div className="relative w-32 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-red-900/50 bg-zinc-900 mb-6 shadow-[0_0_30px_rgba(220,38,38,0.15)]">
+      <div className="relative w-32 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-rose-900/50 bg-zinc-900 mb-6 shadow-[0_0_30px_rgba(220,38,38,0.15)]">
         {imageAsset ? (
           <img
             src={imageAsset}
@@ -79,7 +79,7 @@ export const DuelAccuseModal = ({
         <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
 
         <div className="absolute bottom-0 inset-x-0 p-3 flex flex-col items-center pointer-events-none">
-          <span className="text-[10px] font-mono text-red-400 mb-0.5">
+          <span className="text-[10px] font-mono text-rose-400 mb-0.5">
             #{num}
           </span>
           <span className="text-xs font-black text-zinc-100 uppercase tracking-wider leading-tight text-center">
@@ -104,24 +104,24 @@ export const DuelAccuseModal = ({
           </div>
         </div>
       ) : (
-        <div className="w-full p-3.5 rounded-xl bg-red-950/30 border border-red-900/50 flex items-start gap-3 mb-6 text-left">
-          <div className="text-red-500 shrink-0 mt-0.5">
+        <div className="w-full p-3.5 rounded-xl bg-rose-950/30 border border-rose-900/50 flex items-start gap-3 mb-6 text-left">
+          <div className="text-rose-500 shrink-0 mt-0.5">
             <Icons.Alert />
           </div>
           <div className="flex flex-col flex-1 min-w-0">
             <div className="flex items-center justify-between mb-1 gap-2">
-              <span className="text-[10px] font-black text-red-400 uppercase tracking-widest">
+              <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest">
                 Лимит обвинений
               </span>
-              <span className="text-[10px] font-mono font-bold text-red-300 shrink-0">
+              <span className="text-[10px] font-mono font-bold text-rose-300 shrink-0">
                 Осталось: {remainingAttempts} из {maxAccusations}
               </span>
             </div>
             <span className="text-[10px] text-zinc-400 font-medium tracking-normal leading-relaxed">
               {remainingAttempts <= 1 ? (
-                <b className="text-red-400">Внимание: это ваша последняя попытка! При ошибке оппонент немедленно одержит победу.</b>
+                <b className="text-rose-400">Внимание: это ваша последняя попытка! При ошибке оппонент немедленно одержит победу.</b>
               ) : (
-                <>Если фигурант невиновен, вы получите <b className="text-red-400">+1 штрафное очко</b> и потеряете 1 попытку.</>
+                <>Если фигурант невиновен, вы получите <b className="text-rose-400">+1 штрафное очко</b> и потеряете 1 попытку.</>
               )}
             </span>
           </div>

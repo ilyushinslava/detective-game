@@ -168,7 +168,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-red-200 shrink-0">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-rose-200 shrink-0">
               <circle cx="12" cy="12" r="9" />
               <path d="M9 10h.01M15 10h.01M10 15h4" />
             </svg>
@@ -248,7 +248,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
 }) => {
   void logContainerRef;
   return (
-    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-white/10 bg-slate-950/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-30">
+    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-border-subtle bg-background-surface/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header">
       <div className="flex-1 flex flex-col justify-center min-w-0">
         <GameActionButtons
           gameState={gameState}

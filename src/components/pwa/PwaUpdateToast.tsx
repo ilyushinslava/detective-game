@@ -65,9 +65,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[160] w-[92%] max-w-md pointer-events-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-toast w-[92%] max-w-md pointer-events-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-          <div className="neo-card bg-[#0b0e17]/95 border border-white/15 border-t-blue-500/60 rounded-2xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+          <div className="neo-card bg-background-surface/95 border border-white/15 border-t-blue-500/60 rounded-2xl p-4 shadow-neo-notice backdrop-blur-xl">
             <div className="flex items-start gap-3">
               {/* Монохромная иконка обновления */}
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-blue-400">

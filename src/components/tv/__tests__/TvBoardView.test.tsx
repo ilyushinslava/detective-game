@@ -78,7 +78,7 @@ describe("TvBoardView Component", () => {
 
     // D-Pad Right -> переключение фокуса на Выход
     fireEvent.keyDown(window, { key: "ArrowRight", keyCode: 39 });
-    expect(exitBtn.className).toContain("ring-red-500");
+    expect(exitBtn.className).toContain("ring-rose-500");
 
     // DPAD_CENTER (keyCode 23) вызывает onExit
     fireEvent.keyDown(window, { key: "Enter", keyCode: 23 });

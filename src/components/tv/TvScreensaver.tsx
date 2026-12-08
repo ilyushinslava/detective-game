@@ -50,7 +50,7 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: 'easeInOut' }}
-          className="fixed inset-0 z-[9999] bg-black flex items-center justify-center overflow-hidden cursor-none select-none"
+          className="fixed inset-0 z-curtain bg-black flex items-center justify-center overflow-hidden cursor-none select-none"
         >
           {/* Медленно плавающий логотип для предотвращения статического выгорания люминофоров OLED */}
           <motion.div

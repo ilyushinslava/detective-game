@@ -50,12 +50,12 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                 key={match.id || `match_${idx}`}
                 className={`flex items-center justify-between p-2 sm:p-2.5 rounded-xl border transition-all shrink-0 ${
                   isWin
-                    ? 'bg-slate-900/60 border-slate-700/60 hover:border-slate-500/60'
+                    ? 'bg-background-surface/60 border-zinc-700/60 hover:border-zinc-500/60'
                     : 'bg-zinc-900/50 border-white/5 hover:border-white/10'
                 }`}
               >
                 <div className="flex items-center gap-2.5 min-w-0">
-                  <div className={`w-1.5 h-6 rounded-full shrink-0 ${isWin ? 'bg-slate-300' : 'bg-zinc-600'}`} />
+                  <div className={`w-1.5 h-6 rounded-full shrink-0 ${isWin ? 'bg-zinc-300' : 'bg-zinc-600'}`} />
                   <div className="flex flex-col min-w-0">
                     <span className="text-xs font-black uppercase tracking-wide text-zinc-200 truncate">
                       {getModeLabel(match.mode)}
@@ -77,7 +77,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                   </span>
                   <span className={`text-[9px] font-mono font-black px-2 py-0.5 rounded border uppercase ${
                     isWin
-                      ? 'bg-slate-800 text-slate-200 border-white/15'
+                      ? 'bg-zinc-800 text-zinc-200 border-white/15'
                       : 'bg-zinc-900 text-zinc-400 border-white/5'
                   }`}>
                     {match.outcome === "draw" ? p.draw : isWin ? p.win : p.loss}

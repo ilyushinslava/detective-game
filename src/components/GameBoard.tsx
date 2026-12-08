@@ -359,7 +359,9 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   }
                 }
 
-                const isRedRadar = Boolean(radarColorClass?.includes("red"));
+                const isRedRadar = Boolean(
+                  radarColorClass?.includes("red") || radarColorClass?.includes("rose")
+                );
 
                 return (
                   <motion.div
@@ -387,7 +389,15 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       character={alibiIds && alibiIds.includes(character.id) ? { ...character, isExonerated: true } : character}
                       isSelected={isSelected}
                       neighborRole={neighborRole}
-                      neighborHighlightColor={neighborRole ? `border-2 border-${neighborRole}-500` : null}
+                      neighborHighlightColor={
+                        neighborRole === "red"
+                          ? "border-2 border-rose-500"
+                          : neighborRole === "blue"
+                            ? "border-2 border-blue-500"
+                            : neighborRole === "purple"
+                              ? "border-2 border-purple-500"
+                              : null
+                      }
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}
                       isTargetVictim={character.id === targetVictimId}
                       isLastRobbed={character.id === lastRobbedId}

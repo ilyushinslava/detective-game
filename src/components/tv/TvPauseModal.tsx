@@ -108,7 +108,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
     return (
       <div
         data-testid="tv-player-disconnected-banner"
-        className="fixed inset-0 z-[70] flex items-center justify-center bg-neo-scrim/85 backdrop-blur-md p-6 select-none font-sans"
+        className="fixed inset-0 z-popover flex items-center justify-center bg-neo-scrim/85 backdrop-blur-md p-6 select-none font-sans"
       >
         <div className={`neo-card w-full max-w-4xl border-t-2 ${isTimeExpired ? 'border-t-rose-600' : 'border-t-amber-500'} bg-zinc-950/95 p-8 shadow-2xl relative overflow-hidden transition-all duration-300`}>
           <div className="flex items-center justify-between pb-6 border-b border-zinc-800">
@@ -338,7 +338,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               data-pause-control="EXIT"
               className={`font-sans font-bold text-sm tracking-wider uppercase ${
                 focusedControl === 'EXIT'
-                  ? 'border-2 border-white ring-2 ring-red-500 scale-105 shadow-[0_0_35px_rgba(244,63,94,0.7)]'
+                  ? 'border-2 border-white ring-2 ring-rose-500 scale-105 shadow-[0_0_35px_rgba(244,63,94,0.7)]'
                   : ''
               }`}
             >

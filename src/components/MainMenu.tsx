@@ -29,7 +29,7 @@ import {
 const TutorialScreen = lazy(() => import("./TutorialScreen").then((m) => ({ default: m.TutorialScreen })));
 
 const TutorialFullscreenFallback = () => (
-  <div className="fixed inset-0 z-[100] bg-background-main flex items-center justify-center select-none">
+  <div className="fixed inset-0 z-curtain bg-background-main flex items-center justify-center select-none">
     <div className="flex flex-col items-center gap-3">
       <div className="w-9 h-9 border-2 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
       <span className="text-[10px] font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>

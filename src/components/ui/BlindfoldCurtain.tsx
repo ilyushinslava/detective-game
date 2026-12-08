@@ -30,7 +30,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
   onDismiss,
   onConfirmTakeDevice,
   gameState,
-  zIndexClass = "z-[9999]",
+  zIndexClass = "z-curtain",
 }) => {
   const isVisible = Boolean(isOpen ?? isActive);
   const handleDismiss = useCallback(() => {

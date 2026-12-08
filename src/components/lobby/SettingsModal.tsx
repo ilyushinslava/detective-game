@@ -38,7 +38,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       title={t.settings.title}
       maxWidth="max-w-sm"
       showCloseButton={true}
-      zIndexClass="z-[80]"
+      zIndexClass="z-popover"
       className="p-6 text-left"
     >
       <div className="space-y-3 mb-6 mt-1">
@@ -58,7 +58,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             }}
             className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isSfxEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >
@@ -88,7 +88,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             }}
             className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isAmbientEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >
@@ -120,7 +120,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             }}
             className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isHapticsEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >

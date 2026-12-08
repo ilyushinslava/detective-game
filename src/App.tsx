@@ -1291,7 +1291,7 @@ export default function App() {
         const isControllerInGame = controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED";
         const myClientId = partyService.myClientId;
         return (
-          <div className="fixed inset-0 z-50 bg-[#080a0f]">
+          <div className="fixed inset-0 z-50 bg-background-main">
             <Suspense fallback={<ScreenFallback />}>
               {!tvRoomCode ? (
                 <ControllerConnectView
@@ -1379,7 +1379,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvHomeView
@@ -1410,7 +1410,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvLobbyView
@@ -1442,7 +1442,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvBoardView

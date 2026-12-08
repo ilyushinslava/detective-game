@@ -47,7 +47,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 overflow-hidden border border-white/5">
           <div
-            className="bg-slate-400 h-full rounded-full transition-all duration-500"
+            className="bg-zinc-400 h-full rounded-full transition-all duration-500"
             style={{ width: `${Math.min(100, (currentMmr / 2000) * 100)}%` }}
           />
         </div>
@@ -67,7 +67,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 overflow-hidden border border-white/5">
           <div
-            className="bg-slate-300 h-full rounded-full transition-all duration-500"
+            className="bg-zinc-300 h-full rounded-full transition-all duration-500"
             style={{ width: `${winRate}%` }}
           />
         </div>
@@ -101,11 +101,11 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
           </div>
         </div>
         <div className="flex items-baseline justify-between font-mono text-xs">
-          <span className="text-slate-300 font-bold">{winsDet} <span className="text-[9px] text-zinc-500">{p.detective}</span></span>
+          <span className="text-zinc-300 font-bold">{winsDet} <span className="text-[9px] text-zinc-500">{p.detective}</span></span>
           <span className="text-zinc-400 font-bold">{winsMan} <span className="text-[9px] text-zinc-500">{p.maniac}</span></span>
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 flex overflow-hidden border border-white/5">
-          <div className="bg-slate-400 h-full" style={{ width: `${lawRatio}%` }} />
+          <div className="bg-zinc-400 h-full" style={{ width: `${lawRatio}%` }} />
           <div className="bg-zinc-600 h-full" style={{ width: `${100 - lawRatio}%` }} />
         </div>
       </div>

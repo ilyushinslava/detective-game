@@ -134,7 +134,7 @@ describe("TvBoardView: граничные случаи плашки отказа
     expect(screen.queryByTestId("tv-reject-banner")).toBeNull();
   });
 
-  it("б) отказ при потере связи: таймер без ошибок, z-40 ниже оверлея z-[70], после переподключения состояние консистентно", () => {
+  it("б) отказ при потере связи: таймер без ошибок, z-40 ниже оверлея z-popover, после переподключения состояние консистентно", () => {
     vi.useFakeTimers();
     const errorSpy = vi.spyOn(console, "error").mockImplementation(() => {});
 
@@ -144,7 +144,7 @@ describe("TvBoardView: граничные случаи плашки отказа
     emitEvent("playerDisconnected", { graceTimeoutSec: 30 });
 
     const disconnectOverlay = screen.getByTestId("tv-player-disconnected-banner");
-    expect(disconnectOverlay.className).toContain("z-[70]");
+    expect(disconnectOverlay.className).toContain("z-popover");
 
     emitAction({ type: "ACTION_REJECTED", reason: "ACTION_NOT_APPLIED" });
 

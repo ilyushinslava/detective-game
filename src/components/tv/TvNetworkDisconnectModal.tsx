@@ -80,18 +80,18 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-[10000] bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 select-none"
+          className="fixed inset-0 z-critical bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 select-none"
         >
           {/* Пульсирующий красный индикатор с неоновым glow */}
           <div className="relative flex items-center justify-center mb-8">
-            <div className="w-24 h-24 rounded-full bg-red-950/60 border border-red-500/60 flex items-center justify-center shadow-[0_0_60px_rgba(239,68,68,0.7)] animate-pulse">
-              <span className="w-8 h-8 rounded-full bg-red-500 shadow-[0_0_25px_rgba(239,68,68,1)] animate-ping opacity-75" />
-              <span className="absolute w-5 h-5 rounded-full bg-red-500 shadow-[0_0_15px_rgba(239,68,68,1)]" />
+            <div className="w-24 h-24 rounded-full bg-rose-950/60 border border-rose-500/60 flex items-center justify-center shadow-[0_0_60px_rgba(239,68,68,0.7)]">
+              <span className="w-8 h-8 rounded-full bg-rose-500 shadow-[0_0_25px_rgba(239,68,68,1)] animate-ping opacity-75" />
+              <span className="absolute w-5 h-5 rounded-full bg-rose-500 shadow-[0_0_15px_rgba(239,68,68,1)]" />
             </div>
           </div>
 
           {/* Акцидентный заголовок */}
-          <h2 className="font-display text-2xl sm:text-4xl 2xl:text-5xl font-black uppercase tracking-wider text-red-500 drop-shadow-[0_0_35px_rgba(239,68,68,0.85)] text-center px-6 leading-tight mb-4">
+          <h2 className="font-display text-2xl sm:text-4xl 2xl:text-5xl font-black uppercase tracking-wider text-rose-500 drop-shadow-[0_0_35px_rgba(239,68,68,0.85)] text-center px-6 leading-tight mb-4">
             {failureMessage ?? 'ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...'}
           </h2>
 

@@ -509,14 +509,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       const nextSpy = gameState.spies[nextIndex];
       return {
         nextPlayerName: nextSpy?.name || 'Агент',
-        nextPlayerColor: SPY_COLORS[nextIndex % SPY_COLORS.length]?.text || 'text-red-400',
+        nextPlayerColor: SPY_COLORS[nextIndex % SPY_COLORS.length]?.text || 'text-rose-400',
         nextRole: undefined,
       };
     }
 
     const nextRole: Role = gameState.currentTurn === 'KILLER' ? 'DETECTIVE' : 'KILLER';
     const name = getRoleName(gameState.mode, nextRole);
-    const color = nextRole === 'KILLER' ? 'text-red-500' : 'text-blue-400';
+    const color = nextRole === 'KILLER' ? 'text-rose-500' : 'text-blue-400';
 
     return {
       nextPlayerName: name,
@@ -694,7 +694,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   if (isInspectorPending) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-[#080a0f] p-4 select-none font-sans">
+      <div className="fixed inset-0 z-50 flex items-center justify-center bg-background-main p-4 select-none font-sans">
         <InspectorChoiceModal
           isOpen={true}
           isPVP={false}
@@ -718,7 +718,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[10000] flex flex-col items-center justify-between bg-background-controller/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
+          className="fixed inset-0 z-critical flex flex-col items-center justify-between bg-background-controller/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
           data-testid="connection-loss-overlay"
         >
           <div className="w-full flex justify-between items-center border-b border-white/10 pb-3">
@@ -804,10 +804,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-[65] flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
+          className="fixed inset-0 z-popover flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
           data-testid="opponent-reconnecting-banner"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-slate-950/98 via-zinc-950/98 to-black/98 border border-white/15 p-6 text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] flex flex-col items-center">
+          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-zinc-950/98 via-zinc-950/98 to-black/98 border border-white/15 p-6 text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] flex flex-col items-center">
             <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-[10px] font-mono uppercase tracking-wider text-blue-300 font-bold mb-4">
               <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
             </div>
@@ -855,9 +855,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
-        <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,rgba(37,99,235,0.22),transparent_70%)] pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.10),transparent_50%)] pointer-events-none" />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_40%)] pointer-events-none" />
+        <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
         <div className="w-full flex justify-between items-center border-b border-white/10 pb-3 relative z-10">
           <div className="flex items-center gap-2">
@@ -920,16 +918,11 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       >
         {/* Деликатный фирменный Neo-Noir фон со свечением */}
         <div
-          className={`absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,${
-            isWinner ? 'rgba(37,99,235,0.22)' : 'rgba(225,29,72,0.22)'
-          },transparent_70%)] pointer-events-none`}
+          aria-hidden="true"
+          className={`absolute inset-0 neo-controller-atmosphere ${
+            isWinner ? 'neo-controller-atmosphere-law' : 'neo-controller-atmosphere-threat'
+          } pointer-events-none`}
         />
-        <div
-          className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${
-            isWinner ? 'rgba(37,99,235,0.10)' : 'rgba(225,29,72,0.10)'
-          },transparent_50%)] pointer-events-none`}
-        />
-        <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.03),transparent_40%)] pointer-events-none" />
 
         {/* Шапка */}
         <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
@@ -1384,21 +1377,16 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div
-        className={`absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,${
-          isKiller ? 'rgba(225,29,72,0.22)' : 'rgba(37,99,235,0.22)'
-        },transparent_70%)] pointer-events-none`}
+        aria-hidden="true"
+        className={`absolute inset-0 neo-controller-atmosphere ${
+          isKiller ? 'neo-controller-atmosphere-threat' : 'neo-controller-atmosphere-law'
+        } pointer-events-none`}
       />
-      <div
-        className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${
-          isKiller ? 'rgba(225,29,72,0.10)' : 'rgba(37,99,235,0.10)'
-        },transparent_50%)] pointer-events-none`}
-      />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(255,255,255,0.03),transparent_40%)] pointer-events-none" />
 
       {/* Верхний статус роли */}
       <div className="flex items-center justify-between border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex-1 min-w-0">
-          <div className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-slate-900/80 via-zinc-950/80 to-slate-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0">
+          <div className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-zinc-900/80 via-zinc-950/80 to-zinc-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0">
             <span
               className={`font-display text-[9px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:py-1 rounded-md tracking-wider shrink-0 shadow-sm ${
                 isKiller
@@ -1658,7 +1646,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           <div className="w-full max-w-sm neo-card rounded-3xl p-6 flex flex-col items-center text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] relative">
             <div className={`w-14 h-14 rounded-2xl border flex items-center justify-center mb-3 shadow-lg ${
               pendingAction.isRed
-                ? 'border-red-500/40 bg-red-950/50 text-red-300 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
+                ? 'border-rose-500/40 bg-rose-950/50 text-rose-300 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
                 : 'border-blue-500/40 bg-blue-950/50 text-blue-300 shadow-[0_0_15px_rgba(59,130,246,0.3)]'
             }`}>
               <Icons.Target />
@@ -1668,7 +1656,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ
             </div>
 
-            <h3 className={`font-display text-lg font-black uppercase tracking-wider mb-3 ${pendingAction.isRed ? 'text-red-400' : 'text-blue-400'}`}>
+            <h3 className={`font-display text-lg font-black uppercase tracking-wider mb-3 ${pendingAction.isRed ? 'text-rose-400' : 'text-blue-400'}`}>
               {pendingAction.label}
             </h3>
 

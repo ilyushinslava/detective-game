@@ -19,20 +19,20 @@ describe("CharacterCard: Визуальные слои границы и эле�
     cleanup();
   });
 
-  it("1. Если isSelected=true и neighborHighlightColor='border-red-500', в className присутствуют И border-red-500, И ring-white", () => {
+  it("1. Если isSelected=true и neighborHighlightColor='border-rose-500', в className присутствуют И border-rose-500, И ring-white", () => {
     const { container } = render(
       <CharacterCard
         mode="SKHVATKA"
         character={mockCharacter}
         isSelected={true}
-        neighborHighlightColor="border-red-500"
+        neighborHighlightColor="border-rose-500"
         onClick={vi.fn()}
       />
     );
 
     const cardRoot = container.firstElementChild as HTMLElement;
     expect(cardRoot).toBeDefined();
-    expect(cardRoot.className).toContain("border-red-500");
+    expect(cardRoot.className).toContain("border-rose-500");
     expect(cardRoot.className).toContain("ring-white");
     expect(cardRoot.className).not.toContain("border-white");
   });

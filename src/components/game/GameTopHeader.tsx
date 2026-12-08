@@ -36,7 +36,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   const liveSeconds = useGameTimerDisplay();
   const displaySeconds = secondsElapsed !== undefined ? secondsElapsed : liveSeconds;
   return (
-    <header className="match-header relative w-full px-2 sm:px-3 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:py-3 border-b border-white/10 bg-slate-950/85 backdrop-blur-xl grid grid-cols-[minmax(5.75rem,1fr)_minmax(0,auto)_minmax(5.75rem,1fr)] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-30 shrink-0 shadow-lg gap-1.5 sm:gap-2">
+    <header className="match-header relative w-full px-2 sm:px-3 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:py-3 border-b border-border-subtle bg-background-surface/85 backdrop-blur-xl grid grid-cols-[minmax(5.75rem,1fr)_minmax(0,auto)_minmax(5.75rem,1fr)] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1.5 sm:gap-2">
       <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           onClick={() => setIsMenuOpen(true)}

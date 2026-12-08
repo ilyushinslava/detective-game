@@ -166,7 +166,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                     }}
                     className={`flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all cursor-pointer ${
                       isSelected
-                        ? "text-white bg-gradient-to-b from-slate-900/90 via-zinc-950 to-black border border-white/10 border-t-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
+                        ? "text-white bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-white/10 border-t-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
                         : "text-zinc-400 hover:text-zinc-200"
                     }`}
                   >
@@ -187,7 +187,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   onClick={() => setSelectedRole("DETECTIVE")}
                   className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
                     selectedRole === "DETECTIVE"
-                      ? "bg-gradient-to-b from-slate-900/90 via-zinc-950 to-black border border-blue-500/30 border-t-blue-400/50 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
+                      ? "bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-blue-500/30 border-t-blue-400/50 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
                       : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -243,7 +243,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   className="w-10 h-10 rounded-xl border border-white/[0.04] bg-zinc-950/40 text-zinc-600 flex flex-col items-center justify-center cursor-not-allowed select-none opacity-50"
                 >
                   <span className="text-[10px] font-bold">7×7</span>
-                  <span className="text-[7px] font-black text-red-500/80 uppercase tracking-tighter">ТВ</span>
+                  <span className="text-[7px] font-black text-rose-500/80 uppercase tracking-tighter">ТВ</span>
                 </div>
               </div>
               <div className="text-[10px] font-sans text-zinc-400">

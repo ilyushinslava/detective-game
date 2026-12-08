@@ -30,7 +30,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-[100] bg-background-main flex justify-center overflow-hidden font-sans select-none text-zinc-100 h-full w-full"
+      className="fixed inset-0 z-curtain bg-background-main flex justify-center overflow-hidden font-sans select-none text-zinc-100 h-full w-full"
     >
       <div className="w-full max-w-lg md:max-w-2xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-zinc-950 md:border-x md:border-white/10 shadow-2xl">
         {/* Шапка */}

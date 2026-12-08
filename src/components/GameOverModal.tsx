@@ -140,7 +140,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-[120] bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            className="fixed inset-0 z-popover bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
             onClick={() => setSelectedPhotoChar(null)}
           >
             <motion.button
@@ -185,7 +185,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
         className={`game-over-screen items-center p-6 sm:p-8 rounded-3xl border transition-colors duration-500 ${
           isKillerWinner
-            ? 'border-rose-500/30 bg-gradient-to-b from-red-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(244,63,94,0.2)]'
+            ? 'border-rose-500/30 bg-gradient-to-b from-rose-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(244,63,94,0.2)]'
             : 'border-blue-500/30 bg-gradient-to-b from-blue-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(59,130,246,0.2)]'
         }`}
       >
@@ -197,7 +197,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <div
           className={`game-over-decoration w-24 h-24 rounded-3xl flex items-center justify-center mb-4 border transition-all duration-500 ${
             isKillerWinner
-              ? 'bg-gradient-to-br from-red-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_40px_rgba(244,63,94,0.4)] ring-1 ring-rose-400/40'
+              ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_40px_rgba(244,63,94,0.4)] ring-1 ring-rose-400/40'
               : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_40px_rgba(59,130,246,0.4)] ring-1 ring-blue-400/40'
           }`}
         >
@@ -220,7 +220,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             className={`game-over-outcome text-xs font-sans font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-3 ${
               isVictory
                 ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                : 'bg-red-950/80 text-red-300 border-red-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
+                : 'bg-rose-950/80 text-rose-300 border-rose-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
             }`}
           >
             {isVictory ? go.yourVictory : go.yourDefeat}

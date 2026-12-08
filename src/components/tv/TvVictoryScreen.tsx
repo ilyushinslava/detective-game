@@ -78,12 +78,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const detectivePortraitUrl = detective?.id ? getCharacterPortraitPath(detective.id) : '';
 
   return (
-    <div className="relative h-[100dvh] w-full bg-[#07080c] text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
+    <div className="relative h-[100dvh] w-full bg-background-surface text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
       {/* Драматический нео-нуар градиент победы */}
       <div
         className={`absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,${
           isKillerWinner ? '#3b0816_0%,#150910_45%' : '#0b1e42_0%,#091124_45%'
-        },#07080c_100%)] pointer-events-none`}
+        },rgb(var(--neo-background-surface))_100%)] pointer-events-none`}
       />
       <div
         className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${

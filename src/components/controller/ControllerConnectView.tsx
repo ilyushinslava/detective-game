@@ -275,9 +275,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   return (
     <div className="flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y">
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,rgba(37,99,235,0.22),transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.10),transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_40%)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
       {/* Верхний статус-бар */}
       <div className="flex items-center justify-between border-b border-white/10 pb-3 [@media(max-height:620px)]:pb-1 relative z-10 shrink-0">

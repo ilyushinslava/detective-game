@@ -42,7 +42,7 @@ const CloseIcon: React.FC<{ className?: string }> = ({ className = "w-4 h-4" }) 
   </svg>
 );
 
-const bannerPosition = "fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-0 z-[115] flex justify-center px-3 pointer-events-none select-none";
+const bannerPosition = "fixed top-[max(0.75rem,env(safe-area-inset-top))] inset-x-0 z-toast flex justify-center px-3 pointer-events-none select-none";
 
 /**
  * Ненавязчивый баннер состояния матча: пауза таймера хода, пауза из-за

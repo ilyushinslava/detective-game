@@ -58,9 +58,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,rgba(37,99,235,0.22),transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.10),transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_40%)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
       {/* Верхняя статусная панель */}
       <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">

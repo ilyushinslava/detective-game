@@ -146,7 +146,7 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-[#07080c] text-zinc-100 flex flex-col justify-between p-3 select-none overflow-hidden relative">
+    <div className="h-[100dvh] max-h-[100dvh] bg-background-surface text-zinc-100 flex flex-col justify-between p-3 select-none overflow-hidden relative">
       {/* Top Header Bar */}
       <header className="w-full max-w-xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-zinc-900">
         <button
@@ -164,7 +164,7 @@ export const DuelScreen = ({
               className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
                 state.currentTurn === "DETECTIVE"
                   ? "text-blue-400 bg-blue-950/60 border-blue-900/60"
-                  : "text-red-400 bg-red-950/60 border-red-900/60"
+                  : "text-rose-400 bg-rose-950/60 border-rose-900/60"
               }`}
             >
               {state.currentTurn === "DETECTIVE" ? "Ход: Следователь" : "Ход: Подозреваемый"}
@@ -173,7 +173,7 @@ export const DuelScreen = ({
           <div className="flex items-center gap-2 text-[9px] font-mono text-zinc-500 mt-1">
             <span className="text-blue-400/80">СЛ: {state.penalties.DETECTIVE}</span>
             <span>|</span>
-            <span className="text-red-400/80">ПОД: {state.penalties.KILLER}</span>
+            <span className="text-rose-400/80">ПОД: {state.penalties.KILLER}</span>
           </div>
         </div>
 
@@ -186,7 +186,7 @@ export const DuelScreen = ({
           <div
             className={`px-2 py-1 rounded-xl text-xs font-mono font-bold tabular-nums border ${
               isTurnUrgent
-                ? "bg-red-950/70 border-red-500 text-red-300 animate-pulse"
+                ? "bg-rose-950/70 border-rose-500 text-rose-300"
                 : "bg-zinc-900 border-zinc-800 text-zinc-300"
             }`}
           >
@@ -210,7 +210,7 @@ export const DuelScreen = ({
                     key={`det_acc_${idx}`}
                     className={`w-2 h-2 rounded-full border ${
                       used
-                        ? "bg-red-500 border-red-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
+                        ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
                         : "bg-blue-950 border-blue-600/70"
                     }`}
                   />
@@ -224,7 +224,7 @@ export const DuelScreen = ({
 
           {/* Suspect / Killer Attempts */}
           <div className="flex items-center gap-1.5">
-            <span className="text-red-400 font-bold">Подозреваемый:</span>
+            <span className="text-rose-400 font-bold">Подозреваемый:</span>
             <div className="flex items-center gap-1" title="Попытки обвинения Подозреваемого">
               {Array.from({ length: maxAcc }).map((_, idx) => {
                 const used = idx < (state.accusedTargets?.KILLER?.length || 0);
@@ -233,8 +233,8 @@ export const DuelScreen = ({
                     key={`kil_acc_${idx}`}
                     className={`w-2 h-2 rounded-full border ${
                       used
-                        ? "bg-red-500 border-red-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
-                        : "bg-red-950 border-red-600/70"
+                        ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
+                        : "bg-rose-950 border-rose-600/70"
                     }`}
                   />
                 );
@@ -256,7 +256,7 @@ export const DuelScreen = ({
                   className={`font-black uppercase px-1.5 py-0.5 rounded ${
                     lastAccusation.accuserRole === "DETECTIVE"
                       ? "bg-blue-950/80 text-blue-300 border border-blue-800/60"
-                      : "bg-red-950/80 text-red-300 border border-red-800/60"
+                      : "bg-rose-950/80 text-rose-300 border border-rose-800/60"
                   }`}
                 >
                   {lastAccusation.accuserRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}
@@ -318,7 +318,7 @@ export const DuelScreen = ({
         <button
           onClick={() => setIsCatalogOpen(true)}
           disabled={Boolean(state.winner)}
-          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-600 hover:to-indigo-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <Icons.Question />
           <span className="whitespace-nowrap overflow-hidden text-ellipsis">Задать вопрос</span>
@@ -350,7 +350,7 @@ export const DuelScreen = ({
                 state.winner === "DETECTIVE"
                   ? "bg-blue-950/60 border-blue-500 text-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.3)]"
                   : state.winner === "KILLER"
-                  ? "bg-red-950/60 border-red-500 text-red-400 shadow-[0_0_20px_rgba(239,68,68,0.3)]"
+                  ? "bg-rose-950/60 border-rose-500 text-rose-400 shadow-[0_0_20px_rgba(239,68,68,0.3)]"
                   : "bg-zinc-900 border-zinc-600 text-zinc-300"
               }`}
             >

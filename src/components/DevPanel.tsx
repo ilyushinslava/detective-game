@@ -58,7 +58,7 @@ export const DevPanel = ({
 
   return (
     <div
-      className="fixed inset-0 z-[1000] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-curtain bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 select-none"
       onClick={onClose}
     >
       <div

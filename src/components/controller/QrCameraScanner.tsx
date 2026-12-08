@@ -126,14 +126,14 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
       {/* Оверлей ошибки камеры */}
       {cameraError ? (
         <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-zinc-950/95 space-y-4">
-          <div className="w-12 h-12 rounded-2xl border border-red-500/40 bg-red-950/50 flex items-center justify-center text-red-400">
+          <div className="w-12 h-12 rounded-2xl border border-rose-500/40 bg-rose-950/50 flex items-center justify-center text-rose-400">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
               <line x1="1" y1="1" x2="23" y2="23" />
             </svg>
           </div>
           <div className="space-y-1">
-            <div className="text-xs font-display font-bold uppercase tracking-wider text-red-400">
+            <div className="text-xs font-display font-bold uppercase tracking-wider text-rose-400">
               НЕТ ДОСТУПА К КАМЕРЕ
             </div>
             <div className="text-xs font-sans text-zinc-300 max-w-xs leading-relaxed">

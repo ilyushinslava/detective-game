@@ -128,8 +128,8 @@ const Icons = {
 };
 
 const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label, className = "" }) => (
-  <div className={`flex items-center justify-center gap-2 py-1 px-3 rounded-xl bg-blue-950/40 border border-blue-500/30 text-blue-300 text-xs font-bold uppercase tracking-wider animate-pulse ${className}`}>
-    <span className="w-2 h-2 rounded-full bg-blue-400" />
+  <div className={`flex items-center justify-center gap-2 py-1 px-3 rounded-xl bg-blue-950/40 border border-blue-500/30 text-blue-300 text-xs font-bold uppercase tracking-wider ${className}`}>
+    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
     {label}
   </div>
 );
@@ -218,11 +218,11 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
     <div
       className={`relative w-full aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden backdrop-blur-md border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
         isError
-          ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-red-950/90 via-red-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
+          ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
           : isLineActive
             ? 'border-blue-400 border-t-2 border-t-white bg-gradient-to-b from-blue-950/70 via-blue-900/90 to-black shadow-[0_0_35px_rgba(37,99,235,0.7)] scale-[1.03] z-30 ring-2 ring-blue-300/80'
             : inRadarCenter
-              ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-red-950/70 to-black z-20'
+              ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-rose-950/70 to-black z-20'
               : inRadarArea
                 ? 'border-blue-400/80 border-t-2 border-t-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.45)] bg-gradient-to-b from-blue-950/50 to-black z-10'
                 : 'border-[color:var(--neo-card-edge)] bg-[image:var(--neo-card-tv-fill)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card'
@@ -248,7 +248,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
       </div>
 
       {/* 2. Тонкий стеклянный блик на верхней кромке карточки */}
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-xl z-[1]" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-xl z-base" />
 
       {!inRadarArea && !inRadarCenter && (
         <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
@@ -270,7 +270,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
 
         <div className="flex items-center gap-1">
           {isTargetVictim && !isDead && (
-            <span className="p-0.5 sm:p-1 rounded bg-red-950/90 border border-red-500/70 text-rose-400 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.7)]">
+            <span className="p-0.5 sm:p-1 rounded bg-rose-950/90 border border-rose-500/70 text-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.7)]">
               <Icons.Crosshair />
             </span>
           )}
@@ -280,7 +280,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
             </span>
           )}
           {inRadarCenter && !isDead && (
-            <span className="p-0.5 sm:p-1 rounded bg-blue-950/90 border border-blue-500/70 text-blue-300 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]">
+            <span className="p-0.5 sm:p-1 rounded bg-blue-950/90 border border-blue-500/70 text-blue-300 shadow-[0_0_8px_rgba(59,130,246,0.8)]">
               <Icons.Radar />
             </span>
           )}
@@ -303,10 +303,10 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
                 spyMeta
                   ? `${spyMeta.border} bg-zinc-950/95 ${spyMeta.text}`
                   : isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? 'border-red-600 bg-red-950/95 text-red-300'
+                    ? 'border-rose-600 bg-rose-950/95 text-rose-300'
                     : char.isArrested
                       ? 'border-blue-500/80 bg-blue-950/95 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.5)]'
-                      : 'border-red-600 bg-red-950/95 text-red-300'
+                      : 'border-rose-600 bg-rose-950/95 text-rose-300'
               }`}>
                 {isSecretService || char.unmaskedSpyIndex !== undefined
                   ? (spyMeta?.name ? `РАСКРЫТ: ${spyMeta.name.toUpperCase()}` : 'РАСКРЫТ')
@@ -366,7 +366,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
               className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none bg-black/60 backdrop-blur-xs rounded-xl"
             >
-              <span className="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.9)] animate-pulse">
+              <span className="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.9)]">
                 {selectedLineType === 'ROW'
                   ? (selectedLineDir === 'FORWARD' ? <Icons.ArrowRight /> : <Icons.ArrowLeft />)
                   : (selectedLineDir === 'FORWARD' ? <Icons.ArrowDown /> : <Icons.ArrowUp />)}
@@ -1214,7 +1214,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   : isLineActive
                     ? "z-30"
                     : inRadarCenter
-                      ? "z-25"
+                      ? "z-board-overlay"
                       : inRadarArea
                         ? "z-20"
                         : "z-10";
@@ -1263,13 +1263,13 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (МАКСИМАЛЬНО КОМПАКТНЫЙ) */}
           <div className={`neo-card p-2.5 sm:p-3 rounded-2xl border border-white/10 border-t-2 transition-all duration-500 shadow-xl relative overflow-hidden shrink-0 ${
             isKillerTurn
-              ? 'border-t-rose-500/80 bg-gradient-to-br from-red-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(225,29,72,0.25)]'
+              ? 'border-t-rose-500/80 bg-gradient-to-br from-rose-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(225,29,72,0.25)]'
               : 'border-t-blue-500/80 bg-gradient-to-br from-blue-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(37,99,235,0.25)]'
           }`}>
             <div className="flex items-center mb-1">
               <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[9px] sm:text-[10px] font-display font-bold uppercase tracking-wider border shadow-xs ${
                 isKillerTurn
-                  ? 'bg-red-950/80 border-red-500/40 text-red-200'
+                  ? 'bg-rose-950/80 border-rose-500/40 text-rose-200'
                   : 'bg-blue-950/80 border-blue-500/40 text-blue-200'
               }`}>
                 <span className={`h-1.5 w-1.5 rounded-full ${isKillerTurn ? 'bg-rose-400' : 'bg-blue-400'} animate-pulse`} />
@@ -1280,8 +1280,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             <div className="flex items-center gap-2.5">
               <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center font-display text-xl sm:text-2xl font-black text-white shrink-0 shadow-md ${
                 isKillerTurn
-                  ? 'bg-gradient-to-br from-red-600 to-rose-700 border-white/30 shadow-[0_0_15px_rgba(225,29,72,0.5)]'
-                  : 'bg-gradient-to-br from-blue-600 to-indigo-700 border-white/30 shadow-[0_0_15px_rgba(37,99,235,0.5)]'
+                  ? 'bg-gradient-to-br from-rose-600 to-rose-700 border-white/30 shadow-[0_0_15px_rgba(225,29,72,0.5)]'
+                  : 'bg-gradient-to-br from-blue-600 to-blue-800 border-white/30 shadow-[0_0_15px_rgba(37,99,235,0.5)]'
               }`}>
                 {activeTurnName.charAt(0).toUpperCase()}
               </div>
@@ -1349,7 +1349,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   </div>
                 </div>
                 {selectedLine && (
-                  <span className="shrink-0 text-[9px] sm:text-[10px] font-display font-bold px-2 py-0.5 rounded border bg-blue-600 text-white border-blue-400 animate-pulse">
+                  <span className="shrink-0 text-[9px] sm:text-[10px] font-display font-bold px-2 py-0.5 rounded border bg-blue-600 text-white border-blue-400">
                     В ПРОЦЕССЕ
                   </span>
                 )}
@@ -1358,7 +1358,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               {/* Специфические действия роли */}
               {roleSpecificActions.map((act, i) => {
                 const borderClass = act.tone === 'red'
-                  ? 'border-rose-600/35 bg-gradient-to-r from-red-950/50 via-zinc-900/60 to-black/60'
+                  ? 'border-rose-600/35 bg-gradient-to-r from-rose-950/50 via-zinc-900/60 to-black/60'
                   : act.tone === 'blue'
                   ? 'border-blue-500/35 bg-gradient-to-r from-blue-950/50 via-zinc-900/60 to-black/60'
                   : act.tone === 'amber'

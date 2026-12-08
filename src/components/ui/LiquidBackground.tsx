@@ -24,7 +24,7 @@ export const LiquidBackground: React.FC<LiquidBackgroundProps> = ({ className = 
       className={`fixed inset-0 pointer-events-none -z-10 overflow-hidden select-none ${className}`}
     >
       {/* 1. Базовый глубокий угольно-черный фон Neo-Noir */}
-      <div className="absolute inset-0 bg-[#080a0f]" />
+      <div className="absolute inset-0 bg-background-main" />
 
       {/* 2. Первый медленный слой: благородный глубокий сапфир и приглушенный темный бордо */}
       <div

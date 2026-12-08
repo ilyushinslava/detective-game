@@ -10,7 +10,7 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
 
   return (
     <div
-      className="fixed inset-0 z-[120] bg-neo-scrim/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 select-none"
+      className="fixed inset-0 z-popover bg-neo-scrim/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 select-none"
       onClick={onClose}
     >
       <button

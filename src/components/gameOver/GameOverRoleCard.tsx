@@ -28,7 +28,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
   const charNumber = char ? `#${char.id.replace('c', '').padStart(2, '0')}` : '??';
 
   const roleBadgeClass = isKillerSide
-    ? 'text-red-400 bg-red-950/30 border border-red-500/30'
+    ? 'text-rose-400 bg-rose-950/30 border border-rose-500/30'
     : 'text-blue-400 bg-blue-950/30 border border-blue-500/30';
 
   const winnerCardClass = isCharWinner

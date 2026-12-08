@@ -24,7 +24,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
     >
       <div className="flex justify-between items-center mb-5 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-red-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
           <h3 className="text-xs font-black text-zinc-100 uppercase tracking-widest">
             ТВ ВЕЧЕРИНКА • РОЛЬ УСТРОЙСТВА
           </h3>
@@ -54,16 +54,16 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=TV_DISPLAY&room=${code}`;
             }
           }}
-          className="w-full p-4 rounded-2xl bg-zinc-950/70 border border-white/10 hover:border-red-500/60 hover:bg-zinc-900/90 transition-all text-left flex items-center gap-3.5 group cursor-pointer shadow-lg active:scale-[0.99]"
+          className="w-full p-4 rounded-2xl bg-zinc-950/70 border border-white/10 hover:border-rose-500/60 hover:bg-zinc-900/90 transition-all text-left flex items-center gap-3.5 group cursor-pointer shadow-lg active:scale-[0.99]"
         >
-          <div className="w-12 h-12 rounded-xl bg-red-950/40 border border-red-500/30 group-hover:border-red-500/60 flex items-center justify-center text-red-500 shrink-0 shadow-inner group-hover:scale-105 transition-transform">
+          <div className="w-12 h-12 rounded-xl bg-rose-950/40 border border-rose-500/30 group-hover:border-rose-500/60 flex items-center justify-center text-rose-500 shrink-0 shadow-inner group-hover:scale-105 transition-transform">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
               <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
               <polyline points="17 2 12 7 7 2" />
             </svg>
           </div>
           <div className="min-w-0 flex-1">
-            <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-red-400 transition-colors">
+            <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-rose-400 transition-colors">
               ЭКРАН ТЕЛЕВИЗОРА
             </div>
             <div className="text-[10px] text-zinc-400 mt-0.5 leading-tight">

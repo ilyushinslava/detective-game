@@ -15,7 +15,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   return (
     <>
       {gameState.mode === "SECRET_SERVICE" ? (
-        <div className="w-full px-3 md:px-6 py-1.5 md:py-2 bg-slate-950/80 border-b border-white/[0.08] backdrop-blur-md flex flex-col gap-1 text-[10px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full px-3 md:px-6 py-1.5 md:py-2 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex flex-col gap-1 text-[10px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between w-full">
             <span className="text-zinc-400 font-medium">Компромат агентов:</span>
             <div className="flex items-center gap-1.5 text-zinc-500 font-medium">
@@ -53,10 +53,10 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           </div>
         </div>
       ) : (
-        <div className="w-full px-3 md:px-6 py-1 md:py-1.5 bg-slate-950/80 border-b border-white/[0.08] backdrop-blur-md flex items-center justify-between text-[10px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full px-3 md:px-6 py-1 md:py-1.5 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex items-center justify-between text-[10px] md:text-xs text-zinc-400 shrink-0">
           {gameState.mode === "LINE_UP" ? (
             <div className="flex items-center gap-3">
-              <span className="text-red-400 font-bold">Штрафы:</span>
+              <span className="text-rose-400 font-bold">Штрафы:</span>
               <span>
                 Следствие:{" "}
                 <b className="text-zinc-200">
@@ -94,7 +94,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           ) : (
             <div className="flex items-center flex-wrap gap-x-1">
               <span>Жертвы:</span>
-              <b className="text-red-400">
+              <b className="text-rose-400">
                 {gameState.killCount}/{gameState.mode === "MANIAC_VS_OPERATIVE" ? 4 : 14}
               </b>
               <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
@@ -135,7 +135,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
             <span
               className={`shrink-0 px-2 py-0.5 rounded text-[10px] md:text-xs font-black uppercase border ${
                 gameState.lastInterrogation.isNear
-                  ? "bg-rose-900 text-rose-100 border-rose-500 shadow-sm animate-pulse"
+                  ? "bg-rose-900 text-rose-100 border-rose-500 shadow-sm"
                   : "bg-blue-950 text-blue-300 border-blue-700"
               }`}
             >
@@ -161,7 +161,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                     key={spy.id}
                     className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
                       hasContact
-                        ? "bg-rose-950 text-rose-300 border-rose-700 shadow-sm animate-pulse"
+                        ? "bg-rose-950 text-rose-300 border-rose-700 shadow-sm"
                         : "bg-zinc-950 text-zinc-500 border-zinc-800"
                     }`}
                   >

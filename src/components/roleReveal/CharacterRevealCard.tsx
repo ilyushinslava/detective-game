@@ -25,7 +25,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
     ? characterImages[`../../assets/characters/${character.id}.webp`]?.default
     : null;
   const gradient = isRed
-    ? "from-red-950 via-zinc-950/80 to-transparent"
+    ? "from-rose-950 via-zinc-950/80 to-transparent"
     : "from-blue-950 via-zinc-950/80 to-transparent";
   const border = isRed
     ? "border-rose-500/50 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
@@ -63,7 +63,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
         <span
           className={`text-[9px] font-black uppercase tracking-widest px-2.5 py-1 rounded-md border ${
             isRed
-              ? "bg-red-950/90 text-red-300 border-red-700/60"
+              ? "bg-rose-950/90 text-rose-300 border-rose-700/60"
               : titleLabel === "ПОЛИЦИЯ" || titleLabel === "Полиция"
               ? "bg-blue-900/40 border border-blue-800/50 text-blue-400"
               : "bg-blue-950/90 text-blue-300 border-blue-700/60"

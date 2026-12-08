@@ -85,7 +85,7 @@ export const ServerMessageModal: React.FC<ServerMessageModalProps> = ({
     <Modal
       isOpen={isOpen}
       maxWidth="max-w-sm"
-      zIndexClass="z-[160]"
+      zIndexClass="z-critical"
       className={`items-center rounded-3xl border p-6 ${styles.accent}`}
       onClose={secondaryLabel && onSecondary ? onSecondary : undefined}
     >

@@ -197,6 +197,28 @@ img, svg, button {
 }
 
 /* Дизайн-система Neo-Noir: Базовые переиспользуемые классы */
+.neo-controller-atmosphere {
+  --controller-glow-top: rgb(var(--neo-law) / 22%);
+  --controller-glow-bottom: rgb(var(--neo-threat) / 10%);
+  --controller-glow-corner: rgb(var(--neo-law) / 8%);
+  background-image:
+    radial-gradient(ellipse 100% 60% at 50% -15%, var(--controller-glow-top), transparent 70%),
+    radial-gradient(circle at bottom left, var(--controller-glow-bottom), transparent 50%),
+    radial-gradient(circle at top right, var(--controller-glow-corner), transparent 40%);
+}
+
+.neo-controller-atmosphere-law {
+  --controller-glow-top: rgb(var(--neo-law) / 22%);
+  --controller-glow-bottom: rgb(var(--neo-law) / 10%);
+  --controller-glow-corner: rgb(var(--neo-glass) / 3%);
+}
+
+.neo-controller-atmosphere-threat {
+  --controller-glow-top: rgb(var(--neo-threat) / 22%);
+  --controller-glow-bottom: rgb(var(--neo-threat) / 10%);
+  --controller-glow-corner: rgb(var(--neo-glass) / 3%);
+}
+
 .neo-card,
 .neo-card-interactive {
   background: var(--neo-panel-fill);

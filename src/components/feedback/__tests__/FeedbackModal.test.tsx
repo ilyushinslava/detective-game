@@ -89,4 +89,10 @@ describe("FeedbackModal Component", () => {
     fireEvent.click(screen.getByText("Отмена"));
     expect(onClose).toHaveBeenCalledTimes(1);
   });
+
+  it("отображает уведомление о передаче технических данных под кнопкой отправки", () => {
+    render(<FeedbackModal isOpen={true} onClose={vi.fn()} />);
+
+    expect(screen.getByText(/user_id, userAgent и разрешение экрана/i)).toBeDefined();
+  });
 });

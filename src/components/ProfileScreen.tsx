@@ -102,7 +102,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'overview' | 'modes' | 'achievements'>('overview');
 
   // Логика аутентификации и защиты аккаунта
-  const { isAnonymous, session } = useAuthSafe();
+  const { isAnonymous, session, deleteAccount } = useAuthSafe();
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [claimable, setClaimable] = useState<Awaited<ReturnType<typeof listClaimableMatches>>>([]);
   const [claiming, setClaiming] = useState(false);
   const [claimFailed, setClaimFailed] = useState(false);
@@ -476,6 +479,83 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <ProfileIcons.ChevronRight className="w-4 h-4" />
               </div>
             </Card>
+
+            {/* Опасная зона: удаление аккаунта и данных (152-ФЗ / Google Play / RuStore) */}
+            <div className="rounded-2xl border border-rose-500/25 bg-rose-950/15 p-3.5 sm:p-4 flex flex-col gap-2.5 text-left shrink-0">
+              <div className="flex items-center justify-between border-b border-rose-500/20 pb-2">
+                <h3 className="text-xs sm:text-sm font-black tracking-wider uppercase text-rose-300">
+                  Опасная зона
+                </h3>
+              </div>
+
+              {!isDeleteConfirmOpen ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <p className="text-xs font-sans text-zinc-400 leading-relaxed">
+                    Полное удаление профиля, прогресса и локальных данных с устройства.
+                  </p>
+                  <Button
+                    variant="danger"
+                    type="button"
+                    onClick={() => {
+                      soundManager.play('tapMenu');
+                      setDeleteError(null);
+                      setIsDeleteConfirmOpen(true);
+                    }}
+                    className="h-9 px-3.5 text-xs font-bold uppercase tracking-wider shrink-0"
+                  >
+                    Удалить аккаунт и данные
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs font-sans text-rose-200 leading-relaxed">
+                    Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.
+                  </p>
+                  {deleteError && (
+                    <p className="text-xs font-mono text-rose-400">{deleteError}</p>
+                  )}
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={() => {
+                        soundManager.play('tapMenu');
+                        setIsDeleteConfirmOpen(false);
+                        setDeleteError(null);
+                      }}
+                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
+                    >
+                      Отмена
+                    </Button>
+                    <Button
+                      variant="danger"
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={async () => {
+                        setIsDeletingAccount(true);
+                        setDeleteError(null);
+                        const res = await deleteAccount();
+                        setIsDeletingAccount(false);
+                        if (res.success) {
+                          soundManager.play('confirm');
+                          triggerHaptic('success');
+                          setIsDeleteConfirmOpen(false);
+                          setToastMessage("Аккаунт и локальные данные удалены");
+                        } else {
+                          soundManager.play('error');
+                          triggerHaptic('error');
+                          setDeleteError(res.error || "Не удалось удалить аккаунт");
+                        }
+                      }}
+                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
+                    >
+                      {isDeletingAccount ? "Удаление..." : "Подтвердить удаление"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </>
         )}
 

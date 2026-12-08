@@ -13,6 +13,7 @@ import { Icons } from "./ui/Icons";
 import { LiquidBackground } from "./ui/LiquidBackground";
 import { TablesScreen } from "./TablesScreen";
 import { ProfileScreen } from "./ProfileScreen";
+import { LegalModal } from "./legal/LegalModal";
 import {
   CreateRoomModal,
   LobbyWaitingModal,
@@ -153,6 +154,7 @@ export const MainMenu = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
 
   // Свайп-жесты возврата назад
   const [isEdgeDragging, setIsEdgeDragging] = useState(false);
@@ -380,6 +382,27 @@ export const MainMenu = ({
         </AnimatePresence>
       </div>
 
+      {screen === "HOME" && (
+        <footer className="relative z-10 shrink-0 px-3 py-1 flex items-center justify-center gap-2.5 border-t border-white/[0.04] bg-background-main/80 text-[10px] font-mono text-zinc-500">
+          <span
+            aria-label="Возрастное ограничение 16+"
+            className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 font-black tracking-wider leading-none"
+          >
+            16+
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.play("tapMenu");
+              setIsLegalModalOpen(true);
+            }}
+            className="text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            Правовая информация
+          </button>
+        </footer>
+      )}
+
       {screen !== "MODE_DETAIL" && (
         <div className="lg:hidden">
           <LobbyBottomNav
@@ -428,6 +451,8 @@ export const MainMenu = ({
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
+
+      <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
     </div>
   );
 };

@@ -206,6 +206,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               {isSubmitting ? "Отправка..." : "Отправить"}
             </Button>
           </div>
+
+          <p className="text-[10px] font-mono text-zinc-500 text-center leading-relaxed">
+            При отправке передаются технические данные: user_id, userAgent и разрешение экрана.
+          </p>
         </form>
       )}
     </Modal>

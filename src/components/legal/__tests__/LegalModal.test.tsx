@@ -19,16 +19,23 @@ describe("LegalModal Component", () => {
     cleanup();
   });
 
-  it("рендерится корректно при isOpen={true} со всеми обязательными разделами", () => {
+  it("рендерится корректно при isOpen={true} со всеми обязательными разделами и вкладками", () => {
     render(<LegalModal isOpen={true} onClose={vi.fn()} />);
 
     expect(screen.getByText("Правовая информация")).toBeDefined();
+    expect(screen.getAllByText("16+").length).toBeGreaterThanOrEqual(1);
     expect(screen.getByText(/1\. Вымышленность событий и персонажей/i)).toBeDefined();
     expect(screen.getByText(/2\. Внутриигровая валюта и статус проекта/i)).toBeDefined();
-    expect(screen.getByText(/3\. Авторские права и материалы/i)).toBeDefined();
-    expect(screen.getByText(/4\. Ограничение ответственности/i)).toBeDefined();
+    expect(screen.getByText(/3\. Ограничение ответственности/i)).toBeDefined();
 
-    // Проверка лицензий шрифтов и аудио
+    // Вкладка Приватность
+    fireEvent.click(screen.getByRole("tab", { name: "Приватность" }));
+    expect(screen.getByText(/localStorage и IndexedDB/i)).toBeDefined();
+    expect(screen.getByText(/user_id/i)).toBeDefined();
+    expect(screen.getByText(/userAgent/i)).toBeDefined();
+
+    // Вкладка Лицензии
+    fireEvent.click(screen.getByRole("tab", { name: "Лицензии" }));
     expect(screen.getByText(/Pixabay Content License/i)).toBeDefined();
     expect(screen.getByText(/SIL Open Font License/i)).toBeDefined();
   });

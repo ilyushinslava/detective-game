@@ -6,7 +6,7 @@ import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { useTranslation } from "../../i18n/context";
-import { useAuthSafe } from "../../contexts/AuthContext";
+import { useAuthSafe, clearLocalAppData } from "../../contexts/AuthContext";
 import { LoginModal } from "./LoginModal";
 import { FeedbackModal } from "../feedback/FeedbackModal";
 import { LegalModal } from "../legal/LegalModal";
@@ -24,6 +24,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [isLocalDataCleared, setIsLocalDataCleared] = useState(false);
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
   const [isAmbientEnabled, setIsAmbientEnabled] = useState(soundManager.getAmbientEnabled());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
@@ -188,6 +190,69 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             >
               Выйти
             </Button>
+          )}
+        </Card>
+
+        {/* Сброс локальных данных (для гостей и очистки кэша) */}
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex flex-col gap-2">
+          <div className="flex items-center justify-between gap-2">
+            <div className="flex flex-col">
+              <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">
+                Локальные данные
+              </span>
+              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                {isLocalDataCleared ? "Кэш и данные очищены" : "Гостевой профиль и кэш"}
+              </span>
+            </div>
+            {!isResetConfirmOpen && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  soundManager.play("tapMenu");
+                  setIsResetConfirmOpen(true);
+                  setIsLocalDataCleared(false);
+                }}
+                className="h-8 px-3 text-[10px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
+              >
+                Сбросить локальные данные
+              </Button>
+            )}
+          </div>
+
+          {isResetConfirmOpen && (
+            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+              <span className="text-[10px] font-mono text-rose-300">
+                Очистить кэш и профиль?
+              </span>
+              <div className="flex gap-1.5 shrink-0">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    soundManager.play("tapMenu");
+                    setIsResetConfirmOpen(false);
+                  }}
+                  className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  Отмена
+                </Button>
+                <Button
+                  variant="danger"
+                  type="button"
+                  onClick={() => {
+                    soundManager.play("confirm");
+                    triggerHaptic("success");
+                    clearLocalAppData({ includeProfileKeys: true });
+                    setIsResetConfirmOpen(false);
+                    setIsLocalDataCleared(true);
+                  }}
+                  className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider"
+                >
+                  Сбросить
+                </Button>
+              </div>
+            </div>
           )}
         </Card>
 

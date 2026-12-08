@@ -166,6 +166,19 @@ describe("SettingsModal (MainMenu)", () => {
 
     // Открытие модалки правовой информации
     fireEvent.click(screen.getByText("Инфо"));
-    expect(screen.getByText("Правовая информация")).toBeDefined();
+    expect(screen.getByRole("heading", { name: "Правовая информация" })).toBeDefined();
+  });
+
+  it("сбрасывает локальные данные при двухшаговом подтверждении", () => {
+    localStorage.setItem("noir_recovery_key", "TEST-KEY");
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить локальные данные" }));
+    expect(screen.getByText("Очистить кэш и профиль?")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
+    expect(localStorage.getItem("noir_recovery_key")).toBeNull();
+    expect(screen.getByText("Кэш и данные очищены")).toBeDefined();
   });
 });

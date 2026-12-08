@@ -155,4 +155,27 @@ describe("AuthModal", () => {
       expect(errorMsg.className).not.toContain("truncate");
     });
   });
+
+  it("блокирует отправку при снятии согласия с Пользовательским соглашением и Политикой конфиденциальности", () => {
+    render(
+      <AuthModal
+        isOpen={true}
+        initialTab="CREATE_PROFILE"
+        onClose={mockOnClose}
+        onSuccess={mockOnSuccess}
+      />
+    );
+
+    const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(checkbox.checked).toBe(true);
+    fireEvent.click(checkbox);
+    expect(checkbox.checked).toBe(false);
+
+    fireEvent.change(screen.getByPlaceholderText("agent_77"), { target: { value: "agent_shadow" } });
+    fireEvent.change(screen.getByPlaceholderText("••••••••"), { target: { value: "password777" } });
+    fireEvent.click(screen.getByRole("button", { name: /СОХРАНИТЬ И АКТИВИРОВАТЬ/i }));
+
+    expect(mockLinkAccount).not.toHaveBeenCalled();
+    expect(screen.getByText(/Примите Пользовательское соглашение/i)).toBeDefined();
+  });
 });

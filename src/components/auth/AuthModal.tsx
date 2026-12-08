@@ -7,6 +7,7 @@ import { useTranslation } from "../../i18n/context";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
+import { LegalModal, type LegalTab } from "../legal/LegalModal";
 import { RecoveryKeyView, generateRecoveryKey } from "./RecoveryKeyView";
 
 export interface AuthModalProps {
@@ -73,6 +74,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isConsentAccepted, setIsConsentAccepted] = useState(true);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   // Шаг модального окна: AUTH (форма) или RECOVERY_KEY (финальный ключ)
   const [step, setStep] = useState<"AUTH" | "RECOVERY_KEY">("AUTH");
@@ -97,6 +100,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setError(null);
       setStep("AUTH");
       setShowPassword(false);
+      setIsConsentAccepted(true);
+      setLegalTab(null);
     }
   }, [isOpen, initialTab]);
 
@@ -125,6 +130,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     if (passErr) {
       const msg = !password ? a.errors.enterPassword : a.errors.passwordLength;
       setError(msg);
+      soundManager.play("error");
+      triggerHaptic("error");
+      return;
+    }
+
+    if (!isConsentAccepted) {
+      setError("Примите Пользовательское соглашение и Политику конфиденциальности");
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -365,6 +377,46 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
             </div>
 
+            {/* Согласие с Пользовательским соглашением и Политикой конфиденциальности */}
+            <label className="flex items-start gap-2 pt-2 text-[11px] font-sans text-zinc-400 leading-snug cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isConsentAccepted}
+                onChange={(e) => {
+                  setIsConsentAccepted(e.target.checked);
+                  setError(null);
+                }}
+                className="mt-0.5 h-3.5 w-3.5 rounded border-white/20 bg-black/40 text-accent-primary focus:ring-blue-500/40 shrink-0 cursor-pointer"
+              />
+              <span>
+                Я согласен с{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    soundManager.play("tapMenu");
+                    setLegalTab("terms");
+                  }}
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                >
+                  Пользовательским соглашением
+                </button>{" "}
+                и{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    soundManager.play("tapMenu");
+                    setLegalTab("privacy");
+                  }}
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                >
+                  Политикой конфиденциальности
+                </button>{" "}
+                (16+)
+              </span>
+            </label>
+
             {/* Кнопки формы: строго w-full */}
             <div className="flex flex-col gap-2 mt-auto pt-3">
               <Button
@@ -394,6 +446,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         </form>
       )}
+
+      <LegalModal
+        isOpen={legalTab !== null}
+        initialTab={legalTab ?? "terms"}
+        onClose={() => setLegalTab(null)}
+      />
     </Modal>
   );
 };

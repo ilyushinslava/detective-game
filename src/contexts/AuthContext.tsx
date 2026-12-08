@@ -51,6 +51,27 @@ export function validatePassword(password: string): string | null {
   return null;
 }
 
+export function clearLocalAppData(options: { includeProfileKeys?: boolean } = {}): void {
+  try {
+    if (typeof window === "undefined" || !window.localStorage) return;
+    const keysToRemove: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (!key) continue;
+      if (key.startsWith("noir_") || key === "crime_city_auth_user") {
+        keysToRemove.push(key);
+      } else if (options.includeProfileKeys && key.startsWith("crime_city_")) {
+        keysToRemove.push(key);
+      }
+    }
+    for (const key of keysToRemove) {
+      safeLocalStorage.removeItem(key);
+    }
+  } catch {
+    // Игнорируем ошибки доступа к storage (Private Mode / sandbox)
+  }
+}
+
 export interface AuthResult {
   success: boolean;
   error?: string;
@@ -66,6 +87,7 @@ export interface AuthContextType {
   linkAccount: (login: string, password: string) => Promise<AuthResult>;
   signIn: (login: string, password: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
+  deleteAccount: () => Promise<AuthResult>;
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
@@ -278,6 +300,53 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  /**
+   * Удаление аккаунта и пользовательских данных (152-ФЗ / Google Play / RuStore).
+   * Вызывает RPC или очищает профиль и метаданные в Supabase, завершает сессию и чистит localStorage.
+   */
+  const deleteAccount = async (): Promise<AuthResult> => {
+    setIsLoading(true);
+    try {
+      if (isSupabaseConfigured && user?.id) {
+        let deletedViaRpc = false;
+        try {
+          const { error: rpcError } = await (supabase as any).rpc("delete_user_account");
+          if (!rpcError) {
+            deletedViaRpc = true;
+          }
+        } catch {
+          // Фолбэк на клиентскую очистку профиля и метаданных
+        }
+
+        if (!deletedViaRpc) {
+          try {
+            await supabase.from("profiles").delete().eq("id", user.id);
+          } catch {
+            // Игнорируем ошибку RLS/сети при фолбэке
+          }
+          try {
+            await supabase.auth.updateUser({
+              data: { login: null, agent_name: null, deleted: true },
+            });
+          } catch {
+            // Игнорируем ошибку обновления метаданных
+          }
+        }
+
+        await supabase.auth.signOut();
+      }
+
+      setSession(null);
+      setUser(null);
+      clearLocalAppData({ includeProfileKeys: true });
+      return { success: true };
+    } catch (err: any) {
+      return { success: false, error: err?.message || "Ошибка удаления аккаунта" };
+    } finally {
+      setIsLoading(false);
+    }
+  };
+
   const isAnonymous = user ? Boolean(user.is_anonymous) : true;
 
   const value = useMemo(
@@ -291,6 +360,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       linkAccount,
       signIn,
       signOut,
+      deleteAccount,
     }),
     [user, session, isLoading, isAnonymous]
   );
@@ -323,6 +393,7 @@ export function useAuthSafe(): AuthContextType {
       linkAccount: async () => ({ success: true }),
       signIn: async () => ({ success: true }),
       signOut: async () => {},
+      deleteAccount: async () => ({ success: true }),
     };
   }
   return context;

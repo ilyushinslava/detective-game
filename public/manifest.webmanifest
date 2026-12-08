@@ -1,7 +1,8 @@
 {
   "name": "Под подозрением (Prime Suspect)",
   "short_name": "Под подозрением",
-  "description": "Детективная пошаговая стратегия в стиле Neo-Noir",
+  "description": "Детективная пошаговая стратегия в стиле Neo-Noir (16+)",
+  "categories": ["games", "strategy"],
   "display": "standalone",
   "orientation": "portrait",
   "start_url": "/detective-game/",

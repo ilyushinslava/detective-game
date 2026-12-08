@@ -51,6 +51,13 @@ describe("SEC-ENV-01: CSP policy", () => {
     expect(policy).not.toContain("frame-ancestors");
   });
 
+  it("не содержит Google Fonts CDN в style-src и font-src (утечка IP устранена)", () => {
+    expect(policy).not.toContain("fonts.googleapis.com");
+    expect(policy).not.toContain("fonts.gstatic.com");
+    expect(getDirective(policy, "style-src")).toBe("'self' 'unsafe-inline'");
+    expect(getDirective(policy, "font-src")).toBe("'self' data:");
+  });
+
   it("добавляет дополнительные connect-src из конфигурации", () => {
     const custom = buildCspPolicy({ extraConnectSrc: ["wss://custom.example"] });
     expect(getDirective(custom, "connect-src")).toContain("wss://custom.example");

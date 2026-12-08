@@ -45,6 +45,8 @@ export interface GameState {
   mode: GameModeType;
   opponent: OpponentType;
   playerRole: Role;
+  sessionId?: string;
+  roomId?: string;
   boardSize: number;
   board: Character[][];
   currentTurn: Role;

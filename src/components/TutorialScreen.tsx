@@ -6,6 +6,7 @@ import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
 import type { Character, LastShift } from "../types/game";
 import { ALL_CHARACTERS } from "../constants/characters";
+import { getCharacterPortraitPath } from "../constants/characterImages";
 import {
   type TutorialModule,
   type CanonicalTutorialModule,
@@ -126,7 +127,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       advanceStep();
     } else {
       soundManager.play("error");
-      triggerHaptic("warning");
+      triggerHaptic("error");
     }
   };
 
@@ -146,7 +147,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         }
       } else {
         soundManager.play("error");
-        triggerHaptic("warning");
+        triggerHaptic("error");
       }
     }
   };
@@ -418,7 +419,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
               <div className="flex items-center justify-center py-2">
                 <div className="w-20 h-20 rounded-xl overflow-hidden border-2 border-blue-400/80 shadow-[0_0_20px_rgba(37,99,235,0.4)]">
                   <img
-                    src={ALL_CHARACTERS.find((c) => c.id === "c7")?.image}
+                    src={getCharacterPortraitPath("c7")}
                     alt="София Романова"
                     className="w-full h-full object-cover"
                   />
@@ -428,7 +429,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
               <button
                 onClick={() =>
                   handleConfirmDisguise(
-                    ALL_CHARACTERS.find((c) => c.id === "c7") || board[0][0]
+                    board.flat().find((c) => c.id === "c7") || board[0][0]
                   )
                 }
                 className="w-full py-3 px-4 rounded-xl min-h-[44px] font-semibold text-xs tracking-wider uppercase bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)] transition cursor-pointer touch-manipulation active:scale-98"

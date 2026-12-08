@@ -301,7 +301,7 @@ export default function App() {
         }
       });
 
-      const unsubConn = partyService.subscribe("connectionStateChange", (state) => {
+      const unsubConn = partyService.subscribe("connectionStateChange", (state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number }) => {
         if (controllerRoomStatusRef.current === "PLAYING" || controllerRoomStatusRef.current === "FINISHED") return;
         if (state.isReconnecting) {
           setIsControllerReconnecting(true);

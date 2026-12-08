@@ -23,7 +23,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
 }) => {
   useEffect(() => {
     if (achievement) {
-      soundManager.play("victory");
+      soundManager.play("win");
       triggerHaptic("success");
 
       const timer = setTimeout(() => {

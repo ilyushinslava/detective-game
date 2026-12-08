@@ -2869,7 +2869,7 @@ export default class GameRoomServer {
 
 export function maskStateForPlayer(
   state: GameState,
-  role?: Role,
+  role?: Role | "SPECTATOR",
   isHost?: boolean,
   isPassAndPlay?: boolean,
   playerIndex?: number

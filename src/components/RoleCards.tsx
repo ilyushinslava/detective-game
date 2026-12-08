@@ -1,4 +1,4 @@
-import React, { useState, useRef } from "react";
+import React, { useState } from "react";
 import type { Character, GameState } from "../types/game";
 
 export interface RoleCardsProps {
@@ -55,9 +55,6 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   const isKillerActive = Boolean(showKillerRole || localKillerPeeking);
   const isDetectiveActive = Boolean(showDetectiveRole || localDetectivePeeking);
 
-  const killerPressTimeRef = useRef(0);
-  const detectivePressTimeRef = useRef(0);
-
   const showKillerCard = isPVP || canPeekKiller;
   const showDetectiveCard = isPVP || canPeekDetective;
   const singleCard = (showKillerCard && !showDetectiveCard) || (!showKillerCard && showDetectiveCard);
@@ -73,78 +70,34 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
     ? (detectiveNameText !== "••••••••" ? detectiveNameText : detectiveChar?.name ?? "Засекречено")
     : detectiveNameText;
 
-  // Обработчики для Киллера / Преступника
-  const handleKillerPointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+  // Обработчики для Киллера / Преступника (строгое удержание)
+  const handleKillerPointerDown = () => {
     if (!canPeekKiller) return;
-    killerPressTimeRef.current = Date.now();
     setLocalKillerPeeking(true);
     setShowKillerRole?.(true);
     onPeekKillerStart?.();
   };
 
-  const handleKillerPointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!canPeekKiller) return;
-    const duration = Date.now() - killerPressTimeRef.current;
+  const handleKillerPointerEnd = () => {
+    if (!localKillerPeeking && !showKillerRole) return;
     setLocalKillerPeeking(false);
-    if (duration > 300) {
-      setShowKillerRole?.(false);
-      onPeekKillerEnd?.();
-    }
+    setShowKillerRole?.(false);
+    onPeekKillerEnd?.();
   };
 
-  const handleKillerPointerLeave = () => {
-    if (localKillerPeeking) {
-      setLocalKillerPeeking(false);
-      setShowKillerRole?.(false);
-      onPeekKillerEnd?.();
-    }
-  };
-
-  const handleKillerClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    if (!canPeekKiller) return;
-    const duration = killerPressTimeRef.current === 0 ? 0 : Date.now() - killerPressTimeRef.current;
-    if (duration <= 300) {
-      setShowKillerRole?.((prev) => !prev);
-    }
-    killerPressTimeRef.current = 0;
-  };
-
-  // Обработчики для Детектива / Оперативника
-  const handleDetectivePointerDown = (e: React.PointerEvent<HTMLButtonElement>) => {
+  // Обработчики для Детектива / Оперативника (строгое удержание)
+  const handleDetectivePointerDown = () => {
     if (!canPeekDetective) return;
-    detectivePressTimeRef.current = Date.now();
     setLocalDetectivePeeking(true);
     setShowDetectiveRole?.(true);
     onPeekDetectiveStart?.();
   };
 
-  const handleDetectivePointerUp = (e: React.PointerEvent<HTMLButtonElement>) => {
-    if (!canPeekDetective) return;
-    const duration = Date.now() - detectivePressTimeRef.current;
+  const handleDetectivePointerEnd = () => {
+    if (!localDetectivePeeking && !showDetectiveRole) return;
     setLocalDetectivePeeking(false);
-    if (duration > 300) {
-      setShowDetectiveRole?.(false);
-      onPeekDetectiveEnd?.();
-    }
-  };
-
-  const handleDetectivePointerLeave = () => {
-    if (localDetectivePeeking) {
-      setLocalDetectivePeeking(false);
-      setShowDetectiveRole?.(false);
-      onPeekDetectiveEnd?.();
-    }
-  };
-
-  const handleDetectiveClick = (e: React.MouseEvent<HTMLButtonElement>) => {
-    e.preventDefault();
-    if (!canPeekDetective) return;
-    const duration = detectivePressTimeRef.current === 0 ? 0 : Date.now() - detectivePressTimeRef.current;
-    if (duration <= 300) {
-      setShowDetectiveRole?.((prev) => !prev);
-    }
-    detectivePressTimeRef.current = 0;
+    setShowDetectiveRole?.(false);
+    onPeekDetectiveEnd?.();
   };
 
   return (
@@ -170,10 +123,10 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           <button
             type="button"
             onPointerDown={handleKillerPointerDown}
-            onPointerUp={handleKillerPointerUp}
-            onPointerLeave={handleKillerPointerLeave}
-            onPointerCancel={handleKillerPointerLeave}
-            onClick={handleKillerClick}
+            onPointerUp={handleKillerPointerEnd}
+            onPointerLeave={handleKillerPointerEnd}
+            onPointerCancel={handleKillerPointerEnd}
+            onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
             className={`w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
@@ -218,10 +171,10 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           <button
             type="button"
             onPointerDown={handleDetectivePointerDown}
-            onPointerUp={handleDetectivePointerUp}
-            onPointerLeave={handleDetectivePointerLeave}
-            onPointerCancel={handleDetectivePointerLeave}
-            onClick={handleDetectiveClick}
+            onPointerUp={handleDetectivePointerEnd}
+            onPointerLeave={handleDetectivePointerEnd}
+            onPointerCancel={handleDetectivePointerEnd}
+            onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
             className={`w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${

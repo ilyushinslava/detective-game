@@ -234,6 +234,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [selectedTargetId]);
   const [errorTargetId, setErrorTargetId] = useState<string | null>(null);
   const [isAwaitingTurnEnd, setIsAwaitingTurnEnd] = useState<boolean>(false);
+  const [isSubmittingAction, setIsSubmittingAction] = useState<boolean>(false);
+  const [isPeekingCharacter, setIsPeekingCharacter] = useState<boolean>(false);
 
   // Понятная причина отказа сервера (инлайн-плашка, без блокирующих модалок)
   const [rejectMessage, setRejectMessage] = useState<string | null>(null);
@@ -646,7 +648,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   };
 
   const handleConfirmAction = () => {
-    if (activeAIThinking || !pendingAction) return;
+    if (activeAIThinking || !pendingAction || isAwaitingTurnEnd || isSubmittingAction) return;
+    setIsSubmittingAction(true);
     const targetId = selectedTargetId || neighbors[0]?.id || '';
 
     if (pendingAction.id === 'KILL_CHARACTER') {
@@ -667,6 +670,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       });
     } else if (pendingAction.id === 'SWEAR_IN_OFFICER') {
       if (!selectedTargetId || !gameState.uniformedOfficers?.includes(selectedTargetId)) {
+        setIsSubmittingAction(false);
         return;
       }
       onDispatchAction({
@@ -681,6 +685,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
     setPendingAction(null);
     setIsAwaitingTurnEnd(true);
+    setIsSubmittingAction(false);
     const isRoleChange = ['KILL_CHARACTER', 'TARGET_KILL', 'ARREST', 'ESCAPE_MANIAC', 'DISGUISE', 'CHANGE_IDENTITY'].includes(pendingAction.id);
     if (isPassAndPlay && isRoleChange) {
       setIsCoverOpen(true);
@@ -1393,7 +1398,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       {/* Верхний статус роли */}
       <div className="flex items-center justify-between border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex-1 min-w-0">
-          <div className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-zinc-900/80 via-zinc-950/80 to-zinc-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0">
+          <div
+            onPointerDown={() => setIsPeekingCharacter(true)}
+            onPointerUp={() => setIsPeekingCharacter(false)}
+            onPointerLeave={() => setIsPeekingCharacter(false)}
+            onPointerCancel={() => setIsPeekingCharacter(false)}
+            onContextMenu={(e) => e.preventDefault()}
+            className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-zinc-900/80 via-zinc-950/80 to-zinc-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0 select-none cursor-pointer"
+          >
             <span
               className={`font-display text-[9px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:py-1 rounded-md tracking-wider shrink-0 shadow-sm ${
                 isKiller
@@ -1405,8 +1417,11 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             >
               {roleName}
             </span>
-            <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight">
-              {myCharacter?.name || '••••••••'}
+            <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight select-none">
+              {isPeekingCharacter ? (myCharacter?.name || '••••••••') : '••••••••'}
+            </span>
+            <span className="text-[10px] text-zinc-400 leading-none select-none">
+              {isPeekingCharacter ? 'Отпустите, чтобы скрыть' : 'Удерживайте, чтобы посмотреть'}
             </span>
           </div>
         </div>
@@ -1708,14 +1723,27 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 Отмена
               </button>
               <button
+                type="button"
+                disabled={isAwaitingTurnEnd || isSubmittingAction}
                 onClick={handleConfirmAction}
-                className={`min-h-[44px] py-3.5 rounded-2xl text-xs font-display font-bold uppercase tracking-wider text-white shadow-lg cursor-pointer transition duration-75 active:scale-95 touch-manipulation ${
+                className={`min-h-[44px] py-3.5 rounded-2xl text-xs font-display font-bold uppercase tracking-wider text-white shadow-lg transition duration-75 touch-manipulation flex items-center justify-center gap-2 ${
+                  isAwaitingTurnEnd || isSubmittingAction
+                    ? 'opacity-60 cursor-not-allowed'
+                    : 'cursor-pointer active:scale-95'
+                } ${
                   pendingAction.isRed
                     ? 'bg-rose-700 hover:bg-rose-600 border border-rose-500/40 shadow-rose-950/50 active:bg-rose-800'
                     : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 shadow-blue-950/50 active:bg-blue-700'
                 }`}
               >
-                Подтвердить
+                {isAwaitingTurnEnd || isSubmittingAction ? (
+                  <>
+                    <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-hidden="true" />
+                    Отправка...
+                  </>
+                ) : (
+                  'Подтвердить'
+                )}
               </button>
             </div>
           </div>

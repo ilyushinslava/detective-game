@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../ui/Button';
+import { isSupabaseConfigured } from '../../lib/supabase';
 
 export interface AccountSecurityCardProps {
   isAnonymous: boolean;
@@ -60,22 +61,30 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
         </h3>
       </div>
 
-      {/* Лаконичный текст призыва */}
-      <p className="text-xs font-sans text-zinc-400 leading-relaxed">
-        Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты.
-      </p>
+      {!isSupabaseConfigured ? (
+        <div className="rounded-xl border border-white/10 bg-white/[0.03] px-3 py-2.5 text-xs font-sans text-zinc-300 leading-relaxed">
+          Автономный локальный профиль (данные сохраняются на этом устройстве)
+        </div>
+      ) : (
+        <>
+          {/* Лаконичный текст призыва */}
+          <p className="text-xs font-sans text-zinc-400 leading-relaxed">
+            Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты.
+          </p>
 
-      {/* Полноразмерная кнопка вызова модального окна авторизации */}
-      <div className="w-full mt-0.5">
-        <Button
-          variant="primary"
-          fullWidth
-          onClick={handleOpenModal}
-          className="w-full h-9 sm:h-10 text-xs font-bold uppercase tracking-wider"
-        >
-          СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ
-        </Button>
-      </div>
+          {/* Полноразмерная кнопка вызова модального окна авторизации */}
+          <div className="w-full mt-0.5">
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={handleOpenModal}
+              className="w-full h-9 sm:h-10 text-xs font-bold uppercase tracking-wider"
+            >
+              СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ
+            </Button>
+          </div>
+        </>
+      )}
     </div>
   );
 };

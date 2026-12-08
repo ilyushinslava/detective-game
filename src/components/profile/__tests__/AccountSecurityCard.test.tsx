@@ -3,6 +3,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import React from "react";
 import { AccountSecurityCard } from "../AccountSecurityCard";
+import * as supabaseModule from "../../../lib/supabase";
+
+vi.mock("../../../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+}));
 
 describe("AccountSecurityCard", () => {
   afterEach(() => {
@@ -21,6 +26,7 @@ describe("AccountSecurityCard", () => {
   };
 
   it("рендерит карточку призыва с заголовком и текстом призыва для анонимного профиля", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
     render(
       <AccountSecurityCard
         isAnonymous={true}
@@ -36,7 +42,25 @@ describe("AccountSecurityCard", () => {
     ).toBeDefined();
   });
 
+  it("показывает информативный статус без кнопки облачной привязки при isSupabaseConfigured === false", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(false);
+    render(
+      <AccountSecurityCard
+        isAnonymous={true}
+        isAccountProtectedSuccess={false}
+        onOpenAuthModal={vi.fn()}
+        translations={defaultTranslations}
+      />
+    );
+
+    expect(
+      screen.getByText("Автономный локальный профиль (данные сохраняются на этом устройстве)")
+    ).toBeDefined();
+    expect(screen.queryByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ/i })).toBeNull();
+  });
+
   it("рендерит полноразмерную кнопку 'СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ' (w-full) и вызывает onOpenAuthModal при клике", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
     const mockOpen = vi.fn();
     render(
       <AccountSecurityCard

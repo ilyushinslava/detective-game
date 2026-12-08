@@ -92,6 +92,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
   const [selectedMode, setSelectedMode] = useState<GameModeType>();
   const [isPassAndPlay, setIsPassAndPlay] = useState<boolean>(false);
+  const [isStarting, setIsStarting] = useState<boolean>(false);
+  const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeMode = selectedMode ?? propSelectedMode ?? 'MANIAC_VS_OPERATIVE';
 
@@ -117,6 +119,39 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         ? 'ОЖИДАНИЕ РАЗРЕШЕНИЯ СЕРВЕРА'
         : null;
   const canStart = !waitingReason && Boolean(onStartGame);
+
+  useEffect(() => {
+    setIsStarting(false);
+    if (startTimeoutRef.current) {
+      clearTimeout(startTimeoutRef.current);
+      startTimeoutRef.current = null;
+    }
+  }, [roomStatus]);
+
+  useEffect(() => {
+    return () => {
+      if (startTimeoutRef.current) {
+        clearTimeout(startTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleStartGame = () => {
+    if (!canStart || isStarting) return;
+    setIsStarting(true);
+    soundManager.play('confirm');
+    try {
+      onStartGame?.(activeMode, isPassAndPlay);
+    } catch (err) {
+      setIsStarting(false);
+      throw err;
+    }
+    if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
+    startTimeoutRef.current = setTimeout(() => {
+      setIsStarting(false);
+      startTimeoutRef.current = null;
+    }, 3000);
+  };
 
   useEffect(() => {
     soundManager.startTvAmbient();
@@ -333,26 +368,28 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           {/* Секция 3: Изолированная нижняя панель действий (мощная доминирующая кнопка старта) */}
           <div className="flex items-center gap-3 pt-1 shrink-0 w-full">
             <Button
-              variant={canStart ? "primary-danger" : "secondary"}
+              variant={canStart && !isStarting ? "primary-danger" : "secondary"}
               data-tv-start-btn="true"
               tabIndex={0}
-              onClick={() => {
-                if (!canStart) return;
-                soundManager.play('confirm');
-                onStartGame?.(activeMode, isPassAndPlay);
+              onClick={handleStartGame}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleStartGame();
+                }
               }}
-              disabled={!canStart}
-              className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg tv-lobby-wide:text-xl transition-all duration-300 cursor-pointer ${
-                canStart
-                  ? 'bg-gradient-to-r from-rose-700 via-rose-700 to-rose-800 hover:from-rose-600 hover:via-rose-600 hover:to-rose-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)]'
+              disabled={!canStart || isStarting}
+              className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg tv-lobby-wide:text-xl transition-all duration-300 ${
+                canStart && !isStarting
+                  ? 'bg-gradient-to-r from-rose-700 via-rose-700 to-rose-800 hover:from-rose-600 hover:via-rose-600 hover:to-rose-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)] cursor-pointer'
                   : 'bg-white/[0.03] border border-border-subtle text-white/70 cursor-not-allowed'
               } ${remoteFocus} active:scale-95`}
             >
               <div className="flex items-center justify-center gap-3">
                 <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                  {canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
+                  {isStarting ? 'ЗАПУСК...' : canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
                 </span>
-                {canStart && (
+                {canStart && !isStarting && (
                   <kbd className="rounded-neo-control border border-border-strong bg-background-main/80 px-2 py-0.5 font-tv-key text-xs font-semibold text-white/90 shadow-inner">
                     ENTER
                   </kbd>

@@ -4,8 +4,6 @@
     "version": "0.0.0",
     "type": "module",
     "scripts": {
-        "patch:check": "node patcher.cjs && npm run audit:all",
-        "patch:run": "node patcher.cjs && npm run audit:all && npm run dev:all",
         "dev:all": "concurrently \"npm run party:dev\" \"npm run dev\"",
         "server:start": "partykit dev --host 0.0.0.0",
         "party:dev": "partykit dev",
@@ -23,9 +21,7 @@
         "test:coverage": "vitest run --coverage"
     },
     "dependencies": {
-        "@capacitor/android": "^8.6.2",
         "@capacitor/app": "^8.1.2",
-        "@capacitor/cli": "^8.6.2",
         "@capacitor/core": "^8.6.2",
         "@capacitor/haptics": "^8.0.2",
         "@supabase/supabase-js": "^2.117.2",
@@ -38,8 +34,9 @@
         "ws": "8.22.0"
     },
     "devDependencies": {
+        "@capacitor/android": "^8.6.2",
+        "@capacitor/cli": "^8.6.2",
         "@playwright/test": "1.65.1",
-        "@testing-library/jest-dom": "^7.0.1",
         "@testing-library/react": "^16.3.3",
         "@types/react": "^18.3.3",
         "@types/react-dom": "^18.3.0",
@@ -47,7 +44,6 @@
         "@vitest/coverage-v8": "^2.1.9",
         "autoprefixer": "10.4.19",
         "concurrently": "^10.0.6",
-        "esbuild": "^0.28.2",
         "gh-pages": "^6.3.0",
         "jsdom": "^29.1.1",
         "partykit": "^0.0.115",

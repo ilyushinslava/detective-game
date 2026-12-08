@@ -103,6 +103,10 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Резолв адресов (resolveEndpoints)", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it("на внешнем домене возвращает wss и fallback-хост", () => {
       delete (window as any).location;
       (window as any).location = { hostname: "ilyushinslava.github.io" };
@@ -111,6 +115,53 @@ describe("PartyService Network Client", () => {
       expect(endpoints.wsProtocol).toBe("wss:");
       expect(endpoints.httpProtocol).toBe("https:");
       expect(endpoints.host).toBeDefined();
+    });
+
+    it("на localhost:5173 (Vite dev) подключается к локальному порту 1999", () => {
+      delete (window as any).location;
+      (window as any).location = { hostname: "localhost", port: "5173", host: "localhost:5173", protocol: "http:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "ws:",
+        httpProtocol: "http:",
+        host: "localhost:1999",
+      });
+    });
+
+    it("когда фронт раздаётся standalone-сервером (localhost:1999 или LAN), использует window.location.host", () => {
+      delete (window as any).location;
+      (window as any).location = { hostname: "192.168.1.50", port: "1999", host: "192.168.1.50:1999", protocol: "http:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "ws:",
+        httpProtocol: "http:",
+        host: "192.168.1.50:1999",
+      });
+    });
+
+    it("при заданном VITE_WS_GATEWAY=same-origin использует текущий домен и протокол окна", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "same-origin");
+      delete (window as any).location;
+      (window as any).location = { hostname: "game.example.ru", port: "", host: "game.example.ru", protocol: "https:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "game.example.ru",
+      });
+    });
+
+    it("при заданном VITE_WS_GATEWAY с URL использует указанный хост", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "https://ws.example.ru/");
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "ws.example.ru",
+      });
     });
   });
 

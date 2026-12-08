@@ -115,10 +115,35 @@ class PartyService {
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
     const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0] || "detective-game-server.partykit.dev";
+    const isLocalHost = (hostname: string) =>
+      hostname === "localhost" ||
+      hostname === "127.0.0.1" ||
+      hostname.startsWith("192.168.") ||
+      hostname.startsWith("10.") ||
+      hostname.startsWith("172.") ||
+      hostname.endsWith(".local") ||
+      hostname.includes("lan");
+
     const rawHost = (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
     if (rawHost) {
-      const isSecure = rawHost.startsWith("https://") || rawHost.startsWith("wss://");
-      const cleanHost = rawHost.replace(/^(https?:\/\/|wss?:\/\/)/, "");
+      if (
+        (rawHost.toLowerCase() === "same-origin" || rawHost.toLowerCase() === "self") &&
+        typeof window !== "undefined" &&
+        window.location?.host
+      ) {
+        const isHttps = window.location.protocol === "https:";
+        return {
+          wsProtocol: isHttps ? "wss:" : "ws:",
+          httpProtocol: isHttps ? "https:" : "http:",
+          host: window.location.host,
+        };
+      }
+
+      const hasExplicitSecure = rawHost.startsWith("https://") || rawHost.startsWith("wss://");
+      const hasExplicitInsecure = rawHost.startsWith("http://") || rawHost.startsWith("ws://");
+      const cleanHost = rawHost.replace(/^(https?:\/\/|wss?:\/\/)/, "").replace(/\/+$/, "");
+      const cleanHostname = cleanHost.split(":")[0] || "";
+      const isSecure = hasExplicitSecure || (!hasExplicitInsecure && !isLocalHost(cleanHostname));
       return {
         wsProtocol: isSecure ? "wss:" : "ws:",
         httpProtocol: isSecure ? "https:" : "http:",
@@ -128,23 +153,18 @@ class PartyService {
 
     if (typeof window !== "undefined") {
       const hostname = window.location.hostname;
-      const isLocalOrLan =
-        hostname === "localhost" ||
-        hostname === "127.0.0.1" ||
-        hostname.startsWith("192.168.") ||
-        hostname.startsWith("10.") ||
-        hostname.startsWith("172.") ||
-        hostname.endsWith(".local") ||
-        hostname.includes("lan");
-
-      if (isLocalOrLan) {
-        const port = GAME_CONFIG?.NETWORK?.DEFAULT_DEV_PORT || 1999;
+      if (isLocalHost(hostname)) {
         const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
         const httpProto = window.location.protocol === "https:" ? "https:" : "http:";
+        const port = window.location.port;
+        // В режиме Vite dev/preview (:5173 / :4173) бэкенд слушает DEFAULT_DEV_PORT (1999);
+        // если фронт раздаётся самим standalone-сервером, используем window.location.host.
+        const useDevBackendPort = port === "5173" || port === "4173" || !window.location.host;
+        const devPort = GAME_CONFIG?.NETWORK?.DEFAULT_DEV_PORT || 1999;
         return {
           wsProtocol: wsProto,
           httpProtocol: httpProto,
-          host: `${hostname}:${port}`,
+          host: useDevBackendPort ? `${hostname}:${devPort}` : window.location.host,
         };
       }
     }

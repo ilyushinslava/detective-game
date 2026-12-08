@@ -2,8 +2,8 @@ import http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import jiti from 'jiti';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, resolve, sep } from 'node:path';
 import { openMatchResultStore } from './server-match-results.mjs';
 import { createSupabaseIdentityVerifier } from './server-supabase-identity.mjs';
 import { createMatchResultSender, startMatchResultDelivery } from './server-match-delivery.mjs';
@@ -25,6 +25,63 @@ const CorsModule = _load('./src/server/cors.ts');
 const { isOriginAllowed, resolveAllowedOrigins } = CorsModule;
 
 const PORT = process.env.PORT || 1999;
+const DIST_DIR = resolve(__dirname, 'dist');
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.eot': 'application/vnd.ms-fontobject',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function isSameOrigin(origin, hostHeader) {
+  if (!origin || !hostHeader) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === String(hostHeader).trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+function sendStaticFile(req, res, filePath) {
+  const ext = extname(filePath).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const isImmutableAsset =
+    filePath.startsWith(resolve(DIST_DIR, 'assets') + sep) &&
+    ext !== '.html';
+  const cacheControl =
+    ext === '.html' || filePath.endsWith(`${sep}sw.js`) || ext === '.webmanifest'
+      ? 'no-cache'
+      : isImmutableAsset
+        ? 'public, max-age=31536000, immutable'
+        : 'public, max-age=3600';
+
+  const data = readFileSync(filePath);
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': data.length,
+    'Cache-Control': cacheControl,
+  });
+  res.end(req.method === 'HEAD' ? undefined : data);
+}
 const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
 mkdirSync(dirname(matchDbPath), { recursive: true });
 const matchResults = openMatchResultStore(matchDbPath);
@@ -86,6 +143,11 @@ async function sendHandlerResponse(res, response) {
 
 const server = http.createServer(async (req, res) => {
   const recoveryUrl = new URL(req.url, 'http://localhost');
+  if ((req.method === 'GET' || req.method === 'HEAD') && recoveryUrl.pathname === '/health') {
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, status: 'ok' }));
+    return;
+  }
   if (['/parties/main/match-result', '/parties/main/match-result/claim'].includes(recoveryUrl.pathname)) {
     const response = await getOrCreateRoom('main').server.onRequest(new Request(recoveryUrl, {
       method: req.method,
@@ -155,6 +217,46 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // 4. Раздача собранного фронтенда из dist/ (если папка существует)
+  if ((req.method === 'GET' || req.method === 'HEAD') && existsSync(DIST_DIR)) {
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(reqUrl.pathname);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad Request' }));
+      return;
+    }
+
+    const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+    const targetPath = resolve(DIST_DIR, relativePath);
+    if (targetPath !== DIST_DIR && !targetPath.startsWith(DIST_DIR + sep)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Forbidden' }));
+      return;
+    }
+
+    try {
+      if (existsSync(targetPath) && statSync(targetPath).isFile()) {
+        sendStaticFile(req, res, targetPath);
+        return;
+      }
+
+      if (!extname(relativePath)) {
+        const indexHtmlPath = resolve(DIST_DIR, 'index.html');
+        if (existsSync(indexHtmlPath) && statSync(indexHtmlPath).isFile()) {
+          sendStaticFile(req, res, indexHtmlPath);
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('[Standalone Server] Static file error:', err);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Internal Server Error' }));
+      return;
+    }
+  }
+
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: 'Not Found' }));
 });
@@ -165,7 +267,7 @@ server.on('upgrade', (req, socket, head) => {
   const origin = req.headers.origin;
   if (origin) {
     const allowedOrigins = resolveAllowedOrigins();
-    if (!isOriginAllowed(origin, allowedOrigins)) {
+    if (!isSameOrigin(origin, req.headers.host) && !isOriginAllowed(origin, allowedOrigins)) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       socket.destroy();
       return;
@@ -259,6 +361,10 @@ wss.on('connection', (ws, req) => {
 
     ws.on('close', () => {
       lobbyContext._connectionsMap.delete(connId);
+    });
+
+    ws.on('error', (err) => {
+      console.warn('[Standalone Server] Lobby socket error:', err);
     });
 
     return;

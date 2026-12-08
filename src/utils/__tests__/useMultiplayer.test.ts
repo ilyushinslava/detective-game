@@ -387,7 +387,7 @@ describe("useMultiplayer Hook", () => {
       });
 
       expect(result.current.syncErrorMessage).toContain("Переподключитесь");
-      expect(result.current.syncErrorMessage).toContain("STATE_HASH_MISMATCH");
+      expect(result.current.syncErrorMessage).not.toContain("STATE_HASH_MISMATCH");
 
       act(() => {
         result.current.clearSyncError();
@@ -443,14 +443,15 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.actionRejectedMessage).toContain("не было применено");
     });
 
-    it("ACTION_REJECTED с неизвестным кодом показывает generic-текст с самим кодом", () => {
+    it("ACTION_REJECTED с неизвестным кодом показывает дружелюбный текст без технического кода", () => {
       const { result } = renderHook(() => useMultiplayer(mockParams));
 
       act(() => {
         partyService.onAction?.({ type: "ACTION_REJECTED", reason: "SOME_UNKNOWN_CODE" });
       });
 
-      expect(result.current.actionRejectedMessage).toContain("SOME_UNKNOWN_CODE");
+      expect(result.current.actionRejectedMessage).toBeTruthy();
+      expect(result.current.actionRejectedMessage).not.toContain("SOME_UNKNOWN_CODE");
     });
 
     it("сообщение об отказе автоматически скрывается через 5 секунд", () => {

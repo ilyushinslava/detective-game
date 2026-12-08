@@ -62,8 +62,9 @@ describe("TvErrorBoundary (Защита от белого экрана смер�
 
     // Заголовок ошибки
     expect(screen.getByText("КРИТИЧЕСКАЯ ОШИБКА СИСТЕМЫ")).toBeDefined();
-    // Сообщение об ошибке в моноширинном контейнере
-    expect(screen.getByText("Критический сбой игрового поля")).toBeDefined();
+    // Безопасное пользовательское сообщение вместо сырого error.message
+    expect(screen.getByText(/Произошёл внутренний сбой приложения/i)).toBeDefined();
+    expect(screen.queryByText("Критический сбой игрового поля")).toBeNull();
     // Начальный отсчет 5 секунд
     expect(screen.getByText(/АВТОМАТИЧЕСКАЯ ПЕРЕЗАГРУЗКА ЧЕРЕЗ/i)).toBeDefined();
     expect(screen.getByText("5")).toBeDefined();

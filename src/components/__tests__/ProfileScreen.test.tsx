@@ -191,7 +191,7 @@ describe("ProfileScreen", () => {
     fireEvent.click(openHistoryBtn);
 
     // В открывшейся модалке отображаются данные матча
-    expect(screen.getByText(/Маньяк против Оперативника/i)).toBeDefined();
+    expect(screen.getByText(/Почерк убийцы/i)).toBeDefined();
     expect(screen.getByText("+25")).toBeDefined();
   });
 

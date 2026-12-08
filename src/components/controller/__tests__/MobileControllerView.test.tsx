@@ -160,11 +160,11 @@ describe("MobileControllerView Component", () => {
     expect(screen.getByText(/ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ РЯДА #1/i)).toBeDefined();
 
     // Go back to Этап 1
-    fireEvent.click(screen.getByRole("button", { name: /Назад к выбору линии/i }));
+    fireEvent.click(screen.getByRole("button", { name: /К выбору линии/i }));
     expect(screen.getByText(/ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА/i)).toBeDefined();
 
     // Cancel -> returns to main screen
-    fireEvent.click(screen.getByRole("button", { name: /Отмена и возврат к пульту/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Назад к пульту/i }));
     expect(screen.getByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeDefined();
   });
 

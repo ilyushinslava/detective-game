@@ -132,8 +132,8 @@ describe("TablesScreen", () => {
     expect(screen.getByText(/Открытый Хост/i)).toBeDefined();
     expect(screen.queryByText(/Секретный Агент/i)).toBeNull();
 
-    // Переключаемся на вкладку "Приватные игры"
-    const privateTabBtn = screen.getByRole("button", { name: /Приватные игры/i });
+    // Переключаемся на вкладку "Приватные"
+    const privateTabBtn = screen.getByRole("button", { name: /Приватные/i });
     fireEvent.click(privateTabBtn);
 
     // Должна отображаться только приватная комната (без дублирующего бейджа ЗАКРЫТАЯ)

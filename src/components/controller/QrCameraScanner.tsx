@@ -91,16 +91,12 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         .catch((err) => {
           console.warn("[QrCameraScanner] Camera start error:", err);
           setIsInitializing(false);
-          const msg =
-            typeof err === "string"
-              ? err
-              : err?.message || "Камера недоступна или нет разрешения";
-          setCameraError(msg);
+          setCameraError("Камера недоступна или нет разрешения");
         });
     } catch (err: any) {
       console.warn("[QrCameraScanner] Initialization exception:", err);
       setIsInitializing(false);
-      setCameraError(err?.message || "Ошибка инициализации камеры");
+      setCameraError("Ошибка инициализации камеры");
     }
 
     return () => {

@@ -52,7 +52,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           type="button"
           onClick={() => setIsNotebookOpen?.(true)}
           className="w-11 h-11 neo-card-interactive rounded-neo-control flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation"
-          title="Блокнот подозреваемых"
+          title="Блокнот"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
             <path d="M2 3h6a4 4 0 0 1 4 4v14a3 3 0 0 0-3-3H2z" />
@@ -105,7 +105,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
             setUnreadLogCount(0);
           }}
           className="relative w-11 h-11 neo-card-interactive rounded-neo-control flex items-center justify-center font-bold text-xs md:text-sm shrink-0 cursor-pointer text-zinc-300 hover:text-white border-t-white/25 active:scale-95 shadow-md touch-manipulation landscape:hidden"
-          title="Блокнот расследования"
+          title="Журнал событий"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
             <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />

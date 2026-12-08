@@ -94,7 +94,7 @@ export class TvErrorBoundary extends Component<
       return this.props.fallback(this.state.error, this.handleManualReset);
     }
 
-    const errorMessage = this.state.error?.message || "Неизвестный системный сбой";
+    const errorMessage = "Произошёл внутренний сбой приложения. Автоматическая перезагрузка восстановит работу.";
     const totalSeconds = this.props.autoReloadSeconds ?? 5;
     const progressPercent = Math.max(0, Math.min(100, (this.state.countdown / totalSeconds) * 100));
 

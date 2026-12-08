@@ -182,7 +182,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                3. Данные при отправке отзыва (FeedbackModal)
+                3. Данные при отправке отзыва
               </h3>
               <p>
                 Технические данные устройства — идентификатор пользователя (<code className="text-xs font-mono text-zinc-300">user_id</code>), строка браузера (<code className="text-xs font-mono text-zinc-300">userAgent</code>) и разрешение экрана — передаются на сервер{" "}

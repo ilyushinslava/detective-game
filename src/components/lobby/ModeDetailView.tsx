@@ -46,8 +46,8 @@ const getModeSummaryItems = (modeId: GameModeType): ModeSummaryItem[] => {
       ];
     case "SECRET_SERVICE":
       return [
-        { icon: Icons.Users, title: "2–6 АГЕНТОВ", subtitle: "СПЕЦСЛУЖБЫ" },
-        { icon: Icons.FileText, title: "КОМПРОМАТ", subtitle: "СБОР 4 ДОСЬЕ" },
+        { icon: Icons.Users, title: "2–4 АГЕНТА", subtitle: "СПЕЦСЛУЖБЫ" },
+        { icon: Icons.FileText, title: "КОМПРОМАТ", subtitle: "СБОР ДОСЬЕ" },
         { icon: Icons.EyeOff, title: "ПРИКРЫТИЕ", subtitle: "ТАЙНЫЕ ЯВКИ" },
       ];
     case "LINE_UP":

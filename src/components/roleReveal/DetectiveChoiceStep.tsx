@@ -23,7 +23,7 @@ export const DetectiveChoiceStep: React.FC<DetectiveChoiceStepProps> = ({
           Выбор личности (1 из 4)
         </span>
         <p className="text-[10px] font-mono text-zinc-500 mb-5 uppercase tracking-widest">
-          Остальные 3 карты составят твою начальную руку доказательств.
+          Остальные 3 карты составят ваше досье алиби.
         </p>
 
         <div className="grid grid-cols-2 gap-3 w-full">

@@ -187,7 +187,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               className="neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Globe className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PUBLIC" ? "text-blue-400" : ""}`} />
-              <span className={lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}>Открытые игры</span>
+              <span className={`truncate ${lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>Открытые</span>
               <Badge pill variant={lobbyTab === "PUBLIC" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {openRoomsCount}
               </Badge>
@@ -203,7 +203,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               className="neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Lock className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PRIVATE" ? "text-blue-400" : ""}`} />
-              <span className={lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}>Приватные игры</span>
+              <span className={`truncate ${lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>Приватные</span>
               <Badge pill variant={lobbyTab === "PRIVATE" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {privateRoomsCount}
               </Badge>

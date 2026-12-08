@@ -177,7 +177,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     } catch (err: any) {
-      setError(err?.message || a.errors.networkError);
+      console.error("[AuthModal] Auth error:", err);
+      setError(a.errors.networkError);
       soundManager.play("error");
       triggerHaptic("error");
     } finally {

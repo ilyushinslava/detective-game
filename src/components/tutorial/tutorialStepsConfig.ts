@@ -11,7 +11,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 5,
       title: "Сдвиг улицы",
       instruction:
-        "Акт I — ты Маньяк. Цель Елена Соколова вне радиуса 3×3. Сдвинь 3-ю колонку вниз, чтобы подтянуть её ближе.",
+        "Акт I — вы Маньяк. Цель Елена Соколова вне радиуса 3×3. Сдвиньте 3-ю колонку вниз, чтобы подтянуть её ближе.",
       actionType: "SHIFT",
       targetShift: {
         type: "COL",
@@ -31,7 +31,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 5,
       title: "Ликвидация",
       instruction:
-        "Обратный сдвиг заблокирован (⊘ Anti-Undo). Елена в радиусе 3×3 — выбери её и нажми «Ликвидация».",
+        "Обратный сдвиг заблокирован (⊘ Anti-Undo). Елена в радиусе 3×3 — выберите её и нажмите «Ликвидация».",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c3"],
       targetCardId: "c3",
@@ -49,7 +49,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 5,
       title: "Зачистка",
       instruction:
-        "Выбывшие жители мешают сдвигам. Нажми «Зачистка» — выбывшие уедут вниз, а живые уплотнятся сверху.",
+        "Выбывшие жители мешают сдвигам. Нажмите «Зачистка» — выбывшие уедут вниз, а живые уплотнятся сверху.",
       actionType: "ACTION_BUTTON",
       buttonActionKey: "CLEANUP",
       buttonLabel: "Зачистка",
@@ -61,9 +61,9 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     {
       step: 4,
       totalSteps: 5,
-      title: "Акт II • Теперь ты — Оперативник",
+      title: "Акт II • Теперь вы — Оперативник",
       instruction:
-        "Акт II — ты Оперативник. Выбери Марию Климову рядом с сектором удара и нажми «Проверка алиби», чтобы просканировать 3×3.",
+        "Акт II — вы Оперативник. Выберите Марию Климову рядом с сектором удара и нажмите «Проверка алиби», чтобы просканировать 3×3.",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c13"],
       targetCardId: "c13",
@@ -82,7 +82,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 5,
       title: "Акт II • Задержание",
       instruction:
-        "Все остальные соседи проверены. В секторе остался один подозреваемый — София Романова. Выбери её и нажми «Задержание»!",
+        "Все остальные соседи проверены. В секторе остался один подозреваемый — София Романова. Выберите её и нажмите «Задержание»!",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c7"],
       targetCardId: "c7",
@@ -104,7 +104,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 4,
       title: "Кража",
       instruction:
-        "Акт I — ты Грабитель, цель — 8 сокровищ. Выбери соседку с монетой (Анна Мороз) и нажми «Кража».",
+        "Акт I — вы Грабитель, цель — 8 сокровищ. Выберите соседку с монетой (Анна Мороз) и нажмите «Кража».",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c5"],
       targetCardId: "c5",
@@ -122,7 +122,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 4,
       title: "Конспирация",
       instruction:
-        "Полиция вышла на след. Нажми «Конспирация» и смени личность на запасную маску из руки (София Романова).",
+        "Полиция вышла на след. Нажмите «Конспирация» и смените личность на запасную маску из руки (София Романова).",
       actionType: "ACTION_BUTTON",
       buttonActionKey: "DISGUISE",
       buttonLabel: "Конспирация",
@@ -134,9 +134,9 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     {
       step: 3,
       totalSteps: 4,
-      title: "Акт II • Теперь ты — Полиция",
+      title: "Акт II • Теперь вы — Полиция",
       instruction:
-        "Акт II — ты Полиция. Шеф далеко, но арестовывать можно рядом с патрульным. Нажми «Вызов патруля» (вор получит +1 монету в суматохе).",
+        "Акт II — вы Полиция. Шеф далеко, но арестовывать можно рядом с патрульным. Нажмите «Вызов патруля» (вор получит +1 монету в суматохе).",
       actionType: "ACTION_BUTTON",
       buttonActionKey: "PATROL_CALL",
       buttonLabel: "Вызов патруля",
@@ -150,7 +150,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 4,
       title: "Задержание через патруль",
       instruction:
-        "София Романова теперь в радиусе 3×3 твоего патрульного. Выбери её и нажми «Задержание»!",
+        "София Романова теперь в радиусе 3×3 вашего патрульного. Выберите её и нажмите «Задержание»!",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c7"],
       targetCardId: "c7",
@@ -169,7 +169,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 2,
       title: "Опрос свидетелей",
       instruction:
-        "Все агенты скрыты, цель в дуэли — 3 компромата. Выбери Софию Романову и нажми «Опрос свидетелей», чтобы просканировать 3×3.",
+        "Все агенты скрыты, цель в дуэли — 3 компромата. Выберите Софию Романову и нажмите «Опрос свидетелей», чтобы просканировать 3×3.",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c7"],
       targetCardId: "c7",
@@ -187,7 +187,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       totalSteps: 2,
       title: "Разоблачение",
       instruction:
-        "Сигнал подтверждён! Непроверенным в секторе и рядом с тобой остался Марк Воронов. Выбери его и нажми «Разоблачение».",
+        "Сигнал подтверждён! Непроверенным в секторе и рядом с вами остался Марк Воронов. Выберите его и нажмите «Разоблачение».",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c2"],
       targetCardId: "c2",

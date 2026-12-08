@@ -1080,7 +1080,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 <div className="leading-tight">
                   <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-400 block font-bold">{killerRoleName}</span>
                   <span className="text-lg sm:text-2xl font-mono font-black text-rose-400">
-                    {killerScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {killerTarget} ЖЕРТВ</span>
+                    {killerScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : isSecretService ? 'КОМПРОМАТА' : 'ЖЕРТВ'}</span>
                   </span>
                 </div>
               </div>
@@ -1090,7 +1090,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 <div className="leading-tight">
                   <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-400 block font-bold">{detectiveRoleName}</span>
                   <span className="text-lg sm:text-2xl font-mono font-black text-blue-400">
-                    {detectiveScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} ОПРАВДАНО</span>
+                    {detectiveScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} {gameState?.mode === 'THIEF_HUNT' ? 'ПАТРУЛЕЙ' : isSecretService ? 'КОМПРОМАТА' : 'ОПРАВДАНО'}</span>
                   </span>
                 </div>
               </div>

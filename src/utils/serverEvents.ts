@@ -130,7 +130,8 @@ export function getServerRejectReasonText(reason?: string): string {
   if (!reason) return "Действие отклонено сервером. Обновите состояние и попробуйте снова.";
   const known = REJECT_REASON_TEXT[reason];
   if (known) return known;
-  return `Действие отклонено сервером (${reason}). Обновите состояние и попробуйте снова.`;
+  console.warn("[serverEvents] Unknown server reject reason:", reason);
+  return "Действие отклонено сервером. Обновите состояние и попробуйте снова.";
 }
 
 /** Текст уведомления о рассинхронизации состояния с рекомендацией переподключиться. */
@@ -138,7 +139,9 @@ export function getSyncErrorMessage(reason?: string): string {
   const base = "Состояние матча рассинхронизировано с сервером. Переподключитесь к комнате, чтобы продолжить.";
   if (!reason || reason === "UNKNOWN_REASON") return base;
   const known = REJECT_REASON_TEXT[reason];
-  return known ? `${base} Причина: ${known}` : `${base} Код: ${reason}.`;
+  if (known) return `${base} Причина: ${known}`;
+  console.warn("[serverEvents] Unknown sync error reason:", reason);
+  return base;
 }
 
 /** Текст финального экрана для аннулированного матча. */

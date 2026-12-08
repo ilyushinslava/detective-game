@@ -99,7 +99,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
               <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Финансирование</span>
               <span className="text-[10px] text-zinc-300 font-sans mt-0.5">Без списания средств</span>
             </div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 border border-zinc-700 rounded px-2 py-0.5">Free</span>
+            <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 border border-zinc-700 rounded px-2 py-0.5">Без ставки</span>
           </div>
 
           <label className="flex min-h-11 items-center gap-3 cursor-pointer touch-manipulation p-1">

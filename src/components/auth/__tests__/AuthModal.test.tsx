@@ -128,7 +128,7 @@ describe("AuthModal", () => {
   });
 
   it("при ошибке валидации выводит сообщение без обрезки текста (whitespace-normal break-words) и без truncate", async () => {
-    mockSignIn.mockRejectedValueOnce(new Error("Логин содержит недопустимые символы или слишком длинный для системы"));
+    mockSignIn.mockResolvedValueOnce({ success: false, error: "Логин содержит недопустимые символы или слишком длинный для системы" });
 
     render(
       <AuthModal

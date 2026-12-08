@@ -79,7 +79,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       triggerHaptic("success");
       setIsSubmitted(true);
     } catch (err: any) {
-      setErrorMessage(err?.message || "Не удалось отправить сообщение. Попробуйте позже.");
+      console.error("[FeedbackModal] Submit error:", err);
+      setErrorMessage("Не удалось отправить сообщение. Попробуйте позже.");
     } finally {
       setIsSubmitting(false);
     }

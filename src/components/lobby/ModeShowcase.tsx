@@ -69,7 +69,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </div>
           <div className="w-28 xl:w-36 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent my-1.5 xl:my-2" />
           <p className="text-[11px] xl:text-xs font-sans text-zinc-400 tracking-wide leading-relaxed">
-            Манипулируй. Вычисляй. Не выдавай себя.
+            Манипулируйте. Вычисляйте. Не выдавайте себя.
           </p>
         </div>
 
@@ -131,7 +131,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 
           {/* Лозунг игры */}
           <p className="text-xs sm:text-sm font-sans text-zinc-300 tracking-wide max-w-[280px] sm:max-w-sm leading-relaxed [@media(max-height:700px)]:hidden">
-            Манипулируй. Вычисляй. Не выдавай себя.
+            Манипулируйте. Вычисляйте. Не выдавайте себя.
           </p>
         </div>
 

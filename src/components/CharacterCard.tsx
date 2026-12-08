@@ -102,7 +102,7 @@ const CharacterCardComponent = ({
                 ? "bg-blue-950/80 border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20"
                 : isExonerated
                   ? "bg-gradient-to-b from-blue-950/50 to-zinc-900 border-zinc-800 shadow-[0_0_10px_rgba(59,130,246,0.25)]"
-                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] backdrop-blur-md shadow-neo-card"
+                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
         isSelected
           ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30 scale-[0.96]`

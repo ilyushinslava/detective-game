@@ -100,3 +100,17 @@
   --neo-control-danger-edge: 251 113 133;
   --neo-control-reward-edge: 252 211 77;
 }
+
+.tv-root {
+  --neo-panel-blur: 0px;
+  --neo-panel-fill: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 9, 11, 0.95) 50%, rgba(0, 0, 0, 0.98) 100%);
+  --neo-panel-fill-hover: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.96) 50%, rgba(0, 0, 0, 0.98) 100%);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root {
+    --neo-panel-blur: 0px;
+    --neo-panel-fill: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 9, 11, 0.95) 50%, rgba(0, 0, 0, 0.98) 100%);
+    --neo-panel-fill-hover: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.96) 50%, rgba(0, 0, 0, 0.98) 100%);
+  }
+}

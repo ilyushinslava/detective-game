@@ -92,10 +92,10 @@ export default {
       keyframes: {
         'liquid-gradient': {
           '0%, 100%': {
-            'background-position': '0% 50%',
+            transform: 'translate3d(-4%, -2%, 0) scale(1.06)',
           },
           '50%': {
-            'background-position': '100% 50%',
+            transform: 'translate3d(4%, 2%, 0) scale(1.06)',
           },
         },
       },

@@ -216,7 +216,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
 
   return (
     <div
-      className={`relative w-full aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden backdrop-blur-md border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
+      className={`relative w-full aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
         isError
           ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
           : isLineActive
@@ -257,12 +257,12 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
       <div className="flex items-center justify-between p-1 sm:p-1.5 z-10 w-full pointer-events-none">
         <span
-          className={`text-[10px] sm:text-xs 2xl:text-sm font-mono font-bold px-1.5 py-0.5 rounded-md backdrop-blur-xs drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+          className={`text-[10px] sm:text-xs 2xl:text-sm font-mono font-bold px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
             isDead
-              ? 'bg-black/70 text-zinc-500 line-through'
+              ? 'bg-zinc-950/90 text-zinc-500 line-through'
               : isExonerated
-                ? 'bg-blue-950/80 text-blue-300 border border-blue-500/30'
-                : 'bg-black/60 text-zinc-300 border border-white/10'
+                ? 'bg-blue-950/90 text-blue-300 border border-blue-500/30'
+                : 'bg-black/85 text-zinc-300 border border-white/10'
           }`}
         >
           #{char.id.replace('c', '').padStart(2, '0')}
@@ -299,7 +299,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className={`border whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.7)] backdrop-blur-sm text-center max-w-full truncate ${
+              <div className={`border whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.7)] text-center max-w-full truncate ${
                 spyMeta
                   ? `${spyMeta.border} bg-zinc-950/95 ${spyMeta.text}`
                   : isSecretService || char.unmaskedSpyIndex !== undefined
@@ -328,7 +328,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className="border border-blue-500/80 bg-zinc-950/95 text-blue-400 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.4)] backdrop-blur-sm text-center max-w-full truncate">
+              <div className="border border-blue-500/80 bg-zinc-950/95 text-blue-400 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.4)] text-center max-w-full truncate">
                 АЛИБИ
               </div>
             </motion.div>
@@ -345,7 +345,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
             >
-              <div className="border border-blue-500/80 bg-blue-950/95 text-blue-300 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.5)] backdrop-blur-sm text-center max-w-full truncate">
+              <div className="border border-blue-500/80 bg-blue-950/95 text-blue-300 whitespace-nowrap font-display font-black uppercase tracking-wider text-[10px] sm:text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.5)] text-center max-w-full truncate">
                 АРЕСТОВАН
               </div>
             </motion.div>
@@ -364,7 +364,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               exit={{ opacity: 0, scale: 0.85 }}
               transition={{ duration: 0.2 }}
               style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none bg-black/60 backdrop-blur-xs rounded-xl"
+              className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none bg-black/85 rounded-xl"
             >
               <span className="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.9)]">
                 {selectedLineType === 'ROW'

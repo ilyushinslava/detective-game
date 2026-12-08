@@ -3,10 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType, type OpponentType, type Role, type GameState } from "./types/game";
-import { GameLifecycleModals } from "./components/GameLifecycleModals";
-import { GameScreen } from "./components/GameScreen";
 import { MainMenu } from "./components/MainMenu";
-import { GameModalsContainer } from "./components/GameModalsContainer";
 import { useProfile } from "./hooks/useProfile";
 import { partyService } from "./utils/partyPeer";
 import { useMultiplayer } from "./utils/useMultiplayer";
@@ -45,6 +42,9 @@ import { safeLocalStorage, safeSessionStorage } from "./utils/storage";
 import { ScreenFallback } from "./components/ui/ScreenFallback";
 // Асинхронные динамические чанки второстепенных экранов (TASK-ARCH-001)
 const DuelScreen = lazy(() => import("./components/duel/DuelScreen").then((m) => ({ default: m.DuelScreen })));
+const GameScreen = lazy(() => import("./components/GameScreen").then((m) => ({ default: m.GameScreen })));
+const GameLifecycleModals = lazy(() => import("./components/GameLifecycleModals").then((m) => ({ default: m.GameLifecycleModals })));
+const GameModalsContainer = lazy(() => import("./components/GameModalsContainer").then((m) => ({ default: m.GameModalsContainer })));
 const TvHomeView = lazy(() => import("./components/tv/TvHomeView").then((m) => ({ default: m.TvHomeView })));
 const TvBoardView = lazy(() => import("./components/tv/TvBoardView").then((m) => ({ default: m.TvBoardView })));
 const TvLobbyView = lazy(() => import("./components/tv/TvLobbyView").then((m) => ({ default: m.TvLobbyView })));
@@ -891,8 +891,9 @@ export default function App() {
           />
         )}
 
-      <GameModalsContainer
-        isQuestionCatalogOpen={isQuestionCatalogOpen}
+      <Suspense fallback={null}>
+        <GameModalsContainer
+          isQuestionCatalogOpen={isQuestionCatalogOpen}
         onCloseQuestionCatalog={() => setIsQuestionCatalogOpen(false)}
         onSelectDuelQuestion={handleSelectDuelQuestion}
         isCandidatesSheetOpen={isCandidatesSheetOpen}
@@ -1070,6 +1071,7 @@ export default function App() {
           window.location.reload();
         }}
       />
+      </Suspense>
 
       {/* Неблокирующий баннер: пауза таймера/двойной дисконнект или краткий отказ действия */}
       <MatchStatusBanner
@@ -1185,7 +1187,8 @@ export default function App() {
                   />
                 </Suspense>
               ) : (
-                <GameScreen
+                <Suspense fallback={null}>
+                  <GameScreen
                   gameState={gameState}
                   isHumanTurn={isHumanTurn}
                   currentRoleName={currentRoleName}
@@ -1245,13 +1248,15 @@ export default function App() {
                   opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
                   isInspectorPending={isInspectorPending}
                   onConfirmTurnReady={() => dispatchAction({ type: "CONFIRM_TURN_READY" })}
-                />
+                  />
+                </Suspense>
               )}
             </div>
           ) : null}
 
         {tvPartyState === "NONE" && (
-          <GameLifecycleModals
+          <Suspense fallback={null}>
+            <GameLifecycleModals
             gameState={gameState}
             setGameState={setGameState}
             isIntroPhase={isIntroPhase}
@@ -1283,7 +1288,8 @@ export default function App() {
             setFullscreenImage={setFullscreenImage}
             rating={onlineResult ? profile.mmr : matchRatingInfo?.rating}
             ratingDelta={onlineResult?.mmrDelta ?? matchRatingInfo?.ratingDelta}
-          />
+            />
+          </Suspense>
         )}
       </div>
 

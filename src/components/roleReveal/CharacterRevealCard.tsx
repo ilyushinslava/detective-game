@@ -1,12 +1,8 @@
 import React from "react";
 import { motion } from "framer-motion";
 import type { Character } from "../../types/game";
+import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { renderSilhouetteSvg } from "./RoleRevealIcons";
-
-const characterImages = import.meta.glob<{ default: string }>(
-  "../../assets/characters/*.webp",
-  { eager: true }
-);
 
 export interface CharacterRevealCardProps {
   character: Character | undefined;
@@ -22,7 +18,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
   onOpenFullscreen,
 }) => {
   const imageAsset = character?.id
-    ? characterImages[`../../assets/characters/${character.id}.webp`]?.default
+    ? getCharacterPortraitPath(character.id)
     : null;
   const gradient = isRed
     ? "from-rose-950 via-zinc-950/80 to-transparent"

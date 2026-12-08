@@ -494,20 +494,30 @@ class PartyService {
     return this.isSessionSuperseded;
   }
 
+  private visibilityChangeHandler: (() => void) | null = null;
+
   constructor() {
     this.setupVisibilityListener();
   }
 
   private setupVisibilityListener(): void {
-    if (typeof document !== "undefined") {
-      document.addEventListener("visibilitychange", () => {
+    if (typeof document !== "undefined" && !this.visibilityChangeHandler) {
+      this.visibilityChangeHandler = () => {
         if (document.visibilityState === "hidden") {
           this.notifyBackground(true);
         } else if (document.visibilityState === "visible") {
           this.notifyBackground(false);
           this.ensureConnection();
         }
-      });
+      };
+      document.addEventListener("visibilitychange", this.visibilityChangeHandler);
+    }
+  }
+
+  private teardownVisibilityListener(): void {
+    if (typeof document !== "undefined" && this.visibilityChangeHandler) {
+      document.removeEventListener("visibilitychange", this.visibilityChangeHandler);
+      this.visibilityChangeHandler = null;
     }
   }
 
@@ -559,6 +569,7 @@ class PartyService {
       } catch (_) {}
       this.disconnect();
     }
+    this.setupVisibilityListener();
 
     this.activeMatchSeat = null;
     this.roomCode = roomCode;
@@ -622,6 +633,7 @@ class PartyService {
           this.failedAttempts = 0;
           if (!waitsForRoomStatus) reportConnected();
           this.stopHeartbeat();
+    this.teardownVisibilityListener();
           this.pingInterval = setInterval(() => {
             if (this.socket && this.socket.readyState === WebSocket.OPEN) {
               this.socket.send(JSON.stringify({ type: "PING" }));
@@ -662,6 +674,7 @@ class PartyService {
                 this.reconnectTimeout = null;
               }
               this.stopHeartbeat();
+    this.teardownVisibilityListener();
               this.emit("sessionSuperseded", { reason: serverEvent.reason });
               return;
             }
@@ -802,6 +815,7 @@ class PartyService {
       ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopHeartbeat();
+    this.teardownVisibilityListener();
           this.socket = null;
           this.onPresenceChanged?.(false);
           if (this.clientType === "TV_DISPLAY" && event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") {
@@ -920,6 +934,7 @@ class PartyService {
     }
     this.queuedActions = [];
     this.stopHeartbeat();
+    this.teardownVisibilityListener();
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       try {
         if (this.clientType !== "TV_DISPLAY") {

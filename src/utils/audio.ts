@@ -81,27 +81,11 @@ class SoundController {
       const savedAmbient = safeLocalStorage.getItem('crime_city_ambient');
       if (savedAmbient !== null) this.isAmbientEnabled = savedAmbient === 'true';
 
-      // Инициализация Web Audio контекста и предзагрузка
-      this.initAudioContext();
-      this.preloadAllBuffers();
-
-      // Fallback пул HTMLAudio
-      if (typeof Audio !== 'undefined') {
-        Object.values(SOUND_LIBRARY).flat().forEach((path) => {
-          const pool: HTMLAudioElement[] = [];
-          for (let i = 0; i < this.POOL_SIZE; i++) {
-            const audio = new Audio(path);
-            audio.preload = 'auto';
-            pool.push(audio);
-          }
-          this.audioPool.set(path, pool);
-          this.poolIndex.set(path, 0);
-        });
-      }
-
+      // Ленивая инициализация: буферы и HTMLAudio-пулы создаются по первому запросу
       // Глобальный триггер разблокировки AudioContext при первом касании/клике
       const unlock = () => {
         this.unlockAudioContext();
+        this.scheduleUiWarmup();
         window.removeEventListener('pointerdown', unlock);
         window.removeEventListener('keydown', unlock);
       };
@@ -171,12 +155,39 @@ class SoundController {
     return decodePromise;
   }
 
-  private preloadAllBuffers(): void {
-    if (!this.ctx) return;
-    const allPaths = Array.from(new Set(Object.values(SOUND_LIBRARY).flat()));
-    for (const path of allPaths) {
-      this.fetchAndDecode(path).catch(() => {});
+  private scheduleUiWarmup(): void {
+    if (!this.isSfxEnabled || typeof window === 'undefined') return;
+    const warmup = () => {
+      if (!this.ctx || !this.isSfxEnabled) return;
+      const uiTypes: SoundType[] = ['click', 'confirm', 'tapMenu'];
+      for (const type of uiTypes) {
+        for (const path of SOUND_LIBRARY[type]) {
+          this.fetchAndDecode(path).catch(() => {});
+        }
+      }
+    };
+    const rIC = (window as unknown as { requestIdleCallback?: (cb: () => void, opts?: { timeout: number }) => number }).requestIdleCallback;
+    if (typeof rIC === 'function') {
+      rIC(warmup, { timeout: 2000 });
+    } else {
+      setTimeout(warmup, 300);
     }
+  }
+
+  private getOrCreateAudioPool(path: string): HTMLAudioElement[] | null {
+    const existing = this.audioPool.get(path);
+    if (existing) return existing;
+    if (typeof Audio === 'undefined') return null;
+
+    const pool: HTMLAudioElement[] = [];
+    for (let i = 0; i < this.POOL_SIZE; i++) {
+      const audio = new Audio(path);
+      audio.preload = 'none';
+      pool.push(audio);
+    }
+    this.audioPool.set(path, pool);
+    this.poolIndex.set(path, 0);
+    return pool;
   }
 
   public play(type: SoundType, volume = 0.75): void {
@@ -233,6 +244,9 @@ class SoundController {
     const selectedPath = variations[randomIndex];
 
     // Приоритет 1: Web Audio API (нулевая задержка, полифония, микширование)
+    if (!this.ctx) {
+      this.initAudioContext();
+    }
     if (this.ctx) {
       if (this.ctx.state === 'suspended') {
         this.ctx.resume().catch(() => {});
@@ -278,9 +292,9 @@ class SoundController {
       }
     }
 
-    // Приоритет 2: HTMLAudioElement fallback
+    // Приоритет 2: HTMLAudioElement fallback (создаётся лениво по первому запросу)
     try {
-      const pool = this.audioPool.get(selectedPath);
+      const pool = this.getOrCreateAudioPool(selectedPath);
       if (pool && pool.length > 0) {
         const index = this.poolIndex.get(selectedPath) || 0;
         const sound = pool[index];

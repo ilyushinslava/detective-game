@@ -129,6 +129,28 @@ img, svg, button {
   .game-over-screen .game-over-exit { @apply mt-1.5; }
 }
 
+.tv-root .neo-card,
+.tv-root .neo-card-interactive {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.tv-root .animate-liquid {
+  animation: none !important;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .neo-card,
+  .neo-card-interactive {
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
+
+  .animate-liquid {
+    animation: none !important;
+  }
+}
+
 /* DEBT-06: Адаптивное масштабирование интерфейса TV Party для больших экранов */
 .tv-root {
   font-size: 14px;

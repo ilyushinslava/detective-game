@@ -1,11 +1,7 @@
 import React from "react";
 import type { Character } from "../../types/game";
+import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { RoleRevealIcons } from "./RoleRevealIcons";
-
-const characterImages = import.meta.glob<{ default: string }>(
-  "../../assets/characters/*.webp",
-  { eager: true }
-);
 
 export interface DetectiveChoiceStepProps {
   inspectorChoices: Character[];
@@ -34,7 +30,7 @@ export const DetectiveChoiceStep: React.FC<DetectiveChoiceStepProps> = ({
           {inspectorChoices.map((char) => {
             const isSelected = selectedInspectorId === char.id;
             const img = char.id
-              ? characterImages[`../../assets/characters/${char.id}.webp`]?.default
+              ? getCharacterPortraitPath(char.id)
               : null;
             return (
               <div

@@ -37,6 +37,7 @@ export default defineConfig({
       },
       workbox: {
         globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,webmanifest}"],
+        globIgnores: ["**/og-image.png"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
       },
     }),

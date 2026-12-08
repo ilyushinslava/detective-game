@@ -28,12 +28,12 @@ export const LiquidBackground: React.FC<LiquidBackgroundProps> = ({ className = 
 
       {/* 2. Первый медленный слой: благородный глубокий сапфир и приглушенный темный бордо */}
       <div
-        className="absolute inset-0 opacity-55 animate-liquid bg-[length:200%_200%] bg-[radial-gradient(circle_at_25%_30%,_rgba(30,58,138,0.28),_transparent_60%),radial-gradient(circle_at_75%_70%,_rgba(76,5,25,0.26),_transparent_60%),radial-gradient(circle_at_50%_50%,_rgba(15,23,42,0.40),_transparent_70%)] will-change-[background-position]"
+        className="absolute -inset-[8%] opacity-55 animate-liquid motion-reduce:animate-none bg-[radial-gradient(circle_at_25%_30%,_rgba(30,58,138,0.28),_transparent_60%),radial-gradient(circle_at_75%_70%,_rgba(76,5,25,0.26),_transparent_60%),radial-gradient(circle_at_50%_50%,_rgba(15,23,42,0.40),_transparent_70%)] will-change-transform"
       />
 
       {/* 3. Второй медленный слой (противоход): глубокий полуночный индиго и сдержанный винный оттенок */}
       <div
-        className="absolute inset-0 opacity-35 animate-liquid bg-[length:200%_200%] bg-[radial-gradient(circle_at_70%_25%,_rgba(37,99,235,0.16),_transparent_55%),radial-gradient(circle_at_30%_75%,_rgba(120,15,45,0.15),_transparent_55%)] [animation-direction:reverse] [animation-duration:28s] will-change-[background-position]"
+        className="absolute -inset-[8%] opacity-35 animate-liquid motion-reduce:animate-none bg-[radial-gradient(circle_at_70%_25%,_rgba(37,99,235,0.16),_transparent_55%),radial-gradient(circle_at_30%_75%,_rgba(120,15,45,0.15),_transparent_55%)] [animation-direction:reverse] [animation-duration:28s] will-change-transform"
       />
 
       {/* 4. Мягкая виньетка по периметру: концентрирует контраст в центре и гасит пересветы */}

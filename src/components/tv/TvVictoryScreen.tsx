@@ -81,12 +81,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const detectivePortraitUrl = detective?.id ? getCharacterPortraitPath(detective.id) : '';
 
   return (
-    <div className="relative h-[100dvh] w-full bg-background-surface text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
-      {/* Драматический нео-нуар градиент победы */}
+    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
+      {/* Драматический нео-нуар градиент победы на угольной базе #07080B */}
       <div
         className={`absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,${
-          isKillerWinner ? '#3b0816_0%,#150910_45%' : '#0b1e42_0%,#091124_45%'
-        },rgb(var(--neo-background-surface))_100%)] pointer-events-none`}
+          isKillerWinner ? '#3b0816_0%,#14080e_45%' : '#0b1e42_0%,#09101d_45%'
+        },rgb(var(--neo-background-main))_100%)] pointer-events-none`}
       />
       <div
         className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${
@@ -95,13 +95,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       />
 
       {/* Верхняя строка статуса */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 relative z-10 shrink-0">
+      <div className="flex items-center justify-between border-b border-border-subtle pb-3 relative z-10 shrink-0">
         <div className="flex items-center gap-3">
           <span
             className={`h-2.5 w-2.5 rounded-full shrink-0 ${
               isKillerWinner
-                ? 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.9)] animate-pulse'
-                : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-pulse'
+                ? 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.9)]'
+                : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]'
             }`}
           />
           <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold">
@@ -138,12 +138,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         {/* Сетка досье и разоблачения тайной личности */}
         <div className="grid grid-cols-2 gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
           {/* Левая колонка: Сорванная маска преступника */}
-          <div className="neo-card p-4 lg:p-6 rounded-3xl border-t-2 border-t-rose-500/60 bg-zinc-950/70 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col items-center justify-between text-center min-h-0">
+          <div className="neo-panel p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/65 shadow-neo-tv-panel flex flex-col items-center justify-between text-center min-h-0">
             <div className="text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">
               ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
             </div>
 
-            <div className="relative aspect-[3/4] h-44 sm:h-52 lg:h-60 rounded-2xl overflow-hidden border border-rose-500/40 shadow-2xl bg-black my-auto shrink-0">
+            <div className="relative aspect-[3/4] h-44 sm:h-52 lg:h-60 rounded-neo-panel overflow-hidden border border-rose-500/40 shadow-neo-card bg-background-main my-auto shrink-0">
               {killerPortraitUrl ? (
                 <img
                   src={killerPortraitUrl}
@@ -155,27 +155,27 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   НЕТ ФОТО
                 </div>
               )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-transparent to-transparent pointer-events-none" />
+              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent pointer-events-none" />
               <div className="absolute bottom-2 left-2 right-2 text-left">
-                <div className="text-sm lg:text-base font-black text-white font-display truncate">
+                <div className="text-sm lg:text-base font-black text-white font-display whitespace-normal break-words leading-tight">
                   {killer?.name || 'Неизвестный'}
                 </div>
-                <div className="text-xs font-sans text-rose-300 font-bold truncate">
+                <div className="text-xs font-sans text-rose-300 font-bold whitespace-normal break-words leading-snug mt-0.5">
                   {killerRoleName}
                 </div>
               </div>
             </div>
 
-            <div className="mt-2 w-full pt-2 border-t border-white/10 flex items-center justify-between text-xs text-zinc-400">
-              <span className="font-sans font-bold uppercase text-xs">ИГРОК:</span>
-              <span className="font-bold text-white truncate max-w-[200px]">
+            <div className="mt-2 w-full pt-2 border-t border-border-subtle flex items-center justify-between gap-3 text-xs text-zinc-400">
+              <span className="font-sans font-bold uppercase text-xs shrink-0">ИГРОК:</span>
+              <span className="font-bold text-white whitespace-normal break-words leading-tight text-right">
                 {killerNickname || 'Агент Преступника'}
               </span>
             </div>
           </div>
 
           {/* Правая колонка: Досье партии и детектив */}
-          <div className="neo-card p-4 lg:p-6 rounded-3xl border-t-2 border-t-blue-500/60 bg-zinc-950/70 backdrop-blur-md shadow-[0_20px_50px_rgba(0,0,0,0.7)] flex flex-col justify-between min-h-0">
+          <div className="neo-panel p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-blue-500/65 shadow-neo-tv-panel flex flex-col justify-between min-h-0">
             <div className="flex items-center justify-between mb-2">
               <span className="text-xs font-display uppercase tracking-widest text-blue-300/90 font-bold">
                 МАТЕРИАЛЫ СЛЕДСТВИЯ
@@ -184,19 +184,19 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             </div>
 
             <div className="grid grid-cols-2 gap-3 my-auto">
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
+              <div className="neo-panel p-3 rounded-neo-panel text-center">
                 <div className="text-2xl lg:text-3xl font-black text-white font-display">{turnCount}</div>
                 <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
               </div>
-              <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
+              <div className="neo-panel p-3 rounded-neo-panel text-center">
                 <div className="text-2xl lg:text-3xl font-black text-rose-400 font-display">{eliminatedCount}</div>
                 <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
               </div>
             </div>
 
             {/* Блок детектива */}
-            <div className="p-3 rounded-2xl bg-blue-950/30 border border-blue-500/30 flex items-center gap-3">
-              <div className="w-12 h-12 rounded-xl overflow-hidden bg-black shrink-0 border border-blue-500/40">
+            <div className="neo-panel p-3 rounded-neo-panel border-blue-500/35 flex items-center gap-3">
+              <div className="w-12 h-12 rounded-neo-control overflow-hidden bg-background-main shrink-0 border border-blue-500/40">
                 {detectivePortraitUrl ? (
                   <img
                     src={detectivePortraitUrl}
@@ -210,13 +210,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-display uppercase text-blue-400 font-bold tracking-wider">
+                <div className="text-xs font-display uppercase text-blue-400 font-bold tracking-wider whitespace-normal break-words leading-tight">
                   {detectiveRoleName}
                 </div>
-                <div className="text-sm font-bold text-white truncate font-display">
+                <div className="text-sm font-bold text-white whitespace-normal break-words leading-tight font-display mt-0.5">
                   {detective?.name || 'Следственная группа'}
                 </div>
-                <div className="text-xs text-zinc-400 truncate font-sans">
+                <div className="text-xs text-zinc-300 whitespace-normal break-words leading-snug font-sans mt-0.5">
                   Игрок: {detectiveNickname || 'Агент Следствия'}
                 </div>
               </div>
@@ -226,7 +226,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       </div>
 
       {/* Нижняя панель действий (D-Pad TV навигация) */}
-      <div className="w-full relative z-10 shrink-0 pt-2 border-t border-white/10 flex flex-col items-center gap-2">
+      <div className="w-full relative z-10 shrink-0 pt-2 border-t border-border-subtle flex flex-col items-center gap-2">
         <div className="flex items-center justify-center gap-2 w-full max-w-2xl" role="radiogroup" aria-label="Распределение ролей на реванш">
           {([
             { id: 'SWAP', label: '⇄ Поменяться ролями' },
@@ -244,10 +244,10 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   soundManager.play('click');
                   setRematchRoleAction(opt.id);
                 }}
-                className={`px-3 py-1.5 rounded-xl border text-xs lg:text-sm font-display font-bold uppercase tracking-wider transition-all cursor-pointer ${
+                className={`neo-btn px-3 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer ${
                   isSelected
-                    ? 'bg-blue-950/80 border-blue-400/70 text-blue-100 shadow-[0_0_15px_rgba(59,130,246,0.3)]'
-                    : 'bg-zinc-900/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25'
+                    ? 'neo-btn-law text-blue-50 shadow-[0_0_15px_rgba(37,99,235,0.35)]'
+                    : 'neo-btn-secondary text-zinc-300 hover:text-white'
                 }`}
               >
                 {opt.label}
@@ -267,10 +267,10 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               soundManager.play('confirm');
               onRestart(rematchRoleAction);
             }}
-            className={`flex-1 h-12 lg:h-14 rounded-2xl font-display font-black uppercase tracking-wider text-sm lg:text-base transition-all duration-300 cursor-pointer ${
+            className={`neo-btn flex-1 h-12 lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
               focusedControl === 'RESTART'
-                ? 'bg-rose-600 hover:bg-rose-500 text-white shadow-[0_0_30px_rgba(244,63,94,0.55)] scale-102 border-rose-400'
-                : 'bg-zinc-900/80 border-white/15 text-zinc-300 hover:text-white'
+                ? 'neo-btn-danger text-white shadow-[0_0_30px_rgba(225,29,72,0.5)] scale-102'
+                : 'neo-btn-secondary text-zinc-300 hover:text-white'
             }`}
           >
             <div className="flex items-center justify-center gap-2.5">
@@ -289,10 +289,10 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               soundManager.play('confirm');
               onExitToLobby();
             }}
-            className={`flex-1 h-12 lg:h-14 rounded-2xl font-display font-black uppercase tracking-wider text-sm lg:text-base transition-all duration-300 cursor-pointer ${
+            className={`neo-btn flex-1 h-12 lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
               focusedControl === 'LOBBY'
-                ? 'bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_30px_rgba(37,99,235,0.55)] scale-102 border-blue-400'
-                : 'bg-zinc-900/80 border-white/15 text-zinc-300 hover:text-white'
+                ? 'neo-btn-law text-white shadow-[0_0_30px_rgba(37,99,235,0.5)] scale-102'
+                : 'neo-btn-secondary text-zinc-300 hover:text-white'
             }`}
           >
             <div className="flex items-center justify-center gap-2.5">

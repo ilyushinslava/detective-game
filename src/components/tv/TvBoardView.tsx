@@ -42,6 +42,91 @@ import { TvPauseModal } from './TvPauseModal';
 // Чуть больше, чем на мобильном (5000 мс), чтобы текст успели прочитать с дивана.
 const TV_REJECT_NOTICE_MS = 5500;
 
+type TvCityTensionLevel = 'ROUTINE' | 'ALERT' | 'PARANOIA' | 'PANIC';
+
+const TV_TENSION_STAGES: Array<{
+  id: TvCityTensionLevel;
+  label: string;
+  percent: number;
+  labelClass: string;
+  barClass: string;
+  dotClass: string;
+  boardAccentClass: string;
+  atmosphereGlow: string;
+}> = [
+  {
+    id: 'ROUTINE',
+    label: 'ШТАТНЫЙ РЕЖИМ',
+    percent: 24,
+    labelClass: 'text-blue-300',
+    barClass: 'bg-gradient-to-r from-blue-600 to-blue-400',
+    dotClass: 'bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.85)]',
+    boardAccentClass:
+      'border-t-blue-500/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(37,99,235,0.2)]',
+    atmosphereGlow: 'radial-gradient(ellipse 95% 55% at 50% -8%, rgba(37, 99, 235, 0.24), transparent 65%)',
+  },
+  {
+    id: 'ALERT',
+    label: 'ТРЕВОГА',
+    percent: 52,
+    labelClass: 'text-amber-300',
+    barClass: 'bg-gradient-to-r from-amber-600 to-amber-400',
+    dotClass: 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.85)]',
+    boardAccentClass:
+      'border-t-amber-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_44px_rgba(245,158,11,0.22)]',
+    atmosphereGlow: 'radial-gradient(ellipse 98% 58% at 50% -8%, rgba(217, 119, 6, 0.24), transparent 66%)',
+  },
+  {
+    id: 'PARANOIA',
+    label: 'ПАРАНОЙЯ',
+    percent: 78,
+    labelClass: 'text-rose-300',
+    barClass: 'bg-gradient-to-r from-amber-500 to-rose-500',
+    dotClass: 'bg-rose-400 shadow-[0_0_9px_rgba(244,63,94,0.85)]',
+    boardAccentClass:
+      'border-t-rose-500/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_60px_rgba(0,0,0,0.92),0_0_52px_rgba(225,29,72,0.28)]',
+    atmosphereGlow: 'radial-gradient(ellipse 100% 62% at 50% -8%, rgba(225, 29, 72, 0.28), transparent 68%)',
+  },
+  {
+    id: 'PANIC',
+    label: 'ПАНИКА',
+    percent: 96,
+    labelClass: 'text-rose-400',
+    barClass: 'bg-gradient-to-r from-rose-600 to-rose-400',
+    dotClass: 'bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.95)]',
+    boardAccentClass:
+      'border-t-rose-400/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_22px_65px_rgba(0,0,0,0.94),0_0_65px_rgba(225,29,72,0.42)]',
+    atmosphereGlow: 'radial-gradient(ellipse 105% 68% at 50% -8%, rgba(225, 29, 72, 0.4), transparent 70%)',
+  },
+];
+
+const ROUND_EVIDENCE_POOL: Record<GameModeType, Array<{ text: string; code: string }>> = {
+  MANIAC_VS_OPERATIVE: [
+    { text: 'Камера у чёрного входа зафиксировала силуэт в длинном плаще. На брусчатке осталась пуговица с медным кантом.', code: 'УЛИКА #24-А • СЕКТОР НАБЛЮДЕНИЯ' },
+    { text: 'В переулке за телефонной будкой обнаружен свежий отпечаток подошвы и обрывок маршрутной квитанции.', code: 'УЛИКА #24-Б • ТРАСОЛОГИЯ' },
+    { text: 'Диспетчерская сообщила о коротком замыкании фонарей ровно за минуту до перемещения в квартале.', code: 'УЛИКА #24-В • ГОРОДСКАЯ СЕТЬ' },
+    { text: 'Свидетель из ночной аптеки заметил человека, сверявшего список адресов под козырьком подъезда.', code: 'УЛИКА #24-Г • ОПРОС ОЧЕВИДЦЕВ' },
+    { text: 'Криминалисты сняли частицы уличной глины у пожарной лестницы — подозреваемый меняет позицию в толпе.', code: 'УЛИКА #24-Д • ЭКСПЕРТИЗА' },
+  ],
+  THIEF_HUNT: [
+    { text: 'Сейфовый датчик зафиксировал магнитный импульс рядом с витриной. Оцепление стягивается к перекрёстку.', code: 'СВОДКА #11-А • СИГНАЛИЗАЦИЯ' },
+    { text: 'На водосточной трубе найдены волокна замшевых перчаток — грабитель уходит через соседние дворы.', code: 'СВОДКА #11-Б • КРИМИНАЛИСТИКА' },
+    { text: 'Патрульный экипаж обнаружил сброшенный футляр от монет в двух кварталах от центральной площади.', code: 'СВОДКА #11-В • ПАТРУЛЬ' },
+    { text: 'Камера ломбарда засекла поспешную смену верхней одежды в проходной арке.', code: 'СВОДКА #11-Г • НАРУЖНОЕ НАБЛЮДЕНИЕ' },
+  ],
+  SECRET_SERVICE: [
+    { text: 'Пеленгатор перехватил короткую шифрограмму на резервной частоте дипломатического квартала.', code: 'ПЕРЕХВАТ #07-А • РАДИОКОНТРОЛЬ' },
+    { text: 'В камере хранения вокзала оставлен пустой дипломат с двойным дном и следами микроплёнки.', code: 'ПЕРЕХВАТ #07-Б • КОНТРРАЗВЕДКА' },
+    { text: 'Наружное наблюдение зафиксировало тайную закладку под скамьёй у северного сквера.', code: 'ПЕРЕХВАТ #07-В • АГЕНТУРА' },
+    { text: 'Служба безопасности обнаружила поддельный пропуск с печатью закрытого сектора.', code: 'ПЕРЕХВАТ #07-Г • ДОПУСК' },
+  ],
+  LINE_UP: [
+    { text: 'Показания ключевого свидетеля сузили круг примет: подозреваемый избегает прямого света прожекторов.', code: 'ПРОТОКОЛ #03-А • ОПОЗНАНИЕ' },
+    { text: 'Сличение архивных карточек выявило несовпадение в заявленном маршруте подозреваемого.', code: 'ПРОТОКОЛ #03-Б • КАРТОТЕКА' },
+    { text: 'Эксперт-физиономист отметил характерную деталь одежды на снимке с дорожной камеры.', code: 'ПРОТОКОЛ #03-В • ФОТОРОБОТ' },
+  ],
+};
+
 export interface TvBoardViewProps {
   gameState: GameState;
   selectedLine?: LastShift | { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null;
@@ -235,7 +320,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
             src={portraitUrl}
             alt={char.name}
             className={`w-full h-full object-cover object-center ${
-              isDead ? 'grayscale opacity-35 brightness-75' : 'opacity-90 contrast-110'
+              isDead ? 'grayscale contrast-125 opacity-40 brightness-75' : 'opacity-90 contrast-110'
             }`}
             onError={() => setImgError(true)}
             decoding="async"
@@ -245,10 +330,13 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
             {renderSilhouette(char.id)}
           </div>
         )}
+        {isDead && !char.isArrested && (
+          <div aria-hidden="true" className="absolute inset-0 bg-rose-950/35" />
+        )}
       </div>
 
       {/* 2. Тонкий стеклянный блик на верхней кромке карточки */}
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-xl z-base" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-panel z-base" />
 
       {!inRadarArea && !inRadarCenter && (
         <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
@@ -287,39 +375,45 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
         </div>
       </div>
 
-      {/* 4. Центральные статус-штампы (УБИТ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) через AnimatePresence */}
+      {/* 4. Центральные тактильные штампы досье (ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
       <AnimatePresence>
         {isDead && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1">
+          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
             <motion.div
               key={`tv_dead_${char.id}`}
               style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              initial={{ opacity: 0, scale: 0.6, rotate: -25 }}
-              animate={{ opacity: 1, scale: 1, rotate: -12 }}
+              initial={{ opacity: 0, scale: 0.6, rotate: -22 }}
+              animate={{ opacity: 1, scale: 1, rotate: -10 }}
               exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
+              transition={{ duration: 0.32, ease: 'easeOut' }}
+              className="max-w-full"
             >
-              <div className={`border whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_15px_rgba(220,38,38,0.7)] text-center max-w-full truncate ${
-                spyMeta
-                  ? `${spyMeta.border} bg-zinc-950/95 ${spyMeta.text}`
-                  : isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? 'border-rose-600 bg-rose-950/95 text-rose-300'
-                    : char.isArrested
-                      ? 'border-blue-500/80 bg-blue-950/95 text-blue-300 shadow-[0_0_12px_rgba(59,130,246,0.5)]'
-                      : 'border-rose-600 bg-rose-950/95 text-rose-300'
-              }`}>
+              <div
+                data-testid="tv-eliminated-stamp"
+                className={`font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight ${
+                  spyMeta
+                    ? `border-2 ${spyMeta.border} bg-zinc-950/95 ${spyMeta.text} shadow-neo-card`
+                    : isSecretService || char.unmaskedSpyIndex !== undefined
+                      ? 'tv-wax-stamp text-rose-100'
+                      : char.isArrested
+                        ? 'tv-law-stamp text-blue-100'
+                        : 'tv-wax-stamp text-rose-100'
+                }`}
+              >
                 {isSecretService || char.unmaskedSpyIndex !== undefined
                   ? (spyMeta?.name ? `РАСКРЫТ: ${spyMeta.name.toUpperCase()}` : 'РАСКРЫТ')
                   : char.isArrested
                     ? 'АРЕСТОВАН'
-                    : 'УБИТ'}
+                    : isManiacMode(mode)
+                      ? 'ЖЕРТВА'
+                      : 'ВЫБЫЛ'}
               </div>
             </motion.div>
           </div>
         )}
 
         {isExonerated && !isDead && !char.isArrested && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1">
+          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
             <motion.div
               key={`tv_alibi_${char.id}`}
               style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
@@ -327,8 +421,9 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
               animate={{ opacity: 1, scale: 1, rotate: 6 }}
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="max-w-full"
             >
-              <div className="border border-blue-500/80 bg-zinc-950/95 text-blue-400 whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.4)] text-center max-w-full truncate">
+              <div className="tv-law-stamp text-blue-100 font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight">
                 АЛИБИ
               </div>
             </motion.div>
@@ -336,16 +431,17 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
         )}
 
         {char.isArrested && !isDead && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1">
+          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
             <motion.div
               key={`tv_arrest_${char.id}`}
               style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              initial={{ opacity: 0, scale: 0.6, rotate: -25 }}
-              animate={{ opacity: 1, scale: 1, rotate: -12 }}
+              initial={{ opacity: 0, scale: 0.6, rotate: -22 }}
+              animate={{ opacity: 1, scale: 1, rotate: -10 }}
               exit={{ opacity: 0, scale: 0.6 }}
               transition={{ duration: 0.35, ease: 'easeOut' }}
+              className="max-w-full"
             >
-              <div className="border border-blue-500/80 bg-blue-950/95 text-blue-300 whitespace-nowrap font-display font-black uppercase tracking-wider text-xs 2xl:text-sm px-2 py-0.5 rounded shadow-[0_0_12px_rgba(59,130,246,0.5)] text-center max-w-full truncate">
+              <div className="tv-law-stamp text-blue-100 font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight">
                 АРЕСТОВАН
               </div>
             </motion.div>
@@ -953,6 +1049,66 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const boardSize = gameState?.board?.length || 5;
   const flatCards = (gameState?.board || []).flat();
 
+  const deadCardsCount = useMemo(() => flatCards.filter((c) => !c.isAlive).length, [flatCards]);
+  const logEntriesCount = gameState?.log?.length ?? 0;
+  const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
+
+  // Механика №3: Шкала паранойи / Накал в городе (авторасчёт из раунда и доли выбывших + ручное переключение)
+  const autoTensionIdx = useMemo(() => {
+    const totalCards = Math.max(1, flatCards.length);
+    const eliminatedShare = deadCardsCount / totalCards;
+    const goalRatio = killerTarget > 0 ? killerScore / killerTarget : 0;
+    const roundProgress = Math.min(1, (roundNumber - 1) / 7);
+    const metric = Math.max(goalRatio * 0.9, eliminatedShare * 2.2, roundProgress);
+    if (metric >= 0.75) return 3;
+    if (metric >= 0.5) return 2;
+    if (metric >= 0.25) return 1;
+    return 0;
+  }, [flatCards.length, deadCardsCount, killerScore, killerTarget, roundNumber]);
+
+  const [manualTensionIdx, setManualTensionIdx] = useState<number | null>(null);
+
+  useEffect(() => {
+    if (logEntriesCount === 0 && deadCardsCount === 0) {
+      setManualTensionIdx(null);
+    }
+  }, [logEntriesCount, deadCardsCount]);
+
+  const activeTensionIdx = manualTensionIdx ?? autoTensionIdx;
+  const activeTension = TV_TENSION_STAGES[activeTensionIdx] ?? TV_TENSION_STAGES[0];
+
+  const handleCycleTension = () => {
+    soundManager.play('click');
+    setManualTensionIdx((activeTensionIdx + 1) % TV_TENSION_STAGES.length);
+  };
+
+  // Механика №2: Вскрываемый конверт «Улика раунда» (автопривязка к раунду/фазе + открытие кликом или сменой раунда)
+  const [isEvidenceOpen, setIsEvidenceOpen] = useState<boolean>(false);
+  const prevRoundRef = useRef<number>(roundNumber);
+
+  useEffect(() => {
+    if (roundNumber !== prevRoundRef.current) {
+      prevRoundRef.current = roundNumber;
+      setIsEvidenceOpen(roundNumber > 1);
+    }
+  }, [roundNumber]);
+
+  const roundEvidence = useMemo(() => {
+    const modeKey: GameModeType = gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE;
+    const pool = ROUND_EVIDENCE_POOL[modeKey] || ROUND_EVIDENCE_POOL.MANIAC_VS_OPERATIVE;
+    const phaseOffset = isKillerTurn ? 0 : 1;
+    const baseItem = pool[(roundNumber - 1 + phaseOffset) % pool.length];
+    const phaseTitle = isSecretService
+      ? 'АГЕНТУРНАЯ СВОДКА'
+      : isKillerTurn
+        ? 'НОЧНОЙ ОТЧЁТ'
+        : 'СВОДКА СЛЕДСТВИЯ';
+    return {
+      text: baseItem.text,
+      meta: `${baseItem.code} • ${phaseTitle}`,
+    };
+  }, [gameState?.mode, roundNumber, isKillerTurn, isSecretService]);
+
   const radarTargetId = gameState?.interrogationRadar?.targetId;
   const radarCoords = useMemo(() => {
     if (!radarTargetId || !gameState?.board) return null;
@@ -1075,21 +1231,30 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   }
 
   return (
-    <div ref={boardRef} className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border">
-      {/* Кинематографичный радиальный градиент Neo-Noir */}
+    <div
+      ref={boardRef}
+      data-tv-tension={activeTension.id}
+      className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border"
+    >
+      {/* Кинематографичный радиальный градиент Neo-Noir + динамическое акцентное свечение накала */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 pointer-events-none transition-all duration-500"
+        style={{ background: activeTension.atmosphereGlow }}
+      />
 
       {/* Верхний компактный хедер телевизора */}
-      <div className="neo-card flex items-center justify-between px-neo-panel py-2 rounded-neo-panel border-t-2 border-t-rose-500/50 shadow-[0_4px_24px_rgba(0,0,0,0.7)] shrink-0 z-10">
+      <div className="neo-panel flex items-center justify-between gap-4 px-neo-panel py-2 rounded-neo-panel border-t-2 border-t-rose-500/50 shrink-0 z-10">
         {/* Статусы и счета участников */}
-        <div className="flex items-center gap-6 lg:gap-8">
+        <div className="flex items-center gap-5 lg:gap-7 min-w-0">
           {isSecretService && spies.length > 0 ? (
             spies.map((spy, idx) => {
               const color = SPY_COLORS[idx % SPY_COLORS.length];
               return (
                 <div key={spy.id || idx} className="flex items-center gap-2.5">
                   <span className={`h-3 w-3 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
-                  <span className="text-base sm:text-lg font-bold tracking-wide text-zinc-200 font-display">
+                  <span className="text-base sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words leading-tight">
                     {spy.name}: <span className={`${color.text} font-mono font-black text-lg sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
                   </span>
                 </div>
@@ -1106,7 +1271,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   </span>
                 </div>
               </div>
-              <div className="h-7 w-px bg-white/10" />
+              <div className="h-7 w-px bg-white/10 shrink-0" />
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
                 <div className="leading-tight">
@@ -1120,14 +1285,42 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           )}
         </div>
 
-        {/* Кнопка вызова меню паузы */}
-        <div className="flex items-center gap-3">
+        {/* Правый блок статус-бара: Индикатор «Накал в городе» + Кнопка меню паузы */}
+        <div className="flex items-center gap-3 shrink-0">
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="tv-city-tension"
+            onClick={handleCycleTension}
+            title="Нажмите, чтобы переключить уровень накала в городе"
+            className="neo-panel neo-btn rounded-neo-control px-3 py-1.5 flex items-center gap-3 text-left border border-white/15 hover:border-white/30"
+          >
+            <div>
+              <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-400 leading-none">
+                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${activeTension.dotClass}`} />
+                <span>НАКАЛ В ГОРОДЕ</span>
+              </div>
+              <div
+                data-testid="tv-city-tension-label"
+                className={`font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight mt-0.5 ${activeTension.labelClass}`}
+              >
+                {activeTension.label}
+              </div>
+            </div>
+            <div className="w-20 sm:w-24 h-2.5 rounded-full bg-background-main border border-white/10 overflow-hidden p-0.5 shrink-0">
+              <div
+                className={`h-full rounded-full transition-all duration-500 ${activeTension.barClass}`}
+                style={{ width: `${activeTension.percent}%` }}
+              />
+            </div>
+          </button>
+
           <Button
             variant="secondary"
             data-tv-pause-btn="true"
             tabIndex={0}
             onClick={() => setFocusedControl('CONTINUE')}
-            className="px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wider gap-2 focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
+            className="neo-btn neo-btn-secondary px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wider gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
           >
             <Icons.Settings />
             <span>МЕНЮ ПАУЗЫ [ESC]</span>
@@ -1137,9 +1330,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
       <div className="flex-1 flex gap-3 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
-        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой) */}
+        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой и свечением накала) */}
         <div className="w-[66%] lg:w-[68%] h-full flex items-center justify-center min-w-0">
-          <div className="neo-card relative w-full h-full max-w-[min(100%,calc(100vh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-2xl sm:rounded-3xl border-t-2 border-t-rose-500/40 shadow-[0_20px_60px_rgba(0,0,0,0.9)] flex items-center justify-center">
+          <div
+            className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100vh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
+          >
             {/* 10-foot Режиссёрский событийный баннер над полем */}
             <AnimatePresence>
               {currentBanner && (
@@ -1153,16 +1348,16 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   className="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-auto max-w-[90%]"
                 >
                   <div
-                    className={`neo-card flex items-center gap-3 px-5 py-2 rounded-2xl shadow-2xl border backdrop-blur-xl ${
+                    className={`neo-panel flex items-center gap-3 px-5 py-2 rounded-neo-panel border ${
                       currentBanner.tone === 'danger'
-                        ? 'bg-rose-950/95 border-rose-500/80 text-rose-100 shadow-[0_0_35px_rgba(225,29,72,0.5)]'
+                        ? 'border-rose-500/80 text-rose-100 shadow-[0_0_35px_rgba(225,29,72,0.5)]'
                         : currentBanner.tone === 'warning'
-                          ? 'bg-amber-950/95 border-amber-500/80 text-amber-100 shadow-[0_0_35px_rgba(245,158,11,0.5)]'
-                          : 'bg-zinc-950/95 border-blue-500/80 text-zinc-100 shadow-[0_0_35px_rgba(37,99,235,0.5)]'
+                          ? 'border-amber-500/80 text-amber-100 shadow-[0_0_35px_rgba(245,158,11,0.5)]'
+                          : 'border-blue-500/80 text-zinc-100 shadow-[0_0_35px_rgba(37,99,235,0.5)]'
                     }`}
                   >
                     {currentBanner.shiftDir && (
-                      <div className="p-1 rounded-lg bg-white/10 text-blue-400">
+                      <div className="p-1 rounded-neo-control bg-white/10 text-blue-400">
                         {currentBanner.shiftDir === 'LEFT' && <Icons.ArrowLeft />}
                         {currentBanner.shiftDir === 'RIGHT' && <Icons.ArrowRight />}
                         {currentBanner.shiftDir === 'UP' && <Icons.ArrowUp />}
@@ -1197,7 +1392,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 max-w-[92%] pointer-events-none"
                 >
-                  <div className="neo-card flex items-center gap-3 bg-rose-950/95 border border-rose-500/70 text-rose-100 rounded-2xl px-5 py-3 shadow-2xl">
+                  <div className="neo-panel flex items-center gap-3 border-rose-500/75 text-rose-100 rounded-neo-panel px-5 py-3 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
                     <span className="shrink-0 text-rose-300" aria-hidden="true">
                       <Icons.AlertCircle />
                     </span>
@@ -1282,28 +1477,26 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" className="shrink-0" />
           )}
 
-          {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (МАКСИМАЛЬНО КОМПАКТНЫЙ) */}
-          <div className={`neo-card p-2.5 sm:p-3 rounded-2xl border border-white/10 border-t-2 transition-all duration-500 shadow-xl relative overflow-hidden shrink-0 ${
+          {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД */}
+          <div className={`neo-panel p-2.5 sm:p-3 rounded-neo-panel border-t-2 transition-all duration-500 relative overflow-hidden shrink-0 ${
             isKillerTurn
-              ? 'border-t-rose-500/80 bg-gradient-to-br from-rose-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(225,29,72,0.25)]'
-              : 'border-t-blue-500/80 bg-gradient-to-br from-blue-950/45 via-white/[0.04] to-black/80 shadow-[0_8px_30px_rgba(37,99,235,0.25)]'
+              ? 'border-t-rose-500/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_30px_rgba(225,29,72,0.22)]'
+              : 'border-t-blue-500/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_30px_rgba(37,99,235,0.22)]'
           }`}>
             <div className="flex items-center mb-1">
-              <span className={`inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-display font-bold uppercase tracking-wider border shadow-xs ${
+              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider border ${
                 isKillerTurn
-                  ? 'bg-rose-950/80 border-rose-500/40 text-rose-200'
-                  : 'bg-blue-950/80 border-blue-500/40 text-blue-200'
+                  ? 'bg-rose-950/85 border-rose-500/45 text-rose-200'
+                  : 'bg-blue-950/85 border-blue-500/45 text-blue-200'
               }`}>
-                <span className={`h-1.5 w-1.5 rounded-full ${isKillerTurn ? 'bg-rose-400' : 'bg-blue-400'} animate-pulse`} />
-                {canonicalGameModeName}
+                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-400' : 'bg-blue-400'}`} />
+                <span className="whitespace-normal break-words leading-tight">{canonicalGameModeName}</span>
               </span>
             </div>
 
             <div className="flex items-center gap-2.5">
-              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl border flex items-center justify-center font-display text-xl sm:text-2xl font-black text-white shrink-0 shadow-md ${
-                isKillerTurn
-                  ? 'bg-gradient-to-br from-rose-600 to-rose-700 border-white/30 shadow-[0_0_15px_rgba(225,29,72,0.5)]'
-                  : 'bg-gradient-to-br from-blue-600 to-blue-800 border-white/30 shadow-[0_0_15px_rgba(37,99,235,0.5)]'
+              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center font-display text-xl sm:text-2xl font-black text-white shrink-0 ${
+                isKillerTurn ? 'neo-btn-danger' : 'neo-btn-law'
               }`}>
                 {activeTurnName.charAt(0).toUpperCase()}
               </div>
@@ -1311,10 +1504,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 <div className="text-xs font-display uppercase tracking-widest text-zinc-400 font-bold leading-none mb-0.5">
                   АКТИВНЫЙ ИГРОК
                 </div>
-                <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase truncate text-white drop-shadow leading-tight font-display">
+                <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white drop-shadow leading-tight font-display">
                   {activeTurnName.toUpperCase()}
                 </div>
-                <div className="text-white/50 text-xs font-sans truncate leading-tight">
+                <div className="text-zinc-400 text-xs font-sans whitespace-normal break-words leading-tight mt-0.5">
                   {canonicalGameModeName}
                 </div>
               </div>
@@ -1322,18 +1515,18 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           </div>
 
           {/* БЛОК 2: ДОСТУПНЫЕ ДЕЙСТВИЯ ТЕКУЩЕЙ РОЛИ (FLEX-1 СО СКРОЛЛОМ) */}
-          <div className="neo-card px-2.5 py-2 sm:px-3 2xl:py-3 rounded-2xl border border-white/10 border-t-2 border-t-blue-500/50 shadow-xl flex-1 min-h-0 flex flex-col gap-1 2xl:gap-2 overflow-hidden">
+          <div className="neo-panel px-2.5 py-2 sm:px-3 2xl:py-2.5 rounded-neo-panel border-t-2 border-t-blue-500/55 flex-1 min-h-0 flex flex-col gap-1 2xl:gap-1.5 overflow-hidden">
             {/* Блок «Выбранная линия» */}
             {selectedLine ? (
-              <div className="px-2 py-1 2xl:p-2 rounded-xl bg-blue-950/40 border border-blue-400/50 shadow-[0_0_15px_rgba(37,99,235,0.25)] flex items-center justify-between gap-2 2xl:block 2xl:space-y-0.5 shrink-0">
-                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1 font-bold">
-                  <span className="h-1.5 w-1.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_4px_rgba(37,99,235,0.8)]" />
+              <div className="neo-panel px-2.5 py-1.5 rounded-neo-control border-blue-400/55 shadow-[0_0_15px_rgba(37,99,235,0.25)] flex items-center justify-between gap-2 shrink-0">
+                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
+                  <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-[0_0_4px_rgba(37,99,235,0.8)]" />
                   ВЫБРАННАЯ ЛИНИЯ
                 </div>
                 <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
                   <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
                   {selectedLineDir && (
-                    <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-md bg-blue-950/90 border border-blue-400/60 shadow-xs">
+                    <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
                       {selectedLineType === 'ROW'
                         ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
                         : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
@@ -1345,33 +1538,35 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
             {/* Заголовок блока действий */}
             <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
-              <span className="flex items-center gap-1.5">
-                <span className={`h-2 w-2 rounded-full ${isKillerTurn ? 'bg-rose-500' : 'bg-blue-500'}`} />
+              <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
+                <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-500' : 'bg-blue-500'}`} />
                 ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
               </span>
             </div>
 
             {/* Список действий со скроллом */}
-            <div className="flex-1 overflow-y-auto min-h-0 space-y-0.5 2xl:space-y-1 pr-1 custom-scrollbar">
+            <div className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1 custom-scrollbar">
               {/* Маневр поля */}
-              <div className={`px-1.5 py-1 sm:px-2.5 rounded-xl border flex items-center justify-between transition-all ${
+              <div className={`neo-panel px-2 py-1.5 sm:px-2.5 rounded-neo-control flex items-center justify-between gap-2 transition-all ${
                 selectedLine
-                  ? 'bg-gradient-to-r from-blue-900/80 via-blue-950/90 to-zinc-950 border-blue-400 shadow-[0_0_15px_rgba(37,99,235,0.35)]'
-                  : 'bg-white/[0.04] border-white/10 hover:border-white/20'
+                  ? 'border-blue-400/80 border-t-blue-300 shadow-[0_0_16px_rgba(37,99,235,0.32)]'
+                  : 'border-white/10 hover:border-white/20'
               }`}>
-                <div className="flex items-center gap-2 flex-1 min-w-0 pr-2">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0">
+                <div className="flex items-center gap-2 flex-1 min-w-0">
+                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0">
                     <ActionIcons.Shift className="w-3.5 h-3.5" />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide truncate font-display">МАНЕВР ПОЛЯ</div>
-                    <div data-tv-action-description className="font-sans text-base 2xl:text-lg leading-tight text-zinc-300">
+                    <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
+                      МАНЕВР ПОЛЯ
+                    </div>
+                    <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
                       {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
                     </div>
                   </div>
                 </div>
                 {selectedLine && (
-                  <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded border bg-blue-600 text-white border-blue-400">
+                  <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded-neo-card-compact neo-btn-law text-white">
                     В ПРОЦЕССЕ
                   </span>
                 )}
@@ -1379,27 +1574,31 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
               {/* Специфические действия роли */}
               {roleSpecificActions.map((act, i) => {
-                const borderClass = act.tone === 'red'
-                  ? 'border-rose-600/35 bg-gradient-to-r from-rose-950/50 via-zinc-900/60 to-black/60'
+                const borderAccent = act.tone === 'red'
+                  ? 'border-rose-500/40 border-t-rose-400/55'
                   : act.tone === 'blue'
-                  ? 'border-blue-500/35 bg-gradient-to-r from-blue-950/50 via-zinc-900/60 to-black/60'
-                  : act.tone === 'amber'
-                  ? 'border-amber-500/35 bg-gradient-to-r from-amber-950/50 via-zinc-900/60 to-black/60'
-                  : 'border-white/10 bg-white/[0.04]';
+                    ? 'border-blue-500/40 border-t-blue-400/55'
+                    : act.tone === 'amber'
+                      ? 'border-amber-500/40 border-t-amber-400/55'
+                      : 'border-white/10';
 
                 return (
-                  <div key={i} className={`px-1.5 py-1 sm:px-2.5 rounded-xl border flex items-center justify-between transition-all ${borderClass}`}>
-                    <div className="flex items-center gap-2 flex-1 min-w-0 pr-2">
-                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-lg bg-black/40 border border-white/10 flex items-center justify-center shrink-0">
+                  <div key={i} className={`neo-panel px-2 py-1.5 sm:px-2.5 rounded-neo-control flex items-center justify-between gap-2 transition-all ${borderAccent}`}>
+                    <div className="flex items-center gap-2 flex-1 min-w-0">
+                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0">
                         {act.icon}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide truncate font-display">{act.name}</div>
-                        <div data-tv-action-description className="font-sans text-base 2xl:text-lg leading-tight text-zinc-300">{act.desc}</div>
+                        <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
+                          {act.name}
+                        </div>
+                        <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
+                          {act.desc}
+                        </div>
                       </div>
                     </div>
                     {act.badge && act.badge !== 'ДОСТУПНО' && (
-                      <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded border bg-amber-950/80 text-amber-300 border-amber-500/50 font-black">
+                      <span className="shrink-0 text-xs font-display font-black px-2 py-0.5 rounded-neo-card-compact border bg-amber-950/85 text-amber-200 border-amber-500/50">
                         {act.badge}
                       </span>
                     )}
@@ -1409,24 +1608,81 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             </div>
           </div>
 
-          {/* БЛОК 3: ХРОНИКА РАССЛЕДОВАНИЯ (КОМПАКТНЫЙ СНИЗУ) */}
-          <div className="neo-card p-2.5 sm:p-3 rounded-2xl border border-white/10 border-t-2 border-t-amber-500/50 shadow-xl h-[130px] sm:h-[150px] 2xl:h-[180px] shrink-0 flex flex-col min-h-0 overflow-hidden">
-            <div className="flex items-center text-base lg:text-lg font-display uppercase tracking-widest text-zinc-300 mb-1.5 font-bold shrink-0">
+          {/* БЛОК 3: МЕХАНИКА №2 — ВСКРЫВАЕМЫЙ КОНВЕРТ «УЛИКА РАУНДА» */}
+          <button
+            type="button"
+            tabIndex={-1}
+            data-testid="tv-evidence-envelope"
+            aria-expanded={isEvidenceOpen}
+            onClick={() => {
+              soundManager.play('click');
+              setIsEvidenceOpen((prev) => !prev);
+            }}
+            className={`dossier-folder w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-all hover:brightness-105 ${
+              isEvidenceOpen ? 'envelope-open' : ''
+            }`}
+          >
+            <div className="flex items-center justify-between gap-2 mb-1.5">
+              <span className="font-mono text-xs font-bold uppercase tracking-wider text-amber-300">
+                УЛИКА РАУНДА №{roundNumber}
+              </span>
+              <span
+                className={`font-mono text-xs px-2 py-0.5 rounded-neo-card-compact border font-bold ${
+                  isEvidenceOpen
+                    ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/40'
+                    : 'bg-amber-950/75 text-amber-200 border-amber-400/35'
+                }`}
+              >
+                {isEvidenceOpen ? 'ВСКРЫТО' : 'ЗАПЕЧАТАНО'}
+              </span>
+            </div>
+
+            <div className="relative rounded-neo-control bg-gradient-to-b from-[#352b20] to-[#1d1711] border border-amber-300/25 px-3 pb-2.5 pt-6 shadow-neo-card overflow-hidden">
+              {/* Верхний клапан конверта с сургучной печатью */}
+              <div
+                aria-hidden="true"
+                className="envelope-flap absolute inset-x-0 top-0 h-5 bg-gradient-to-b from-[#493b2b] to-[#2d241b] border-b border-amber-200/25 rounded-t-neo-control flex items-center justify-center z-20"
+              >
+                <span className="w-4 h-4 rounded-full bg-rose-800 border border-rose-300/60 shadow flex items-center justify-center">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-200/90" />
+                </span>
+              </div>
+
+              {/* Выезжающий бланк сводки криминалиста */}
+              <div className={`evidence-slip ${isEvidenceOpen ? 'opacity-100' : 'opacity-65 translate-y-0.5'}`}>
+                <p
+                  data-testid="tv-evidence-text"
+                  className="text-xs sm:text-sm font-sans font-medium text-amber-100 leading-snug whitespace-normal break-words"
+                >
+                  {isEvidenceOpen
+                    ? roundEvidence.text
+                    : 'Конверт криминалиста опечатан. Нажмите, чтобы вскрыть сводку текущего раунда.'}
+                </p>
+                <p className="font-mono text-xs text-amber-400/85 mt-1 leading-tight">
+                  {isEvidenceOpen ? roundEvidence.meta : 'ОТДЕЛ КРИМИНАЛИСТИКИ • ОПЕЧАТАНО'}
+                </p>
+              </div>
+            </div>
+          </button>
+
+          {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (КОМПАКТНЫЙ СНИЗУ) */}
+          <div className="neo-panel p-2 sm:p-2.5 rounded-neo-panel border-t-2 border-t-amber-500/50 h-[106px] sm:h-[120px] 2xl:h-[152px] shrink-0 flex flex-col min-h-0 overflow-hidden">
+            <div className="flex items-center text-sm lg:text-base font-display uppercase tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
               <span className="flex items-center gap-1.5">
                 <Icons.Terminal />
                 ХРОНИКА РАССЛЕДОВАНИЯ
               </span>
             </div>
 
-            <div className="flex-1 space-y-1.5 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
+            <div className="flex-1 space-y-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
               {gameState?.log && gameState.log.length > 0 ? (
                 gameState.log.slice(-8).map((entry, idx) => (
                   <div
                     key={idx}
-                    className="p-1.5 sm:p-2 rounded-lg bg-white/[0.03] border border-white/5 text-zinc-200 flex items-start gap-1.5 shadow-xs backdrop-blur-sm font-sans leading-relaxed"
+                    className="p-1.5 rounded-neo-control bg-white/[0.03] border border-white/10 text-zinc-200 flex items-start gap-1.5 font-sans leading-snug"
                   >
                     <span className="text-amber-400 font-mono font-bold shrink-0">›</span>
-                    <span className="flex-1 text-sm lg:text-base">{entry}</span>
+                    <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
                   </div>
                 ))
               ) : (

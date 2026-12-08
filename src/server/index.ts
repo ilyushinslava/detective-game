@@ -393,9 +393,16 @@ export default class GameRoomServer {
       unregisterRoom(roomCode);
       this.state.readyClients.clear();
     } else {
-      if (!this.isTvParty && playerWhoLeft?.isHost && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
+      if (
+        !this.isTvParty &&
+        playerWhoLeft?.isHost &&
+        (this.state.status === "WAITING" ||
+          this.state.status === "READY_TO_START" ||
+          this.state.status === "FINISHED")
+      ) {
         if (!remainingPlayers.some((p) => p.isHost)) {
-          remainingPlayers[0].isHost = true;
+          const nextHost = remainingPlayers.find((p) => !p.isDisconnected) || remainingPlayers[0];
+          if (nextHost) nextHost.isHost = true;
         }
       }
       if (this.state.status === "PLAYING") {
@@ -932,9 +939,16 @@ export default class GameRoomServer {
     if (clientType === "TV_DISPLAY") {
       const existingTvIds = Object.keys(this.state.tvDisplays);
       const isExistingTv = Boolean(this.state.tvDisplays[clientId]);
+      const isTokenMatchedTvReplacement = Boolean(
+        this.tvSessionToken &&
+          incomingAuthToken &&
+          incomingAuthToken === this.tvSessionToken &&
+          existingTvIds.length >= 1 &&
+          !isExistingTv
+      );
 
       // К комнате может подключиться только 1 ТВ-дисплей (SEC-05)
-      if (existingTvIds.length >= 1 && !isExistingTv) {
+      if (existingTvIds.length >= 1 && !isExistingTv && !isTokenMatchedTvReplacement) {
         try {
           conn.send(JSON.stringify({ type: "ERROR", message: "MAX_TV_REACHED" }));
           conn.close();
@@ -949,6 +963,22 @@ export default class GameRoomServer {
           conn.close();
         } catch (_err) {}
         return;
+      }
+
+      if (isTokenMatchedTvReplacement) {
+        const connections = this.room?.getConnections?.() ?? this.room?._connectionsMap?.values() ?? [];
+        for (const oldTvId of existingTvIds) {
+          const oldConnId = this.state.tvDisplays[oldTvId]?.connectionId;
+          if (oldConnId && oldConnId !== conn.id) {
+            for (const previous of connections) {
+              if (previous.id === oldConnId) {
+                try { previous.close(1000, "TV_SESSION_REPLACED"); } catch (_) {}
+                break;
+              }
+            }
+          }
+          delete this.state.tvDisplays[oldTvId];
+        }
       }
 
       const morseCode = this.reserveMorseCode(conn);
@@ -1204,6 +1234,21 @@ export default class GameRoomServer {
             clientId,
           })
         );
+        const turnTimerFields =
+          this.state.status === "PLAYING"
+            ? {
+                turnRemainingMs: this.turnTimerState.isPaused
+                  ? this.turnTimerState.remainingMs
+                  : this.turnTimerState.timer
+                    ? Math.max(
+                        0,
+                        this.turnTimerState.remainingMs -
+                          (Date.now() - this.turnTimerState.startedAt)
+                      )
+                    : this.turnTimerState.remainingMs,
+                turnTimerPaused: this.turnTimerState.isPaused,
+              }
+            : {};
         conn.send(
           JSON.stringify({
             type: "SESSION_RESTORED",
@@ -1213,6 +1258,7 @@ export default class GameRoomServer {
             state: maskedSnapshot,
             authToken: rotatedAuthToken,
             clientId,
+            ...turnTimerFields,
           })
         );
         conn.send(
@@ -1224,6 +1270,7 @@ export default class GameRoomServer {
             state: maskedSnapshot,
             authToken: rotatedAuthToken,
             clientId,
+            ...turnTimerFields,
           })
         );
       } catch (_err) {}
@@ -2394,9 +2441,8 @@ export default class GameRoomServer {
       }
 
       if (action.type === "PLAYER_READY") {
-        if (this.isTvParty && (player?.isDisconnected ||
-          (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START"))) return;
-        const wasPlaying = this.state.status === "PLAYING";
+        if (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START") return;
+        if (this.isTvParty && player?.isDisconnected) return;
         if (senderClientId) {
           this.state.readyClients.add(senderClientId);
         }
@@ -2405,7 +2451,7 @@ export default class GameRoomServer {
             this.state.status = "READY_TO_START";
           } else {
             this.state.status = "PLAYING";
-            if (!wasPlaying) this.beginMatch(this.state.gameState?.opponent === "ONLINE");
+            this.beginMatch(this.state.gameState?.opponent === "ONLINE");
             publicRoomsRegistry.delete(this.getRoomCode());
             // Запускаем серверный таймер хода при переходе в PLAYING по готовности
             // обоих игроков (PLAYER_READY), без ТВ-экрана.

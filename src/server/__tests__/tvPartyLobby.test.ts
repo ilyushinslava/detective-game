@@ -288,4 +288,35 @@ describe("TV Party: запуск и жизнь лобби", () => {
     action(host, "START_MATCH");
     expect(server.state.status).toBe("PLAYING");
   });
+
+  it("игнорирует PLAYER_READY во время PLAYING и не перезапускает матч", () => {
+    const host = connect("host", "PLAYER", { isHost: "true" });
+    const guest = connect("guest", "PLAYER");
+    action(host, "PLAYER_READY");
+    action(guest, "PLAYER_READY");
+    expect(server.state.status).toBe("PLAYING");
+    const gameIdBefore = server.state.gameState?.gameId;
+
+    host.send.mockClear();
+    guest.send.mockClear();
+    action(host, "PLAYER_READY");
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.gameState?.gameId).toBe(gameIdBefore);
+    expect(message(host, "ALL_PLAYERS_READY")).toBeUndefined();
+  });
+
+  it("замещает зависшую ТВ-сессию при совпадении tvSessionToken и новом clientId", () => {
+    const tv = connect("tv-old", "TV_DISPLAY");
+    const tvToken = message(tv, "AUTH_TOKEN").authToken;
+
+    const tvNew = connect("tv-new-socket", "TV_DISPLAY", {
+      clientId: "tv-new",
+      authToken: tvToken,
+    });
+
+    expect(tv.close).toHaveBeenCalledWith(1000, "TV_SESSION_REPLACED");
+    expect(message(tvNew, "ERROR")).toBeUndefined();
+    expect(message(tvNew, "AUTH_TOKEN")?.clientId).toBe("tv-new");
+    expect(Object.keys(server.state.tvDisplays)).toEqual(["tv-new"]);
+  });
 });

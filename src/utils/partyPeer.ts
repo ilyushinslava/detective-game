@@ -101,6 +101,7 @@ class PartyService {
   private clientType?: string | null;
   public bet?: number;
   private pingInterval: ReturnType<typeof setInterval> | null = null;
+  private lastPongAt = 0;
   private isExplicitDisconnect: boolean = false;
   /**
    * Сервер заместил эту сессию новым подключением с тем же authToken
@@ -633,12 +634,20 @@ class PartyService {
           this.failedAttempts = 0;
           if (!waitsForRoomStatus) reportConnected();
           this.stopHeartbeat();
-    this.teardownVisibilityListener();
+          const heartbeatIntervalMs = GAME_CONFIG.NETWORK.RECONNECT.HEARTBEAT_INTERVAL_MS;
+          this.lastPongAt = Date.now();
           this.pingInterval = setInterval(() => {
-            if (this.socket && this.socket.readyState === WebSocket.OPEN) {
-              this.socket.send(JSON.stringify({ type: "PING" }));
+            if (this.socket === ws && ws.readyState === WebSocket.OPEN) {
+              if (Date.now() - this.lastPongAt >= heartbeatIntervalMs * 2) {
+                this.stopHeartbeat();
+                try {
+                  ws.close();
+                } catch (_) {}
+                return;
+              }
+              ws.send(JSON.stringify({ type: "PING" }));
             }
-          }, GAME_CONFIG.NETWORK.RECONNECT.HEARTBEAT_INTERVAL_MS);
+          }, heartbeatIntervalMs);
 
           const actionsToProcess = [...this.queuedActions];
           this.queuedActions = [];
@@ -681,6 +690,9 @@ class PartyService {
           }
 
           if (data.type === "PONG") {
+            if (this.socket === ws) {
+              this.lastPongAt = Date.now();
+            }
             return;
           }
 
@@ -815,7 +827,6 @@ class PartyService {
       ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopHeartbeat();
-    this.teardownVisibilityListener();
           this.socket = null;
           this.onPresenceChanged?.(false);
           if (this.clientType === "TV_DISPLAY" && event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") {
@@ -934,6 +945,7 @@ class PartyService {
     }
     this.queuedActions = [];
     this.stopHeartbeat();
+    this.lastPongAt = 0;
     this.teardownVisibilityListener();
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       try {

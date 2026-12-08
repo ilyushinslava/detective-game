@@ -262,6 +262,23 @@ describe("PartyService Network Client", () => {
       partyService.ensureConnection();
       expect(MockWebSocket.instances.length).toBeGreaterThan(1);
     });
+
+    it("закрывает зомби-сокет и запускает реконнект, если PONG не пришёл за 2 интервала пинга", () => {
+      partyService.connect("ROOM_PONG_TIMEOUT", "Агент", true, "SKHVATKA");
+      const ws = MockWebSocket.instances[0];
+      ws.simulateOpen();
+
+      // Через 1 интервал (15s) отправляется PING, сокет ещё открыт.
+      vi.advanceTimersByTime(15000);
+      expect(ws.readyState).toBe(MockWebSocket.OPEN);
+
+      // Через 2-й интервал (ещё 15s) PONG так и не пришёл — сокет закрывается и планируется реконнект.
+      vi.advanceTimersByTime(15000);
+      expect(ws.readyState).toBe(MockWebSocket.CLOSED);
+
+      vi.advanceTimersByTime(2000);
+      expect(MockWebSocket.instances.length).toBeGreaterThan(1);
+    });
   });
 
   describe("Античит и валидация сетевых пакетов (Стальной Щит)", () => {

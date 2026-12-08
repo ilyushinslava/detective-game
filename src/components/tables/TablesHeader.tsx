@@ -1,5 +1,6 @@
 import React, { useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
+import { Badge } from "../ui/Badge";
 
 const Icons = {
   ChevronLeft: () => (
@@ -128,7 +129,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             )}
 
             {/* Главный сегмент-контрол раздела: [ Столы | Друзья ] (монохромные иконки, 0 эмодзи) */}
-            <div className="flex items-center p-1 rounded-xl bg-background-surface/50 border border-white/5 backdrop-blur-md shrink-0">
+            <div className="flex items-center p-1 rounded-neo-control bg-background-surface/50 border border-white/5 backdrop-blur-md shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -136,11 +137,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   onNetworkTabChange?.("TABLES");
                 }}
                 aria-pressed={networkTab === "TABLES"}
-                className={`neo-tab min-h-11 sm:min-h-0 py-1 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none touch-manipulation ${
-                  networkTab === "TABLES"
-                    ? "bg-background-panel text-white border border-white/10 shadow-sm"
-                    : "border border-transparent"
-                }`}
+                className="neo-tab min-h-11 sm:min-h-0 py-1 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
               >
                 <Icons.Radar className={`w-3.5 h-3.5 ${networkTab === "TABLES" ? "text-blue-400" : ""}`} />
                 <span>Столы</span>
@@ -153,11 +150,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   onNetworkTabChange?.("FRIENDS");
                 }}
                 aria-pressed={networkTab === "FRIENDS"}
-                className={`neo-tab min-h-11 sm:min-h-0 py-1 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-all duration-150 flex items-center gap-1.5 cursor-pointer select-none touch-manipulation ${
-                  networkTab === "FRIENDS"
-                    ? "bg-background-panel text-white border border-white/10 shadow-sm"
-                    : "border border-transparent"
-                }`}
+                className="neo-tab min-h-11 sm:min-h-0 py-1 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
               >
                 <Icons.Users className={`w-3.5 h-3.5 ${networkTab === "FRIENDS" ? "text-blue-400" : ""}`} />
                 <span>Друзья</span>
@@ -183,7 +176,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
         {/* Стеклянный сегмент-контрол вкладок комнат (только для вкладки TABLES) */}
         {networkTab === "TABLES" && (
-          <div className="flex items-center gap-1.5 bg-background-surface/30 p-1.5 rounded-2xl border border-white/5 backdrop-blur-sm self-start sm:self-auto shrink-0 max-w-full">
+          <div className="flex items-center gap-1.5 bg-background-surface/30 p-1.5 rounded-neo-panel border border-white/5 backdrop-blur-sm self-start sm:self-auto shrink-0 max-w-full">
             <button
               type="button"
               onClick={() => {
@@ -191,19 +184,13 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 onTabChange("PUBLIC");
               }}
               aria-pressed={lobbyTab === "PUBLIC"}
-              className={`neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer select-none touch-manipulation flex items-center justify-center gap-1 sm:gap-2 ${
-                lobbyTab === "PUBLIC"
-                  ? "bg-background-panel rounded-xl shadow-lg border border-white/10 text-white"
-                  : "bg-transparent border border-transparent"
-              }`}
+              className="neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Globe className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PUBLIC" ? "text-blue-400" : ""}`} />
               <span className={lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}>Открытые игры</span>
-              <span className={`shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded-full border transition-colors ${
-                lobbyTab === "PUBLIC" ? "bg-blue-500/15 text-blue-200 border-blue-500/30" : "bg-white/[0.04] border-white/5"
-              }`}>
+              <Badge pill variant={lobbyTab === "PUBLIC" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {openRoomsCount}
-              </span>
+              </Badge>
             </button>
 
             <button
@@ -213,19 +200,13 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 onTabChange("PRIVATE");
               }}
               aria-pressed={lobbyTab === "PRIVATE"}
-              className={`neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer select-none touch-manipulation flex items-center justify-center gap-1 sm:gap-2 ${
-                lobbyTab === "PRIVATE"
-                  ? "bg-background-panel rounded-xl shadow-lg border border-white/10 text-white"
-                  : "bg-transparent border border-transparent"
-              }`}
+              className="neo-tab min-h-11 sm:min-h-0 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Lock className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PRIVATE" ? "text-blue-400" : ""}`} />
               <span className={lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}>Приватные игры</span>
-              <span className={`shrink-0 text-[10px] font-mono px-1.5 py-0.5 rounded-full border transition-colors ${
-                lobbyTab === "PRIVATE" ? "bg-blue-500/15 text-blue-200 border-blue-500/30" : "bg-white/[0.04] border-white/5"
-              }`}>
+              <Badge pill variant={lobbyTab === "PRIVATE" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {privateRoomsCount}
-              </span>
+              </Badge>
             </button>
           </div>
         )}
@@ -241,7 +222,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               setIsDropdownOpen((prev) => !prev);
             }}
             aria-expanded={isDropdownOpen}
-            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-xl text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer"
+            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Icons.Filter className="text-zinc-400" />
@@ -253,7 +234,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
           {/* Выпадающий список режимов */}
           {isDropdownOpen && (
-            <div className="absolute left-4 right-4 top-full mt-1.5 z-50 rounded-2xl bg-zinc-950/95 border border-white/15 p-1.5 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
+            <div className="absolute left-4 right-4 top-full mt-1.5 z-50 rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
               {roomFilters.map((filter) => {
                 const isSelected = roomFilter === filter.id;
                 return (
@@ -265,7 +246,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                       onFilterChange(filter.id);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-xl text-xs font-sans font-bold uppercase tracking-wider transition-all duration-100 cursor-pointer touch-manipulation text-left ${
+                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-all duration-100 cursor-pointer touch-manipulation text-left ${
                       isSelected
                         ? "bg-white/15 text-white border border-white/20 shadow-xs"
                         : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] border border-transparent"
@@ -292,15 +273,12 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               <button
                 key={filter.id}
                 type="button"
+                aria-pressed={isActive}
                 onClick={() => {
                   if (soundManager?.play) soundManager.play("tapMenu");
                   onFilterChange(filter.id);
                 }}
-                className={`h-7 px-3.5 text-[11px] font-sans font-bold uppercase tracking-wider rounded-lg transition-all duration-150 cursor-pointer select-none shrink-0 border focus:outline-none active:scale-95 ${
-                  isActive
-                    ? "bg-white/15 text-white border-white/25 shadow-xs"
-                    : "bg-white/[0.03] text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.07] border-white/5"
-                }`}
+                className="neo-tab h-7 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus:outline-none active:scale-95"
               >
                 {filter.label}
               </button>

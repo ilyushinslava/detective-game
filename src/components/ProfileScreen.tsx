@@ -4,6 +4,8 @@ import { useTranslation } from '../i18n/context';
 import { soundManager } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
 import { Button } from './ui/Button';
+import { Card } from './ui/Card';
+import { Badge } from './ui/Badge';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { validatePlayerName } from '../utils/nameFilter';
 import { useAuthSafe } from '../contexts/AuthContext';
@@ -276,7 +278,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4 overflow-y-auto custom-scrollbar">
         
         {/* Карточка агента (Удостоверение) */}
-        <div className="neo-card border-t-white/20 rounded-neo-panel py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
+        <Card className="py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
           <div className="flex flex-col items-center gap-3 relative z-10 text-center">
             {/* Аватар */}
             <div className="relative group shrink-0">
@@ -307,12 +309,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {/* Инфо и имя */}
             <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
               <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-300 font-bold bg-zinc-900/80 px-2 py-0.5 rounded border border-white/10">
+                <Badge variant="neutral">
                   {p.level} {profile.level || 1}
-                </span>
-                <span className="text-[10px] font-mono text-zinc-400 font-bold bg-zinc-900/80 px-2 py-0.5 rounded border border-white/10">
+                </Badge>
+                <Badge variant="neutral" className="text-zinc-400">
                   {p.online}
-                </span>
+                </Badge>
               </div>
 
               {isEditing ? (
@@ -398,7 +400,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </Card>
 
         {/* Переключатель разделов профиля (Neo-Noir Segmented Control) */}
         <div className="bg-zinc-900/90 border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
@@ -412,11 +414,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 setActiveTab(id);
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
-                activeTab === id
-                  ? 'bg-neo-glass/15 border border-border-strong text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
+              className="neo-tab flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider"
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{label}</span>
@@ -454,14 +452,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             />
 
             {/* Кнопка-строка «Последние матчи» для открытия модального окна */}
-            <button
-              type="button"
+            <Card
+              as="button"
+              variant="interactive"
               onClick={() => {
                 soundManager.play('tapMenu');
                 triggerHaptic('light');
                 setIsMatchHistoryOpen(true);
               }}
-              className="neo-card border-t-white/20 rounded-neo-panel p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] transition-all cursor-pointer group shrink-0"
+              className="border-t-white/20 p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] cursor-pointer group shrink-0"
             >
               <div className="flex items-center gap-2.5">
                 <span className="p-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 group-hover:text-white transition-colors">
@@ -476,7 +475,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <span className="text-[10px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
                 <ProfileIcons.ChevronRight className="w-4 h-4" />
               </div>
-            </button>
+            </Card>
           </>
         )}
 

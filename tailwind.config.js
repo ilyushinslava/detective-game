@@ -53,7 +53,11 @@ export default {
         mono: 'var(--neo-font-mono)',
         'tv-key': 'var(--neo-font-tv-key)',
       },
-      fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
+      fontSize: {
+        'neo-notice': 'var(--neo-font-notice-size)',
+        'neo-badge': 'var(--neo-font-badge-size)',
+        'neo-caption': 'var(--neo-font-caption-size)',
+      },
       borderRadius: {
         'neo-panel': 'var(--neo-radius-panel)',
         'neo-panel-large': 'var(--neo-radius-panel-large)',

@@ -3,6 +3,7 @@ import { LobbyGrid } from "./LobbyGrid";
 import { NetworkSidebar } from "./NetworkSidebar";
 import { BiometricSlider } from "../BiometricSlider";
 import { Icons } from "../ui/Icons";
+import { Card } from "../ui/Card";
 
 export interface ModeShowcaseProps {
   title?: string;
@@ -139,9 +140,11 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           {/* [ЕЩЕ ВЫШЕ] Горизонтальный ряд «Справочник» и «Обучение» */}
           {/* Верхняя панель: Справочник и Обучение */}
           <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
-            <button
+            <Card
+              as="button"
+              variant="interactive"
               onClick={onOpenRules}
-              className="h-10 sm:h-11 rounded-2xl neo-card-interactive transition-all flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
+              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <Icons.Shield />
@@ -154,13 +157,15 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   {t.menu.rulebookDesc || "Правила игры"}
                 </span>
               </div>
-            </button>
+            </Card>
 
-            <button
+            <Card
+              as="button"
+              variant="interactive"
               onClick={onOpenTutorial}
               data-testid="open-tutorial-btn"
               onPointerEnter={() => import("../TutorialScreen")}
-              className="h-10 sm:h-11 rounded-2xl neo-card-interactive transition-all flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
+              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus:outline-none"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 sm:w-5 sm:h-5">
@@ -176,17 +181,19 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   {t.menu.tutorialDesc || "Обучающий курс"}
                 </span>
               </div>
-            </button>
+            </Card>
           </div>
 
           {/* [НАД НИМ] Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
           <div className="grid grid-cols-2 gap-2 sm:gap-2.5 w-full">
             {/* Режим 1 (1 колонка): Одиночная (PVE) */}
-            <button
+            <Card
+              as="button"
+              variant="interactive"
               onClick={onSelectSolo}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
+              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Cards className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="flex flex-col mt-1.5 min-w-0 flex-1 justify-center">
@@ -194,14 +201,16 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   {t.menu.soloCases || "Одиночные дела"}
                 </span>
               </div>
-            </button>
+            </Card>
 
             {/* Режим 2 (1 колонка): На одном экране (Pass & Play PVP) */}
-            <button
+            <Card
+              as="button"
+              variant="interactive"
               onClick={onSelectLocalDuel}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
+              className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Users className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="flex flex-col mt-1.5 min-w-0 flex-1 justify-center">
@@ -209,15 +218,17 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   {t.menu.localDuel || "На одном экране"}
                 </span>
               </div>
-            </button>
+            </Card>
 
             {/* Режим 3 (2 колонки - широкий ТВ-режим): ТВ Режим (TV PARTY) */}
-            <button
+            <Card
+              as="button"
+              variant="interactive"
               onClick={onOpenTvParty}
-              className="col-span-2 min-h-[85px] sm:min-h-[95px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-14 h-compact:p-2"
+              className="col-span-2 min-h-[85px] sm:min-h-[95px] p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-14 h-compact:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-neo-control bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 sm:w-5 sm:h-5">
                     <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
                     <polyline points="17 2 12 7 7 2" />
@@ -233,7 +244,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 </div>
               </div>
               <Icons.ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-1 transition-all shrink-0 mr-1" />
-            </button>
+            </Card>
           </div>
 
           {/* [САМЫЙ НИЗ] Блок «Быстрая игра» (100% ширины, максимальный приоритет под большим пальцем) */}
@@ -261,7 +272,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               </button>
             )}
 
-            <div className="w-full flex flex-col bg-zinc-950/70 hover:bg-zinc-950/90 border border-blue-500/30 hover:border-blue-400/60 backdrop-blur-xl rounded-2xl p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
+            <Card variant="accent" className="w-full flex flex-col hover:border-blue-400/60 p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
               <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
 
               <div className="relative z-10 flex flex-col mb-2 h-compact:hidden">
@@ -281,7 +292,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   price={250}
                 />
               </div>
-            </div>
+            </Card>
           </div>
         </div>
       </main>

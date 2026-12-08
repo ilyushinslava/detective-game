@@ -163,7 +163,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
               triggerHaptic("light");
               setIsDropdownOpen(!isDropdownOpen);
             }}
-            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-xl bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
+            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-neo-control bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
           >
             <div className="flex items-center gap-2">
               <span className="text-zinc-500 font-mono text-[10px]">РАЗДЕЛ:</span>
@@ -182,7 +182,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-xl bg-zinc-950/95 border border-white/10 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
+            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-zinc-950/95 border border-white/10 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
               {tabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
                 return (
@@ -218,16 +218,14 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
             return (
               <button
                 key={tab.id}
+                type="button"
                 data-tab-id={tab.id}
+                aria-pressed={isActive}
                 onClick={() => {
                   triggerHaptic("light");
                   setActiveTab(tab.id);
                 }}
-                className={`flex-1 min-h-[44px] px-2.5 py-1.5 rounded-xl border text-[11px] lg:text-xs font-black uppercase tracking-wider transition cursor-pointer flex items-center justify-center text-center leading-tight ${
-                  isActive
-                    ? "bg-gradient-to-b from-zinc-800 to-zinc-900 text-white border-white/25 border-t-white/40 shadow-sm"
-                    : "bg-zinc-900/60 text-zinc-400 border-white/5 hover:border-white/15 hover:text-zinc-200"
-                }`}
+                className="neo-tab flex-1 min-h-[44px] px-2.5 py-1.5 rounded-neo-control text-neo-caption lg:text-xs font-black uppercase tracking-wider flex items-center justify-center text-center leading-tight"
               >
                 {tab.label}
               </button>

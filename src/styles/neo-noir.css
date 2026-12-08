@@ -49,6 +49,8 @@
   --neo-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, "SFMono-Regular", monospace;
   --neo-font-tv-key: "JetBrains Mono TV", Consolas, var(--neo-font-mono);
   --neo-font-notice-size: 11px;
+  --neo-font-badge-size: 0.625rem;
+  --neo-font-caption-size: 0.6875rem;
   --neo-font-tutorial-name: 0.59375rem;
   --neo-font-tutorial-marker: 0.625rem;
   --neo-radius-panel: 1rem;

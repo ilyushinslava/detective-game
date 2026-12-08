@@ -256,12 +256,20 @@ img, svg, button {
 .neo-control:active:not(:disabled) { transform: scale(var(--neo-control-press)); }
 .neo-control:disabled { opacity: var(--neo-control-disabled); }
 
+.neo-tab {
+  @apply cursor-pointer select-none touch-manipulation transition-all duration-150 border;
+}
+
+.neo-tab[aria-pressed="true"]:not(:disabled) {
+  @apply bg-background-panel text-white border-white/15 shadow-sm;
+}
+
 .neo-tab[aria-pressed="false"]:not(:disabled) {
-  @apply text-zinc-300;
+  @apply bg-transparent text-zinc-400 border-transparent;
 }
 
 .neo-tab[aria-pressed="false"]:not(:disabled):hover {
-  @apply text-zinc-100;
+  @apply text-zinc-100 bg-white/[0.04];
 }
 
 .neo-button-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }

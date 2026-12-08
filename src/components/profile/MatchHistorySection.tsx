@@ -1,5 +1,7 @@
 import React from 'react';
 import type { MatchHistoryEntry } from '../../types/profile';
+import { Card } from '../ui/Card';
+import { Badge } from '../ui/Badge';
 import { ProfileIcons } from './ProfileIcons';
 
 export interface MatchHistorySectionProps {
@@ -46,9 +48,10 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
           {recentMatches.slice(0, 10).map((match: MatchHistoryEntry, idx: number) => {
             const isWin = match.isWinner;
             return (
-              <div
+              <Card
                 key={match.id || `match_${idx}`}
-                className={`flex items-center justify-between p-2 sm:p-2.5 rounded-xl border transition-all shrink-0 ${
+                variant={isWin ? 'default' : 'surface'}
+                className={`flex items-center justify-between p-2 sm:p-2.5 !rounded-neo-control transition-all shrink-0 ${
                   isWin
                     ? 'bg-background-surface/60 border-zinc-700/60 hover:border-zinc-500/60'
                     : 'bg-zinc-900/50 border-white/5 hover:border-white/10'
@@ -75,15 +78,11 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                   <span className={`text-xs font-mono font-black ${isWin ? 'text-zinc-100' : 'text-zinc-500'}`}>
                     {match.mmrDelta > 0 ? `+${match.mmrDelta}` : match.mmrDelta}
                   </span>
-                  <span className={`text-[9px] font-mono font-black px-2 py-0.5 rounded border uppercase ${
-                    isWin
-                      ? 'bg-zinc-800 text-zinc-200 border-white/15'
-                      : 'bg-zinc-900 text-zinc-400 border-white/5'
-                  }`}>
+                  <Badge variant={match.outcome === "draw" ? "neutral" : isWin ? "success" : "neutral"}>
                     {match.outcome === "draw" ? p.draw : isWin ? p.win : p.loss}
-                  </span>
+                  </Badge>
                 </div>
-              </div>
+              </Card>
             );
           })}
         </div>

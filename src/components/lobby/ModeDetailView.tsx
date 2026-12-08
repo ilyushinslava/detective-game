@@ -3,6 +3,8 @@ import type { GameModeType, OpponentType, Role } from "../../types/game";
 import type { GameModeCardData } from "../../constants/gameMeta";
 import { GAME_MODES_META } from "../../constants/gameMeta";
 import { Button } from "../ui/Button";
+import { Card } from "../ui/Card";
+import { Badge } from "../ui/Badge";
 import { Icons } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
 import { soundManager } from "../../utils/audio";
@@ -97,7 +99,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           {modeBannerSrc && (
             <div
               onClick={(e) => onOpenBanner(e, modeBannerSrc, modeData.title)}
-              className="relative w-full h-[100px] sm:h-[120px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border border-white/10 border-t-white/25 shadow-lg cursor-pointer group select-none bg-zinc-950"
+              className="relative w-full h-[100px] sm:h-[120px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border border-white/10 border-t-white/25 shadow-lg cursor-pointer group select-none bg-zinc-950"
               title="Нажмите для просмотра полного фото"
             >
               <img
@@ -133,18 +135,18 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               {summaryItems.map((item, idx) => {
                 const ItemIcon = item.icon;
                 return (
-                  <div
+                  <Card
                     key={idx}
-                    className="neo-card rounded-2xl p-2.5 sm:p-3 flex flex-col items-center text-center justify-between min-h-[92px] sm:min-h-[96px]"
+                    className="p-2.5 sm:p-3 flex flex-col items-center text-center justify-between min-h-[92px] sm:min-h-[96px]"
                   >
                     <ItemIcon className="w-5 h-5 text-zinc-300" />
                     <span className="text-xs sm:text-sm font-black font-sans text-zinc-100 tracking-wider mt-1.5">
                       {item.title}
                     </span>
-                    <span className="text-[9px] sm:text-[10px] font-bold text-zinc-400 uppercase tracking-tight mt-0.5">
+                    <span className="text-[9px] sm:text-neo-badge font-bold text-zinc-400 uppercase tracking-tight mt-0.5">
                       {item.subtitle}
                     </span>
-                  </div>
+                  </Card>
                 );
               })}
             </div>
@@ -154,7 +156,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
             <h3 className="text-[10px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
               Формат партии
             </h3>
-            <div className="neo-card p-1 rounded-xl flex gap-1 w-full">
+            <Card className="p-1 !rounded-neo-control flex gap-1 w-full">
               {(["AI", "PVP", "ONLINE"] as OpponentType[]).map((opp) => {
                 const isSelected = selectedOpponent === opp;
                 return (
@@ -174,7 +176,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   </button>
                 );
               })}
-            </div>
+            </Card>
           </div>
 
           {selectedOpponent === "AI" && modeData.id !== "SECRET_SERVICE" && (
@@ -185,7 +187,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               <div className="flex gap-2.5">
                 <button
                   onClick={() => setSelectedRole("DETECTIVE")}
-                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
+                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
                     selectedRole === "DETECTIVE"
                       ? "bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-blue-500/30 border-t-blue-400/50 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
                       : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
@@ -195,7 +197,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                 </button>
                 <button
                   onClick={() => setSelectedRole("KILLER")}
-                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-xl text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
+                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
                     selectedRole === "KILLER"
                       ? "bg-gradient-to-b from-rose-950/70 via-zinc-950 to-black border border-rose-500/30 border-t-rose-400/50 text-white shadow-[inset_0_1px_0_rgba(244,63,94,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
                       : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
@@ -226,7 +228,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                       key={num}
                       disabled={isPvpDisabled}
                       onClick={() => !isPvpDisabled && setPlayerCount(num)}
-                      className={`w-10 h-10 rounded-xl border text-xs font-bold uppercase transition flex items-center justify-center ${
+                      className={`w-10 h-10 rounded-neo-control border text-xs font-bold uppercase transition flex items-center justify-center ${
                         isSelected
                           ? "bg-zinc-800 border-white/20 text-white font-black shadow-sm cursor-pointer"
                           : isPvpDisabled
@@ -240,10 +242,10 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                 })}
                 <div
                   title="Сетка 7×7 (49 карт) доступна только в ТВ-режиме"
-                  className="w-10 h-10 rounded-xl border border-white/[0.04] bg-zinc-950/40 text-zinc-600 flex flex-col items-center justify-center cursor-not-allowed select-none opacity-50"
+                  className="w-10 h-10 rounded-neo-control border border-white/[0.04] bg-zinc-950/40 text-zinc-600 flex flex-col items-center justify-center cursor-not-allowed select-none opacity-50"
                 >
                   <span className="text-[10px] font-bold">7×7</span>
-                  <span className="text-[7px] font-black text-rose-500/80 uppercase tracking-tighter">ТВ</span>
+                  <Badge variant="threat" className="px-1 py-0 text-[7px] border-0 bg-transparent text-rose-500/80">ТВ</Badge>
                 </div>
               </div>
               <div className="text-[10px] font-sans text-zinc-400">

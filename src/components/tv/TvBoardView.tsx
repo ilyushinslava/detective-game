@@ -1364,7 +1364,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                     <ActionIcons.Shift className="w-3.5 h-3.5" />
                   </span>
                   <div className="flex-1 min-w-0">
-                    <div className="text-xs/tight sm:text-sm/tight font-black uppercase text-white tracking-wide truncate font-display">МАНЕВР ПОЛЯ</div>
+                    <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide truncate font-display">МАНЕВР ПОЛЯ</div>
                     <div data-tv-action-description className="font-sans text-base 2xl:text-lg leading-tight text-zinc-300">
                       {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
                     </div>
@@ -1394,7 +1394,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                         {act.icon}
                       </span>
                       <div className="flex-1 min-w-0">
-                        <div className="text-xs/tight sm:text-sm/tight font-black uppercase text-white tracking-wide truncate font-display">{act.name}</div>
+                        <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide truncate font-display">{act.name}</div>
                         <div data-tv-action-description className="font-sans text-base 2xl:text-lg leading-tight text-zinc-300">{act.desc}</div>
                       </div>
                     </div>
@@ -1411,14 +1411,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
           {/* БЛОК 3: ХРОНИКА РАССЛЕДОВАНИЯ (КОМПАКТНЫЙ СНИЗУ) */}
           <div className="neo-card p-2.5 sm:p-3 rounded-2xl border border-white/10 border-t-2 border-t-amber-500/50 shadow-xl h-[130px] sm:h-[150px] 2xl:h-[180px] shrink-0 flex flex-col min-h-0 overflow-hidden">
-            <div className="flex items-center text-xs font-display uppercase tracking-widest text-zinc-300 mb-1.5 font-bold shrink-0">
+            <div className="flex items-center text-base lg:text-lg font-display uppercase tracking-widest text-zinc-300 mb-1.5 font-bold shrink-0">
               <span className="flex items-center gap-1.5">
                 <Icons.Terminal />
                 ХРОНИКА РАССЛЕДОВАНИЯ
               </span>
             </div>
 
-            <div className="flex-1 space-y-1.5 overflow-y-auto min-h-0 pr-1 text-xs font-sans custom-scrollbar">
+            <div className="flex-1 space-y-1.5 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
               {gameState?.log && gameState.log.length > 0 ? (
                 gameState.log.slice(-8).map((entry, idx) => (
                   <div
@@ -1426,11 +1426,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                     className="p-1.5 sm:p-2 rounded-lg bg-white/[0.03] border border-white/5 text-zinc-200 flex items-start gap-1.5 shadow-xs backdrop-blur-sm font-sans leading-relaxed"
                   >
                     <span className="text-amber-400 font-mono font-bold shrink-0">›</span>
-                    <span className="flex-1 text-xs">{entry}</span>
+                    <span className="flex-1 text-sm lg:text-base">{entry}</span>
                   </div>
                 ))
               ) : (
-                <div className="text-zinc-500 italic text-center my-auto font-sans text-xs">
+                <div className="text-zinc-500 italic text-center my-auto font-sans text-sm lg:text-base">
                   Ожидание тактических действий...
                 </div>
               )}

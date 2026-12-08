@@ -16,6 +16,7 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { getAvailableActionDescriptors, type ActionDescriptor } from '../../hooks/useGameActions';
 import { useDetectiveNotebook } from '../../hooks/useDetectiveNotebook';
 import { DetectiveNotebookModal } from './DetectiveNotebookModal';
+import { RulesModal } from '../RulesModal';
 import { ControllerWaitingView } from './ControllerWaitingView';
 import { HostTvRemoteModal } from './HostTvRemoteModal';
 import { safeLocalStorage } from '../../utils/storage';
@@ -213,14 +214,21 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
   };
 
-  // Тактильный отклик при передаче хода данному игроку
+  // Тактильный отклик и звуковое уведомление при передаче хода или смене фазы данному игроку
   const prevTurnRef = useRef(isTurnActuallyMine);
+  const prevPhaseRef = useRef(gameState?.phase);
   useEffect(() => {
-    if (!prevTurnRef.current && isTurnActuallyMine) {
+    const turnGained = !prevTurnRef.current && isTurnActuallyMine;
+    const phaseChangedToMyTurn = prevPhaseRef.current !== gameState?.phase && isTurnActuallyMine;
+    if ((turnGained || phaseChangedToMyTurn) && gameState?.winner === null) {
       triggerHaptic('turn');
+      if (isLocalSfxEnabled || safeLocalStorage.getItem('controller_sfx_enabled') !== 'false') {
+        soundManager.play('confirm', 0.65);
+      }
     }
     prevTurnRef.current = isTurnActuallyMine;
-  }, [isTurnActuallyMine]);
+    prevPhaseRef.current = gameState?.phase;
+  }, [isTurnActuallyMine, gameState?.phase, gameState?.winner, isLocalSfxEnabled]);
 
   // Локальные состояния визарда маневра и блокировки ожидания
   const [shiftStep, setShiftStep] = useState<ShiftWizardStep>('IDLE');
@@ -375,6 +383,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [isHandSheetOpen, setIsHandSheetOpen] = useState(false);
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
+  const [isRulesOpen, setIsRulesOpen] = useState(false);
   const logContainerRef = useRef<HTMLDivElement>(null);
   const [pendingAction, setPendingAction] = useState<ActionDef | null>(null);
   const [isPeeking, setIsPeeking] = useState(false);
@@ -1441,6 +1450,20 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
           </button>
 
+          {/* Кнопка ПРАВИЛА И РОЛИ (?) */}
+          <button
+            type="button"
+            onClick={() => {
+              triggerHaptic('light');
+              setIsRulesOpen(true);
+            }}
+            aria-label="Правила и роли"
+            title="Правила и роли"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-zinc-900/90 border border-white/20 text-zinc-200 hover:border-blue-400 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md font-display font-black text-base"
+          >
+            ?
+          </button>
+
           {/* Кнопка БЛОКНОТ */}
           <button
             type="button"
@@ -1764,6 +1787,23 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         onClearNotebook={clearNotebook}
         onClear={clearNotebook}
       />
+
+      {/* Памятка правил и ролей */}
+      {isRulesOpen && (
+        <RulesModal
+          isOpen={isRulesOpen}
+          onClose={() => setIsRulesOpen(false)}
+          initialTab={
+            gameState?.mode === 'THIEF_HUNT'
+              ? 'THIEF'
+              : gameState?.mode === 'SECRET_SERVICE'
+              ? 'SECRET_SERVICE'
+              : gameState?.mode === 'MANIAC_VS_OPERATIVE'
+              ? 'MANIAC'
+              : 'BASE'
+          }
+        />
+      )}
 
       {/* Дистанционный ТВ Пульт Хоста */}
       {isHost && (

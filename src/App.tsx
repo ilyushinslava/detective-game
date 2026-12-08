@@ -1245,6 +1245,7 @@ export default function App() {
                   handleFastDisguise={handleFastDisguise}
                   setIsMenuOpen={setIsPauseOpen}
                   setIsNotebookOpen={setIsNotebookOpen}
+                  onOpenRules={() => openRules(gameState.mode)}
                   isOpponentConnected={isOpponentConnected}
                   opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
                   isInspectorPending={isInspectorPending}

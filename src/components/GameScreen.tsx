@@ -1,10 +1,11 @@
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
 import type { Character, GameState } from "../types/game";
 import { GameBoard } from "./GameBoard";
 import { RoleCards } from "./RoleCards";
 import { GameSheets } from "./GameSheets";
 import { BlindfoldCurtain } from "./ui/BlindfoldCurtain";
 import { soundManager } from "../utils/audio";
+import { triggerHaptic } from "../utils/haptics";
 import {
   GameTopHeader,
   GameStatusBar,
@@ -97,6 +98,7 @@ export interface GameScreenProps {
   opponentDisconnectedNotice?: boolean | string | null;
   isInspectorPending?: boolean;
   setIsMenuOpen: (val: boolean) => void;
+  onOpenRules?: () => void;
 }
 
 export const GameScreen: React.FC<GameScreenProps> = memo(({
@@ -175,7 +177,20 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   isInspectorPending: _isInspectorPending,
   onConfirmTurnReady,
   setIsMenuOpen,
+  onOpenRules,
 }) => {
+  const prevTurnRef = useRef(isHumanTurn);
+  const prevPhaseRef = useRef(gameState.phase);
+  useEffect(() => {
+    const turnGained = !prevTurnRef.current && isHumanTurn;
+    const phaseChangedToMyTurn = prevPhaseRef.current !== gameState.phase && isHumanTurn;
+    if ((turnGained || phaseChangedToMyTurn) && gameState.winner === null) {
+      triggerHaptic("turn");
+      soundManager.play("confirm", 0.7);
+    }
+    prevTurnRef.current = isHumanTurn;
+    prevPhaseRef.current = gameState.phase;
+  }, [isHumanTurn, gameState.phase, gameState.winner]);
   const allChars = React.useMemo(
     () => externalAllChars || gameState.board.flat(),
     [externalAllChars, gameState.board]
@@ -241,6 +256,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         setIsLogOpen={setIsLogOpen}
         setUnreadLogCount={setUnreadLogCount}
         setIsNotebookOpen={setIsNotebookOpen}
+        onOpenRules={onOpenRules}
         setIsMenuOpen={setIsMenuOpen}
         onReset={handleReset}
       />

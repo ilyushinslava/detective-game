@@ -257,7 +257,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               <span className="text-xs font-display font-bold uppercase tracking-wider text-white/70">
                 РЕЖИМ СЕССИИ
               </span>
-              <div className="flex gap-2 bg-black/40 p-1 rounded-2xl border border-white/10 text-xs font-display font-bold uppercase shadow-inner">
+              <div className="flex gap-2 bg-black/40 p-1 rounded-2xl border border-white/10 text-sm xl:text-base font-display font-bold uppercase shadow-inner">
                 <button
                   type="button"
                   tabIndex={0}
@@ -310,10 +310,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                     <span className="w-full font-display font-black uppercase text-white tracking-wide leading-tight drop-shadow-sm">
                       {m.label}
                     </span>
-                    <span className={`text-xs font-display font-bold px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${theme.badge}`}>
+                    <span className={`text-sm xl:text-base font-display font-bold px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${theme.badge}`}>
                       {m.badge}
                     </span>
-                    <span className="text-xs font-sans text-white/70 whitespace-nowrap tv-lobby-wide:text-sm">
+                    <span className="text-sm xl:text-base font-sans text-white/70 leading-snug">
                       {m.desc}
                     </span>
                   </button>
@@ -328,7 +328,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               <span className="text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
                 ИГРОКИ В СЕТИ ({playerEntries.length})
               </span>
-              <span className="text-xs font-sans text-white/50 font-medium tv-lobby-wide:text-sm">
+              <span className="text-sm xl:text-base font-sans text-white/50 font-medium">
                 {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
               </span>
             </div>

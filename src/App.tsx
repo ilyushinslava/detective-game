@@ -558,6 +558,7 @@ export default function App() {
     matchResultRecordedRef,
     setSelectedId,
     setSelectedInspectorChoiceId,
+    setErrorCardId,
     setIsPauseOpen,
     // Звук отказа действия проигрывает только основной экран.
     // Мобильный контроллер реагирует инлайн (deny + haptics), ТВ не подписан на события.

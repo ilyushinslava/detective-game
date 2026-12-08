@@ -56,6 +56,7 @@ describe("useMultiplayer Hook", () => {
       matchResultRecordedRef: { current: false },
       setSelectedId: vi.fn(),
       setSelectedInspectorChoiceId: vi.fn(),
+      setErrorCardId: vi.fn(),
       setSecondsElapsed: vi.fn(),
       setIsPauseOpen: vi.fn(),
     };
@@ -564,6 +565,28 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.actionRejectedMessage).toBeNull();
       expect(mockParams.gameState.gameEndReason).toBeUndefined();
       expect(mockParams.gameState.gameResult).toBeUndefined();
+    });
+
+    it("ACTION_REJECTED сбрасывает selectedId/selectedInspectorChoiceId и подсвечивает errorCardId на 500 мс", () => {
+      renderHook(() => useMultiplayer(mockParams));
+
+      act(() => {
+        partyService.onAction?.({
+          type: "ACTION_REJECTED",
+          reason: "TARGET_NOT_IN_RADIUS",
+          payload: { errorCardId: "char_5" },
+        });
+      });
+
+      expect(mockParams.setSelectedId).toHaveBeenCalledWith(null);
+      expect(mockParams.setSelectedInspectorChoiceId).toHaveBeenCalledWith(null);
+      expect(mockParams.setErrorCardId).toHaveBeenCalledWith("char_5");
+
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+
+      expect(mockParams.setErrorCardId).toHaveBeenCalledWith(null);
     });
   });
 });

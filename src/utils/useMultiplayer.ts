@@ -27,6 +27,7 @@ interface UseMultiplayerParams {
   matchResultRecordedRef: React.MutableRefObject<boolean>;
   setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedInspectorChoiceId: React.Dispatch<React.SetStateAction<string | null>>;
+  setErrorCardId?: React.Dispatch<React.SetStateAction<string | null>>;
   setIsPauseOpen: React.Dispatch<React.SetStateAction<boolean>>;
   /**
    * Основной экран (десктоп-онлайн): именно он проигрывает звук отказа.
@@ -48,6 +49,7 @@ export function useMultiplayer({
   matchResultRecordedRef,
   setSelectedId,
   setSelectedInspectorChoiceId,
+  setErrorCardId,
   setIsPauseOpen,
   isPrimaryDisplay = true,
 }: UseMultiplayerParams) {
@@ -70,6 +72,7 @@ export function useMultiplayer({
   /** Сессия замещена новой вкладкой: показываем блокирующее сообщение без реконнекта. */
   const [sessionSupersededMessage, setSessionSupersededMessage] = useState<string | null>(null);
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorCardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const matchAnnulledRef = useRef(false);
   const sessionSupersededRef = useRef(false);
   const isTurnTimerPausedRef = useRef(false);
@@ -278,6 +281,27 @@ export function useMultiplayer({
           clearTimeout(rejectTimerRef.current);
           rejectTimerRef.current = null;
         }
+        setSelectedId(null);
+        setSelectedInspectorChoiceId(null);
+        const rejectedCardId =
+          typeof action?.payload?.errorCardId === "string"
+            ? action.payload.errorCardId
+            : typeof action?.errorCardId === "string"
+              ? action.errorCardId
+              : typeof action?.payload?.targetId === "string"
+                ? action.payload.targetId
+                : null;
+        if (rejectedCardId && setErrorCardId) {
+          if (errorCardTimerRef.current !== null) {
+            clearTimeout(errorCardTimerRef.current);
+            errorCardTimerRef.current = null;
+          }
+          setErrorCardId(rejectedCardId);
+          errorCardTimerRef.current = setTimeout(() => {
+            setErrorCardId(null);
+            errorCardTimerRef.current = null;
+          }, 500);
+        }
         setActionRejectedReason(reason ?? null);
         setActionRejectedMessage(getServerRejectReasonText(reason));
         rejectTimerRef.current = setTimeout(() => {
@@ -365,6 +389,10 @@ export function useMultiplayer({
         clearTimeout(rejectTimerRef.current);
         rejectTimerRef.current = null;
       }
+      if (errorCardTimerRef.current !== null) {
+        clearTimeout(errorCardTimerRef.current);
+        errorCardTimerRef.current = null;
+      }
     };
   }, []);
 
@@ -451,6 +479,10 @@ export function useMultiplayer({
       clearTimeout(rejectTimerRef.current);
       rejectTimerRef.current = null;
     }
+    if (errorCardTimerRef.current !== null) {
+      clearTimeout(errorCardTimerRef.current);
+      errorCardTimerRef.current = null;
+    }
     setActionRejectedMessage(null);
     setActionRejectedReason(null);
 
@@ -473,6 +505,10 @@ export function useMultiplayer({
     if (rejectTimerRef.current !== null) {
       clearTimeout(rejectTimerRef.current);
       rejectTimerRef.current = null;
+    }
+    if (errorCardTimerRef.current !== null) {
+      clearTimeout(errorCardTimerRef.current);
+      errorCardTimerRef.current = null;
     }
     setActionRejectedMessage(null);
     setActionRejectedReason(null);

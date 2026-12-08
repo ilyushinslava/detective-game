@@ -48,3 +48,4 @@
 - Не создавать новые git worktree и параллельные директории; работать строго в текущей директории и ветке.
 - При UI-рефакторинге соблюдать протокол [neo-noir-refactor](.agents/skills/neo-noir-refactor/SKILL.md).
 - Для быстрой проверки локальных UI-правок соблюдать протокол [fast-verify](.agents/skills/fast-verify/SKILL.md).
+- При исправлении логических и сетевых багов соблюдать протокол [logic-bugfix](.agents/skills/logic-bugfix/SKILL.md).

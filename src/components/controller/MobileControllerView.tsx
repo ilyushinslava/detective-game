@@ -228,6 +228,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [selectedDir, setSelectedDir] = useState<'LEFT' | 'RIGHT' | 'UP' | 'DOWN'>('LEFT');
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
+  const selectedTargetIdRef = useRef<string | null>(selectedTargetId);
+  useEffect(() => {
+    selectedTargetIdRef.current = selectedTargetId;
+  }, [selectedTargetId]);
   const [errorTargetId, setErrorTargetId] = useState<string | null>(null);
   const [isAwaitingTurnEnd, setIsAwaitingTurnEnd] = useState<boolean>(false);
 
@@ -307,10 +311,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         setIsAwaitingTurnEnd(false);
         playLocalSound('deny');
         triggerHaptic('error');
-        const errId = action.payload?.errorCardId || action.payload?.targetId || selectedTargetId;
+        const errId = action.payload?.errorCardId || action.payload?.targetId || selectedTargetIdRef.current;
         if (errId) {
           flashErrorTarget(errId);
         }
+        setSelectedTargetId(null);
+        setPendingAction(null);
+        setShiftStep('IDLE');
 
         if (actionType === 'ACTION_REJECTED') {
           const reason = typeof action?.reason === 'string' ? action.reason : undefined;

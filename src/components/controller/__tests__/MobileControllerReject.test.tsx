@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup } from "@testing-library/react";
+import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
 import { MobileControllerView } from "../MobileControllerView";
 import { createInitialState } from "../../../utils/gameLogic";
 import { partyService } from "../../../utils/partyPeer";
@@ -187,5 +187,33 @@ describe("MobileControllerView: инлайн-плашка причины отк�
       String(call[0]).includes("unmounted component")
     );
     expect(stateWarnings).toHaveLength(0);
+  });
+
+  it("з) при ACTION_REJECTED без payload.targetId подсвечивает выбранную цель (без stale closure) и сбрасывает выбор", () => {
+    vi.useFakeTimers();
+    const state = createControllerState();
+    const { container } = renderController(state);
+
+    const locator = screen.getByTestId("controller-locator");
+    const targetCard = locator.querySelector(".rounded-neo-panel.cursor-pointer");
+    expect(targetCard).not.toBeNull();
+
+    act(() => {
+      fireEvent.click(targetCard!);
+    });
+
+    expect(container.querySelector('[data-selected="true"]')).not.toBeNull();
+
+    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+
+    // Выбор цели сброшен, игрок сразу может выбрать другую цель/действие
+    expect(container.querySelector('[data-selected="true"]')).toBeNull();
+    // Подсветка ошибки применилась к выбранной ранее цели
+    expect(locator.innerHTML).toContain("ring-rose-500/70");
+
+    act(() => {
+      vi.advanceTimersByTime(500);
+    });
+    expect(locator.innerHTML).not.toContain("ring-rose-500/70");
   });
 });

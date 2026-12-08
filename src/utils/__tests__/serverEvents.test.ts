@@ -153,6 +153,7 @@ describe("serverEvents", () => {
       expect(getServerRejectReasonText("INVALID_ACTION_FOR_MODE")).toContain("выбранном режиме");
       expect(getServerRejectReasonText("INVALID_PHASE")).toContain("текущем этапе");
       expect(getServerRejectReasonText("GAME_NOT_FOUND")).toContain("Матч не найден");
+      expect(getServerRejectReasonText("TV_START_REQUIRED")).toContain("телевизора");
     });
 
     it("возвращает понятный не-generic текст для TARGET_NOT_IN_RADIUS", () => {
@@ -199,6 +200,7 @@ describe("serverEvents", () => {
       expect(isActionRejectReason("TARGET_NOT_IN_RADIUS")).toBe(true);
       expect(isActionRejectReason("ACTION_NOT_APPLIED")).toBe(true);
       expect(isActionRejectReason("NOT_YOUR_TURN")).toBe(true);
+      expect(isActionRejectReason("TV_START_REQUIRED")).toBe(true);
     });
 
     it("неизвестный код не считается обычным отказом (потенциальный десинк)", () => {

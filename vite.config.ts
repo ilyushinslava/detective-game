@@ -42,7 +42,7 @@ export default defineConfig({
       },
     }),
   ],
-  base: "/detective-game/",
+  base: process.env.VITE_BASE_PATH || "/",
   define: {
     __BUILD_TIMESTAMP__: JSON.stringify(
       new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })

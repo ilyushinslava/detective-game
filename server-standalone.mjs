@@ -228,7 +228,8 @@ const server = http.createServer(async (req, res) => {
       return;
     }
 
-    const relativePath = decodedPath === '/' ? 'index.html' : decodedPath.replace(/^\/+/, '');
+    const normalizedPath = decodedPath.replace(/^\/detective-game(?=\/|$)/, '') || '/';
+    const relativePath = normalizedPath === '/' ? 'index.html' : normalizedPath.replace(/^\/+/, '');
     const targetPath = resolve(DIST_DIR, relativePath);
     if (targetPath !== DIST_DIR && !targetPath.startsWith(DIST_DIR + sep)) {
       res.writeHead(403, { 'Content-Type': 'application/json' });

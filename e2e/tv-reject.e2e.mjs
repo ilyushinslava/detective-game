@@ -16,6 +16,26 @@ function observeRoom(page, room) {
   return packets;
 }
 
+async function connectToRoom(page, room) {
+  await page.evaluate(async (roomCode) => {
+    const NativeWebSocket = window.WebSocket;
+    window.WebSocket = function (url, protocols) {
+      const fixedUrl = typeof url === "string"
+        ? url.replace("randomRoles=true", "randomRoles=false")
+        : url;
+      return protocols ? new NativeWebSocket(fixedUrl, protocols) : new NativeWebSocket(fixedUrl);
+    };
+    window.WebSocket.prototype = NativeWebSocket.prototype;
+    Object.assign(window.WebSocket, NativeWebSocket);
+    try {
+      const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
+      partyService.connect(roomCode, "Desktop", false, "MANIAC_VS_OPERATIVE");
+    } finally {
+      window.WebSocket = NativeWebSocket;
+    }
+  }, room);
+}
+
 async function sendAction(page, action) {
   // Посылаем запрос через действующий клиент приложения. UI не предлагает
   // недопустимых действий, поэтому отказ сервера инициируем напрямую.
@@ -146,10 +166,12 @@ test("Общий ТВ и личные клиенты получают разны
     await desktop.goto("./", { waitUntil: "domcontentloaded" });
     await desktop.getByText("Нажмите в любом месте").click();
     await desktop.getByRole("button", { name: "ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ" }).click();
-    await desktop.getByRole("button", { name: "Войти ➔", exact: true }).click();
+    await desktop.getByRole("button", { name: "+ Создать партию" }).click();
+    await desktop.getByRole("button", { name: "Создать", exact: true }).click();
+    await expect(desktop.getByText("Ожидание подключения агента...")).toBeVisible();
+    await connectToRoom(desktop, room);
     await expect.poll(() => desktopPackets.some((packet) => packet.type === "AUTH_TOKEN")).toBe(true);
 
-    await mobile.getByRole("button", { name: "Я — ПРЕСТУПНИК" }).click();
     await readyButton.click();
     await sendAction(desktop, { type: "PLAYER_READY" });
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();

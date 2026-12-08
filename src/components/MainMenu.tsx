@@ -32,8 +32,8 @@ const TutorialScreen = lazy(() => import("./TutorialScreen").then((m) => ({ defa
 const TutorialFullscreenFallback = () => (
   <div className="fixed inset-0 z-curtain bg-background-main flex items-center justify-center select-none">
     <div className="flex flex-col items-center gap-3">
-      <div className="w-9 h-9 border-2 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-      <span className="text-[10px] font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>
+      <div className="w-9 h-9 border-2 border-blue-500/20 border-t-blue-400 rounded-full animate-spin" />
+      <span className="text-xs font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>
     </div>
   </div>
 );
@@ -354,8 +354,8 @@ export const MainMenu = ({
         <LiquidBackground />
       ) : (
         <>
-          <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-accent-primary/15 blur-3xl pointer-events-none" />
-          <div className="absolute top-1/2 -right-32 w-80 h-80 rounded-full bg-accent-purple/15 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
         </>
       )}
 
@@ -383,10 +383,10 @@ export const MainMenu = ({
       </div>
 
       {screen === "HOME" && (
-        <footer className="relative z-10 shrink-0 px-3 py-1 flex items-center justify-center gap-2.5 border-t border-white/[0.04] bg-background-main/80 text-[10px] font-mono text-zinc-500">
+        <footer className="relative z-10 shrink-0 px-3 py-1.5 flex items-center justify-center gap-2.5 border-t border-white/[0.06] bg-background-main/90 text-xs font-mono text-zinc-400">
           <span
             aria-label="Возрастное ограничение 16+"
-            className="px-1.5 py-0.5 rounded bg-amber-500/10 border border-amber-500/30 text-amber-300 font-black tracking-wider leading-none"
+            className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold tracking-wider leading-none"
           >
             16+
           </span>
@@ -396,7 +396,7 @@ export const MainMenu = ({
               soundManager.play("tapMenu");
               setIsLegalModalOpen(true);
             }}
-            className="text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+            className="text-xs text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
           >
             Правовая информация
           </button>

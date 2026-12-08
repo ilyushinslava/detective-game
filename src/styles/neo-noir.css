@@ -8,49 +8,49 @@
 }
 
 :root {
-  --neo-background-instruction: 11 14 23;
+  --neo-background-instruction: 11 13 18;
   --neo-scrim: 0 0 0;
   --neo-glass: 255 255 255;
-  --neo-recess: 24 24 27;
+  --neo-recess: 20 23 31;
   --neo-alert: 76 5 25;
   --neo-alert-text: 255 228 230;
   --neo-law-deep: 23 37 84;
   --neo-radius-panel-large: 1.5rem;
-  --neo-card-tv-fill: linear-gradient(to bottom, rgb(var(--neo-glass) / 8%), rgb(var(--neo-recess) / 80%), rgb(var(--neo-scrim) / 90%));
-  --neo-tv-panel-depth: 0 20px 50px rgb(var(--neo-scrim) / 70%);
-  --neo-lobby-vignette: radial-gradient(ellipse at center, transparent 30%, rgb(var(--neo-background-main)) 90%);
+  --neo-card-tv-fill: linear-gradient(to bottom, rgb(var(--neo-glass) / 9%), rgb(var(--neo-recess) / 86%), rgb(var(--neo-scrim) / 94%));
+  --neo-tv-panel-depth: inset 0 1px 0 rgb(var(--neo-glass) / 12%), 0 24px 60px rgb(var(--neo-scrim) / 85%);
+  --neo-lobby-vignette: radial-gradient(ellipse at center, transparent 28%, rgb(var(--neo-background-main)) 90%);
   --neo-tv-atmosphere:
-    radial-gradient(circle at top right, rgb(var(--neo-law) / 8%), transparent 50%),
-    radial-gradient(circle at bottom left, rgb(var(--neo-threat) / 10%), transparent 60%),
-    radial-gradient(ellipse 120% 80% at 50% -10%, #2d0814 0%, #120c16 45%, rgb(var(--neo-background-main)) 100%);
-  --neo-status-depth: inset 0 1px 0 rgb(var(--neo-glass) / 10%);
+    radial-gradient(circle at top right, rgb(var(--neo-law) / 10%), transparent 50%),
+    radial-gradient(circle at bottom left, rgb(var(--neo-threat) / 12%), transparent 60%),
+    radial-gradient(ellipse 120% 80% at 50% -10%, #2a0813 0%, #0e1117 48%, rgb(var(--neo-background-main)) 100%);
+  --neo-status-depth: inset 0 1px 0 rgb(var(--neo-glass) / 12%);
   --neo-motion-ui: 150ms;
   --neo-motion-pulse: 2s;
-  --neo-background-main: 8 10 15;
-  --neo-background-surface: 17 24 39;
-  --neo-background-panel: 31 41 55;
-  --neo-background-card: 18 22 31;
-  --neo-background-tv: 8 9 14;
-  --neo-background-controller: 7 9 14;
+  /* Угольная основа Neo-Noir: #07080B / #0E1117 / #151922 (без синеватого slate и фиолетовых оттенков) */
+  --neo-background-main: 7 8 11;
+  --neo-background-surface: 14 17 23;
+  --neo-background-panel: 21 25 34;
+  --neo-background-card: 16 19 26;
+  --neo-background-tv: 7 8 11;
+  --neo-background-controller: 7 8 11;
   --neo-accent-primary: 59 130 246;
-  --neo-accent-secondary: 99 102 241;
   --neo-accent-success: 16 185 129;
-  --neo-accent-danger: 244 63 94;
+  --neo-accent-danger: 225 29 72;
   --neo-accent-warning: 245 158 11;
-  --neo-accent-purple: 168 85 247;
-  --neo-border-subtle: rgb(255 255 255 / 0.1);
-  --neo-border-medium: rgb(255 255 255 / 0.15);
-  --neo-border-strong: rgb(255 255 255 / 0.2);
-  --neo-border-glow: rgb(59 130 246 / 0.5);
+  --neo-border-subtle: rgb(255 255 255 / 0.11);
+  --neo-border-medium: rgb(255 255 255 / 0.16);
+  --neo-border-strong: rgb(255 255 255 / 0.24);
+  --neo-border-glow: rgb(37 99 235 / 0.5);
   --neo-law: 37 99 235;
   --neo-threat: 225 29 72;
-  --neo-font-sans: "Inter", "-apple-system", "BlinkMacSystemFont", "Segoe UI", sans-serif;
-  --neo-font-display: "Oswald", "Rajdhani", "Inter", sans-serif;
-  --neo-font-mono: "JetBrains Mono", "Fira Code", ui-monospace, "SFMono-Regular", monospace;
-  --neo-font-tv-key: "JetBrains Mono TV", Consolas, var(--neo-font-mono);
-  --neo-font-notice-size: 11px;
-  --neo-font-badge-size: 0.625rem;
-  --neo-font-caption-size: 0.6875rem;
+  /* Кириллические шрифтовые стеки без отката русских букв в системный fallback */
+  --neo-font-sans: "Inter", system-ui, -apple-system, "BlinkMacSystemFont", "Segoe UI", sans-serif;
+  --neo-font-display: "Oswald", "Inter", system-ui, sans-serif;
+  --neo-font-mono: "IBM Plex Mono", "Inter", "Consolas", "Liberation Mono", ui-monospace, monospace;
+  --neo-font-tv-key: "JetBrains Mono TV", "IBM Plex Mono", Consolas, var(--neo-font-mono);
+  --neo-font-notice-size: 12px;
+  --neo-font-badge-size: 0.75rem;
+  --neo-font-caption-size: 0.75rem;
   --neo-font-tutorial-name: 0.59375rem;
   --neo-font-tutorial-marker: 0.625rem;
   --neo-radius-panel: 1rem;
@@ -60,19 +60,20 @@
   --neo-space-notice-x: 1rem;
   --neo-space-notice-y: 0.5rem;
   --neo-space-panel: 1.5rem;
-  --neo-panel-fill: linear-gradient(180deg, rgba(15, 23, 42, 0.45) 0%, rgba(9, 9, 11, 0.75) 50%, rgba(0, 0, 0, 0.9) 100%);
-  --neo-panel-fill-hover: linear-gradient(180deg, rgba(30, 41, 59, 0.55) 0%, rgba(15, 23, 42, 0.8) 50%, rgba(0, 0, 0, 0.95) 100%);
-  --neo-panel-edge: rgba(255, 255, 255, 0.25);
-  --neo-panel-edge-hover: rgba(255, 255, 255, 0.45);
+  /* Объёмные угольные панели с верхним световым бликом и многослойными тенями */
+  --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.82) 0%, rgba(14, 17, 23, 0.92) 55%, rgba(7, 8, 11, 0.97) 100%);
+  --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.88) 0%, rgba(18, 22, 30, 0.94) 55%, rgba(7, 8, 11, 0.99) 100%);
+  --neo-panel-edge: rgba(255, 255, 255, 0.26);
+  --neo-panel-edge-hover: rgba(255, 255, 255, 0.44);
   --neo-panel-border-hover: rgba(255, 255, 255, 0.22);
-  --neo-panel-blur: 16px;
-  --neo-panel-depth: inset 0 1px 0 rgba(255, 255, 255, 0.1), inset 0 -1px 1px rgba(0, 0, 0, 0.8), 0 8px 24px rgba(0, 0, 0, 0.5);
-  --neo-panel-depth-hover: inset 0 1px 0 rgba(255, 255, 255, 0.15), inset 0 -1px 1px rgba(0, 0, 0, 0.8), 0 12px 32px rgba(0, 0, 0, 0.7);
-  --neo-card-fill: linear-gradient(to bottom, rgb(255 255 255 / 8%), rgb(24 24 27 / 90%), rgb(0 0 0 / 95%));
-  --neo-card-edge: rgb(255 255 255 / 15%);
-  --neo-card-edge-hover: rgb(255 255 255 / 30%);
-  --neo-card-depth: 0 4px 16px rgba(0, 0, 0, 0.6);
-  --neo-notice-depth: 0 4px 20px rgba(0, 0, 0, 0.6);
+  --neo-panel-blur: 14px;
+  --neo-panel-depth: inset 0 1px 0 rgba(255, 255, 255, 0.14), inset 0 -1px 2px rgba(0, 0, 0, 0.85), 0 14px 34px rgba(0, 0, 0, 0.75);
+  --neo-panel-depth-hover: inset 0 1px 0 rgba(255, 255, 255, 0.2), inset 0 -1px 2px rgba(0, 0, 0, 0.88), 0 18px 40px rgba(0, 0, 0, 0.82);
+  --neo-card-fill: linear-gradient(180deg, rgba(255, 255, 255, 0.08) 0%, rgba(21, 25, 34, 0.92) 48%, rgba(7, 8, 11, 0.97) 100%);
+  --neo-card-edge: rgb(255 255 255 / 16%);
+  --neo-card-edge-hover: rgb(255 255 255 / 32%);
+  --neo-card-depth: inset 0 1px 0 rgba(255, 255, 255, 0.12), 0 8px 22px rgba(0, 0, 0, 0.72);
+  --neo-notice-depth: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 28px rgba(0, 0, 0, 0.75);
   --neo-motion-surface: 200ms;
   --neo-motion-dropdown: 220ms;
   --neo-motion-liquid: 24s;
@@ -80,21 +81,21 @@
   --neo-radius-control: 0.75rem;
   --neo-control-duration: 180ms;
   --neo-control-ease: cubic-bezier(0.16, 1, 0.3, 1);
-  --neo-control-press: 0.95;
+  --neo-control-press: 0.965;
   --neo-control-disabled: 0.4;
   --neo-control-focus: rgb(147 197 253);
-  --neo-control-relief: inset 0 1px 0 rgb(255 255 255 / 25%), inset 0 -1px 2px rgb(0 0 0 / 70%), 0 4px 16px rgb(0 0 0 / 60%);
-  --neo-control-relief-hover: inset 0 1px 0 rgb(255 255 255 / 35%), inset 0 -1px 2px rgb(0 0 0 / 70%), 0 6px 20px rgb(0 0 0 / 70%);
-  --neo-control-primary: linear-gradient(180deg, #1e293b 0%, #0f172a 60%, #090e17 100%);
-  --neo-control-primary-hover: linear-gradient(180deg, #334155 0%, #1e293b 60%, #0f172a 100%);
-  --neo-control-secondary: linear-gradient(180deg, #27272a 0%, #18181b 60%, #09090b 100%);
-  --neo-control-secondary-hover: linear-gradient(180deg, #3f3f46 0%, #27272a 60%, #18181b 100%);
-  --neo-control-law: linear-gradient(180deg, #1e3a8a 0%, #172554 55%, #0f172a 100%);
-  --neo-control-law-hover: linear-gradient(180deg, #1e40af 0%, #1e3a8a 55%, #172554 100%);
-  --neo-control-danger: linear-gradient(180deg, #881337 0%, #4c0519 55%, #1f030a 100%);
-  --neo-control-danger-hover: linear-gradient(180deg, #9f1239 0%, #600720 55%, #25040d 100%);
-  --neo-control-reward: linear-gradient(180deg, #78350f 0%, #451a03 55%, #241006 100%);
-  --neo-control-reward-hover: linear-gradient(180deg, #92400e 0%, #78350f 55%, #451a03 100%);
+  --neo-control-relief: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 3px rgba(0, 0, 0, 0.78), 0 6px 18px rgba(0, 0, 0, 0.68);
+  --neo-control-relief-hover: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -2px 3px rgba(0, 0, 0, 0.78), 0 10px 24px rgba(0, 0, 0, 0.8);
+  --neo-control-primary: linear-gradient(180deg, #1f2532 0%, #151922 58%, #07080b 100%);
+  --neo-control-primary-hover: linear-gradient(180deg, #2b3242 0%, #1c222e 58%, #0e1117 100%);
+  --neo-control-secondary: linear-gradient(180deg, #252830 0%, #151922 58%, #07080b 100%);
+  --neo-control-secondary-hover: linear-gradient(180deg, #323642 0%, #1d222e 58%, #0e1117 100%);
+  --neo-control-law: linear-gradient(180deg, #2563eb 0%, #1d4ed8 38%, #172554 100%);
+  --neo-control-law-hover: linear-gradient(180deg, #3b82f6 0%, #2563eb 38%, #1e3a8a 100%);
+  --neo-control-danger: linear-gradient(180deg, #be123c 0%, #881337 46%, #3f0616 100%);
+  --neo-control-danger-hover: linear-gradient(180deg, #e11d48 0%, #9f1239 46%, #4c0519 100%);
+  --neo-control-reward: linear-gradient(180deg, #b45309 0%, #78350f 52%, #3a1907 100%);
+  --neo-control-reward-hover: linear-gradient(180deg, #d97706 0%, #92400e 52%, #451a03 100%);
   --neo-control-neutral-edge: 255 255 255;
   --neo-control-law-edge: 147 197 253;
   --neo-control-danger-edge: 251 113 133;
@@ -103,14 +104,14 @@
 
 .tv-root {
   --neo-panel-blur: 0px;
-  --neo-panel-fill: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 9, 11, 0.95) 50%, rgba(0, 0, 0, 0.98) 100%);
-  --neo-panel-fill-hover: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.96) 50%, rgba(0, 0, 0, 0.98) 100%);
+  --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.94) 0%, rgba(14, 17, 23, 0.96) 55%, rgba(7, 8, 11, 0.99) 100%);
+  --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
 }
 
 @media (prefers-reduced-motion: reduce) {
   :root {
     --neo-panel-blur: 0px;
-    --neo-panel-fill: linear-gradient(180deg, rgba(15, 23, 42, 0.92) 0%, rgba(9, 9, 11, 0.95) 50%, rgba(0, 0, 0, 0.98) 100%);
-    --neo-panel-fill-hover: linear-gradient(180deg, rgba(30, 41, 59, 0.95) 0%, rgba(15, 23, 42, 0.96) 50%, rgba(0, 0, 0, 0.98) 100%);
+    --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.94) 0%, rgba(14, 17, 23, 0.96) 55%, rgba(7, 8, 11, 0.99) 100%);
+    --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
   }
 }

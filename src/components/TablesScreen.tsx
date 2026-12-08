@@ -121,8 +121,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main overflow-hidden relative w-full max-w-full">
       {/* Фоновые мягкие сферы для сетевого хаба */}
-      <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-accent-primary/15 blur-3xl pointer-events-none" />
-      <div className="absolute top-1/2 -right-24 w-80 h-80 rounded-full bg-accent-purple/15 blur-3xl pointer-events-none" />
+      <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 -right-24 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
 
       <TablesHeader
         onBack={onBack}

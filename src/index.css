@@ -1,10 +1,13 @@
 @import "@fontsource/inter/400.css";
+@import "@fontsource/inter/500.css";
 @import "@fontsource/inter/600.css";
 @import "@fontsource/inter/700.css";
+@import "@fontsource/inter/800.css";
+@import "@fontsource/inter/900.css";
+@import "@fontsource/oswald/400.css";
+@import "@fontsource/oswald/500.css";
 @import "@fontsource/oswald/600.css";
 @import "@fontsource/oswald/700.css";
-@import "@fontsource/rajdhani/600.css";
-@import "@fontsource/rajdhani/700.css";
 @import "./styles/neo-noir.css";
 
 @tailwind base;
@@ -308,13 +311,34 @@ img, svg, button {
   @apply text-zinc-100 bg-white/[0.04];
 }
 
-.neo-button-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }
-.neo-button-secondary { --control-fill: var(--neo-control-secondary); --control-hover: var(--neo-control-secondary-hover); }
-.neo-button-law { --control-fill: var(--neo-control-law); --control-hover: var(--neo-control-law-hover); --control-edge: var(--neo-control-law-edge); }
-.neo-button-danger { --control-fill: var(--neo-control-danger); --control-hover: var(--neo-control-danger-hover); --control-edge: var(--neo-control-danger-edge); }
-.neo-button-reward { --control-fill: var(--neo-control-reward); --control-hover: var(--neo-control-reward-hover); --control-edge: var(--neo-control-reward-edge); }
+.neo-button-primary, .neo-btn-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }
+.neo-button-secondary, .neo-btn-secondary { --control-fill: var(--neo-control-secondary); --control-hover: var(--neo-control-secondary-hover); }
+.neo-button-law, .neo-btn-law { --control-fill: var(--neo-control-law); --control-hover: var(--neo-control-law-hover); --control-edge: var(--neo-control-law-edge); }
+.neo-button-danger, .neo-btn-danger { --control-fill: var(--neo-control-danger); --control-hover: var(--neo-control-danger-hover); --control-edge: var(--neo-control-danger-edge); }
+.neo-button-reward, .neo-btn-reward { --control-fill: var(--neo-control-reward); --control-hover: var(--neo-control-reward-hover); --control-edge: var(--neo-control-reward-edge); }
 
-:is(.neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward) {
+.neo-btn {
+  position: relative;
+  border-radius: var(--neo-radius-control);
+  transition: transform 120ms var(--neo-control-ease), box-shadow 160ms ease, filter 160ms ease, background var(--neo-control-duration) var(--neo-control-ease);
+  cursor: pointer;
+  user-select: none;
+}
+
+.neo-btn:active:not(:disabled) {
+  transform: translateY(1px) scale(var(--neo-control-press));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.85), 0 2px 6px rgba(0, 0, 0, 0.5);
+}
+
+.neo-btn:disabled {
+  opacity: var(--neo-control-disabled);
+  cursor: not-allowed;
+}
+
+:is(
+  .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
+  .neo-btn-primary, .neo-btn-secondary, .neo-btn-law, .neo-btn-danger, .neo-btn-reward
+) {
   background: var(--control-fill);
   border: 1px solid rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 24%);
   border-top-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 56%);
@@ -322,16 +346,101 @@ img, svg, button {
   color: white;
 }
 
-:is(.neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward):hover:not(:disabled) {
+:is(
+  .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
+  .neo-btn-primary, .neo-btn-secondary, .neo-btn-law, .neo-btn-danger, .neo-btn-reward
+):hover:not(:disabled) {
   background: var(--control-hover);
   border-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 42%);
   border-top-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 72%);
   box-shadow: var(--neo-control-relief-hover);
 }
 
+/* Полосатая секретная окантовка конверта роли («СОВЕРШЕННО СЕКРЕТНО») */
+.classified-stripes {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(225, 29, 72, 0.16) 0px,
+    rgba(225, 29, 72, 0.16) 8px,
+    rgba(0, 0, 0, 0.28) 8px,
+    rgba(0, 0, 0, 0.28) 16px
+  );
+}
+
+.classified-stripes-law {
+  background: repeating-linear-gradient(
+    -45deg,
+    rgba(37, 99, 235, 0.16) 0px,
+    rgba(37, 99, 235, 0.16) 8px,
+    rgba(0, 0, 0, 0.28) 8px,
+    rgba(0, 0, 0, 0.28) 16px
+  );
+}
+
+/* 3D переворот секретного вкладыша роли при удержании */
+.role-flip-scene {
+  perspective: 900px;
+}
+
+.role-flip-inner {
+  position: relative;
+  width: 100%;
+  transform-style: preserve-3d;
+  transition: transform 360ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.role-flip-inner.is-revealed {
+  transform: rotateX(180deg);
+}
+
+.role-flip-face {
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+.role-flip-back {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  transform: rotateX(180deg);
+}
+
+/* Чернильный оттиск штампа досье на пульте игрока (-6deg, двойная рамка, анимация удара) */
+@keyframes dossierStampSlam {
+  0% {
+    transform: scale(1.95) rotate(-15deg);
+    opacity: 0;
+  }
+  65% {
+    transform: scale(0.93) rotate(-4.5deg);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(1) rotate(-6deg);
+    opacity: 0.96;
+  }
+}
+
+.dossier-stamp-mark {
+  transform: rotate(-6deg);
+  animation: dossierStampSlam 230ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
 @media (prefers-reduced-motion: reduce) {
-  .neo-control { transition: none; }
-  .neo-control:active:not(:disabled) { transform: none; }
+  .neo-control,
+  .neo-btn,
+  .role-flip-inner {
+    transition: none;
+  }
+  .neo-control:active:not(:disabled),
+  .neo-btn:active:not(:disabled) {
+    transform: none;
+  }
+  .dossier-stamp-mark {
+    animation: none;
+    transform: rotate(-6deg);
+  }
 }
 
 

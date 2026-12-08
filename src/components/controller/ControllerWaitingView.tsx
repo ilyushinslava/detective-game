@@ -84,7 +84,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 : "bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]"
             }`}
           />
-          <span className="text-[11px] sm:text-xs font-display uppercase tracking-wider text-zinc-200 font-bold truncate">
+          <span className="text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
             ПОДКЛЮЧЕНО К ТВ
           </span>
         </div>
@@ -195,18 +195,34 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
         </p>
 
-        {/* Карточка досье игрока */}
-        <div className="p-2.5 h-compact:p-2 sm:p-3.5 rounded-2xl bg-gradient-to-br from-zinc-900/60 via-zinc-950/90 to-zinc-950/80 border border-white/10 w-full text-left shadow-xl backdrop-blur-xl mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0">
-          <div className="text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
+        {/* Карточка досье игрока («СОВЕРШЕННО СЕКРЕТНО») */}
+        <div
+          className={`neo-card relative overflow-hidden p-2.5 h-compact:p-2 sm:p-3.5 rounded-neo-panel w-full text-left mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0 transition-all duration-200 ${
+            isPeeking
+              ? isKiller
+                ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_rgba(225,29,72,0.3)]"
+                : "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_rgba(37,99,235,0.3)]"
+              : ""
+          }`}
+        >
+          <div
+            aria-hidden="true"
+            className={`${isKiller ? "classified-stripes" : "classified-stripes-law"} absolute inset-0 pointer-events-none transition-opacity duration-200 ${
+              isPeeking ? "opacity-0" : "opacity-30"
+            }`}
+          />
+          <div className="relative z-10 text-xs font-display font-bold uppercase tracking-wider text-zinc-300 mb-1.5 flex items-center justify-between">
             <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
-            <span className="text-zinc-400 font-display text-[9px] font-bold tracking-wider">ПРИВАТНО</span>
+            <span className="text-zinc-400 font-mono text-xs tracking-wider">
+              {isPeeking ? "РАСКРЫТО" : "СЕКРЕТНО"}
+            </span>
           </div>
           <div
             onPointerDown={() => setIsPeeking(true)}
             onPointerUp={() => setIsPeeking(false)}
             onPointerLeave={() => setIsPeeking(false)}
             onPointerCancel={() => setIsPeeking(false)}
-            className="flex items-center gap-3 cursor-pointer select-none"
+            className="relative z-10 flex items-center gap-3 cursor-pointer select-none"
             title="Удерживайте для просмотра"
           >
             {isPeeking && myCharacter ? (
@@ -227,19 +243,17 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <div className="min-w-0 flex-1">
               <div className="flex items-center gap-2">
                 <span
-                  className={`inline-flex items-center gap-1.5 font-display text-[10px] font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm ${
+                  className={`inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm ${
                     isKiller
-                      ? "bg-rose-950/80 border-rose-600/60 text-rose-200 shadow-rose-950/40"
-                      : roleName === "Полиция" || roleName === "ПОЛИЦИЯ"
-                      ? "bg-blue-900/40 border-blue-700/50 text-blue-300"
-                      : "bg-blue-950/80 border-blue-600/60 text-blue-200 shadow-blue-950/40"
+                      ? "bg-rose-950/90 border-rose-500/60 border-t-rose-400/70 text-rose-100"
+                      : "bg-blue-950/90 border-blue-500/60 border-t-blue-400/70 text-blue-100"
                   }`}
                 >
                   <span className={`h-1.5 w-1.5 rounded-full ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
                   {roleName}
                 </span>
                 {myCharacter && (
-                  <span className="text-[10px] font-mono text-zinc-400">
+                  <span className="text-xs font-mono text-zinc-400">
                     #{myCharacter.id.replace("c", "").padStart(2, "0")}
                   </span>
                 )}
@@ -259,15 +273,37 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               <span className="text-zinc-400 font-mono">({neighbors.length})</span>
             </div>
             <div className="flex flex-wrap overflow-y-auto custom-scrollbar gap-1 sm:gap-1.5">
-              {neighbors.map((c) => (
-                <span
-                  key={c.id}
-                  className="inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl bg-zinc-900/90 border border-white/10 text-[10px] sm:text-[11px] font-mono text-zinc-300 shadow-xs"
-                >
-                  <span className="text-blue-400/80 font-bold">#{c.id.replace("c", "").padStart(2, "0")}</span>
-                  <span className="font-sans font-semibold text-zinc-200">{c.name}</span>
-                </span>
-              ))}
+              {neighbors.map((c) => {
+                const stamp = marks?.[c.id] || "NEUTRAL";
+                const nextStamp = stamp === "NEUTRAL" ? "SUSPECT" : stamp === "SUSPECT" ? "CLEARED" : "NEUTRAL";
+                return (
+                  <button
+                    type="button"
+                    key={c.id}
+                    onClick={() => {
+                      triggerHaptic("light");
+                      setMark(c.id, nextStamp);
+                    }}
+                    title="Нажмите, чтобы поставить штамп досье"
+                    className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
+                      stamp === "SUSPECT"
+                        ? "bg-[#E11D48]/20 border-[#E11D48] text-rose-100"
+                        : stamp === "CLEARED"
+                          ? "bg-[#2563EB]/20 border-[#2563EB] text-blue-100"
+                          : "bg-zinc-900/90 border-white/10 text-zinc-300"
+                    }`}
+                  >
+                    <span className="text-blue-400/80 font-bold">#{c.id.replace("c", "").padStart(2, "0")}</span>
+                    <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words">{c.name}</span>
+                    {stamp === "SUSPECT" && (
+                      <span className="px-1 py-[1px] rounded bg-[#E11D48] text-white text-[10px] font-bold uppercase">ПОДОЗР.</span>
+                    )}
+                    {stamp === "CLEARED" && (
+                      <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[10px] font-bold uppercase">АЛИБИ</span>
+                    )}
+                  </button>
+                );
+              })}
             </div>
           </div>
         )}

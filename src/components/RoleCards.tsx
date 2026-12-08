@@ -1,5 +1,6 @@
 import React, { useState } from "react";
 import type { Character, GameState } from "../types/game";
+import { getCharacterPortraitPath } from "../constants/characterImages";
 
 export interface RoleCardsProps {
   mode?: string;
@@ -60,7 +61,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   const singleCard = (showKillerCard && !showDetectiveCard) || (!showKillerCard && showDetectiveCard);
   const containerClass = singleCard
     ? "grid grid-cols-1 w-full"
-    : "grid grid-cols-2 landscape:grid-cols-1 gap-1.5 landscape:gap-2 w-full";
+    : "grid grid-cols-2 landscape:grid-cols-1 gap-2 w-full";
 
   const displayedKillerName = isKillerActive
     ? (killerNameText !== "••••••••" ? killerNameText : killerChar?.name ?? "Засекречено")
@@ -69,6 +70,9 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   const displayedDetectiveName = isDetectiveActive
     ? (detectiveNameText !== "••••••••" ? detectiveNameText : detectiveChar?.name ?? "Засекречено")
     : detectiveNameText;
+
+  const killerPortrait = killerChar ? getCharacterPortraitPath(killerChar.id) : "";
+  const detectivePortrait = detectiveChar ? getCharacterPortraitPath(detectiveChar.id) : "";
 
   // Обработчики для Киллера / Преступника (строгое удержание)
   const handleKillerPointerDown = () => {
@@ -103,23 +107,82 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   return (
     <div className={containerClass}>
       {showKillerCard && (
-        <div className="match-role-panel min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
-          <div className="match-role-details flex flex-col gap-1 w-full">
-            <div className="flex items-center justify-between match-role-caption w-full min-h-[22px]">
-              <span className="text-[8.5px] sm:text-[9px] md:text-[10px] font-black text-rose-200 uppercase bg-rose-950/80 border border-rose-700/60 px-2 py-0.5 rounded-md shrink-0 tracking-widest whitespace-nowrap shadow-sm">
+        <div
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-2 transition-all duration-200 ${
+            isKillerActive
+              ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(225,29,72,0.32)]"
+              : "border-t-white/25"
+          }`}
+        >
+          {/* Диагональная секретная рубашка в закрытом состоянии */}
+          <div
+            aria-hidden="true"
+            className={`classified-stripes absolute inset-0 pointer-events-none transition-opacity duration-200 ${
+              isKillerActive ? "opacity-0" : "opacity-35"
+            }`}
+          />
+          {isKillerActive && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none bg-gradient-to-br from-rose-950/70 via-background-surface/90 to-background-main/95"
+            />
+          )}
+
+          <div
+            className="match-role-details relative z-10 flex flex-col gap-1.5 w-full transition-transform duration-300"
+            style={{
+              transform: isKillerActive ? "rotateX(0deg) translateZ(4px)" : "rotateX(0deg)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
+              <span className="text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-2 py-0.5 rounded-md shrink-0 tracking-wider whitespace-nowrap shadow-sm">
                 {role1Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role1Name}
               </span>
-              <span className="text-[8px] sm:text-[8.5px] font-mono text-zinc-500 uppercase tracking-wider">
-                {isKillerActive ? "РАСКРЫТО" : "СЕКРЕТНО"}
+              <span
+                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                  isKillerActive
+                    ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
+                    : "text-zinc-300 bg-black/60 border-white/10"
+                }`}
+              >
+                {isKillerActive ? (
+                  "РАСКРЫТО"
+                ) : singleCard ? (
+                  "СОВЕРШЕННО СЕКРЕТНО"
+                ) : (
+                  "СЕКРЕТНО"
+                )}
               </span>
             </div>
-            <div
-              title={displayedKillerName}
-              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug match-role-name break-words w-full min-h-[16px]"
-            >
-              {displayedKillerName}
+
+            <div className="flex items-center gap-2.5 min-w-0 w-full">
+              {isKillerActive && killerPortrait ? (
+                <img
+                  src={killerPortrait}
+                  alt=""
+                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg object-cover object-top border border-rose-400/50 shadow-md shrink-0"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </div>
+              )}
+
+              <div
+                title={displayedKillerName}
+                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-snug match-role-name whitespace-normal break-words min-w-0 flex-1"
+              >
+                {displayedKillerName}
+              </div>
             </div>
           </div>
+
           <button
             type="button"
             onPointerDown={handleKillerPointerDown}
@@ -129,45 +192,112 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
-            className={`w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
+            className={`relative z-10 w-full min-h-9 sm:min-h-10 md:min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
               !canPeekKiller
-                ? "bg-zinc-950/60 text-zinc-600 border border-white/5 cursor-not-allowed opacity-50"
+                ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isKillerActive
-                  ? "neo-button-danger scale-[0.98] shadow-[0_0_15px_rgba(244,63,94,0.5)] ring-1 ring-rose-400/50"
-                  : "neo-button-danger shadow-md"
+                  ? "neo-btn neo-button-danger scale-[0.98] shadow-[0_0_16px_rgba(225,29,72,0.5)] ring-1 ring-rose-400/60"
+                  : "neo-btn neo-button-danger"
             }`}
           >
             {!canPeekKiller ? (
-              <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> БЛОК</>
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>БЛОК</span>
+              </>
             ) : (
-              <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> РОЛЬ</>
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{singleCard ? "УДЕРЖИВАЙТЕ • РОЛЬ" : "РОЛЬ"}</span>
+              </>
             )}
           </button>
         </div>
       )}
 
       {showDetectiveCard && (
-        <div className="match-role-panel min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-2xl border-t-white/20 flex flex-col justify-between gap-1.5 shadow-xl">
-          <div className="match-role-details flex flex-col gap-1 w-full">
-            <div className="flex items-center justify-between match-role-caption w-full min-h-[22px]">
-              <span className={`text-[8.5px] sm:text-[9px] md:text-[10px] font-black uppercase px-2 py-0.5 rounded-md shrink-0 tracking-widest whitespace-nowrap shadow-sm ${
-                role2Name === "ПОЛИЦИЯ" || role2Name === "Полиция"
-                  ? "bg-blue-900/50 border border-blue-700/60 text-blue-200"
-                  : "text-blue-200 bg-blue-950/80 border border-blue-700/60"
-              }`}>
+        <div
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-2 transition-all duration-200 ${
+            isDetectiveActive
+              ? "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(37,99,235,0.32)]"
+              : "border-t-white/25"
+          }`}
+        >
+          {/* Диагональная секретная рубашка Закона в закрытом состоянии */}
+          <div
+            aria-hidden="true"
+            className={`classified-stripes-law absolute inset-0 pointer-events-none transition-opacity duration-200 ${
+              isDetectiveActive ? "opacity-0" : "opacity-35"
+            }`}
+          />
+          {isDetectiveActive && (
+            <div
+              aria-hidden="true"
+              className="absolute inset-0 pointer-events-none bg-gradient-to-br from-blue-950/75 via-background-surface/90 to-background-main/95"
+            />
+          )}
+
+          <div
+            className="match-role-details relative z-10 flex flex-col gap-1.5 w-full transition-transform duration-300"
+            style={{
+              transform: isDetectiveActive ? "rotateX(0deg) translateZ(4px)" : "rotateX(0deg)",
+            }}
+          >
+            <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
+              <span className="text-xs font-display font-bold uppercase px-2 py-0.5 rounded-md shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
                 {role2Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role2Name}
               </span>
-              <span className="text-[8px] sm:text-[8.5px] font-mono text-zinc-500 uppercase tracking-wider">
-                {isDetectiveActive ? "РАСКРЫТО" : "СЕКРЕТНО"}
+              <span
+                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                  isDetectiveActive
+                    ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
+                    : "text-zinc-300 bg-black/60 border-white/10"
+                }`}
+              >
+                {isDetectiveActive ? (
+                  "РАСКРЫТО"
+                ) : singleCard ? (
+                  "СОВЕРШЕННО СЕКРЕТНО"
+                ) : (
+                  "СЕКРЕТНО"
+                )}
               </span>
             </div>
-            <div
-              title={displayedDetectiveName}
-              className="text-[9px] sm:text-[10px] md:text-[11px] font-black text-zinc-100 uppercase tracking-tight leading-snug match-role-name break-words w-full min-h-[16px]"
-            >
-              {displayedDetectiveName}
+
+            <div className="flex items-center gap-2.5 min-w-0 w-full">
+              {isDetectiveActive && detectivePortrait ? (
+                <img
+                  src={detectivePortrait}
+                  alt=""
+                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg object-cover object-top border border-blue-400/50 shadow-md shrink-0"
+                />
+              ) : (
+                <div
+                  aria-hidden="true"
+                  className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
+                    <rect x="4" y="11" width="16" height="10" rx="2" />
+                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                  </svg>
+                </div>
+              )}
+
+              <div
+                title={displayedDetectiveName}
+                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-snug match-role-name whitespace-normal break-words min-w-0 flex-1"
+              >
+                {displayedDetectiveName}
+              </div>
             </div>
           </div>
+
           <button
             type="button"
             onPointerDown={handleDetectivePointerDown}
@@ -177,18 +307,30 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
-            className={`w-full h-8 sm:h-9 md:h-10 rounded-neo-control text-[9px] sm:text-[10px] md:text-xs font-black uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto cursor-pointer ${
+            className={`relative z-10 w-full min-h-9 sm:min-h-10 md:min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
               !canPeekDetective
-                ? "bg-zinc-950/60 text-zinc-600 border border-white/5 cursor-not-allowed opacity-50"
+                ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isDetectiveActive
-                  ? "neo-button-primary scale-[0.98] shadow-[0_0_15px_rgba(59,130,246,0.5)] ring-1 ring-blue-400/50"
-                  : "neo-button-primary shadow-md"
+                  ? "neo-btn neo-button-law scale-[0.98] shadow-[0_0_16px_rgba(37,99,235,0.5)] ring-1 ring-blue-400/60"
+                  : "neo-btn neo-button-law"
             }`}
           >
             {!canPeekDetective ? (
-              <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0"><rect x="3" y="11" width="18" height="11" rx="2" ry="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg> БЛОК</>
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0">
+                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
+                  <path d="M7 11V7a5 5 0 0 1 10 0v4" />
+                </svg>
+                <span>БЛОК</span>
+              </>
             ) : (
-              <><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0"><path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z"/><circle cx="12" cy="12" r="3"/></svg> РОЛЬ</>
+              <>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 md:w-4 md:h-4 shrink-0">
+                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                  <circle cx="12" cy="12" r="3" />
+                </svg>
+                <span>{singleCard ? "УДЕРЖИВАЙТЕ • РОЛЬ" : "РОЛЬ"}</span>
+              </>
             )}
           </button>
         </div>

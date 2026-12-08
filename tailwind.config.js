@@ -31,11 +31,9 @@ export default {
         },
         accent: {
           primary: 'rgb(var(--neo-accent-primary) / <alpha-value>)',
-          secondary: 'rgb(var(--neo-accent-secondary) / <alpha-value>)',
           success: 'rgb(var(--neo-accent-success) / <alpha-value>)',
           danger: 'rgb(var(--neo-accent-danger) / <alpha-value>)',
           warning: 'rgb(var(--neo-accent-warning) / <alpha-value>)',
-          purple: 'rgb(var(--neo-accent-purple) / <alpha-value>)',
         },
         border: {
           subtle: 'var(--neo-border-subtle)',

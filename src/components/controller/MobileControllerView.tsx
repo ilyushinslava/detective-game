@@ -139,6 +139,13 @@ const Icons = {
       <path d="M7 8l5-5 5 5M7 16l5 5 5-5M12 3v18" />
     </svg>
   ),
+  Stamp: ({ className = 'w-3.5 h-3.5' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M5 21h14" />
+      <path d="M19 17H5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1H5v-1Z" />
+      <path d="M10 15V9.5a2.5 2.5 0 1 1 4 0V15" />
+    </svg>
+  ),
 };
 
 export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
@@ -390,6 +397,61 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   // Личный блокнот расследования (IndexedDB / 0 WebSocket / 0 GameState)
   const { notes, marks, cycleMark, setMark, setNotesText, clearNotebook } = useDetectiveNotebook(gameState, playerRole);
+
+  // Механика №1: Личный штамп досье на карточках пульта (Без метки -> ПОДОЗРЕВАЕМЫЙ #E11D48 -> АЛИБИ #2563EB -> Без метки)
+  const handleCycleDossierStamp = (characterId: string, e?: React.MouseEvent) => {
+    if (e) {
+      e.stopPropagation();
+    }
+    triggerHaptic('light');
+    playLocalSound('click', 0.45);
+    const current = marks[characterId] || 'NEUTRAL';
+    const next = current === 'NEUTRAL' ? 'SUSPECT' : current === 'SUSPECT' ? 'CLEARED' : 'NEUTRAL';
+    setMark(characterId, next);
+  };
+
+  const renderDossierStampOverlay = (characterId: string) => {
+    const status = marks[characterId];
+    if (status === 'SUSPECT') {
+      return (
+        <div className="absolute inset-0 z-[15] flex items-center justify-center pointer-events-none px-1">
+          <div
+            key="stamp-suspect"
+            data-testid={`dossier-stamp-${characterId}`}
+            data-stamp="suspect"
+            className="dossier-stamp-mark max-w-full px-1 py-0.5 rounded-[4px] border-2 border-[#E11D48] bg-[#19040a]/90 shadow-[0_3px_12px_rgba(225,29,72,0.5)]"
+          >
+            <span
+              className="block px-1 py-[1px] border border-[#E11D48]/75 rounded-[2px] font-mono font-bold uppercase tracking-wider text-[#FFE4E6] leading-none whitespace-nowrap"
+              style={{ fontSize: 'clamp(0.475rem, 2.35cqw, 0.6875rem)' }}
+            >
+              ПОДОЗРЕВАЕМЫЙ
+            </span>
+          </div>
+        </div>
+      );
+    }
+    if (status === 'CLEARED') {
+      return (
+        <div className="absolute inset-0 z-[15] flex items-center justify-center pointer-events-none px-1">
+          <div
+            key="stamp-alibi"
+            data-testid={`dossier-stamp-${characterId}`}
+            data-stamp="alibi"
+            className="dossier-stamp-mark max-w-full px-1.5 py-0.5 rounded-[4px] border-2 border-[#2563EB] bg-[#071126]/90 shadow-[0_3px_12px_rgba(37,99,235,0.5)]"
+          >
+            <span
+              className="block px-1.5 py-[1px] border border-[#60A5FA]/75 rounded-[2px] font-mono font-bold uppercase tracking-widest text-[#DBEAFE] leading-none whitespace-nowrap"
+              style={{ fontSize: 'clamp(0.55rem, 2.8cqw, 0.75rem)' }}
+            >
+              АЛИБИ
+            </span>
+          </div>
+        </div>
+      );
+    }
+    return null;
+  };
   const currentMatchCharacters = useMemo<Character[]>(() => {
     if (gameState?.board && Array.isArray(gameState.board) && gameState.board.length > 0) {
       const flat = gameState.board.flat().filter(Boolean);
@@ -744,7 +806,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         >
           <div className="w-full flex justify-between items-center border-b border-white/10 pb-3">
             <span className="text-xs font-mono font-bold tracking-widest text-zinc-400">ПОД ПОДОЗРЕНИЕМ</span>
-            <span className="text-[10px] font-mono px-2.5 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-300 font-bold">
+            <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-300 font-bold">
               СОЕДИНЕНИЕ: ОФФЛАЙН
             </span>
           </div>
@@ -780,7 +842,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   partyService.ensureConnection();
                 }
               }}
-              className="w-full min-h-[44px] py-3.5 rounded-2xl bg-zinc-900/90 hover:bg-zinc-800 border border-white/20 text-xs font-mono font-bold uppercase tracking-wider text-zinc-200 hover:text-white transition cursor-pointer active:scale-95 shadow-md font-display"
+              className="w-full min-h-[44px] py-3.5 neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white"
             >
               Повторить подключение сейчас
             </button>
@@ -803,14 +865,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   onLeaveLobby();
                 }
               }}
-              className="w-full min-h-[44px] mt-2.5 py-3 rounded-2xl border border-rose-500/40 hover:border-rose-500/80 bg-rose-950/20 hover:bg-rose-950/40 text-rose-300 hover:text-rose-100 text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 shadow-sm font-display flex items-center justify-center gap-2"
+              className="w-full min-h-[44px] mt-2.5 py-3 neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-2"
             >
               <Icons.Close className="w-3.5 h-3.5" />
               <span>В ГЛАВНОЕ МЕНЮ</span>
             </button>
           </div>
 
-          <div className="text-[11px] font-mono text-zinc-600 uppercase tracking-widest">
+          <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider">
             СЕССИЯ ЗАЩИЩЕНА • ПРИНУДИТЕЛЬНЫЙ РАЗРЫВ ДОСТУПЕН
           </div>
         </motion.div>
@@ -828,8 +890,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           className="fixed inset-0 z-popover flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
           data-testid="opponent-reconnecting-banner"
         >
-          <div className="w-full max-w-sm rounded-3xl bg-gradient-to-b from-zinc-950/98 via-zinc-950/98 to-black/98 border border-white/15 p-6 text-center shadow-[0_25px_50px_rgba(0,0,0,0.9)] flex flex-col items-center">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-[10px] font-mono uppercase tracking-wider text-blue-300 font-bold mb-4">
+          <div className="w-full max-w-sm neo-card rounded-neo-panel-large p-6 text-center flex flex-col items-center">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-xs font-mono uppercase tracking-wider text-blue-300 font-bold mb-4">
               <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
             </div>
 
@@ -909,7 +971,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 onExit();
               }
             }}
-            className="w-full min-h-[48px] rounded-2xl border border-rose-500/40 bg-rose-950/40 hover:bg-rose-900/60 hover:border-rose-500/80 text-rose-200 active:scale-95 transition font-display text-xs font-bold uppercase tracking-wider flex items-center justify-center shadow-lg cursor-pointer"
+            className="w-full min-h-[48px] neo-btn neo-button-danger text-rose-100 font-display text-xs font-bold uppercase tracking-wider flex items-center justify-center"
           >
             ПОКИНУТЬ ЛОББИ
           </button>
@@ -953,7 +1015,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 isWinner ? 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]'
               }`}
             />
-            <span className="text-[11px] sm:text-xs font-mono uppercase tracking-widest text-zinc-300 font-bold">
+            <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
               {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
             </span>
           </div>
@@ -964,7 +1026,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 triggerHaptic('light');
                 onExit();
               }}
-              className="text-[11px] !h-11 px-2 text-zinc-400 hover:text-white shrink-0"
+              className="text-xs !h-11 px-2 text-zinc-400 hover:text-white shrink-0"
             >
               В МЕНЮ
             </Button>
@@ -976,7 +1038,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           {/* Статус победы */}
           <div className="text-center shrink-0">
             <div
-              className={`text-[10px] font-mono uppercase tracking-[0.25em] font-bold mb-1 ${
+              className={`text-xs font-mono uppercase tracking-[0.22em] font-bold mb-1 ${
                 isWinner ? 'text-blue-400' : 'text-rose-400'
               }`}
             >
@@ -994,31 +1056,31 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           {/* Разоблачение: Мой персонаж vs Оппонент */}
           <div className="grid grid-cols-2 gap-2.5 w-full">
             {/* Карточка игрока */}
-            <div className="neo-card p-2.5 rounded-2xl border-white/10 bg-zinc-950/70 flex flex-col items-center text-center">
-              <span className="text-[9px] font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
-              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 mb-1.5 shadow-md">
+            <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
+              <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
+              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
                 {myPortraitUrl ? (
                   <img src={myPortraitUrl} alt={myCharacter?.name || ''} className="w-full h-full object-cover object-top" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[9px] text-zinc-500 font-mono">ФОТО</div>
+                  <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
                 )}
               </div>
-              <div className="text-xs font-bold text-white truncate max-w-full">{myCharacter?.name || 'Персонаж'}</div>
-              <div className="text-[10px] font-mono text-zinc-400 truncate">{roleName}</div>
+              <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{myCharacter?.name || 'Персонаж'}</div>
+              <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">{roleName}</div>
             </div>
 
             {/* Карточка оппонента */}
-            <div className="neo-card p-2.5 rounded-2xl border-white/10 bg-zinc-950/70 flex flex-col items-center text-center">
-              <span className="text-[9px] font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
-              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/10 shrink-0 mb-1.5 shadow-md">
+            <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
+              <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
+              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
                 {opponentPortraitUrl ? (
                   <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className="w-full h-full object-cover object-top" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-[9px] text-zinc-500 font-mono">ФОТО</div>
+                  <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
                 )}
               </div>
-              <div className="text-xs font-bold text-white truncate max-w-full">{opponentCharacter?.name || 'Секретная роль'}</div>
-              <div className="text-[10px] font-mono text-zinc-400 truncate">
+              <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{opponentCharacter?.name || 'Секретная роль'}</div>
+              <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">
                 {isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode)}
               </div>
             </div>
@@ -1404,7 +1466,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         } pointer-events-none`}
       />
 
-      {/* Верхний статус роли */}
+      {/* Верхний статус роли («СОВЕРШЕННО СЕКРЕТНО») */}
       <div className="flex items-center justify-between border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex-1 min-w-0">
           <div
@@ -1413,23 +1475,38 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             onPointerLeave={() => setIsPeekingCharacter(false)}
             onPointerCancel={() => setIsPeekingCharacter(false)}
             onContextMenu={(e) => e.preventDefault()}
-            className="flex flex-col items-start gap-1 p-1.5 sm:p-2 rounded-neo-control bg-gradient-to-r from-zinc-900/80 via-zinc-950/80 to-zinc-900/80 border border-white/10 shadow-lg backdrop-blur-xl min-w-0 select-none cursor-pointer"
+            className={`neo-card relative overflow-hidden flex flex-col items-start gap-1 p-2 sm:p-2.5 rounded-neo-control min-w-0 select-none cursor-pointer transition-all duration-200 ${
+              isPeekingCharacter
+                ? isKiller
+                  ? 'border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_24px_rgba(225,29,72,0.3)]'
+                  : 'border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_10px_24px_rgba(37,99,235,0.3)]'
+                : ''
+            }`}
           >
-            <span
-              className={`font-display text-[9px] sm:text-xs font-bold uppercase px-2 py-0.5 sm:py-1 rounded-md tracking-wider shrink-0 shadow-sm ${
-                isKiller
-                  ? 'bg-rose-950/80 border border-rose-600/60 text-rose-200 shadow-rose-950/40'
-                  : roleName === 'Полиция' || roleName === 'ПОЛИЦИЯ'
-                    ? 'bg-blue-900/40 border border-blue-700/50 text-blue-300'
-                    : 'bg-blue-950/80 border border-blue-600/60 text-blue-200 shadow-blue-950/40'
+            <div
+              aria-hidden="true"
+              className={`${isKiller ? 'classified-stripes' : 'classified-stripes-law'} absolute inset-0 pointer-events-none transition-opacity duration-200 ${
+                isPeekingCharacter ? 'opacity-0' : 'opacity-30'
               }`}
-            >
-              {roleName}
-            </span>
-            <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight select-none">
+            />
+            <div className="relative z-10 flex items-center justify-between gap-1.5 w-full">
+              <span
+                className={`font-display text-xs font-bold uppercase px-2 py-0.5 rounded-md tracking-wider shrink-0 shadow-sm ${
+                  isKiller
+                    ? 'bg-rose-950/90 border border-rose-500/60 border-t-rose-400/70 text-rose-100'
+                    : 'bg-blue-950/90 border border-blue-500/60 border-t-blue-400/70 text-blue-100'
+                }`}
+              >
+                {roleName}
+              </span>
+              <span className="hidden xs:inline font-mono text-xs text-zinc-400 uppercase tracking-wider">
+                {isPeekingCharacter ? 'РАСКРЫТО' : 'СЕКРЕТНО'}
+              </span>
+            </div>
+            <span className="relative z-10 text-xs sm:text-sm font-bold text-zinc-100 leading-tight whitespace-normal break-words select-none">
               {isPeekingCharacter ? (myCharacter?.name || '••••••••') : '••••••••'}
             </span>
-            <span className="text-[10px] text-zinc-400 leading-none select-none">
+            <span className="relative z-10 text-xs text-zinc-400 leading-none select-none">
               {isPeekingCharacter ? 'Отпустите, чтобы скрыть' : 'Удерживайте, чтобы посмотреть'}
             </span>
           </div>
@@ -1441,10 +1518,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             onClick={toggleLocalSfx}
             aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
             title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
-            className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition active:scale-95 cursor-pointer backdrop-blur-md ${
+            className={`w-11 h-11 min-w-[44px] min-h-[44px] neo-btn flex items-center justify-center ${
               isLocalSfxEnabled
-                ? 'bg-blue-950/80 border-blue-500/60 text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]'
-                : 'bg-zinc-900/80 border-white/10 text-zinc-500 hover:text-zinc-300'
+                ? 'neo-button-law text-blue-100'
+                : 'neo-button-secondary text-zinc-400 hover:text-zinc-200'
             }`}
           >
             {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
@@ -1459,7 +1536,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             }}
             aria-label="Правила и роли"
             title="Правила и роли"
-            className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-zinc-900/90 border border-white/20 text-zinc-200 hover:border-blue-400 hover:text-white flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md font-display font-black text-base"
+            className="w-11 h-11 min-w-[44px] min-h-[44px] neo-btn neo-button-secondary text-zinc-100 flex items-center justify-center font-display font-bold text-base"
           >
             ?
           </button>
@@ -1472,7 +1549,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               setIsNotebookOpen(true);
             }}
             aria-label="Блокнот"
-            className="h-11 min-w-11 min-h-[44px] justify-center px-2.5 sm:px-3 rounded-neo-control bg-zinc-900/90 border border-white/20 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center gap-1.5"
+            className="h-11 min-w-11 min-h-[44px] justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5"
           >
             <Icons.Notebook />
             <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
@@ -1488,7 +1565,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 setIsTvRemoteOpen(true);
               }}
               title="ТВ Пульт Хоста"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-blue-950/80 border border-blue-500/60 text-blue-400 hover:text-white hover:border-blue-400 flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] neo-btn neo-button-law text-blue-100 flex items-center justify-center"
             >
               <UiIcons.Tv className="w-4 h-4" />
             </button>
@@ -1502,7 +1579,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 triggerHaptic('light');
                 onExit();
               }}
-              className="h-11 min-h-[44px] px-2 text-[11px] font-sans font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition cursor-pointer flex items-center rounded-lg hover:bg-zinc-900/40"
+              className="h-11 min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center rounded-lg hover:bg-zinc-900/40"
             >
               Выход
             </button>
@@ -1510,16 +1587,40 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         </div>
       </div>
 
-      {/* Пространственная вырезка 3x3 игрового поля (Соседи) */}
+      {/* Пространственная вырезка 3x3 игрового поля (Соседи + Личный штамп досье) */}
       <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
         <div className="controller-locator-content">
-        <div className="flex items-center justify-between font-display text-[11px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1 sm:mb-2">
+        <div className="flex items-center justify-between gap-2 font-display text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1 sm:mb-2">
           <span className="whitespace-nowrap">СОСЕДИ 3×3</span>
-          <span className="whitespace-nowrap text-[10px] text-zinc-500 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
+          {selectedTargetId && selectedTargetId !== mySecretId ? (
+            <button
+              type="button"
+              data-testid="selected-target-stamp-btn"
+              onClick={(e) => handleCycleDossierStamp(selectedTargetId, e)}
+              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
+                marks[selectedTargetId] === 'SUSPECT'
+                  ? 'bg-[#E11D48]/20 border-[#E11D48] text-rose-200 shadow-[0_0_10px_rgba(225,29,72,0.3)]'
+                  : marks[selectedTargetId] === 'CLEARED'
+                    ? 'bg-[#2563EB]/20 border-[#2563EB] text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
+                    : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
+              }`}
+            >
+              <Icons.Stamp className="w-3 h-3 shrink-0" />
+              <span>
+                {marks[selectedTargetId] === 'SUSPECT'
+                  ? 'ПОДОЗРЕВАЕМЫЙ'
+                  : marks[selectedTargetId] === 'CLEARED'
+                    ? 'АЛИБИ'
+                    : 'ШТАМП'}
+              </span>
+            </button>
+          ) : (
+            <span className="whitespace-nowrap text-xs text-zinc-400 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
+          )}
         </div>
         {locatorGrid.length === 0 ? (
-          <div className="p-3 sm:p-4 rounded-2xl border border-dashed border-white/10 bg-zinc-950/40 text-center">
-            <span className="text-xs text-zinc-500 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
+          <div className="p-3 sm:p-4 rounded-neo-panel border border-dashed border-white/15 bg-background-surface/60 text-center">
+            <span className="text-xs text-zinc-400 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
           </div>
         ) : (
             <div data-testid="controller-locator" className="controller-locator-grid grid w-full aspect-square grid-cols-3 grid-rows-3 gap-1 sm:gap-2">
@@ -1528,7 +1629,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   return (
                     <div
                       key={`bound_${idx}`}
-                      className="aspect-square rounded-2xl border border-dashed border-white/10 bg-zinc-950/30 flex flex-col items-center justify-center pointer-events-none select-none text-[8px] font-mono text-zinc-600 tracking-wider"
+                      className="aspect-square rounded-neo-panel border border-dashed border-white/10 bg-background-surface/35 flex flex-col items-center justify-center pointer-events-none select-none text-[10px] sm:text-xs font-mono text-zinc-500 tracking-wider leading-tight"
                     >
                       <span>КРАЙ</span>
                       <span>ПОЛЯ</span>
@@ -1536,9 +1637,17 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   );
                 }
                 const char = cell.char;
-                if (!char) return <div key={`empty_${idx}`} className="aspect-square rounded-2xl bg-zinc-950/20 border border-white/5" />;
+                if (!char) return <div key={`empty_${idx}`} className="aspect-square rounded-neo-panel bg-background-surface/25 border border-white/5" />;
                 const isSelected = selectedTargetId === char.id;
                 const isCenter = cell.isCenter;
+                const currentStamp = marks[char.id] || 'NEUTRAL';
+                const stampAriaLabel =
+                  currentStamp === 'SUSPECT'
+                    ? `Штамп досье ${char.name}: Подозреваемый`
+                    : currentStamp === 'CLEARED'
+                      ? `Штамп досье ${char.name}: Алиби`
+                      : `Поставить штамп досье: ${char.name}`;
+
                 return (
                   <div
                     key={char.id}
@@ -1551,11 +1660,11 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       isSelected
                         ? `${targetBorderClass} z-10 cursor-pointer`
                         : isCenter
-                          ? 'border-blue-500/40 bg-blue-950/20 shadow-[0_0_12px_rgba(59,130,246,0.2)] hover:border-blue-400/60 cursor-pointer active:scale-95'
-                          : 'border-white/10 bg-zinc-950/70 hover:border-zinc-400 cursor-pointer active:scale-95'
+                          ? 'border-blue-500/45 border-t-blue-400/65 bg-blue-950/25 shadow-[0_0_12px_rgba(37,99,235,0.22)] hover:border-blue-400/70 cursor-pointer active:scale-95'
+                          : 'border-white/12 border-t-white/25 bg-background-surface/85 shadow-neo-card hover:border-zinc-400 cursor-pointer active:scale-95'
                     }`}
                   >
-                    <div className="w-full h-full rounded-xl overflow-hidden bg-zinc-900 relative">
+                    <div className="w-full h-full rounded-xl overflow-hidden bg-background-card relative">
                       <CharacterCard
                         mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
                         character={char}
@@ -1574,6 +1683,25 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           setSelectedTargetId(char.id);
                         }}
                       />
+                      {!isCenter && renderDossierStampOverlay(char.id)}
+                      {!isCenter && (
+                        <button
+                          type="button"
+                          data-testid={`dossier-stamp-btn-${char.id}`}
+                          aria-label={stampAriaLabel}
+                          title={stampAriaLabel}
+                          onClick={(e) => handleCycleDossierStamp(char.id, e)}
+                          className={`absolute z-20 top-0.5 right-0.5 w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition active:scale-90 cursor-pointer touch-manipulation ${
+                            currentStamp === 'SUSPECT'
+                              ? 'bg-[#E11D48]/90 border-[#FB7185] text-white shadow-[0_2px_8px_rgba(225,29,72,0.55)]'
+                              : currentStamp === 'CLEARED'
+                                ? 'bg-[#2563EB]/90 border-[#93C5FD] text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
+                                : 'bg-black/75 border-white/20 text-zinc-300 hover:text-white hover:border-white/40'
+                          }`}
+                        >
+                          <Icons.Stamp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                        </button>
+                      )}
                       {gameState.showLastShiftTrail && !isSelected && (
                         <ShiftTrailCell
                           shift={gameState.lastShift}
@@ -1584,7 +1712,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         />
                       )}
                       {isCenter && (
-                        <span className="absolute z-10 top-0.5 right-0.5 px-0.5 py-0.5 rounded bg-zinc-950/90 border border-blue-500/40 text-[8px] font-black uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider">
+                        <span className="absolute z-10 top-0.5 right-0.5 px-1 py-0.5 rounded bg-zinc-950/90 border border-blue-500/45 text-[10px] font-bold uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider leading-none">
                           ВЫ
                         </span>
                       )}
@@ -1639,7 +1767,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     <UiIcons.AlertCircle className="w-4 h-4" />
                   </span>
                   <div className="flex flex-col gap-0.5 min-w-0">
-                    <span className="font-display text-[10px] uppercase tracking-wider text-rose-300">
+                    <span className="font-display text-xs uppercase tracking-wider text-rose-300">
                       ДЕЙСТВИЕ ОТКЛОНЕНО
                     </span>
                     <span
@@ -1698,7 +1826,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               <Icons.Target />
             </div>
 
-            <div className="font-display text-[10px] font-bold uppercase tracking-wider text-zinc-500 mb-1">
+            <div className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
               ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ
             </div>
 
@@ -1707,8 +1835,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             </h3>
 
             {pendingAction.requiresTarget && pendingTargetCharacter && (
-              <div className="w-full p-3.5 rounded-2xl bg-zinc-900/90 border border-white/10 flex items-center gap-3 text-left mb-4 shadow-inner">
-                <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/20 bg-zinc-950 shrink-0">
+              <div className="w-full p-3.5 rounded-neo-panel bg-background-surface/90 border border-white/12 border-t-white/25 flex items-center gap-3 text-left mb-4 shadow-neo-card">
+                <div className="w-12 h-12 rounded-xl overflow-hidden border border-white/20 bg-zinc-950 shrink-0 relative">
                   <CharacterCard
                     mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
                     character={pendingTargetCharacter}
@@ -1719,10 +1847,22 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <div className="text-[10px] font-mono text-zinc-500">
-                    ЦЕЛЬ #{pendingTargetCharacter.id.replace('c', '').padStart(2, '0')}
+                  <div className="flex items-center gap-2">
+                    <span className="text-xs font-mono text-zinc-400">
+                      ЦЕЛЬ #{pendingTargetCharacter.id.replace('c', '').padStart(2, '0')}
+                    </span>
+                    {marks[pendingTargetCharacter.id] === 'SUSPECT' && (
+                      <span className="px-1.5 py-0.5 rounded border border-[#E11D48] bg-[#E11D48]/20 text-[10px] font-mono font-bold uppercase text-rose-200">
+                        ПОДОЗРЕВАЕМЫЙ
+                      </span>
+                    )}
+                    {marks[pendingTargetCharacter.id] === 'CLEARED' && (
+                      <span className="px-1.5 py-0.5 rounded border border-[#2563EB] bg-[#2563EB]/20 text-[10px] font-mono font-bold uppercase text-blue-200">
+                        АЛИБИ
+                      </span>
+                    )}
                   </div>
-                  <div className="text-sm font-bold text-zinc-100 whitespace-normal break-words leading-tight">
+                  <div className="text-sm font-bold text-zinc-100 whitespace-normal break-words leading-tight mt-0.5">
                     {pendingTargetCharacter.name}
                   </div>
                 </div>
@@ -1741,7 +1881,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   triggerHaptic('light');
                   setPendingAction(null);
                 }}
-                className="min-h-[44px] py-3.5 rounded-2xl border border-white/10 bg-zinc-900/90 text-xs font-display font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition duration-75 cursor-pointer active:scale-95 active:bg-zinc-800 touch-manipulation"
+                className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation"
               >
                 Отмена
               </button>
@@ -1749,14 +1889,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 type="button"
                 disabled={isAwaitingTurnEnd || isSubmittingAction}
                 onClick={handleConfirmAction}
-                className={`min-h-[44px] py-3.5 rounded-2xl text-xs font-display font-bold uppercase tracking-wider text-white shadow-lg transition duration-75 touch-manipulation flex items-center justify-center gap-2 ${
-                  isAwaitingTurnEnd || isSubmittingAction
-                    ? 'opacity-60 cursor-not-allowed'
-                    : 'cursor-pointer active:scale-95'
-                } ${
-                  pendingAction.isRed
-                    ? 'bg-rose-700 hover:bg-rose-600 border border-rose-500/40 shadow-rose-950/50 active:bg-rose-800'
-                    : 'bg-blue-600 hover:bg-blue-500 border border-blue-400/50 shadow-blue-950/50 active:bg-blue-700'
+                className={`min-h-[44px] py-3.5 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation flex items-center justify-center gap-2 ${
+                  pendingAction.isRed ? 'neo-button-danger' : 'neo-button-law'
                 }`}
               >
                 {isAwaitingTurnEnd || isSubmittingAction ? (

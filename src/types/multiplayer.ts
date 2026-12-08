@@ -89,7 +89,7 @@ export type GameAction = BaseGameAction & (
   | { type: "CONFIRM_TURN_READY" }
   | { type: "TV_TOGGLE_PAUSE" }
   | { type: "TV_TOGGLE_MUTE" }
-  | { type: "TV_CONFIRM_RESTART"; payload?: { roleAction?: "SWAP" | "SAME" } }
+  | { type: "TV_CONFIRM_RESTART"; payload?: { roleAction?: "SWAP" | "SAME" | "RANDOM" } }
   | { type: "TV_CLOSE_LOBBY" }
   | { type: "TV_EXIT_TO_LOBBY" }
 );

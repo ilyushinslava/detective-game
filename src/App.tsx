@@ -909,8 +909,8 @@ export default function App() {
       <div className="fixed inset-0 w-full h-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
         {/* Фоновые сферы не должны расширять прокручиваемую область экрана. */}
         <div aria-hidden="true" className="absolute inset-0 overflow-clip pointer-events-none">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-accent-primary/20 blur-3xl" />
-          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-accent-purple/15 blur-3xl" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
+          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
           <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
         </div>
 

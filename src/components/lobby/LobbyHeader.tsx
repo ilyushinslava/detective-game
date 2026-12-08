@@ -44,10 +44,10 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           return (
             <button
               onClick={onOpenProfile}
-              className="h-10 min-h-11 sm:min-h-0 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 transition cursor-pointer touch-manipulation shadow-sm active:scale-95 group text-left shrink-0"
+              className="h-11 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3.5 rounded-neo-pill neo-card-interactive transition cursor-pointer touch-manipulation active:scale-95 group text-left shrink-0"
               title={h.profileTitle}
             >
-              <div className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-pill bg-zinc-950/80 border border-white/10 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
+              <div className="w-7 h-7 rounded-neo-pill bg-zinc-950/80 border border-white/15 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
                 {portraitUrl ? (
                   <img src={portraitUrl} alt={h.profileTitle} className="w-full h-full object-cover" />
                 ) : (
@@ -57,11 +57,11 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
                   </svg>
                 )}
               </div>
-              <div className="flex flex-col leading-none justify-center">
-                <span className="text-[10px] sm:text-xs font-black tracking-wider text-zinc-200 uppercase group-hover:text-white transition truncate max-w-[96px] sm:max-w-[140px]">
+              <div className="flex flex-col leading-tight justify-center">
+                <span className="text-xs font-bold tracking-wider text-zinc-100 uppercase group-hover:text-white transition truncate max-w-[104px] sm:max-w-[148px]">
                   {profile.agentName || profile.nickname}
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-mono text-zinc-500 tracking-widest uppercase mt-0.5">
+                <span className="text-xs font-mono text-zinc-400 tracking-wider uppercase">
                   {profile.rank || h.defaultRank}
                 </span>
               </div>
@@ -72,22 +72,22 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Dev Panel Cash Pill (кликабелен только в DEV-режиме) */}
         <div
           onClick={import.meta.env.DEV ? onOpenDevPanel : undefined}
-          className={`h-10 px-2.5 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 flex items-center gap-1.5 shadow-sm shrink-0 ${
+          className={`h-11 px-3 sm:px-3.5 rounded-neo-pill neo-card flex items-center gap-1.5 shrink-0 ${
             import.meta.env.DEV
-              ? "hover:border-amber-500/30 hover:bg-background-surface/60 cursor-pointer transition active:scale-95"
+              ? "hover:border-amber-500/40 cursor-pointer transition active:scale-95"
               : ""
           }`}
           title={import.meta.env.DEV ? h.openDevPanel : undefined}
         >
           <Icons.Coin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span className="text-zinc-100 font-mono text-[11px] sm:text-xs font-bold leading-none">{profile.cash.toLocaleString()}</span>
+          <span className="text-zinc-100 font-mono text-xs font-bold leading-none">{profile.cash.toLocaleString()}</span>
         </div>
 
         {/* Login Pill (if anonymous) */}
         {isAnonymous && onOpenLogin && (
           <button
             onClick={onOpenLogin}
-            className="h-10 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-3 sm:px-3.5 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-accent-primary/30 hover:bg-background-surface/60 text-accent-primary hover:text-blue-300 text-[10px] sm:text-xs font-mono font-bold uppercase transition cursor-pointer touch-manipulation shadow-sm active:scale-95 flex items-center justify-center shrink-0"
+            className="h-11 min-w-11 px-3 sm:px-3.5 rounded-neo-pill neo-btn neo-btn-law text-blue-50 text-xs font-mono font-bold uppercase transition cursor-pointer touch-manipulation flex items-center justify-center shrink-0"
             title={h.signIn}
           >
             {h.signIn}
@@ -98,7 +98,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         <button
           onClick={onOpenSettings}
           aria-label={h.settings}
-          className="w-10 h-10 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 rounded-neo-pill bg-background-surface/40 backdrop-blur-sm border border-white/5 hover:border-white/10 hover:bg-background-surface/60 flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer touch-manipulation shadow-sm active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/30 shrink-0"
+          className="w-11 h-11 min-h-11 min-w-11 rounded-neo-pill neo-card-interactive flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer touch-manipulation active:scale-95 focus:outline-none focus:ring-2 focus:ring-accent-primary/40 shrink-0"
           title={h.settings}
         >
           <Icons.Settings className="w-4 h-4 xl:w-5 xl:h-5" />

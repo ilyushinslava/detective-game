@@ -64,11 +64,11 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-400 drop-shadow-[0_4px_25px_rgba(255,255,255,0.15)] leading-tight">
             {title || "ПОД ПОДОЗРЕНИЕМ"}
           </h1>
-          <div className="text-[10px] xl:text-xs font-sans tracking-[0.3em] uppercase text-zinc-300 font-bold mt-1">
+          <div className="text-xs font-sans tracking-[0.28em] uppercase text-zinc-300 font-bold mt-1">
             ТАКТИЧЕСКИЙ ДЕТЕКТИВ
           </div>
           <div className="w-28 xl:w-36 h-px bg-gradient-to-r from-transparent via-white/20 to-transparent my-1.5 xl:my-2" />
-          <p className="text-[11px] xl:text-xs font-sans text-zinc-400 tracking-wide leading-relaxed">
+          <p className="text-xs font-sans text-zinc-400 tracking-wide leading-relaxed">
             Манипулируйте. Вычисляйте. Не выдавайте себя.
           </p>
         </div>
@@ -144,16 +144,16 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               as="button"
               variant="interactive"
               onClick={onOpenRules}
-              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
+              className="min-h-11 sm:min-h-12 py-1.5 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <Icons.Shield />
               </div>
               <div className="flex flex-col items-start leading-tight min-w-0">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-zinc-200 group-hover:text-white whitespace-normal">
+                <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
                   {t.menu.rulebook || "Справочник"}
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-sans font-semibold text-zinc-500 uppercase tracking-widest whitespace-normal">
+                <span className="text-xs font-sans text-zinc-400 whitespace-normal h-compact:hidden">
                   {t.menu.rulebookDesc || "Правила игры"}
                 </span>
               </div>
@@ -165,7 +165,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               onClick={onOpenTutorial}
               data-testid="open-tutorial-btn"
               onPointerEnter={() => import("../TutorialScreen")}
-              className="h-10 sm:h-11 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
+              className="min-h-11 sm:min-h-12 py-1.5 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
             >
               <div className="text-zinc-400 group-hover:text-white transition-colors shrink-0">
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 sm:w-5 sm:h-5">
@@ -174,10 +174,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 </svg>
               </div>
               <div className="flex flex-col items-start leading-tight min-w-0">
-                <span className="text-[10px] sm:text-xs font-black uppercase tracking-widest text-zinc-200 group-hover:text-white whitespace-normal">
+                <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
                   {t.menu.tutorial || "Академия"}
                 </span>
-                <span className="text-[8px] sm:text-[9px] font-sans font-semibold text-zinc-500 uppercase tracking-widest whitespace-normal">
+                <span className="text-xs font-sans text-zinc-400 whitespace-normal h-compact:hidden">
                   {t.menu.tutorialDesc || "Обучающий курс"}
                 </span>
               </div>
@@ -238,7 +238,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition">
                     {t.menu.tvMode || "ТВ РЕЖИМ"}
                   </span>
-                  <span className="text-[10px] text-zinc-400 mt-0.5 truncate">
+                  <span className="text-xs text-zinc-400 mt-0.5 leading-snug">
                     Большой ТВ-экран и пульты в смартфонах
                   </span>
                 </div>
@@ -252,14 +252,14 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {hasActiveGame && onResumeGame && (
               <button
                 onClick={onResumeGame}
-                className="w-full bg-gradient-to-r from-emerald-950/80 to-zinc-950/90 border border-emerald-500/50 hover:border-emerald-400 p-3 sm:p-3.5 rounded-2xl flex items-center justify-between shadow-[0_0_25px_rgba(16,185,129,0.2)] hover:scale-[1.01] transition-all cursor-pointer group"
+                className="w-full neo-card-interactive border-emerald-500/40 border-t-emerald-400/60 hover:border-emerald-400 p-3 sm:p-3.5 rounded-neo-panel flex items-center justify-between hover:scale-[1.01] transition-all cursor-pointer group"
               >
                 <div className="flex items-center gap-2.5 sm:gap-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-emerald-950/90 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.3)] shrink-0">
+                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-emerald-950/90 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.3)] shrink-0">
                     <Icons.Play />
                   </div>
                   <div className="flex flex-col text-left">
-                    <span className="text-[9px] sm:text-[10px] font-sans font-semibold uppercase tracking-widest text-zinc-300 flex items-center gap-1.5">
+                    <span className="text-xs font-sans font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
                       <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                       ДЕЛО ПРИОСТАНОВЛЕНО
                     </span>
@@ -279,7 +279,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
                   {t.menu.quickPlay || "Быстрая игра"}
                 </h2>
-                <p className="text-[9px] sm:text-[10px] text-zinc-400 leading-tight mt-0.5">
+                <p className="text-xs text-zinc-400 leading-tight mt-0.5">
                   Мгновенный вход в дуэль 5×5
                 </p>
               </div>

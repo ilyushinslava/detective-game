@@ -50,6 +50,7 @@ export interface GameState {
   boardSize: number;
   board: Character[][];
   currentTurn: Role;
+  phase?: string;
   killerSecretId: string;
   detectiveSecretId: string;
   detectiveHand: string[];

@@ -207,7 +207,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               )) : <span className="text-sm text-white/75">Ожидание кода от сервера</span>}
             </div>
 
-            <div className="text-xs font-sans text-white/70 mt-2 font-medium tv-lobby-wide:text-sm">
+            <div className="text-sm lg:text-base font-sans text-white/75 mt-2 font-medium">
               Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
             </div>
           </div>
@@ -323,11 +323,6 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                           {isReady ? 'Готов' : 'Не готов'}
                         </div>
                       </div>
-                      {player.isHost && (
-                        <span className="text-xs font-display font-bold px-2 py-0.5 rounded-md bg-blue-950/80 border border-blue-500/50 text-blue-300 shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.3)]">
-                          HOST
-                        </span>
-                      )}
                     </div>
                   );
                 })

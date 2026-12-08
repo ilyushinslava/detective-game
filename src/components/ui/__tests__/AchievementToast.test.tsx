@@ -18,6 +18,9 @@ it("preserves the original notification lifetime across repeated reconnect overl
     );
     const { rerender, unmount } = render(toast(false));
     const notification = screen.getByRole("alert");
+    expect(notification.className).toContain("md:bottom-6");
+    expect(notification.className).toContain("md:right-6");
+    expect(notification.querySelector("p")?.className).toContain("line-clamp-2");
     const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
     advance(1000);
     rerender(toast(true));

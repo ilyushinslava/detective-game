@@ -101,7 +101,6 @@ const ROOM_FILTERS = [
   { id: "MANIAC_VS_OPERATIVE", label: "Почерк убийцы" },
   { id: "THIEF_HUNT", label: "Оцепление" },
   { id: "SECRET_SERVICE", label: "Директива «Ноль»" },
-  { id: "LINE_UP", label: "Очная ставка" },
 ];
 
 export type ScreenType = "HOME" | "MODES" | "MODE_DETAIL" | "PROFILE" | "TABLES";

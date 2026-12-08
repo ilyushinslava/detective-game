@@ -217,7 +217,7 @@ export const DuelScreen = ({
                 );
               })}
             </div>
-            <span className="text-zinc-500 text-[9px]">
+            <span className="text-zinc-500 text-[9px] whitespace-nowrap">
               ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
             </span>
           </div>
@@ -240,7 +240,7 @@ export const DuelScreen = ({
                 );
               })}
             </div>
-            <span className="text-zinc-500 text-[9px]">
+            <span className="text-zinc-500 text-[9px] whitespace-nowrap">
               ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
             </span>
           </div>
@@ -251,7 +251,7 @@ export const DuelScreen = ({
           {lastAccusation ? (
             <div className="w-full flex items-center justify-between gap-1 overflow-hidden font-mono">
               <div className="flex items-center gap-1 shrink-0">
-                <span className="text-zinc-500 text-[9px]">ОБВИНЕНИЕ:</span>
+                <span className="text-zinc-500 text-[9px] whitespace-nowrap">ОБВИНЕНИЕ:</span>
                 <span
                   className={`font-black uppercase px-1.5 py-0.5 rounded ${
                     lastAccusation.accuserRole === "DETECTIVE"
@@ -318,7 +318,7 @@ export const DuelScreen = ({
         <button
           onClick={() => setIsCatalogOpen(true)}
           disabled={Boolean(state.winner)}
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-600 hover:to-indigo-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-indigo-600 hover:from-blue-600 hover:to-indigo-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <Icons.Question />
           <span className="whitespace-nowrap overflow-hidden text-ellipsis">Задать вопрос</span>

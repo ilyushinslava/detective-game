@@ -183,11 +183,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             <div className="grid grid-cols-2 gap-3 my-auto">
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <div className="text-2xl lg:text-3xl font-black text-white font-display">{turnCount}</div>
-                <div className="text-[10px] lg:text-xs font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
+                <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
               </div>
               <div className="p-3 rounded-2xl bg-white/[0.03] border border-white/10 text-center">
                 <div className="text-2xl lg:text-3xl font-black text-rose-400 font-display">{eliminatedCount}</div>
-                <div className="text-[10px] lg:text-xs font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
+                <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
               </div>
             </div>
 
@@ -270,7 +270,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           </Button>
         </div>
 
-        <div className="text-[11px] font-sans uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-2">
+        <div className="text-sm lg:text-base font-sans uppercase tracking-wider font-semibold text-zinc-300 flex items-center gap-2">
           <span>D-PAD: ВЛЕВО/ВПРАВО • ВЫБОР: [ENTER]</span>
         </div>
       </div>

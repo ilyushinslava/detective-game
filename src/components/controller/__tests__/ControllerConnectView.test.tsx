@@ -171,7 +171,7 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
     });
 
     expect(connectSpy).not.toHaveBeenCalled();
-    expect(await screen.findByText("Неверный код комнаты. Проверьте шифр и повторите ввод.")).toBeDefined();
+    expect(await screen.findByText("Неверный код комнаты. Проверьте код и повторите ввод.")).toBeDefined();
   });
 
   it("успешно верифицирует пароль Морзе для targetRoomCode", async () => {

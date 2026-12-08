@@ -42,7 +42,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -30, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed top-4 sm:top-6 left-1/2 -translate-x-1/2 z-[150] w-[92%] max-w-md pointer-events-auto select-none"
+          className="fixed top-4 sm:top-6 md:top-auto md:bottom-6 left-1/2 md:left-auto md:right-6 -translate-x-1/2 md:translate-x-0 z-[150] w-[92%] max-w-md pointer-events-auto select-none"
           role="alert"
           aria-live="polite"
           style={{ visibility: obscured ? "hidden" : undefined }}
@@ -66,7 +66,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
               <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">
                 {achievement.title}
               </h4>
-              <p className="text-[11px] font-sans text-zinc-400 truncate">
+              <p className="text-[11px] font-sans text-zinc-400 line-clamp-2">
                 {achievement.description}
               </p>
             </div>

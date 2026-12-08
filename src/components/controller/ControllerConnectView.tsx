@@ -222,7 +222,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           return;
         }
 
-        setErrorMessage('Неверный код комнаты. Проверьте шифр и повторите ввод.');
+        setErrorMessage('Неверный код комнаты. Проверьте код и повторите ввод.');
         soundManager.play('error');
         triggerHaptic('error');
       } catch (_err) {

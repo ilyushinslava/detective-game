@@ -29,6 +29,13 @@ import { AchievementToast } from "./components/ui/AchievementToast";
 import { PwaUpdateToast } from "./components/pwa/PwaUpdateToast";
 import type { ShiftPayload } from "./types/game";
 import { gameReducer } from "./utils/gameReducer";
+import {
+  addDisconnectedPlayer,
+  getPrimaryDisconnectedPlayer,
+  removeReconnectedPlayer,
+  syncDisconnectedPlayersFromRoomStatus,
+  type TvDisconnectedPlayersMap,
+} from "./utils/tvDisconnectState";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
 import { useRulesModal } from "./hooks/useRulesModal";
 import { characterImages } from "./constants/characterImages";
@@ -163,7 +170,11 @@ export default function App() {
   const [controllerConnectNotice, setControllerConnectNotice] = useState<string | null>(null);
   const [isTvHostReconnecting, setIsTvHostReconnecting] = useState(false);
   const [isControllerReconnecting, setIsControllerReconnecting] = useState(false);
-  const [tvDisconnectedPlayer, setTvDisconnectedPlayer] = useState<{ nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
+  const [tvDisconnectedPlayers, setTvDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
+  const tvDisconnectedPlayer = useMemo(
+    () => getPrimaryDisconnectedPlayer(tvDisconnectedPlayers),
+    [tvDisconnectedPlayers]
+  );
 
   const handleLeaveControllerLobby = (notice?: string) => {
     try {
@@ -368,6 +379,7 @@ export default function App() {
       setIsTvDisconnected(false);
       if (data?.players) {
         setTvPlayers(data.players);
+        setTvDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
       }
       if (data?.morseCode) {
         setTvMorseCode(data.morseCode);
@@ -414,14 +426,17 @@ export default function App() {
       } else if (action?.type === "PREVIEW_SHIFT") {
         setTvLinePreview(action.payload ?? null);
       } else if (action?.type === "PLAYER_DISCONNECTED") {
-        setTvDisconnectedPlayer({
-          nickname: action.nickname,
-          clientId: action.clientId,
-          graceTimeoutSec: action.graceTimeoutSec || 60,
-        });
+        setTvDisconnectedPlayers((prev) =>
+          addDisconnectedPlayer(prev, {
+            nickname: action.nickname,
+            clientId: action.clientId,
+            graceTimeoutSec: action.graceTimeoutSec || 60,
+          })
+        );
       } else if (action?.type === "PLAYER_RECONNECTED") {
-        setTvDisconnectedPlayer(null);
+        setTvDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, action));
       } else if (action?.type === "TV_EXIT_TO_LOBBY") {
+        setTvDisconnectedPlayers({});
         setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
         setControllerRoomStatus("WAITING");
       }

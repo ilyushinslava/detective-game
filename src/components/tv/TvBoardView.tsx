@@ -1,6 +1,14 @@
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { App as CapApp } from '@capacitor/app';
+import {
+  addDisconnectedPlayer,
+  getPrimaryDisconnectedPlayer,
+  removeReconnectedPlayer,
+  syncDisconnectedPlayersFromRoomStatus,
+  type TvDisconnectedPlayer,
+  type TvDisconnectedPlayersMap,
+} from '../../utils/tvDisconnectState';
 import { TvVictoryScreen } from './TvVictoryScreen';
 import { ActionIcons } from '../ui/ActionIcons';
 import { ShiftTrailCell } from "../board/ShiftTrailCell";
@@ -428,7 +436,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     enabled: !isFinished && !isPauseOpen,
   });
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
-  const [internalDisconnected, setInternalDisconnected] = useState<{ nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
+  const [internalDisconnectedPlayers, setInternalDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
+  const internalDisconnected: TvDisconnectedPlayer | null = useMemo(
+    () => getPrimaryDisconnectedPlayer(internalDisconnectedPlayers),
+    [internalDisconnectedPlayers]
+  );
   const [tvGraceLeft, setTvGraceLeft] = useState(60);
 
   const [showRejectNotice, setShowRejectNotice] = useState(false);
@@ -718,19 +730,26 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   // Слушатель событий дисконнекта игроков
   useEffect(() => {
     const handleDisc = (info: { nickname?: string; clientId?: string; graceTimeoutSec: number }) => {
-      setInternalDisconnected(info);
+      setInternalDisconnectedPlayers((prev) => addDisconnectedPlayer(prev, info));
       setTvGraceLeft(info.graceTimeoutSec || 60);
     };
-    const handleRec = () => {
-      setInternalDisconnected(null);
+    const handleRec = (info?: { clientId?: string; nickname?: string }) => {
+      setInternalDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, info));
+    };
+    const handleRoomStatus = (data: { players?: Record<string, { nickname?: string; isDisconnected?: boolean }> }) => {
+      if (data?.players) {
+        setInternalDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
+      }
     };
 
     const unsubDisc = partyService.subscribe("playerDisconnected", handleDisc);
     const unsubRec = partyService.subscribe("playerReconnected", handleRec);
+    const unsubStatus = partyService.subscribe("roomStatus", handleRoomStatus);
 
     return () => {
       unsubDisc();
       unsubRec();
+      unsubStatus();
     };
   }, []);
 

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from "vitest";
-import { cleanup, render, screen, fireEvent } from "@testing-library/react";
+import { cleanup, render, screen, fireEvent, act } from "@testing-library/react";
 import { TvBoardView } from "../TvBoardView";
 import { createInitialState } from "../../../utils/gameLogic";
+import { partyService } from "../../../utils/partyPeer";
 
 describe("TvBoardView Component", () => {
   afterEach(cleanup);
@@ -94,5 +95,49 @@ describe("TvBoardView Component", () => {
     // Не должно быть толстой окантовки border-yellow-400
     const borderYellow = container.querySelectorAll(".border-yellow-400");
     expect(borderYellow.length).toBe(0);
+  });
+
+  it("удерживает оверлей отключения при обрыве двух игроков до возвращения обоих", () => {
+    const listeners = new Map<string, Set<(payload?: any) => void>>();
+    const subSpy = vi.spyOn(partyService, "subscribe").mockImplementation((event: string, cb: any) => {
+      if (!listeners.has(event)) listeners.set(event, new Set());
+      listeners.get(event)!.add(cb);
+      return () => listeners.get(event)?.delete(cb);
+    });
+    const emit = (event: string, payload?: any) => {
+      listeners.get(event)?.forEach((cb) => cb(payload));
+    };
+
+    try {
+      const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+      render(<TvBoardView gameState={state} />);
+
+      expect(screen.queryByTestId("tv-player-disconnected-banner")).toBeNull();
+
+      act(() => {
+        emit("playerDisconnected", { clientId: "p1", nickname: "Агент 1", graceTimeoutSec: 60 });
+        emit("playerDisconnected", { clientId: "p2", nickname: "Агент 2", graceTimeoutSec: 60 });
+      });
+
+      expect(screen.getByTestId("tv-player-disconnected-banner")).toBeDefined();
+      expect(screen.getByText(/Агент 1/)).toBeDefined();
+
+      // Возвращается первый игрок — оверлей должен остаться для второго
+      act(() => {
+        emit("playerReconnected", { clientId: "p1" });
+      });
+
+      expect(screen.getByTestId("tv-player-disconnected-banner")).toBeDefined();
+      expect(screen.getByText(/Агент 2/)).toBeDefined();
+
+      // Возвращается второй игрок — оверлей скрывается
+      act(() => {
+        emit("playerReconnected", { clientId: "p2" });
+      });
+
+      expect(screen.queryByTestId("tv-player-disconnected-banner")).toBeNull();
+    } finally {
+      subSpy.mockRestore();
+    }
   });
 });

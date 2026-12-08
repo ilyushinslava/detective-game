@@ -2,6 +2,8 @@ import React, { useState, useMemo } from 'react';
 import type { Character } from '../../types/game';
 import { useDetectiveNotebook, type CharacterNoteStatus } from '../../hooks/useDetectiveNotebook';
 import { Button } from '../ui/Button';
+import { Textarea } from '../ui/Input';
+import { Modal } from '../ui/Modal';
 import { triggerHaptic } from '../../utils/haptics';
 
 export type NotebookFilter = 'ALL' | 'SUSPECT' | 'CLEARED';
@@ -120,14 +122,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
   });
 
   return (
-    <div
-      onClick={onClose}
-      className="fixed inset-0 z-50 flex items-end sm:items-center justify-center bg-neo-scrim/85 backdrop-blur-md select-none font-sans"
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="sheet"
+      maxWidthClassName="max-w-lg"
+      overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
+      className="max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
     >
-      <div
-        onClick={(e) => e.stopPropagation()}
-        className="w-full max-w-lg max-h-[92dvh] rounded-t-3xl sm:rounded-3xl neo-card flex flex-col shadow-2xl overflow-hidden"
-      >
         {/* Шапка блокнота */}
         <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-zinc-900/40">
           <div className="flex items-center gap-2.5">
@@ -345,12 +347,12 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
               Личные заметки и версии
             </label>
-            <textarea
+            <Textarea
               value={activeNotes}
               onChange={(e) => handleSetNotesText(e.target.value)}
               placeholder="Записывайте подозрения, исключенные ряды, алиби или версии..."
               rows={3}
-              className="w-full p-3 rounded-2xl bg-zinc-900/90 border border-white/10 text-xs text-zinc-100 placeholder-zinc-500 focus:outline-none focus:border-blue-500 transition resize-none font-sans custom-scrollbar"
+              className="p-3 rounded-2xl bg-zinc-900/90 text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
             />
           </div>
         </div>
@@ -372,7 +374,6 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             Готово
           </Button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

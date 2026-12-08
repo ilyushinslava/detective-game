@@ -152,7 +152,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
       {/* Центральный блок: Тактический радар ожидания */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col items-center justify-center max-w-sm w-full px-1 py-1 sm:py-2 relative z-10">
-        <div className="relative size-20 sm:size-28 [@media(max-height:620px)]:size-14 shrink-0 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 [@media(max-height:620px)]:mb-1.5 sm:mb-3">
+        <div className="relative size-20 sm:size-28 h-compact:size-14 shrink-0 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 h-compact:mb-1.5 sm:mb-3">
           <div className="absolute inset-1.5 sm:inset-2 rounded-full border border-white/5" />
           <div className="absolute inset-4 sm:inset-6 rounded-full border border-white/5" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -171,7 +171,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           </div>
         </div>
 
-        <h2 className="font-display text-xl [@media(max-height:620px)]:text-lg sm:text-2xl font-black uppercase tracking-wider text-white mb-1 shrink-0">
+        <h2 className="font-display text-xl h-compact:text-lg sm:text-2xl font-black uppercase tracking-wider text-white mb-1 shrink-0">
           {activeAIThinking ? "ХОД ПРОТИВНИКА" : "ОЖИДАНИЕ"}
         </h2>
 
@@ -188,14 +188,14 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           </div>
         )}
 
-        <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug max-w-xs mb-2 [@media(max-height:620px)]:mb-1.5 sm:mb-3 font-sans shrink-0">
+        <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
           {activeAIThinking
             ? "Искусственный интеллект рассчитывает оптимальные векторы маневра и цели."
             : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
         </p>
 
         {/* Карточка досье игрока */}
-        <div className="p-2.5 [@media(max-height:620px)]:p-2 sm:p-3.5 rounded-2xl bg-gradient-to-br from-zinc-900/60 via-zinc-950/90 to-zinc-950/80 border border-white/10 w-full text-left shadow-xl backdrop-blur-xl mb-2 [@media(max-height:620px)]:mb-1.5 sm:mb-3 shrink-0">
+        <div className="p-2.5 h-compact:p-2 sm:p-3.5 rounded-2xl bg-gradient-to-br from-zinc-900/60 via-zinc-950/90 to-zinc-950/80 border border-white/10 w-full text-left shadow-xl backdrop-blur-xl mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0">
           <div className="text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
             <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
             <span className="text-zinc-400 font-display text-[9px] font-bold tracking-wider">ПРИВАТНО</span>
@@ -252,7 +252,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
         {/* Сводка соседей персонажа */}
         {neighbors.length > 0 && (
-          <div className="min-h-0 flex-initial overflow-hidden flex flex-col p-2.5 [@media(max-height:620px)]:p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-zinc-900/40 via-zinc-950/70 to-zinc-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
+          <div className="min-h-0 flex-initial overflow-hidden flex flex-col p-2.5 h-compact:p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-zinc-900/40 via-zinc-950/70 to-zinc-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
             <div className="shrink-0 text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
               <span>ВАШИ СОСЕДИ</span>
               <span className="text-zinc-400 font-mono">({neighbors.length})</span>

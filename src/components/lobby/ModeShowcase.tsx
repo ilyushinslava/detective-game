@@ -121,7 +121,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </h1>
 
           {/* Подзаголовок прямо под названием */}
-          <div className="text-xs sm:text-sm font-sans tracking-[0.25em] sm:tracking-[0.3em] uppercase text-accent-primary font-bold mt-1.5 sm:mt-2.5 [@media(max-height:620px)]:hidden">
+          <div className="text-xs sm:text-sm font-sans tracking-[0.25em] sm:tracking-[0.3em] uppercase text-accent-primary font-bold mt-1.5 sm:mt-2.5 h-compact:hidden">
             ТАКТИЧЕСКИЙ ДЕТЕКТИВ
           </div>
 
@@ -184,7 +184,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 1 (1 колонка): Одиночная (PVE) */}
             <button
               onClick={onSelectSolo}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-16 [@media(max-height:620px)]:p-2"
+              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Cards className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -199,7 +199,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 2 (1 колонка): На одном экране (Pass & Play PVP) */}
             <button
               onClick={onSelectLocalDuel}
-              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-16 [@media(max-height:620px)]:p-2"
+              className="min-h-[92px] sm:min-h-[105px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-16 h-compact:p-2"
             >
               <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-xl bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
                 <Icons.Users className="w-4 h-4 sm:w-5 sm:h-5" />
@@ -214,7 +214,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {/* Режим 3 (2 колонки - широкий ТВ-режим): ТВ Режим (TV PARTY) */}
             <button
               onClick={onOpenTvParty}
-              className="col-span-2 min-h-[85px] sm:min-h-[95px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none [@media(max-height:620px)]:min-h-14 [@media(max-height:620px)]:p-2"
+              className="col-span-2 min-h-[85px] sm:min-h-[95px] neo-card-interactive rounded-2xl p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus:outline-none h-compact:min-h-14 h-compact:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
                 <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">
@@ -261,10 +261,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               </button>
             )}
 
-            <div className="w-full flex flex-col bg-zinc-950/70 hover:bg-zinc-950/90 border border-blue-500/30 hover:border-blue-400/60 backdrop-blur-xl rounded-2xl p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group [@media(max-height:620px)]:p-2">
+            <div className="w-full flex flex-col bg-zinc-950/70 hover:bg-zinc-950/90 border border-blue-500/30 hover:border-blue-400/60 backdrop-blur-xl rounded-2xl p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
               <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
 
-              <div className="relative z-10 flex flex-col mb-2 [@media(max-height:620px)]:hidden">
+              <div className="relative z-10 flex flex-col mb-2 h-compact:hidden">
                 <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
                   {t.menu.quickPlay || "Быстрая игра"}
                 </h2>

@@ -13,6 +13,8 @@ export default {
     extend: {
       screens: {
         xs: '380px',
+        'h-compact': { raw: '(max-height: 620px)' },
+        'h-short': { raw: '(max-height: 759px)' },
         'tv-lobby-wide': { raw: '(min-width: 1600px) and (min-height: 900px)' },
       },
       colors: {

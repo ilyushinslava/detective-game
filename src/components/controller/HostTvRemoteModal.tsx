@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import { Icons } from '../ui/Icons';
 import { triggerHaptic } from '../../utils/haptics';
 
@@ -20,7 +21,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
 }) => {
   const [confirmState, setConfirmState] = useState<'NONE' | 'RESTART' | 'LOBBY'>('NONE');
 
-  if (!isOpen) return null;
 
   const handleTogglePause = () => {
     triggerHaptic('medium');
@@ -47,8 +47,14 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md select-none font-sans">
-      <div className="neo-card w-full max-w-sm border-t-2 border-t-blue-500/60 bg-zinc-950/95 p-6 shadow-2xl relative overflow-hidden transition-all duration-200 rounded-3xl">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      maxWidthClassName="max-w-sm"
+      overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
+      className="border-t-2 border-t-blue-500/60 bg-zinc-950/95 p-6 relative overflow-hidden transition-all duration-200 rounded-3xl text-left"
+    >
         {/* Заголовок пульта */}
         <div className="flex items-center justify-between pb-4 border-b border-white/10">
           <div className="flex items-center gap-2.5">
@@ -182,7 +188,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
             </>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

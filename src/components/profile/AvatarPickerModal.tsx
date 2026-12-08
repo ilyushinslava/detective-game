@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../ui/Button';
+import { Modal } from '../ui/Modal';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 
 export const AGENT_AVATARS = Array.from({ length: 50 }, (_, i) => ({ id: `c${i + 1}` }));
@@ -21,11 +22,15 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
   title = 'ВЫБЕРИТЕ АВАТАР',
   closeLabel = 'Закрыть',
 }) => {
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-md flex items-center justify-center p-4">
-      <div className="bg-background-surface border border-white/20 rounded-2xl max-w-lg w-full p-5 shadow-2xl flex flex-col gap-4 max-h-[85vh] overflow-hidden">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      closeOnBackdrop={false}
+      maxWidthClassName="max-w-lg"
+      overlayClassName="backdrop-blur-md"
+      className="bg-background-surface border border-white/20 rounded-2xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-hidden text-left"
+    >
         <div className="flex items-center justify-between border-b border-white/10 pb-3">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>
           <button
@@ -63,7 +68,6 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
         >
           {closeLabel}
         </Button>
-      </div>
-    </div>
+    </Modal>
   );
 };

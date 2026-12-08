@@ -6,10 +6,13 @@ export interface ModalProps {
   onClose?: () => void;
   title?: React.ReactNode;
   children: React.ReactNode;
+  variant?: 'center' | 'sheet';
   maxWidth?: string;
+  maxWidthClassName?: string;
   className?: string;
   overlayClassName?: string;
   showCloseButton?: boolean;
+  closeOnBackdrop?: boolean;
   zIndexClass?: string;
   scrollable?: boolean;
 }
@@ -19,13 +22,18 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   children,
+  variant = 'center',
   maxWidth = 'max-w-md',
+  maxWidthClassName,
   className = '',
   overlayClassName = '',
   showCloseButton = false,
+  closeOnBackdrop = true,
   zIndexClass = 'z-50',
   scrollable = false,
 }) => {
+  const resolvedMaxWidth = maxWidthClassName ?? maxWidth;
+  const isSheet = variant === 'sheet';
   return (
     <AnimatePresence>
       {isOpen && (
@@ -34,10 +42,12 @@ export const Modal: React.FC<ModalProps> = ({
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.2 }}
-          className={`fixed inset-0 ${zIndexClass} flex items-center justify-center bg-neo-scrim/80 backdrop-blur-sm p-4 select-none ${
+          className={`fixed inset-0 ${zIndexClass} flex ${
+            isSheet ? 'items-end sm:items-center justify-center p-0 sm:p-4' : 'items-center justify-center p-4'
+          } bg-neo-scrim/80 backdrop-blur-sm select-none ${
             scrollable ? 'touch-pan-y overscroll-contain' : 'modal-backdrop touch-none'
           } ${overlayClassName}`}
-          onClick={onClose}
+          onClick={closeOnBackdrop ? onClose : undefined}
           onTouchStart={(e) => e.stopPropagation()}
           onTouchMove={(e) => e.stopPropagation()}
           onTouchEnd={(e) => e.stopPropagation()}
@@ -46,11 +56,13 @@ export const Modal: React.FC<ModalProps> = ({
           onPointerUp={(e) => e.stopPropagation()}
         >
           <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.95 }}
+            initial={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
+            animate={isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1 }}
+            exit={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`w-full ${maxWidth} neo-card rounded-neo-panel p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
+            className={`w-full ${resolvedMaxWidth} neo-card ${
+              isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel' : 'rounded-neo-panel'
+            } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
               scrollable ? 'max-h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0' : ''
             } ${className}`}
             onClick={(e) => e.stopPropagation()}

@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Textarea } from "../ui/Input";
 import { Icons } from "../ui/Icons";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
@@ -169,13 +170,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                 {message.length} / 1000
               </span>
             </div>
-            <textarea
+            <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Опишите проблему или предложение..."
               maxLength={1000}
               rows={4}
-              className="w-full bg-zinc-950/80 border border-white/10 rounded-xl p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
+              className="p-3 placeholder:text-zinc-600 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
             />
           </div>
 

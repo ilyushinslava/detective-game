@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '../../utils/audio';
 import { triggerHaptic } from '../../utils/haptics';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { partyService } from '../../utils/partyPeer';
 import { normalizeMorse } from '../../utils/morse';
 import { TIMINGS, AUDIO_CONFIG } from '../../constants/gameRules';
@@ -278,7 +279,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
       {/* Верхний статус-бар */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 [@media(max-height:620px)]:pb-1 relative z-10 shrink-0">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
         <div className="flex items-center gap-2">
           <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold">
@@ -288,7 +289,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <Button
           variant="ghost"
           onClick={onBackToMenu}
-          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? '[@media(max-height:620px)]:h-11' : ''}`}
+          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? 'h-compact:h-11' : ''}`}
         >
           {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
@@ -303,7 +304,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             role="alert"
-            className="relative z-10 mt-2 [@media(max-height:620px)]:mt-1 w-full max-w-sm mx-auto shrink-0"
+            className="relative z-10 mt-2 h-compact:mt-1 w-full max-w-sm mx-auto shrink-0"
           >
             <div className="neo-card flex items-center justify-between rounded-2xl border border-rose-500/60 bg-rose-950/95 pl-3 pr-1">
               <div className="flex items-center gap-2.5 min-w-0 pr-2">
@@ -326,28 +327,28 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       </AnimatePresence>
 
       {/* Позывной агента */}
-      <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:620px)]:my-1 relative z-10 shrink-0">
-        <div className="neo-card p-3 [@media(max-height:620px)]:p-2 rounded-2xl space-y-1">
+      <div className="max-w-sm mx-auto w-full my-2 h-compact:my-1 relative z-10 shrink-0">
+        <div className="neo-card p-3 h-compact:p-2 rounded-2xl space-y-1">
           <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
             <span>ПОЗЫВНОЙ АГЕНТА</span>
             <span className="text-blue-400 tracking-wider">
               {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
             </span>
           </div>
-          <input
+          <Input
             type="text"
             maxLength={16}
             value={nickname}
             onChange={(e) => handleNicknameChange(e.target.value)}
             placeholder="Агент"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-white/10 text-zinc-100 text-xs font-sans uppercase font-bold focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
+            className="min-h-[44px] py-2 bg-zinc-900/90 text-xs font-sans uppercase font-bold focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
           />
         </div>
       </div>
 
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
       {!targetId && (
-        <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:620px)]:mb-1 relative z-10 shrink-0">
+        <div className="max-w-sm mx-auto w-full mb-3 h-compact:mb-1 relative z-10 shrink-0">
           <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
             <Button
               variant={activeTab === 'CAMERA' ? 'primary' : 'ghost'}
@@ -412,9 +413,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
       {/* ============================================================ */}
       {(targetId || activeTab === 'MORSE') && (
-        <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? '[@media(max-height:620px)]:py-0' : ''}`}>
+        <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? 'h-compact:py-0' : ''}`}>
           {/* Дисплей сигналов Морзе */}
-          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 [@media(max-height:620px)]:space-y-1 [@media(max-height:620px)]:mb-1">
+          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 h-compact:space-y-1 h-compact:mb-1">
             <div className="flex items-center justify-between w-full px-1">
               <span className="text-[10px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
                 КОД МОРЗЕ
@@ -424,7 +425,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               </span>
             </div>
 
-            <div className={`flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md ${activeBannerText ? '[@media(max-height:620px)]:h-8' : '[@media(max-height:620px)]:h-10'}`}>
+            <div className={`flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-10'}`}>
               {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
                 const sym = morseBuffer[idx];
                 return (
@@ -446,8 +447,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
           {/* Телеграфный ключ */}
           <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
-            <div className={`w-full flex flex-col items-center space-y-3 ${activeBannerText ? '[@media(max-height:620px)]:space-y-0' : '[@media(max-height:620px)]:space-y-1'}`}>
-              <div className={`relative size-44 [@media(min-height:621px)_and_(max-height:700px)]:size-32 flex items-center justify-center select-none touch-none ${activeBannerText ? '[@media(max-height:620px)]:size-[5.5rem] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : '[@media(max-height:620px)]:size-24'}`}>
+            <div className={`w-full flex flex-col items-center space-y-3 ${activeBannerText ? 'h-compact:space-y-0' : 'h-compact:space-y-1'}`}>
+              <div className={`relative size-44 [@media(min-height:621px)_and_(max-height:700px)]:size-32 flex items-center justify-center select-none touch-none ${activeBannerText ? 'h-compact:size-[5.5rem] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : 'h-compact:size-24'}`}>
                 <svg
                   className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                   viewBox="0 0 180 180"
@@ -490,7 +491,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 [@media(max-height:620px)]:size-20 [@media(max-height:620px)]:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
@@ -552,7 +553,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           </div>
 
           {/* Нижняя кнопка отправки кода Морзе */}
-          <div className="w-full pt-2 [@media(max-height:620px)]:pt-0">
+          <div className="w-full pt-2 h-compact:pt-0">
             <Button
               variant="primary"
               fullWidth

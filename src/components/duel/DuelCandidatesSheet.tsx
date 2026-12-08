@@ -4,6 +4,7 @@ import type { DuelCharacter, DuelHistoryEntry } from "../../types/duel";
 import type { Role } from "../../types/game";
 import { filterCandidates } from "../../utils/duelLogic";
 import { characterImages } from "../../constants/characterImages";
+import { Modal } from "../ui/Modal";
 
 interface DuelCandidatesSheetProps {
   isOpen: boolean;
@@ -42,13 +43,15 @@ export const DuelCandidatesSheet = ({
     return filterCandidates(allCharacters, history, playerRole);
   }, [allCharacters, history, playerRole]);
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col justify-end select-none">
-      <div className="absolute inset-0" onClick={onClose} />
-      
-      <div className="relative bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 rounded-t-3xl p-5 max-h-[85vh] flex flex-col z-10 shadow-2xl w-full max-w-2xl mx-auto animate-in slide-in-from-bottom-8 duration-300">
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      variant="sheet"
+      maxWidthClassName="max-w-2xl"
+      overlayClassName="bg-black/85 backdrop-blur-md"
+      className="bg-zinc-950/95 backdrop-blur-xl border-t border-white/10 rounded-t-3xl p-5 max-h-[85vh] flex flex-col text-left"
+    >
         {/* Swipe Indicator */}
         <div className="w-12 h-1 bg-zinc-700 rounded-full mx-auto mb-4 shrink-0" />
 
@@ -130,7 +133,6 @@ export const DuelCandidatesSheet = ({
             </div>
           )}
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 };

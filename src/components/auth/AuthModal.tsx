@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { useAuthSafe, validateLogin, validatePassword } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n/context";
 import { soundManager } from "../../utils/audio";
@@ -285,14 +286,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       Текущая личность
                     </span>
                   </div>
-                  <input
+                  <Input
                     id="auth-callsign"
                     type="text"
                     value={callsign}
                     readOnly
                     disabled
                     aria-label="ПОЗЫВНОЙ / ИМЯ"
-                    className="w-full bg-black/40 backdrop-blur-sm border border-white/5 rounded-xl px-3.5 py-2.5 text-xs font-mono text-zinc-300 opacity-70 cursor-not-allowed outline-none select-none"
+                    className="bg-black/40 backdrop-blur-sm border-white/5 text-xs font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
                   />
                 </div>
               )}
@@ -302,7 +303,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <label className="text-[10px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {a.login}
                 </label>
-                <input
+                <Input
                   type="text"
                   value={login}
                   onChange={(e) => {
@@ -313,7 +314,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   autoCapitalize="none"
                   autoCorrect="off"
                   maxLength={20}
-                  className={`w-full bg-black/20 backdrop-blur-sm border ${loginBorderClass} rounded-xl px-3.5 py-2.5 text-xs font-mono text-white placeholder:text-zinc-600 outline-none transition-all duration-200`}
+                  className={`bg-black/20 backdrop-blur-sm ${loginBorderClass} text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   autoFocus
                 />
                 {isLoginError && (
@@ -329,7 +330,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {a.password}
                 </label>
                 <div className="relative">
-                  <input
+                  <Input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
@@ -338,7 +339,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     placeholder="••••••••"
                     maxLength={32}
-                    className={`w-full bg-black/20 backdrop-blur-sm border ${passwordBorderClass} rounded-xl px-3.5 py-2.5 pr-10 text-xs font-mono text-white placeholder:text-zinc-600 outline-none transition-all duration-200`}
+                    className={`bg-black/20 backdrop-blur-sm ${passwordBorderClass} pr-10 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   />
                   <button
                     type="button"

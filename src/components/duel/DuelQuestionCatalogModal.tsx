@@ -2,6 +2,8 @@
 import { useState, useMemo } from "react";
 import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 import type { DuelCategory } from "../../types/duel";
+import { Input } from "../ui/Input";
+import { Modal } from "../ui/Modal";
 
 interface DuelQuestionCatalogModalProps {
   isOpen: boolean;
@@ -75,14 +77,15 @@ export const DuelQuestionCatalogModal = ({
     }
   };
 
-  if (!isOpen) return null;
-
   return (
-    <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex flex-col justify-end sm:justify-center p-3 sm:p-4 select-none">
-      <div
-        className="bg-zinc-950/95 backdrop-blur-xl border border-white/10 rounded-3xl p-5 max-w-lg w-full mx-auto max-h-[85vh] flex flex-col shadow-2xl"
-        onClick={(e) => e.stopPropagation()}
-      >
+    <Modal
+      isOpen={isOpen}
+      onClose={handleClose}
+      closeOnBackdrop={false}
+      maxWidthClassName="max-w-lg"
+      overlayClassName="bg-black/85 backdrop-blur-md p-3 sm:p-4"
+      className="bg-zinc-950/95 backdrop-blur-xl border border-white/10 rounded-3xl p-5 max-h-[85vh] flex flex-col text-left"
+    >
         {/* Header */}
         <div className="flex items-center justify-between mb-4 shrink-0">
           <h2 className="text-lg font-black uppercase tracking-widest text-zinc-100">
@@ -101,12 +104,12 @@ export const DuelQuestionCatalogModal = ({
           <div className="absolute inset-y-0 left-3 flex items-center text-zinc-500 pointer-events-none">
             <Icons.Search />
           </div>
-          <input
+          <Input
             type="text"
             placeholder="Поиск по тексту или тегам..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="w-full bg-zinc-900/80 border border-white/10 rounded-xl pl-10 pr-10 py-3 text-sm text-zinc-200 placeholder:text-zinc-500 focus:outline-none focus:border-blue-500/50 focus:ring-1 focus:ring-blue-500/30 transition shadow-inner"
+            className="bg-zinc-900/80 pl-10 pr-10 py-3 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
           />
           {searchQuery && (
             <button
@@ -202,7 +205,6 @@ export const DuelQuestionCatalogModal = ({
             </button>
           </div>
         )}
-      </div>
-    </div>
+    </Modal>
   );
 };

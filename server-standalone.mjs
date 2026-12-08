@@ -21,6 +21,9 @@ const LobbyServer = LobbyServerModule.default || LobbyServerModule;
 const MatchmakerServerModule = _load('./src/server/matchmaker.ts');
 const MatchmakerServer = MatchmakerServerModule.default || MatchmakerServerModule;
 
+const CorsModule = _load('./src/server/cors.ts');
+const { isOriginAllowed, resolveAllowedOrigins } = CorsModule;
+
 const PORT = process.env.PORT || 1999;
 const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
 mkdirSync(dirname(matchDbPath), { recursive: true });
@@ -159,6 +162,16 @@ const server = http.createServer(async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 
 server.on('upgrade', (req, socket, head) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    const allowedOrigins = resolveAllowedOrigins();
+    if (!isOriginAllowed(origin, allowedOrigins)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+  }
+
   const hostHeader = req.headers.host || `localhost:${PORT}`;
   const protocol = req.headers['x-forwarded-proto'] || 'http';
   const reqUrl = new URL(req.url, `${protocol}://${hostHeader}`);

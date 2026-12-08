@@ -9,10 +9,21 @@ import { triggerHaptic } from "../../utils/haptics";
  */
 export function generateRecoveryKey(): string {
   const chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
+  // Rejection sampling исключает modulo bias (256 кратно 30 с остатком 16).
+  const maxValidByte = Math.floor(256 / chars.length) * chars.length;
+  const getRandomChar = (): string => {
+    const buf = new Uint8Array(1);
+    while (true) {
+      crypto.getRandomValues(buf);
+      if (buf[0] < maxValidByte) {
+        return chars[buf[0] % chars.length];
+      }
+    }
+  };
   const getRandomChunk = (len: number) => {
     let chunk = "";
     for (let i = 0; i < len; i++) {
-      chunk += chars[Math.floor(Math.random() * chars.length)];
+      chunk += getRandomChar();
     }
     return chunk;
   };

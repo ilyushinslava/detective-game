@@ -6,6 +6,7 @@ import type { GameState, Role, GameModeType } from "../types/game";
 import type { ClientDeviceType, RoomStatusPayload, RoomStatusPlayer } from "../types/multiplayer";
 import { TURN_TIME_LIMIT_MS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
+import { SlidingWindowRateLimiter, getClientIpFromRequest } from "./rateLimit";
 import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity } from "./matchResults";
 
 /**
@@ -23,6 +24,23 @@ const SPATIAL_ACTIONS = new Set<string>([
   "ARREST",
   "CAPTURE_SPY",
   "INTERROGATE",
+]);
+
+/**
+ * Системные и читерские экшены, которые клиент никогда не имеет права
+ * отправлять напрямую через WebSocket (таймеры, рестарт, генерация доски, банк).
+ */
+export const PROHIBITED_ACTIONS = new Set<string>([
+  "MATCH_STARTED",
+  "RESTART_GAME",
+  "SET_MATCH_POT",
+  "RESTART_DUEL",
+  "RESOLVE_DUEL_TIE_BREAK",
+  "START_GAME",
+  "TURN_TIMEOUT",
+  "TIMEOUT_PASS",
+  "DUEL_TIMEOUT_PASS",
+  "END_TURN",
 ]);
 
 export type { ClientDeviceType };
@@ -201,6 +219,8 @@ export default class GameRoomServer {
     identity?: MatchIdentity;
   }>();
   private finalizing = false;
+  private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
+  private resolveRateLimiter = new SlidingWindowRateLimiter(10, 10_000);
   private turnTimerState: {
     role: Role | null;
     remainingMs: number;
@@ -666,6 +686,16 @@ export default class GameRoomServer {
     if (url.pathname === "/parties/main/match-result/claim") return this.claimMatch(req, url, corsHeaders);
 
     if (url.searchParams.get("action") === "verify_morse") {
+      const clientIp = getClientIpFromRequest(req);
+      if (!this.resolveRateLimiter.allow(clientIp)) {
+        return new Response(JSON.stringify({ ok: false, error: "RATE_LIMITED" }), {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        });
+      }
       const privateJoinId = url.searchParams.get("privateJoinId");
       const roomCode = url.searchParams.get("roomCode");
       const targetMeta = privateJoinId
@@ -706,6 +736,16 @@ export default class GameRoomServer {
       url.searchParams.has("pin");
 
     if (isResolveRequest) {
+      const clientIp = getClientIpFromRequest(req);
+      if (!this.resolveRateLimiter.allow(clientIp)) {
+        return new Response(JSON.stringify({ ok: false, error: "RATE_LIMITED" }), {
+          status: 429,
+          headers: {
+            "Content-Type": "application/json",
+            ...corsHeaders,
+          },
+        });
+      }
       const rawMorse = url.searchParams.get("morse") || url.searchParams.get("code") || "";
       const rawPin = url.searchParams.get("pin") || url.searchParams.get("room") || "";
 
@@ -1418,6 +1458,10 @@ export default class GameRoomServer {
   }
 
   onClose(conn: any): void {
+    if (conn?.id) {
+      this.wsRateLimiter.delete(conn.id);
+      this.resolveRateLimiter.delete(conn.id);
+    }
     // Проверяем, не ТВ ли это отключился
     for (const [tvId, tv] of Object.entries(this.state.tvDisplays)) {
       if (tv.connectionId === conn.id) {
@@ -1559,6 +1603,9 @@ export default class GameRoomServer {
     if (this.state.gameState.winner) {
       return { valid: false, reason: "GAME_ALREADY_FINISHED" };
     }
+    if (PROHIBITED_ACTIONS.has(action?.type)) {
+      return { valid: false, reason: "PROHIBITED_ACTION" };
+    }
 
     const isSoloTvPassAndPlay =
       this.state.isPassAndPlay === true ||
@@ -1610,14 +1657,6 @@ export default class GameRoomServer {
     }
 
     // 2.1 Валидация действий по режимам игры и защита от читов (P0 Security)
-    if (
-      action.type === "SET_MATCH_POT" ||
-      action.type === "RESTART_DUEL" ||
-      action.type === "RESOLVE_DUEL_TIE_BREAK"
-    ) {
-      return { valid: false, reason: "PROHIBITED_ACTION" };
-    }
-
     // P0-3: Режимная валидация действий — действие обязано принадлежать активному режиму.
     if (!isActionAllowedForMode(this.state.mode, action.type)) {
       return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
@@ -1730,6 +1769,9 @@ export default class GameRoomServer {
 
   onMessage(message: string, sender: any): void {
     if (this.finalizing) return;
+    if (sender?.id && !this.wsRateLimiter.allow(sender.id)) {
+      return;
+    }
     try {
       if (typeof message !== "string" || message.length > 512 * 1024) {
         return;
@@ -1777,6 +1819,18 @@ export default class GameRoomServer {
       }
 
       if (action.type === "RESOLVE_ROOM") {
+        const resolveKey = sender?.id || "anonymous";
+        if (!this.resolveRateLimiter.allow(resolveKey)) {
+          try {
+            sender?.send(
+              JSON.stringify({
+                type: "RESOLVE_FAILED",
+                payload: { ok: false, error: "RATE_LIMITED" },
+              })
+            );
+          } catch (_) {}
+          return;
+        }
         const { morse, pin } = action.payload || {};
 
         if (morse) {
@@ -1863,14 +1917,8 @@ export default class GameRoomServer {
         return;
       }
 
-      // Проверка на TV_DISPLAY и системные экшены: телевизор и клиенты не могут отдавать команды рестарта/накрутки банка
-      if (
-        action.type === "MATCH_STARTED" ||
-        action.type === "RESTART_GAME" ||
-        action.type === "SET_MATCH_POT" ||
-        action.type === "RESTART_DUEL" ||
-        action.type === "RESOLVE_DUEL_TIE_BREAK"
-      ) {
+      // Проверка на TV_DISPLAY и системные экшены: телевизор и клиенты не могут отдавать команды рестарта/накрутки банка/управления таймером
+      if (PROHIBITED_ACTIONS.has(action.type)) {
         console.warn(`[GameRoomServer] Blocked prohibited client action: ${action.type}`);
         return;
       }
@@ -1934,8 +1982,6 @@ export default class GameRoomServer {
         "CONFIRM_RESTART",
         "CHANGE_SETTINGS",
         "START_MATCH",
-        "TURN_TIMEOUT",
-        "TIMEOUT_PASS",
         "TV_TOGGLE_PAUSE",
         "TV_TOGGLE_MUTE",
         "TV_CONFIRM_RESTART",
@@ -2487,6 +2533,12 @@ export default class GameRoomServer {
           });
         } else {
           this.state.gameState = nextState;
+          if (this.state.status === "PLAYING") {
+            this.startTurnTimer(
+              nextState.currentTurn || "KILLER",
+              this.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS
+            );
+          }
           this.broadcastState();
         }
       } else if (SPATIAL_ACTIONS.has(action.type)) {
@@ -2928,7 +2980,7 @@ export function maskStateForPlayer(
         ? playerIndex
         : isHost === true
         ? 0
-        : 1;
+        : -1;
     copy.spies = copy.spies.map((spy: any, idx: number) => {
       if (idx === targetMyIndex) {
         return spy;

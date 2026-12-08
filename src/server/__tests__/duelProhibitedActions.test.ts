@@ -212,4 +212,44 @@ describe("SEC-NET-04-T: блокировка дуэльных эксплойто
       expect(result.reason).toBe("PROHIBITED_ACTION");
     }
   });
+
+  it("блокирует START_GAME, TURN_TIMEOUT, TIMEOUT_PASS, DUEL_TIMEOUT_PASS и END_TURN от клиента в onMessage и validateActionLogic", () => {
+    const { server, hostConn, guestConn } = startTrackedDuelRoom();
+    const before = snapshotDuelState(server);
+    const validateSpy = vi.spyOn(server, "validateActionLogic");
+
+    const blockedTimerAndStartActions = [
+      "START_GAME",
+      "TURN_TIMEOUT",
+      "TIMEOUT_PASS",
+      "DUEL_TIMEOUT_PASS",
+      "END_TURN",
+    ];
+
+    for (const type of blockedTimerAndStartActions) {
+      server.onMessage(
+        JSON.stringify({ type, payload: {}, senderClientId: "c_host" }),
+        hostConn
+      );
+      server.onMessage(
+        JSON.stringify({
+          type: "DISPATCH_ACTION",
+          action: { type, payload: {} },
+          senderClientId: "c_guest",
+        }),
+        guestConn
+      );
+    }
+
+    expect(validateSpy).not.toHaveBeenCalled();
+    expect(snapshotDuelState(server)).toEqual(before);
+    expect(findMessage(hostConn, "STATE_UPDATE")).toBeUndefined();
+    expect(findMessage(guestConn, "STATE_UPDATE")).toBeUndefined();
+
+    for (const type of blockedTimerAndStartActions) {
+      const res = server.validateActionLogic({ type, payload: {} }, null);
+      expect(res.valid).toBe(false);
+      expect(res.reason).toBe("PROHIBITED_ACTION");
+    }
+  });
 });

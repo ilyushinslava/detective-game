@@ -1,6 +1,8 @@
 // src/server/matchmaker.ts
 import type { GameModeType, Role } from "../types/game";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
+import { SlidingWindowRateLimiter } from "./rateLimit";
+import { sanitizePlayerName } from "../utils/nameFilter";
 
 export interface MatchmakingTicket {
   ticketId: string;
@@ -51,6 +53,7 @@ export default class MatchmakerServer {
   private queue: Map<string, MatchmakingTicket> = new Map();
   private tickInterval: ReturnType<typeof setInterval> | null = null;
   private connections: Map<string, any> = new Map();
+  private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
 
   constructor(room: any) {
     this.room = room;
@@ -81,6 +84,9 @@ export default class MatchmakerServer {
 
   onClose(conn: any): void {
     this.connections.delete(conn.id);
+    if (conn?.id) {
+      this.wsRateLimiter.delete(conn.id);
+    }
     // Удаляем все билеты, ассоциированные с данным соединением
     for (const [ticketId, ticket] of this.queue.entries()) {
       if (ticket.connectionId === conn.id) {
@@ -91,6 +97,9 @@ export default class MatchmakerServer {
   }
 
   onMessage(messageStr: string, senderConn: any): void {
+    if (senderConn?.id && !this.wsRateLimiter.allow(senderConn.id)) {
+      return;
+    }
     try {
       const data = JSON.parse(messageStr);
       const { type, payload } = data;
@@ -111,19 +120,24 @@ export default class MatchmakerServer {
     const ticketId =
       payload.ticketId ||
       `ticket_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    const rank = payload.rank || "СТАЖЁР";
+    const rank = typeof payload.rank === "string" && payload.rank.trim() ? payload.rank.trim().slice(0, 32) : "СТАЖЁР";
+    const defaultMmr = RANK_MMR_MAP[rank.toUpperCase()] || 1000;
     const mmr =
-      typeof payload.mmr === "number"
-        ? payload.mmr
-        : RANK_MMR_MAP[rank.toUpperCase()] || 1000;
+      typeof payload.mmr === "number" && Number.isFinite(payload.mmr)
+        ? Math.min(10000, Math.max(0, Math.round(payload.mmr)))
+        : defaultMmr;
     const mode = payload.mode || "MANIAC_VS_OPERATIVE";
-    const bet = typeof payload.bet === "number" ? payload.bet : 250;
+    const bet =
+      typeof payload.bet === "number" && Number.isFinite(payload.bet)
+        ? Math.min(100000, Math.max(0, Math.round(payload.bet)))
+        : 250;
+    const nickname = sanitizePlayerName(payload.nickname || "Агент") || "Агент";
 
     const ticket: MatchmakingTicket = {
       ticketId,
       clientId: payload.clientId,
       connectionId: conn.id,
-      nickname: payload.nickname || "Агент",
+      nickname,
       rank,
       mmr,
       mode,

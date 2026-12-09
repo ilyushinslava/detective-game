@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Character, type GameModeType } from "../types/game";
 import { characterHasCoin, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
-import { renderSilhouette, CharacterStamps, CoinIndicator } from "./character";
+import { renderSilhouette, CharacterStamps, CoinIndicator, type StampSize } from "./character";
 import { characterImages } from "../constants/characterImages";
 
 export { renderSilhouette };
@@ -23,6 +23,7 @@ export interface CharacterCardProps {
   isPVP?: boolean;
   myRoleColor?: "red" | "blue";
   isLastRobbed?: boolean;
+  stampSize?: StampSize;
   onClick: () => void;
 }
 
@@ -44,6 +45,7 @@ export const areCharacterCardPropsEqual = (
   if (prev.isPVP !== next.isPVP) return false;
   if (prev.myRoleColor !== next.myRoleColor) return false;
   if (prev.isLastRobbed !== next.isLastRobbed) return false;
+  if (prev.stampSize !== next.stampSize) return false;
 
   const prevChar = prev.character;
   const nextChar = next.character;
@@ -75,6 +77,7 @@ const CharacterCardComponent = ({
   isMyCharacter = false,
   isPVP = false,
   myRoleColor,
+  stampSize = "compact",
 }: CharacterCardProps) => {
   const [imgError, setImgError] = useState(false);
   const isDead = !character.isAlive;
@@ -105,8 +108,8 @@ const CharacterCardComponent = ({
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
             ? isSecretService
-              ? "bg-zinc-950/95 border-rose-900/40 opacity-70 shadow-inner"
-              : "bg-zinc-950/95 border-zinc-900 opacity-50 shadow-inner"
+              ? "bg-zinc-950/95 border-rose-900/50 shadow-inner"
+              : "bg-zinc-950/95 border-zinc-800/80 shadow-inner"
             : isTargetVictim
               ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
               : isArrested
@@ -149,20 +152,29 @@ const CharacterCardComponent = ({
         />
       )}
 
-      {!isDead && (() => {
+      {(() => {
         const imageAsset = characterImages[`../assets/characters/${character.id}.webp`]?.default;
         return (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <div
+            data-testid="character-portrait"
+            className={`absolute inset-0 flex items-center justify-center pointer-events-none z-0 ${
+              isDead ? "grayscale contrast-110 brightness-50" : ""
+            }`}
+          >
             {imageAsset && !imgError ? (
               <img
                 src={imageAsset}
                 alt={character.name}
-                className="w-full h-full object-cover rounded-md opacity-75 grayscale contrast-125 pointer-events-none"
+                className={`w-full h-full object-cover rounded-md pointer-events-none ${
+                  isDead
+                    ? "opacity-80 grayscale contrast-110 brightness-50"
+                    : "opacity-75 grayscale contrast-125"
+                }`}
                 onError={() => setImgError(true)}
                 decoding="async"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center opacity-40">
+              <div className={`w-full h-full flex items-center justify-center ${isDead ? "opacity-35" : "opacity-40"}`}>
                 {renderSilhouette(character.id)}
               </div>
             )}
@@ -250,6 +262,7 @@ const CharacterCardComponent = ({
         characterId={character.id}
         unmaskedSpyIndex={character.unmaskedSpyIndex}
         isSecretService={isSecretService}
+        size={stampSize}
       />
 
       <AnimatePresence>

@@ -2,6 +2,8 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPY_COLORS } from "../../types/game";
 
+export type StampSize = "compact" | "large";
+
 interface CharacterStampsProps {
   isDead: boolean;
   isExonerated: boolean;
@@ -9,6 +11,7 @@ interface CharacterStampsProps {
   characterId: string;
   unmaskedSpyIndex?: number;
   isSecretService: boolean;
+  size?: StampSize;
 }
 
 export const CharacterStamps: React.FC<CharacterStampsProps> = ({
@@ -18,82 +21,75 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
   characterId,
   unmaskedSpyIndex,
   isSecretService,
+  size = "compact",
 }) => {
   const spyMeta =
     unmaskedSpyIndex !== undefined
       ? SPY_COLORS[unmaskedSpyIndex % SPY_COLORS.length]
       : null;
 
+  const isLarge = size === "large";
+  const zoneClass = `neo-stamp-band-zone ${
+    isLarge ? "neo-stamp-band-zone--large bottom-[46px]" : "bottom-[28px]"
+  }`;
+
+  const renderBand = (
+    key: string,
+    variant: "dead" | "alibi",
+    label: React.ReactNode,
+    subtitle?: string
+  ) => (
+    <div className={zoneClass}>
+      <motion.div
+        key={key}
+        data-testid="stamp-band"
+        data-stamp-variant={variant}
+        style={{ willChange: "transform, opacity" }}
+        initial={{ opacity: 0, scale: 1.08, y: "-50%", rotate: -6 }}
+        animate={{ opacity: 1, scale: 1, y: "-50%", rotate: -6 }}
+        exit={{ opacity: 0, scale: 0.95, y: "-50%", rotate: -6 }}
+        transition={{ duration: 0.2, ease: "easeOut" }}
+        className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
+          variant === "dead" ? "neo-stamp-band--dead" : "neo-stamp-band--alibi"
+        } ${isLarge ? "neo-stamp-band--large" : ""}`}
+      >
+        <span className="neo-stamp-band-text">{label}</span>
+        {isLarge && subtitle && (
+          <span className="neo-stamp-band-sub">{subtitle}</span>
+        )}
+      </motion.div>
+    </div>
+  );
+
   return (
     <AnimatePresence>
-      {isDead && (
-        <div className="absolute bottom-[18px] sm:bottom-[22px] inset-x-0.5 flex items-center justify-center z-20 pointer-events-none">
-          <motion.div
-            key={`dead_stamp_${characterId}`}
-            style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            {spyMeta ? (
-              <div
-                className={`border ${spyMeta.border} bg-black/80 ${spyMeta.text} whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center flex items-center gap-1 shadow-sm`}
-              >
-                <span className={`w-1.5 h-1.5 rounded-full ${spyMeta.bg || "bg-rose-500"}`} />
+      {isDead &&
+        (spyMeta
+          ? renderBand(
+              `dead_stamp_${characterId}`,
+              "dead",
+              <>
+                <span
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-rose-500"}`}
+                />
                 <span>РАСКРЫТ</span>
                 <span className="sr-only">{spyMeta.name.toUpperCase()}</span>
-              </div>
-            ) : isSecretService || unmaskedSpyIndex !== undefined ? (
-              <div className="border border-rose-600/80 bg-black/80 text-rose-400 whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center">
-                РАСКРЫТ
-              </div>
-            ) : isArrested ? (
-              <div className="border border-blue-500/80 bg-black/80 text-blue-300 whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center">
-                АРЕСТОВАН
-              </div>
-            ) : (
-              <div className="border border-rose-600/80 bg-black/80 text-rose-500 whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center">
-                УБИТ
-              </div>
-            )}
-          </motion.div>
-        </div>
-      )}
+              </>
+            )
+          : isSecretService || unmaskedSpyIndex !== undefined
+            ? renderBand(`dead_stamp_${characterId}`, "dead", "РАСКРЫТ")
+            : isArrested
+              ? renderBand(`dead_stamp_${characterId}`, "alibi", "АРЕСТОВАН")
+              : renderBand(`dead_stamp_${characterId}`, "dead", "УБИТ"))}
 
-      {isExonerated && !isDead && !isArrested && (
-        <div className="absolute bottom-[18px] sm:bottom-[22px] inset-x-0.5 flex items-center justify-center z-20 pointer-events-none">
-          <motion.div
-            key={`alibi_stamp_${characterId}`}
-            style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            <div className="border border-blue-500/80 bg-black/80 text-blue-400 whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center">
-              АЛИБИ
-            </div>
-          </motion.div>
-        </div>
-      )}
+      {isExonerated &&
+        !isDead &&
+        !isArrested &&
+        renderBand(`alibi_stamp_${characterId}`, "alibi", "АЛИБИ", "ПОДТВЕРЖДЕНО")}
 
-      {isArrested && !isDead && (
-        <div className="absolute bottom-[18px] sm:bottom-[22px] inset-x-0.5 flex items-center justify-center z-20 pointer-events-none">
-          <motion.div
-            key={`arrest_stamp_${characterId}`}
-            style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-            initial={{ opacity: 0, scale: 0.85 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.85 }}
-            transition={{ duration: 0.2, ease: "easeOut" }}
-          >
-            <div className="border border-blue-500/80 bg-black/80 text-blue-300 whitespace-nowrap font-display font-bold uppercase tracking-wider text-[8px] sm:text-[9px] px-1 py-[1px] rounded-sm select-none backdrop-blur-sm text-center">
-              АРЕСТОВАН
-            </div>
-          </motion.div>
-        </div>
-      )}
+      {isArrested &&
+        !isDead &&
+        renderBand(`arrest_stamp_${characterId}`, "alibi", "АРЕСТОВАН")}
     </AnimatePresence>
   );
 };

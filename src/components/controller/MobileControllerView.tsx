@@ -412,7 +412,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   // Личный блокнот расследования (IndexedDB / 0 WebSocket / 0 GameState)
   const { notes, marks, cycleMark, setMark, setNotesText, clearNotebook } = useDetectiveNotebook(gameState, playerRole);
 
-  // Механика №1: Личный штамп досье на карточках пульта (Без метки -> ПОДОЗРЕВАЕМЫЙ #E11D48 -> АЛИБИ #2563EB -> Без метки)
+  // Личная отметка досье на карточках пульта: чистое переключение Без метки <-> АЛИБИ (#2563EB)
   const handleCycleDossierStamp = (characterId: string, e?: React.MouseEvent) => {
     if (e) {
       e.stopPropagation();
@@ -420,47 +420,33 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     triggerHaptic('light');
     playLocalSound('click', 0.45);
     const current = marks[characterId] || 'NEUTRAL';
-    const next = current === 'NEUTRAL' ? 'SUSPECT' : current === 'SUSPECT' ? 'CLEARED' : 'NEUTRAL';
+    const next = current === 'CLEARED' ? 'NEUTRAL' : 'CLEARED';
     setMark(characterId, next);
   };
 
-  const renderDossierStampOverlay = (characterId: string) => {
-    const status = marks[characterId];
-    if (status === 'SUSPECT') {
+  const renderDossierStampOverlay = (char: Character) => {
+    const status = marks[char.id];
+    if (status === 'CLEARED' && char.isAlive && !char.isExonerated) {
       return (
-        <div className="absolute inset-0 z-[15] flex items-center justify-center pointer-events-none px-1">
-          <div
-            key="stamp-suspect"
-            data-testid={`dossier-stamp-${characterId}`}
-            data-stamp="suspect"
-            className="dossier-stamp-mark max-w-full px-1 py-0.5 rounded-[4px] border-2 border-[#E11D48] bg-[#19040a]/90 shadow-[0_3px_12px_rgba(225,29,72,0.5)]"
+        <div
+          key="stamp-alibi"
+          data-testid={`dossier-stamp-${char.id}`}
+          data-stamp="alibi"
+          title="Личное АЛИБИ"
+          className="neo-personal-alibi absolute top-0.5 right-7 sm:right-8 z-[15] pointer-events-none"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2.6"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-2.5 h-2.5 text-blue-300 shrink-0"
           >
-            <span
-              className="block px-1 py-[1px] border border-[#E11D48]/75 rounded-[2px] font-mono font-bold uppercase tracking-wider text-[#FFE4E6] leading-none whitespace-nowrap"
-              style={{ fontSize: 'clamp(0.475rem, 2.35cqw, 0.6875rem)' }}
-            >
-              ПОДОЗРЕВАЕМЫЙ
-            </span>
-          </div>
-        </div>
-      );
-    }
-    if (status === 'CLEARED') {
-      return (
-        <div className="absolute inset-0 z-[15] flex items-center justify-center pointer-events-none px-1">
-          <div
-            key="stamp-alibi"
-            data-testid={`dossier-stamp-${characterId}`}
-            data-stamp="alibi"
-            className="dossier-stamp-mark max-w-full px-1.5 py-0.5 rounded-[4px] border-2 border-[#2563EB] bg-[#071126]/90 shadow-[0_3px_12px_rgba(37,99,235,0.5)]"
-          >
-            <span
-              className="block px-1.5 py-[1px] border border-[#60A5FA]/75 rounded-[2px] font-mono font-bold uppercase tracking-widest text-[#DBEAFE] leading-none whitespace-nowrap"
-              style={{ fontSize: 'clamp(0.55rem, 2.8cqw, 0.75rem)' }}
-            >
-              АЛИБИ
-            </span>
-          </div>
+            <polyline points="20 6 9 17 4 12" />
+          </svg>
+          <span>АЛИБИ</span>
         </div>
       );
     }
@@ -1642,20 +1628,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               data-testid="selected-target-stamp-btn"
               onClick={(e) => handleCycleDossierStamp(selectedTargetId, e)}
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
-                marks[selectedTargetId] === 'SUSPECT'
-                  ? 'bg-[#E11D48]/20 border-[#E11D48] text-rose-200 shadow-[0_0_10px_rgba(225,29,72,0.3)]'
-                  : marks[selectedTargetId] === 'CLEARED'
-                    ? 'bg-[#2563EB]/20 border-[#2563EB] text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
-                    : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
+                marks[selectedTargetId] === 'CLEARED'
+                  ? 'bg-[#2563EB]/20 border-[#2563EB] text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
+                  : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
               }`}
             >
               <Icons.Stamp className="w-3 h-3 shrink-0" />
               <span>
-                {marks[selectedTargetId] === 'SUSPECT'
-                  ? 'ПОДОЗРЕВАЕМЫЙ'
-                  : marks[selectedTargetId] === 'CLEARED'
-                    ? 'АЛИБИ'
-                    : 'ШТАМП'}
+                {marks[selectedTargetId] === 'CLEARED' ? 'АЛИБИ ✓' : 'АЛИБИ'}
               </span>
             </button>
           ) : (
@@ -1729,11 +1709,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 const isCenter = cell.isCenter;
                 const currentStamp = marks[char.id] || 'NEUTRAL';
                 const stampAriaLabel =
-                  currentStamp === 'SUSPECT'
-                    ? `Штамп досье ${char.name}: Подозреваемый`
-                    : currentStamp === 'CLEARED'
-                      ? `Штамп досье ${char.name}: Алиби`
-                      : `Поставить штамп досье: ${char.name}`;
+                  currentStamp === 'CLEARED'
+                    ? `Снять личное АЛИБИ: ${char.name}`
+                    : `Поставить личное АЛИБИ: ${char.name}`;
 
                 return (
                   <div
@@ -1759,6 +1737,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         isUniformedOfficer={Boolean(gameState.uniformedOfficers?.includes(char.id))}
                         isError={char.id === errorTargetId}
                         isPVP={true}
+                        stampSize="large"
                         onClick={() => {
                           if (activeAIThinking) return;
                           if (!char.isAlive) {
@@ -1771,7 +1750,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           setSelectedTargetId(char.id);
                         }}
                       />
-                      {!isCenter && renderDossierStampOverlay(char.id)}
+                      {!isCenter && renderDossierStampOverlay(char)}
                       {!isCenter && (
                         <button
                           type="button"
@@ -1780,11 +1759,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           title={stampAriaLabel}
                           onClick={(e) => handleCycleDossierStamp(char.id, e)}
                           className={`absolute z-20 top-0.5 right-0.5 w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition active:scale-90 cursor-pointer touch-manipulation ${
-                            currentStamp === 'SUSPECT'
-                              ? 'bg-[#E11D48]/90 border-[#FB7185] text-white shadow-[0_2px_8px_rgba(225,29,72,0.55)]'
-                              : currentStamp === 'CLEARED'
-                                ? 'bg-[#2563EB]/90 border-[#93C5FD] text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
-                                : 'bg-black/75 border-white/20 text-zinc-300 hover:text-white hover:border-white/40'
+                            currentStamp === 'CLEARED'
+                              ? 'bg-[#2563EB]/90 border-[#93C5FD] border-dashed text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
+                              : 'bg-black/75 border-white/20 text-zinc-300 hover:text-white hover:border-white/40'
                           }`}
                         >
                           <Icons.Stamp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
@@ -1939,13 +1916,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     <span className="text-xs font-mono text-zinc-400">
                       ЦЕЛЬ #{pendingTargetCharacter.id.replace('c', '').padStart(2, '0')}
                     </span>
-                    {marks[pendingTargetCharacter.id] === 'SUSPECT' && (
-                      <span className="px-1.5 py-0.5 rounded border border-[#E11D48] bg-[#E11D48]/20 text-[10px] font-mono font-bold uppercase text-rose-200">
-                        ПОДОЗРЕВАЕМЫЙ
-                      </span>
-                    )}
                     {marks[pendingTargetCharacter.id] === 'CLEARED' && (
-                      <span className="px-1.5 py-0.5 rounded border border-[#2563EB] bg-[#2563EB]/20 text-[10px] font-mono font-bold uppercase text-blue-200">
+                      <span className="neo-personal-alibi">
                         АЛИБИ
                       </span>
                     )}

@@ -108,4 +108,72 @@ describe("CharacterCard: Визуальные слои границы и эле�
     expect(areCharacterCardPropsEqual(baseProps, { ...baseProps, isError: true })).toBe(false);
     expect(areCharacterCardPropsEqual(baseProps, { ...baseProps, isError: false })).toBe(true);
   });
+
+  it("6. Гибрид А + Б: при isDead рендерится облегающая лента УБИТ, портрет сохранён в затемнённом виде, метка ПОДОЗРЕВАЕМЫЙ отсутствует", () => {
+    const deadChar: Character = {
+      ...mockCharacter,
+      isAlive: false,
+    };
+
+    const { getByTestId, queryByText } = render(
+      <CharacterCard
+        mode="MANIAC_VS_OPERATIVE"
+        character={deadChar}
+        isSelected={false}
+        onClick={vi.fn()}
+      />
+    );
+
+    const band = getByTestId("stamp-band");
+    expect(band.textContent).toBe("УБИТ");
+    expect(band.getAttribute("data-stamp-variant")).toBe("dead");
+    expect(band.className).toContain("neo-stamp-band--dead");
+    expect(band.className).toContain("w-[118%]");
+    expect(band.className).toContain("-rotate-6");
+
+    const portrait = getByTestId("character-portrait");
+    expect(portrait).toBeDefined();
+    expect(portrait.className).toContain("grayscale");
+    expect(portrait.className).toContain("brightness-50");
+
+    expect(queryByText(/ПОДОЗР/i)).toBeNull();
+  });
+
+  it("7. Гибрид А + Б: официальный статус АЛИБИ рендерит сапфировую ленту и подзаголовок ПОДТВЕРЖДЕНО на крупной карточке", () => {
+    const alibiChar: Character = {
+      ...mockCharacter,
+      isAlive: true,
+      isExonerated: true,
+    };
+
+    const { getByTestId, queryByText, rerender } = render(
+      <CharacterCard
+        mode="MANIAC_VS_OPERATIVE"
+        character={alibiChar}
+        isSelected={false}
+        stampSize="compact"
+        onClick={vi.fn()}
+      />
+    );
+
+    const compactBand = getByTestId("stamp-band");
+    expect(compactBand.getAttribute("data-stamp-variant")).toBe("alibi");
+    expect(compactBand.textContent).toContain("АЛИБИ");
+    expect(queryByText("ПОДТВЕРЖДЕНО")).toBeNull();
+
+    rerender(
+      <CharacterCard
+        mode="MANIAC_VS_OPERATIVE"
+        character={alibiChar}
+        isSelected={false}
+        stampSize="large"
+        onClick={vi.fn()}
+      />
+    );
+
+    const largeBand = getByTestId("stamp-band");
+    expect(largeBand.className).toContain("neo-stamp-band--large");
+    expect(largeBand.textContent).toContain("АЛИБИ");
+    expect(largeBand.textContent).toContain("ПОДТВЕРЖДЕНО");
+  });
 });

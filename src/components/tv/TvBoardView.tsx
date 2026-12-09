@@ -320,7 +320,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
             src={portraitUrl}
             alt={char.name}
             className={`w-full h-full object-cover object-center ${
-              isDead ? 'grayscale contrast-125 opacity-40 brightness-75' : 'opacity-90 contrast-110'
+              isDead ? 'grayscale contrast-110 brightness-50 opacity-80' : 'opacity-90 contrast-110'
             }`}
             onError={() => setImgError(true)}
             decoding="async"
@@ -373,75 +373,71 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
         </div>
       </div>
 
-      {/* 4. Центральные тактильные штампы досье (ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
+      {/* 4. Облегающая лента-штамп досье (гибрид А + Б: ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
       <AnimatePresence>
         {isDead && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
+          <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_dead_${char.id}`}
-              style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              initial={{ opacity: 0, scale: 0.6, rotate: -22 }}
-              animate={{ opacity: 1, scale: 1, rotate: -10 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.32, ease: 'easeOut' }}
-              className="max-w-full"
+              data-testid="tv-eliminated-stamp"
+              style={{ willChange: 'transform, opacity' }}
+              initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
+              animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+              exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
+                char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined)
+                  ? 'neo-stamp-band--alibi'
+                  : 'neo-stamp-band--dead'
+              }`}
             >
-              <div
-                data-testid="tv-eliminated-stamp"
-                className={`font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight ${
-                  spyMeta
-                    ? `border-2 ${spyMeta.border} bg-zinc-950/95 ${spyMeta.text} shadow-neo-card`
-                    : isSecretService || char.unmaskedSpyIndex !== undefined
-                      ? 'tv-wax-stamp text-rose-100'
-                      : char.isArrested
-                        ? 'tv-law-stamp text-blue-100'
-                        : 'tv-wax-stamp text-rose-100'
-                }`}
-              >
-                {isSecretService || char.unmaskedSpyIndex !== undefined
-                  ? (spyMeta?.name ? `РАСКРЫТ: ${spyMeta.name.toUpperCase()}` : 'РАСКРЫТ')
-                  : char.isArrested
-                    ? 'АРЕСТОВАН'
-                    : isManiacMode(mode)
-                      ? 'ЖЕРТВА'
-                      : 'ВЫБЫЛ'}
-              </div>
+              <span className="neo-stamp-band-text">
+                {spyMeta && (
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-rose-500'}`} />
+                )}
+                <span>
+                  {isSecretService || char.unmaskedSpyIndex !== undefined
+                    ? (spyMeta?.name ? `РАСКРЫТ: ${spyMeta.name.toUpperCase()}` : 'РАСКРЫТ')
+                    : char.isArrested
+                      ? 'АРЕСТОВАН'
+                      : isManiacMode(mode)
+                        ? 'ЖЕРТВА'
+                        : 'ВЫБЫЛ'}
+                </span>
+              </span>
             </motion.div>
           </div>
         )}
 
         {isExonerated && !isDead && !char.isArrested && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
+          <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_alibi_${char.id}`}
-              style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              initial={{ opacity: 0, scale: 0.6, rotate: 18 }}
-              animate={{ opacity: 1, scale: 1, rotate: 6 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="max-w-full"
+              style={{ willChange: 'transform, opacity' }}
+              initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
+              animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+              exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
-              <div className="tv-law-stamp text-blue-100 font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight">
-                АЛИБИ
-              </div>
+              <span className="neo-stamp-band-text">АЛИБИ</span>
+              <span className="neo-stamp-band-sub">ПОДТВЕРЖДЕНО</span>
             </motion.div>
           </div>
         )}
 
         {char.isArrested && !isDead && (
-          <div className="absolute top-1/2 inset-x-0 -translate-y-1/2 flex items-center justify-center z-20 pointer-events-none px-1.5">
+          <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_arrest_${char.id}`}
-              style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              initial={{ opacity: 0, scale: 0.6, rotate: -22 }}
-              animate={{ opacity: 1, scale: 1, rotate: -10 }}
-              exit={{ opacity: 0, scale: 0.6 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="max-w-full"
+              style={{ willChange: 'transform, opacity' }}
+              initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
+              animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+              exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+              transition={{ duration: 0.25, ease: 'easeOut' }}
+              className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
-              <div className="tv-law-stamp text-blue-100 font-display font-black uppercase tracking-widest text-xs 2xl:text-sm px-2.5 py-0.5 rounded-neo-card-compact text-center max-w-full whitespace-normal break-words leading-tight">
-                АРЕСТОВАН
-              </div>
+              <span className="neo-stamp-band-text">АРЕСТОВАН</span>
             </motion.div>
           </div>
         )}

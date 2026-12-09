@@ -100,6 +100,20 @@
   --neo-control-law-edge: 147 197 253;
   --neo-control-danger-edge: 251 113 133;
   --neo-control-reward-edge: 252 211 77;
+
+  /* Wrap-around ink stamp band (Hybrid A + B) */
+  --neo-stamp-dead-bg: rgba(64, 5, 22, 0.88);
+  --neo-stamp-dead-border: #e11d48;
+  --neo-stamp-dead-inner: rgba(253, 164, 175, 0.52);
+  --neo-stamp-dead-text: #fda4af;
+  --neo-stamp-dead-glow: rgba(225, 29, 72, 0.45);
+
+  --neo-stamp-alibi-bg: rgba(17, 30, 74, 0.88);
+  --neo-stamp-alibi-border: #2563eb;
+  --neo-stamp-alibi-inner: rgba(191, 219, 254, 0.52);
+  --neo-stamp-alibi-text: #bfdbfe;
+  --neo-stamp-alibi-sub: #93c5fd;
+  --neo-stamp-alibi-glow: rgba(37, 99, 235, 0.45);
 }
 
 .tv-root {

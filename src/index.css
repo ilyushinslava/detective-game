@@ -319,6 +319,193 @@ img, svg, button {
     0 6px 18px rgba(37, 99, 235, 0.5);
 }
 
+/* ============================================================================
+   Гибрид А + Б: Облегающая лента-штамп Neo-Noir (CharacterStamps / TvBoardView)
+   ============================================================================ */
+.neo-stamp-band-zone {
+  position: absolute;
+  top: 16px;
+  left: 0;
+  right: 0;
+  bottom: 28px;
+  z-index: 20;
+  pointer-events: none;
+}
+
+.neo-stamp-band-zone--large {
+  top: 28px;
+  bottom: 46px;
+}
+
+.neo-stamp-band {
+  position: absolute;
+  top: 54%;
+  left: -9%;
+  right: -9%;
+  width: 118%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  transform: translateY(-50%) rotate(-6deg);
+  transform-origin: center center;
+  border-top-style: solid;
+  border-bottom-style: solid;
+  border-top-width: 1.5px;
+  border-bottom-width: 1.5px;
+  padding: 4px;
+  text-align: center;
+  overflow: hidden;
+  backdrop-filter: blur(2.5px);
+  box-shadow:
+    0 4px 12px rgba(0, 0, 0, 0.78),
+    0 -2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.neo-stamp-band--large {
+  padding: 7px 10px;
+  gap: 2px;
+  border-top-width: 2px;
+  border-bottom-width: 2px;
+}
+
+/* Боковое затемнение-заворот у краёв карточки + деликатная диагональная штриховка */
+.neo-stamp-band::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background-image:
+    linear-gradient(
+      90deg,
+      rgba(0, 0, 0, 0.62) 0%,
+      rgba(0, 0, 0, 0.24) 11%,
+      transparent 21%,
+      transparent 79%,
+      rgba(0, 0, 0, 0.24) 89%,
+      rgba(0, 0, 0, 0.62) 100%
+    ),
+    repeating-linear-gradient(
+      -45deg,
+      transparent,
+      transparent 4px,
+      rgba(255, 255, 255, 0.055) 4px,
+      rgba(255, 255, 255, 0.055) 8px
+    );
+  pointer-events: none;
+  z-index: 0;
+}
+
+/* Двойная внутренняя чернильная рамка сверху и снизу */
+.neo-stamp-band::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  top: 1.5px;
+  bottom: 1.5px;
+  border-top-style: solid;
+  border-bottom-style: solid;
+  border-top-width: 0.5px;
+  border-bottom-width: 0.5px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.neo-stamp-band--large::after {
+  top: 3px;
+  bottom: 3px;
+  border-top-width: 1px;
+  border-bottom-width: 1px;
+}
+
+.neo-stamp-band--dead {
+  background: var(--neo-stamp-dead-bg);
+  border-top-color: var(--neo-stamp-dead-border);
+  border-bottom-color: var(--neo-stamp-dead-border);
+}
+
+.neo-stamp-band--dead::after {
+  border-top-color: var(--neo-stamp-dead-inner);
+  border-bottom-color: var(--neo-stamp-dead-inner);
+}
+
+.neo-stamp-band--alibi {
+  background: var(--neo-stamp-alibi-bg);
+  border-top-color: var(--neo-stamp-alibi-border);
+  border-bottom-color: var(--neo-stamp-alibi-border);
+}
+
+.neo-stamp-band--alibi::after {
+  border-top-color: var(--neo-stamp-alibi-inner);
+  border-bottom-color: var(--neo-stamp-alibi-inner);
+}
+
+.neo-stamp-band-text {
+  position: relative;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.25rem;
+  font-family: "Oswald", "Inter", system-ui, sans-serif;
+  font-weight: 700;
+  text-transform: uppercase;
+  line-height: 1;
+  font-size: 10.5px;
+  letter-spacing: 0.08em;
+  white-space: nowrap;
+  user-select: none;
+}
+
+.neo-stamp-band--large .neo-stamp-band-text {
+  font-size: clamp(0.8125rem, 1.4vw, 1.125rem);
+  letter-spacing: 0.11em;
+}
+
+.neo-stamp-band--dead .neo-stamp-band-text {
+  color: var(--neo-stamp-dead-text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px var(--neo-stamp-dead-glow);
+}
+
+.neo-stamp-band--alibi .neo-stamp-band-text {
+  color: var(--neo-stamp-alibi-text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px var(--neo-stamp-alibi-glow);
+}
+
+.neo-stamp-band-sub {
+  position: relative;
+  z-index: 2;
+  font-family: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  font-size: 8.5px;
+  font-weight: 600;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.1;
+  color: var(--neo-stamp-alibi-sub);
+  opacity: 0.92;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* Компактный пунктирный сапфировый значок личного АЛИБИ в правом верхнем углу */
+.neo-personal-alibi {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  font-family: "IBM Plex Mono", Consolas, ui-monospace, monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  line-height: 1;
+  background: rgba(23, 37, 84, 0.92);
+  border: 1px dashed rgba(96, 165, 250, 0.85);
+  color: #bfdbfe;
+  border-radius: 3px;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
+}
+
 .neo-card-interactive {
   transition: all var(--neo-motion-surface) var(--neo-control-ease);
 }

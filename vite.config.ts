@@ -1,7 +1,54 @@
 import { defineConfig } from "vite";
 import react from "@vitejs/plugin-react";
-import { VitePWA } from "vite-plugin-pwa";
+import { VitePWA, type ManifestOptions } from "vite-plugin-pwa";
 import { createCspPlugin } from "./src/config/cspPolicy.ts";
+
+export function resolveBasePath(raw?: string): string {
+  const trimmed = raw?.trim();
+  if (!trimmed || trimmed === "/") return "/";
+  const withLeadingSlash = trimmed.startsWith("/") ? trimmed : `/${trimmed}`;
+  return withLeadingSlash.endsWith("/") ? withLeadingSlash : `${withLeadingSlash}/`;
+}
+
+export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions> {
+  const resolvedBase = resolveBasePath(rawBasePath);
+  return {
+    id: resolvedBase,
+    name: "Под подозрением (Prime Suspect)",
+    short_name: "Под подозрением",
+    description: "Детективная пошаговая стратегия в стиле Neo-Noir (16+)",
+    lang: "ru",
+    categories: ["games", "strategy"],
+    start_url: resolvedBase,
+    scope: resolvedBase,
+    theme_color: "#07080B",
+    background_color: "#07080B",
+    display: "standalone",
+    orientation: "portrait",
+    icons: [
+      {
+        src: "favicon.png",
+        sizes: "192x192",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "apple-touch-icon.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "any",
+      },
+      {
+        src: "apple-touch-icon.png",
+        sizes: "512x512",
+        type: "image/png",
+        purpose: "maskable",
+      },
+    ],
+  };
+}
+
+const basePath = resolveBasePath(process.env.VITE_BASE_PATH);
 
 export default defineConfig({
   plugins: [
@@ -11,38 +58,36 @@ export default defineConfig({
     createCspPlugin(),
     VitePWA({
       registerType: "prompt",
-      injectRegister: "auto",
-      manifest: {
-        name: "Под подозрением (Prime Suspect)",
-        short_name: "Под подозрением",
-        description: "Детективная пошаговая стратегия в стиле Neo-Noir",
-        theme_color: "#080a0f",
-        background_color: "#080a0f",
-        display: "standalone",
-        orientation: "portrait",
-        icons: [
+      // Регистрация SW выполняется централизованно через useRegisterSW в PwaUpdateToast.tsx
+      injectRegister: false,
+      includeAssets: ["favicon.png", "apple-touch-icon.png"],
+      manifestFilename: "manifest.webmanifest",
+      manifest: buildPwaManifest(basePath),
+      workbox: {
+        cleanupOutdatedCaches: true,
+        clientsClaim: true,
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3}"],
+        globIgnores: ["**/og-image.png", "**/design-preview.html"],
+        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
+        // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией
+        navigateFallbackDenylist: [
+          /^\/(?:detective-game\/)?parties(?:\/|$)/,
+          /^\/(?:detective-game\/)?party(?:\/|$)/,
+          /^\/(?:detective-game\/)?ws(?:\/|$)/,
+          /^\/(?:detective-game\/)?health(?:\/|$)/,
+          /^\/(?:detective-game\/)?rooms(?:\/|$)/,
+        ],
+        // Гарантируем прямой сетевой доступ (без кэша SW) к API комнат, WS-маршрутам и /health
+        runtimeCaching: [
           {
-            src: "favicon.png",
-            sizes: "192x192",
-            type: "image/png",
-            purpose: "any maskable",
-          },
-          {
-            src: "apple-touch-icon.png",
-            sizes: "512x512",
-            type: "image/png",
-            purpose: "any maskable",
+            urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:parties|party|ws|health|rooms)(?:\/|$|\?)/,
+            handler: "NetworkOnly",
           },
         ],
       },
-      workbox: {
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,webmanifest}"],
-        globIgnores: ["**/og-image.png"],
-        maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
-      },
     }),
   ],
-  base: process.env.VITE_BASE_PATH || "/",
+  base: basePath,
   define: {
     __BUILD_TIMESTAMP__: JSON.stringify(
       new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })

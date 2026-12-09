@@ -93,14 +93,38 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   useSpatialNavigation({ containerRef: lobbyRef, initialFocusSelector: '[data-tv-format-default]' });
   useWakeLock({ enabled: true });
 
+  const [detectedLanHost, setDetectedLanHost] = useState<string | null>(null);
+
   useEffect(() => {
     const { hostname, search } = window.location;
     if (hostname !== 'localhost' && hostname !== '127.0.0.1') return;
     const lanHost = new URLSearchParams(search).get('lanHost')?.trim();
-    if (lanHost) safeLocalStorage.setItem('dev_tv_lan_host', lanHost);
+    if (lanHost) {
+      safeLocalStorage.setItem('dev_tv_lan_host', lanHost);
+      return;
+    }
+
+    let cancelled = false;
+    if (typeof fetch === 'function') {
+      fetch('/health', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { lanHosts?: unknown } | null) => {
+          if (cancelled || !data || !Array.isArray(data.lanHosts)) return;
+          const primaryLanHost = typeof data.lanHosts[0] === 'string' ? data.lanHosts[0].trim() : '';
+          if (primaryLanHost && !/[\\/?#@]/.test(primaryLanHost)) {
+            safeLocalStorage.setItem('dev_tv_lan_host', primaryLanHost);
+            setDetectedLanHost(primaryLanHost);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const joinUrl = getTvControllerJoinUrl(roomCode);
+  const joinUrl = getTvControllerJoinUrl(roomCode, detectedLanHost);
 
   const [selectedMode, setSelectedMode] = useState<GameModeType>();
   const [isPassAndPlay, setIsPassAndPlay] = useState<boolean>(false);

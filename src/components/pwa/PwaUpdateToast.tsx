@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "../ui/Button";
@@ -7,18 +7,28 @@ export interface PwaUpdateToastProps {
   needRefreshOverride?: boolean;
   updateServiceWorkerOverride?: (reloadPage?: boolean) => Promise<void>;
   onCloseOverride?: () => void;
+  /** Автоматически применять обновление SW, когда игрок находится вне активного матча (в главном меню). */
+  autoUpdateWhenIdle?: boolean;
 }
 
 export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
   needRefreshOverride,
   updateServiceWorkerOverride,
   onCloseOverride,
+  autoUpdateWhenIdle = false,
 }) => {
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const autoUpdatingRef = useRef(false);
+
   const {
     needRefresh: [swNeedRefresh, setSwNeedRefresh],
     updateServiceWorker: swUpdateServiceWorker,
   } = useRegisterSW({
+    immediate: true,
     onRegistered(r) {
+      registrationRef.current = r ?? null;
+      // Сразу запрашиваем свежий sw.js с сервера при открытии приложения
+      r?.update().catch(() => {});
       if (import.meta.env.DEV) {
         console.log("[PWA] Service Worker зарегистрирован:", r);
       }
@@ -30,10 +40,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
 
   const [isDismissed, setIsDismissed] = useState(false);
 
-  const isVisible =
-    !isDismissed && (needRefreshOverride !== undefined ? needRefreshOverride : swNeedRefresh);
+  const hasUpdate = needRefreshOverride !== undefined ? needRefreshOverride : swNeedRefresh;
 
-  const handleUpdate = async () => {
+  const handleUpdate = useCallback(async () => {
     try {
       if (updateServiceWorkerOverride) {
         await updateServiceWorkerOverride(true);
@@ -43,7 +52,43 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
     } catch (err) {
       console.error("[PWA] Не удалось обновить Service Worker:", err);
     }
-  };
+  }, [swUpdateServiceWorker, updateServiceWorkerOverride]);
+
+  // Проверяем свежую сборку при возврате во вкладку и активируем ожидающий SW при ручном F5
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        registrationRef.current?.update().catch(() => {});
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      registrationRef.current?.waiting?.postMessage({ type: "SKIP_WAITING" });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
+
+  // В главном меню (до старта комнаты/матча) мгновенно подхватываем свежий бандл без залипания на старом кэше
+  useEffect(() => {
+    if (!autoUpdateWhenIdle || !hasUpdate || isDismissed || autoUpdatingRef.current) {
+      if (!hasUpdate) {
+        autoUpdatingRef.current = false;
+      }
+      return;
+    }
+    autoUpdatingRef.current = true;
+    void handleUpdate();
+  }, [autoUpdateWhenIdle, hasUpdate, isDismissed, handleUpdate]);
+
+  const isVisible = !isDismissed && hasUpdate && !autoUpdateWhenIdle;
 
   const handleDismiss = () => {
     setIsDismissed(true);

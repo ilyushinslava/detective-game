@@ -1536,7 +1536,9 @@ export default function App() {
       />
 
       {/* Уведомление об обновлении Service Worker (PWA) */}
-      <PwaUpdateToast />
+      <PwaUpdateToast
+        autoUpdateWhenIdle={isLobbyOpen && tvPartyState === "NONE" && !hasStartedEver}
+      />
     </div>
   </BannerViewerProvider>
   </MotionConfig>

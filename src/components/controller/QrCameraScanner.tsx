@@ -167,7 +167,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
           {/* Статусная подсказка */}
           <div className="relative z-10 mt-4 px-4 py-1.5 rounded-full bg-zinc-950/80 border border-white/10 backdrop-blur-md">
-            <span className="text-[10px] font-display tracking-widest uppercase text-zinc-300 font-bold flex items-center gap-2">
+            <span className="text-[11px] font-display tracking-widest uppercase text-zinc-300 font-bold flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
               {isInitializing ? "ПОДКЛЮЧЕНИЕ КАМЕРЫ..." : "НАВЕДИТЕ НА QR-КОД ТЕЛЕВИЗОРА"}
             </span>

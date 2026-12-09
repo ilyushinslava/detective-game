@@ -1125,13 +1125,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   triggerHaptic('light');
                   onDispatchAction?.({ type: 'TV_EXIT_TO_LOBBY' });
                 }}
-                className="w-full h-10 min-h-[40px] rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-300 border-white/15 hover:text-white"
+                className="w-full h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-300 border-white/15 hover:text-white"
               >
                 В ТВ-ЛОББИ
               </Button>
             </div>
           ) : (
-            <div className="p-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-center text-xs text-zinc-400 font-sans flex items-center justify-center gap-2">
+            <div className="neo-card p-3 rounded-2xl text-center text-xs text-zinc-400 font-sans flex items-center justify-center gap-2">
               <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
               <span>Ожидание решения хоста по реваншу...</span>
             </div>

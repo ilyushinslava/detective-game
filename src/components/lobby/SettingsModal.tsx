@@ -42,14 +42,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       maxWidth="max-w-sm"
       showCloseButton={true}
       zIndexClass="z-popover"
-      className="p-6 text-left"
+      scrollable={true}
+      className="p-5 sm:p-6 text-left max-h-[88dvh]"
     >
-      <div className="space-y-3 mb-6 mt-1">
+      <div className="space-y-3 mb-5 mt-1">
         {/* SFX */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
           </div>
           <button
             type="button"
@@ -59,9 +60,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               const enabled = soundManager.toggleSfx();
               setIsSfxEnabled(enabled);
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isSfxEnabled
-                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >
@@ -76,10 +77,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Card>
 
         {/* Ambient */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
           </div>
           <button
             type="button"
@@ -89,9 +90,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               const enabled = soundManager.toggleAmbient();
               setIsAmbientEnabled(enabled);
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isAmbientEnabled
-                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >
@@ -106,10 +107,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Card>
 
         {/* Haptics */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
           </div>
           <button
             type="button"
@@ -121,9 +122,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               setHapticsEnabled(newVal);
               if (newVal) triggerHaptic("medium");
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isHapticsEnabled
-                ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                 : "bg-zinc-900 border border-white/10"
             }`}
           >
@@ -138,17 +139,17 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Card>
 
         {/* Язык */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 shrink-0">
             <button
               type="button"
               aria-pressed={lang === "ru"}
               onClick={() => setLang("ru")}
-              className="neo-tab px-3.5 py-1.5 rounded-lg text-neo-badge font-black uppercase tracking-wider"
+              className="neo-tab min-h-[36px] px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider"
             >
               RU
             </button>
@@ -156,7 +157,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               type="button"
               aria-pressed={lang === "en"}
               onClick={() => setLang("en")}
-              className="neo-tab px-3.5 py-1.5 rounded-lg text-neo-badge font-black uppercase tracking-wider"
+              className="neo-tab min-h-[36px] px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider"
             >
               EN
             </button>
@@ -164,10 +165,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </Card>
 
         {/* Управление аккаунтом */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
               {isAnonymous ? "Анонимный профиль" : "Аккаунт защищен"}
             </span>
           </div>
@@ -175,7 +176,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <Button
               variant="primary"
               onClick={() => setIsLoginModalOpen(true)}
-              className="h-8 px-3 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+              className="min-h-[40px] px-3.5 text-[11px] font-black uppercase tracking-wider cursor-pointer shrink-0"
             >
               Войти
             </Button>
@@ -186,7 +187,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 soundManager.play("tapMenu");
                 signOut();
               }}
-              className="h-8 px-3 text-[10px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer"
+              className="min-h-[40px] px-3.5 text-[11px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
             >
               Выйти
             </Button>
@@ -195,12 +196,12 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
         {/* Сброс локальных данных (для гостей и очистки кэша) */}
         <Card className="border-t-white/15 p-3 !rounded-neo-control flex flex-col gap-2">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex flex-col">
-              <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex flex-col min-w-0">
+              <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                 Локальные данные
               </span>
-              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 {isLocalDataCleared ? "Кэш и данные очищены" : "Гостевой профиль и кэш"}
               </span>
             </div>
@@ -213,7 +214,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   setIsResetConfirmOpen(true);
                   setIsLocalDataCleared(false);
                 }}
-                className="h-8 px-3 text-[10px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
+                className="min-h-[40px] px-3 text-[11px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
               >
                 Сбросить локальные данные
               </Button>
@@ -222,7 +223,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           {isResetConfirmOpen && (
             <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
-              <span className="text-[10px] font-mono text-rose-300">
+              <span className="text-[11px] font-mono text-rose-300">
                 Очистить кэш и профиль?
               </span>
               <div className="flex gap-1.5 shrink-0">
@@ -233,7 +234,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     soundManager.play("tapMenu");
                     setIsResetConfirmOpen(false);
                   }}
-                  className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider"
+                  className="min-h-[36px] px-2.5 text-[11px] font-bold uppercase tracking-wider"
                 >
                   Отмена
                 </Button>
@@ -247,7 +248,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     setIsResetConfirmOpen(false);
                     setIsLocalDataCleared(true);
                   }}
-                  className="h-7 px-2.5 text-[10px] font-bold uppercase tracking-wider"
+                  className="min-h-[36px] px-2.5 text-[11px] font-bold uppercase tracking-wider"
                 >
                   Сбросить
                 </Button>
@@ -258,7 +259,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
         {/* Блок «О проекте» */}
         <div className="pt-2 border-t border-white/10 space-y-2">
-          <div className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-1">
+          <div className="text-[11px] font-black text-zinc-400 uppercase tracking-widest px-1">
             О проекте
           </div>
 
@@ -275,11 +276,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.MessageSquare className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-[10px] font-black uppercase tracking-wider">
+                <span className="text-[11px] font-black uppercase tracking-wider">
                   Отзыв
                 </span>
               </div>
-              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Баги и идеи
               </span>
             </Card>
@@ -296,11 +297,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.Scale className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-[10px] font-black uppercase tracking-wider">
+                <span className="text-[11px] font-black uppercase tracking-wider">
                   Инфо
                 </span>
               </div>
-              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Права и лицензии
               </span>
             </Card>
@@ -308,7 +309,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           {/* Версия приложения */}
           <div className="text-center pt-1">
-            <span className="text-[9px] font-mono text-zinc-500 tracking-wider uppercase">
+            <span className="text-[11px] font-mono text-zinc-500 tracking-wider uppercase">
               Версия v{GAME_CONFIG.VERSION} • Neo-Noir Detective Strategy
             </span>
           </div>
@@ -319,7 +320,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         variant="secondary"
         fullWidth
         onClick={onClose}
-        className="text-[10px] font-black tracking-widest uppercase cursor-pointer"
+        className="min-h-[44px] text-xs font-black tracking-widest uppercase cursor-pointer"
       >
         {t.settings.close}
       </Button>

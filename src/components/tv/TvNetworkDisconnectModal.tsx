@@ -96,7 +96,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.3 }}
-          className="fixed inset-0 z-critical bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-8 select-none"
+          className="fixed inset-0 z-critical bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 sm:p-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] select-none"
         >
           {/* Пульсирующий красный индикатор с неоновым glow */}
           <div className="relative flex items-center justify-center mb-8">
@@ -133,7 +133,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                 onCancel();
               }
             }}
-            className="px-6 py-3.5 rounded-2xl border border-rose-500/40 hover:border-rose-500/80 bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(244,63,94,0.3)] hover:shadow-[0_0_30px_rgba(244,63,94,0.5)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
+            className="min-h-[44px] px-6 py-3.5 rounded-2xl border border-rose-500/40 hover:border-rose-500/80 bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(244,63,94,0.3)] hover:shadow-[0_0_30px_rgba(244,63,94,0.5)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
           >
             <Icons.Close className="w-4 h-4 text-rose-300" />
             <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>

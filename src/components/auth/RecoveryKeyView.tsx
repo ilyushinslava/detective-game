@@ -73,7 +73,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
     <div className="flex flex-col gap-4 text-left select-none animate-fadeIn">
       {/* Шапка статуса */}
       <div className="flex items-center gap-2.5">
-        <div className="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-500/40 text-emerald-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(16,185,129,0.3)]">
+        <div className="w-8 h-8 rounded-xl bg-blue-500/20 border border-blue-500/40 text-blue-400 flex items-center justify-center shrink-0 shadow-[0_0_15px_rgba(37,99,235,0.3)]">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
             <polyline points="20 6 9 17 4 12" />
           </svg>
@@ -82,7 +82,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           <h3 className="text-sm font-black uppercase tracking-wider text-white">
             ПРОФИЛЬ АКТИВИРОВАН
           </h3>
-          <p className="text-[10px] font-mono text-zinc-400">
+          <p className="text-[11px] font-mono text-zinc-400">
             {login ? `Агент: ${login}` : "Гостевой прогресс успешно привязан"}
           </p>
         </div>
@@ -94,9 +94,9 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-[radial-gradient(#3b82f6_1.5px,transparent_1.5px)] bg-[size:10px_10px] opacity-40 pointer-events-none" />
         <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-blue-600/10 blur-2xl pointer-events-none" />
 
-        <div className="flex items-center justify-between text-[9px] font-mono uppercase tracking-widest text-zinc-400 mb-2 border-b border-white/[0.08] pb-1.5">
+        <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2 border-b border-white/[0.08] pb-1.5">
           <span className="flex items-center gap-1.5 text-blue-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
+            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
             РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
           </span>
           <span className="text-zinc-500 font-bold">128-BIT NOIR</span>
@@ -107,12 +107,12 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           <div className="font-mono text-lg sm:text-2xl font-black tracking-[0.2em] text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.4)] select-all">
             {recoveryKey}
           </div>
-          <div className="text-[8px] font-mono uppercase tracking-widest text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500 mt-1">
             Секретный код восстановления
           </div>
         </div>
 
-        <p className="text-[10px] font-mono text-zinc-300 leading-relaxed bg-white/[0.02] border border-white/5 rounded-xl p-2.5">
+        <p className="text-[11px] font-mono text-zinc-300 leading-relaxed bg-white/[0.02] border border-white/5 rounded-xl p-2.5">
           <strong className="text-amber-400 uppercase">Внимание:</strong> мы не запрашиваем вашу почту ради конфиденциальности. Сохраните этот ключ в заметки — он позволит восстановить доступ к делу при утере пароля.
         </p>
       </div>
@@ -124,15 +124,15 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           fullWidth
           type="button"
           onClick={handleCopy}
-          className={`h-10 text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+          className={`min-h-[44px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
             copied
-              ? "bg-emerald-950/70 border-emerald-500 text-emerald-300"
+              ? "bg-blue-950/70 border-blue-500 text-blue-300"
               : "bg-background-surface/60 border-white/10 hover:border-blue-500/50 text-white"
           }`}
         >
           {copied ? (
             <>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 text-emerald-400">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 text-blue-400">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
               <span>КЛЮЧ СКОПИРОВАН В БУФЕР</span>
@@ -153,7 +153,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           fullWidth
           type="button"
           onClick={onComplete}
-          className="h-10 text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer"
+          className="min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer"
         >
           В ГЛАВНОЕ МЕНЮ (ПРОДОЛЖИТЬ)
         </Button>

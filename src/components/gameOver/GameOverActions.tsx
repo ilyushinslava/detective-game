@@ -36,7 +36,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
             tabIndex={0}
             data-dpad-primary="true"
             onClick={onRematchSwap}
-            className="text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
+            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
           >
             <span>⇄</span> {go.rematchSwap}
           </Button>
@@ -46,9 +46,9 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
             fullWidth
             tabIndex={0}
             onClick={onRematchRandom}
-            className="text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
+            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
           >
-            <span className="font-mono font-bold text-[10px] text-blue-300">[RND]</span> {go.rematchRandom}
+            <span className="font-mono font-bold text-[11px] text-blue-300">[RND]</span> {go.rematchRandom}
           </Button>
 
           <Button
@@ -56,7 +56,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
             fullWidth
             tabIndex={0}
             onClick={onRematchSame}
-            className="text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
+            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
           >
             <span>↻</span> {go.rematchSame}
           </Button>
@@ -83,7 +83,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
         fullWidth
         tabIndex={0}
         onClick={onExitToMenu}
-        className="game-over-exit text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-bold uppercase tracking-wider py-3 mt-2.5 transition-all rounded-xl focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:text-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)] cursor-pointer"
+        className="game-over-exit min-h-[44px] text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-bold uppercase tracking-wider py-3 mt-2.5 transition-all rounded-xl focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:text-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)] cursor-pointer"
       >
         <span>{go.exitToMenu}</span>
       </Button>

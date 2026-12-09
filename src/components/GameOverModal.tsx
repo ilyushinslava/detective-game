@@ -183,14 +183,15 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       <Modal
         isOpen={true}
         maxWidth="max-w-md sm:max-w-lg"
+        scrollable={true}
         overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-        className={`game-over-screen items-center p-6 sm:p-8 rounded-3xl border transition-colors duration-500 ${
+        className={`game-over-screen items-center p-5 sm:p-8 rounded-3xl border transition-colors duration-500 ${
           isKillerWinner
             ? 'border-rose-500/30 bg-gradient-to-b from-rose-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(244,63,94,0.2)]'
             : 'border-blue-500/30 bg-gradient-to-b from-blue-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(59,130,246,0.2)]'
         }`}
       >
-        <div className="game-over-decoration text-[10px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
+        <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
           {go.protocol}
         </div>
 
@@ -220,8 +221,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <div
             className={`game-over-outcome text-xs font-sans font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-3 ${
               isVictory
-                ? 'bg-emerald-950/80 text-emerald-300 border-emerald-500/50 shadow-[0_0_15px_rgba(16,185,129,0.3)]'
-                : 'bg-rose-950/80 text-rose-300 border-rose-500/50 shadow-[0_0_15px_rgba(239,68,68,0.3)]'
+                ? 'bg-blue-950/80 text-blue-300 border-blue-500/50 shadow-[0_0_15px_rgba(37,99,235,0.3)]'
+                : 'bg-rose-950/80 text-rose-300 border-rose-500/50 shadow-[0_0_15px_rgba(225,29,72,0.3)]'
             }`}
           >
             {isVictory ? go.yourVictory : go.yourDefeat}

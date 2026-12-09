@@ -38,7 +38,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       {/* Рейтинг */}
       <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.rating}</span>
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.rating}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
             <ProfileIcons.Award />
           </div>
@@ -57,14 +57,14 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       {/* Винрейт */}
       <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.winrate}</span>
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.winrate}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
             <ProfileIcons.Activity />
           </div>
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl sm:text-3xl font-black font-mono text-zinc-100">{winRate}%</span>
-          <span className="text-[10px] font-mono text-zinc-500">({totalWins}/{totalGames})</span>
+          <span className="text-[11px] font-mono text-zinc-500">({totalWins}/{totalGames})</span>
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 overflow-hidden border border-white/5">
           <div
@@ -77,16 +77,16 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       {/* Всего игр */}
       <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.totalGames}</span>
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.totalGames}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
             <ProfileIcons.Shield />
           </div>
         </div>
         <div className="flex items-baseline gap-1.5">
           <span className="text-2xl sm:text-3xl font-black font-mono text-zinc-100">{totalGames}</span>
-          <span className="text-[10px] font-mono text-zinc-500">{p.gamesUnit}</span>
+          <span className="text-[11px] font-mono text-zinc-500">{p.gamesUnit}</span>
         </div>
-        <div className="flex items-center gap-2 text-[10px] font-mono mt-2">
+        <div className="flex items-center gap-2 text-[11px] font-mono mt-2">
           <span className="text-zinc-300 font-bold">{p.wins} <span>{totalWins}</span></span>
           <span className="text-zinc-600">•</span>
           <span className="text-zinc-400 font-bold">{p.losses} <span>{Math.max(0, totalGames - totalWins)}</span></span>
@@ -96,14 +96,14 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
       {/* Баланс сторон */}
       <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[10px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.sideBalance}</span>
+          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.sideBalance}</span>
           <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
             <ProfileIcons.Trophy />
           </div>
         </div>
         <div className="flex items-baseline justify-between font-mono text-xs">
-          <span className="text-zinc-300 font-bold">{winsDet} <span className="text-[9px] text-zinc-500">{p.detective}</span></span>
-          <span className="text-zinc-400 font-bold">{winsMan} <span className="text-[9px] text-zinc-500">{p.maniac}</span></span>
+          <span className="text-zinc-300 font-bold">{winsDet} <span className="text-[11px] text-zinc-500">{p.detective}</span></span>
+          <span className="text-zinc-400 font-bold">{winsMan} <span className="text-[11px] text-zinc-500">{p.maniac}</span></span>
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 flex overflow-hidden border border-white/5">
           <div className="bg-zinc-400 h-full" style={{ width: `${lawRatio}%` }} />

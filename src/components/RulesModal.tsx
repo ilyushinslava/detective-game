@@ -166,7 +166,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
             className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-neo-control bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
           >
             <div className="flex items-center gap-2">
-              <span className="text-zinc-500 font-mono text-[10px]">РАЗДЕЛ:</span>
+              <span className="text-zinc-500 font-mono text-[11px]">РАЗДЕЛ:</span>
               <span className="text-zinc-100">{activeTabObj.label}</span>
             </div>
             <svg

@@ -292,10 +292,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {tab === "CREATE_PROFILE" && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="auth-callsign" className="text-[10px] font-sans font-bold uppercase text-zinc-400">
+                    <label htmlFor="auth-callsign" className="text-[11px] font-sans font-bold uppercase text-zinc-400">
                       ПОЗЫВНОЙ / ИМЯ
                     </label>
-                    <span className="text-[9px] font-sans text-blue-400 uppercase tracking-wider">
+                    <span className="text-[11px] font-sans text-blue-400 uppercase tracking-wider">
                       Текущая личность
                     </span>
                   </div>
@@ -313,7 +313,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
               <div className="relative pb-9">
-                <label className="text-[10px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {a.login}
                 </label>
                 <Input
@@ -339,7 +339,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
               <div className="relative pb-9">
-                <label className="text-[10px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {a.password}
                 </label>
                 <div className="relative">
@@ -425,7 +425,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 fullWidth
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-10 text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-xl shadow-none"
+                className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-xl shadow-none"
               >
                 {isLoading
                   ? a.checking
@@ -439,7 +439,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 fullWidth
                 type="button"
                 onClick={onClose}
-                className="w-full h-9 text-[10px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-xl"
+                className="w-full min-h-[44px] text-[11px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-xl"
               >
                 {a.cancel}
               </Button>

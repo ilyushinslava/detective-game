@@ -51,18 +51,18 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <Icons.Scale className="w-4 h-4 text-blue-400" />
           </div>
           <div className="min-w-0">
-            <div className="flex items-center gap-2">
-              <h2 className="text-sm font-black uppercase tracking-wider text-white truncate">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h2 className="text-sm font-black uppercase tracking-wider text-white leading-tight">
                 Правовая информация
               </h2>
               <span
                 aria-label="Возрастное ограничение 16+"
-                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[10px] font-mono font-black tracking-wider shrink-0"
+                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-black tracking-wider shrink-0"
               >
                 16+
               </span>
             </div>
-            <p className="text-xs font-sans text-zinc-300 truncate">
+            <p className="text-xs font-sans text-zinc-300 leading-snug">
               Пользовательское соглашение, приватность и лицензии
             </p>
           </div>
@@ -105,7 +105,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             {/* Возрастная маркировка 16+ */}
             <div className="space-y-1.5 p-3 rounded-xl bg-amber-500/[0.05] border border-amber-500/20">
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-200 flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[10px] font-mono">
+                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono">
                   16+
                 </span>
                 Пользовательское соглашение (Terms)

@@ -88,16 +88,16 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       {/* Центральный блок контента */}
       <div className="flex-1 flex flex-col justify-between gap-2.5 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
         {/* Карточка готовности текущего игрока */}
-        <div className="neo-card p-3 sm:p-3.5 rounded-2xl border-white/10 bg-zinc-950/70 flex flex-col gap-2 shrink-0">
-          <div className="flex items-center justify-between">
+        <div className="neo-panel p-3 sm:p-3.5 rounded-2xl flex flex-col gap-2 shrink-0">
+          <div className="flex items-center justify-between gap-2">
             <div className="min-w-0">
-              <div className="text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+              <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
                 {isHost ? 'ХОСТ КОМНАТЫ' : 'ИГРОК'}
               </div>
-              <div className="text-sm sm:text-base font-display font-black text-white truncate">{myNickname}</div>
+              <div className="text-sm sm:text-base font-display font-black text-white leading-tight [overflow-wrap:anywhere]">{myNickname}</div>
             </div>
             <span
-              className={`text-[10px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+              className={`text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${
                 isReady
                   ? 'bg-blue-950/80 border border-blue-500/50 text-blue-300 shadow-[0_0_8px_rgba(37,99,235,0.3)]'
                   : 'bg-zinc-900 border border-white/10 text-zinc-500'
@@ -123,14 +123,14 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
         </div>
 
         {/* Карточка статуса второго игрока (оппонента) */}
-        <div className="neo-card p-2.5 sm:p-3 rounded-2xl border-white/10 bg-zinc-950/50 flex items-center justify-between shrink-0">
+        <div className="neo-card p-2.5 sm:p-3 rounded-2xl flex items-center justify-between gap-2 shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-400 font-mono text-xs font-bold shrink-0">
               {opponent ? '2' : '?'}
             </div>
-            <div className="min-w-0 truncate">
-              <div className="text-[10px] font-display uppercase text-zinc-400 font-bold tracking-wider">ОППОНЕНТ</div>
-              <div className="text-xs sm:text-sm font-display font-bold text-zinc-200 truncate">
+            <div className="min-w-0">
+              <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">ОППОНЕНТ</div>
+              <div className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight [overflow-wrap:anywhere]">
                 {opponent ? opponent.nickname : 'Ожидание подключения...'}
               </div>
             </div>
@@ -138,7 +138,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
           <div className="shrink-0">
             {opponent ? (
               <span
-                className={`text-[10px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
+                className={`text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
                   opponentReady
                     ? 'bg-blue-950/60 border border-blue-500/40 text-blue-300'
                     : 'bg-zinc-900 border border-white/10 text-zinc-500'
@@ -147,15 +147,15 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                 {opponentReady ? 'ГОТОВ' : 'ОЖИДАНИЕ'}
               </span>
             ) : (
-              <span className="text-[10px] font-display font-bold text-zinc-500 animate-pulse tracking-wider">ПОИСК...</span>
+              <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider">ПОИСК...</span>
             )}
           </div>
         </div>
 
         {/* Настройки партии (Хост управляет, Гость видит выбранное) */}
         {isHost ? (
-          <div className="neo-card p-3 rounded-2xl border-white/10 bg-zinc-950/70 flex flex-col gap-2 shrink-0">
-            <div className="text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+          <div className="neo-panel p-3 rounded-2xl flex flex-col gap-2 shrink-0">
+            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
               РЕЖИМ ИГРЫ (ВЫБОР ХОСТА)
             </div>
             <div className="grid grid-cols-3 gap-1.5">
@@ -169,19 +169,19 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                       triggerHaptic('light');
                       onSelectMode?.(m.id);
                     }}
-                    className={`py-2 px-1 rounded-xl text-center border transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-2 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
                       isSelected
                         ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
                         : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    <div className="text-[11px] font-display font-bold uppercase tracking-wider truncate">{m.badge}</div>
+                    <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight [overflow-wrap:anywhere]">{m.badge}</div>
                   </button>
                 );
               })}
             </div>
 
-            <div className="text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold mt-1">
+            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold mt-1">
               РАСПРЕДЕЛЕНИЕ РОЛЕЙ
             </div>
             <div className="grid grid-cols-3 gap-1.5">
@@ -199,21 +199,21 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                       triggerHaptic('light');
                       onSelectRoleDistribution?.(r.id as any);
                     }}
-                    className={`py-1.5 px-1 rounded-xl text-center border transition-all cursor-pointer ${
+                    className={`min-h-[44px] py-1.5 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
                       isSelected
                         ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
                         : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
                     }`}
                   >
-                    <div className="text-[10px] font-display font-bold uppercase tracking-wider truncate">{r.label}</div>
+                    <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight [overflow-wrap:anywhere]">{r.label}</div>
                   </button>
                 );
               })}
             </div>
           </div>
         ) : (
-          <div className="neo-card p-3 rounded-2xl border-white/10 bg-zinc-950/70 flex flex-col gap-1.5 shrink-0 text-left">
-            <div className="text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+          <div className="neo-panel p-3 rounded-2xl flex flex-col gap-1.5 shrink-0 text-left">
+            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
               РЕЖИМ ПАРТИИ
             </div>
             <div className="text-sm font-display font-black text-white">

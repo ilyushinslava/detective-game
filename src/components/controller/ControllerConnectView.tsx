@@ -351,7 +351,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* Позывной агента */}
       <div className="max-w-sm mx-auto w-full my-2 h-compact:my-1 relative z-10 shrink-0">
         <div className="neo-card p-3 h-compact:p-2 rounded-2xl space-y-1">
-          <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+          <div className="flex items-center justify-between text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
             <span>ПОЗЫВНОЙ АГЕНТА</span>
             <span className="text-blue-400 tracking-wider">
               {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
@@ -386,11 +386,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           >
             <span className="flex items-center gap-2 min-w-0">
               <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
-              <span className="text-xs font-display font-bold uppercase tracking-wider truncate">
+              <span className="text-xs font-display font-bold uppercase tracking-wider text-left leading-tight [overflow-wrap:anywhere]">
                 Вернуться в комнату {recentRoom.roomCode}
               </span>
             </span>
-            <span className="text-[10px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
+            <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
               В 1 ТАП →
             </span>
           </button>
@@ -468,10 +468,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           {/* Дисплей сигналов Морзе */}
           <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 h-compact:space-y-1 h-compact:mb-1">
             <div className="flex items-center justify-between w-full px-1">
-              <span className="text-[10px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
+              <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
                 КОД МОРЗЕ
               </span>
-              <span className="text-[10px] font-sans text-blue-400 font-bold tracking-wider">
+              <span className="text-[11px] font-sans text-blue-400 font-bold tracking-wider">
                 {morseBuffer.length}/7
               </span>
             </div>
@@ -559,7 +559,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                           <div className="w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
                         )}
                       </div>
-                      <span className={`text-[10px] font-black uppercase tracking-[0.2em] font-display ${isDashReached ? 'text-blue-100' : 'text-zinc-200'}`}>
+                      <span className={`text-[11px] font-black uppercase tracking-[0.2em] font-display ${isDashReached ? 'text-blue-100' : 'text-zinc-200'}`}>
                         ПЕРЕДАЧА
                       </span>
                     </>

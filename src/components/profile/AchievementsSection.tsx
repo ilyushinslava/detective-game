@@ -69,7 +69,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
                 ДОСТИЖЕНИЯ СИНДИКАТА
               </span>
-              <span className="text-[10px] font-mono text-zinc-400">
+              <span className="text-[11px] font-mono text-zinc-400">
                 Получено {unlockedCount} из {totalCount} ({overallPercentage}%)
               </span>
             </div>
@@ -104,7 +104,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 triggerHaptic("light");
                 setActiveCategory(cat.id);
               }}
-              className={`h-9 min-h-[36px] px-3 rounded-xl text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
+              className={`min-h-[44px] px-3 rounded-xl text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
                 isActive
                   ? "bg-white/15 border-white/30 text-white shadow-sm"
                   : "bg-zinc-900/80 border-white/5 text-zinc-400 hover:text-white hover:border-white/20"
@@ -158,10 +158,10 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               {/* Инфо и прогресс-бар */}
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wide truncate ${isUnlocked ? "text-white" : "text-zinc-300"}`}>
+                  <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wide leading-tight ${isUnlocked ? "text-white" : "text-zinc-300"}`}>
                     {ach.title}
                   </h4>
-                  <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                  <span className="text-[11px] font-mono text-zinc-400 shrink-0">
                     {currentProgress} / {ach.maxProgress}
                   </span>
                 </div>
@@ -184,7 +184,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               {/* Бейдж награды */}
               <div className="shrink-0 flex flex-col items-end gap-1">
                 {isUnlocked ? (
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
                     ВЫПОЛНЕНО
                   </span>
                 ) : (

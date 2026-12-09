@@ -55,7 +55,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
 
         <div className="absolute bottom-2.5 left-3.5 right-3.5 z-10 flex items-end justify-between pointer-events-none">
           <div>
-            <span className={`text-[9px] font-mono font-bold tracking-widest uppercase block mb-0.5 ${currentMode.badgeColor}`}>
+            <span className={`text-[11px] font-mono font-bold tracking-widest uppercase block mb-0.5 ${currentMode.badgeColor}`}>
               {currentMode.badge}
             </span>
             <h3 className="text-base sm:text-lg font-black uppercase tracking-wider text-white drop-shadow-[0_2px_4px_rgba(0,0,0,0.9)]">
@@ -71,13 +71,13 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
         </p>
 
         <div className="space-y-1.5">
-          <span className="font-mono font-bold text-zinc-400 block text-[10px] uppercase tracking-widest">
+          <span className="font-mono font-bold text-zinc-400 block text-[11px] uppercase tracking-widest">
             ЦЕЛИ И ЗАДАЧИ СТОРОН
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="p-3 rounded-xl neo-card border-t-white/15 space-y-1.5">
               <span
-                className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role1.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role1.badgeColor}`}
               >
                 {currentMode.role1.name}
               </span>
@@ -87,7 +87,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             </div>
             <div className="p-3 rounded-xl neo-card border-t-white/15 space-y-1.5">
               <span
-                className={`text-[10px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role2.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role2.badgeColor}`}
               >
                 {currentMode.role2.name}
               </span>
@@ -99,7 +99,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
         </div>
 
         <div className="space-y-1.5 pt-1">
-          <span className="font-mono font-bold text-zinc-400 block text-[10px] uppercase tracking-widest">
+          <span className="font-mono font-bold text-zinc-400 block text-[11px] uppercase tracking-widest">
             РЕГЛАМЕНТ И МЕХАНИКИ ХОДА
           </span>
           <div className="space-y-2">
@@ -113,7 +113,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
                     {m.name}
                   </span>
                   {m.tag && (
-                    <span className="text-[9px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-zinc-950/80 px-2 py-0.5 rounded border border-white/5">
+                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-zinc-950/80 px-2 py-0.5 rounded border border-white/5">
                       {m.tag}
                     </span>
                   )}

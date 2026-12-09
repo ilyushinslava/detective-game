@@ -90,7 +90,7 @@ export const Modal: React.FC<ModalProps> = ({
             exit={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
             className={`w-full ${resolvedMaxWidth} neo-card ${
-              isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel' : 'rounded-neo-panel'
+              isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
             } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
               scrollable ? 'max-h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0' : ''
             } ${className}`}

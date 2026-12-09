@@ -254,7 +254,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <ProfileIcons.ChevronLeft />
             </button>
           )}
-          <h1 className="text-base sm:text-lg font-display font-black tracking-widest uppercase text-white truncate">
+          <h1 className="text-base sm:text-lg font-display font-black tracking-widest uppercase text-white leading-tight">
             {p.title}
           </h1>
         </div>
@@ -302,7 +302,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   title={p.changeAvatar}
                 >
                   <ProfileIcons.Camera className="w-4 h-4" />
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
                     {p.changeAvatar}
                   </span>
                 </button>
@@ -343,7 +343,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     </Button>
                   </div>
                   {nicknameError && (
-                    <span className="text-[10px] font-mono text-rose-400 leading-tight">
+                    <span className="text-[11px] font-mono text-rose-400 leading-tight">
                       {nicknameError}
                     </span>
                   )}
@@ -353,7 +353,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
-                      className="block w-full min-h-11 truncate rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
+                      className="block w-full min-h-11 leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
                       title={p.viewCallsign}
                       onClick={() => setIsCallsignOpen(true)}
                     >
@@ -475,7 +475,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 text-zinc-400 group-hover:text-white transition-colors">
-                <span className="text-[10px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
                 <ProfileIcons.ChevronRight className="w-4 h-4" />
               </div>
             </Card>
@@ -501,7 +501,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       setDeleteError(null);
                       setIsDeleteConfirmOpen(true);
                     }}
-                    className="h-9 px-3.5 text-xs font-bold uppercase tracking-wider shrink-0"
+                    className="min-h-[44px] px-3.5 text-xs font-bold uppercase tracking-wider shrink-0"
                   >
                     Удалить аккаунт и данные
                   </Button>

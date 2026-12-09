@@ -37,7 +37,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
           </h3>
         </div>
         {recentMatches && recentMatches.length > 0 && (
-          <span className="text-[10px] font-mono text-zinc-500 uppercase">
+          <span className="text-[11px] font-mono text-zinc-500 uppercase">
             {recentMatches.length} {p.gamesUnit}
           </span>
         )}
@@ -60,10 +60,10 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className={`w-1.5 h-6 rounded-full shrink-0 ${isWin ? 'bg-zinc-300' : 'bg-zinc-600'}`} />
                   <div className="flex flex-col min-w-0">
-                    <span className="text-xs font-black uppercase tracking-wide text-zinc-200 truncate">
+                    <span className="text-xs font-black uppercase tracking-wide text-zinc-200 leading-tight">
                       {getModeLabel(match.mode)}
                     </span>
-                    <div className="flex items-center gap-2 text-[10px] font-mono text-zinc-400">
+                    <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
                       <span>{p.rolePrefix} {match.role === 'DETECTIVE' ? p.detective : p.maniac}</span>
                       <span>•</span>
                       <span className="flex items-center gap-1">

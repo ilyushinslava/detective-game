@@ -75,10 +75,10 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className={`text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${accentBadgeClass}`}>
+                  <span className={`text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${accentBadgeClass}`}>
                     {total} МАТЧЕЙ
                   </span>
-                  <span className="text-[10px] font-mono font-black text-zinc-300">
+                  <span className="text-[11px] font-mono font-black text-zinc-300">
                     {winRate}% ПОБЕД
                   </span>
                 </div>
@@ -101,7 +101,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
                 </div>
 
                 {/* Серии побед и счетчики */}
-                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5 text-[10px] font-mono">
+                <div className="grid grid-cols-2 gap-2 pt-2 border-t border-white/5 text-[11px] font-mono">
                   <div className="flex flex-col">
                     <span className="text-zinc-500 uppercase">Побед / Поражений</span>
                     <span className="text-zinc-200 font-bold">
@@ -126,14 +126,14 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         {/* Онлайн мультиплеер */}
         <div className="neo-card border-t-white/20 rounded-2xl p-3.5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">ОНЛАЙН СЕТЬ</span>
-            <span className="text-[10px] font-mono text-blue-400 font-bold">{onlineWinRate}%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">ОНЛАЙН СЕТЬ</span>
+            <span className="text-[11px] font-mono text-blue-400 font-bold">{onlineWinRate}%</span>
           </div>
           <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
             {totalOnlineWins}{" "}
-            <span className="text-[10px] font-mono text-zinc-500 font-normal">/ {totalOnlineMatches} игр</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {totalOnlineMatches} игр</span>
           </div>
-          <div className="text-[10px] font-mono text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono text-zinc-500 mt-1">
             Дуэли телефон ↔ телефон
           </div>
         </div>
@@ -141,14 +141,14 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         {/* TV Party */}
         <div className="neo-card border-t-white/20 rounded-2xl p-3.5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">ТВ ВЕЧЕРИНКА</span>
-            <span className="text-[10px] font-mono text-zinc-400 font-bold">{tvWinRate}%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">ТВ ВЕЧЕРИНКА</span>
+            <span className="text-[11px] font-mono text-zinc-400 font-bold">{tvWinRate}%</span>
           </div>
           <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
             {totalTvWins}{" "}
-            <span className="text-[10px] font-mono text-zinc-500 font-normal">/ {totalTvMatches} игр</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {totalTvMatches} игр</span>
           </div>
-          <div className="text-[10px] font-mono text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono text-zinc-500 mt-1">
             Синдикат на большом ТВ
           </div>
         </div>
@@ -156,14 +156,14 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         {/* Чистая работа (без ошибок) */}
         <div className="neo-card border-t-white/20 rounded-2xl p-3.5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">ЧИСТАЯ РАБОТА</span>
-            <span className="text-[10px] font-mono text-emerald-400 font-bold">100%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">ЧИСТАЯ РАБОТА</span>
+            <span className="text-[11px] font-mono text-blue-400 font-bold">100%</span>
           </div>
           <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
             {flawlessVictories}{" "}
-            <span className="text-[10px] font-mono text-zinc-500 font-normal">побед</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">побед</span>
           </div>
-          <div className="text-[10px] font-mono text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono text-zinc-500 mt-1">
             Без потери улик и ошибок
           </div>
         </div>
@@ -171,14 +171,14 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         {/* Блиц и сдвиги */}
         <div className="neo-card border-t-white/20 rounded-2xl p-3.5 flex flex-col justify-between shadow-lg">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[10px] font-mono uppercase tracking-wider">БЛИЦ-РЕКОРД</span>
-            <span className="text-[10px] font-mono text-amber-400 font-bold">СКОРОСТЬ</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">БЛИЦ-РЕКОРД</span>
+            <span className="text-[11px] font-mono text-amber-400 font-bold">СКОРОСТЬ</span>
           </div>
           <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
             {fastestWinSeconds !== null ? `${fastestWinSeconds} сек` : "—"}{" "}
-            <span className="text-[10px] font-mono text-zinc-500 font-normal">({totalShifts} сдвигов)</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">({totalShifts} сдвигов)</span>
           </div>
-          <div className="text-[10px] font-mono text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono text-zinc-500 mt-1">
             Быстрейшая победа на поле
           </div>
         </div>

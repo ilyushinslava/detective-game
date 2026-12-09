@@ -102,7 +102,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         <>
           <div className="w-full flex items-center gap-3 my-1 opacity-50">
             <div className="h-px bg-white/20 flex-1" />
-            <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">
+            <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">
               Параметры связи
             </span>
             <div className="h-px bg-white/20 flex-1" />
@@ -110,12 +110,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
 
           <div className="flex flex-col gap-2">
             {onToggleSfx && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">
+              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+                <div className="flex flex-col text-left">
+                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Звуки (SFX)
                   </span>
-                  <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                     Звуковые эффекты игры
                   </span>
                 </div>
@@ -124,9 +124,9 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   role="switch"
                   aria-checked={isSfxEnabled}
                   onClick={onToggleSfx}
-                  className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isSfxEnabled
-                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >
@@ -142,12 +142,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             )}
 
             {onToggleAmbient && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">
+              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+                <div className="flex flex-col text-left">
+                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Эмбиент
                   </span>
-                  <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                     Фоновая музыка матча
                   </span>
                 </div>
@@ -156,9 +156,9 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   role="switch"
                   aria-checked={isAmbientEnabled}
                   onClick={onToggleAmbient}
-                  className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isAmbientEnabled
-                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >
@@ -174,12 +174,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             )}
 
             {onToggleHaptics && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-                <div className="flex flex-col">
-                  <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">
+              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+                <div className="flex flex-col text-left">
+                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Вибрация
                   </span>
-                  <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                     Тактильный отклик
                   </span>
                 </div>
@@ -188,9 +188,9 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   role="switch"
                   aria-checked={isHapticsEnabled}
                   onClick={onToggleHaptics}
-                  className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isHapticsEnabled
-                      ? "bg-gradient-to-r from-zinc-700 via-zinc-600 to-zinc-500 border border-white/40 border-t-white/70 shadow-inner"
+                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                       : "bg-zinc-900 border border-white/10"
                   }`}
                 >

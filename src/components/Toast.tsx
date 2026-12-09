@@ -25,7 +25,7 @@ export const Toast = ({
     type === "error"
       ? "border-rose-500/40 text-rose-200"
       : type === "success"
-        ? "border-emerald-500/40 text-emerald-200"
+        ? "border-blue-500/40 text-blue-200"
         : "border-white/15 text-zinc-200";
 
   return (

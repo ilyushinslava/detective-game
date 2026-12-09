@@ -53,6 +53,7 @@ interface GameBoardProps {
   radarPingIds?: string[];
   activeAgentId?: string | null;
   highlightedArrowId?: string | null;
+  dimUnreachableCells?: boolean;
   onShift: (
     type: "ROW" | "COL",
     index: number,
@@ -80,6 +81,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     isPVP = false,
     myRoleColor,
     highlightedArrowId = null,
+    dimUnreachableCells = false,
     isModalOpen = false,
     onShift,
   } = props;
@@ -120,10 +122,22 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
 
   const dynamicDetectiveAdjacentIds = useMemo(() => {
     if (detectiveSecretId) {
-      return getAdjacentCharacters(board, detectiveSecretId).map((c) => c.id);
+      const base = getAdjacentCharacters(board, detectiveSecretId).map((c) => c.id);
+      if (mode === "THIEF_HUNT" && uniformedOfficerIds && uniformedOfficerIds.length > 0) {
+        const combined = new Set(base);
+        for (const officerId of uniformedOfficerIds) {
+          for (const c of getAdjacentCharacters(board, officerId)) {
+            if (c.id !== detectiveSecretId) {
+              combined.add(c.id);
+            }
+          }
+        }
+        return Array.from(combined);
+      }
+      return base;
     }
     return detectiveAdjacentIds;
-  }, [board, detectiveSecretId, detectiveAdjacentIds]);
+  }, [board, detectiveSecretId, detectiveAdjacentIds, mode, uniformedOfficerIds]);
 
   // Быстрые Set-коллекции для O(1) проверки в 25 ячейках (P0 Performance)
   const radarSet = useMemo(() => new Set(radarCellIds), [radarCellIds]);
@@ -363,15 +377,32 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   radarColorClass?.includes("red") || radarColorClass?.includes("rose")
                 );
 
+                const isInReachZone =
+                  isMyChar ||
+                  uniformedOfficerSet.has(character.id) ||
+                  neighborRole !== null ||
+                  isRadarCell ||
+                  isRadarTarget ||
+                  isSelected ||
+                  character.id === errorCardId;
+                const isDimmedUnreachable = dimUnreachableCells && !isInReachZone;
+
                 return (
                   <motion.div
                     key={character.id}
                     data-board-cell={`${rIdx},${cIdx}`}
+                    data-unreachable-cell={isDimmedUnreachable ? "true" : undefined}
                     layout
                     style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
                     animate={{
                       scale: character.isAlive ? 1 : 0.95,
-                      opacity: character.isAlive ? 1 : 0.65,
+                      opacity: isDimmedUnreachable
+                        ? character.isAlive
+                          ? 0.42
+                          : 0.32
+                        : character.isAlive
+                          ? 1
+                          : 0.65,
                     }}
                     transition={{
                       type: "spring",

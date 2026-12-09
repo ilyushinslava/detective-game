@@ -1,114 +1,56 @@
 import { safeLocalStorage } from "../../utils/storage";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 
+export const ALL_CANONICAL_TUTORIAL_MODULES: CanonicalTutorialModule[] = [
+  "BASICS",
+  "DEDUCTION",
+  "MANIAC",
+  "SPECIAL_MODES",
+];
+
 export const TUTORIAL_MODULES_LIST: {
   id: CanonicalTutorialModule;
+  caseNumber: string;
   title: string;
   subtitle: string;
   stepsCount: number;
 }[] = [
   {
+    id: "BASICS",
+    caseNumber: "ДЕЛО №01",
+    title: "Поле 5×5 и Манёвр",
+    subtitle:
+      "Циклический сдвиг улиц, блокировка обратного хода (⊘ Anti-Undo) и сближение в радиус 3×3",
+    stepsCount: 3,
+  },
+  {
+    id: "DEDUCTION",
+    caseNumber: "ДЕЛО №02",
+    title: "Улики и штамп АЛИБИ",
+    subtitle:
+      "Розыгрыш карт улик из руки, синий штамп АЛИБИ, сканирование радаром 3×3 и задержание",
+    stepsCount: 3,
+  },
+  {
     id: "MANIAC",
-    title: "1. Почерк убийцы",
-    subtitle: "Сетка 5×5, сдвиги рядов, зона поражения 3×3 и арест",
-    stepsCount: 7,
-  },
-  {
-    id: "THIEF",
-    title: "2. Оцепление",
-    subtitle: "Кража сокровищ, конспирация и выставление полицейских патрулей",
-    stepsCount: 6,
-  },
-  {
-    id: "SECRET_SERVICE",
-    title: "3. Директива «Ноль»",
-    subtitle: "Сканирующий радар 3×3, опрос свидетелей и разоблачение шпиона",
+    caseNumber: "ДЕЛО №03",
+    title: "Почерк убийцы",
+    subtitle:
+      "Охота в зоне поражения 3×3, ликвидация цели, уплотнение сетки и конспирация со сменой маски",
     stepsCount: 4,
+  },
+  {
+    id: "SPECIAL_MODES",
+    caseNumber: "ДЕЛО №04",
+    title: "Оцепление и Директива «Ноль»",
+    subtitle:
+      "Кража у соседа, быстрая маска, вызов патруля с арестом и разоблачение вражеского резидента",
+    stepsCount: 6,
   },
 ];
 
-export const loadAndMigrateTutorialProgress = (): CanonicalTutorialModule[] => {
-  try {
-    // 1. Проверяем канонический ключ
-    const canonicalRaw =
-      safeLocalStorage.getItem("requiem_tutorial_completed_modules") ||
-      safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules");
-
-    if (canonicalRaw) {
-      const parsed = JSON.parse(canonicalRaw) as string[];
-      const valid = parsed.filter(
-        (m): m is CanonicalTutorialModule =>
-          m === "MANIAC" || m === "THIEF" || m === "SECRET_SERVICE"
-      );
-      if (valid.length > 0) return valid;
-    }
-
-    // 2. Миграция со старых ключей (Legacy 7 модулей)
-    const legacyRaw = safeLocalStorage.getItem("crime_city_completed_modules");
-    if (!legacyRaw) return [];
-
-    const legacyList = JSON.parse(legacyRaw) as string[];
-    const migrated: CanonicalTutorialModule[] = [];
-
-    // Старые модули 1..3 маппятся в MANIAC
-    if (
-      legacyList.includes("MANIAC_KILLER") ||
-      legacyList.includes("MANIAC_DETECTIVE") ||
-      legacyList.includes("BASICS")
-    ) {
-      migrated.push("MANIAC");
-    }
-
-    // Старые модули 4..5 маппятся в THIEF
-    if (
-      legacyList.includes("THIEF_ROBBER") ||
-      legacyList.includes("THIEF_POLICE")
-    ) {
-      migrated.push("THIEF");
-    }
-
-    // Старый модуль 6 маппится в SECRET_SERVICE
-    if (legacyList.includes("SECRET_SERVICE")) {
-      migrated.push("SECRET_SERVICE");
-    }
-
-    // Если была получена старая награда, засчитываем все 3
-    const isOldRewardClaimed =
-      safeLocalStorage.getItem("crime_city_tutorial_reward_claimed") === "true" ||
-      safeLocalStorage.getItem("prime_suspect_tutorial_reward_claimed") === "true";
-
-    const finalList: CanonicalTutorialModule[] = isOldRewardClaimed
-      ? ["MANIAC", "THIEF", "SECRET_SERVICE"]
-      : migrated;
-
-    // Сохраняем в канонический ключ
-    safeLocalStorage.setItem(
-      "requiem_tutorial_completed_modules",
-      JSON.stringify(finalList)
-    );
-    safeLocalStorage.setItem(
-      "prime_suspect_completed_tutorial_modules",
-      JSON.stringify(finalList)
-    );
-
-    return finalList;
-  } catch {
-    return [];
-  }
-};
-
-export const saveTutorialProgress = (completed: CanonicalTutorialModule[]) => {
-  try {
-    safeLocalStorage.setItem(
-      "requiem_tutorial_completed_modules",
-      JSON.stringify(completed)
-    );
-    safeLocalStorage.setItem(
-      "prime_suspect_completed_tutorial_modules",
-      JSON.stringify(completed)
-    );
-  } catch {}
-};
+const isCanonicalModule = (value: string): value is CanonicalTutorialModule =>
+  ALL_CANONICAL_TUTORIAL_MODULES.includes(value as CanonicalTutorialModule);
 
 export const isTutorialRewardClaimed = (): boolean => {
   try {
@@ -122,9 +64,94 @@ export const isTutorialRewardClaimed = (): boolean => {
   }
 };
 
+export const saveTutorialProgress = (completed: CanonicalTutorialModule[]) => {
+  try {
+    const unique = ALL_CANONICAL_TUTORIAL_MODULES.filter((m) =>
+      completed.includes(m)
+    );
+    safeLocalStorage.setItem(
+      "requiem_tutorial_completed_modules",
+      JSON.stringify(unique)
+    );
+    safeLocalStorage.setItem(
+      "prime_suspect_completed_tutorial_modules",
+      JSON.stringify(unique)
+    );
+  } catch {}
+};
+
+export const loadAndMigrateTutorialProgress = (): CanonicalTutorialModule[] => {
+  try {
+    // Если награда уже получена ранее — все 4 модуля автоматически помечаются «ПРОЙДЕНО»
+    if (isTutorialRewardClaimed()) {
+      const fullProgress = [...ALL_CANONICAL_TUTORIAL_MODULES];
+      saveTutorialProgress(fullProgress);
+      return fullProgress;
+    }
+
+    const migratedSet = new Set<CanonicalTutorialModule>();
+
+    const canonicalRaw =
+      safeLocalStorage.getItem("requiem_tutorial_completed_modules") ||
+      safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules");
+
+    if (canonicalRaw) {
+      const parsed = JSON.parse(canonicalRaw) as string[];
+      if (Array.isArray(parsed)) {
+        for (const item of parsed) {
+          if (isCanonicalModule(item)) {
+            migratedSet.add(item);
+          }
+        }
+        // Миграция с предыдущей 3-модульной схемы (MANIAC / THIEF / SECRET_SERVICE)
+        if (parsed.includes("THIEF") && parsed.includes("SECRET_SERVICE")) {
+          migratedSet.add("SPECIAL_MODES");
+        }
+      }
+    }
+
+    // Миграция со старого ключа (Legacy 7 модулей)
+    const legacyRaw = safeLocalStorage.getItem("crime_city_completed_modules");
+    if (legacyRaw) {
+      const legacyList = JSON.parse(legacyRaw) as string[];
+      if (Array.isArray(legacyList)) {
+        if (legacyList.includes("BASICS")) {
+          migratedSet.add("BASICS");
+        }
+        if (legacyList.includes("MANIAC_DETECTIVE")) {
+          migratedSet.add("DEDUCTION");
+        }
+        if (legacyList.includes("MANIAC_KILLER") || legacyList.includes("MANIAC")) {
+          migratedSet.add("MANIAC");
+        }
+        const hasThief =
+          legacyList.includes("THIEF_ROBBER") ||
+          legacyList.includes("THIEF_POLICE") ||
+          legacyList.includes("THIEF");
+        if (hasThief && legacyList.includes("SECRET_SERVICE")) {
+          migratedSet.add("SPECIAL_MODES");
+        }
+      }
+    }
+
+    const finalList = ALL_CANONICAL_TUTORIAL_MODULES.filter((m) =>
+      migratedSet.has(m)
+    );
+
+    if (finalList.length > 0) {
+      saveTutorialProgress(finalList);
+    }
+
+    return finalList;
+  } catch {
+    return [];
+  }
+};
+
 export const markTutorialRewardClaimed = () => {
   try {
     safeLocalStorage.setItem("requiem_tutorial_reward_claimed", "true");
     safeLocalStorage.setItem("prime_suspect_tutorial_reward_claimed", "true");
+    saveTutorialProgress(ALL_CANONICAL_TUTORIAL_MODULES);
   } catch {}
 };

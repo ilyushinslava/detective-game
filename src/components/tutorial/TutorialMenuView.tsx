@@ -19,7 +19,11 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
   onExit,
   onFinish,
 }) => {
-  const allModulesCompleted = completedModules.length >= 3;
+  const totalModules = TUTORIAL_MODULES_LIST.length;
+  const completedCount = TUTORIAL_MODULES_LIST.filter((m) =>
+    completedModules.includes(m.id)
+  ).length;
+  const allModulesCompleted = completedCount >= totalModules;
   const closeRef = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
@@ -75,62 +79,64 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
             >
               <span>Пройдено:</span>
               <b className="text-blue-400 font-mono font-bold">
-                {completedModules.length}
+                {completedCount}
               </b>
-              <span className="font-mono text-zinc-400">/3</span>
+              <span className="font-mono text-zinc-400">/{totalModules}</span>
             </Badge>
           </div>
         </header>
 
-        {/* Список 3 модулей (дел Академии) */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center gap-3.5 custom-scrollbar">
-          {TUTORIAL_MODULES_LIST.map((mod, idx) => {
-            const isCompleted = completedModules.includes(mod.id);
-            const caseNumber = `ДЕЛО №${String(idx + 1).padStart(2, "0")}`;
+        {/* Список 4 модулей (дел Академии) */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3 sm:py-5 flex flex-col custom-scrollbar">
+          <div className="my-auto flex flex-col gap-2.5 sm:gap-3.5 w-full">
+            {TUTORIAL_MODULES_LIST.map((mod) => {
+              const isCompleted = completedModules.includes(mod.id);
 
-            return (
-              <Card
-                key={mod.id}
-                as="button"
-                type="button"
-                variant={isCompleted ? "accent" : "interactive"}
-                onClick={() => onStartModule(mod.id)}
-                className="neo-panel neo-control block w-full text-left p-4 sm:p-5 cursor-pointer touch-manipulation min-h-[44px]"
-              >
-                <div className="flex items-start justify-between gap-3 mb-1.5">
-                  <div className="min-w-0 flex flex-col gap-0.5">
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
-                      {caseNumber}
-                    </span>
-                    <span className="font-display text-base sm:text-lg font-bold text-white uppercase tracking-wide leading-snug whitespace-normal break-words">
-                      {mod.title}
-                    </span>
+              return (
+                <Card
+                  key={mod.id}
+                  as="button"
+                  type="button"
+                  variant={isCompleted ? "accent" : "interactive"}
+                  onClick={() => onStartModule(mod.id)}
+                  data-testid={`tutorial-module-card-${mod.id}`}
+                  className="neo-panel neo-control block w-full text-left p-3.5 sm:p-4 cursor-pointer touch-manipulation min-h-[44px]"
+                >
+                  <div className="flex items-start justify-between gap-3 mb-1">
+                    <div className="min-w-0 flex flex-col gap-0.5">
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
+                        {mod.caseNumber}
+                      </span>
+                      <span className="font-display text-sm sm:text-base font-bold text-white uppercase tracking-wide leading-snug whitespace-normal break-words">
+                        {mod.title}
+                      </span>
+                    </div>
+
+                    {isCompleted ? (
+                      <span
+                        data-testid={`tutorial-module-status-${mod.id}`}
+                        className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
+                      >
+                        ПРОЙДЕНО
+                      </span>
+                    ) : (
+                      <Badge
+                        data-testid={`tutorial-module-status-${mod.id}`}
+                        variant="neutral"
+                        className="shrink-0 !text-[11px] px-2.5 py-1"
+                      >
+                        ДОСТУПНО
+                      </Badge>
+                    )}
                   </div>
 
-                  {isCompleted ? (
-                    <span
-                      data-testid={`tutorial-module-status-${mod.id}`}
-                      className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
-                    >
-                      ПРОЙДЕНО
-                    </span>
-                  ) : (
-                    <Badge
-                      data-testid={`tutorial-module-status-${mod.id}`}
-                      variant="neutral"
-                      className="shrink-0 !text-[11px] px-2.5 py-1"
-                    >
-                      ДОСТУПНО
-                    </Badge>
-                  )}
-                </div>
-
-                <span className="block text-xs sm:text-sm text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
-                  {mod.subtitle}
-                </span>
-              </Card>
-            );
-          })}
+                  <span className="block text-xs text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
+                    {mod.subtitle}
+                  </span>
+                </Card>
+              );
+            })}
+          </div>
         </div>
 
         {/* Нижний док действий в Thumb Zone */}

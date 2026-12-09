@@ -2,10 +2,11 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { TutorialScreen } from "../TutorialScreen";
+import { OUT_OF_RANGE_3X3_HINT } from "../tutorial/tutorialTypes";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
 import { soundManager } from "../../utils/audio";
 
-describe("Интерактивное обучение Академии — 3 канонических модуля, 11 шагов (tutorialFullFlow)", () => {
+describe("Интерактивное обучение Академии — 4 канонических модуля, 16 шагов (tutorialFullFlow)", () => {
   beforeEach(() => {
     cleanup();
     localStorage.clear();
@@ -17,171 +18,215 @@ describe("Интерактивное обучение Академии — 3 к�
     window.HTMLMediaElement.prototype.load = vi.fn();
   });
 
-  it("1. Меню Академии отображает ровно 3 модуля, счетчик 0/3 и блокировку награды", () => {
+  it("1. Меню Академии отображает ровно 4 модуля (ДЕЛО №01–ДЕЛО №04), счетчик 0/4 и блокировку награды", () => {
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
     expect(screen.getByText(/Академия детективов/i)).toBeDefined();
     expect(screen.getByText(/Пройдено:/i)).toBeDefined();
     expect(screen.getByText("0")).toBeDefined();
-    expect(screen.getByText(/\/3/i)).toBeDefined();
+    expect(screen.getByText(/\/4/i)).toBeDefined();
+
     expect(screen.getByText("ДЕЛО №01")).toBeDefined();
     expect(screen.getByText("ДЕЛО №02")).toBeDefined();
     expect(screen.getByText("ДЕЛО №03")).toBeDefined();
+    expect(screen.getByText("ДЕЛО №04")).toBeDefined();
 
-    // 3 основных модуля
-    expect(screen.getByText(/1\. Почерк убийцы/i)).toBeDefined();
-    expect(screen.getByText(/2\. Оцепление/i)).toBeDefined();
-    expect(screen.getByText(/3\. Директива «Ноль»/i)).toBeDefined();
+    // 4 канонических модуля
+    expect(screen.getByText(/Поле 5×5 и Манёвр/i)).toBeDefined();
+    expect(screen.getByText(/Улики и штамп АЛИБИ/i)).toBeDefined();
+    expect(screen.getByText(/Почерк убийцы/i)).toBeDefined();
+    expect(screen.getByText(/Оцепление и Директива «Ноль»/i)).toBeDefined();
 
-    // Замороженная «Очная ставка» и фрагментированные «Основы игры» удалены
+    // Замороженная «Очная ставка» не отображается
     expect(screen.queryByText(/Очная ставка/i)).toBeNull();
-    expect(screen.queryByText(/1\. Основы игры/i)).toBeNull();
 
-    // Кнопка выхода в меню вместо награды при 0/3
+    // Кнопка выхода в меню вместо награды при 0/4
     const mainBtn = screen.getByTestId("tutorial-main-action-btn");
     expect(mainBtn.textContent).toContain("В главное меню");
   });
 
-  it("2. Модуль 1 «Почерк убийцы»: прохождение всех 5 логичных шагов (Сдвиг -> Ликвидация -> Зачистка -> Проверка алиби -> Задержание)", () => {
+  it("2. ДЕЛО №01 «Поле 5×5 и Манёвр» (3 шага): циклический сдвиг, ⊘ Anti-Undo и блокировка клика вне радиуса 3×3", () => {
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
-    // Вход в модуль
-    fireEvent.click(screen.getByText(/1\. Почерк убийцы/i));
-    expect(screen.getByText(/1\. Почерк убийцы/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId("tutorial-module-card-BASICS"));
+    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
 
-    // Нецелевое действие: случайный клик не продвигает шаг
-    const nonTargetCard = screen.getAllByRole("img")[0];
-    fireEvent.click(nonTargetCard);
-    expect(screen.getAllByText(/1\/5/).length).toBeGreaterThan(0);
+    // Нецелевое действие на шаге сдвига не продвигает урок
+    fireEvent.click(screen.getByAltText("Ксения Белова"));
+    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
 
-    // Шаг 1: Сдвиг колонки 2 вниз
-    const colDownBtn = screen.getByTestId("col-down-2");
-    fireEvent.click(colDownBtn);
+    // Шаг 1: Сдвиг 5-й колонки вниз (Елена Соколова c3 переносится с [4][4] на [0][4])
+    fireEvent.click(screen.getByTestId("col-down-4"));
+    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
 
-    // Шаг 2: Ликвидация (выбор Елены Соколовой c3 + клик по кнопке Ликвидация)
-    expect(screen.getAllByText(/2\/5/).length).toBeGreaterThan(0);
-    const elenaCard = screen.getByAltText("Елена Соколова");
-    fireEvent.click(elenaCard);
+    // Проверка правила ⊘ Anti-Undo: обратный сдвиг 5-й колонки вверх заблокирован (disabled)
+    const antiUndoBtn = screen.getByTestId("col-up-4") as HTMLButtonElement;
+    expect(antiUndoBtn.disabled).toBe(true);
+    fireEvent.click(antiUndoBtn);
+    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
 
-    const killBtn = screen.getByRole("button", { name: /Ликвидация/i });
-    fireEvent.click(killBtn);
+    // Шаг 2: Сдвиг 1-го ряда вправо (Елена Соколова c3 переносится с [0][4] на [0][0] — в радиус 3×3 от c1 [1][1])
+    fireEvent.click(screen.getByTestId("row-right-0"));
+    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+
+    // Проверка блокировки клика вне радиуса 3×3: Ксения Белова (c25 на [3][3]) вне сектора 3×3 вокруг c1 [1][1]
+    fireEvent.click(screen.getByAltText("Ксения Белова"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Проверить контакт/i })).toBeNull();
+    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+
+    // Шаг 3: Выбор Елены Соколовой в радиусе 3×3 и подтверждение контакта
+    fireEvent.click(screen.getByAltText("Елена Соколова"));
+    fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
+
+    // Финал урока
+    fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
+
+    expect(screen.getByText(/Академия детективов/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-BASICS").textContent).toBe("ПРОЙДЕНО");
+
+    const saved = JSON.parse(
+      safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
+    );
+    expect(saved).toContain("BASICS");
+  });
+
+  it("3. ДЕЛО №02 «Улики и штамп АЛИБИ» (3 шага): блокировка вне 3×3 на руке/поле, розыгрыш улик и задержание", () => {
+    render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("tutorial-module-card-DEDUCTION"));
+    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-hand-strip")).toBeDefined();
+
+    // Денис Попов (c14 на [4][4]) находится вне радиуса 3×3 от Оперативника (c1 на [2][2]) —
+    // клик как в руке улик, так и на поле блокируется с подсказкой 3×3
+    fireEvent.click(screen.getByTestId("tutorial-hand-card-c14"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Разыграть улику/i })).toBeNull();
+
+    fireEvent.click(screen.getByAltText("Денис Попов"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Разыграть улику/i })).toBeNull();
+
+    // Шаг 1: Выбор Марии Климовой (c13 в 3×3) из руки улик и розыгрыш
+    fireEvent.click(screen.getByTestId("tutorial-hand-card-c13"));
+    fireEvent.click(screen.getByRole("button", { name: /Разыграть улику/i }));
+
+    // Шаг 2: Выбор Максима Лебедева (c8 в 3×3) и проверка улики
+    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId("tutorial-hand-card-c8"));
+    fireEvent.click(screen.getByRole("button", { name: /Проверить улику/i }));
+
+    // Шаг 3: Задержание Софии Романовой (c7 в 3×3); клик по далекому Денису Попову заблокирован
+    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+    fireEvent.click(screen.getByAltText("Денис Попов"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Задержание/i })).toBeNull();
+
+    fireEvent.click(screen.getByAltText("София Романова"));
+    fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
+
+    expect(screen.getByText(/Академия детективов/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-DEDUCTION").textContent).toBe("ПРОЙДЕНО");
+    const saved = JSON.parse(
+      safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
+    );
+    expect(saved).toContain("DEDUCTION");
+  });
+
+  it("4. ДЕЛО №03 «Почерк убийцы» (4 шага): Сдвиг -> проверка 3×3 и Ликвидация -> Зачистка -> Конспирация", () => {
+    render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
+
+    fireEvent.click(screen.getByTestId("tutorial-module-card-MANIAC"));
+    expect(screen.getByText(/Шаг 1 из 4/i)).toBeDefined();
+
+    // Шаг 1: Сдвиг 3-й колонки вниз (Елена Соколова c3 входит в 3×3 от Артура Блэка c4)
+    fireEvent.click(screen.getByTestId("col-down-2"));
+
+    // Шаг 2: Проверка блокировки вне радиуса 3×3 (Руслан Громов c1 на [4][3] далеко от c4 [2][1])
+    expect(screen.getByText(/Шаг 2 из 4/i)).toBeDefined();
+    fireEvent.click(screen.getByAltText("Руслан Громов"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Ликвидация/i })).toBeNull();
+
+    // Ликвидация Елены Соколовой в радиусе 3×3
+    fireEvent.click(screen.getByAltText("Елена Соколова"));
+    fireEvent.click(screen.getByRole("button", { name: /Ликвидация/i }));
 
     // Шаг 3: Зачистка поля
-    expect(screen.getAllByText(/3\/5/).length).toBeGreaterThan(0);
-    const cleanupBtn = screen.getByRole("button", { name: /Зачистка/i });
-    fireEvent.click(cleanupBtn);
+    expect(screen.getByText(/Шаг 3 из 4/i)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Зачистка/i }));
 
-    // Шаг 4: Акт II — Проверка алиби (выбор Марии Климовой c13 + клик по кнопке Проверка алиби)
-    expect(screen.getAllByText(/4\/5/).length).toBeGreaterThan(0);
-    const mariaCard = screen.getAllByAltText("Мария Климова")[0];
-    fireEvent.click(mariaCard);
+    // Шаг 4: Конспирация со сменой личности
+    expect(screen.getByText(/Шаг 4 из 4/i)).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
 
-    const alibiBtn = screen.getByRole("button", { name: /Проверка алиби/i });
-    fireEvent.click(alibiBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
 
-    // Шаг 5: Акт II — Задержание (выбор Софии Романовой c7 + клик по кнопке Задержание)
-    expect(screen.getAllByText(/5\/5/).length).toBeGreaterThan(0);
-    const sofiaCard = screen.getAllByAltText("София Романова")[0];
-    fireEvent.click(sofiaCard);
-
-    const arrestBtn = screen.getByRole("button", { name: /Задержание/i });
-    fireEvent.click(arrestBtn);
-
-    // Финал урока — кнопка «Завершить урок»
-    const finishLessonBtn = screen.getByRole("button", { name: /Завершить урок/i });
-    fireEvent.click(finishLessonBtn);
-
-    // Возврат в меню Академии со статусом «ПРОЙДЕНО»
     expect(screen.getByText(/Академия детективов/i)).toBeDefined();
     expect(screen.getByTestId("tutorial-module-status-MANIAC").textContent).toBe("ПРОЙДЕНО");
-
-    // Проверка записи в safeLocalStorage
     const saved = JSON.parse(
       safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
     );
     expect(saved).toContain("MANIAC");
   });
 
-  it("3. Модуль 2 «Оцепление»: прохождение всех 4 шагов (Кража -> Конспирация -> Вызов патруля -> Задержание через патруль)", () => {
+  it("5. ДЕЛО №04 «Оцепление и Директива «Ноль»» (6 шагов): Кража -> Смена маски -> Патруль -> Арест -> Опрос -> Разоблачение", () => {
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
-    fireEvent.click(screen.getByText(/2\. Оцепление/i));
-    expect(screen.getAllByText(/1\/4/).length).toBeGreaterThan(0);
+    fireEvent.click(screen.getByTestId("tutorial-module-card-SPECIAL_MODES"));
+    expect(screen.getByText(/Шаг 1 из 6/i)).toBeDefined();
 
-    // Шаг 1: Кража (выбор Анны Мороз c5 + кнопка Кража)
-    const annaCard = screen.getByAltText("Анна Мороз");
-    fireEvent.click(annaCard);
+    // Шаг 1: Проверка блокировки вне 3×3 (Шеф c1 на [4][0] вне 3×3 от Грабителя c4 на [2][2])
+    fireEvent.click(screen.getByAltText("Руслан Громов"));
+    expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
+    expect(screen.queryByRole("button", { name: /Кража/i })).toBeNull();
 
-    const robBtn = screen.getByRole("button", { name: /Кража/i });
-    fireEvent.click(robBtn);
+    // Кража у соседки Анны Мороз (c5)
+    fireEvent.click(screen.getByAltText("Анна Мороз"));
+    fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
 
-    // Шаг 2: Конспирация
-    expect(screen.getAllByText(/2\/4/).length).toBeGreaterThan(0);
-    const disguiseBtn = screen.getByRole("button", { name: /Конспирация/i });
-    fireEvent.click(disguiseBtn);
-    const confirmMaskBtn = screen.getByRole("button", { name: /Подтвердить маску/i });
-    fireEvent.click(confirmMaskBtn);
+    // Шаг 2: Быстрая смена маски на Софию Романову (c7) из руки Грабителя
+    expect(screen.getByText(/Шаг 2 из 6/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId("tutorial-hand-card-c7"));
+    fireEvent.click(screen.getByRole("button", { name: /Сменить маску/i }));
 
-    // Шаг 3: Акт II — Вызов патруля
-    expect(screen.getAllByText(/3\/4/).length).toBeGreaterThan(0);
-    const patrolBtn = screen.getByRole("button", { name: /Вызов патруля/i });
-    fireEvent.click(patrolBtn);
+    // Шаг 3: Вызов патруля (Борис Песцов c16)
+    expect(screen.getByText(/Шаг 3 из 6/i)).toBeDefined();
+    fireEvent.click(screen.getByTestId("tutorial-hand-card-c16"));
+    fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
 
-    // Шаг 4: Задержание через патруль (выбор Софии Романовой c7 + кнопка Задержание)
-    expect(screen.getAllByText(/4\/4/).length).toBeGreaterThan(0);
-    const sofiaCard = screen.getAllByAltText("София Романова")[0];
-    fireEvent.click(sofiaCard);
+    // Шаг 4: Задержание Софии Романовой (c7) в радиусе 3×3 нового патрульного
+    expect(screen.getByText(/Шаг 4 из 6/i)).toBeDefined();
+    fireEvent.click(screen.getByAltText("София Романова"));
+    fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
 
-    const arrestThiefBtn = screen.getByRole("button", { name: /Задержание/i });
-    fireEvent.click(arrestThiefBtn);
+    // Шаг 5: Сцена «Директива «Ноль»» — Опрос свидетеля Алисы Смирновой (c9)
+    expect(screen.getByText(/Шаг 5 из 6/i)).toBeDefined();
+    fireEvent.click(screen.getByAltText("Алиса Смирнова"));
+    fireEvent.click(screen.getByRole("button", { name: /Опрос свидетелей/i }));
 
-    // Завершить урок
-    const finishLessonBtn = screen.getByRole("button", { name: /Завершить урок/i });
-    fireEvent.click(finishLessonBtn);
+    // Шаг 6: Разоблачение вражеского резидента Марка Воронова (c2)
+    expect(screen.getByText(/Шаг 6 из 6/i)).toBeDefined();
+    fireEvent.click(screen.getByAltText("Марк Воронов"));
+    fireEvent.click(screen.getByRole("button", { name: /Разоблачение/i }));
+
+    fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
 
     expect(screen.getByText(/Академия детективов/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-SPECIAL_MODES").textContent).toBe("ПРОЙДЕНО");
     const saved = JSON.parse(
       safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
     );
-    expect(saved).toContain("THIEF");
+    expect(saved).toContain("SPECIAL_MODES");
   });
 
-  it("4. Модуль 3 «Директива «Ноль»»: прохождение 2 боевых шагов (Опрос свидетелей -> Разоблачение)", () => {
-    render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
-
-    fireEvent.click(screen.getByText(/3\. Директива «Ноль»/i));
-    expect(screen.getAllByText(/1\/2/).length).toBeGreaterThan(0);
-
-    // Шаг 1: Опрос свидетелей (выбор Софии Романовой c7 + кнопка Опрос свидетелей)
-    const sofiaCard = screen.getAllByAltText("София Романова")[0];
-    fireEvent.click(sofiaCard);
-
-    const interrogateBtn = screen.getByRole("button", { name: /Опрос свидетелей/i });
-    fireEvent.click(interrogateBtn);
-
-    // Шаг 2: Разоблачение шпиона (выбор Марка Воронова c2 + кнопка Разоблачение)
-    expect(screen.getAllByText(/2\/2/).length).toBeGreaterThan(0);
-    const markCard = screen.getByAltText("Марк Воронов");
-    fireEvent.click(markCard);
-
-    const exposeBtn = screen.getByRole("button", { name: /Разоблачение/i });
-    fireEvent.click(exposeBtn);
-
-    // Завершить урок
-    const finishLessonBtn = screen.getByRole("button", { name: /Завершить урок/i });
-    fireEvent.click(finishLessonBtn);
-
-    expect(screen.getByText(/Академия детективов/i)).toBeDefined();
-    const saved = JSON.parse(
-      safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
-    );
-    expect(saved).toContain("SECRET_SERVICE");
-  });
-
-  it("5. Прогресс 3/3, кнопка «Завершить курс (+500 монет)» и начисление награды", () => {
+  it("6. Прогресс 4/4, кнопка «Завершить курс (+500 монет)» и начисление награды", () => {
     safeLocalStorage.setItem(
       "prime_suspect_completed_tutorial_modules",
-      JSON.stringify(["MANIAC", "THIEF", "SECRET_SERVICE"])
+      JSON.stringify(["BASICS", "DEDUCTION", "MANIAC", "SPECIAL_MODES"])
     );
 
     const onFinish = vi.fn();
@@ -189,8 +234,8 @@ describe("Интерактивное обучение Академии — 3 к�
     render(<TutorialScreen onExit={onExit} onFinish={onFinish} />);
 
     expect(screen.getByText(/Пройдено:/i)).toBeDefined();
-    expect(screen.getByText("3")).toBeDefined();
-    expect(screen.getByText(/\/3/i)).toBeDefined();
+    expect(screen.getByText("4")).toBeDefined();
+    expect(screen.getByText(/\/4/i)).toBeDefined();
 
     const actionBtn = screen.getByTestId("tutorial-main-action-btn");
     expect(actionBtn.textContent).toContain("Завершить курс (+500 монет)");
@@ -199,45 +244,69 @@ describe("Интерактивное обучение Академии — 3 к�
     expect(onFinish).toHaveBeenCalledTimes(1);
     expect(onExit).not.toHaveBeenCalled();
 
-    // Проверяем флаг награды
     expect(safeLocalStorage.getItem("requiem_tutorial_reward_claimed")).toBe("true");
   });
 
-  it("6. Миграция старого хранилища (7 модулей -> 3 модуля): автоматический перенос прогресса", () => {
+  it("7. Миграция старого хранилища (7 модулей -> 4 модуля и 3 модуля -> 4 модуля)", () => {
+    // 7-модульная legacy-схема -> 4/4
     safeLocalStorage.setItem(
       "crime_city_completed_modules",
-      JSON.stringify(["BASICS", "MANIAC_KILLER", "MANIAC_DETECTIVE", "THIEF_ROBBER", "THIEF_POLICE", "SECRET_SERVICE", "LINE_UP"])
+      JSON.stringify([
+        "BASICS",
+        "MANIAC_KILLER",
+        "MANIAC_DETECTIVE",
+        "THIEF_ROBBER",
+        "THIEF_POLICE",
+        "SECRET_SERVICE",
+        "LINE_UP",
+      ])
     );
 
     const onFinish = vi.fn();
-    render(<TutorialScreen onExit={vi.fn()} onFinish={onFinish} />);
+    const { unmount } = render(<TutorialScreen onExit={vi.fn()} onFinish={onFinish} />);
 
-    // Должно сконвертироваться в 3/3 сданных модуля
     expect(screen.getByText(/Пройдено:/i)).toBeDefined();
-    expect(screen.getByText("3")).toBeDefined();
-    expect(screen.getByText(/\/3/i)).toBeDefined();
+    expect(screen.getByText("4")).toBeDefined();
+    expect(screen.getByText(/\/4/i)).toBeDefined();
     const actionBtn = screen.getByTestId("tutorial-main-action-btn");
     expect(actionBtn.textContent).toContain("Завершить курс (+500 монет)");
-
-    fireEvent.click(actionBtn);
-    expect(onFinish).toHaveBeenCalledTimes(1);
 
     const newSaved = JSON.parse(
       safeLocalStorage.getItem("prime_suspect_completed_tutorial_modules") || "[]"
     );
-    expect(newSaved).toEqual(expect.arrayContaining(["MANIAC", "THIEF", "SECRET_SERVICE"]));
-  });
+    expect(newSaved).toEqual(
+      expect.arrayContaining(["BASICS", "DEDUCTION", "MANIAC", "SPECIAL_MODES"])
+    );
+    unmount();
 
-  it("7. Если награда уже забрана ранее, отображается кнопка «Курс пройден (В меню)»", () => {
+    // 3-модульная схема (MANIAC + THIEF + SECRET_SERVICE) -> MANIAC + SPECIAL_MODES (2/4)
+    safeLocalStorage.clear();
     safeLocalStorage.setItem(
       "prime_suspect_completed_tutorial_modules",
       JSON.stringify(["MANIAC", "THIEF", "SECRET_SERVICE"])
     );
+
+    render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
+    expect(screen.getByText("2")).toBeDefined();
+    expect(screen.getByText(/\/4/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-MANIAC").textContent).toBe("ПРОЙДЕНО");
+    expect(screen.getByTestId("tutorial-module-status-SPECIAL_MODES").textContent).toBe("ПРОЙДЕНО");
+    expect(screen.getByTestId("tutorial-module-status-BASICS").textContent).toBe("ДОСТУПНО");
+  });
+
+  it("8. Если награда уже забрана ранее, все 4 модуля «ПРОЙДЕНО» и отображается кнопка «Курс пройден (В меню)»", () => {
     safeLocalStorage.setItem("requiem_tutorial_reward_claimed", "true");
 
     const onFinish = vi.fn();
     const onExit = vi.fn();
     render(<TutorialScreen onExit={onExit} onFinish={onFinish} />);
+
+    expect(screen.getByText("4")).toBeDefined();
+    expect(screen.getByText(/\/4/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-BASICS").textContent).toBe("ПРОЙДЕНО");
+    expect(screen.getByTestId("tutorial-module-status-DEDUCTION").textContent).toBe("ПРОЙДЕНО");
+    expect(screen.getByTestId("tutorial-module-status-MANIAC").textContent).toBe("ПРОЙДЕНО");
+    expect(screen.getByTestId("tutorial-module-status-SPECIAL_MODES").textContent).toBe("ПРОЙДЕНО");
 
     const claimBtn = screen.getByTestId("tutorial-main-action-btn");
     expect(claimBtn.textContent).toContain("Курс пройден (В меню)");
@@ -247,34 +316,30 @@ describe("Интерактивное обучение Академии — 3 к�
     expect(onFinish).not.toHaveBeenCalled();
   });
 
-  it("8. Кнопка-иконка «В главное меню» (aria-label) закрывает меню или возвращает из урока в меню", () => {
+  it("9. Кнопка-иконка «В главное меню» (aria-label) закрывает меню", () => {
     const onExit = vi.fn();
     render(<TutorialScreen onExit={onExit} onFinish={vi.fn()} />);
 
-    // Клик по кнопке-иконке в шапке меню
     const exitBtn = screen.getByLabelText("В главное меню");
     expect(exitBtn).toBeDefined();
     fireEvent.click(exitBtn);
     expect(onExit).toHaveBeenCalledTimes(1);
   });
 
-  it("9. Повторный запуск обучения не дублирует победный трек и гарантированно глушит джинглы при выходе", () => {
+  it("10. Повторный запуск обучения не дублирует победный трек и гарантированно глушит джинглы при выходе", () => {
     const playSpy = vi.spyOn(soundManager, "play");
     const stopJinglesSpy = vi.spyOn(soundManager, "stopJingles");
 
     try {
-      // Запуск №1: проходим модуль 2 («Оцепление», 4 шага), завершаем урок и выходим
+      // Запуск №1: проходим ДЕЛО №01 (3 шага), завершаем урок и выходим
       const firstRun = render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
-      fireEvent.click(screen.getByText(/2\. Оцепление/i));
-      fireEvent.click(screen.getAllByAltText("Анна Мороз")[0]);
-      fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Подтвердить маску/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
-      fireEvent.click(screen.getAllByAltText("София Романова")[0]);
-      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+      fireEvent.click(screen.getByTestId("tutorial-module-card-BASICS"));
+      fireEvent.click(screen.getByTestId("col-down-4"));
+      fireEvent.click(screen.getByTestId("row-right-0"));
+      fireEvent.click(screen.getByAltText("Елена Соколова"));
+      fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
 
-      // Трек победы срабатывает строго 1 раз за прохождение урока (кнопка «Завершить урок» не запускает второй поток win)
+      // Трек победы срабатывает строго 1 раз за прохождение урока
       const winCallsFirstRun = playSpy.mock.calls.filter(([type]) => type === "win");
       expect(winCallsFirstRun).toHaveLength(1);
 
@@ -287,17 +352,14 @@ describe("Интерактивное обучение Академии — 3 к�
       firstRun.unmount();
       expect(stopJinglesSpy).toHaveBeenCalledTimes(1);
 
-      // Запуск №2: повторно открываем обучение и проходим тот же модуль — снова строго 1 запуск win без наложения
+      // Запуск №2: повторно открываем обучение и проходим тот же модуль — снова строго 1 запуск win
       playSpy.mockClear();
       const secondRun = render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
-      fireEvent.click(screen.getByText(/2\. Оцепление/i));
-      fireEvent.click(screen.getAllByAltText("Анна Мороз")[0]);
-      fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Подтвердить маску/i }));
-      fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
-      fireEvent.click(screen.getAllByAltText("София Романова")[0]);
-      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+      fireEvent.click(screen.getByTestId("tutorial-module-card-BASICS"));
+      fireEvent.click(screen.getByTestId("col-down-4"));
+      fireEvent.click(screen.getByTestId("row-right-0"));
+      fireEvent.click(screen.getByAltText("Елена Соколова"));
+      fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
       fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
 
       expect(playSpy.mock.calls.filter(([type]) => type === "win")).toHaveLength(1);

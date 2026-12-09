@@ -1713,22 +1713,47 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     ? `Снять личное АЛИБИ: ${char.name}`
                     : `Поставить личное АЛИБИ: ${char.name}`;
 
+                const isSelfCenter = isCenter && char.id === mySecretId;
+                const centerToneThreat = isSelfCenter && isKiller;
+                const viewfinderStyle = isCenter
+                  ? ({ '--neo-vf-color': centerToneThreat ? '#e11d48' : '#2563eb' } as React.CSSProperties)
+                  : undefined;
+
                 return (
                   <div
                     key={char.id}
                     data-selected={isSelected ? true : undefined}
+                    style={viewfinderStyle}
                     onClick={() => {
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
-                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-75 touch-manipulation relative ${
+                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-75 touch-manipulation relative overflow-visible ${
                       isSelected
                         ? `${targetBorderClass} z-10 cursor-pointer`
                         : isCenter
-                          ? 'border-blue-500/45 border-t-blue-400/65 bg-blue-950/25 shadow-[0_0_12px_rgba(37,99,235,0.22)] hover:border-blue-400/70 cursor-pointer active:scale-95'
+                          ? centerToneThreat
+                            ? 'border-rose-500/45 bg-rose-950/20 shadow-[0_0_12px_rgba(225,29,72,0.22)] hover:border-rose-400/70 cursor-pointer active:scale-95'
+                            : 'border-blue-500/45 bg-blue-950/20 shadow-[0_0_12px_rgba(37,99,235,0.22)] hover:border-blue-400/70 cursor-pointer active:scale-95'
                           : 'border-white/12 border-t-white/25 bg-background-surface/85 shadow-neo-card hover:border-zinc-400 cursor-pointer active:scale-95'
                     }`}
                   >
+                    {isCenter && (
+                      <div data-testid="locator-viewfinder-brackets" aria-hidden="true">
+                        <span className="neo-vf-corner neo-vf-tl" />
+                        <span className="neo-vf-corner neo-vf-tr" />
+                        <span className="neo-vf-corner neo-vf-bl" />
+                        <span className="neo-vf-corner neo-vf-br" />
+                      </div>
+                    )}
+                    {isCenter && (
+                      <span
+                        data-testid="locator-self-sticker"
+                        className="neo-agent-sticker absolute -top-1.5 left-1.5 z-30"
+                      >
+                        {isSelfCenter ? 'ВЫ' : 'ПАТРУЛЬ'}
+                      </span>
+                    )}
                     <div className="w-full h-full rounded-xl overflow-hidden bg-background-card relative">
                       <CharacterCard
                         mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
@@ -1775,11 +1800,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           rows={gameState.board.length}
                           cols={gameState.board[0].length}
                         />
-                      )}
-                      {isCenter && (
-                        <span className="absolute z-10 top-0.5 right-0.5 px-1 py-0.5 rounded bg-zinc-950/90 border border-blue-500/45 text-[10px] font-bold uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider leading-none">
-                          {char.id === mySecretId ? 'ВЫ' : 'ПАТРУЛЬ'}
-                        </span>
                       )}
                     </div>
                   </div>

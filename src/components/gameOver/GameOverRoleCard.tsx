@@ -80,7 +80,22 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </span>
       </div>
 
-      <div className="game-over-participant-name relative z-10 mt-auto pr-5">
+      {!isCharWinner && char && (
+        <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+          <div
+            data-testid="gameover-stamp-band"
+            className={`neo-stamp-band ${
+              isKillerSide ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+            }`}
+          >
+            <span className="neo-stamp-band-text">
+              {isKillerSide ? 'АРЕСТОВАН' : char.isAlive === false ? 'УБИТ' : 'РАСКРЫТ'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="game-over-participant-name relative z-30 mt-auto pr-5">
         <span
           className={`inline-block text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
         >

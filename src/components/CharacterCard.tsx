@@ -140,16 +140,22 @@ const CharacterCardComponent = ({
         />
       )}
 
-      {/* Подсветка центра зоны 3x3: секретный персонаж игрока */}
+      {/* Подсветка центра зоны 3x3: тактическая рамка-видоискатель секретного персонажа игрока */}
       {isMyCharacter && !isDead && (
         <div
           data-testid="my-character-highlight"
-          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border-2 ${
+          style={{ "--neo-vf-color": myRoleColor === "red" ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${
             myRoleColor === "red"
-              ? "border-rose-400 ring-1 ring-rose-500/70 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
-              : "border-blue-400 ring-1 ring-blue-500/70 shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+              ? "border-rose-500/45 shadow-[0_0_10px_rgba(225,29,72,0.35)]"
+              : "border-blue-500/45 shadow-[0_0_10px_rgba(37,99,235,0.35)]"
           }`}
-        />
+        >
+          <span className="neo-vf-corner neo-vf-tl" />
+          <span className="neo-vf-corner neo-vf-tr" />
+          <span className="neo-vf-corner neo-vf-bl" />
+          <span className="neo-vf-corner neo-vf-br" />
+        </div>
       )}
 
       {(() => {
@@ -204,10 +210,8 @@ const CharacterCardComponent = ({
             return (
               <span
                 data-testid="my-character-badge"
-                className={`character-self text-[7px] sm:text-[7.5px] md:text-[9px] font-black uppercase px-0.5 sm:px-1 md:px-1.5 py-[0.5px] md:py-0.5 rounded tracking-tight sm:tracking-wider shadow-sm shrink-0 ${
-                  isRed
-                    ? "text-rose-400 bg-rose-950/90 border border-rose-500/70 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-                    : "text-blue-300 bg-blue-950/90 border border-blue-500/70 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
+                className={`character-self -rotate-3 font-mono text-[8px] sm:text-[9px] md:text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-[3px] tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
+                  isRed ? "bg-[#E11D48]" : "bg-[#2563EB]"
                 }`}
               >
                 ВЫ

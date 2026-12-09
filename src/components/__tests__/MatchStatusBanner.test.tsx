@@ -96,4 +96,27 @@ describe("MatchStatusBanner", () => {
     fireEvent.click(screen.getByRole("button", { name: "Скрыть уведомление" }));
     expect(onDismissReject).toHaveBeenCalledTimes(1);
   });
+
+  it("отображает тактический ярлык активного хода с нейтральной иконкой и таймером без утечки имени/#XX персонажа и длинных подсказок", () => {
+    render(
+      <MatchStatusBanner
+        isTurnTimerPaused={false}
+        isDualDisconnectPaused={false}
+        activeTurnLabel="ХОД ДЕТЕКТИВА"
+        activeTurnTone="law"
+        turnTimerRemainingMs={42000}
+      />
+    );
+
+    const status = screen.getByRole("status");
+    expect(status.className).toContain("neo-clearance-tag--law");
+    expect(status.textContent).toContain("ХОД ДЕТЕКТИВА");
+    expect(status.textContent).toContain("00:42");
+    expect(screen.getByTestId("clearance-side-icon")).toBeDefined();
+    expect(screen.getByTestId("clearance-timer-slot").textContent).toContain("00:42");
+    // Строгие уточнения №1 и №2: никаких портретов (<img>), номеров #XX и длинных подсказок
+    expect(status.querySelector("img")).toBeNull();
+    expect(status.textContent).not.toMatch(/#\d{2}/);
+    expect(status.textContent).not.toContain("Сдвиньте ряд");
+  });
 });

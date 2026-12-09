@@ -114,6 +114,16 @@
   --neo-stamp-alibi-text: #bfdbfe;
   --neo-stamp-alibi-sub: #93c5fd;
   --neo-stamp-alibi-glow: rgba(37, 99, 235, 0.45);
+
+  /* Tactile Dossier: Clue slips, Clearance tags, Viewfinder */
+  --neo-clue-fill: linear-gradient(160deg, #191e29 0%, #10131a 60%, #090b10 100%);
+  --neo-clue-stub-bg: rgba(7, 8, 11, 0.78);
+  --neo-clue-perforation: rgba(255, 255, 255, 0.22);
+  --neo-clearance-fill: linear-gradient(180deg, #171c26 0%, #0e1117 65%, #07080b 100%);
+  --neo-clearance-law-spine: linear-gradient(180deg, #2563eb 0%, #172554 100%);
+  --neo-clearance-threat-spine: linear-gradient(180deg, #e11d48 0%, #4c0519 100%);
+  --neo-viewfinder-law: #2563eb;
+  --neo-viewfinder-threat: #e11d48;
 }
 
 .tv-root {

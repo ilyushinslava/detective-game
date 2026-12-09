@@ -85,6 +85,34 @@ describe("Интеграционные тесты: Режимы игры, Дос
       expect(screen.getByText(/Закрыто \(чужой ход\)/i)).toBeDefined();
       expect(screen.queryByTestId("dossier-card-c1")).toBeNull();
     });
+
+    it("рендерит карточки-зацепки с корешком #XX, двойной рамкой и диагональной лентой АЛИБИ при активном алиби", () => {
+      const charsWithAlibi = [
+        { id: "c1", name: "Виктор Блэк", isAlive: true, isExonerated: false },
+        { id: "c4", name: "Анна Соколова", isAlive: true, isExonerated: true },
+      ];
+
+      render(
+        <DetectiveHand
+          handIds={["c1", "c4"]}
+          allCharacters={charsWithAlibi}
+          isDetectiveTurn={true}
+          onExonerateFromHand={vi.fn()}
+        />
+      );
+
+      const card1 = screen.getByTestId("dossier-card-c1");
+      const card4 = screen.getByTestId("dossier-card-c4");
+      expect(card1.className).toContain("neo-clue-slip");
+      expect(card1.textContent).toContain("#01");
+      expect(card1.innerHTML).not.toContain("truncate");
+      expect(screen.queryByTestId("dossier-alibi-stamp-c1")).toBeNull();
+
+      const stamp4 = screen.getByTestId("dossier-alibi-stamp-c4");
+      expect(stamp4.querySelector(".neo-stamp-band--alibi")).not.toBeNull();
+      expect(stamp4.textContent).toContain("АЛИБИ");
+      expect(card4.getAttribute("data-alibi-stamped")).toBe("true");
+    });
   });
 
   describe("2. Маски вора (THIEF_HUNT)", () => {

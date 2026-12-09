@@ -389,4 +389,23 @@ describe("MobileControllerView Component", () => {
       payload: { targetId: officer1Neighbor.id },
     });
   });
+
+  it("рендерит тактическую рамку-видоискатель с L-скобками и наклеенную бирку ВЫ на центральной клетке локатора 3×3", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+
+    render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="DETECTIVE"
+        onDispatchAction={vi.fn()}
+      />
+    );
+
+    const brackets = screen.getByTestId("locator-viewfinder-brackets");
+    expect(brackets.querySelectorAll(".neo-vf-corner").length).toBe(4);
+    const sticker = screen.getByTestId("locator-self-sticker");
+    expect(sticker.className).toContain("neo-agent-sticker");
+    expect(sticker.textContent?.trim()).toBe("ВЫ");
+  });
 });

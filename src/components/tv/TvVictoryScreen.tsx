@@ -148,7 +148,9 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 <img
                   src={killerPortraitUrl}
                   alt={killer?.name || 'Преступник'}
-                  className="w-full h-full object-cover object-top"
+                  className={`w-full h-full object-cover object-top ${
+                    !isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
+                  }`}
                 />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
@@ -156,7 +158,23 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 </div>
               )}
               <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent pointer-events-none" />
-              <div className="absolute bottom-2 left-2 right-2 text-left">
+              <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+                <div
+                  data-testid="tv-victory-stamp-band"
+                  className={`neo-stamp-band ${
+                    !isKillerWinner ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+                  }`}
+                >
+                  <span className="neo-stamp-band-text">
+                    {!isKillerWinner
+                      ? mode === 'SECRET_SERVICE'
+                        ? 'РАСКРЫТ'
+                        : 'АРЕСТОВАН'
+                      : 'РАСКРЫТ'}
+                  </span>
+                </div>
+              </div>
+              <div className="absolute bottom-2 left-2 right-2 z-30 text-left">
                 <div className="text-sm lg:text-base font-black text-white font-display whitespace-normal break-words leading-tight">
                   {killer?.name || 'Неизвестный'}
                 </div>

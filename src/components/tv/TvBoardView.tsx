@@ -678,8 +678,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         showBanner({
           id: `turn_${Date.now()}`,
           priority: 3,
-          title: `ХОД АГЕНТА: ${spyName.toUpperCase()}`,
-          subtitle: 'Тактическая фаза',
+          title: `ХОД ШПИОНА: ${spyName.toUpperCase()}`,
           tone: 'primary',
         }, 1500);
       } else {
@@ -688,7 +687,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           id: `turn_${Date.now()}`,
           priority: 3,
           title: isKillerTurn ? 'ХОД ПРЕСТУПНИКА' : 'ХОД ДЕТЕКТИВА',
-          subtitle: isKillerTurn ? 'Ликвидация или маневр поля' : 'Проверка алиби или арест',
           tone: isKillerTurn ? 'danger' : 'primary',
         }, 1500);
       }
@@ -1399,31 +1397,52 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   className="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-auto max-w-[90%]"
                 >
                   <div
-                    className={`neo-panel flex items-center gap-3 px-5 py-2 rounded-neo-panel border ${
+                    className={`neo-clearance-tag ${
                       currentBanner.tone === 'danger'
-                        ? 'border-rose-500/80 text-rose-100 shadow-[0_0_35px_rgba(225,29,72,0.5)]'
-                        : currentBanner.tone === 'warning'
-                          ? 'border-amber-500/80 text-amber-100 shadow-[0_0_35px_rgba(245,158,11,0.5)]'
-                          : 'border-blue-500/80 text-zinc-100 shadow-[0_0_35px_rgba(37,99,235,0.5)]'
+                        ? 'neo-clearance-tag--threat text-rose-100'
+                        : 'neo-clearance-tag--law text-zinc-100'
                     }`}
                   >
-                    {currentBanner.shiftDir && (
-                      <div className="p-1 rounded-neo-control bg-white/10 text-blue-400">
-                        {currentBanner.shiftDir === 'LEFT' && <Icons.ArrowLeft />}
-                        {currentBanner.shiftDir === 'RIGHT' && <Icons.ArrowRight />}
-                        {currentBanner.shiftDir === 'UP' && <Icons.ArrowUp />}
-                        {currentBanner.shiftDir === 'DOWN' && <Icons.ArrowDown />}
-                      </div>
-                    )}
-                    <div className="flex flex-col text-center">
-                      <span className="font-display font-black text-xs sm:text-sm tracking-wider uppercase drop-shadow">
-                        {currentBanner.title}
-                      </span>
-                      {currentBanner.subtitle && (
-                        <span className="text-xs font-display tracking-wider text-zinc-300 opacity-90 uppercase font-bold">
-                          {currentBanner.subtitle}
+                    <div className="neo-clearance-spine" aria-hidden="true" />
+                    <div className="relative z-10 flex items-center gap-3 px-4 py-2">
+                      {currentBanner.shiftDir ? (
+                        <div className="p-1 rounded-neo-control bg-white/10 text-blue-300 shrink-0">
+                          {currentBanner.shiftDir === 'LEFT' && <Icons.ArrowLeft />}
+                          {currentBanner.shiftDir === 'RIGHT' && <Icons.ArrowRight />}
+                          {currentBanner.shiftDir === 'UP' && <Icons.ArrowUp />}
+                          {currentBanner.shiftDir === 'DOWN' && <Icons.ArrowDown />}
+                        </div>
+                      ) : (
+                        <span
+                          aria-hidden="true"
+                          className={`shrink-0 ${currentBanner.tone === 'danger' ? 'text-rose-300' : 'text-blue-300'}`}
+                        >
+                          {currentBanner.tone === 'danger' ? (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-4 h-4">
+                              <circle cx="12" cy="12" r="8" />
+                              <line x1="22" y1="12" x2="18" y2="12" />
+                              <line x1="6" y1="12" x2="2" y2="12" />
+                              <line x1="12" y1="6" x2="12" y2="2" />
+                              <line x1="12" y1="22" x2="12" y2="18" />
+                            </svg>
+                          ) : (
+                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-4 h-4">
+                              <circle cx="11" cy="11" r="7" />
+                              <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                            </svg>
+                          )}
                         </span>
                       )}
+                      <div className="flex flex-col text-left">
+                        <span className="font-display font-black text-sm sm:text-base tracking-wider uppercase text-white drop-shadow">
+                          {currentBanner.title}
+                        </span>
+                        {currentBanner.subtitle && (
+                          <span className="text-xs font-mono tracking-wider text-zinc-300 opacity-90 uppercase font-semibold">
+                            {currentBanner.subtitle}
+                          </span>
+                        )}
+                      </div>
                     </div>
                   </div>
                 </motion.div>
@@ -1528,38 +1547,41 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" className="shrink-0" />
           )}
 
-          {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД */}
-          <div className={`neo-panel p-2.5 sm:p-3 rounded-neo-panel border-t-2 transition-all duration-500 relative overflow-hidden shrink-0 ${
-            isKillerTurn
-              ? 'border-t-rose-500/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_30px_rgba(225,29,72,0.22)]'
-              : 'border-t-blue-500/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_12px_30px_rgba(37,99,235,0.22)]'
-          }`}>
-            <div className="flex items-center mb-1">
-              <span className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider border ${
-                isKillerTurn
-                  ? 'bg-rose-950/85 border-rose-500/45 text-rose-200'
-                  : 'bg-blue-950/85 border-blue-500/45 text-blue-200'
-              }`}>
-                <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-400' : 'bg-blue-400'}`} />
-                <span className="whitespace-normal break-words leading-tight">{canonicalGameModeName}</span>
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5">
-              <div className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center font-display text-xl sm:text-2xl font-black text-white shrink-0 ${
-                isKillerTurn ? 'neo-btn-danger' : 'neo-btn-law'
-              }`}>
-                {activeTurnName.charAt(0).toUpperCase()}
+          {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (тактический ярлык доступа без утечки тайной роли) */}
+          <div
+            data-testid="tv-active-turn-card"
+            className={`neo-clearance-tag shrink-0 transition-all duration-300 ${
+              isKillerTurn ? 'neo-clearance-tag--threat' : 'neo-clearance-tag--law'
+            }`}
+          >
+            <div className="neo-clearance-spine" aria-hidden="true" />
+            <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 min-w-0 flex-1">
+              <div
+                aria-hidden="true"
+                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center shrink-0 border ${
+                  isKillerTurn
+                    ? 'bg-rose-950/85 border-rose-500/50 text-rose-300'
+                    : 'bg-blue-950/85 border-blue-500/50 text-blue-300'
+                }`}
+              >
+                {isKillerTurn ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
+                    <circle cx="12" cy="12" r="8" />
+                    <line x1="22" y1="12" x2="18" y2="12" />
+                    <line x1="6" y1="12" x2="2" y2="12" />
+                    <line x1="12" y1="6" x2="12" y2="2" />
+                    <line x1="12" y1="22" x2="12" y2="18" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
+                    <circle cx="11" cy="11" r="7" />
+                    <line x1="20" y1="20" x2="16.2" y2="16.2" />
+                  </svg>
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-xs font-display uppercase tracking-widest text-zinc-400 font-bold leading-none mb-0.5">
-                  АКТИВНЫЙ ИГРОК
-                </div>
                 <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white drop-shadow leading-tight font-display">
-                  {activeTurnName.toUpperCase()}
-                </div>
-                <div className="text-zinc-400 text-xs font-sans whitespace-normal break-words leading-tight mt-0.5">
-                  {canonicalGameModeName}
+                  ХОД: {activeTurnName.toUpperCase()}
                 </div>
               </div>
             </div>

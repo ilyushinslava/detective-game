@@ -131,6 +131,15 @@ class PartyService {
         typeof window !== "undefined" &&
         window.location?.host
       ) {
+        const hostname = (window.location.hostname || "").toLowerCase();
+        // Статический GitHub Pages не поддерживает WebSocket same-origin — переключаемся на PartyKit
+        if (hostname.endsWith(".github.io")) {
+          return {
+            wsProtocol: "wss:",
+            httpProtocol: "https:",
+            host: fallbackHost,
+          };
+        }
         const isHttps = window.location.protocol === "https:";
         return {
           wsProtocol: isHttps ? "wss:" : "ws:",

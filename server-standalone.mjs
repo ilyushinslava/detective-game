@@ -1038,7 +1038,7 @@ if (process.env.NODE_ENV !== 'test') {
         if (isCloudSupabaseEnabled) {
           console.log('[Standalone Server] Cloud match delivery is disabled: service_role key is missing.');
         } else {
-          console.log('[Standalone Server] Autonomous mode active: profiles and match history stored in local SQLite.');
+          console.log('[Standalone Server] Autonomous mode active (Cloud match delivery is disabled): profiles and match history stored in local SQLite.');
         }
         return;
       }

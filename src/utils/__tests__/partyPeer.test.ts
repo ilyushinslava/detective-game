@@ -154,6 +154,24 @@ describe("PartyService Network Client", () => {
       });
     });
 
+    it("на GitHub Pages (*.github.io) игнорирует same-origin и подключается к PartyKit", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "same-origin");
+      delete (window as any).location;
+      (window as any).location = {
+        hostname: "ilyushinslava.github.io",
+        port: "",
+        host: "ilyushinslava.github.io",
+        protocol: "https:",
+      };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "detective-game-server.ilyushinslava.partykit.dev",
+      });
+    });
+
     it("при заданном VITE_WS_GATEWAY с URL использует указанный хост", () => {
       vi.stubEnv("VITE_WS_GATEWAY", "https://ws.example.ru/");
       const endpoints = partyService.resolveEndpoints();

@@ -91,6 +91,7 @@ function Test-DistNeedsRebuild {
         "tsconfig.app.json",
         ".env",
         ".env.local",
+        ".env.standalone",
         ".env.production"
     )
 
@@ -155,8 +156,8 @@ $distStatus = Test-DistNeedsRebuild -RootDir $PSScriptRoot -Force ([bool]$ForceB
 if ($distStatus.Rebuild) {
     Write-Host ""
     Write-Host "[1/2] Подготовка клиента: $($distStatus.Reason)." -ForegroundColor Yellow
-    Write-Host "      Выполняется сборка (npm run build)..." -ForegroundColor Yellow
-    & npm.cmd run build
+    Write-Host "      Выполняется локальная сборка (npm run build:standalone)..." -ForegroundColor Yellow
+    & npm.cmd run build:standalone
     if ($LASTEXITCODE -ne 0) {
         Write-Host ""
         Write-Host "[ОШИБКА] Сборка клиента завершилась с ошибкой (код $LASTEXITCODE)." -ForegroundColor Red

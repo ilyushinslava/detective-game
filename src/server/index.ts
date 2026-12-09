@@ -8,6 +8,7 @@ import { TURN_TIME_LIMIT_MS, TURN_GRACE_PERIOD_SECONDS } from "../constants/game
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
 import { SlidingWindowRateLimiter, getClientIpFromRequest } from "./rateLimit";
 import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity } from "./matchResults";
+import { createPartykitSupabaseAdapters } from "./partykitSupabase";
 
 /**
  * Пространственные действия, которые обязаны изменить состояние игры.
@@ -485,8 +486,22 @@ export default class GameRoomServer {
     return code;
   }
 
-  constructor(room: any, private readonly resultStore?: MatchResultStore, private readonly verifyIdentity?: VerifyMatchIdentity) {
+  private readonly resultStore?: MatchResultStore;
+  private readonly verifyIdentity?: VerifyMatchIdentity;
+
+  constructor(room: any, resultStore?: MatchResultStore, verifyIdentity?: VerifyMatchIdentity) {
     this.room = room;
+    // В PartyKit Cloud конструктор вызывается с одним аргументом `room`:
+    // автоматически подхватываем Supabase из `room.env` без node:sqlite.
+    const partykitAdapters =
+      resultStore === undefined || verifyIdentity === undefined
+        ? createPartykitSupabaseAdapters(
+            (room?.env ?? null) as Record<string, unknown> | null,
+            room?.storage
+          )
+        : {};
+    this.resultStore = resultStore ?? partykitAdapters.resultStore;
+    this.verifyIdentity = verifyIdentity ?? partykitAdapters.verifyIdentity;
     this.state = {
       status: "EMPTY",
       players: {},

@@ -9,6 +9,7 @@ import { Badge } from './ui/Badge';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { validatePlayerName } from '../utils/nameFilter';
 import { useAuthSafe } from '../contexts/AuthContext';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { AuthModal } from './auth';
 import { Modal } from './ui/Modal';
 import { Toast } from './Toast';
@@ -311,13 +312,20 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             {/* Инфо и имя */}
             <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
-              <div className="flex items-center gap-2">
+              <div className="flex items-center justify-center gap-2 flex-wrap">
                 <Badge variant="neutral">
                   {p.level} {profile.level || 1}
                 </Badge>
                 <Badge variant="neutral" className="text-zinc-400">
                   {p.online}
                 </Badge>
+                <span
+                  data-testid="profile-storage-mode-badge"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[11px] font-bold uppercase tracking-wider rounded-neo-card-compact bg-blue-950/40 text-blue-300 border-blue-500/30"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+                  {isSupabaseConfigured ? 'Облако Supabase' : 'Локальный серверный архив'}
+                </span>
               </div>
 
               {isEditing ? (

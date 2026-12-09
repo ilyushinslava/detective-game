@@ -45,7 +45,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialTab = "SIGN_IN",
   currentCallsign,
 }) => {
-  const { user, isAnonymous, signIn, linkAccount } = useAuthSafe();
+  const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
   const { t } = useTranslation();
 
   const a = t?.auth || {
@@ -80,6 +80,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   // Шаг модального окна: AUTH (форма) или RECOVERY_KEY (финальный ключ)
   const [step, setStep] = useState<"AUTH" | "RECOVERY_KEY">("AUTH");
   const [generatedKey, setGeneratedKey] = useState<string>("");
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState("");
 
   // Вычисление текущего позывного игрока для отображения в форме
   const callsign = useMemo(() => {
@@ -99,6 +101,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setTab(initialTab);
       setError(null);
       setStep("AUTH");
+      setIsRecoveryMode(false);
+      setRecoveryKeyInput("");
       setShowPassword(false);
       setIsConsentAccepted(true);
       setLegalTab(null);
@@ -110,6 +114,51 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError(null);
+
+    if (tab === "SIGN_IN" && isRecoveryMode) {
+      if (!login.trim()) {
+        setError("Укажите логин, позывной или ID агента");
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+      if (!recoveryKeyInput.trim()) {
+        setError("Введите резервный ключ доступа (NOIR-XXXX-XXXX)");
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+      if (password && password.length < 6) {
+        setError(a.errors.passwordLength);
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const res = recoverAccount
+          ? await recoverAccount(login.trim(), recoveryKeyInput.trim(), password || undefined)
+          : { success: false, error: "Функция восстановления недоступна" };
+        if (res.success) {
+          soundManager.play("confirm");
+          triggerHaptic("success");
+          onSuccess?.();
+          onClose();
+        } else {
+          setError(res.error || "Неверный идентификатор или резервный ключ доступа");
+          soundManager.play("error");
+          triggerHaptic("error");
+        }
+      } catch {
+        setError(a.errors.networkError);
+        soundManager.play("error");
+        triggerHaptic("error");
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     const loginErr = validateLogin(login);
     if (loginErr) {
@@ -148,7 +197,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         // Ленивая регистрация: привязка текущего гостя к логину и паролю
         const res = await linkAccount(login, password);
         if (res.success) {
-          const key = generateRecoveryKey();
+          const key = res.recoveryKey || generateRecoveryKey();
           setGeneratedKey(key);
           try {
             safeLocalStorage.setItem("noir_recovery_key", key);
@@ -246,6 +295,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={() => {
                 setTab("CREATE_PROFILE");
+                setIsRecoveryMode(false);
                 setError(null);
                 soundManager.play("click");
               }}
@@ -314,7 +364,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
               <div className="relative pb-9">
                 <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {a.login}
+                  {tab === "SIGN_IN" && isRecoveryMode ? "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID" : a.login}
                 </label>
                 <Input
                   type="text"
@@ -326,7 +376,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   placeholder="agent_77"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  maxLength={20}
+                  maxLength={64}
                   className={`bg-black/20 backdrop-blur-sm ${loginBorderClass} text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   autoFocus
                 />
@@ -337,10 +387,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
 
+              {tab === "SIGN_IN" && isRecoveryMode && (
+                <div className="relative pb-3">
+                  <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                    РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
+                  </label>
+                  <Input
+                    type="text"
+                    value={recoveryKeyInput}
+                    onChange={(e) => {
+                      setRecoveryKeyInput(e.target.value.toUpperCase());
+                      setError(null);
+                    }}
+                    placeholder="NOIR-XXXX-XXXX"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    maxLength={20}
+                    className="bg-black/20 backdrop-blur-sm border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200"
+                  />
+                </div>
+              )}
+
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
               <div className="relative pb-9">
                 <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {a.password}
+                  {tab === "SIGN_IN" && isRecoveryMode ? "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)" : a.password}
                 </label>
                 <div className="relative">
                   <Input
@@ -375,6 +446,22 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <p className="text-accent-danger text-xs font-sans whitespace-normal break-words leading-tight text-center -mt-1">
                   {error}
                 </p>
+              )}
+
+              {tab === "SIGN_IN" && (
+                <div className="flex justify-end -mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.play("click");
+                      setIsRecoveryMode((prev) => !prev);
+                      setError(null);
+                    }}
+                    className="text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer py-1"
+                  >
+                    {isRecoveryMode ? "← Войти по паролю" : "Восстановить по резервному ключу"}
+                  </button>
+                </div>
               )}
             </div>
 
@@ -431,6 +518,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   ? a.checking
                   : tab === "CREATE_PROFILE"
                   ? "СОХРАНИТЬ И АКТИВИРОВАТЬ"
+                  : isRecoveryMode
+                  ? "ВОССТАНОВИТЬ ДОСТУП"
                   : a.signInBtn}
               </Button>
 

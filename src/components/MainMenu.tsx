@@ -202,7 +202,10 @@ export const MainMenu = ({
     if (!completed) {
       safeLocalStorage.setItem("crime_city_tutorial", "true");
       if (onUpdateProfile) {
-        onUpdateProfile({ cash: profile.cash + 500 });
+        (onUpdateProfile as (patch: Partial<UserProfile> & { isTutorialReward?: boolean }) => void)({
+          cash: profile.cash + 500,
+          isTutorialReward: true,
+        });
       }
     }
     setIsTutorialOpen(false);

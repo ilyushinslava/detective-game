@@ -121,6 +121,17 @@ export async function listClaimableMatches() {
   return listRecoveredMatches(null);
 }
 
+export async function listRecoveredSeatsForLocalSync(): Promise<
+  Array<{ matchId: string; seatNo: number; key: string; result: RecoveredMatch }>
+> {
+  if (typeof indexedDB === "undefined") return [];
+  const seats = await readSeats();
+  return seats.flatMap((seat) => {
+    if (!seat.result || seat.result.seat.outcome === "annulled" || !seat.key) return [];
+    return [{ matchId: seat.matchId, seatNo: seat.seatNo, key: seat.key, result: seat.result }];
+  });
+}
+
 export async function claimGuestMatch(matchId: string, seatNo: number, token: string) {
   const seat = (await readSeats()).find(entry => entry.matchId === matchId && entry.seatNo === seatNo);
   if (!seat?.guest || !seat.result || seat.result.seat.outcome === "annulled") return false;
@@ -155,7 +166,12 @@ export function recoveredHistoryEntry(result: RecoveredMatch): MatchHistoryEntry
   };
 }
 
-export function applyRecoveredRewards(base: UserProfile, matches: RecoveredMatch[], account: boolean): UserProfile {
+export function applyRecoveredRewards(
+  base: UserProfile,
+  matches: RecoveredMatch[],
+  account: boolean,
+  persistedMatchIds?: ReadonlySet<string>
+): UserProfile {
   const seatCounts = new Map<string, number>();
   for (const match of matches) seatCounts.set(match.matchId, (seatCounts.get(match.matchId) ?? 0) + 1);
   const counted = new Set<string>();
@@ -164,6 +180,8 @@ export function applyRecoveredRewards(base: UserProfile, matches: RecoveredMatch
   for (const match of ordered) {
     const { seat } = match;
     if (seat.outcome === "annulled") continue;
+    // Если матч уже зафиксирован в серверном SQLite-архиве профиля — пропускаем повторное начисление
+    if (persistedMatchIds?.has(match.matchId)) continue;
     const isWin = seat.outcome === "win";
     if (isWin) profile.cash += match.matchPot ?? 0;
     // Облачная транзакция начисляет статистику, MMR, cash и XP аккаунта.

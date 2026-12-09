@@ -71,16 +71,17 @@ export default defineConfig({
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией
         navigateFallbackDenylist: [
+          /^\/(?:detective-game\/)?api(?:\/|$)/,
           /^\/(?:detective-game\/)?parties(?:\/|$)/,
           /^\/(?:detective-game\/)?party(?:\/|$)/,
           /^\/(?:detective-game\/)?ws(?:\/|$)/,
           /^\/(?:detective-game\/)?health(?:\/|$)/,
           /^\/(?:detective-game\/)?rooms(?:\/|$)/,
         ],
-        // Гарантируем прямой сетевой доступ (без кэша SW) к API комнат, WS-маршрутам и /health
+        // Гарантируем прямой сетевой доступ (без кэша SW) к API профилей/матчей, комнатам, WS и /health
         runtimeCaching: [
           {
-            urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:parties|party|ws|health|rooms)(?:\/|$|\?)/,
+            urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:api|parties|party|ws|health|rooms)(?:\/|$|\?)/,
             handler: "NetworkOnly",
           },
         ],

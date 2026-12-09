@@ -600,8 +600,13 @@ export default class GameRoomServer {
         ? { startedAt: new Date(this.matchStartedAt).toISOString(), format: this.matchFormat }
         : {}),
       seats: Array.from(this.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
+        const hasTrophyWinner = nextState?.mode === "SECRET_SERVICE" &&
+          Array.isArray(nextState.spies) &&
+          nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? 3));
         const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
-          ? seatNo === (winnerRole === "KILLER" ? 0 : 1)
+          ? (hasTrophyWinner
+              ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? 3)
+              : seatNo === (winnerRole === "KILLER" ? 0 : 1))
           : role === winnerRole;
         return {
           seatNo, role, keyHash, ...(profileId ? { profileId } : {}),

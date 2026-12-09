@@ -1017,7 +1017,15 @@ class PartyService {
     const socket = this.socket;
     if (this.matchIdentityRound === null || !socket || socket.readyState !== WebSocket.OPEN) return;
     const url = new URL(socket.url);
-    if (url.protocol !== "wss:" && !["localhost", "127.0.0.1", "[::1]"].includes(url.hostname)) return;
+    const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
+    const isPrivateLan =
+      url.hostname.startsWith("192.168.") ||
+      url.hostname.startsWith("10.") ||
+      /^172\.(1[6-9]|2\d|3[0-1])\./.test(url.hostname) ||
+      url.hostname.endsWith(".local");
+    const isLocalStandaloneToken =
+      this.matchIdentityToken === null || this.matchIdentityToken.startsWith("local_tok_");
+    if (url.protocol !== "wss:" && !isLoopback && !(isPrivateLan && isLocalStandaloneToken)) return;
     try {
       socket.send(JSON.stringify({
         type: "MATCH_IDENTITY",

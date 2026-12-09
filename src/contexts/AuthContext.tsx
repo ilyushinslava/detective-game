@@ -5,8 +5,17 @@
 import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
 import type { User, Session } from "@supabase/supabase-js";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
-import { safeLocalStorage } from "../utils/storage";
+import {
+  localProfileApi,
+  getLocalArchiveStatus,
+  getStoredLocalSessionToken,
+  setStoredLocalSessionToken,
+  subscribeLocalArchiveStatus,
+  type LocalArchiveStatus,
+} from "../lib/localProfileApi";
+import { storage, safeLocalStorage } from "../utils/storage";
 import { partyService } from "../utils/partyPeer";
+import type { UserProfile } from "../types/profile";
 
 export const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
@@ -75,7 +84,10 @@ export function clearLocalAppData(options: { includeProfileKeys?: boolean } = {}
 export interface AuthResult {
   success: boolean;
   error?: string;
+  recoveryKey?: string;
 }
+
+export type ArchiveStorageMode = "supabase" | "local_server" | "local_device";
 
 export interface AuthContextType {
   user: User | null;
@@ -83,21 +95,49 @@ export interface AuthContextType {
   isLoading: boolean;
   isAnonymous: boolean;
   isCloudConnected: boolean;
+  storageMode: ArchiveStorageMode;
   signInAnonymously: () => Promise<void>;
   linkAccount: (login: string, password: string) => Promise<AuthResult>;
   signIn: (login: string, password: string) => Promise<AuthResult>;
+  recoverAccount?: (identifier: string, recoveryKey: string, newPassword?: string) => Promise<AuthResult>;
   signOut: () => Promise<void>;
   deleteAccount: () => Promise<AuthResult>;
+}
+
+function persistSyncedLocalProfile(ownerId: string | null, profile?: UserProfile): void {
+  if (!profile) return;
+  const key = "crime_city_owned_profile:" + (ownerId ?? "guest");
+  storage.setSyncAndPersist(key, profile);
+  if (typeof window !== "undefined") {
+    window.dispatchEvent(
+      new CustomEvent("noir_local_profile_synced", {
+        detail: { key, profile },
+      })
+    );
+  }
 }
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [session, setSession] = useState<Session | null>(null);
+  const [session, setSession] = useState<Session | null>(() => {
+    if (isSupabaseConfigured) return null;
+    const savedUser = safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null);
+    const savedToken = getStoredLocalSessionToken();
+    if (savedUser && savedToken) {
+      return { access_token: savedToken, user: savedUser } as unknown as Session;
+    }
+    return null;
+  });
   const [user, setUser] = useState<User | null>(() =>
     safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null)
   );
   const [isLoading, setIsLoading] = useState(true);
+  const [localArchiveStatus, setLocalArchiveStatus] = useState<LocalArchiveStatus>(() => getLocalArchiveStatus());
+
+  useEffect(() => {
+    return subscribeLocalArchiveStatus(setLocalArchiveStatus);
+  }, []);
 
   useEffect(() => {
     if (isLoading) {
@@ -127,7 +167,30 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           return;
         }
 
-        // Если сессии нет — выполняем бесшовный анонимный вход
+        // Если облако Supabase не настроено — инициализируем или загружаем досье в локальном SQLite сервере
+        if (!isSupabaseConfigured) {
+          const savedCallsign = safeLocalStorage.getItem("crime_city_callsign") || undefined;
+          const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
+          const initRes = await localProfileApi.initProfile({
+            playerId: user?.id || savedGuest?.id,
+            agentName: savedCallsign || savedGuest?.agentName || savedGuest?.nickname,
+            avatarId: savedGuest?.avatarId || savedGuest?.avatar,
+          });
+          if (initRes.reachable && initRes.data?.ok && initRes.data.user && isMounted) {
+            const localUser = initRes.data.user as unknown as User;
+            const token = initRes.data.sessionToken || getStoredLocalSessionToken();
+            setUser(localUser);
+            safeLocalStorage.setJSON("crime_city_auth_user", localUser);
+            if (token) {
+              setSession({ access_token: token, user: localUser } as unknown as Session);
+            }
+            const ownerId = localUser.is_anonymous ? null : localUser.id;
+            persistSyncedLocalProfile(ownerId, initRes.data.profile);
+          }
+          return;
+        }
+
+        // Если сессии нет — выполняем бесшовный анонимный вход в Supabase
         if (isSupabaseConfigured) {
           const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
           if (anonError) {
@@ -198,8 +261,25 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const email = loginToEmail(login);
 
     if (!isSupabaseConfigured) {
-      // Офлайн / Mock режим
-      const updatedUser: any = {
+      // Автономный режим: локальный SQLite сервер server-standalone.mjs с fallback на localStorage
+      const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
+      const currentCallsign =
+        safeLocalStorage.getItem("crime_city_callsign") ||
+        savedGuest?.agentName ||
+        savedGuest?.nickname ||
+        undefined;
+      const { data } = await localProfileApi.registerAccount({
+        playerId: user?.id || savedGuest?.id,
+        login: login.trim(),
+        password,
+        agentName: currentCallsign,
+      });
+
+      if (!data.ok) {
+        return { success: false, error: data.error || "Ошибка создания профиля" };
+      }
+
+      const updatedUser: any = data.user || {
         id: user?.id || `local_${Date.now()}`,
         is_anonymous: false,
         email,
@@ -207,7 +287,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       setUser(updatedUser);
       safeLocalStorage.setJSON("crime_city_auth_user", updatedUser);
-      return { success: true };
+      if (data.sessionToken) {
+        setSession({ access_token: data.sessionToken, user: updatedUser } as unknown as Session);
+      }
+      if (data.profile) {
+        persistSyncedLocalProfile(updatedUser.id, data.profile);
+      } else if (savedGuest) {
+        persistSyncedLocalProfile(updatedUser.id, { ...savedGuest, id: updatedUser.id });
+      }
+      return { success: true, recoveryKey: data.recoveryKey };
     }
 
     try {
@@ -250,8 +338,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const email = loginToEmail(login);
 
     if (!isSupabaseConfigured) {
-      // Офлайн / Mock режим
-      const localUser: any = {
+      // Автономный режим: вход через локальный SQLite сервер с fallback на localStorage
+      const { data } = await localProfileApi.loginAccount({
+        login: login.trim(),
+        password,
+      });
+      if (!data.ok) {
+        return { success: false, error: data.error || "Неверный логин или пароль" };
+      }
+      const localUser: any = data.user || {
         id: `user_${login.trim().toLowerCase()}`,
         is_anonymous: false,
         email,
@@ -259,6 +354,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
       setUser(localUser);
       safeLocalStorage.setJSON("crime_city_auth_user", localUser);
+      if (data.sessionToken) {
+        setSession({ access_token: data.sessionToken, user: localUser } as unknown as Session);
+      }
+      if (data.profile) {
+        persistSyncedLocalProfile(localUser.id, data.profile);
+      }
       return { success: true };
     }
 
@@ -288,10 +389,55 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const recoverAccount = async (
+    identifier: string,
+    recoveryKey: string,
+    newPassword?: string
+  ): Promise<AuthResult> => {
+    const cleanId = identifier.trim();
+    const cleanKey = recoveryKey.trim();
+    if (!cleanId) return { success: false, error: "Укажите логин, позывной или ID агента" };
+    if (!cleanKey) return { success: false, error: "Введите резервный ключ доступа" };
+    if (newPassword && newPassword.length < 6) {
+      return { success: false, error: "Новый пароль должен содержать не менее 6 символов" };
+    }
+
+    if (isSupabaseConfigured) {
+      return {
+        success: false,
+        error: "Восстановление по локальному резервному ключу доступно в автономном серверном режиме",
+      };
+    }
+
+    const { data } = await localProfileApi.recoverAccount({
+      identifier: cleanId,
+      recoveryKey: cleanKey,
+      newPassword: newPassword || undefined,
+    });
+
+    if (!data.ok || !data.user) {
+      return { success: false, error: data.error || "Неверный идентификатор или резервный ключ доступа" };
+    }
+
+    const recoveredUser = data.user as unknown as User;
+    setUser(recoveredUser);
+    safeLocalStorage.setJSON("crime_city_auth_user", recoveredUser);
+    if (data.sessionToken) {
+      setSession({ access_token: data.sessionToken, user: recoveredUser } as unknown as Session);
+    }
+    if (data.profile) {
+      persistSyncedLocalProfile(recoveredUser.id, data.profile);
+    }
+    return { success: true };
+  };
+
   const signOut = async () => {
     setIsLoading(true);
     try {
       await supabase.auth.signOut();
+      if (!isSupabaseConfigured) {
+        setStoredLocalSessionToken(null);
+      }
       setSession(null);
       setUser(null);
       safeLocalStorage.removeItem("crime_city_auth_user");
@@ -334,6 +480,8 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         }
 
         await supabase.auth.signOut();
+      } else {
+        await localProfileApi.deleteAccount(user?.id);
       }
 
       setSession(null);
@@ -348,6 +496,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const isAnonymous = user ? Boolean(user.is_anonymous) : true;
+  const storageMode: ArchiveStorageMode = isSupabaseConfigured
+    ? "supabase"
+    : localArchiveStatus === "fallback"
+      ? "local_device"
+      : "local_server";
 
   const value = useMemo(
     () => ({
@@ -356,13 +509,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       isLoading,
       isAnonymous,
       isCloudConnected: isSupabaseConfigured,
+      storageMode,
       signInAnonymously,
       linkAccount,
       signIn,
+      recoverAccount,
       signOut,
       deleteAccount,
     }),
-    [user, session, isLoading, isAnonymous]
+    [user, session, isLoading, isAnonymous, storageMode]
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
@@ -389,9 +544,11 @@ export function useAuthSafe(): AuthContextType {
       isLoading: false,
       isAnonymous: true,
       isCloudConnected: false,
+      storageMode: isSupabaseConfigured ? "supabase" : "local_server",
       signInAnonymously: async () => {},
       linkAccount: async () => ({ success: true }),
       signIn: async () => ({ success: true }),
+      recoverAccount: async () => ({ success: true }),
       signOut: async () => {},
       deleteAccount: async () => ({ success: true }),
     };

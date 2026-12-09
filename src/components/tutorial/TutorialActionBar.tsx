@@ -1,5 +1,5 @@
 import React from "react";
-import { Button } from "../ui/Button";
+import { Button } from "../ui";
 import type { TutorialStepConfig } from "./tutorialTypes";
 
 export interface TutorialActionBarProps {
@@ -28,30 +28,34 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
       ? "danger"
       : stepConfig.buttonVariant === "secondary"
         ? "secondary"
-        : "primary";
+        : "law";
 
   return (
-    <div className="h-[64px] shrink-0 w-full flex items-center justify-center px-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background-main border-t border-white/5 z-20">
-      <div className="w-full max-w-sm flex items-center justify-center h-full">
+    <div className="shrink-0 w-full flex items-center justify-center px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background-panel/90 border-t border-border-subtle shadow-neo-status z-dock">
+      <div className="w-full max-w-md flex items-center justify-center min-h-[44px]">
         {isModuleFinished ? (
           <Button
-            variant="primary"
+            variant="law"
+            fullWidth
             onClick={onFinishModuleClick}
-            className="w-full !min-h-[44px] touch-manipulation text-xs font-semibold tracking-wide uppercase shadow-[0_0_20px_rgba(37,99,235,0.4)]"
+            className="min-h-[44px] h-11 sm:h-12 touch-manipulation text-xs font-bold tracking-wider uppercase"
           >
             Завершить урок
           </Button>
         ) : stepConfig.buttonLabel && isActionEnabled ? (
           <Button
             variant={variant}
+            fullWidth
             onClick={onActionButtonClick}
-            className="w-full !min-h-[44px] touch-manipulation text-xs font-semibold tracking-wide uppercase transition-all duration-200 ring-2 ring-blue-400/80 shadow-[0_0_20px_rgba(37,99,235,0.4)] active:scale-95"
+            className="min-h-[44px] h-11 sm:h-12 touch-manipulation text-xs font-bold tracking-wider uppercase"
           >
             {stepConfig.buttonLabel}
           </Button>
         ) : (
-          <div className="text-[11px] font-sans text-zinc-400 tracking-wider text-center py-2 truncate max-w-full">
-            {defaultHint}
+          <div className="w-full min-h-[44px] px-3 py-2 rounded-neo-control bg-background-surface/90 border border-border-subtle flex items-center justify-center text-center">
+            <span className="text-xs font-sans text-zinc-300 leading-snug whitespace-normal break-words">
+              {defaultHint}
+            </span>
           </div>
         )}
       </div>

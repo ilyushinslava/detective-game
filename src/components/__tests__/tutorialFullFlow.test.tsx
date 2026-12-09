@@ -22,8 +22,11 @@ describe("Интерактивное обучение Академии — 3 к�
 
     expect(screen.getByText(/Академия детективов/i)).toBeDefined();
     expect(screen.getByText(/Пройдено:/i)).toBeDefined();
-    expect(screen.getByText(/0/i)).toBeDefined();
+    expect(screen.getByText("0")).toBeDefined();
     expect(screen.getByText(/\/3/i)).toBeDefined();
+    expect(screen.getByText("ДЕЛО №01")).toBeDefined();
+    expect(screen.getByText("ДЕЛО №02")).toBeDefined();
+    expect(screen.getByText("ДЕЛО №03")).toBeDefined();
 
     // 3 основных модуля
     expect(screen.getByText(/1\. Почерк убийцы/i)).toBeDefined();
@@ -88,9 +91,9 @@ describe("Интерактивное обучение Академии — 3 к�
     const finishLessonBtn = screen.getByRole("button", { name: /Завершить урок/i });
     fireEvent.click(finishLessonBtn);
 
-    // Возврат в меню Академии со статусом «Сдано»
+    // Возврат в меню Академии со статусом «ПРОЙДЕНО»
     expect(screen.getByText(/Академия детективов/i)).toBeDefined();
-    expect(screen.getByText(/Сдано/i)).toBeDefined();
+    expect(screen.getByTestId("tutorial-module-status-MANIAC").textContent).toBe("ПРОЙДЕНО");
 
     // Проверка записи в safeLocalStorage
     const saved = JSON.parse(

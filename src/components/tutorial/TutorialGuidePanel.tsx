@@ -1,4 +1,5 @@
 import React from "react";
+import { Badge, Card } from "../ui";
 import type { TutorialStepConfig } from "./tutorialTypes";
 
 export interface TutorialGuidePanelProps {
@@ -8,19 +9,36 @@ export interface TutorialGuidePanelProps {
 export const TutorialGuidePanel: React.FC<TutorialGuidePanelProps> = ({
   stepConfig,
 }) => {
+  const isThreatRole = stepConfig.neighborRole === "red";
+
   return (
     <div
       data-testid="tutorial-guide-panel"
-      className="w-full px-3 py-1 h-[84px] shrink-0 z-20 flex items-center justify-center pointer-events-none"
+      className="w-full px-3 sm:px-4 py-1.5 shrink-0 z-elevated flex items-center justify-center"
     >
-      <div className="w-full h-full max-w-sm sm:max-w-md bg-background-instruction/95 backdrop-blur-md border border-border-medium border-t-blue-500/50 rounded-neo-control px-3.5 py-1.5 shadow-2xl flex flex-col justify-center text-center pointer-events-auto overflow-hidden">
-        <div className="text-[10px] font-sans font-bold text-blue-400 uppercase tracking-widest leading-tight mb-0.5 truncate">
-          ШАГ <span className="font-mono">{stepConfig.step}/{stepConfig.totalSteps}</span> • {stepConfig.title}
+      <Card
+        variant={isThreatRole ? "default" : "accent"}
+        className={`neo-panel w-full max-w-md lg:max-w-xl px-3.5 py-2.5 flex flex-col gap-1.5 ${
+          isThreatRole ? "border-rose-500/35 border-t-rose-400/60" : ""
+        }`}
+      >
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <span className="font-display text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wider leading-tight whitespace-normal break-words">
+            {stepConfig.title}
+          </span>
+          <Badge
+            variant={isThreatRole ? "threat" : "law"}
+            pill
+            className="shrink-0 !text-[11px]"
+          >
+            ШАГ {stepConfig.step}/{stepConfig.totalSteps}
+          </Badge>
         </div>
-        <p className="text-xs text-zinc-200 font-sans leading-snug line-clamp-3 m-0">
+
+        <p className="text-xs text-zinc-200 font-sans leading-snug m-0 whitespace-normal break-words">
           {stepConfig.instruction}
         </p>
-      </div>
+      </Card>
     </div>
   );
 };

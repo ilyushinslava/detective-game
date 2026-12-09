@@ -1,12 +1,12 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { GameBoard } from "./GameBoard";
-import { shiftBoard, getAdjacentCharacters } from "../utils/gameLogic";
+import { shiftBoard } from "../utils/gameLogic";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
 import type { Character, LastShift } from "../types/game";
-import { ALL_CHARACTERS } from "../constants/characters";
 import { getCharacterPortraitPath } from "../constants/characterImages";
+import { Badge, Button, Card, Icons } from "./ui";
 import {
   type TutorialModule,
   type CanonicalTutorialModule,
@@ -317,49 +317,89 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     SECRET_SERVICE: "3. Директива «Ноль»",
   };
 
+  const moduleCaseNumbers: Record<CanonicalTutorialModule, string> = {
+    MANIAC: "ДЕЛО №01",
+    THIEF: "ДЕЛО №02",
+    SECRET_SERVICE: "ДЕЛО №03",
+  };
+
+  const totalSteps = currentStepConfig?.totalSteps || 1;
+  const neighborCenterId = currentStepConfig?.highlightNeighborCenterId || null;
+  const neighborRole = currentStepConfig?.neighborRole || "blue";
+  const isThreatStep = neighborRole === "red";
+
   return (
-    <div className="fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100">
-      {/* Слот 1: Шапка урока (фиксированная высота h-14 + pt-safe) */}
-      <div className="h-14 shrink-0 flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 border-b border-white/10 bg-zinc-950/80 backdrop-blur-md z-20 box-content">
-        <button
+    <div
+      className={`fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main ${
+        isThreatStep ? "neo-controller-atmosphere-threat" : "neo-controller-atmosphere-law"
+      } flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100`}
+    >
+      {/* Слот 1: Компактная шапка урока с номером дела, шкалой шагов и выходом */}
+      <header className="shrink-0 flex items-center justify-between gap-2.5 px-3 sm:px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2.5 border-b border-border-subtle bg-background-panel/90 shadow-neo-status z-header">
+        <Button
           ref={lessonBackRef}
+          variant="secondary"
           onClick={() => {
             soundManager.stopJingles?.();
             setCurrentModule("MENU");
           }}
           aria-label="В главное меню"
-          className="w-11 h-11 shrink-0 rounded-xl bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+          className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
         >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
-            <line x1="19" y1="12" x2="5" y2="12" />
-            <polyline points="12 19 5 12 12 5" />
-          </svg>
-        </button>
+          <Icons.ChevronLeft className="w-5 h-5" />
+        </Button>
 
-        <div className="flex-1 min-w-0 text-center flex flex-col items-center">
-          <span className="text-[10px] font-sans text-blue-400 uppercase tracking-widest font-semibold truncate max-w-full">
-            {moduleTitles[currentModule]}
-          </span>
-          <h2 className="text-xs sm:text-sm font-black tracking-wider text-zinc-100 uppercase truncate max-w-full">
-            {currentStepConfig?.title || "Обучение"}
-          </h2>
+        <div className="flex-1 min-w-0 flex flex-col items-center gap-1 text-center">
+          <div className="flex flex-wrap items-center justify-center gap-x-2 gap-y-0.5 leading-tight">
+            <span className="text-[11px] font-mono text-blue-400 uppercase tracking-widest font-bold">
+              {moduleCaseNumbers[currentModule]}
+            </span>
+            <h2 className="font-display text-xs sm:text-sm font-bold tracking-wider text-zinc-100 uppercase whitespace-normal break-words">
+              {moduleTitles[currentModule]}
+            </h2>
+          </div>
+
+          <div
+            className="w-full max-w-[200px] sm:max-w-[260px] flex items-center gap-1"
+            aria-hidden="true"
+          >
+            {Array.from({ length: totalSteps }, (_, idx) => {
+              const stepIdx = idx + 1;
+              const isPassed = isModuleFinished || stepIdx <= step;
+              return (
+                <span
+                  key={stepIdx}
+                  className={`h-1.5 flex-1 rounded-neo-pill transition-colors duration-200 ${
+                    isPassed
+                      ? isThreatStep && stepIdx === step && !isModuleFinished
+                        ? "bg-rose-600"
+                        : "bg-blue-600"
+                      : "bg-white/10"
+                  }`}
+                />
+              );
+            })}
+          </div>
         </div>
 
         <div className="shrink-0 flex items-center justify-end">
-          <span className="text-[11px] font-sans text-zinc-400 font-bold bg-zinc-900 px-2 py-1 rounded border border-white/10 whitespace-nowrap">
-            <span className="font-mono text-zinc-200">{step}</span>
-            <span className="font-mono text-zinc-500">/{currentStepConfig?.totalSteps || 1}</span>
-          </span>
+          <Badge
+            variant={isThreatStep ? "threat" : "law"}
+            pill
+            className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
+          >
+            Шаг {step} из {totalSteps}
+          </Badge>
         </div>
-      </div>
+      </header>
 
-      {/* Слот 2: Панель брифинга (ВСЕГДА сверху под шапкой, фиксированная высота h-[84px] shrink-0) */}
+      {/* Слот 2: Карточка-планшет инструктора */}
       {currentStepConfig && (
         <TutorialGuidePanel stepConfig={currentStepConfig} />
       )}
 
-      {/* Слот 3: Контейнер доски 5×5 (flex-1 min-h-0, абсолютно неподвижный) */}
-      <div className="tutorial-board flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2 relative overflow-hidden">
+      {/* Слот 3: Игровое поле по центру (единая сетка с основным матчем) */}
+      <div className="tutorial-board match-board-slot flex-1 min-h-0 flex items-center justify-center p-1.5 sm:p-3 relative overflow-hidden">
         <GameBoard
           mode={
             currentModule === "MANIAC"
@@ -369,6 +409,8 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
                 : "SECRET_SERVICE"
           }
           board={board}
+          sharedShiftGrid={true}
+          showLastShiftTrail={true}
           lastShift={lastShift}
           blockedShift={
             currentStepConfig?.step === 2 && lastShift
@@ -377,15 +419,20 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
           }
           highlightedArrowId={currentStepConfig?.highlightedArrowId || null}
           myCharacterId={currentStepConfig?.myCharacterId || null}
+          showKillerHints={Boolean(neighborCenterId && neighborRole === "red")}
+          killerSecretId={neighborRole === "red" ? neighborCenterId : null}
+          showDetectiveHints={Boolean(neighborCenterId && neighborRole === "blue")}
+          detectiveSecretId={neighborRole === "blue" ? neighborCenterId : null}
+          uniformedOfficerIds={patrolId ? [patrolId] : []}
           selectedCharacterId={selectedId || currentStepConfig?.targetCardId || null}
           targetVictimId={currentStepConfig?.targetCardId || undefined}
           radarTargetId={currentStepConfig?.radarTargetId || undefined}
           radarColorClass={
-            currentStepConfig?.neighborRole === "red"
-              ? "border-rose-500 ring-2 ring-rose-500/70"
-              : "border-blue-500 ring-2 ring-blue-500/70"
+            isThreatStep
+              ? "border-rose-600 ring-2 ring-rose-500/70"
+              : "border-blue-600 ring-2 ring-blue-500/70"
           }
-          myRoleColor={currentStepConfig?.neighborRole || "blue"}
+          myRoleColor={neighborRole}
           alibiIds={currentStepConfig?.alibiCardIds || []}
           onShift={handleShift}
           onSelectCharacter={handleCardClick}
@@ -393,7 +440,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         />
       </div>
 
-      {/* Слот 4: Нижняя панель действий (ВСЕГДА фиксированная высота h-[64px] shrink-0 + pb-safe) */}
+      {/* Слот 4: Нижняя панель действий в Thumb Zone */}
       {currentStepConfig && (
         <TutorialActionBar
           stepConfig={currentStepConfig}
@@ -411,46 +458,53 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md"
+            className="fixed inset-0 z-modal flex items-center justify-center p-4 bg-neo-scrim/85 backdrop-blur-md"
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
               animate={{ scale: 1, opacity: 1 }}
               exit={{ scale: 0.95, opacity: 0 }}
-              className="bg-background-instruction border border-border-medium rounded-neo-panel max-w-sm w-full p-5 shadow-2xl flex flex-col gap-4"
+              className="w-full max-w-sm"
             >
-              <div className="flex flex-col gap-1 text-center">
-                <span className="text-[10px] font-mono text-blue-400 uppercase tracking-widest font-semibold">
-                  Конспирация
-                </span>
-                <h3 className="text-base font-black text-white uppercase tracking-wider">
-                  Новая маска: София Романова
-                </h3>
-                <p className="text-xs text-zinc-300 font-sans leading-relaxed">
-                  Примите новую тайную личность, чтобы полиция потеряла ваш след в городе.
-                </p>
-              </div>
-
-              <div className="flex items-center justify-center py-2">
-                <div className="w-20 h-20 rounded-xl overflow-hidden border-2 border-blue-400/80 shadow-[0_0_20px_rgba(37,99,235,0.4)]">
-                  <img
-                    src={getCharacterPortraitPath("c7")}
-                    alt="София Романова"
-                    className="w-full h-full object-cover"
-                  />
-                </div>
-              </div>
-
-              <button
-                onClick={() =>
-                  handleConfirmDisguise(
-                    board.flat().find((c) => c.id === "c7") || board[0][0]
-                  )
-                }
-                className="w-full py-3 px-4 rounded-xl min-h-[44px] font-semibold text-xs tracking-wider uppercase bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_20px_rgba(37,99,235,0.4)] transition cursor-pointer touch-manipulation active:scale-98"
+              <Card
+                variant="accent"
+                className="neo-panel w-full p-5 flex flex-col gap-4"
               >
-                Подтвердить маску
-              </button>
+                <div className="flex flex-col items-center gap-1.5 text-center">
+                  <Badge variant="law" pill className="!text-[11px]">
+                    Конспирация
+                  </Badge>
+                  <h3 className="font-display text-lg font-bold text-white uppercase tracking-wider leading-tight">
+                    Новая маска: София Романова
+                  </h3>
+                  <p className="text-xs text-zinc-300 font-sans leading-relaxed m-0">
+                    Примите новую тайную личность, чтобы полиция потеряла ваш след в городе.
+                  </p>
+                </div>
+
+                <div className="flex items-center justify-center py-1">
+                  <div className="w-20 h-20 rounded-neo-control overflow-hidden border-2 border-blue-500/80 shadow-neo-card">
+                    <img
+                      src={getCharacterPortraitPath("c7")}
+                      alt="София Романова"
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
+                </div>
+
+                <Button
+                  variant="law"
+                  fullWidth
+                  onClick={() =>
+                    handleConfirmDisguise(
+                      board.flat().find((c) => c.id === "c7") || board[0][0]
+                    )
+                  }
+                  className="min-h-[44px] text-xs font-bold tracking-wider uppercase touch-manipulation"
+                >
+                  Подтвердить маску
+                </Button>
+              </Card>
             </motion.div>
           </motion.div>
         )}

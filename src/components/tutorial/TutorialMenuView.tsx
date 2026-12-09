@@ -1,5 +1,6 @@
 import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { Badge, Button, Card, Icons } from "../ui";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 import { TUTORIAL_MODULES_LIST } from "./tutorialProgress";
 
@@ -30,105 +31,143 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-curtain bg-background-main flex justify-center overflow-hidden font-sans select-none text-zinc-100 h-full w-full"
+      className="fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main neo-controller-atmosphere-law flex justify-center overflow-hidden font-sans select-none text-zinc-100"
     >
-      <div className="w-full max-w-lg md:max-w-2xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-zinc-950 md:border-x md:border-white/10 shadow-2xl">
-        {/* Шапка */}
-        <div className="flex items-center justify-between gap-2 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 shrink-0 border-b border-white/10 bg-zinc-950">
-          <button
+      <div className="w-full max-w-lg md:max-w-3xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-background-surface/95 md:border-x md:border-border-subtle shadow-neo-tv-panel">
+        {/* Шапка Академии */}
+        <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-panel/90 shadow-neo-status">
+          <Button
             ref={closeRef}
+            variant="secondary"
             onClick={onExit}
             aria-label="В главное меню"
-            className="w-11 h-11 shrink-0 rounded-neo-control bg-zinc-900/80 hover:bg-zinc-800 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20 active:scale-95 flex items-center justify-center transition cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400"
+            className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
           >
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className="w-5 h-5">
+            <svg
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              className="w-5 h-5"
+              aria-hidden="true"
+            >
               <line x1="18" y1="6" x2="6" y2="18" />
               <line x1="6" y1="6" x2="18" y2="18" />
             </svg>
-          </button>
+          </Button>
 
           <div className="flex-1 min-w-0 text-center flex flex-col items-center">
-            <span className="text-[10px] font-sans text-blue-400 uppercase tracking-widest font-semibold truncate max-w-full">
+            <span className="text-[11px] font-mono text-blue-400 uppercase tracking-widest font-semibold leading-tight">
               Обучение
             </span>
-            <h2 className="text-xs sm:text-sm font-black tracking-wider text-zinc-100 uppercase truncate max-w-full">
+            <h2 className="font-display text-base sm:text-lg font-bold tracking-wider text-zinc-100 uppercase leading-tight whitespace-normal break-words">
               Академия детективов
             </h2>
           </div>
 
           <div className="shrink-0 flex items-center justify-end">
-            <span className="text-[10px] font-sans text-zinc-400 whitespace-nowrap bg-zinc-900/80 px-2 py-1 rounded border border-white/10">
-              Пройдено: <b className="text-blue-400 font-mono font-bold">{completedModules.length}</b><span className="font-mono text-zinc-500">/3</span>
-            </span>
+            <Badge
+              variant={allModulesCompleted ? "law" : "neutral"}
+              pill
+              className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
+            >
+              <span>Пройдено:</span>
+              <b className="text-blue-400 font-mono font-bold">
+                {completedModules.length}
+              </b>
+              <span className="font-mono text-zinc-400">/3</span>
+            </Badge>
           </div>
-        </div>
+        </header>
 
-        {/* Список 3 модулей */}
-        <div className="flex-1 overflow-y-auto px-5 py-4 space-y-3.5 custom-scrollbar">
-          {TUTORIAL_MODULES_LIST.map((mod) => {
+        {/* Список 3 модулей (дел Академии) */}
+        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 sm:py-6 flex flex-col justify-center gap-3.5 custom-scrollbar">
+          {TUTORIAL_MODULES_LIST.map((mod, idx) => {
             const isCompleted = completedModules.includes(mod.id);
+            const caseNumber = `ДЕЛО №${String(idx + 1).padStart(2, "0")}`;
 
             return (
-              <button
-                type="button"
+              <Card
                 key={mod.id}
+                as="button"
+                type="button"
+                variant={isCompleted ? "accent" : "interactive"}
                 onClick={() => onStartModule(mod.id)}
-                className={`block w-full text-left p-4 rounded-neo-panel neo-card neo-control transition cursor-pointer shadow-lg border ${
-                  isCompleted
-                    ? "border-emerald-500/40 bg-emerald-950/10 hover:border-emerald-500/60"
-                    : "border-white/10 bg-zinc-900/50 hover:border-blue-500/40"
-                }`}
+                className="neo-panel neo-control block w-full text-left p-4 sm:p-5 cursor-pointer touch-manipulation min-h-[44px]"
               >
-                <span className="flex items-center justify-between mb-1">
-                  <span className="text-base font-black text-white uppercase tracking-wider">
-                    {mod.title}
-                  </span>
+                <div className="flex items-start justify-between gap-3 mb-1.5">
+                  <div className="min-w-0 flex flex-col gap-0.5">
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
+                      {caseNumber}
+                    </span>
+                    <span className="font-display text-base sm:text-lg font-bold text-white uppercase tracking-wide leading-snug whitespace-normal break-words">
+                      {mod.title}
+                    </span>
+                  </div>
+
                   {isCompleted ? (
-                    <span className="text-[11px] font-sans text-emerald-400 font-bold bg-emerald-500/10 px-2 py-0.5 rounded border border-emerald-500/30">
-                      Сдано
+                    <span
+                      data-testid={`tutorial-module-status-${mod.id}`}
+                      className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
+                    >
+                      ПРОЙДЕНО
                     </span>
                   ) : (
-                    <span className="text-[11px] font-sans text-blue-400 font-bold bg-blue-500/10 px-2 py-0.5 rounded border border-blue-500/30">
-                      Начать
-                    </span>
+                    <Badge
+                      data-testid={`tutorial-module-status-${mod.id}`}
+                      variant="neutral"
+                      className="shrink-0 !text-[11px] px-2.5 py-1"
+                    >
+                      ДОСТУПНО
+                    </Badge>
                   )}
-                </span>
-                <span className="block text-xs text-zinc-400 font-sans leading-relaxed">
+                </div>
+
+                <span className="block text-xs sm:text-sm text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
                   {mod.subtitle}
                 </span>
-              </button>
+              </Card>
             );
           })}
         </div>
 
-        {/* Нижний док действий */}
-        <div className="p-4 bg-zinc-950 border-t border-white/10 shrink-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
+        {/* Нижний док действий в Thumb Zone */}
+        <div className="px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-background-panel/90 border-t border-border-subtle shrink-0">
           {allModulesCompleted ? (
             isRewardClaimed ? (
-              <button
+              <Button
+                variant="secondary"
+                fullWidth
                 onClick={onExit}
                 data-testid="tutorial-main-action-btn"
-                className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-800 text-zinc-300 border border-white/10 hover:bg-zinc-700 transition cursor-pointer touch-manipulation flex items-center justify-center"
+                className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
                 Курс пройден (В меню)
-              </button>
+              </Button>
             ) : (
-              <button
+              <Button
+                variant="law"
+                fullWidth
                 onClick={onFinish}
                 data-testid="tutorial-main-action-btn"
-                className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-blue-600 hover:bg-blue-500 text-white shadow-[0_0_25px_rgba(37,99,235,0.4)] transition cursor-pointer touch-manipulation active:scale-98 flex items-center justify-center gap-2"
+                icon={<Icons.Coin className="w-4 h-4 text-amber-300" />}
+                className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
                 Завершить курс (+500 монет)
-              </button>
+              </Button>
             )
           ) : (
-            <button
+            <Button
+              variant="secondary"
+              fullWidth
               onClick={onExit}
               data-testid="tutorial-main-action-btn"
-              className="w-full py-3.5 px-4 rounded-neo-control min-h-[44px] font-black uppercase tracking-wider text-xs bg-zinc-900 text-zinc-400 border border-white/10 hover:text-white hover:bg-zinc-800 transition cursor-pointer touch-manipulation flex items-center justify-center"
+              className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
             >
               В главное меню
-            </button>
+            </Button>
           )}
         </div>
       </div>

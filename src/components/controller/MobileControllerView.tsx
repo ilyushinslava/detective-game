@@ -168,7 +168,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const boardSize = gameState?.board?.length || BOARD_GRID_SIZE;
   const isSecretService = gameState.mode === 'SECRET_SERVICE';
   const isKiller = playerRole === 'KILLER';
-  const mySpyIndex = playerRole === 'KILLER' ? 0 : 1;
+  const unmaskedSpyIndices = isSecretService && Array.isArray(gameState.spies)
+    ? gameState.spies
+        .map((spy, idx) => (spy?.secretId ? idx : -1))
+        .filter((idx) => idx !== -1)
+    : [];
+  const mySpyIndex = unmaskedSpyIndices.length === 1
+    ? unmaskedSpyIndices[0]
+    : (playerRole === 'KILLER' ? 0 : 1);
 
   // Очередь хода по каноническим правилам
   const isTurnActuallyMine = isSecretService

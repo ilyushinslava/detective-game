@@ -1466,6 +1466,13 @@ export default function App() {
                 players={tvPlayers}
                 readyClients={tvReadyClients}
                 selectedMode={tvSelectedMode}
+                onSelectMode={(mode) => {
+                  setTvSelectedMode(mode);
+                  partyService.sendAction({
+                    type: "CHANGE_SETTINGS",
+                    payload: { mode },
+                  });
+                }}
                 roleDistribution={tvRoleDistribution}
                 roomStatus={controllerRoomStatus}
                 hideExit={isAndroidTv}

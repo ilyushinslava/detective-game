@@ -17,6 +17,7 @@ export interface TvLobbyViewProps {
   connectedPlayers?: Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>;
   readyClients?: Set<string>;
   selectedMode?: GameModeType;
+  onSelectMode?: (mode: GameModeType) => void;
   roleDistribution?: "RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE";
   roomStatus?: string;
   onStartGame?: (mode: GameModeType, isPassAndPlay: boolean) => void;
@@ -83,6 +84,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   connectedPlayers,
   readyClients,
   selectedMode: propSelectedMode,
+  onSelectMode,
   roleDistribution: _roleDistribution,
   roomStatus,
   onStartGame,
@@ -339,6 +341,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                     onClick={() => {
                       soundManager.play('click');
                       setSelectedMode(m.id);
+                      onSelectMode?.(m.id);
                     }}
                     className={`group relative overflow-hidden p-3 lg:p-3.5 rounded-neo-panel bg-background-card border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[2.5em_auto_auto] justify-items-start gap-1.5 text-sm tv-lobby-wide:text-base ${
                       isSelected ? theme.selected : theme.normal

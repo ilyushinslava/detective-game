@@ -1980,6 +1980,7 @@ export default class GameRoomServer {
       );
       const TV_ALLOWED_ACTIONS = [
         "START_MATCH",
+        "CHANGE_SETTINGS",
         "TV_CONFIRM_RESTART",
         "TV_EXIT_TO_LOBBY",
         "TV_CLOSE_LOBBY",
@@ -2165,11 +2166,11 @@ export default class GameRoomServer {
       }
 
       if (action.type === "CHANGE_SETTINGS") {
-        if (!player?.isHost) {
+        if (!player?.isHost && !(this.isTvParty && isTvSender)) {
           try {
             sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
           } catch (_err) {}
-          console.warn("[GameRoomServer] Action rejected: CHANGE_SETTINGS can only be initiated by host.");
+          console.warn("[GameRoomServer] Action rejected: CHANGE_SETTINGS can only be initiated by host or TV display.");
           return;
         }
         if (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START") {

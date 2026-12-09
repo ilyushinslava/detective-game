@@ -407,6 +407,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const logContainerRef = useRef<HTMLDivElement>(null);
   const [pendingAction, setPendingAction] = useState<ActionDef | null>(null);
   const [isPeeking, setIsPeeking] = useState(false);
+  const [activeLocatorAnchorId, setActiveLocatorAnchorId] = useState<string | null>(null);
 
   // Личный блокнот расследования (IndexedDB / 0 WebSocket / 0 GameState)
   const { notes, marks, cycleMark, setMark, setNotesText, clearNotebook } = useDetectiveNotebook(gameState, playerRole);
@@ -533,9 +534,30 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     return Array.from(map.values());
   }, [gameState.board, gameState.mode, mySecretId, isKiller, gameState.uniformedOfficers]);
 
-  // Сетка 3x3 локатора вокруг игрока
+  // Секторы локатора 3×3: в «Оцеплении» у Полиции доступны тайный Шеф и все открытые патрульные
+  const patrolAnchorIds = useMemo(() => {
+    if (gameState.mode !== 'THIEF_HUNT' || isKiller || !gameState.uniformedOfficers?.length) {
+      return [];
+    }
+    return gameState.uniformedOfficers;
+  }, [gameState.mode, isKiller, gameState.uniformedOfficers]);
+
+  const effectiveLocatorCenterId = useMemo(() => {
+    if (activeLocatorAnchorId && patrolAnchorIds.includes(activeLocatorAnchorId)) {
+      return activeLocatorAnchorId;
+    }
+    return mySecretId;
+  }, [activeLocatorAnchorId, patrolAnchorIds, mySecretId]);
+
+  useEffect(() => {
+    if (activeLocatorAnchorId && !patrolAnchorIds.includes(activeLocatorAnchorId)) {
+      setActiveLocatorAnchorId(null);
+    }
+  }, [activeLocatorAnchorId, patrolAnchorIds]);
+
+  // Сетка 3x3 локатора вокруг активной опорной точки (игрока или выбранного патрульного)
   const locatorGrid = useMemo(() => {
-    if (!mySecretId || !gameState.board || gameState.board.length === 0) return [];
+    if (!effectiveLocatorCenterId || !gameState.board || gameState.board.length === 0) return [];
     const board = gameState.board;
     const boardRows = board.length;
     const boardCols = board[0].length;
@@ -544,7 +566,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     let centerC = -1;
     for (let r = 0; r < boardRows; r++) {
       for (let c = 0; c < boardCols; c++) {
-        if (board[r][c]?.id === mySecretId) {
+        if (board[r][c]?.id === effectiveLocatorCenterId) {
           centerR = r;
           centerC = c;
           break;
@@ -569,7 +591,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       const char = isOutOfBounds ? null : board[nr][nc];
       return { dr, dc, nr, nc, isOutOfBounds, isCenter, char };
     });
-  }, [mySecretId, gameState.board]);
+  }, [effectiveLocatorCenterId, gameState.board]);
 
   const isMaskHand = isThiefHuntMode(gameState.mode) && isKiller;
   const handIds = isMaskHand
@@ -726,7 +748,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       return;
     }
     if (act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
-      setSelectedTargetId(neighbors[0].id);
+      const preferredTarget =
+        act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT'
+          ? neighbors.find((c) => !gameState.uniformedOfficers?.includes(c.id))
+          : neighbors[0];
+      if (preferredTarget) {
+        setSelectedTargetId(preferredTarget.id);
+      }
     }
     setPendingAction(act);
   };
@@ -1459,6 +1487,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       disabled:
         activeAIThinking ||
         (act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
+        (act.id === 'ACCUSE' &&
+          gameState.mode === 'THIEF_HUNT' &&
+          Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId))) ||
         (act.id === 'SWEAR_IN_OFFICER' &&
           (!selectedTargetId ||
             !gameState.uniformedOfficers?.includes(selectedTargetId) ||
@@ -1631,6 +1662,49 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             <span className="whitespace-nowrap text-xs text-zinc-400 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
           )}
         </div>
+        {patrolAnchorIds.length > 0 && (
+          <div
+            data-testid="patrol-sector-switcher"
+            className="flex items-center gap-1 mb-1.5"
+          >
+            <button
+              type="button"
+              data-testid="locator-anchor-chief"
+              onClick={() => {
+                triggerHaptic('light');
+                setActiveLocatorAnchorId(null);
+              }}
+              className={`flex-1 min-h-[32px] px-2 py-1 rounded-lg border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+                !activeLocatorAnchorId
+                  ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
+                  : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
+              }`}
+            >
+              ШЕФ
+            </button>
+            {patrolAnchorIds.map((officerId, idx) => {
+              const isActiveAnchor = activeLocatorAnchorId === officerId;
+              return (
+                <button
+                  key={officerId}
+                  type="button"
+                  data-testid={`locator-anchor-officer-${idx}`}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setActiveLocatorAnchorId(officerId);
+                  }}
+                  className={`flex-1 min-h-[32px] px-2 py-1 rounded-lg border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+                    isActiveAnchor
+                      ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
+                      : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
+                  }`}
+                >
+                  {`ПАТРУЛЬ ${idx + 1}`}
+                </button>
+              );
+            })}
+          </div>
+        )}
         {locatorGrid.length === 0 ? (
           <div className="p-3 sm:p-4 rounded-neo-panel border border-dashed border-white/15 bg-background-surface/60 text-center">
             <span className="text-xs text-zinc-400 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
@@ -1682,6 +1756,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
                         character={char}
                         isSelected={isSelected}
+                        isUniformedOfficer={Boolean(gameState.uniformedOfficers?.includes(char.id))}
                         isError={char.id === errorTargetId}
                         isPVP={true}
                         onClick={() => {
@@ -1726,7 +1801,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       )}
                       {isCenter && (
                         <span className="absolute z-10 top-0.5 right-0.5 px-1 py-0.5 rounded bg-zinc-950/90 border border-blue-500/45 text-[10px] font-bold uppercase text-blue-300 pointer-events-none shadow-sm font-display tracking-wider leading-none">
-                          ВЫ
+                          {char.id === mySecretId ? 'ВЫ' : 'ПАТРУЛЬ'}
                         </span>
                       )}
                     </div>

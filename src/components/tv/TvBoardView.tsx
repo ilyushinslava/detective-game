@@ -338,9 +338,7 @@ const TvCell: React.FC<TvCellProps> = React.memo(({
       {/* 2. Тонкий стеклянный блик на верхней кромке карточки */}
       <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-panel z-base" />
 
-      {!inRadarArea && !inRadarCenter && (
-        <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
-      )}
+      <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
 
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
       <div className="flex items-center justify-between p-1 sm:p-1.5 z-10 w-full pointer-events-none">

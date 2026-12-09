@@ -123,6 +123,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "ROB_NEIGHBOR":
       return robNeighbor(state, action.payload.targetId);
     case "ACCUSE":
+    case "ARREST":
       if (state.mode === "LINE_UP") {
         return gameReducer(state, { ...action, type: "DUEL_ACCUSE" as any });
       }

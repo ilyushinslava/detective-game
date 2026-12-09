@@ -4,7 +4,7 @@ import type { GameAction } from "../types/multiplayer";
 import { partyService } from "../utils/partyPeer";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
-import { getAdjacentCharacters } from "../utils/gameLogic";
+import { getAdjacentCharacters, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
 import { filterCandidates } from "../utils/duelLogic";
 
@@ -600,29 +600,13 @@ export function useGameActions({
               isGameOver
             )
               return true;
-            if (
-              gameState.mode === "THIEF_HUNT" &&
-              gameState.uniformedOfficers?.includes(selectedId)
-            ) {
-              return true;
-            }
-            let isAdjacent = detectiveAdjacentIds.includes(selectedId);
-            let isSelf = selectedId === gameState.detectiveSecretId;
-            if (
-              gameState.mode === "THIEF_HUNT" &&
-              gameState.uniformedOfficers
-            ) {
-              const isNearOfficer = gameState.uniformedOfficers.some((offId) =>
-                getAdjacentCharacters(gameState.board, offId)
-                  .map((c) => c.id)
-                  .includes(selectedId)
-              );
-              const isOfficerSelf =
-                gameState.uniformedOfficers.includes(selectedId);
-              isAdjacent = isAdjacent || isNearOfficer;
-              isSelf = isSelf || isOfficerSelf;
-            }
-            return !isAdjacent && !isSelf;
+            return !isPoliceAccuseTargetInRange(
+              gameState.board,
+              gameState.mode,
+              gameState.detectiveSecretId,
+              gameState.uniformedOfficers,
+              selectedId
+            );
           })(),
           className:
             "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",

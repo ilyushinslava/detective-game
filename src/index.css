@@ -552,7 +552,7 @@ img, svg, button {
 
 @media (orientation: portrait) {
   .match-board {
-    --board-edge-side: 0.875rem;
+    --board-edge-side: 1rem;
     --board-edge-cap: 1rem;
     --board-gap: 0.125rem;
     --board-edge-delta: calc(2 * (var(--board-edge-cap) - var(--board-edge-side)));

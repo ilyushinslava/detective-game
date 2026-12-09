@@ -340,4 +340,53 @@ describe("MobileControllerView Component", () => {
     fireEvent.click(exitBtn);
     expect(onLeaveLobbySpy).toHaveBeenCalledTimes(1);
   });
+
+  it("THIEF_HUNT Police: switches 3x3 locator to patrol officers, allows arresting officer neighbor and blocks arresting officer self", () => {
+    const state = createInitialState("THIEF_HUNT", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    state.detectiveSecretId = state.board[0][0].id;
+    const officer1 = state.board[4][3];
+    const officer2 = state.board[0][4];
+    const officer1Neighbor = state.board[4][4];
+    state.uniformedOfficers = [officer1.id, officer2.id];
+    state.killerSecretId = officer1Neighbor.id;
+
+    const onDispatch = vi.fn();
+    render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="DETECTIVE"
+        onDispatchAction={onDispatch}
+      />
+    );
+
+    // Переключатель секторов (Шеф + 2 патрульных) отображается
+    expect(screen.getByTestId("patrol-sector-switcher")).toBeDefined();
+    expect(screen.getByTestId("locator-anchor-officer-0")).toBeDefined();
+    expect(screen.getByTestId("locator-anchor-officer-1")).toBeDefined();
+
+    // Переключаемся на сектор 1-го патрульного
+    fireEvent.click(screen.getByTestId("locator-anchor-officer-0"));
+
+    // В центре — сам патрульный с бейджем ПАТРУЛЬ; при его выборе Задержание заблокировано, а Вызов патруля активен
+    const officerCenterBtn = screen.getByRole("button", { name: officer1.name });
+    fireEvent.click(officerCenterBtn);
+    const accuseBtn = screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement;
+    const patrolBtn = screen.getByRole("button", { name: /Вызов патруля/i }) as HTMLButtonElement;
+    expect(accuseBtn.disabled).toBe(true);
+    expect(patrolBtn.disabled).toBe(false);
+
+    // Выбираем соседа 1-го патрульного и выполняем Задержание
+    const neighborCard = screen.getByRole("button", { name: officer1Neighbor.name });
+    fireEvent.click(neighborCard);
+    expect((screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+
+    expect(onDispatch).toHaveBeenCalledWith({
+      type: "ACCUSE",
+      payload: { targetId: officer1Neighbor.id },
+    });
+  });
 });

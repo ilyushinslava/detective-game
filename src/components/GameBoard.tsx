@@ -3,7 +3,7 @@ import { motion, LayoutGroup } from "framer-motion";
 import type { Character, LastShift, GameModeType } from "../types/game";
 import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
-import { isOppositeShift, getAdjacentCharacters } from "../utils/gameLogic";
+import { isOppositeShift, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
 import {
   ColShiftBar,
@@ -121,20 +121,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   }, [board, killerSecretId, killerAdjacentIds]);
 
   const dynamicDetectiveAdjacentIds = useMemo(() => {
-    if (detectiveSecretId) {
-      const base = getAdjacentCharacters(board, detectiveSecretId).map((c) => c.id);
-      if (mode === "THIEF_HUNT" && uniformedOfficerIds && uniformedOfficerIds.length > 0) {
-        const combined = new Set(base);
-        for (const officerId of uniformedOfficerIds) {
-          for (const c of getAdjacentCharacters(board, officerId)) {
-            if (c.id !== detectiveSecretId) {
-              combined.add(c.id);
-            }
-          }
-        }
-        return Array.from(combined);
-      }
-      return base;
+    if (detectiveSecretId || (mode === "THIEF_HUNT" && uniformedOfficerIds && uniformedOfficerIds.length > 0)) {
+      return getPoliceReachableNeighborIds(
+        board,
+        mode ?? "MANIAC_VS_OPERATIVE",
+        detectiveSecretId ?? "",
+        uniformedOfficerIds
+      );
     }
     return detectiveAdjacentIds;
   }, [board, detectiveSecretId, detectiveAdjacentIds, mode, uniformedOfficerIds]);
@@ -442,7 +435,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       onClick={() => handleCardClick(character.id)}
                     />
 
-                    {showLastShiftTrail && !isSelected && !isRadarCell && !isRadarTarget && (
+                    {showLastShiftTrail && !isSelected && (
                       <ShiftTrailCell shift={lastShift} row={rIdx} col={cIdx} rows={numRows} cols={numCols} />
                     )}
                     {(isRadarCell || isRadarTarget) && (

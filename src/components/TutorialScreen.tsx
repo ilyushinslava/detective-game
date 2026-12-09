@@ -364,8 +364,9 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       case "CHECK_NEIGHBOR": {
         if (
           !selectedId ||
-          !activeAgentId ||
-          !areAdjacent(gameState.board, activeAgentId, selectedId)
+          !reachAnchorIds.some((anchorId) =>
+            areAdjacent(gameState.board, anchorId, selectedId)
+          )
         ) {
           triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
           return;

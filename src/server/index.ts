@@ -1,4 +1,4 @@
-import { areAdjacent, createInitialState, isOppositeShift } from "../utils/gameLogic";
+import { areAdjacent, createInitialState, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
@@ -1768,6 +1768,7 @@ export default class GameRoomServer {
         action.type === "KILL_CHARACTER" ||
         action.type === "TARGET_KILL" ||
         action.type === "EXONERATE" ||
+        action.type === "ACCUSE" ||
         action.type === "ARREST" ||
         action.type === "STEAL" ||
         action.type === "ROB_NEIGHBOR" ||
@@ -1807,16 +1808,14 @@ export default class GameRoomServer {
           areAdjacent(board, this.state.gameState.killerSecretId, spatialTargetId) ||
           spatialTargetId === this.state.gameState.killerSecretId;
       } else if (action.type === "ACCUSE" || action.type === "ARREST") {
-        const detectiveSecretId = this.state.gameState.detectiveSecretId;
-        allowed =
-          areAdjacent(board, detectiveSecretId, spatialTargetId) ||
-          spatialTargetId === detectiveSecretId;
-        if (!allowed && this.state.mode === "THIEF_HUNT") {
-          const officers = this.state.gameState.uniformedOfficers || [];
-          allowed =
-            officers.includes(spatialTargetId) ||
-            officers.some((offId) => areAdjacent(board, offId, spatialTargetId));
-        }
+        const activeMode = this.state.gameState.mode || this.state.mode;
+        allowed = isPoliceAccuseTargetInRange(
+          board,
+          activeMode,
+          this.state.gameState.detectiveSecretId,
+          this.state.gameState.uniformedOfficers,
+          spatialTargetId,
+        );
       } else if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
         const actorSecretId = this.resolveSpyActorSecretId();
         allowed =

@@ -55,6 +55,7 @@ export type GameAction = BaseGameAction & (
   | { type: "KILL_CHARACTER"; payload: any }
   | { type: "ROB_NEIGHBOR"; payload: any }
   | { type: "ACCUSE"; payload: any }
+  | { type: "ARREST"; payload: any }
   | { type: "CAPTURE_SPY"; payload: any }
   | { type: "INTERROGATE"; payload: any }
   | { type: "ESCAPE_MANIAC" }

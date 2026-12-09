@@ -109,6 +109,71 @@ export function getAdjacentCharacters(
 }
 
 /**
+ * Возвращает список ID персонажей в зоне досягаемости 3×3 стороны Закона.
+ * В режиме «Оцепление» (THIEF_HUNT) объединяет соседей 3×3 тайного шефа
+ * и всех открытых патрульных офицеров (исключая самого шефа и самих патрульных).
+ */
+export function getPoliceReachableNeighborIds(
+  board: Character[][],
+  mode: GameModeType,
+  detectiveSecretId: string,
+  uniformedOfficers?: string[],
+): string[] {
+  const combined = new Set<string>();
+  if (detectiveSecretId) {
+    for (const c of getAdjacentCharacters(board, detectiveSecretId)) {
+      combined.add(c.id);
+    }
+  }
+  if (mode === "THIEF_HUNT" && uniformedOfficers && uniformedOfficers.length > 0) {
+    const officerSet = new Set(uniformedOfficers);
+    for (const officerId of uniformedOfficers) {
+      for (const c of getAdjacentCharacters(board, officerId)) {
+        combined.add(c.id);
+      }
+    }
+    combined.delete(detectiveSecretId);
+    for (const officerId of officerSet) {
+      combined.delete(officerId);
+    }
+  } else if (detectiveSecretId) {
+    combined.delete(detectiveSecretId);
+  }
+  return Array.from(combined);
+}
+
+/**
+ * Проверяет, доступна ли цель targetId для «Задержания» (ACCUSE / ARREST) стороны Закона.
+ * В «Оцеплении» допускает клетки в радиусе 3×3 вокруг тайного шефа И вокруг каждого
+ * открытого патрульного (кроме самих патрульных офицеров).
+ */
+export function isPoliceAccuseTargetInRange(
+  board: Character[][],
+  mode: GameModeType,
+  detectiveSecretId: string,
+  uniformedOfficers: string[] | undefined,
+  targetId: string,
+): boolean {
+  if (!targetId) return false;
+  if (mode === "THIEF_HUNT" && uniformedOfficers?.includes(targetId)) {
+    return false;
+  }
+  if (
+    detectiveSecretId &&
+    (targetId === detectiveSecretId ||
+      areAdjacent(board, detectiveSecretId, targetId))
+  ) {
+    return true;
+  }
+  if (mode === "THIEF_HUNT" && uniformedOfficers && uniformedOfficers.length > 0) {
+    return uniformedOfficers.some((offId) =>
+      areAdjacent(board, offId, targetId),
+    );
+  }
+  return false;
+}
+
+/**
  * Генерация классической открытой сетки игрового поля.
  * Создает матрицу size x size с открытыми подозреваемыми.
  */
@@ -635,23 +700,17 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
  */
 export function accuseCharacter(state: GameState, targetId: string): GameState {
   if (state.winner) return state;
-  if (state.mode === "THIEF_HUNT" && state.uniformedOfficers?.includes(targetId)) {
+  if (
+    !isPoliceAccuseTargetInRange(
+      state.board,
+      state.mode,
+      state.detectiveSecretId,
+      state.uniformedOfficers,
+      targetId,
+    )
+  ) {
     return state;
   }
-
-  let isAdjacent = areAdjacent(state.board, state.detectiveSecretId, targetId);
-  let isSelf = targetId === state.detectiveSecretId;
-
-  if (state.mode === "THIEF_HUNT" && state.uniformedOfficers) {
-    const isNearOfficer = state.uniformedOfficers.some((offId) =>
-      areAdjacent(state.board, offId, targetId),
-    );
-    const isOfficerSelf = state.uniformedOfficers.includes(targetId);
-    isAdjacent = isAdjacent || isNearOfficer;
-    isSelf = isSelf || isOfficerSelf;
-  }
-
-  if (!isAdjacent && !isSelf) return state;
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
   if (!targetChar || !targetChar.isAlive || targetChar.isExonerated) return state;

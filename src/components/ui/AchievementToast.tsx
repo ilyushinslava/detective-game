@@ -1,7 +1,7 @@
 // src/components/ui/AchievementToast.tsx
 // Neo-Noir всплывающее уведомление о получении достижения
 
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Achievement } from "../../data/achievements";
 import { Icons } from "./Icons";
@@ -21,10 +21,16 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   autoDismissMs = 4000,
   obscured = false,
 }) => {
+  const lastPlayedAchievementKeyRef = useRef<string | null>(null);
+
   useEffect(() => {
     if (achievement) {
-      soundManager.play("win");
-      triggerHaptic("success");
+      const achievementKey = String((achievement as { id?: string }).id || achievement.title);
+      if (lastPlayedAchievementKeyRef.current !== achievementKey) {
+        lastPlayedAchievementKeyRef.current = achievementKey;
+        soundManager.play("win");
+        triggerHaptic("success");
+      }
 
       const timer = setTimeout(() => {
         onClose();
@@ -32,6 +38,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
 
       return () => clearTimeout(timer);
     }
+    lastPlayedAchievementKeyRef.current = null;
   }, [achievement, onClose, autoDismissMs]);
 
   return (

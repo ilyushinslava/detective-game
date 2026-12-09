@@ -77,6 +77,12 @@ export function useMultiplayer({
   const sessionSupersededRef = useRef(false);
   const isTurnTimerPausedRef = useRef(false);
   const hasTurnTimerRef = useRef(false);
+  const prevRoomReadyNotifiedRef = useRef(false);
+  const prevSyncedAudioStateRef = useRef<{
+    lastShiftJson: string | null;
+    killCount: number;
+    trophiesKiller: number;
+  } | null>(null);
 
   useEffect(() => {
     const handleResume = () => {
@@ -120,27 +126,46 @@ export function useMultiplayer({
         if (state.mode) {
           setActiveMode(state.mode);
         }
-        setGameState((prev) => {
-          if (state.lastShift && JSON.stringify(state.lastShift) !== JSON.stringify(prev.lastShift)) {
-            soundManager.play("slide");
-          } else if ((state.killCount ?? 0) > (prev.killCount ?? 0)) {
-            soundManager.play("kill");
-          } else if ((state.trophiesKiller ?? 0) > (prev.trophiesKiller ?? 0)) {
-            soundManager.play("steal");
-          }
-          return {
-            ...state,
-            opponent: "ONLINE",
-            playerRole: role || state.playerRole || partyService.myRole || prev.playerRole,
-          };
-        });
+        const baseline = prevSyncedAudioStateRef.current ?? {
+          lastShiftJson: gameState.lastShift ? JSON.stringify(gameState.lastShift) : null,
+          killCount: gameState.killCount ?? 0,
+          trophiesKiller: gameState.trophiesKiller ?? 0,
+        };
+        const nextShiftJson = state.lastShift ? JSON.stringify(state.lastShift) : null;
+        const nextKillCount = state.killCount ?? 0;
+        const nextTrophiesKiller = state.trophiesKiller ?? 0;
+
+        // Вычисляем и проигрываем SFX вне setState-апдейтера (защита от двойного вызова в StrictMode и повторных STATE_SYNC)
+        if (nextShiftJson && nextShiftJson !== baseline.lastShiftJson) {
+          soundManager.play("slide");
+        } else if (nextKillCount > baseline.killCount) {
+          soundManager.play("kill");
+        } else if (nextTrophiesKiller > baseline.trophiesKiller) {
+          soundManager.play("steal");
+        }
+
+        prevSyncedAudioStateRef.current = {
+          lastShiftJson: nextShiftJson,
+          killCount: nextKillCount,
+          trophiesKiller: nextTrophiesKiller,
+        };
+
+        setGameState((prev) => ({
+          ...state,
+          opponent: "ONLINE",
+          playerRole: role || state.playerRole || partyService.myRole || prev.playerRole,
+        }));
       }
       if (status === "READY_TO_START") {
-        soundManager.play("confirm");
+        if (!prevRoomReadyNotifiedRef.current) {
+          prevRoomReadyNotifiedRef.current = true;
+          soundManager.play("confirm");
+        }
         setIsLobbyOpen(false);
         setHasStartedEver(true);
         setIsIntroPhase(true);
       } else if (status === "PLAYING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsLobbyOpen(false);
         setHasStartedEver(true);
         setIsIntroPhase(false);
@@ -158,17 +183,22 @@ export function useMultiplayer({
         setDualDisconnectGraceMs(null);
       }
       if (status === "WAITING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         if (partyService.isHost === false) {
           // Гость подключен и ждет старта
         }
       } else if (status === "EMPTY") {
+        prevRoomReadyNotifiedRef.current = false;
         safeSessionStorage.removeItem("mp_session");
         setIsLobbyOpen(true);
         setHasStartedEver(false);
       } else if (status === "READY_TO_START") {
-        soundManager.play("confirm");
+        if (!prevRoomReadyNotifiedRef.current) {
+          prevRoomReadyNotifiedRef.current = true;
+          soundManager.play("confirm");
+        }
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         setIsLobbyOpen(false);
@@ -176,6 +206,7 @@ export function useMultiplayer({
         setIsIntroPhase(true);
         setGameState((prev) => ({ ...prev, opponent: "ONLINE" }));
       } else if (status === "PLAYING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         setIsLobbyOpen(false);

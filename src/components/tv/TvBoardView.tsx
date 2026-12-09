@@ -596,32 +596,63 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       : gameState.currentTurn !== gameState.playerRole);
   const activeAIThinking = Boolean(isAIThinking ?? isAITurn);
 
-  // Синхронизация процедурного геймплейного звука при обновлении логов или действий
+  // Гарантированно глушим эмбиент лобби при входе на доску ТВ и длинные джинглы при выходе/реванше
+  useEffect(() => {
+    soundManager.stopTvAmbient?.();
+    soundManager.stopJingles?.();
+    return () => {
+      soundManager.stopJingles?.();
+    };
+  }, []);
+
+  // Синхронизация геймплейного звука без дублей между socket action и STATE_SYNC
+  const serializeShift = (shift: any): string | null =>
+    shift ? `${shift.type}:${shift.index}:${shift.direction}` : null;
+
   const prevLogsCountRef = useRef<number>(gameState?.log?.length || (gameState as any)?.logs?.length || 0);
-  const prevLastShiftRef = useRef<any>(gameState?.lastShift);
+  const prevLastShiftKeyRef = useRef<string | null>(serializeShift(gameState?.lastShift));
+  const prevShiftLogCountRef = useRef<number>(prevLogsCountRef.current);
+  const lastSocketActionSoundAtRef = useRef<number>(0);
+  const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
+
+  useEffect(() => {
+    if (prevWinnerRef.current && !gameState?.winner) {
+      // Старт реванша (SWAP / RANDOM / SAME): гасим победный трек и сбрасываем курсоры лога/сдвига
+      soundManager.stopJingles?.();
+      const resetLogsLen = gameState?.log?.length || (gameState as any)?.logs?.length || 0;
+      prevLogsCountRef.current = resetLogsLen;
+      prevShiftLogCountRef.current = resetLogsLen;
+      prevLastShiftKeyRef.current = serializeShift(gameState?.lastShift);
+    }
+    prevWinnerRef.current = gameState?.winner ?? null;
+  }, [gameState?.winner, gameState?.log, gameState?.lastShift]);
 
   useEffect(() => {
     const logs = gameState?.log || (gameState as any)?.logs || [];
+    if (logs.length < prevLogsCountRef.current) {
+      prevLogsCountRef.current = logs.length;
+      return;
+    }
     if (logs.length > prevLogsCountRef.current) {
       const newEntries = logs.slice(prevLogsCountRef.current);
+      prevLogsCountRef.current = logs.length;
+
+      // Если звук действия уже проигран напрямую из события сокета "action", не дублируем его по STATE_SYNC
+      if (Date.now() - lastSocketActionSoundAtRef.current < 800) {
+        return;
+      }
+
       for (const entry of newEntries) {
         const text = (typeof entry === 'string' ? entry : '').toLowerCase();
-        if (
+        if (text.includes('арест') || text.includes('раскрыт')) {
+          playArrestSound();
+        } else if (
           text.includes('ликвид') ||
           text.includes('убит') ||
           text.includes('устран') ||
-          text.includes('арест') ||
-          text.includes('раскрыт') ||
           text.includes('погиб')
         ) {
           playEliminateSound();
-        } else if (
-          text.includes('маневр') ||
-          text.includes('сдвиг') ||
-          text.includes('ряд') ||
-          text.includes('столбец')
-        ) {
-          playShiftSound();
         } else if (
           text.includes('допрос') ||
           text.includes('радар') ||
@@ -634,7 +665,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           playRadarPing();
         }
       }
-      prevLogsCountRef.current = logs.length;
     }
   }, [gameState?.log, (gameState as any)?.logs]);
 
@@ -672,11 +702,33 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     prevTurnRef.current = currentTurnKey;
   }, [gameState?.currentTurn, gameState?.activeSpyIndex, gameState?.winner, gameState?.mode, gameState?.spies]);
 
-  // Звуковой отклик и баннер на сдвиг поля (Приоритет 2, единый источник истины)
+  // Звуковой отклик и баннер на сдвиг поля (Приоритет 2, единый источник истины без ложных срабатываний на STATE_SYNC)
   useEffect(() => {
-    if (gameState?.lastShift && gameState.lastShift !== prevLastShiftRef.current) {
+    const logs = gameState?.log || (gameState as any)?.logs || [];
+    if (!gameState?.lastShift) {
+      prevLastShiftKeyRef.current = null;
+      prevShiftLogCountRef.current = logs.length;
+      return;
+    }
+
+    const nextShiftKey = serializeShift(gameState.lastShift);
+    const hasNewShiftLog =
+      logs.length > prevShiftLogCountRef.current &&
+      logs.slice(prevShiftLogCountRef.current).some((entry: unknown) => {
+        const text = (typeof entry === 'string' ? entry : '').toLowerCase();
+        return (
+          text.includes('маневр') ||
+          text.includes('сдвиг') ||
+          text.includes('ряд') ||
+          text.includes('столбец')
+        );
+      });
+
+    prevShiftLogCountRef.current = logs.length;
+
+    if (nextShiftKey !== prevLastShiftKeyRef.current || hasNewShiftLog) {
+      prevLastShiftKeyRef.current = nextShiftKey;
       playShiftSound();
-      prevLastShiftRef.current = gameState.lastShift;
       const { type, index, direction } = gameState.lastShift;
       const isRow = type === 'ROW';
       const isForward = direction === 'FORWARD';
@@ -697,7 +749,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         shiftDir,
       }, 1600);
     }
-  }, [gameState?.lastShift]);
+  }, [gameState?.lastShift, gameState?.log, (gameState as any)?.logs]);
 
   // Реакция на входящие действия с мобильного пульта и сетевые события
   useEffect(() => {
@@ -708,6 +760,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         action?.type === 'ACCUSE_CHARACTER' ||
         action?.type === 'SPY_CATCH'
       ) {
+        lastSocketActionSoundAtRef.current = Date.now();
         playEliminateSound();
         showBanner({
           id: `kill_${Date.now()}`,
@@ -717,6 +770,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           tone: 'danger',
         }, 2000);
       } else if (action?.type === 'ACCUSE' || action?.type === 'CAPTURE_SPY') {
+        lastSocketActionSoundAtRef.current = Date.now();
         if (action.payload?.isMiss) {
           soundManager.play('deny');
           showBanner({
@@ -737,6 +791,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           }, 2000);
         }
       } else if (action?.type === 'ROB_NEIGHBOR') {
+        lastSocketActionSoundAtRef.current = Date.now();
         playStealSound();
         showBanner({
           id: `steal_${Date.now()}`,
@@ -746,6 +801,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           tone: 'warning',
         }, 2000);
       } else if (action?.type === 'EXONERATE') {
+        lastSocketActionSoundAtRef.current = Date.now();
         soundManager.play('confirm');
         showBanner({
           id: `alibi_${Date.now()}`,
@@ -759,6 +815,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         action?.type === 'INTERROGATE_SPY' ||
         action?.type === 'RADAR_SCAN'
       ) {
+        lastSocketActionSoundAtRef.current = Date.now();
         playRadarPing();
       } else if (action?.type === 'SYNC_ERROR') {
         // Сервер шлёт SYNC_ERROR вместе с ACTION_REJECTED на один обычный отказ.

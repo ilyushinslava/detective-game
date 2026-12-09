@@ -693,6 +693,8 @@ export default function App() {
   ) => {
     matchResultRecordedRef.current = false;
     setMatchRatingInfo(null);
+    soundManager.stopAmbient?.();
+    soundManager.stopJingles?.();
     soundManager.play("confirm");
 
     const actualPlayerRole =
@@ -747,6 +749,7 @@ export default function App() {
   };
 
   const handleExitToMenu = () => {
+    soundManager.stopJingles?.();
     setIsPauseOpen(false);
     partyService.disconnect();
     safeSessionStorage.removeItem("mp_session");
@@ -756,6 +759,7 @@ export default function App() {
       setIsLobbyOpen(false);
       return;
     }
+    soundManager.stopAmbient?.();
     setTvPartyState("NONE");
     setIsLobbyOpen(true);
     if (gameState.winner) {
@@ -765,6 +769,8 @@ export default function App() {
   };
 
   const handleExitTvParty = () => {
+    soundManager.stopJingles?.();
+    soundManager.stopTvAmbient?.();
     if (tvPartyState === "TV_LOBBY") partyService.sendAction({ type: "TV_CLOSE_LOBBY" });
     partyService.disconnect();
     try {
@@ -795,6 +801,8 @@ export default function App() {
   };
 
   const handleEmergencyDisconnectCancel = () => {
+    soundManager.stopJingles?.();
+    soundManager.stopTvAmbient?.();
     setIsTvDisconnected(false);
     setTvConnectionFailure(null);
     partyService.disconnect();
@@ -1496,10 +1504,12 @@ export default function App() {
                 disconnectedPlayer={tvDisconnectedPlayer}
                 onExit={handleExitTvParty}
                 onExitToLobby={() => {
+                  soundManager.stopJingles?.();
                   partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
                   setTvPartyState("TV_LOBBY");
                 }}
                 onRestart={(roleAction = "SWAP") => {
+                  soundManager.stopJingles?.();
                   partyService.sendAction({
                     type: "TV_CONFIRM_RESTART",
                     payload: { roleAction },

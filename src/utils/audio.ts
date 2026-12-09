@@ -43,24 +43,47 @@ const SOUND_LIBRARY: Record<SoundType, string[]> = {
   tapMenu: [getPath('tapInMenu.mp3')],
 };
 
+const JINGLE_SOUNDS: readonly SoundType[] = ['win', 'lose', 'gameStart', 'splash'];
+const UI_SOUNDS: readonly SoundType[] = ['click', 'confirm', 'tapMenu', 'error', 'deny'];
+const ACTION_SOUNDS: readonly SoundType[] = [
+  'slide',
+  'kill',
+  'arrest',
+  'steal',
+  'patrol',
+  'disguise',
+  'radar',
+  'impact',
+];
+
+const JINGLE_PATHS = new Set<string>(
+  JINGLE_SOUNDS.flatMap((type) => SOUND_LIBRARY[type] || [])
+);
+
 class SoundController {
   private isSfxEnabled: boolean = true;
   private isAmbientEnabled: boolean = true;
   private ambientAudio: HTMLAudioElement | null = null;
+  private currentAmbientSrc: string | null = null;
+  private isAmbientSessionActive: boolean = false;
   private currentAmbientVolume = 0.25;
   private tvAmbientTargetVolume: number = 0.16;
   private lastPlayTime: Map<string, number> = new Map();
+  private echoSuppressionUntil: Map<SoundType, number> = new Map();
   private lastActionSoundTime = 0;
-  
-  // SFX каналы для предотвращения наложения звуков
+
+  // Эксклюзивные SFX-каналы (Web Audio + HTMLAudio fallback) для предотвращения наложения
   private activeUiSource: AudioBufferSourceNode | null = null;
+  private activeUiHtmlAudio: HTMLAudioElement | null = null;
   private activeActionSource: AudioBufferSourceNode | null = null;
-  
+  private activeActionHtmlAudio: HTMLAudioElement | null = null;
+  private activeJingleSource: AudioBufferSourceNode | null = null;
+  private activeJingleHtmlAudio: HTMLAudioElement | null = null;
+
   // Web Audio API
   private ctx: AudioContext | null = null;
   private bufferCache: Map<string, AudioBuffer> = new Map();
   private isDecodingMap: Map<string, Promise<AudioBuffer | null>> = new Map();
-  private isTvAmbientPlaying: boolean = false;
 
   // HTMLAudio fallback pool
   private audioPool: Map<string, HTMLAudioElement[]> = new Map();
@@ -174,13 +197,89 @@ class SoundController {
     }
   }
 
+  private resetHtmlAudio(audio: HTMLAudioElement | null): void {
+    if (!audio) return;
+    try {
+      if (typeof audio.pause === 'function') {
+        audio.pause();
+      }
+      audio.currentTime = 0;
+    } catch (_) {}
+  }
+
+  private stopChannel(channel: 'ui' | 'action' | 'jingle'): void {
+    if (channel === 'ui') {
+      if (this.activeUiSource) {
+        try {
+          this.activeUiSource.stop();
+        } catch (_) {}
+        this.activeUiSource = null;
+      }
+      if (this.activeUiHtmlAudio) {
+        this.resetHtmlAudio(this.activeUiHtmlAudio);
+        this.activeUiHtmlAudio = null;
+      }
+      return;
+    }
+
+    if (channel === 'action') {
+      if (this.activeActionSource) {
+        try {
+          this.activeActionSource.stop();
+        } catch (_) {}
+        this.activeActionSource = null;
+      }
+      if (this.activeActionHtmlAudio) {
+        this.resetHtmlAudio(this.activeActionHtmlAudio);
+        this.activeActionHtmlAudio = null;
+      }
+      return;
+    }
+
+    if (this.activeJingleSource) {
+      try {
+        this.activeJingleSource.stop();
+      } catch (_) {}
+      this.activeJingleSource = null;
+    }
+    if (this.activeJingleHtmlAudio) {
+      this.resetHtmlAudio(this.activeJingleHtmlAudio);
+      this.activeJingleHtmlAudio = null;
+    }
+  }
+
+  /**
+   * Гарантированная остановка длинных музыкальных джинглов (win / lose / gameStart / splash)
+   * при выходе из обучения, старте реванша или возврате в лобби.
+   */
+  public stopJingles(): void {
+    this.stopChannel('jingle');
+  }
+
+  /**
+   * Одноразовое подавление сетевого эха (STATE_SYNC) после локального оптимистичного SFX в ONLINE-матче.
+   */
+  public suppressNextEcho(type: SoundType, windowMs = 1200): void {
+    this.echoSuppressionUntil.set(type, Date.now() + windowMs);
+  }
+
+  private getMinDebounceMs(type: SoundType): number {
+    if (JINGLE_SOUNDS.includes(type)) return 600;
+    if (['kill', 'arrest', 'error', 'deny', 'steal'].includes(type)) return 250;
+    if (['slide', 'radar', 'patrol', 'disguise', 'impact'].includes(type)) return 140;
+    if (type === 'confirm') return 110;
+    return 85;
+  }
+
   private getOrCreateAudioPool(path: string): HTMLAudioElement[] | null {
     const existing = this.audioPool.get(path);
     if (existing) return existing;
     if (typeof Audio === 'undefined') return null;
 
+    // Для длинных музыкальных треков/джинглов строго 1 экземпляр (singleton)
+    const poolSize = JINGLE_PATHS.has(path) ? 1 : this.POOL_SIZE;
     const pool: HTMLAudioElement[] = [];
-    for (let i = 0; i < this.POOL_SIZE; i++) {
+    for (let i = 0; i < poolSize; i++) {
       const audio = new Audio(path);
       audio.preload = 'none';
       pool.push(audio);
@@ -194,48 +293,48 @@ class SoundController {
     if (!this.isSfxEnabled) return;
 
     const now = Date.now();
-    // Разделение SFX на каналы
-    const UI_SOUNDS: SoundType[] = ['click', 'confirm', 'error'];
-    const ACTION_SOUNDS: SoundType[] = [
-      'slide',
-      'kill',
-      'arrest',
-      'steal',
-      'patrol',
-      'disguise',
-      'radar',
-      'win',
-    ];
 
+    if (type === 'deny' || type === 'error') {
+      this.echoSuppressionUntil.clear();
+    } else {
+      const suppressUntil = this.echoSuppressionUntil.get(type);
+      if (suppressUntil !== undefined) {
+        this.echoSuppressionUntil.delete(type);
+        if (now < suppressUntil) {
+          return;
+        }
+      }
+    }
+
+    const isJingleSound = JINGLE_SOUNDS.includes(type);
     const isActionSound = ACTION_SOUNDS.includes(type);
     const isUiSound = UI_SOUNDS.includes(type);
 
-    // Защита от наложения: при запуске Action-звука принудительно гасим UI и предыдущий Action
-    if (isActionSound) {
-      this.lastActionSoundTime = now;
-      if (this.activeUiSource) {
-        try {
-          this.activeUiSource.stop();
-        } catch (_) {}
-        this.activeUiSource = null;
-      }
-      if (this.activeActionSource) {
-        try {
-          this.activeActionSource.stop();
-        } catch (_) {}
-        this.activeActionSource = null;
-      }
-    } else if (type === 'click' || type === 'tapMenu') {
+    if (!isJingleSound && (type === 'click' || type === 'tapMenu')) {
       if (now - this.lastActionSoundTime < 120) {
         return; // Подавляем общий клик кнопки при выполнении действия
       }
     }
 
-    // Анти-дребезг: микро-дебаунс 70мс на одинаковые подряд вызовы одного звука
+    // Анти-дребезг: защита от двойного триггера одинаковых SFX в коротком окне
     const last = this.lastPlayTime.get(type) || 0;
-    const minInterval = ['kill', 'arrest', 'error', 'deny', 'steal'].includes(type) ? 250 : 70;
+    const minInterval = this.getMinDebounceMs(type);
     if (now - last < minInterval) return;
     this.lastPlayTime.set(type, now);
+
+    // Защита от наложения каналов (Web Audio + HTMLAudio fallback)
+    if (isJingleSound) {
+      this.lastActionSoundTime = now;
+      this.stopChannel('ui');
+      this.stopChannel('action');
+      this.stopChannel('jingle');
+    } else if (isActionSound) {
+      this.lastActionSoundTime = now;
+      this.stopChannel('ui');
+      this.stopChannel('action');
+    } else if (isUiSound) {
+      this.stopChannel('ui');
+    }
 
     const variations = SOUND_LIBRARY[type];
     if (!variations || variations.length === 0) return;
@@ -243,7 +342,7 @@ class SoundController {
     const randomIndex = Math.floor(Math.random() * variations.length);
     const selectedPath = variations[randomIndex];
 
-    // Приоритет 1: Web Audio API (нулевая задержка, полифония, микширование)
+    // Приоритет 1: Web Audio API (нулевая задержка, контролируемые каналы)
     if (!this.ctx) {
       this.initAudioContext();
     }
@@ -265,7 +364,14 @@ class SoundController {
           gainNode.connect(this.ctx.destination);
 
           // Привязываем активный источник к соответствующему каналу
-          if (isActionSound) {
+          if (isJingleSound) {
+            this.activeJingleSource = source;
+            source.onended = () => {
+              if (this.activeJingleSource === source) {
+                this.activeJingleSource = null;
+              }
+            };
+          } else if (isActionSound) {
             this.activeActionSource = source;
             source.onended = () => {
               if (this.activeActionSource === source) {
@@ -295,18 +401,27 @@ class SoundController {
     // Приоритет 2: HTMLAudioElement fallback (создаётся лениво по первому запросу)
     try {
       const pool = this.getOrCreateAudioPool(selectedPath);
+      let sound: HTMLAudioElement | null = null;
       if (pool && pool.length > 0) {
-        const index = this.poolIndex.get(selectedPath) || 0;
-        const sound = pool[index];
-        
-        this.poolIndex.set(selectedPath, (index + 1) % this.POOL_SIZE);
-
-        sound.currentTime = 0;
-        sound.volume = Math.max(0, Math.min(1, volume));
-        sound.play()?.catch?.(() => {});
+        const index = (this.poolIndex.get(selectedPath) || 0) % pool.length;
+        sound = pool[index];
+        this.poolIndex.set(selectedPath, (index + 1) % pool.length);
       } else if (typeof Audio !== 'undefined') {
-        const sound = new Audio(selectedPath);
+        sound = new Audio(selectedPath);
+      }
+
+      if (sound) {
+        this.resetHtmlAudio(sound);
         sound.volume = Math.max(0, Math.min(1, volume));
+
+        if (isJingleSound) {
+          this.activeJingleHtmlAudio = sound;
+        } else if (isActionSound) {
+          this.activeActionHtmlAudio = sound;
+        } else if (isUiSound) {
+          this.activeUiHtmlAudio = sound;
+        }
+
         sound.play()?.catch?.(() => {});
       }
     } catch (err) {
@@ -314,13 +429,41 @@ class SoundController {
     }
   }
 
-  public playAmbient(volume = 0.25): void {
-    this.currentAmbientVolume = volume;
-    if (!this.isAmbientEnabled) return;
+  public playAmbient(volume = 0.25, trackFileName = 'ambient.mp3'): void {
+    this.currentAmbientVolume = Math.max(0, Math.min(1, volume));
+    this.isAmbientSessionActive = true;
+    const targetSrc = getPath(trackFileName);
+
+    if (!this.isAmbientEnabled) {
+      if (this.ambientAudio) {
+        this.resetHtmlAudio(this.ambientAudio);
+      }
+      this.currentAmbientSrc = targetSrc;
+      return;
+    }
+
+    // Строгий singleton-контроль BGM: при смене трека гарантированно останавливаем и сбрасываем предыдущий
+    if (this.ambientAudio && this.currentAmbientSrc !== targetSrc) {
+      this.resetHtmlAudio(this.ambientAudio);
+      this.ambientAudio = null;
+      this.currentAmbientSrc = null;
+    }
+
+    // Если этот же фоновый трек уже играет — обновляем громкость и не плодим повторный поток
+    if (this.ambientAudio && this.currentAmbientSrc === targetSrc && !this.ambientAudio.paused) {
+      this.ambientAudio.volume = this.currentAmbientVolume;
+      return;
+    }
 
     if (!this.ambientAudio) {
-      this.ambientAudio = new Audio(getPath('ambient.mp3'));
+      if (typeof Audio === 'undefined') return;
+      this.ambientAudio = new Audio(targetSrc);
       this.ambientAudio.loop = true;
+      this.currentAmbientSrc = targetSrc;
+    } else {
+      try {
+        this.ambientAudio.currentTime = 0;
+      } catch (_) {}
     }
 
     this.ambientAudio.volume = this.currentAmbientVolume;
@@ -328,8 +471,9 @@ class SoundController {
   }
 
   public stopAmbient(): void {
+    this.isAmbientSessionActive = false;
     if (this.ambientAudio) {
-      this.ambientAudio.pause();
+      this.resetHtmlAudio(this.ambientAudio);
     }
   }
 
@@ -353,6 +497,7 @@ class SoundController {
    */
   public startTvAmbient(volume: number = 0.16): void {
     this.tvAmbientTargetVolume = volume;
+    this.isAmbientSessionActive = true;
     if (!this.isAmbientEnabled) return;
     this.playAmbient(volume);
   }
@@ -372,30 +517,17 @@ class SoundController {
    * Полная остановка всех звуковых эффектов, фонового эмбиента и тонов Морзе
    */
   public stopAll(): void {
+    this.echoSuppressionUntil.clear();
     this.stopMorseTone();
     this.stopTvAmbient();
     this.stopAmbient();
-    if (this.activeUiSource) {
-      try {
-        this.activeUiSource.stop();
-      } catch (_) {}
-      this.activeUiSource = null;
-    }
-    if (this.activeActionSource) {
-      try {
-        this.activeActionSource.stop();
-      } catch (_) {}
-      this.activeActionSource = null;
-    }
-    if (this.audioPool && (typeof process === 'undefined' || !process.env?.VITEST)) {
+    this.stopChannel('ui');
+    this.stopChannel('action');
+    this.stopChannel('jingle');
+    if (this.audioPool) {
       for (const pool of this.audioPool.values()) {
         for (const audio of pool) {
-          try {
-            if (typeof audio.pause === 'function' && !audio.paused) {
-              audio.pause();
-              audio.currentTime = 0;
-            }
-          } catch (_) {}
+          this.resetHtmlAudio(audio);
         }
       }
     }
@@ -403,6 +535,11 @@ class SoundController {
 
   public toggleSfx(): boolean {
     this.isSfxEnabled = !this.isSfxEnabled;
+    if (!this.isSfxEnabled) {
+      this.stopChannel('ui');
+      this.stopChannel('action');
+      this.stopChannel('jingle');
+    }
     if (typeof window !== 'undefined') {
       safeLocalStorage.setItem('crime_city_sfx', this.isSfxEnabled ? 'true' : 'false');
     }
@@ -414,13 +551,12 @@ class SoundController {
     if (typeof window !== 'undefined') {
       safeLocalStorage.setItem('crime_city_ambient', this.isAmbientEnabled ? 'true' : 'false');
     }
-    
+
     if (!this.isAmbientEnabled) {
       if (this.ambientAudio) {
-        this.ambientAudio.pause();
+        this.resetHtmlAudio(this.ambientAudio);
       }
-      this.stopTvAmbient();
-    } else if (this.isAmbientEnabled) {
+    } else if (this.isAmbientSessionActive) {
       this.playAmbient(this.currentAmbientVolume);
     }
     return this.isAmbientEnabled;

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { TutorialScreen } from "../TutorialScreen";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
+import { soundManager } from "../../utils/audio";
 
 describe("Интерактивное обучение Академии — 3 канонических модуля, 11 шагов (tutorialFullFlow)", () => {
   beforeEach(() => {
@@ -252,5 +253,55 @@ describe("Интерактивное обучение Академии — 3 к�
     expect(exitBtn).toBeDefined();
     fireEvent.click(exitBtn);
     expect(onExit).toHaveBeenCalledTimes(1);
+  });
+
+  it("9. Повторный запуск обучения не дублирует победный трек и гарантированно глушит джинглы при выходе", () => {
+    const playSpy = vi.spyOn(soundManager, "play");
+    const stopJinglesSpy = vi.spyOn(soundManager, "stopJingles");
+
+    try {
+      // Запуск №1: проходим модуль 2 («Оцепление», 4 шага), завершаем урок и выходим
+      const firstRun = render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
+      fireEvent.click(screen.getByText(/2\. Оцепление/i));
+      fireEvent.click(screen.getAllByAltText("Анна Мороз")[0]);
+      fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Подтвердить маску/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
+      fireEvent.click(screen.getAllByAltText("София Романова")[0]);
+      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+
+      // Трек победы срабатывает строго 1 раз за прохождение урока (кнопка «Завершить урок» не запускает второй поток win)
+      const winCallsFirstRun = playSpy.mock.calls.filter(([type]) => type === "win");
+      expect(winCallsFirstRun).toHaveLength(1);
+
+      fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
+      expect(playSpy.mock.calls.filter(([type]) => type === "win")).toHaveLength(1);
+      expect(stopJinglesSpy).toHaveBeenCalled();
+
+      // Размонтирование при закрытии обучения снова гарантированно гасит джинглы
+      stopJinglesSpy.mockClear();
+      firstRun.unmount();
+      expect(stopJinglesSpy).toHaveBeenCalledTimes(1);
+
+      // Запуск №2: повторно открываем обучение и проходим тот же модуль — снова строго 1 запуск win без наложения
+      playSpy.mockClear();
+      const secondRun = render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
+      fireEvent.click(screen.getByText(/2\. Оцепление/i));
+      fireEvent.click(screen.getAllByAltText("Анна Мороз")[0]);
+      fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Подтвердить маску/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
+      fireEvent.click(screen.getAllByAltText("София Романова")[0]);
+      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
+
+      expect(playSpy.mock.calls.filter(([type]) => type === "win")).toHaveLength(1);
+      secondRun.unmount();
+    } finally {
+      playSpy.mockRestore();
+      stopJinglesSpy.mockRestore();
+    }
   });
 });

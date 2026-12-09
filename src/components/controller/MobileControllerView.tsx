@@ -221,13 +221,19 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
   };
 
+  useEffect(() => {
+    return () => {
+      soundManager.stopJingles?.();
+    };
+  }, []);
+
   // Тактильный отклик и звуковое уведомление при передаче хода или смене фазы данному игроку
   const prevTurnRef = useRef(isTurnActuallyMine);
   const prevPhaseRef = useRef(gameState?.phase);
   useEffect(() => {
     const turnGained = !prevTurnRef.current && isTurnActuallyMine;
     const phaseChangedToMyTurn = prevPhaseRef.current !== gameState?.phase && isTurnActuallyMine;
-    if ((turnGained || phaseChangedToMyTurn) && gameState?.winner === null) {
+    if ((turnGained || phaseChangedToMyTurn) && !gameState?.winner) {
       triggerHaptic('turn');
       if (isLocalSfxEnabled || safeLocalStorage.getItem('controller_sfx_enabled') !== 'false') {
         soundManager.play('confirm', 0.65);

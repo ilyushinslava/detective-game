@@ -197,6 +197,9 @@ export function useGameActions({
       return;
     }
     soundManager.play("slide");
+    if (gameState.opponent === "ONLINE") {
+      soundManager.suppressNextEcho?.("slide");
+    }
     triggerHaptic("light");
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
@@ -215,6 +218,9 @@ export function useGameActions({
       return;
     if (Date.now() - lastKillSoundTimeRef.current > 300) {
       soundManager.play("kill");
+      if (gameState.opponent === "ONLINE") {
+        soundManager.suppressNextEcho?.("kill");
+      }
       lastKillSoundTimeRef.current = Date.now();
     }
     triggerHaptic("heavy");
@@ -234,6 +240,9 @@ export function useGameActions({
     if (!selectedId || gameState.currentTurn !== "KILLER" || !isHumanTurn)
       return;
     soundManager.play("steal");
+    if (gameState.opponent === "ONLINE") {
+      soundManager.suppressNextEcho?.("steal");
+    }
     triggerHaptic("medium");
     dispatchAction({
       type: "ROB_NEIGHBOR",

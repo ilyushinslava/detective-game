@@ -452,6 +452,40 @@ img, svg, button {
   letter-spacing: 0.11em;
 }
 
+.tv-board-cell .neo-stamp-band--large .neo-stamp-band-text {
+  max-width: 76%;
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.tv-board-cell .neo-stamp-band-text > span:last-child {
+  min-width: 0;
+}
+
+@media (width < 640px) {
+  .tv-board-cell .neo-stamp-band-zone--large {
+    position: relative;
+    inset: auto;
+  }
+
+  .tv-board-cell .neo-stamp-band--large {
+    position: relative;
+    top: auto;
+    padding: 1px 5px;
+    translate: 0 50%;
+  }
+
+  .tv-board-cell .neo-stamp-band--large .neo-stamp-band-text {
+    font-size: 11px;
+    letter-spacing: 0;
+    max-width: 84%;
+  }
+
+  .tv-board-cell .neo-stamp-band-sub {
+    display: none;
+  }
+}
+
 .neo-stamp-band--dead .neo-stamp-band-text {
   color: var(--neo-stamp-dead-text);
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px var(--neo-stamp-dead-glow);

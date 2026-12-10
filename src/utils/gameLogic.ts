@@ -355,7 +355,7 @@ export function createInitialState(
   let formatDesc = "";
   if (mode === "SECRET_SERVICE") {
     if (opponent === "PVP") formatDesc = "Дуэль разведок (Локально: Фантом против Призрака, поле 5x5)";
-    else if (opponent === "ONLINE") formatDesc = "Сетевая дуэль разведок (2 игрока, поле 5x5)";
+    else if (opponent === "ONLINE") formatDesc = `Сетевая игра (${spies?.length ?? 2} игрока, поле ${boardSize}×${boardSize})`;
     else formatDesc = "Дуэльное шпионское противостояние (2 игрока, поле 5x5)";
   } else {
     formatDesc = opponent === "AI" ? "Против бота" : opponent === "ONLINE" ? "Сетевая игра" : "Вдвоем";

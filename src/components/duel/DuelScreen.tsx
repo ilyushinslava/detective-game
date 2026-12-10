@@ -158,7 +158,7 @@ export const DuelScreen = ({
         </button>
 
         {/* Turn & Penalty Indicators */}
-        <div className="flex flex-col items-center justify-center">
+        <div className="min-w-0 flex flex-col items-center justify-center text-center">
           <div
             className={`neo-clearance-tag ${
               state.currentTurn === "DETECTIVE"
@@ -168,7 +168,7 @@ export const DuelScreen = ({
           >
             <span className="neo-clearance-spine" />
             <span
-              className={`text-[11px] font-black uppercase tracking-widest px-2.5 py-0.5 ${
+              className={`text-[11px] font-black uppercase tracking-wide sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 ${
                 state.currentTurn === "DETECTIVE" ? "text-blue-200" : "text-rose-200"
               }`}
             >
@@ -262,8 +262,8 @@ export const DuelScreen = ({
           {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
           <div className="pt-1.5 neo-dossier-perforation flex items-center justify-between text-[11px]">
             {lastAccusation ? (
-              <div className="w-full flex items-center justify-between gap-1.5 font-mono min-w-0">
-                <div className="flex items-center gap-1 shrink-0">
+              <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
+                <div className="flex flex-wrap items-center gap-1 max-w-full">
                   <span className="text-zinc-400 text-[11px] whitespace-nowrap">ОБВИНЕНИЕ:</span>
                   <span
                     className={`font-black uppercase px-1.5 py-0.5 rounded ${
@@ -285,7 +285,7 @@ export const DuelScreen = ({
                 <span className="text-zinc-500 shrink-0">➔</span>
 
                 <span
-                  className={`shrink-0 font-black px-1.5 py-0.5 rounded text-[11px] uppercase tracking-wider ${
+                  className={`max-w-full font-black px-1.5 py-0.5 rounded text-[11px] uppercase tracking-wider ${
                     lastAccusation.isHit
                       ? "bg-blue-950/90 text-blue-200 border border-blue-500/75 shadow-[0_0_8px_rgba(37,99,235,0.4)]"
                       : "bg-rose-950/90 text-rose-300 border border-rose-700/70"

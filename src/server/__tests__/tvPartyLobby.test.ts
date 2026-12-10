@@ -40,6 +40,35 @@ describe("TV Party: запуск и жизнь лобби", () => {
     server.onClose(conn);
   }
 
+  it.each([3, 4])("сбрасывает состояние ТВ-матча на %i игрока при реванше", (count) => {
+    const tv = connect("tv", "TV_DISPLAY");
+    action(tv, "CHANGE_SETTINGS", { mode: "SECRET_SERVICE" });
+    const players = Array.from({ length: count }, (_, i) => connect(`player-${i}`, "CONTROLLER"));
+    players.forEach((player) => action(player, "PLAYER_READY"));
+    action(tv, "START_MATCH", { mode: "SECRET_SERVICE" });
+    const initial = server.state.gameState;
+    expect(initial.spies).toHaveLength(count);
+    initial.spies![0].trophies = 2;
+    initial.winner = "KILLER";
+    initial.activeSpyIndex = count - 1;
+    initial.lastShift = { type: "ROW", index: 0, direction: "FORWARD" };
+    server.state.status = "FINISHED";
+
+    action(tv, "TV_CONFIRM_RESTART");
+
+    const next = server.state.gameState;
+    expect(server.state.status).toBe("PLAYING");
+    expect(next).not.toBe(initial);
+    expect(next.spies?.map((spy) => spy.trophies)).toEqual(Array(count).fill(0));
+    expect(next).toMatchObject({
+      winner: null, activeSpyIndex: 0, spyTargetTrophies: 2, lastShift: null, matchPot: initial.matchPot,
+    });
+    expect(next.log[0]).toContain(`${count} игрока`);
+    players.forEach((player, index) => {
+      expect(message(player, "STATE_UPDATE")?.state.spies[index].secretId).toBe(next.spies?.[index].secretId);
+    });
+  });
+
   it("разрешает запуск с текущего ТВ после готовности обоих телефонов и игнорирует повтор", () => {
     const tv = connect("tv", "TV_DISPLAY");
     const host = connect("host", "CONTROLLER");

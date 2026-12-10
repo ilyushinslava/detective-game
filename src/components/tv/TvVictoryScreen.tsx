@@ -136,9 +136,9 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         </div>
 
         {/* Сетка досье и разоблачения тайной личности */}
-        <div className="grid grid-cols-2 gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
+        <div className="grid grid-cols-2 gap-2 sm:gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
           {/* Левая колонка: Сорванная маска преступника */}
-          <div className="neo-panel p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/65 shadow-neo-tv-panel flex flex-col items-center justify-between text-center min-h-0">
+          <div className="neo-panel p-2 sm:p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/65 shadow-neo-tv-panel flex flex-col items-center justify-between text-center min-h-0 min-w-0">
             <div className="text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">
               ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
             </div>
@@ -193,27 +193,27 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           </div>
 
           {/* Правая колонка: Досье партии и детектив */}
-          <div className="neo-panel p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-blue-500/65 shadow-neo-tv-panel flex flex-col justify-between min-h-0">
-            <div className="flex items-center justify-between mb-2">
+          <div className="neo-panel p-2 sm:p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-blue-500/65 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0">
+            <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
               <span className="text-xs font-display uppercase tracking-widest text-blue-300/90 font-bold">
                 МАТЕРИАЛЫ СЛЕДСТВИЯ
               </span>
               <span className="text-xs font-mono text-zinc-400 font-bold">{elapsedTime}</span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 my-auto">
-              <div className="neo-panel p-3 rounded-neo-panel text-center">
+            <div className="grid grid-cols-2 gap-1 sm:gap-3 my-auto">
+              <div className="neo-panel min-w-0 p-1 sm:p-3 rounded-neo-panel text-center">
                 <div className="text-2xl lg:text-3xl font-black text-white font-display">{turnCount}</div>
-                <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
+                <div className="text-[11px] sm:text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
               </div>
-              <div className="neo-panel p-3 rounded-neo-panel text-center">
+              <div className="neo-panel min-w-0 p-1 sm:p-3 rounded-neo-panel text-center">
                 <div className="text-2xl lg:text-3xl font-black text-rose-400 font-display">{eliminatedCount}</div>
-                <div className="text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
+                <div className="text-[11px] sm:text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
               </div>
             </div>
 
             {/* Блок детектива */}
-            <div className="neo-panel p-3 rounded-neo-panel border-blue-500/35 flex items-center gap-3">
+            <div className="neo-panel p-1.5 sm:p-3 rounded-neo-panel border-blue-500/35 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-3">
               <div className="w-12 h-12 rounded-neo-control overflow-hidden bg-background-main shrink-0 border border-blue-500/40">
                 {detectivePortraitUrl ? (
                   <img

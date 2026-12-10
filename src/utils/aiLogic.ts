@@ -2,6 +2,8 @@ import type { GameState, LastShift, Character, Role } from "../types/game";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
 import { filterCandidates } from "./duelLogic";
+import { gameReducer } from "./gameReducer";
+import { GAME_RULES } from "../constants/gameRules";
 import {
   getAdjacentCharacters,
   getCharacterCoords,
@@ -9,7 +11,8 @@ import {
   killCharacter,
   accuseCharacter,
   exonerateFromHand,
-  disguiseKiller,
+  getPoliceReachableNeighborIds,
+  isPoliceAccuseTargetInRange,
   shiftBoard,
   spyCatch,
   spyInterrogate,
@@ -110,7 +113,7 @@ export function getThiefCandidates(state: GameState): Set<string> {
   for (const c of flatBoard) {
     if (!c.isAlive) continue;
     if (c.id === state.detectiveSecretId) continue;
-    if (officers.has(c.id)) continue;
+    if (c.isExonerated || officers.has(c.id)) continue;
     candidates.add(c.id);
   }
 
@@ -197,6 +200,7 @@ export function getSecretServiceEnemyCandidates(
 // ============================================================================
 
 export function getKillerAIMove(state: GameState): GameState {
+  if (state.mode === "LINE_UP") return getDuelAIMove(state);
   if (state.winner) return state;
 
   const killerNeighbors = getAdjacentCharacters(
@@ -221,29 +225,6 @@ export function getKillerAIMove(state: GameState): GameState {
     );
     if (victimTarget) {
       return killCharacter(state, victimTarget.id);
-    }
-  } else if (state.mode === "LINE_UP") {
-    const validTargets = killerNeighbors.filter(
-      (c) => c.isAlive && !c.isExonerated,
-    );
-    if (validTargets.length > 0) {
-      // Бьём по цели с наименьшим числом оставшихся алиби
-      const chosen = validTargets[0];
-      return killCharacter(state, chosen.id);
-    }
-
-    // Маскировка при скоплении оправданных свидетелей
-    const isFirstTurnKiller = state.killCount === 0;
-    const exoneratedNeighbors = killerNeighbors.filter(
-      (c) => c.isExonerated,
-    ).length;
-    if (
-      !isFirstTurnKiller &&
-      exoneratedNeighbors >= 3 &&
-      state.evidenceDeck.length > 0 &&
-      Math.random() < 0.4
-    ) {
-      return disguiseKiller(state);
     }
   }
 
@@ -286,10 +267,6 @@ export function getKillerAIMove(state: GameState): GameState {
           score += delta * 50;
           score += (5 - distAfter) * 15;
         }
-      } else if (state.mode === "LINE_UP") {
-        const simNeighbors = getAdjacentCharacters(simBoard, state.killerSecretId);
-        const lethalCount = simNeighbors.filter((c) => c.isAlive && !c.isExonerated).length;
-        score += lethalCount * 25;
       }
 
       // Б. Взаимодействие с детективом
@@ -359,6 +336,7 @@ export function getKillerAIMove(state: GameState): GameState {
 }
 
 export function getDetectiveAIMove(state: GameState): GameState {
+  if (state.mode === "LINE_UP") return getDuelAIMove(state);
   if (state.winner) return state;
 
   const candidates = getManiacCandidates(state);
@@ -533,18 +511,18 @@ export function getThiefAIMove(state: GameState): GameState {
   }
 
   // 2. МАСКИРОВКА ПРИ УГРОЗЕ АРЕСТА
-  const officers = new Set(state.uniformedOfficers || []);
-  const isNearPolice = neighbors.some(
-    (c) => c.id === state.detectiveSecretId || officers.has(c.id),
-  );
+  const inArrestRange = (board: Character[][], id: string) =>
+    isPoliceAccuseTargetInRange(board, state.mode, state.detectiveSecretId, state.uniformedOfficers, id);
 
-  if (isNearPolice && state.killerHand && state.killerHand.length > 0) {
-    const maskId = state.killerHand[0];
-    const disguisedState = fastDisguise(state, maskId);
-    return {
-      ...disguisedState,
-      currentTurn: "DETECTIVE",
-    };
+  if (inArrestRange(state.board, state.killerSecretId)) {
+    const livingIds = new Set(state.board.flat().filter((c) => c.isAlive).map((c) => c.id));
+    const maskId = state.killerHand?.find((id) =>
+      id !== state.killerSecretId && id !== state.detectiveSecretId &&
+      !state.uniformedOfficers?.includes(id) &&
+      livingIds.has(id) &&
+      !inArrestRange(state.board, id),
+    );
+    if (maskId) return fastDisguise(state, maskId);
   }
 
   // 3. ТАКТИЧЕСКИЙ СДВИГ ВОРА
@@ -576,11 +554,8 @@ export function getThiefAIMove(state: GameState): GameState {
       score += simUnrobbedCount * 30;
 
       // Б. Уклонение от зоны полиции
-      const isSimNearDet = simNeighbors.some((c) => c.id === state.detectiveSecretId);
-      const isSimNearOfficer = simNeighbors.some((c) => officers.has(c.id));
-
-      if (isSimNearDet || isSimNearOfficer) {
-        score -= 90; // Фатальная ошибка — подставиться под облаву
+      if (inArrestRange(simBoard, state.killerSecretId)) {
+        score -= 300; // Безопасный сдвиг важнее числа доступных монет.
       } else {
         const detDist = getChebyshevDist(simThiefCoords, simDetCoords);
         score += Math.min(detDist, 4) * 10;
@@ -635,23 +610,10 @@ export function getPoliceAIMove(state: GameState): GameState {
   if (state.winner) return state;
 
   const candidates = getThiefCandidates(state);
-  const zoneIds = new Set<string>();
-
-  // Зона контроля детектива
-  const detNeighbors = getAdjacentCharacters(state.board, state.detectiveSecretId);
-  detNeighbors.forEach((c) => zoneIds.add(c.id));
-
-  // Зона контроля патрульных офицеров
-  if (state.uniformedOfficers) {
-    state.uniformedOfficers.forEach((offId) => {
-      const offNeighbors = getAdjacentCharacters(state.board, offId);
-      offNeighbors.forEach((c) => zoneIds.add(c.id));
-    });
-  }
-
-  const suspectsInZone = state.board
-    .flat()
-    .filter((c) => c.isAlive && zoneIds.has(c.id) && candidates.has(c.id));
+  const getSuspectsInRange = (board: Character[][]) =>
+    getPoliceReachableNeighborIds(board, state.mode, state.detectiveSecretId, state.uniformedOfficers)
+      .filter((id) => candidates.has(id));
+  const suspectsInZone = getSuspectsInRange(state.board);
 
   // 1. АРЕСТ ВОРА
   // Арестуем при высокой дедуктивной уверенности или критическом запасе монет вора
@@ -659,8 +621,7 @@ export function getPoliceAIMove(state: GameState): GameState {
   const isEmergency = thiefCoins >= 4; // Вор на грани победы
 
   if ((suspectsInZone.length === 1 && candidates.size <= 4) || (isEmergency && suspectsInZone.length > 0)) {
-    const target = suspectsInZone[0];
-    const resultState = accuseCharacter(state, target.id);
+    const resultState = accuseCharacter(state, suspectsInZone[0]);
     if (resultState !== state) {
       return {
         ...resultState,
@@ -673,6 +634,7 @@ export function getPoliceAIMove(state: GameState): GameState {
   if (
     state.uniformedOfficers &&
     state.uniformedOfficers.length > 0 &&
+    thiefCoins + 1 < GAME_RULES.THIEF_HUNT.TROPHIES_REQUIRED &&
     state.evidenceDeck.length > 0 &&
     (state.uniformedOfficers.length < 2 || Math.random() < 0.4)
   ) {
@@ -707,24 +669,7 @@ export function getPoliceAIMove(state: GameState): GameState {
       let score = 0;
 
       const simDetCoords = getCharacterCoords(simBoard, state.detectiveSecretId);
-      const simZoneIds = new Set<string>();
-
-      const simDetNeighbors = getAdjacentCharacters(simBoard, state.detectiveSecretId);
-      simDetNeighbors.forEach((c) => simZoneIds.add(c.id));
-
-      if (state.uniformedOfficers) {
-        state.uniformedOfficers.forEach((offId) => {
-          const offNeighbors = getAdjacentCharacters(simBoard, offId);
-          offNeighbors.forEach((c) => simZoneIds.add(c.id));
-        });
-      }
-
-      // Число подозреваемых в новой зоне контроля
-      const simSuspectsCount = simBoard
-        .flat()
-        .filter((c) => c.isAlive && simZoneIds.has(c.id) && candidates.has(c.id)).length;
-
-      score += simSuspectsCount * 25;
+      score += getSuspectsInRange(simBoard).length * 25;
 
       // Стягивание к центру подозреваемых
       let avgDist = 0;
@@ -896,6 +841,7 @@ export function getSecretServiceAIMove(state: GameState): GameState {
       ...state,
       board: newBoard,
       activeSpyIndex: nextIndex,
+      detectiveSecretId: state.spies[nextIndex].secretId,
       lastShift: bestShift,
       lastSpyInterrogation: null,
       interrogationRadar: null,
@@ -911,99 +857,50 @@ export function getSecretServiceAIMove(state: GameState): GameState {
   return {
     ...state,
     activeSpyIndex: nextIndex,
+    detectiveSecretId: state.spies[nextIndex].secretId,
+    lastShift: null,
+    blockedShift: null,
+    lastSpyInterrogation: null,
     interrogationRadar: null,
     log: [...state.log, `${activeSpy.name} пропустил ход.`],
   };
 }
 
 // ============================================================================
-// 4. РЕЖИМ «ОЧНАЯ СТАВКА» (LINE_UP — СТРОГО БЕЗ ИЗМЕНЕНИЙ ПО AGENTS.MD)
+// 4. РЕЖИМ «ОЧНАЯ СТАВКА» (LINE_UP)
 // ============================================================================
 
 export function getDuelAIMove(state: GameState): GameState {
   if (state.winner || state.mode !== "LINE_UP") return state;
 
   const botRole = state.currentTurn;
-  const history = state.duelHistory || [];
-  const candidates = filterCandidates(DUEL_CHARACTERS, history, botRole);
-  const alreadyAccused = state.accusedTargets?.[botRole] || [];
-
-  // Если остался 1 кандидат или среди кандидатов есть единственный не обвиненный - обвиняем
-  const unaccusedCandidates = candidates.filter(
-    (c) => !alreadyAccused.includes(c.id),
+  const history = state.duelHistory ?? [];
+  const ownSecretId = botRole === "DETECTIVE" ? state.detectiveSecretId : state.killerSecretId;
+  const alreadyAccused = state.accusedTargets?.[botRole] ?? [];
+  const boardIds = new Set(state.board.flat().map((c) => c.id));
+  const candidates = filterCandidates(DUEL_CHARACTERS, history, botRole)
+    .filter((c) => c.id !== ownSecretId && boardIds.has(c.id) && !alreadyAccused.includes(c.id));
+  const askedQuestionIds = new Set(
+    history.filter((entry) => entry.askerRole === botRole).map((entry) => entry.questionId),
   );
-  if (unaccusedCandidates.length === 1 && Math.random() < 0.85) {
-    const targetId = unaccusedCandidates[0].id;
-    const targetSecretId =
-      botRole === "DETECTIVE" ? state.killerSecretId : state.detectiveSecretId;
-    const nextTurn = botRole === "DETECTIVE" ? "KILLER" : "DETECTIVE";
-
-    if (targetId === targetSecretId) {
-      return {
-        ...state,
-        winner: botRole,
-        log: [
-          ...state.log,
-          `Бот (${botRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}) выдвинул точное обвинение против #${targetId.replace("c", "")}! Победа!`,
-        ],
-      };
-    } else {
-      const nextPenalties = {
-        ...(state.duelPenalties || { DETECTIVE: 0, KILLER: 0 }),
-        [botRole]: (state.duelPenalties?.[botRole] ?? 0) + 1,
-      };
-      const nextAccused = {
-        ...(state.accusedTargets || { DETECTIVE: [], KILLER: [] }),
-        [botRole]: [...alreadyAccused, targetId],
-      };
-      return {
-        ...state,
-        duelPenalties: nextPenalties,
-        accusedTargets: nextAccused,
-        currentTurn: nextTurn,
-        log: [
-          ...state.log,
-          `Бот (${botRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}) ошибся с обвинением (+1 штраф). Ход переходит оппоненту.`,
-        ],
-      };
-    }
+  const questions = DUEL_QUESTIONS.filter((q) => !askedQuestionIds.has(q.id));
+  const canAccuse = alreadyAccused.length < (state.maxAccusations ?? GAME_RULES.LINE_UP.MAX_ACCUSATIONS);
+  if (canAccuse && candidates.length > 0 &&
+      (questions.length === 0 || (candidates.length === 1 && Math.random() < 0.85))) {
+    const target = candidates[Math.floor(Math.random() * candidates.length)];
+    return gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: target.id } });
   }
 
-  // Иначе бот выбирает незаданный вопрос
-  const askedQuestionIds = new Set(
-    history.filter((h) => h.askerRole === botRole).map((h) => h.questionId),
-  );
-  const availableQuestions = DUEL_QUESTIONS.filter(
-    (q) => !askedQuestionIds.has(q.id),
-  );
-  const chosenQuestion =
-    availableQuestions.length > 0
-      ? availableQuestions[Math.floor(Math.random() * availableQuestions.length)]
-      : DUEL_QUESTIONS[Math.floor(Math.random() * DUEL_QUESTIONS.length)];
+  if (questions.length > 0) {
+    const question = questions[Math.floor(Math.random() * questions.length)];
+    const next = gameReducer(state, { type: "DUEL_ASK_QUESTION", payload: { questionId: question.id } });
+    if (next !== state) return next;
+  }
 
-  const targetSecretId =
-    botRole === "DETECTIVE" ? state.killerSecretId : state.detectiveSecretId;
-  const targetChar = DUEL_CHARACTERS.find((c) => c.id === targetSecretId);
-  const answer = targetChar ? chosenQuestion.check(targetChar.attributes) : false;
-
-  const entry = {
-    id: `hist_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`,
-    askerRole: botRole,
-    questionId: chosenQuestion.id,
-    questionText: chosenQuestion.text,
-    answer,
-    timestamp: Date.now(),
-  };
-
-  const nextTurn = botRole === "DETECTIVE" ? "KILLER" : "DETECTIVE";
   return {
     ...state,
-    duelHistory: [...history, entry],
-    currentTurn: nextTurn,
-    log: [
-      ...state.log,
-      `Бот задал вопрос: "${chosenQuestion.text}". Ответ: ${answer ? "ДА" : "НЕТ"}.`,
-    ],
+    currentTurn: botRole === "DETECTIVE" ? "KILLER" : "DETECTIVE",
+    log: [...state.log, "Бот пропустил ход."],
   };
 }
 

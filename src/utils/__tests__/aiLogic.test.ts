@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import { createInitialState } from '../gameLogic';
+import { DUEL_CHARACTERS } from '../../constants/duelCharacters';
+import { DUEL_QUESTIONS } from '../../constants/duelQuestions';
 import {
   getKillerAIMove,
   getDetectiveAIMove,
@@ -9,6 +11,88 @@ import {
 } from '../aiLogic';
 
 describe('Интеллект игрового бота (aiLogic)', () => {
+  const duelHistoryFor = (id: string) => {
+    const character = DUEL_CHARACTERS.find((c) => c.id === id)!;
+    return DUEL_QUESTIONS.map((question) => ({
+      id: question.id,
+      questionId: question.id,
+      questionText: question.text,
+      askerRole: 'DETECTIVE' as const,
+      answer: question.check(character.attributes),
+      timestamp: 0,
+    }));
+  };
+
+  it('в дуэли не обвиняет себя и передаёт ход, когда вопросы исчерпаны', () => {
+    const state = createInitialState('LINE_UP', 'AI', 'KILLER');
+    state.currentTurn = 'DETECTIVE';
+    state.duelHistory = duelHistoryFor(state.detectiveSecretId);
+    state.accusedTargets = {
+      DETECTIVE: DUEL_CHARACTERS.filter((c) => c.id !== state.detectiveSecretId).map((c) => c.id),
+      KILLER: [],
+    };
+    state.maxAccusations = DUEL_CHARACTERS.length;
+    const next = calculateNextAIMove(state);
+    expect(next.currentTurn).toBe('KILLER');
+    expect(next.accusedTargets).toEqual(state.accusedTargets);
+    expect(next.duelHistory).toEqual(state.duelHistory);
+    expect(next.winner).toBeNull();
+  });
+
+  it('использует общий протокол обвинения и соблюдает лимит попыток', () => {
+    const state = createInitialState('LINE_UP', 'AI', 'KILLER');
+    state.currentTurn = 'DETECTIVE';
+    state.duelHistory = duelHistoryFor(state.killerSecretId);
+    state.accusedTargets = {
+      DETECTIVE: DUEL_CHARACTERS.filter((c) => c.id !== state.killerSecretId).map((c) => c.id),
+      KILLER: [],
+    };
+    state.maxAccusations = state.accusedTargets.DETECTIVE.length;
+    expect(calculateNextAIMove(state).currentTurn).toBe('KILLER');
+    const next = calculateNextAIMove({ ...state, maxAccusations: state.maxAccusations + 1 });
+    expect(next.winReason).toBe('ACCUSATION');
+    expect(next.duelAccusations?.at(-1)).toMatchObject({ targetId: state.killerSecretId, isHit: true });
+  });
+
+  it('арестовывает по диагонали от патрульного при пустой колоде', () => {
+    const state = createInitialState('THIEF_HUNT', 'AI', 'KILLER');
+    state.currentTurn = 'DETECTIVE';
+    state.detectiveSecretId = state.board[4][4].id;
+    state.uniformedOfficers = [state.board[0][0].id];
+    state.killerSecretId = state.board[1][1].id;
+    state.evidenceDeck = [];
+    state.trophiesKiller = 7;
+    state.board = state.board.map((row) => row.map((c) => ({
+      ...c, isExonerated: c.id !== state.killerSecretId,
+    })));
+    expect(calculateNextAIMove(state).winner).toBe('DETECTIVE');
+  });
+
+  it('при угрозе диагонального ареста выбирает доступную маску вне зоны патруля', () => {
+    const state = createInitialState('THIEF_HUNT', 'AI', 'DETECTIVE');
+    state.currentTurn = 'KILLER';
+    state.detectiveSecretId = state.board[4][4].id;
+    state.uniformedOfficers = [state.board[0][0].id];
+    state.killerSecretId = state.board[1][1].id;
+    const safeMask = state.board[0][4].id;
+    state.killerHand = [state.board[0][1].id, safeMask];
+    state.evidenceDeck = [];
+    state.board = state.board.map((row) => row.map((c) => ({ ...c, isRobbed: true })));
+    const next = calculateNextAIMove(state);
+    expect(next.killerSecretId).toBe(safeMask);
+    expect(next.currentTurn).toBe('DETECTIVE');
+  });
+
+  it('при пустой колоде и отсутствии целей или сдвигов передаёт ход', () => {
+    const state = createInitialState('THIEF_HUNT', 'AI', 'KILLER');
+    state.currentTurn = 'DETECTIVE';
+    state.board = [];
+    state.evidenceDeck = [];
+    const next = calculateNextAIMove(state);
+    expect(next.currentTurn).toBe('KILLER');
+    expect(next.winner).toBeNull();
+  });
+
   it('Бот-убийца обязан сменить ход на Сыщика после своего действия', () => {
     const state = createInitialState('SKHVATKA', 'AI', 'DETECTIVE');
     state.currentTurn = 'KILLER';

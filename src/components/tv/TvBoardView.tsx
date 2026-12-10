@@ -174,7 +174,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     tone: 'danger' | 'primary' | 'warning' | 'neutral';
     shiftDir?: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN';
   } | null>(null);
-  const bannerTimeoutRef = useRef<any>(null);
+  const bannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentBannerPriorityRef = useRef<number>(99);
 
   const showBanner = (
@@ -233,6 +233,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const prevShiftLogCountRef = useRef<number>(prevLogsCountRef.current);
   const lastSocketActionSoundAtRef = useRef<number>(0);
   const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
+  const prevTurnRef = useRef<string | number | undefined>(undefined);
 
   useEffect(() => {
     if (prevWinnerRef.current && !gameState?.winner) {
@@ -242,6 +243,17 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       prevLogsCountRef.current = resetLogsLen;
       prevShiftLogCountRef.current = resetLogsLen;
       prevLastShiftKeyRef.current = serializeShift(gameState?.lastShift);
+      prevTurnRef.current = undefined;
+      lastSocketActionSoundAtRef.current = 0;
+      currentBannerPriorityRef.current = 99;
+      for (const timer of [bannerTimeoutRef, rejectTimerRef, errorCardTimeoutRef]) {
+        if (timer.current !== null) clearTimeout(timer.current);
+        timer.current = null;
+      }
+      setCurrentBanner(null);
+      setShowRejectNotice(false);
+      setErrorCardId(null);
+      setFocusedControl('NONE');
     }
     prevWinnerRef.current = gameState?.winner ?? null;
   }, [gameState?.winner, gameState?.log, gameState?.lastShift]);
@@ -288,7 +300,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   }, [gameState?.log, (gameState as any)?.logs]);
 
   // Отслеживание смены хода и отображение 10-foot баннера перехода инициативы (Приоритет 3)
-  const prevTurnRef = useRef<string | number | undefined>(undefined);
   useEffect(() => {
     if (!gameState || gameState.winner) return;
     const currentTurnKey = isSecretServiceMode(gameState.mode)
@@ -724,7 +735,9 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const flatCards = (gameState?.board || []).flat();
 
   const deadCardsCount = useMemo(() => flatCards.filter((c) => !c.isAlive).length, [flatCards]);
-  const logEntriesCount = gameState?.log?.length ?? 0;
+  const log = gameState?.log ?? [];
+  const initialLogCount = log[1] === "Раунд 1: Первый ход." ? 2 : 0;
+  const logEntriesCount = log.length - initialLogCount;
   const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
 
   // Механика №3: Шкала паранойи / Накал в городе (авторасчёт из раунда и доли выбывших + ручное переключение)
@@ -881,7 +894,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     <div
       ref={boardRef}
       data-tv-tension={activeTension.id}
-      className="tv-root flex h-screen w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border"
+      className="tv-root flex h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border"
     >
       {/* Кинематографичный радиальный градиент Neo-Noir + динамическое акцентное свечение накала */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
@@ -892,17 +905,17 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       />
 
       {/* Верхний компактный хедер телевизора */}
-      <div className="neo-panel flex items-center justify-between gap-4 px-neo-panel py-2 rounded-neo-panel border-t-2 border-t-rose-500/50 shrink-0 z-10">
+      <div className="neo-panel flex flex-col items-stretch justify-between gap-2 px-2 py-2 sm:flex-row sm:items-center sm:gap-4 sm:px-neo-panel rounded-neo-panel border-t-2 border-t-rose-500/50 shrink-0 z-10">
         {/* Статусы и счета участников */}
-        <div className="flex items-center gap-5 lg:gap-7 min-w-0">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:justify-start sm:gap-5 lg:gap-7 min-w-0">
           {isSecretService && spies.length > 0 ? (
             spies.map((spy, idx) => {
               const color = SPY_COLORS[idx % SPY_COLORS.length];
               return (
-                <div key={spy.id || idx} className="flex items-center gap-2.5">
-                  <span className={`h-3 w-3 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
-                  <span className="text-base sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words leading-tight">
-                    {spy.name}: <span className={`${color.text} font-mono font-black text-lg sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
+                <div key={spy.id || idx} className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2.5">
+                  <span className={`size-2 sm:size-3 shrink-0 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
+                  <span className="min-w-0 text-xs sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words leading-tight">
+                    {spy.name}: <span className={`${color.text} font-mono font-black text-xs sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
                   </span>
                 </div>
               );
@@ -933,14 +946,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         </div>
 
         {/* Правый блок статус-бара: Индикатор «Накал в городе» + Кнопка меню паузы */}
-        <div className="flex items-center gap-3 shrink-0">
+        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:gap-3 shrink-0">
           <button
             type="button"
             tabIndex={-1}
             data-testid="tv-city-tension"
             onClick={handleCycleTension}
             title="Нажмите, чтобы переключить уровень накала в городе"
-            className="neo-panel neo-btn rounded-neo-control px-3 py-1.5 flex items-center gap-3 text-left border border-white/15 hover:border-white/30"
+            className="neo-panel neo-btn min-h-11 rounded-neo-control px-2 sm:px-3 py-1.5 flex items-center gap-3 text-left border border-white/15 hover:border-white/30"
           >
             <div>
               <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-400 leading-none">
@@ -954,7 +967,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 {activeTension.label}
               </div>
             </div>
-            <div className="w-20 sm:w-24 h-2.5 rounded-full bg-background-main border border-white/10 overflow-hidden p-0.5 shrink-0">
+            <div className="hidden sm:block w-24 h-2.5 rounded-full bg-background-main border border-white/10 overflow-hidden p-0.5 shrink-0">
               <div
                 className={`h-full rounded-full transition-all duration-500 ${activeTension.barClass}`}
                 style={{ width: `${activeTension.percent}%` }}
@@ -967,7 +980,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             data-tv-pause-btn="true"
             tabIndex={0}
             onClick={() => setFocusedControl('CONTINUE')}
-            className="neo-btn neo-btn-secondary px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wider gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
+            className="neo-btn neo-btn-secondary min-w-0 px-2 sm:px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wide sm:tracking-wider gap-1 sm:gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
           >
             <Icons.Settings />
             <span>МЕНЮ ПАУЗЫ [ESC]</span>
@@ -976,9 +989,9 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       </div>
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
-      <div className="flex-1 flex gap-3 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
+      <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
         {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой и свечением накала) */}
-        <div className="w-[66%] lg:w-[68%] h-full flex items-center justify-center min-w-0">
+        <div className="w-full h-[min(106vw,48dvh)] shrink-0 sm:w-[66%] lg:w-[68%] sm:h-full sm:shrink flex items-center justify-center min-w-0">
           <div
             className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100vh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
           >
@@ -992,7 +1005,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   animate={{ opacity: 1, y: 0, scale: 1 }}
                   exit={{ opacity: 0, y: -10, scale: 0.95 }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="absolute top-2.5 left-1/2 -translate-x-1/2 z-40 pointer-events-none w-auto max-w-[90%]"
+                  className="absolute top-2.5 inset-x-0 mx-auto z-40 pointer-events-none w-max max-w-[90%]"
                 >
                   <div
                     className={`neo-clearance-tag ${
@@ -1031,7 +1044,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           )}
                         </span>
                       )}
-                      <div className="flex flex-col text-left">
+                      <div className="flex min-w-0 flex-col text-left break-words">
                         <span className="font-display font-black text-sm sm:text-base tracking-wider uppercase text-white drop-shadow">
                           {currentBanner.title}
                         </span>
@@ -1058,7 +1071,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   animate={{ opacity: 1, y: 0 }}
                   exit={{ opacity: 0, y: 6 }}
                   transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 max-w-[92%] pointer-events-none"
+                  className="absolute bottom-3 inset-x-0 mx-auto z-40 w-max max-w-[92%] pointer-events-none"
                 >
                   <div className="neo-clearance-tag neo-clearance-tag--threat text-rose-100 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
                     <div className="neo-clearance-spine" aria-hidden="true" />
@@ -1141,7 +1154,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         </div>
 
         {/* ПРАВАЯ ЗОНА (~32%): Терминал хода и хроники расследования */}
-        <div className="w-[34%] lg:w-[32%] h-full flex flex-col gap-2 sm:gap-2.5 min-w-0 min-h-0 overflow-hidden">
+        <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 min-w-0 min-h-0 overflow-hidden">
           
           {/* Индикатор раздумий AI-бота */}
           {activeAIThinking && (
@@ -1192,7 +1205,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           <div
             className={`neo-dossier-folder ${
               isKillerTurn ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
-            } flex-1 min-h-0`}
+            } flex-1 min-h-20 sm:min-h-0`}
           >
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 flex flex-col gap-1.5 overflow-hidden">
@@ -1294,18 +1307,19 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             </div>
           </div>
 
-          <TvRoundEvidence
-            mode={gameState?.mode}
-            roundNumber={roundNumber}
-            isKillerTurn={isKillerTurn}
-          />
+          <div className="grid grid-cols-2 items-stretch gap-2 shrink-0 sm:contents">
+            <TvRoundEvidence
+              mode={gameState?.mode}
+              roundNumber={roundNumber}
+              isKillerTurn={isKillerTurn}
+            />
 
           {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (ПРОТОКОЛ ОПЕРАТИВНОЙ СВОДКИ) */}
-          <div className="neo-dossier-folder neo-dossier-folder--law h-[106px] sm:h-[120px] 2xl:h-[152px] [@media(max-height:760px)]:h-20 shrink-0">
+          <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-20 shrink-0">
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 flex flex-col min-h-0 overflow-hidden">
-              <div className="flex items-center text-sm lg:text-base font-display uppercase tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
-                <span className="flex items-center gap-1.5">
+              <div className="flex items-center text-xs sm:text-sm lg:text-base font-display uppercase sm:tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
+                <span className="flex items-center gap-1.5 [overflow-wrap:anywhere]">
                   <Icons.Terminal />
                   ХРОНИКА РАССЛЕДОВАНИЯ
                 </span>
@@ -1335,6 +1349,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 )}
               </div>
             </div>
+          </div>
           </div>
 
         </div>

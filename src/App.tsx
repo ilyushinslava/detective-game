@@ -1517,6 +1517,7 @@ export default function App() {
                 }}
                 onRestart={(roleAction = "SWAP") => {
                   soundManager.stopJingles?.();
+                  setTvLinePreview(null);
                   partyService.sendAction({
                     type: "TV_CONFIRM_RESTART",
                     payload: { roleAction },

@@ -67,7 +67,7 @@ export function TvRoundEvidence({
         isOpen ? 'envelope-open' : ''
       }`}
     >
-      <div className="flex items-center justify-between gap-2">
+      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-100">
           Улика раунда №{roundNumber}
         </span>
@@ -85,7 +85,7 @@ export function TvRoundEvidence({
           </span>
         </div>
         {isOpen && (
-          <p data-testid="tv-evidence-text" className="evidence-slip px-3 pb-1 text-xs sm:text-sm font-sans font-medium text-zinc-200 leading-snug break-words">
+          <p data-testid="tv-evidence-text" className="evidence-slip max-h-14 overflow-y-auto custom-scrollbar sm:max-h-none px-1.5 sm:px-3 pb-1 text-xs sm:text-sm font-sans font-medium text-zinc-200 leading-snug break-words">
             {evidence}
           </p>
         )}

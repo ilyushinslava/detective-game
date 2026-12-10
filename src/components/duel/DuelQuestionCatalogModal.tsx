@@ -122,7 +122,7 @@ export const DuelQuestionCatalogModal = ({
         </div>
 
         {/* Categories */}
-        <div className="flex gap-2 overflow-x-auto custom-scrollbar pb-2 mb-2 shrink-0">
+        <div className="flex flex-wrap gap-2 pb-2 mb-2 shrink-0">
           {(["ALL", "APPEARANCE", "CLOTHING", "ACCESSORIES"] as const).map((cat) => {
             const isActive = selectedCategory === cat;
             return (

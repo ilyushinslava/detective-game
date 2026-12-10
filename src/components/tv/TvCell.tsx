@@ -89,7 +89,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
 
   return (
     <div
-      className={`relative w-full aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
+      className={`tv-board-cell relative w-full h-full sm:h-auto sm:aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
         isError
           ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
           : isLineActive
@@ -129,9 +129,9 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
 
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
-      <div className="flex items-center justify-between p-1 sm:p-1.5 z-10 w-full pointer-events-none">
+      <div className="flex items-center justify-between p-0.5 sm:p-1.5 z-10 w-full pointer-events-none">
         <span
-          className={`text-xs 2xl:text-sm font-mono font-bold px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+          className={`text-[11px] leading-none sm:text-xs 2xl:text-sm font-mono font-bold px-1 sm:px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
             isDead
               ? 'bg-zinc-950/90 text-zinc-500 line-through'
               : isExonerated
@@ -255,10 +255,10 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       </AnimatePresence>
 
       {/* 6. Имя персонажа строго внизу с градиентной подложкой от черного к прозрачному */}
-      <div className="absolute inset-x-0 bottom-0 z-10 pt-5 pb-1 sm:pb-1.5 px-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex items-end justify-center pointer-events-none">
+      <div className="relative sm:absolute inset-x-0 bottom-0 z-10 sm:pt-5 pb-0.5 sm:pb-1.5 px-0.5 sm:px-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex items-end justify-center pointer-events-none">
         <span
           title={char.name}
-          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-xs 2xl:text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] font-sans line-clamp-2 ${
+          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-[11px] sm:text-xs 2xl:text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] font-sans [overflow-wrap:anywhere] ${
             hasCoin && !isDead ? 'pr-4 sm:pr-5' : ''
           }`}
         >

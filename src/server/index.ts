@@ -2145,16 +2145,17 @@ export default class GameRoomServer {
           this.state.players[playerIds[1]].role = prevRole0 === "KILLER" ? "KILLER" : "DETECTIVE";
         }
         const mode = this.state.mode || "MANIAC_VS_OPERATIVE";
+        const playersCount = Math.max(2, playerIds.length);
         this.state.gameState = createInitialState(
           mode,
           "ONLINE",
           "KILLER",
-          2,
+          playersCount,
           mode === "SECRET_SERVICE" ? 2 : 3,
-          16
+          16,
+          this.state.players[playerIds[1]]?.nickname
         );
         const currentBet = this.state.bet || 250;
-        const playersCount = Math.max(2, playerIds.length);
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
         this.state.status = "PLAYING";

@@ -84,7 +84,7 @@ export const DuelQuestionCatalogModal = ({
       closeOnBackdrop={false}
       maxWidthClassName="max-w-lg"
       overlayClassName="bg-black/85 backdrop-blur-md p-3 sm:p-4"
-      className="bg-zinc-950/95 backdrop-blur-xl border border-white/10 rounded-3xl p-5 max-h-[85vh] flex flex-col text-left"
+      className="neo-modal-dossier rounded-3xl p-5 max-h-[85vh] flex flex-col text-left"
     >
         {/* Header */}
         <div className="flex items-center justify-between mb-4 shrink-0">
@@ -93,7 +93,7 @@ export const DuelQuestionCatalogModal = ({
           </h2>
           <button
             onClick={handleClose}
-            className="text-zinc-500 hover:text-zinc-300 transition cursor-pointer p-1"
+            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer p-1"
           >
             <Icons.X />
           </button>
@@ -109,7 +109,7 @@ export const DuelQuestionCatalogModal = ({
             placeholder="Поиск по тексту или тегам..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-zinc-900/80 pl-10 pr-10 py-3 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
+            className="bg-background-surface/90 pl-10 pr-10 py-3 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
           />
           {searchQuery && (
             <button
@@ -129,10 +129,10 @@ export const DuelQuestionCatalogModal = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-lg text-[10px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer ${
+                className={`px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer ${
                   isActive
-                    ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(59,130,246,0.2)]"
-                    : "bg-zinc-900/50 border-white/5 text-zinc-500 hover:text-zinc-300 hover:border-white/20"
+                    ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
+                    : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"
                 }`}
               >
                 {CATEGORY_LABELS[cat]}
@@ -144,7 +144,7 @@ export const DuelQuestionCatalogModal = ({
         {/* Question List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1 min-h-0">
           {filteredQuestions.length === 0 ? (
-            <div className="text-center py-8 text-zinc-600 text-xs font-mono uppercase tracking-widest">
+            <div className="text-center py-8 text-zinc-500 text-xs font-mono uppercase tracking-widest">
               Вопросы не найдены
             </div>
           ) : (
@@ -154,31 +154,34 @@ export const DuelQuestionCatalogModal = ({
                 <div
                   key={q.id}
                   onClick={() => setPendingQuestionId(q.id)}
-                  className={`p-3.5 rounded-xl border cursor-pointer transition-all flex flex-col gap-2 ${
+                  className={`neo-dossier-folder cursor-pointer transition-all ${
                     isSelected
-                      ? "bg-blue-950/30 border-blue-500/50 shadow-[0_0_15px_rgba(59,130,246,0.15)]"
-                      : "bg-zinc-900/50 border-white/5 hover:border-white/20"
+                      ? "neo-dossier-folder--law shadow-[0_0_15px_rgba(37,99,235,0.2)]"
+                      : "hover:border-white/25"
                   }`}
                 >
-                  <div className="flex items-start justify-between gap-3">
-                    <span className={`text-sm font-bold leading-snug ${isSelected ? "text-blue-100" : "text-zinc-200"}`}>
-                      {q.text}
-                    </span>
-                    {isSelected && (
-                      <div className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(59,130,246,0.8)]">
-                        <Icons.Check />
-                      </div>
-                    )}
-                  </div>
-                  <div className="flex flex-wrap items-center gap-1.5">
-                    <span className="text-[10px] font-black uppercase tracking-widest text-zinc-400 bg-zinc-950 px-2 py-0.5 rounded border border-zinc-800">
-                      {CATEGORY_LABELS[q.category]}
-                    </span>
-                    {q.tags.map((tag) => (
-                      <span key={tag} className="text-[10px] font-mono text-zinc-500 uppercase">
-                        #{tag}
+                  {isSelected && <span className="neo-dossier-folder-spine" />}
+                  <div className="flex-1 p-3.5 flex flex-col gap-2 min-w-0">
+                    <div className="flex items-start justify-between gap-3">
+                      <span className={`text-sm font-bold leading-snug ${isSelected ? "text-blue-100" : "text-zinc-200"}`}>
+                        {q.text}
                       </span>
-                    ))}
+                      {isSelected && (
+                        <div className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.8)]">
+                          <Icons.Check />
+                        </div>
+                      )}
+                    </div>
+                    <div className="flex flex-wrap items-center gap-1.5">
+                      <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded border border-white/15">
+                        {CATEGORY_LABELS[q.category]}
+                      </span>
+                      {q.tags.map((tag) => (
+                        <span key={tag} className="text-[11px] font-mono text-zinc-400 uppercase">
+                          #{tag}
+                        </span>
+                      ))}
+                    </div>
                   </div>
                 </div>
               );
@@ -188,9 +191,9 @@ export const DuelQuestionCatalogModal = ({
 
         {/* Confirmation Footer */}
         {selectedQuestion && (
-          <div className="mt-4 pt-4 border-t border-zinc-800 shrink-0 animate-in slide-in-from-bottom-4 fade-in duration-200">
+          <div className="mt-4 pt-4 neo-dossier-perforation shrink-0 animate-in slide-in-from-bottom-4 fade-in duration-200">
             <div className="mb-3">
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest block mb-1">
+              <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest block mb-1">
                 Выбранный вопрос:
               </span>
               <span className="text-sm font-bold text-zinc-100">

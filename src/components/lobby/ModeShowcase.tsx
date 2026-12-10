@@ -252,23 +252,26 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {hasActiveGame && onResumeGame && (
               <button
                 onClick={onResumeGame}
-                className="w-full neo-card-interactive border-emerald-500/40 border-t-emerald-400/60 hover:border-emerald-400 p-3 sm:p-3.5 rounded-neo-panel flex items-center justify-between hover:scale-[1.01] transition-all cursor-pointer group"
+                className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-all cursor-pointer group text-left"
               >
-                <div className="flex items-center gap-2.5 sm:gap-3">
-                  <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-emerald-950/90 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.3)] shrink-0">
-                    <Icons.Play />
+                <span className="neo-dossier-folder-spine" />
+                <div className="flex-1 p-3 sm:p-3.5 flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2.5 sm:gap-3">
+                    <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-blue-950/90 border border-blue-500/45 flex items-center justify-center text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)] shrink-0">
+                      <Icons.Play />
+                    </div>
+                    <div className="flex flex-col text-left">
+                      <span className="text-xs font-sans font-semibold uppercase tracking-wider text-blue-300 flex items-center gap-1.5">
+                        <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                        ДЕЛО ПРИОСТАНОВЛЕНО
+                      </span>
+                      <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white group-hover:text-blue-200 transition whitespace-normal leading-tight">
+                        {t.menu.resume || "Возобновить"}
+                      </span>
+                    </div>
                   </div>
-                  <div className="flex flex-col text-left">
-                    <span className="text-xs font-sans font-semibold uppercase tracking-wider text-zinc-300 flex items-center gap-1.5">
-                      <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                      ДЕЛО ПРИОСТАНОВЛЕНО
-                    </span>
-                    <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white group-hover:text-blue-300 transition whitespace-normal leading-tight">
-                      {t.menu.resume || "Возобновить"}
-                    </span>
-                  </div>
+                  <Icons.ArrowRight />
                 </div>
-                <Icons.ArrowRight />
               </button>
             )}
 

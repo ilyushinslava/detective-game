@@ -172,9 +172,9 @@ describe("TablesScreen", () => {
     ];
     const { container } = render(<TablesScreen {...defaultProps} filteredRooms={rooms} />);
     
-    const hostNames = Array.from(container.querySelectorAll(".truncate"))
-      .map((el) => el.textContent)
-      .filter((t) => t && ["WaitingHost", "PlayingHost", "FullHost"].includes(t));
+    const hostNames = Array.from(container.querySelectorAll("span"))
+      .map((el) => el.textContent?.trim())
+      .filter((t): t is string => Boolean(t && ["WaitingHost", "PlayingHost", "FullHost"].includes(t)));
 
     // Ожидаем, что WaitingHost идет первым
     expect(hostNames[0]).toBe("WaitingHost");

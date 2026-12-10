@@ -142,21 +142,24 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
 
       {/* Оповещение об ошибке подключения */}
       {networkError && (
-        <div className="mx-4 sm:mx-6 mt-3 p-3 rounded-xl bg-rose-950/80 border border-rose-500/40 text-rose-200 text-xs font-mono flex items-center justify-between shadow-lg shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span className="w-2 h-2 rounded-full bg-rose-500 animate-ping shrink-0" />
-            <span className="min-w-0 break-words" role="alert">{networkError}</span>
+        <div className="mx-4 sm:mx-6 mt-3 neo-clearance-tag neo-clearance-tag--threat text-rose-200 text-xs font-mono shrink-0">
+          <span className="neo-clearance-spine" />
+          <div className="flex-1 px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <span className="min-w-0 break-words" role="alert">{networkError}</span>
+            </div>
+            {clearNetworkError && (
+              <Button
+                variant="ghost"
+                onClick={clearNetworkError}
+                className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
+                aria-label="Закрыть"
+              >
+                ✕
+              </Button>
+            )}
           </div>
-          {clearNetworkError && (
-            <Button
-              variant="ghost"
-              onClick={clearNetworkError}
-              className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
-              aria-label="Закрыть"
-            >
-              ✕
-            </Button>
-          )}
         </div>
       )}
 
@@ -212,64 +215,71 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
         <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 custom-scrollbar flex flex-col items-center">
           <div className="w-full max-w-lg space-y-4">
             {/* Карточка 1: Ваш ID агента */}
-            <div className="neo-card border-t-white/20 rounded-2xl p-4 sm:p-5 shadow-2xl relative overflow-hidden flex flex-col gap-3.5">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+            <div className="neo-dossier-folder neo-dossier-folder--law relative overflow-hidden">
+              <span className="neo-dossier-folder-spine" />
+              <div className="flex-1 p-4 sm:p-5 flex flex-col gap-3.5 relative">
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
 
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
-                  <Icons.Key className="w-4 h-4 text-blue-400" />
+                <div className="flex items-center gap-2.5">
+                  <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+                    <Icons.Key className="w-4 h-4 text-blue-400" />
+                  </div>
+                  <div>
+                    <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
+                      Ваш ID агента
+                    </h2>
+                    <p className="text-[11px] font-mono text-zinc-400">
+                      Уникальный идентификатор для связи и добавления в отряд
+                    </p>
+                  </div>
                 </div>
-                <div>
-                  <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-                    Ваш ID агента
-                  </h2>
-                  <p className="text-[10px] font-mono text-zinc-400">
-                    Уникальный идентификатор для связи и добавления в отряд
-                  </p>
+
+                {/* Поле с ID и кнопка копирования */}
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5">
+                  <div
+                    className="flex-1 min-w-0 font-mono text-xs sm:text-sm font-bold text-zinc-200 select-all break-all px-2 py-1"
+                    title={effectiveUserId}
+                  >
+                    {effectiveUserId || "—"}
+                  </div>
+
+                  <Button
+                    variant="secondary"
+                    onClick={() => handleCopyId(effectiveUserId)}
+                    className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-all"
+                    title="Скопировать ID"
+                  >
+                    {isCopied ? (
+                      <>
+                        <Icons.Check className="w-3.5 h-3.5 text-blue-400" />
+                        <span className="text-blue-300">Скопировано</span>
+                      </>
+                    ) : (
+                      <>
+                        <Icons.Copy className="w-3.5 h-3.5 text-blue-400" />
+                        <span>Скопировать</span>
+                      </>
+                    )}
+                  </Button>
                 </div>
+
+                <p className="text-[11px] font-mono text-zinc-400 leading-relaxed neo-dossier-perforation pt-3">
+                  Поделитесь этим ID с напарником. В будущем по этому коду можно будет отправлять прямые приглашения на приватные столы.
+                </p>
               </div>
-
-              {/* Поле с ID и кнопка копирования */}
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5">
-                <div
-                  className="flex-1 min-w-0 font-mono text-xs sm:text-sm font-bold text-zinc-200 select-all truncate px-2 py-1"
-                  title={effectiveUserId}
-                >
-                  {effectiveUserId || "—"}
-                </div>
-
-                <Button
-                  variant="secondary"
-                  onClick={() => handleCopyId(effectiveUserId)}
-                  className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-all"
-                  title="Скопировать ID"
-                >
-                  {isCopied ? (
-                    <>
-                      <Icons.Check className="w-3.5 h-3.5 text-emerald-400" />
-                      <span className="text-emerald-400">Скопировано</span>
-                    </>
-                  ) : (
-                    <>
-                      <Icons.Copy className="w-3.5 h-3.5 text-blue-400" />
-                      <span>Скопировать</span>
-                    </>
-                  )}
-                </Button>
-              </div>
-
-              <p className="text-[11px] font-mono text-zinc-500 leading-relaxed">
-                Поделитесь этим ID с напарником. В будущем по этому коду можно будет отправлять прямые приглашения на приватные столы.
-              </p>
             </div>
 
             {/* Карточка 2: Информационная плашка «Скоро в обновлении» */}
-            <div className="neo-card border-t-white/20 rounded-2xl p-6 sm:p-8 flex flex-col items-center text-center shadow-xl relative overflow-hidden">
-              <div className="w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400 mb-3 shadow-inner">
+            <div className="neo-dossier-folder neo-dossier-folder--law flex-col p-6 sm:p-8 items-center text-center relative overflow-hidden">
+              <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400 mb-3 shadow-inner">
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 <Icons.Users className="w-7 h-7 text-blue-400/80" />
               </div>
 
-              <span className="text-[10px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 font-bold mb-2">
+              <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 font-bold mb-2">
                 СКОРО В ОБНОВЛЕНИИ
               </span>
 

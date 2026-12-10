@@ -120,7 +120,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               <Button
                 variant="ghost"
                 onClick={onBack}
-                className="h-8 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[10px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-lg"
+                className="h-8 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-lg"
                 title="Назад в главное меню"
               >
                 <Icons.ChevronLeft />
@@ -162,7 +162,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             <button
               type="button"
               onClick={onToggleMockRooms}
-              className={`text-[9px] font-mono px-2 py-0.5 rounded border uppercase transition cursor-pointer select-none shrink-0 ${
+              className={`text-[11px] font-mono px-2 py-0.5 rounded border uppercase transition cursor-pointer select-none shrink-0 ${
                 useMockRooms
                   ? "bg-blue-500/20 text-blue-300 border-blue-400/40"
                   : "bg-white/5 text-zinc-400 border-white/10 hover:text-white"

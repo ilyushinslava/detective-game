@@ -90,7 +90,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
       <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle z-10 bg-background-main relative">
         <Button variant="ghost" onClick={onBack} className="h-9 px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
-          <span className="text-[10px] font-black uppercase tracking-widest">Назад</span>
+          <span className="text-[11px] font-black uppercase tracking-widest">Назад</span>
         </Button>
       </div>
 
@@ -99,9 +99,13 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           {modeBannerSrc && (
             <div
               onClick={(e) => onOpenBanner(e, modeBannerSrc, modeData.title)}
-              className="relative w-full h-[100px] sm:h-[120px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border border-white/10 border-t-white/25 shadow-lg cursor-pointer group select-none bg-zinc-950"
+              className="relative w-full h-[100px] sm:h-[120px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border border-white/15 border-t-white/25 shadow-lg cursor-pointer group select-none bg-zinc-950"
               title="Нажмите для просмотра полного фото"
             >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <img
                 src={modeBannerSrc}
                 alt={modeData.title}
@@ -128,32 +132,32 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           )}
 
           <div>
-            <h3 className="text-[10px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
+            <h3 className="text-[11px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
               СВОДКА РАССЛЕДОВАНИЯ
             </h3>
             <div className="grid grid-cols-3 gap-2 sm:gap-2.5 w-full">
               {summaryItems.map((item, idx) => {
                 const ItemIcon = item.icon;
                 return (
-                  <Card
+                  <div
                     key={idx}
-                    className="p-2.5 sm:p-3 flex flex-col items-center text-center justify-between min-h-[92px] sm:min-h-[96px]"
+                    className="neo-dossier-folder neo-dossier-folder--law flex-col p-2.5 sm:p-3 items-center text-center justify-between min-h-[92px] sm:min-h-[96px]"
                   >
-                    <ItemIcon className="w-5 h-5 text-zinc-300" />
+                    <ItemIcon className="w-5 h-5 text-blue-300" />
                     <span className="text-xs sm:text-sm font-black font-sans text-zinc-100 tracking-wider mt-1.5">
                       {item.title}
                     </span>
-                    <span className="text-[9px] sm:text-neo-badge font-bold text-zinc-400 uppercase tracking-tight mt-0.5">
+                    <span className="text-[11px] sm:text-neo-badge font-bold text-zinc-400 uppercase tracking-tight mt-0.5 leading-tight">
                       {item.subtitle}
                     </span>
-                  </Card>
+                  </div>
                 );
               })}
             </div>
           </div>
 
-          <div>
-            <h3 className="text-[10px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
+          <div className="neo-dossier-perforation pt-3.5">
+            <h3 className="text-[11px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
               Формат партии
             </h3>
             <Card className="p-1 !rounded-neo-control flex gap-1 w-full">
@@ -168,7 +172,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                     }}
                     className={`flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all cursor-pointer ${
                       isSelected
-                        ? "text-white bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-white/10 border-t-white/30 shadow-[inset_0_1px_0_rgba(255,255,255,0.15)]"
+                        ? "text-white bg-gradient-to-b from-background-panel via-background-surface to-background-main border border-blue-500/40 border-t-blue-400/60 shadow-[inset_0_1px_0_rgba(147,197,253,0.2)]"
                         : "text-zinc-400 hover:text-zinc-200"
                     }`}
                   >
@@ -181,7 +185,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
 
           {selectedOpponent === "AI" && modeData.id !== "SECRET_SERVICE" && (
             <div>
-              <h3 className="text-[10px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
+              <h3 className="text-[11px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest mb-2">
                 Ваша роль
               </h3>
               <div className="flex gap-2.5">
@@ -189,7 +193,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   onClick={() => setSelectedRole("DETECTIVE")}
                   className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
                     selectedRole === "DETECTIVE"
-                      ? "bg-gradient-to-b from-zinc-900/90 via-zinc-950 to-black border border-blue-500/30 border-t-blue-400/50 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
+                      ? "bg-gradient-to-b from-blue-950/70 via-background-surface to-background-main border border-blue-500/45 border-t-blue-400/60 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.25),0_4px_12px_rgba(0,0,0,0.5)]"
                       : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -199,7 +203,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   onClick={() => setSelectedRole("KILLER")}
                   className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
                     selectedRole === "KILLER"
-                      ? "bg-gradient-to-b from-rose-950/70 via-zinc-950 to-black border border-rose-500/30 border-t-rose-400/50 text-white shadow-[inset_0_1px_0_rgba(244,63,94,0.2),0_4px_12px_rgba(0,0,0,0.5)]"
+                      ? "bg-gradient-to-b from-rose-950/70 via-background-surface to-background-main border border-rose-500/45 border-t-rose-400/60 text-white shadow-[inset_0_1px_0_rgba(244,63,94,0.25),0_4px_12px_rgba(0,0,0,0.5)]"
                       : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
@@ -212,10 +216,10 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           {modeData.id === "SECRET_SERVICE" && (
             <div className="w-full">
               <div className="flex items-center justify-between mb-2">
-                <h3 className="text-[10px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest">
+                <h3 className="text-[11px] sm:text-xs font-black text-zinc-400 uppercase tracking-widest">
                   Количество агентов
                 </h3>
-                <span className="text-[10px] font-sans font-semibold text-zinc-500 uppercase tracking-wider">
+                <span className="text-[11px] font-sans font-semibold text-zinc-400 uppercase tracking-wider">
                   Сетка: {playerCount >= 5 ? "6×6 (36 карт)" : "5×5 (25 карт)"}
                 </span>
               </div>
@@ -230,10 +234,10 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                       onClick={() => !isPvpDisabled && setPlayerCount(num)}
                       className={`w-10 h-10 rounded-neo-control border text-xs font-bold uppercase transition flex items-center justify-center ${
                         isSelected
-                          ? "bg-zinc-800 border-white/20 text-white font-black shadow-sm cursor-pointer"
+                          ? "bg-blue-950/70 border-blue-500/50 text-white font-black shadow-sm cursor-pointer"
                           : isPvpDisabled
                             ? "bg-zinc-950/40 border-white/[0.04] text-zinc-700 cursor-not-allowed opacity-50"
-                            : "bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20 cursor-pointer"
+                            : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/20 cursor-pointer"
                       }`}
                     >
                       {num}
@@ -242,13 +246,13 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                 })}
                 <div
                   title="Сетка 7×7 (49 карт) доступна только в ТВ-режиме"
-                  className="w-10 h-10 rounded-neo-control border border-white/[0.04] bg-zinc-950/40 text-zinc-600 flex flex-col items-center justify-center cursor-not-allowed select-none opacity-50"
+                  className="min-w-[44px] h-10 px-1.5 rounded-neo-control border border-white/[0.06] bg-zinc-950/40 text-zinc-500 flex flex-col items-center justify-center cursor-not-allowed select-none opacity-60"
                 >
-                  <span className="text-[10px] font-bold">7×7</span>
-                  <Badge variant="threat" className="px-1 py-0 text-[7px] border-0 bg-transparent text-rose-500/80">ТВ</Badge>
+                  <span className="text-[11px] font-bold leading-none">7×7</span>
+                  <Badge variant="threat" className="px-1 py-0 text-[11px] leading-none border-0 bg-transparent text-rose-400/80">ТВ</Badge>
                 </div>
               </div>
-              <div className="text-[10px] font-sans text-zinc-400">
+              <div className="text-[11px] font-sans text-zinc-400">
                 {selectedOpponent === "AI"
                   ? `Вы против ${playerCount - 1} агентов ИИ. Цель: 4 компромата.`
                   : `Локальный матч на ${playerCount} человек. Передача устройства по кругу.`}

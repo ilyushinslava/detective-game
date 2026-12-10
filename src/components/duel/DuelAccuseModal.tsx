@@ -48,23 +48,31 @@ export const DuelAccuseModal = ({
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      variant="danger"
       maxWidth="max-w-sm"
       className="items-center"
     >
       {/* Header Icon */}
-      <div className="w-16 h-16 rounded-full bg-rose-950/50 border border-rose-500/50 flex items-center justify-center text-rose-500 mb-4 shadow-[0_0_20px_rgba(239,68,68,0.25)] shrink-0">
+      <div className="w-16 h-16 rounded-full bg-rose-950/50 border border-rose-500/50 flex items-center justify-center text-rose-500 mb-4 shadow-[0_0_20px_rgba(225,29,72,0.3)] shrink-0">
         <Icons.Shield />
       </div>
 
       <h2 className="text-xl font-black uppercase tracking-widest text-[#f1f5f9] mb-1">
         Официальное обвинение
       </h2>
-      <p className="text-[10px] font-medium tracking-normal text-[#a1a1aa] uppercase mb-6">
+      <p className="text-[11px] font-medium tracking-normal text-[#a1a1aa] uppercase mb-5">
         Подтвердите личность подозреваемого
       </p>
 
       {/* Target Character Card */}
-      <div className="relative w-32 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-rose-900/50 bg-zinc-900 mb-6 shadow-[0_0_30px_rgba(220,38,38,0.15)]">
+      <div
+        className="relative w-32 aspect-[3/4] rounded-2xl overflow-hidden border-2 border-rose-700/60 bg-background-surface mb-5 shadow-[0_0_30px_rgba(225,29,72,0.2)]"
+        style={{ ["--neo-vf-color" as string]: "var(--neo-viewfinder-threat)" }}
+      >
+        <span className="neo-vf-corner neo-vf-tl" />
+        <span className="neo-vf-corner neo-vf-tr" />
+        <span className="neo-vf-corner neo-vf-bl" />
+        <span className="neo-vf-corner neo-vf-br" />
         {imageAsset ? (
           <img
             src={imageAsset}
@@ -72,14 +80,14 @@ export const DuelAccuseModal = ({
             className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 pointer-events-none"
           />
         ) : (
-          <div className="absolute inset-0 flex items-center justify-center text-zinc-700 font-mono text-xs">
+          <div className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-xs">
             Нет фото
           </div>
         )}
         <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
 
         <div className="absolute bottom-0 inset-x-0 p-3 flex flex-col items-center pointer-events-none">
-          <span className="text-[10px] font-mono text-rose-400 mb-0.5">
+          <span className="text-[11px] font-mono text-rose-400 mb-0.5">
             #{num}
           </span>
           <span className="text-xs font-black text-zinc-100 uppercase tracking-wider leading-tight text-center">
@@ -90,46 +98,52 @@ export const DuelAccuseModal = ({
 
       {/* Warning / Error Block */}
       {alreadyAccused ? (
-        <div className="w-full p-3.5 rounded-xl bg-zinc-900/80 border border-zinc-700 flex items-start gap-3 mb-6 text-left">
-          <div className="text-zinc-500 shrink-0 mt-0.5">
-            <Icons.Alert />
-          </div>
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-300 uppercase tracking-widest mb-1">
-              Обвинение отклонено
-            </span>
-            <span className="text-[10px] text-zinc-500 font-medium tracking-normal leading-relaxed">
-              Вы уже пытались обвинить этого подозреваемого. Повторное обвинение запрещено правилами.
-            </span>
+        <div className="w-full neo-dossier-folder mb-5 text-left">
+          <span className="neo-dossier-folder-spine" />
+          <div className="flex-1 p-3.5 flex items-start gap-3">
+            <div className="text-zinc-400 shrink-0 mt-0.5">
+              <Icons.Alert />
+            </div>
+            <div className="flex flex-col">
+              <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest mb-1">
+                Обвинение отклонено
+              </span>
+              <span className="text-[11px] text-zinc-400 font-medium tracking-normal leading-relaxed">
+                Вы уже пытались обвинить этого подозреваемого. Повторное обвинение запрещено правилами.
+              </span>
+            </div>
           </div>
         </div>
       ) : (
-        <div className="w-full p-3.5 rounded-xl bg-rose-950/30 border border-rose-900/50 flex items-start gap-3 mb-6 text-left">
-          <div className="text-rose-500 shrink-0 mt-0.5">
-            <Icons.Alert />
-          </div>
-          <div className="flex flex-col flex-1 min-w-0">
-            <div className="flex items-center justify-between mb-1 gap-2">
-              <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest">
-                Лимит обвинений
-              </span>
-              <span className="text-[10px] font-mono font-bold text-rose-300 shrink-0">
-                Осталось: {remainingAttempts} из {maxAccusations}
+        <div className="w-full neo-dossier-folder neo-dossier-folder--threat mb-5 text-left">
+          <span className="neo-dossier-folder-spine" />
+          <div className="flex-1 p-3.5 flex items-start gap-3 min-w-0">
+            <div className="text-rose-500 shrink-0 mt-0.5">
+              <Icons.Alert />
+            </div>
+            <div className="flex flex-col flex-1 min-w-0">
+              <div className="flex items-center justify-between mb-1 gap-2">
+                <span className="text-[11px] font-black text-rose-400 uppercase tracking-widest">
+                  Лимит обвинений
+                </span>
+                <span className="text-[11px] font-mono font-bold text-rose-300 shrink-0">
+                  Осталось: {remainingAttempts} из {maxAccusations}
+                </span>
+              </div>
+              <span className="text-[11px] text-zinc-300 font-medium tracking-normal leading-relaxed">
+                {remainingAttempts <= 1 ? (
+                  <b className="text-rose-400">Внимание: это ваша последняя попытка! При ошибке оппонент немедленно одержит победу.</b>
+                ) : (
+                  <>Если фигурант невиновен, вы получите <b className="text-rose-400">+1 штрафное очко</b> и потеряете 1 попытку.</>
+                )}
               </span>
             </div>
-            <span className="text-[10px] text-zinc-400 font-medium tracking-normal leading-relaxed">
-              {remainingAttempts <= 1 ? (
-                <b className="text-rose-400">Внимание: это ваша последняя попытка! При ошибке оппонент немедленно одержит победу.</b>
-              ) : (
-                <>Если фигурант невиновен, вы получите <b className="text-rose-400">+1 штрафное очко</b> и потеряете 1 попытку.</>
-              )}
-            </span>
           </div>
         </div>
       )}
 
       {/* Actions */}
-      <div className="w-full flex flex-col gap-3">
+      <div className="w-full flex flex-col gap-3 neo-dossier-perforation pt-4">
         <Button
           variant="primary-danger"
           fullWidth

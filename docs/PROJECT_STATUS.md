@@ -9,6 +9,17 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Волна 2 «Тактильного досье»: онлайн-лобби, список столов и режим «Дуэль» — 2026-12-10
+
+- **Онлайн-лобби, витрина режимов и столы (`lobby/ModeDetailView.tsx`, `lobby/ModeShowcase.tsx`, `lobby/NetworkSidebar.tsx`, `lobby/LobbyWaitingModal.tsx`, `lobby/CreateRoomModal.tsx`, `lobby/TvPartyModal.tsx`, `TablesScreen.tsx`, `tables/TablesHeader.tsx`, `tables/RoomItemCard.tsx`, `tables/TablesEmptyState.tsx`):**
+  - Удалены все `emerald-*`, `animate-pulse` и `animate-ping` (возобновление активного дела, плашка открытого стола, статус ожидания/копирования ID, баннер сетевой ошибки и пустой экран столов переведены на сапфировый `#2563EB` и рубиновый `#E11D48`).
+  - Карточки сводки, боковая панель сети, блоки финансирования, выбора роли ТВ/пульта, столы `RoomItemCard`, карточки вкладки «Друзья» и пустое состояние `TablesEmptyState` переведены на `.neo-dossier-folder`, `.neo-clearance-tag`, `.neo-dossier-perforation` и `.neo-vf-corner`; устранены `bg-zinc-900`, `truncate` на имени хоста/режима и все микрокегли `text-[7px]`–`text-[10px]` (подняты до `≥ 11px`); соблюдено правило No Filler Micro-Copy.
+- **Режим «Дуэль» (`duel/DuelScreen.tsx`, `duel/DuelAccuseModal.tsx`, `duel/DuelCandidatesSheet.tsx`, `duel/DuelQuestionCatalogModal.tsx`):**
+  - Индикатор хода, счётчик кандидатов, HUD попыток и цепочки обвинений, карточки вопросов, предупреждения и оверлей победы переведены на `.neo-clearance-tag`, `.neo-dossier-folder`, `.neo-modal-dossier`, `.neo-dossier-perforation` и `.neo-vf-corner` (`variant="danger"` в `DuelAccuseModal`).
+  - Удалены `emerald-*` (бейдж разоблачения переведён на `#2563EB`), все `bg-zinc-900`, `truncate` на имени обвиняемого и микрокегли `< 11px`.
+- **Проверки:** 0 нарушений по запрещённым классам в 14 файлах; Vitest (`TablesScreen.test.tsx`, `LoginModal.test.tsx`, `duelProhibitedActions.test.ts` — 3/3 файла, 19/19 тестов; в `TablesScreen.test.tsx` обновлён селектор хоста после снятия `truncate`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` — без ошибок.
+- **Следующий шаг:** Выполнить в PowerShell владельца `git push origin feature/local-development`.
+
 ### Волна 1 «Тактильного досье»: боевое поле, рука преступника и экраны раскрытия ролей — 2026-12-10
 
 - **Боевое поле и рука преступника (`CharacterCard.tsx`, `GameBoard.tsx`, `ThiefHand.tsx`, `GameScreen.tsx`, `game/GameTopHeader.tsx`, `game/GameStatusBar.tsx`, `game/GameActionDock.tsx`, `board/BoardCellOverlay.tsx`):**

@@ -28,43 +28,50 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   t,
 }) => {
   return (
-    <div className="w-[42%] xl:w-[40%] flex flex-col rounded-neo-panel xl:rounded-neo-panel-large neo-card p-3.5 xl:p-5 relative overflow-hidden">
+    <div className="w-[42%] xl:w-[40%] flex flex-col neo-dossier-folder neo-dossier-folder--law p-3.5 xl:p-5 relative overflow-hidden">
+      <div className="neo-modal-spine" />
       {/* Декоративное терминальное свечение в глубине фона */}
       <div className="absolute top-0 right-0 w-80 h-80 bg-blue-600/10 rounded-full blur-3xl pointer-events-none" />
       <div className="absolute bottom-0 left-0 w-80 h-80 bg-rose-600/[0.06] rounded-full blur-3xl pointer-events-none" />
 
       {/* Секция: Возобновление расследования (если есть активный матч) */}
       {hasActiveGame && onResumeGame && (
-        <div className="relative z-10 pb-3 border-b border-white/10 mb-3 shrink-0">
+        <div className="relative z-10 pb-3 mb-3 shrink-0">
           <button
             onClick={onResumeGame}
-            className="w-full bg-gradient-to-r from-emerald-950/80 via-zinc-950 to-zinc-950 border border-emerald-500/40 hover:border-emerald-400 p-2.5 rounded-2xl flex items-center justify-between shadow-[0_0_25px_rgba(16,185,129,0.2)] hover:scale-[1.01] transition-all cursor-pointer group"
+            className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-all cursor-pointer group text-left"
           >
-            <div className="flex items-center gap-2.5">
-              <div className="w-8 h-8 rounded-xl bg-emerald-950 border border-emerald-500/40 flex items-center justify-center text-emerald-400 shadow-[0_0_12px_rgba(16,185,129,0.3)] shrink-0">
-                <Icons.Play className="w-3.5 h-3.5" />
+            <span className="neo-dossier-folder-spine" />
+            <div className="flex-1 p-2.5 flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="w-8 h-8 rounded-xl bg-blue-950/90 border border-blue-500/45 flex items-center justify-center text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.35)] shrink-0">
+                  <Icons.Play className="w-3.5 h-3.5" />
+                </div>
+                <div className="flex flex-col text-left">
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
+                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                    АКТИВНОЕ ДЕЛО
+                  </span>
+                  <span className="text-xs xl:text-sm font-black uppercase tracking-wider text-white group-hover:text-blue-200 transition whitespace-normal leading-tight">
+                    {t.menu.resume || "Возобновить"}
+                  </span>
+                </div>
               </div>
-              <div className="flex flex-col text-left">
-                <span className="text-[9px] font-mono uppercase tracking-widest text-emerald-400 flex items-center gap-1 font-bold">
-                  <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
-                  АКТИВНОЕ ДЕЛО
-                </span>
-                <span className="text-xs xl:text-sm font-black uppercase tracking-wider text-white group-hover:text-emerald-300 transition whitespace-normal leading-tight">
-                  {t.menu.resume || "Возобновить"}
-                </span>
-              </div>
+              <Icons.ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
             </div>
-            <Icons.ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
           </button>
         </div>
       )}
 
       {/* Блок 1: БЫСТРАЯ ИГРА (со слайдером) */}
-      <div className="relative z-10 flex flex-col shrink-0 pb-3.5 xl:pb-4 border-b border-white/15">
-        <div className="flex items-center mb-1">
-          <div className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-zinc-900/80 border border-white/15 text-[9px] xl:text-[10px] font-mono font-bold tracking-wider text-zinc-300 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0 shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
-            <span>МГНОВЕННЫЙ ПОДБОР</span>
+      <div className={`relative z-10 flex flex-col shrink-0 pb-3.5 xl:pb-4 ${hasActiveGame && onResumeGame ? "neo-dossier-perforation pt-3" : ""}`}>
+        <div className="flex items-center mb-1.5">
+          <div className="neo-clearance-tag neo-clearance-tag--law">
+            <span className="neo-clearance-spine" />
+            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono font-bold tracking-wider text-blue-200 uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0 shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
+              <span>МГНОВЕННЫЙ ПОДБОР</span>
+            </div>
           </div>
         </div>
 
@@ -87,7 +94,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
       </div>
 
       {/* Блок 2: СЕТЕВЫЕ СТОЛЫ (доступ к открытым сетевым комнатам) */}
-      <div className="relative z-10 flex flex-col pt-3 xl:pt-4">
+      <div className="relative z-10 flex flex-col neo-dossier-perforation pt-3.5 xl:pt-4">
         <div>
           <div className="flex items-center justify-between pb-1.5 mb-1.5">
             <div className="flex items-center gap-2">
@@ -98,7 +105,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                 Сетевые столы
               </span>
             </div>
-            <span className="text-[9px] xl:text-[10px] font-mono font-bold px-2 py-0.5 rounded-md bg-zinc-900/80 border border-white/10 text-zinc-300 shrink-0">
+            <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-background-surface/90 border border-blue-500/30 text-blue-200 shrink-0">
               {onlineRoomsCount} комнат
             </span>
           </div>

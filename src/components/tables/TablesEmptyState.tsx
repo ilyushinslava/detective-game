@@ -22,17 +22,21 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
   onRetry,
 }) => {
   return (
-    <div className="flex flex-col items-center justify-center py-12 [@media(max-height:700px)]:py-4 px-6 text-center border border-border-subtle border-t border-t-border-strong rounded-2xl bg-gradient-to-br from-background-surface/80 to-background-main/80 shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl my-auto max-w-lg mx-auto w-full">
+    <div
+      className={`neo-dossier-folder ${
+        status === "error" ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
+      } flex-col items-center justify-center py-12 [@media(max-height:700px)]:py-4 px-6 text-center my-auto max-w-lg mx-auto w-full`}
+    >
+      <div className="neo-modal-spine" />
       <div className={`relative mb-5 h-compact:mb-2 flex flex-col items-center justify-center ${
         status === "error" ? "h-compact:hidden" : ""
       }`}>
         {/* Оптический видоискатель слежки */}
         <div className="size-20 sm:size-24 h-compact:size-12 rounded-2xl border border-white/10 bg-zinc-950/80 p-3 flex items-center justify-center relative shadow-[inset_0_2px_20px_rgba(0,0,0,0.9)] backdrop-blur-md">
-          {/* Угловые засечки видоискателя */}
-          <div className="absolute top-2 left-2 w-2.5 h-2.5 border-t-2 border-l-2 border-white/30 rounded-tl-[2px]" />
-          <div className="absolute top-2 right-2 w-2.5 h-2.5 border-t-2 border-r-2 border-white/30 rounded-tr-[2px]" />
-          <div className="absolute bottom-2 left-2 w-2.5 h-2.5 border-b-2 border-l-2 border-white/30 rounded-bl-[2px]" />
-          <div className="absolute bottom-2 right-2 w-2.5 h-2.5 border-b-2 border-r-2 border-white/30 rounded-br-[2px]" />
+          <span className="neo-vf-corner neo-vf-tl" />
+          <span className="neo-vf-corner neo-vf-tr" />
+          <span className="neo-vf-corner neo-vf-bl" />
+          <span className="neo-vf-corner neo-vf-br" />
 
           {/* Векторный видоискатель и радиоволна полицейской частоты */}
           <svg viewBox="0 0 48 48" fill="none" stroke="currentColor" className="w-full h-full text-zinc-400">
@@ -60,9 +64,12 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
 
         {/* Статус поиска столов */}
         {status === "ready" && (
-          <div className="mt-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-blue-500/10 border border-blue-500/20 text-[10px] font-sans tracking-widest text-blue-400 uppercase">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-pulse" />
-            <span>СВОБОДНЫХ СТОЛОВ НЕ НАЙДЕНО</span>
+          <div className="mt-3 neo-clearance-tag neo-clearance-tag--law">
+            <span className="neo-clearance-spine" />
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-sans font-bold tracking-widest text-blue-200 uppercase">
+              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+              <span>СВОБОДНЫХ СТОЛОВ НЕ НАЙДЕНО</span>
+            </div>
           </div>
         )}
       </div>
@@ -75,7 +82,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
           lobbyTab === "PUBLIC" ? "Открытых комнат не найдено" : "Приватных комнат не найдено"}
       </span>
       {status === "ready" && (
-        <p className="text-[10px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 font-sans">
+        <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 font-sans">
           {lobbyTab === "PUBLIC"
             ? "В списке комнат нет активных открытых игр. Создайте партию для подключения игроков."
             : "В списке комнат нет активных приватных игр. Создайте партию с паролем."}
@@ -83,7 +90,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
       )}
       {status === "error" && (
         <>
-          <p className="text-[10px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 h-compact:mb-2 font-sans">
+          <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 h-compact:mb-2 font-sans">
             Проверьте подключение к интернету и попробуйте ещё раз.
           </p>
           <Button variant="secondary" onClick={onRetry}>Повторить загрузку</Button>
@@ -102,7 +109,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
         <button
           type="button"
           onClick={onToggleMockRooms}
-          className="mt-3 text-[10px] font-sans text-zinc-400 hover:text-blue-400 underline underline-offset-4 cursor-pointer transition"
+          className="mt-3 text-[11px] font-sans text-zinc-400 hover:text-blue-400 underline underline-offset-4 cursor-pointer transition"
         >
           [DEV] Заполнить тестовыми столами (12 шт)
         </button>

@@ -135,7 +135,11 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
                 title="Нажмите, чтобы скопировать код Морзе"
                 className="group flex flex-col items-center gap-2.5 w-full max-w-full cursor-pointer focus:outline-none active:scale-[0.98] transition-transform"
               >
-                <div className="neo-card-interactive flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-3.5 rounded-neo-panel group-hover:border-blue-400/60 transition-colors max-w-full w-full">
+                <div className="neo-dossier-folder neo-dossier-folder--law relative flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-3.5 group-hover:border-blue-400/70 transition-colors max-w-full w-full">
+                  <span className="neo-vf-corner neo-vf-tl" />
+                  <span className="neo-vf-corner neo-vf-tr" />
+                  <span className="neo-vf-corner neo-vf-bl" />
+                  <span className="neo-vf-corner neo-vf-br" />
                   {morseCode.split("").map((sym: string, i: number) => (
                     <div key={i} className="flex items-center justify-center shrink-0">
                       {sym === "." ? (
@@ -162,45 +166,53 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
               </span>
             </div>
           ) : (
-            <div className="neo-card text-sm font-sans text-blue-300 mb-6 rounded-neo-panel px-6 py-4 w-full">
+            <div className="neo-dossier-folder neo-dossier-folder--law text-sm font-sans text-blue-300 mb-6 px-6 py-4 w-full justify-center">
               Генерация кода комнаты...
             </div>
           )
         ) : (
-          <div className="neo-card text-xs sm:text-sm font-bold text-emerald-300 tracking-wider font-sans mb-6 border-emerald-500/30 border-t-emerald-400/50 rounded-neo-panel px-5 py-4 w-full">
-            ОТКРЫТЫЙ СТОЛ (ВХОД БЕЗ ПАРОЛЯ)
+          <div className="neo-dossier-folder neo-dossier-folder--law mb-6 w-full">
+            <span className="neo-dossier-folder-spine" />
+            <div className="flex-1 text-xs sm:text-sm font-bold text-blue-200 tracking-wider font-sans px-5 py-4 text-center">
+              ОТКРЫТЫЙ СТОЛ (ВХОД БЕЗ ПАРОЛЯ)
+            </div>
           </div>
         )}
 
-        <div className="flex justify-center mb-6">
+        <div className="flex justify-center mb-5">
           <div className="w-12 h-12 border-2 border-zinc-800 border-t-blue-500 rounded-full animate-spin shadow-[0_0_10px_rgba(37,99,235,0.7)]" />
         </div>
 
-        <div className="text-xs text-zinc-200 font-bold tracking-wider uppercase mb-6 flex items-center justify-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse shadow-[0_0_8px_rgba(37,99,235,0.8)]" />
-          <span>{isHost ? "Ожидание подключения агента..." : "Синхронизация с хостом..."}</span>
+        <div className="neo-clearance-tag neo-clearance-tag--law mb-6 w-full">
+          <span className="neo-clearance-spine" />
+          <div className="flex-1 px-3 py-2 text-xs text-blue-100 font-bold tracking-wider uppercase flex items-center justify-center gap-2">
+            <span className="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(37,99,235,0.8)] shrink-0" />
+            <span>{isHost ? "Ожидание подключения агента..." : "Синхронизация с хостом..."}</span>
+          </div>
         </div>
 
-        {isHost && (
-          <Button
-            variant="primary"
-            fullWidth
-            onClick={handleShare}
-            className="mb-2.5 text-xs font-bold tracking-wider uppercase text-zinc-100 flex items-center justify-center gap-2"
-          >
-            <Icons.Share className="w-4 h-4 text-blue-400" />
-            Поделиться ссылкой
-          </Button>
-        )}
+        <div className="neo-dossier-perforation pt-4 w-full">
+          {isHost && (
+            <Button
+              variant="primary"
+              fullWidth
+              onClick={handleShare}
+              className="mb-2.5 text-xs font-bold tracking-wider uppercase text-zinc-100 flex items-center justify-center gap-2"
+            >
+              <Icons.Share className="w-4 h-4 text-blue-400" />
+              Поделиться ссылкой
+            </Button>
+          )}
 
-        <Button
-          variant="secondary"
-          fullWidth
-          onClick={onCancel}
-          className="text-xs font-bold tracking-wider uppercase text-zinc-200"
-        >
-          Прервать операцию
-        </Button>
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={onCancel}
+            className="text-xs font-bold tracking-wider uppercase text-zinc-200"
+          >
+            Прервать операцию
+          </Button>
+        </div>
       </Modal>
 
       <AnimatePresence>

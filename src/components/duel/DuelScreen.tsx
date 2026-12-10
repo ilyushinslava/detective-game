@@ -146,12 +146,12 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-background-surface text-zinc-100 flex flex-col justify-between p-3 select-none overflow-hidden relative">
+    <div className="h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between p-3 select-none overflow-hidden relative">
       {/* Top Header Bar */}
-      <header className="w-full max-w-xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-zinc-900">
+      <header className="w-full max-w-xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
         <button
           onClick={() => setIsPauseOpen(true)}
-          className="h-9 px-3 flex items-center gap-1.5 rounded-xl bg-zinc-900 border border-zinc-800 text-zinc-400 hover:text-zinc-200 hover:bg-zinc-800 text-xs font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
+          className="h-9 px-3 flex items-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-300 hover:text-white hover:bg-white/10 text-xs font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
         >
           <Icons.Back />
           <span>Меню</span>
@@ -159,27 +159,32 @@ export const DuelScreen = ({
 
         {/* Turn & Penalty Indicators */}
         <div className="flex flex-col items-center justify-center">
-          <div className="flex items-center gap-1.5">
+          <div
+            className={`neo-clearance-tag ${
+              state.currentTurn === "DETECTIVE"
+                ? "neo-clearance-tag--law"
+                : "neo-clearance-tag--threat"
+            }`}
+          >
+            <span className="neo-clearance-spine" />
             <span
-              className={`text-[10px] font-black uppercase tracking-widest px-2 py-0.5 rounded-md border ${
-                state.currentTurn === "DETECTIVE"
-                  ? "text-blue-400 bg-blue-950/60 border-blue-900/60"
-                  : "text-rose-400 bg-rose-950/60 border-rose-900/60"
+              className={`text-[11px] font-black uppercase tracking-widest px-2.5 py-0.5 ${
+                state.currentTurn === "DETECTIVE" ? "text-blue-200" : "text-rose-200"
               }`}
             >
               {state.currentTurn === "DETECTIVE" ? "Ход: Следователь" : "Ход: Подозреваемый"}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[9px] font-mono text-zinc-500 mt-1">
-            <span className="text-blue-400/80">СЛ: {state.penalties.DETECTIVE}</span>
+          <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400 mt-1">
+            <span className="text-blue-300">СЛ: {state.penalties.DETECTIVE}</span>
             <span>|</span>
-            <span className="text-rose-400/80">ПОД: {state.penalties.KILLER}</span>
+            <span className="text-rose-300">ПОД: {state.penalties.KILLER}</span>
           </div>
         </div>
 
         {/* Timers */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded-xl text-xs font-mono tabular-nums text-zinc-300">
+          <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs font-mono tabular-nums text-zinc-200">
             <Icons.Clock />
             <span>{formatTime(state.matchTimeRemaining)}</span>
           </div>
@@ -187,7 +192,7 @@ export const DuelScreen = ({
             className={`px-2 py-1 rounded-xl text-xs font-mono font-bold tabular-nums border ${
               isTurnUrgent
                 ? "bg-rose-950/70 border-rose-500 text-rose-300"
-                : "bg-zinc-900 border-zinc-800 text-zinc-300"
+                : "bg-background-panel border-white/15 text-zinc-200"
             }`}
           >
             {state.turnTimeRemaining}s
@@ -196,96 +201,105 @@ export const DuelScreen = ({
       </header>
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
-      <section className="w-full max-w-xl mx-auto my-1 p-2 rounded-xl bg-zinc-950/70 border border-zinc-800/80 backdrop-blur-md flex flex-col gap-1.5 shrink-0">
-        {/* Top Row: Attempts for both sides */}
-        <div className="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider">
-          {/* Detective Attempts */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-blue-400 font-bold">Следователь:</span>
-            <div className="flex items-center gap-1" title="Попытки обвинения Следователя">
-              {Array.from({ length: maxAcc }).map((_, idx) => {
-                const used = idx < (state.accusedTargets?.DETECTIVE?.length || 0);
-                return (
-                  <span
-                    key={`det_acc_${idx}`}
-                    className={`w-2 h-2 rounded-full border ${
-                      used
-                        ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
-                        : "bg-blue-950 border-blue-600/70"
-                    }`}
-                  />
-                );
-              })}
-            </div>
-            <span className="text-zinc-500 text-[9px] whitespace-nowrap">
-              ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
-            </span>
-          </div>
-
-          {/* Suspect / Killer Attempts */}
-          <div className="flex items-center gap-1.5">
-            <span className="text-rose-400 font-bold">Подозреваемый:</span>
-            <div className="flex items-center gap-1" title="Попытки обвинения Подозреваемого">
-              {Array.from({ length: maxAcc }).map((_, idx) => {
-                const used = idx < (state.accusedTargets?.KILLER?.length || 0);
-                return (
-                  <span
-                    key={`kil_acc_${idx}`}
-                    className={`w-2 h-2 rounded-full border ${
-                      used
-                        ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(239,68,68,0.6)]"
-                        : "bg-rose-950 border-rose-600/70"
-                    }`}
-                  />
-                );
-              })}
-            </div>
-            <span className="text-zinc-500 text-[9px] whitespace-nowrap">
-              ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
-            </span>
-          </div>
-        </div>
-
-        {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
-        <div className="pt-1 border-t border-zinc-900/90 flex items-center justify-between text-[10px]">
-          {lastAccusation ? (
-            <div className="w-full flex items-center justify-between gap-1 overflow-hidden font-mono">
-              <div className="flex items-center gap-1 shrink-0">
-                <span className="text-zinc-500 text-[9px] whitespace-nowrap">ОБВИНЕНИЕ:</span>
-                <span
-                  className={`font-black uppercase px-1.5 py-0.5 rounded ${
-                    lastAccusation.accuserRole === "DETECTIVE"
-                      ? "bg-blue-950/80 text-blue-300 border border-blue-800/60"
-                      : "bg-rose-950/80 text-rose-300 border border-rose-800/60"
-                  }`}
-                >
-                  {lastAccusation.accuserRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}
-                </span>
+      <section
+        className={`w-full max-w-xl mx-auto my-1 neo-dossier-folder ${
+          state.currentTurn === "DETECTIVE"
+            ? "neo-dossier-folder--law"
+            : "neo-dossier-folder--threat"
+        } shrink-0`}
+      >
+        <span className="neo-dossier-folder-spine" />
+        <div className="flex-1 p-2 flex flex-col gap-1.5 min-w-0">
+          {/* Top Row: Attempts for both sides */}
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono uppercase tracking-wider">
+            {/* Detective Attempts */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-blue-400 font-bold">Следователь:</span>
+              <div className="flex items-center gap-1" title="Попытки обвинения Следователя">
+                {Array.from({ length: maxAcc }).map((_, idx) => {
+                  const used = idx < (state.accusedTargets?.DETECTIVE?.length || 0);
+                  return (
+                    <span
+                      key={`det_acc_${idx}`}
+                      className={`w-2 h-2 rounded-full border ${
+                        used
+                          ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(225,29,72,0.6)]"
+                          : "bg-blue-950 border-blue-600/70"
+                      }`}
+                    />
+                  );
+                })}
               </div>
-
-              <span className="text-zinc-600">➔</span>
-
-              <div className="truncate max-w-[130px] sm:max-w-[180px] font-bold text-zinc-200">
-                {lastAccusation.targetName}
-              </div>
-
-              <span className="text-zinc-600">➔</span>
-
-              <span
-                className={`shrink-0 font-black px-1.5 py-0.5 rounded text-[9px] uppercase tracking-wider ${
-                  lastAccusation.isHit
-                    ? "bg-emerald-950/90 text-emerald-400 border border-emerald-500/80 shadow-[0_0_8px_rgba(16,185,129,0.4)]"
-                    : "bg-rose-950/90 text-rose-400 border border-rose-800/70"
-                }`}
-              >
-                {lastAccusation.isHit ? "УБИЙЦА / РАЗОБЛАЧЕН" : "АЛИБИ / ОШИБКА"}
+              <span className="text-zinc-400 text-[11px] whitespace-nowrap">
+                ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
               </span>
             </div>
-          ) : (
-            <div className="w-full text-center text-zinc-500 font-mono text-[9px] uppercase tracking-wider">
-              Обвинений не выдвигалось • Доступно {maxAcc} попытки разоблачения
+
+            {/* Suspect / Killer Attempts */}
+            <div className="flex items-center gap-1.5">
+              <span className="text-rose-400 font-bold">Подозреваемый:</span>
+              <div className="flex items-center gap-1" title="Попытки обвинения Подозреваемого">
+                {Array.from({ length: maxAcc }).map((_, idx) => {
+                  const used = idx < (state.accusedTargets?.KILLER?.length || 0);
+                  return (
+                    <span
+                      key={`kil_acc_${idx}`}
+                      className={`w-2 h-2 rounded-full border ${
+                        used
+                          ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(225,29,72,0.6)]"
+                          : "bg-rose-950 border-rose-600/70"
+                      }`}
+                    />
+                  );
+                })}
+              </div>
+              <span className="text-zinc-400 text-[11px] whitespace-nowrap">
+                ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
+              </span>
             </div>
-          )}
+          </div>
+
+          {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
+          <div className="pt-1.5 neo-dossier-perforation flex items-center justify-between text-[11px]">
+            {lastAccusation ? (
+              <div className="w-full flex items-center justify-between gap-1.5 font-mono min-w-0">
+                <div className="flex items-center gap-1 shrink-0">
+                  <span className="text-zinc-400 text-[11px] whitespace-nowrap">ОБВИНЕНИЕ:</span>
+                  <span
+                    className={`font-black uppercase px-1.5 py-0.5 rounded ${
+                      lastAccusation.accuserRole === "DETECTIVE"
+                        ? "bg-blue-950/80 text-blue-200 border border-blue-700/60"
+                        : "bg-rose-950/80 text-rose-200 border border-rose-700/60"
+                    }`}
+                  >
+                    {lastAccusation.accuserRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}
+                  </span>
+                </div>
+
+                <span className="text-zinc-500 shrink-0">➔</span>
+
+                <div className="break-words leading-tight font-bold text-zinc-100 min-w-0">
+                  {lastAccusation.targetName}
+                </div>
+
+                <span className="text-zinc-500 shrink-0">➔</span>
+
+                <span
+                  className={`shrink-0 font-black px-1.5 py-0.5 rounded text-[11px] uppercase tracking-wider ${
+                    lastAccusation.isHit
+                      ? "bg-blue-950/90 text-blue-200 border border-blue-500/75 shadow-[0_0_8px_rgba(37,99,235,0.4)]"
+                      : "bg-rose-950/90 text-rose-300 border border-rose-700/70"
+                  }`}
+                >
+                  {lastAccusation.isHit ? "УБИЙЦА / РАЗОБЛАЧЕН" : "АЛИБИ / ОШИБКА"}
+                </span>
+              </div>
+            ) : (
+              <div className="w-full text-center text-zinc-400 font-mono text-[11px] uppercase tracking-wider">
+                Обвинений не выдвигалось • Доступно {maxAcc} попытки разоблачения
+              </div>
+            )}
+          </div>
         </div>
       </section>
 
@@ -314,44 +328,49 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="w-full max-w-xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2 border-t border-zinc-900 z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="w-full max-w-xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={() => setIsCatalogOpen(true)}
           disabled={Boolean(state.winner)}
-          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-zinc-900 disabled:text-zinc-600 disabled:border-zinc-800 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <Icons.Question />
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis">Задать вопрос</span>
+          <span className="whitespace-nowrap">Задать вопрос</span>
         </button>
 
         <button
           onClick={() => setIsCandidatesOpen(true)}
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-zinc-800 hover:bg-zinc-700 border border-white/20 text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.97]"
+          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/20 text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.97]"
         >
           <Icons.Folder />
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis">Досье</span>
+          <span className="whitespace-nowrap">Досье</span>
         </button>
 
         <button
           onClick={() => dispatch({ type: "TIMEOUT_PASS" })}
           disabled={Boolean(state.winner)}
-          className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-zinc-900 hover:bg-zinc-800 border border-zinc-800 disabled:bg-zinc-900 disabled:text-zinc-700 text-zinc-400 hover:text-zinc-200 rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/15 disabled:bg-background-surface disabled:text-zinc-700 text-zinc-300 hover:text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
-          <span className="whitespace-nowrap overflow-hidden text-ellipsis">Пропуск</span>
+          <span className="whitespace-nowrap">Пропуск</span>
         </button>
       </footer>
 
       {/* Winner Overlay Banner */}
       {state.winner && (
         <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
-          <div className="bg-zinc-950 border border-zinc-800 rounded-3xl p-6 max-w-sm w-full mx-auto shadow-2xl flex flex-col items-center text-center animate-in zoom-in-95 duration-200">
+          <div
+            className={`neo-modal-dossier ${
+              state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
+            } rounded-3xl p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}
+          >
+            <div className="neo-modal-spine" />
             <div
               className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-black mb-3 border ${
                 state.winner === "DETECTIVE"
-                  ? "bg-blue-950/60 border-blue-500 text-blue-400 shadow-[0_0_20px_rgba(59,130,246,0.3)]"
+                  ? "bg-blue-950/60 border-blue-500 text-blue-400 shadow-[0_0_20px_rgba(37,99,235,0.35)]"
                   : state.winner === "KILLER"
-                  ? "bg-rose-950/60 border-rose-500 text-rose-400 shadow-[0_0_20px_rgba(239,68,68,0.3)]"
-                  : "bg-zinc-900 border-zinc-600 text-zinc-300"
+                  ? "bg-rose-950/60 border-rose-500 text-rose-400 shadow-[0_0_20px_rgba(225,29,72,0.35)]"
+                  : "bg-background-panel border-white/20 text-zinc-200"
               }`}
             >
               {state.winner === "DRAW" ? "=" : "VS"}
@@ -365,7 +384,7 @@ export const DuelScreen = ({
                 : "Ничья в раунде!"}
             </h2>
 
-            <p className="text-xs text-zinc-400 font-medium mb-6 leading-relaxed">
+            <p className="text-xs text-zinc-400 font-medium mb-5 leading-relaxed">
               {state.winReason === "ACCUSATION"
                 ? "Точное разоблачение личности"
                 : state.winReason === "ACCUSATIONS_EXHAUSTED"
@@ -377,7 +396,7 @@ export const DuelScreen = ({
                 : "Равенство всех показателей тай-брейка"}
             </p>
 
-            <div className="w-full flex flex-col gap-2">
+            <div className="w-full flex flex-col gap-2 neo-dossier-perforation pt-4">
               <button
                 onClick={() => dispatch({ type: "RESTART_DUEL" })}
                 className="w-full h-11 bg-zinc-100 hover:bg-white text-zinc-950 font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer shadow-lg"
@@ -386,7 +405,7 @@ export const DuelScreen = ({
               </button>
               <button
                 onClick={onBackToMenu}
-                className="w-full h-10 bg-zinc-900 hover:bg-zinc-800 text-zinc-400 hover:text-zinc-200 font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+                className="w-full h-10 bg-background-panel hover:bg-white/10 border border-white/15 text-zinc-300 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
               >
                 В меню
               </button>

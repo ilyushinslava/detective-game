@@ -79,7 +79,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
       >
         <div className="space-y-4 text-left mt-3">
           <div>
-            <label className="text-[9px] font-black text-zinc-400 uppercase tracking-widest mb-1.5 block">
+            <label className="text-[11px] font-black text-zinc-400 uppercase tracking-widest mb-1.5 block">
               Сценарий
             </label>
             <select
@@ -94,12 +94,15 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
             </select>
           </div>
 
-          <div className="p-3.5 rounded-xl bg-zinc-950/60 border border-white/10 flex items-center justify-between shadow-inner">
-            <div className="flex flex-col">
-              <span className="text-[9px] font-black text-zinc-400 uppercase tracking-widest">Финансирование</span>
-              <span className="text-[10px] text-zinc-300 font-sans mt-0.5">Без списания средств</span>
+          <div className="neo-dossier-folder neo-dossier-folder--law">
+            <span className="neo-dossier-folder-spine" />
+            <div className="flex-1 p-3.5 flex items-center justify-between gap-2">
+              <div className="flex flex-col">
+                <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">Финансирование</span>
+                <span className="text-[11px] text-zinc-300 font-sans mt-0.5">Без списания средств</span>
+              </div>
+              <span className="text-[11px] font-black uppercase tracking-widest text-blue-200 border border-blue-500/35 bg-blue-950/40 rounded px-2 py-0.5 shrink-0">Без ставки</span>
             </div>
-            <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400 border border-zinc-700 rounded px-2 py-0.5">Без ставки</span>
           </div>
 
           <label className="flex min-h-11 items-center gap-3 cursor-pointer touch-manipulation p-1">
@@ -107,20 +110,20 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
               type="checkbox"
               checked={isPrivate}
               onChange={(e) => onTogglePrivate(e.target.checked)}
-              className="w-4 h-4 shrink-0 accent-blue-500 bg-zinc-900 border-zinc-700 rounded-sm"
+              className="w-4 h-4 shrink-0 accent-blue-500 bg-background-surface border-zinc-700 rounded-sm"
             />
-            <span className="text-[10px] font-black tracking-widest text-zinc-300 uppercase">Приватный стол (по коду)</span>
+            <span className="text-[11px] font-black tracking-widest text-zinc-300 uppercase">Приватный стол (по коду)</span>
           </label>
 
-          <div className="flex gap-3 pt-3 border-t border-white/10">
-            <Button variant="secondary" onClick={close} disabled={isCreating} className="flex-1 text-[10px] font-black tracking-widest uppercase">
+          <div className="flex gap-3 pt-3.5 neo-dossier-perforation">
+            <Button variant="secondary" onClick={close} disabled={isCreating} className="flex-1 text-[11px] font-black tracking-widest uppercase">
               Отмена
             </Button>
             <Button
               variant="primary"
               onClick={onConfirm}
               disabled={isCreating}
-              className="flex-1 text-[10px] font-black tracking-widest uppercase"
+              className="flex-1 text-[11px] font-black tracking-widest uppercase"
             >
               {isCreating ? "Инициализация..." : "Создать"}
             </Button>

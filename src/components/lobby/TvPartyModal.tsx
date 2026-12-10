@@ -24,7 +24,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
     >
       <div className="flex justify-between items-center mb-5 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_8px_rgba(239,68,68,0.8)]" />
+          <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]" />
           <h3 className="text-xs font-black text-zinc-100 uppercase tracking-widest">
             ТВ ВЕЧЕРИНКА • РОЛЬ УСТРОЙСТВА
           </h3>
@@ -55,20 +55,30 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=TV_DISPLAY&room=${code}`;
             }
           }}
-          className="w-full p-4 rounded-2xl bg-zinc-950/70 border border-white/10 hover:border-rose-500/60 hover:bg-zinc-900/90 transition-all text-left flex items-center gap-3.5 group cursor-pointer shadow-lg active:scale-[0.99]"
+          className="w-full neo-dossier-folder neo-dossier-folder--threat hover:border-rose-500/75 transition-all text-left group cursor-pointer active:scale-[0.99]"
         >
-          <div className="w-12 h-12 rounded-xl bg-rose-950/40 border border-rose-500/30 group-hover:border-rose-500/60 flex items-center justify-center text-rose-500 shrink-0 shadow-inner group-hover:scale-105 transition-transform">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-              <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
-              <polyline points="17 2 12 7 7 2" />
-            </svg>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-rose-400 transition-colors">
-              ЭКРАН ТЕЛЕВИЗОРА
+          <span className="neo-dossier-folder-spine" />
+          <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">
+            <div
+              className="relative w-12 h-12 rounded-xl bg-rose-950/40 border border-rose-500/30 group-hover:border-rose-500/60 flex items-center justify-center text-rose-500 shrink-0 shadow-inner group-hover:scale-105 transition-transform"
+              style={{ ["--neo-vf-color" as string]: "var(--neo-viewfinder-threat)" }}
+            >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
+                <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
+                <polyline points="17 2 12 7 7 2" />
+              </svg>
             </div>
-            <div className="text-[10px] text-zinc-400 mt-0.5 leading-tight">
-              Общее игровое поле 5×5 для хоста (TV / Проектор)
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-rose-400 transition-colors">
+                ЭКРАН ТЕЛЕВИЗОРА
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                Общее игровое поле 5×5 для хоста (TV / Проектор)
+              </div>
             </div>
           </div>
         </button>
@@ -82,33 +92,42 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=CONTROLLER`;
             }
           }}
-          className="w-full p-4 rounded-2xl bg-zinc-950/70 border border-white/10 hover:border-blue-500/60 hover:bg-zinc-900/90 transition-all text-left flex items-center gap-3.5 group cursor-pointer shadow-lg active:scale-[0.99]"
+          className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-500/75 transition-all text-left group cursor-pointer active:scale-[0.99]"
         >
-          <div className="w-12 h-12 rounded-xl bg-blue-950/40 border border-blue-500/30 group-hover:border-blue-500/60 flex items-center justify-center text-blue-400 shrink-0 shadow-inner group-hover:scale-105 transition-transform">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-              <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
-              <line x1="12" y1="18" x2="12.01" y2="18" />
-            </svg>
-          </div>
-          <div className="min-w-0 flex-1">
-            <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-blue-400 transition-colors">
-              ПОДКЛЮЧИТЬСЯ К ТВ (ПУЛЬТ)
+          <span className="neo-dossier-folder-spine" />
+          <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">
+            <div className="relative w-12 h-12 rounded-xl bg-blue-950/40 border border-blue-500/30 group-hover:border-blue-500/60 flex items-center justify-center text-blue-400 shrink-0 shadow-inner group-hover:scale-105 transition-transform">
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
+                <rect x="5" y="2" width="14" height="20" rx="2" ry="2" />
+                <line x1="12" y1="18" x2="12.01" y2="18" />
+              </svg>
             </div>
-            <div className="text-[10px] text-zinc-400 mt-0.5 leading-tight">
-              Сканировать QR-код или ввести код Морзе для подключения
+            <div className="min-w-0 flex-1">
+              <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-blue-400 transition-colors">
+                ПОДКЛЮЧИТЬСЯ К ТВ (ПУЛЬТ)
+              </div>
+              <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
+                Сканировать QR-код или ввести код Морзе для подключения
+              </div>
             </div>
           </div>
         </button>
       </div>
 
-      <Button
-        variant="secondary"
-        fullWidth
-        onClick={onClose}
-        className="h-11 text-xs font-bold uppercase tracking-wider text-zinc-300"
-      >
-        Отмена
-      </Button>
+      <div className="neo-dossier-perforation pt-4">
+        <Button
+          variant="secondary"
+          fullWidth
+          onClick={onClose}
+          className="h-11 text-xs font-bold uppercase tracking-wider text-zinc-300"
+        >
+          Отмена
+        </Button>
+      </div>
     </Modal>
   );
 };

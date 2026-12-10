@@ -21,7 +21,7 @@ interface ActionButtonsBarProps {
   className?: string;
 }
 
-const actionButtonClass = "w-full min-h-[44px] !h-auto py-2.5 px-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation";
+const actionButtonClass = "relative overflow-hidden w-full min-h-[44px] !h-auto py-2.5 pl-4 pr-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation";
 
 export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
   actions,
@@ -49,10 +49,33 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
     <div className={`w-full flex flex-col gap-2 ${className}`}>
       <div className={controllerLayout ? "controller-action-grid w-full grid grid-cols-2 gap-2" : "w-full grid grid-cols-1 sm:grid-cols-2 gap-2"}>
         {actions.map((act) => {
-          const isRed = act.id.includes('KILL') || act.id.includes('ATTACK') || act.id === 'kill_basic' || act.id === 'capture_spy';
-          const isAmber = act.id.includes('ROB') || act.id === 'rob_basic';
-          const isBlue = act.id.includes('ACCUSE') || act.id.includes('PATROL') || act.id.includes('INTERROGATE') || act.id.includes('SWEAR_IN') || act.id === 'accuse_basic' || act.id === 'patrol_call' || act.id === 'interrogate_spy' || act.id === 'QUESTION' || act.id === 'DUEL_ASK_QUESTION';
-          const variant = isRed ? "danger" : isBlue ? "law" : isAmber ? "reward" : "secondary";
+          const upperId = act.id.toUpperCase();
+          const isThreat =
+            act.isRed ||
+            upperId.includes('KILL') ||
+            upperId.includes('ATTACK') ||
+            upperId.includes('ACCUSE') ||
+            upperId.includes('ARREST') ||
+            upperId.includes('CAPTURE') ||
+            upperId.includes('CLEANUP');
+          const isAmber = upperId.includes('ROB');
+          const isLaw =
+            !isThreat &&
+            !isAmber &&
+            (upperId === 'SHIFT' ||
+              upperId.includes('EXONERATE') ||
+              upperId.includes('ALIBI') ||
+              upperId.includes('PATROL') ||
+              upperId.includes('INTERROGATE') ||
+              upperId.includes('SWEAR_IN') ||
+              upperId === 'QUESTION' ||
+              upperId === 'DUEL_ASK_QUESTION');
+          const variant = isThreat ? "danger" : isLaw ? "law" : isAmber ? "reward" : "secondary";
+          const spineClass = isThreat
+            ? "bg-[#E11D48]"
+            : isAmber
+              ? "bg-[#F59E0B]"
+              : "bg-[#2563EB]";
 
           return (
             <Button
@@ -65,6 +88,10 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               disabled={act.disabled}
               className={actionButtonClass}
             >
+              <span
+                aria-hidden="true"
+                className={`absolute inset-y-0 left-0 w-1.5 ${spineClass}`}
+              />
               <span className="whitespace-normal break-words">{act.label}</span>
             </Button>
           );
@@ -79,6 +106,10 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
           disabled={cleanupAction.disabled}
           className={actionButtonClass}
         >
+          <span
+            aria-hidden="true"
+            className="absolute inset-y-0 left-0 w-1.5 bg-[#E11D48]"
+          />
           <span className="whitespace-normal break-words">Зачистка</span>
         </Button>
       )}

@@ -201,116 +201,144 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
         </p>
 
-        {/* Карточка досье игрока («СОВЕРШЕННО СЕКРЕТНО») */}
+        {/* Карточка досье игрока («Тактильное досье») */}
         <div
-          className={`neo-card relative overflow-hidden p-2.5 h-compact:p-2 sm:p-3.5 rounded-neo-panel w-full text-left mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0 transition-all duration-200 ${
-            isPeeking
-              ? isKiller
-                ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_rgba(225,29,72,0.3)]"
-                : "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_28px_rgba(37,99,235,0.3)]"
-              : ""
-          }`}
+          style={{ '--neo-vf-color': isKiller ? '#e11d48' : '#2563eb' } as React.CSSProperties}
+          className={`neo-dossier-folder ${
+            isKiller ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
+          } w-full text-left mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0`}
         >
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div
             aria-hidden="true"
             className={`${isKiller ? "classified-stripes" : "classified-stripes-law"} absolute inset-0 pointer-events-none transition-opacity duration-200 ${
-              isPeeking ? "opacity-0" : "opacity-30"
+              isPeeking ? "opacity-0" : "opacity-25"
             }`}
           />
-          <div className="relative z-10 text-xs font-display font-bold uppercase tracking-wider text-zinc-300 mb-1.5 flex items-center justify-between">
-            <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
-            <span className="text-zinc-400 font-mono text-xs tracking-wider">
-              {isPeeking ? "РАСКРЫТО" : "СЕКРЕТНО"}
-            </span>
-          </div>
-          <div
-            onPointerDown={() => setIsPeeking(true)}
-            onPointerUp={() => setIsPeeking(false)}
-            onPointerLeave={() => setIsPeeking(false)}
-            onPointerCancel={() => setIsPeeking(false)}
-            className="relative z-10 flex items-center gap-3 cursor-pointer select-none"
-            title="Удерживайте для просмотра"
-          >
-            {isPeeking && myCharacter ? (
-              <div className="w-10 h-10 rounded-xl overflow-hidden border border-white/20 bg-zinc-900 shrink-0 shadow-md">
-                <CharacterCard
-                  mode={gameState?.mode || "MANIAC_VS_OPERATIVE"}
-                  character={myCharacter}
-                  isSelected={false}
-                  isPVP={true}
-                  onClick={() => {}}
-                />
+          <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 sm:p-3">
+            <div className="text-xs font-display font-bold uppercase tracking-wider text-zinc-300 mb-2 flex items-center justify-between gap-2">
+              <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
+              <span className="text-zinc-400 font-mono text-[11px] tracking-wider">
+                {isPeeking ? "РАСКРЫТО" : "СЕКРЕТНО"}
+              </span>
+            </div>
+            <div className="neo-dossier-perforation pt-2 flex items-center gap-3 select-none">
+              <div
+                onPointerDown={() => setIsPeeking(true)}
+                onPointerUp={() => setIsPeeking(false)}
+                onPointerLeave={() => setIsPeeking(false)}
+                onPointerCancel={() => setIsPeeking(false)}
+                title="Удерживайте для просмотра"
+                className="relative w-11 h-11 rounded-md border border-white/15 bg-zinc-950 shrink-0 flex items-center justify-center overflow-visible cursor-pointer"
+              >
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                <div className="w-full h-full rounded-[5px] overflow-hidden flex items-center justify-center">
+                  {isPeeking && myCharacter ? (
+                    <CharacterCard
+                      mode={gameState?.mode || "MANIAC_VS_OPERATIVE"}
+                      character={myCharacter}
+                      isSelected={false}
+                      isPVP={true}
+                      onClick={() => {}}
+                    />
+                  ) : (
+                    <span className="text-zinc-400">
+                      <ControllerIcons.Eye />
+                    </span>
+                  )}
+                </div>
               </div>
-            ) : (
-              <div className="w-10 h-10 rounded-xl border border-white/10 bg-zinc-900/90 flex flex-col items-center justify-center text-zinc-400 shrink-0 shadow-inner">
-                <ControllerIcons.Eye />
-              </div>
-            )}
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-2">
-                <span
-                  className={`inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider px-2.5 py-0.5 rounded-full border shadow-sm ${
-                    isKiller
-                      ? "bg-rose-950/90 border-rose-500/60 border-t-rose-400/70 text-rose-100"
-                      : "bg-blue-950/90 border-blue-500/60 border-t-blue-400/70 text-blue-100"
-                  }`}
-                >
-                  <span className={`h-1.5 w-1.5 rounded-full ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
-                  {roleName}
-                </span>
-                {myCharacter && (
-                  <span className="text-xs font-mono text-zinc-400">
-                    #{myCharacter.id.replace("c", "").padStart(2, "0")}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span
+                    className={`inline-flex items-center gap-1.5 font-display text-xs font-bold uppercase tracking-wider px-2 py-0.5 rounded border shadow-sm ${
+                      isKiller
+                        ? "bg-rose-950/90 border-rose-500/60 text-rose-100"
+                        : "bg-blue-950/90 border-blue-500/60 text-blue-100"
+                    }`}
+                  >
+                    <span className={`h-1.5 w-1.5 rounded-full ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
+                    {roleName}
                   </span>
-                )}
+                  {myCharacter && (
+                    <span className="text-xs font-mono text-zinc-400">
+                      #{myCharacter.id.replace("c", "").padStart(2, "0")}
+                    </span>
+                  )}
+                </div>
+                <div className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight break-words mt-1 font-sans">
+                  {isPeeking && myCharacter ? myCharacter.name : "•••••••• (Удерживайте)"}
+                </div>
               </div>
-              <div className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight break-words mt-1 font-sans">
-                {isPeeking && myCharacter ? myCharacter.name : "•••••••• (Удерживайте)"}
-              </div>
+              <button
+                type="button"
+                aria-pressed={isPeeking}
+                aria-label={isPeeking ? "Скрыть роль" : "Показать роль"}
+                title={isPeeking ? "Скрыть роль" : "Показать роль"}
+                onClick={() => {
+                  triggerHaptic("light");
+                  setIsPeeking(!isPeeking);
+                }}
+                className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-95 ${
+                  isPeeking
+                    ? isKiller
+                      ? "bg-rose-950/85 border-rose-500/70 text-rose-200"
+                      : "bg-blue-950/85 border-blue-500/70 text-blue-200"
+                    : "bg-background-main/80 border-white/15 text-zinc-300 hover:border-white/30"
+                }`}
+              >
+                <ControllerIcons.Eye />
+              </button>
             </div>
           </div>
         </div>
 
         {/* Сводка соседей персонажа */}
         {neighbors.length > 0 && (
-          <div className="min-h-0 flex-initial overflow-hidden flex flex-col p-2.5 h-compact:p-2 sm:p-3 rounded-2xl bg-gradient-to-br from-zinc-900/40 via-zinc-950/70 to-zinc-950/70 border border-white/10 w-full text-left shadow-lg backdrop-blur-md">
-            <div className="shrink-0 text-[10px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
-              <span>ВАШИ СОСЕДИ</span>
-              <span className="text-zinc-400 font-mono">({neighbors.length})</span>
-            </div>
-            <div className="flex flex-wrap overflow-y-auto custom-scrollbar gap-1 sm:gap-1.5">
-              {neighbors.map((c) => {
-                const stamp = marks?.[c.id] || "NEUTRAL";
-                const nextStamp = stamp === "CLEARED" ? "NEUTRAL" : "CLEARED";
-                return (
-                  <button
-                    type="button"
-                    key={c.id}
-                    onClick={() => {
-                      triggerHaptic("light");
-                      setMark(c.id, nextStamp);
-                    }}
-                    title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
-                    className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
-                      stamp === "CLEARED"
-                        ? "bg-[#2563EB]/20 border-[#2563EB] border-dashed text-blue-100"
-                        : "bg-zinc-900/90 border-white/10 text-zinc-300"
-                    }`}
-                  >
-                    <span className="text-blue-400/80 font-bold">#{c.id.replace("c", "").padStart(2, "0")}</span>
-                    <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words">{c.name}</span>
-                    {stamp === "CLEARED" && (
-                      <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[10px] font-bold uppercase">АЛИБИ</span>
-                    )}
-                  </button>
-                );
-              })}
+          <div className="neo-dossier-folder neo-dossier-folder--law min-h-0 flex-initial w-full text-left">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 min-h-0 flex flex-col p-2.5 h-compact:p-2 sm:p-3 overflow-hidden">
+              <div className="shrink-0 text-[11px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
+                <span>ВАШИ СОСЕДИ</span>
+                <span className="text-zinc-400 font-mono">({neighbors.length})</span>
+              </div>
+              <div className="neo-dossier-perforation pt-2 flex flex-wrap overflow-y-auto custom-scrollbar gap-1 sm:gap-1.5">
+                {neighbors.map((c) => {
+                  const stamp = marks?.[c.id] || "NEUTRAL";
+                  const nextStamp = stamp === "CLEARED" ? "NEUTRAL" : "CLEARED";
+                  return (
+                    <button
+                      type="button"
+                      key={c.id}
+                      onClick={() => {
+                        triggerHaptic("light");
+                        setMark(c.id, nextStamp);
+                      }}
+                      title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
+                      className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
+                        stamp === "CLEARED"
+                          ? "bg-[#2563EB]/20 border-[#2563EB] border-dashed text-blue-100"
+                          : "bg-zinc-900/90 border-white/10 text-zinc-300"
+                      }`}
+                    >
+                      <span className="text-blue-400/80 font-bold">#{c.id.replace("c", "").padStart(2, "0")}</span>
+                      <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words">{c.name}</span>
+                      {stamp === "CLEARED" && (
+                        <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[11px] font-bold uppercase">АЛИБИ</span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </div>
         )}
       </div>
 
-      <div className="pt-1 text-[10px] sm:text-[11px] font-sans text-zinc-400 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
+      <div className="pt-1 text-[11px] font-sans text-zinc-400 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
         <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 shrink-0" />
         <span>Дождитесь своего хода • Смотрите на ТВ</span>
       </div>

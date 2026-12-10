@@ -112,18 +112,19 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
         data-testid="tv-player-disconnected-banner"
         className="fixed inset-0 z-popover flex items-center justify-center bg-neo-scrim/85 backdrop-blur-md p-6 select-none font-sans"
       >
-        <div className={`neo-card w-full max-w-4xl border-t-2 ${isTimeExpired ? 'border-t-rose-600' : 'border-t-amber-500'} bg-zinc-950/95 p-8 shadow-2xl relative overflow-hidden transition-all duration-300`}>
-          <div className="flex items-center justify-between pb-6 border-b border-zinc-800">
-            <div className="flex flex-col gap-1">
-              <div className="inline-flex items-center gap-2 text-xs font-display uppercase tracking-wider text-blue-300 font-bold">
-                <div
-                  className={`w-2.5 h-2.5 rounded-full ${
-                    isTimeExpired
-                      ? 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.6)]'
-                      : 'bg-amber-400 animate-ping'
-                  }`}
-                />
-                <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ХОДА ЗАМОРОЖЕН</span>
+        <div className={`neo-modal-dossier ${isTimeExpired ? 'neo-modal-dossier--danger' : ''} w-full max-w-4xl rounded-neo-panel p-8 relative transition-all duration-300`}>
+          <div className="neo-modal-spine" aria-hidden="true" />
+          <div className="relative z-10 flex items-center justify-between pb-6 border-b border-white/10 gap-4">
+            <div className="flex flex-col gap-2">
+              <div
+                className={`neo-clearance-tag ${
+                  isTimeExpired ? 'neo-clearance-tag--threat' : 'neo-clearance-tag--law'
+                } self-start`}
+              >
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <div className="relative z-10 px-3 py-1 text-xs font-display uppercase tracking-wider text-zinc-100 font-bold">
+                  ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ХОДА ЗАМОРОЖЕН
+                </div>
               </div>
               <h2 className="text-2xl font-bold tracking-wider text-zinc-100 uppercase font-display">
                 {isTimeExpired ? 'Время ожидания истекло' : 'ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА В СЕТЬ'}
@@ -136,43 +137,49 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
             )}
           </div>
 
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8 py-6">
+          <div className="relative z-10 grid grid-cols-1 md:grid-cols-2 gap-8 py-6">
             {/* Левая колонка: статус, таймер, пояснения и действия */}
             <div className="flex flex-col justify-between space-y-6">
               <div className="space-y-4">
-                <div className="p-4 rounded-2xl bg-zinc-900/90 border border-white/10">
-                  <div className="text-xs uppercase tracking-wider text-zinc-400 font-display font-semibold mb-1">
-                    Отключился игрок:
-                  </div>
-                  <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 font-display">
-                    <span className="text-rose-400">{playerName}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 flex-1 p-4">
+                    <div className="text-xs uppercase tracking-wider text-zinc-400 font-display font-semibold mb-1">
+                      Отключился игрок:
+                    </div>
+                    <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 font-display">
+                      <span className="text-rose-400">{playerName}</span>
+                    </div>
                   </div>
                 </div>
 
-                <div className="p-5 rounded-2xl bg-zinc-900/50 border border-white/10 flex flex-col items-center justify-center text-center">
-                  <div className="text-xs font-display uppercase text-zinc-400 tracking-widest mb-1 font-semibold">
-                    {isTimeExpired ? 'Время ожидания истекло' : 'Окно переподключения'}
-                  </div>
-                  <div
-                    className={`text-5xl font-mono font-bold tracking-widest my-2 ${
-                      isTimeExpired ? 'text-rose-500' : 'text-amber-400'
-                    }`}
-                  >
-                    00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
-                  </div>
-                  <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-2">
+                <div className={`neo-dossier-folder ${isTimeExpired ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'}`}>
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 flex-1 p-5 flex flex-col items-center justify-center text-center">
+                    <div className="text-xs font-display uppercase text-zinc-400 tracking-widest mb-1 font-semibold">
+                      {isTimeExpired ? 'Время ожидания истекло' : 'Окно переподключения'}
+                    </div>
                     <div
-                      className={`h-full transition-all duration-1000 ${
-                        isTimeExpired ? 'bg-rose-600' : 'bg-amber-500'
+                      className={`text-5xl font-mono font-bold tracking-widest my-2 tabular-nums ${
+                        isTimeExpired ? 'text-rose-500' : 'text-amber-400'
                       }`}
-                      style={{
-                        width: `${Math.min(100, Math.max(0, (timeLeft / (gracePeriodSeconds || 60)) * 100))}%`,
-                      }}
-                    />
+                    >
+                      00:{timeLeft < 10 ? `0${timeLeft}` : timeLeft}
+                    </div>
+                    <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-2">
+                      <div
+                        className={`h-full transition-all duration-1000 ${
+                          isTimeExpired ? 'bg-rose-600' : 'bg-amber-500'
+                        }`}
+                        style={{
+                          width: `${Math.min(100, Math.max(0, (timeLeft / (gracePeriodSeconds || 60)) * 100))}%`,
+                        }}
+                      />
+                    </div>
+                    <p className="text-xs text-zinc-400 mt-3 max-w-xs leading-relaxed font-sans">
+                      Сессия и состояние доски зафиксированы. Ход матча заморожен на время ожидания.
+                    </p>
                   </div>
-                  <p className="text-xs text-zinc-400 mt-3 max-w-xs leading-relaxed font-sans">
-                    Сессия и состояние доски зафиксированы. Ход матча заморожен на время ожидания.
-                  </p>
                 </div>
               </div>
 
@@ -230,54 +237,63 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
             </div>
 
             {/* Правая колонка: QR-код для повторного входа и Морзе */}
-            <div className="flex flex-col items-center justify-center p-6 bg-zinc-900/40 rounded-2xl border border-white/10 space-y-4">
-              <div className="text-center">
-                <div className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold mb-1">
-                  Быстрое переподключение
-                </div>
-                <div className="text-xs text-zinc-400 font-sans">
-                  Наведите камеру смартфона на QR-код
-                </div>
-              </div>
-
-              {/* QR-код на белой подложке */}
-              <div className="p-3.5 bg-white rounded-2xl shadow-lg flex items-center justify-center">
-                <QRCodeSVG
-                  value={qrUrl}
-                  size={160}
-                  level="M"
-                  includeMargin={false}
-                />
-              </div>
-
-              {/* Код Морзе со светящимися пилюлями точек и тире */}
-              {effectiveMorse && (
-                <div className="w-full text-center space-y-2 pt-2 border-t border-white/10">
-                  <div className="text-xs font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
-                    Резервный ввод (код Морзе)
+            <div className="neo-dossier-folder neo-dossier-folder--law">
+              <div className="neo-dossier-folder-spine" aria-hidden="true" />
+              <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 space-y-4">
+                <div className="text-center">
+                  <div className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold mb-1">
+                    Быстрое переподключение
                   </div>
-                  <div className="flex flex-nowrap items-center justify-center gap-2.5 py-1.5 w-full">
-                    {effectiveMorse.replace(/\s+/g, '').split('').map((sym, idx) => (
-                      <div
-                        key={idx}
-                        className={`flex items-center justify-center transition-all shrink-0 border border-white/40 ${
-                          sym === '.'
-                            ? 'w-5 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
-                            : 'w-11 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
-                        }`}
-                      />
+                  <div className="text-xs text-zinc-400 font-sans">
+                    Наведите камеру смартфона на QR-код
+                  </div>
+                </div>
+
+                {/* QR-код на белой подложке в рамке видоискателя */}
+                <div className="relative p-2">
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                  <div className="p-3.5 bg-white rounded-xl shadow-lg flex items-center justify-center">
+                    <QRCodeSVG
+                      value={qrUrl}
+                      size={160}
+                      level="M"
+                      includeMargin={false}
+                    />
+                  </div>
+                </div>
+
+                {/* Код Морзе со светящимися пилюлями точек и тире */}
+                {effectiveMorse && (
+                  <div className="neo-dossier-perforation w-full text-center space-y-2 pt-3">
+                    <div className="text-xs font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
+                      Резервный ввод (код Морзе)
+                    </div>
+                    <div className="flex flex-nowrap items-center justify-center gap-2.5 py-1.5 w-full">
+                      {effectiveMorse.replace(/\s+/g, '').split('').map((sym, idx) => (
+                        <div
+                          key={idx}
+                          className={`flex items-center justify-center transition-all shrink-0 border border-white/40 ${
+                            sym === '.'
+                              ? 'w-5 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
+                              : 'w-11 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
+                          }`}
+                        />
+                      ))}
+                    </div>
+                    {effectiveMorse.split(' ').map((chunk, idx) => (
+                      <span key={idx} className="sr-only">
+                        {chunk}
+                      </span>
                     ))}
+                    <div className="text-xs font-sans text-zinc-400">
+                      Клик = Точка (•), Удержание = Тире (—)
+                    </div>
                   </div>
-                  {effectiveMorse.split(' ').map((chunk, idx) => (
-                    <span key={idx} className="sr-only">
-                      {chunk}
-                    </span>
-                  ))}
-                  <div className="text-xs font-sans text-zinc-400">
-                    Клик = Точка (•), Удержание = Тире (—)
-                  </div>
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
         </div>
@@ -294,8 +310,9 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
         isOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'
       }`}
     >
-      <div className="neo-card w-full max-w-md p-6 sm:p-8 rounded-neo-panel-large border-t-2 border-t-blue-500/60 shadow-[0_30px_90px_rgba(0,0,0,0.95)] space-y-6 text-center">
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+      <div className="neo-modal-dossier w-full max-w-md p-6 sm:p-8 rounded-neo-panel space-y-5 text-center">
+        <div className="neo-modal-spine" aria-hidden="true" />
+        <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
           <div className="flex items-center gap-3">
             <span className="text-blue-400 text-xl font-mono">❚❚</span>
             <span className="text-xl sm:text-2xl font-display font-black uppercase text-white tracking-wider">
@@ -303,17 +320,17 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
             </span>
           </div>
           {roomCode && (
-            <span className="font-mono text-xs tracking-widest text-zinc-400 bg-zinc-900 border border-zinc-800 px-2.5 py-1 rounded">
+            <span className="font-mono text-xs tracking-widest text-zinc-300 bg-zinc-900 border border-white/15 px-2.5 py-1 rounded">
               #{roomCode}
             </span>
           )}
         </div>
 
-        <p className="text-sm sm:text-base text-zinc-300 leading-relaxed text-left font-sans">
+        <p className="relative z-10 text-sm sm:text-base text-zinc-300 leading-relaxed text-left font-sans">
           Матч временно приостановлен на телевизоре. Выберите действие:
         </p>
 
-        <div className="space-y-3.5">
+        <div className="relative z-10 space-y-3.5">
           <Button
             variant="primary"
             fullWidth
@@ -367,7 +384,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
           )}
         </div>
 
-        <div className="p-3.5 rounded-2xl bg-black/60 border border-white/10 text-xs sm:text-sm font-sans text-zinc-400 text-left">
+        <div className="relative z-10 neo-dossier-perforation pt-3.5 text-xs sm:text-sm font-sans text-zinc-400 text-left">
           Нажмите [ESC] на пульте или клавишу Назад для закрытия меню паузы.
         </div>
       </div>

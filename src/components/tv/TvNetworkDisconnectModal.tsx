@@ -98,46 +98,50 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           transition={{ duration: 0.3 }}
           className="fixed inset-0 z-critical bg-black/95 backdrop-blur-2xl flex flex-col items-center justify-center p-6 sm:p-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] select-none"
         >
-          {/* Пульсирующий красный индикатор с неоновым glow */}
-          <div className="relative flex items-center justify-center mb-8">
-            <div className="w-24 h-24 rounded-full bg-rose-950/60 border border-rose-500/60 flex items-center justify-center shadow-[0_0_60px_rgba(239,68,68,0.7)]">
-              <span className="w-8 h-8 rounded-full bg-rose-500 shadow-[0_0_25px_rgba(239,68,68,1)] animate-ping opacity-75" />
-              <span className="absolute w-5 h-5 rounded-full bg-rose-500 shadow-[0_0_15px_rgba(239,68,68,1)]" />
+          <div className="neo-modal-dossier neo-modal-dossier--danger w-full max-w-xl rounded-neo-panel p-6 sm:p-8 flex flex-col items-center text-center">
+            <div className="neo-modal-spine" aria-hidden="true" />
+            {/* Индикатор потери связи */}
+            <div className="relative z-10 flex items-center justify-center mb-6">
+              <div className="w-16 h-16 rounded-2xl bg-rose-950/75 border border-rose-500/60 flex items-center justify-center shadow-[0_0_32px_rgba(225,29,72,0.45)]">
+                <span className="w-5 h-5 rounded-full bg-[#E11D48] shadow-[0_0_15px_rgba(225,29,72,0.9)]" />
+              </div>
+            </div>
+
+            {/* Акцидентный заголовок */}
+            <h2 className="relative z-10 font-display text-2xl sm:text-3xl 2xl:text-4xl font-black uppercase tracking-wider text-rose-400 text-center leading-tight mb-3">
+              {failureMessage ?? 'ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...'}
+            </h2>
+
+            {!failureMessage && (
+              <>
+                <p className="relative z-10 font-mono text-xs sm:text-sm uppercase tracking-widest text-zinc-300 text-center mb-1.5 tabular-nums">
+                  Попытка {attempt} из {maxAttempts}
+                </p>
+                <p className="relative z-10 font-mono text-xs text-zinc-400 uppercase tracking-widest text-center mb-5">
+                  {isController ? 'Ожидаем восстановления связи' : 'Управление пультом временно заблокировано до восстановления связи'}
+                </p>
+              </>
+            )}
+
+            {/* Аварийный выход: разрыв переподключения и возврат в главное меню */}
+            <div className="relative z-10 neo-dossier-perforation pt-5 w-full flex justify-center">
+              <button
+                type="button"
+                ref={cancelButton}
+                data-emergency-exit="true"
+                data-testid="connection-loss-cancel-btn"
+                onClick={() => {
+                  if (onCancel) {
+                    onCancel();
+                  }
+                }}
+                className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
+              >
+                <Icons.Close className="w-4 h-4 text-rose-300" />
+                <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>
+              </button>
             </div>
           </div>
-
-          {/* Акцидентный заголовок */}
-          <h2 className="font-display text-2xl sm:text-4xl 2xl:text-5xl font-black uppercase tracking-wider text-rose-500 drop-shadow-[0_0_35px_rgba(239,68,68,0.85)] text-center px-6 leading-tight mb-4">
-            {failureMessage ?? 'ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...'}
-          </h2>
-
-          {!failureMessage && (
-            <>
-              <p className="font-mono text-xs sm:text-sm uppercase tracking-widest text-zinc-400 text-center mb-2">
-                Попытка {attempt} из {maxAttempts}
-              </p>
-              <p className="font-mono text-xs text-zinc-500 uppercase tracking-widest text-center mb-6">
-                {isController ? 'Ожидаем восстановления связи' : 'Управление пультом временно заблокировано до восстановления связи'}
-              </p>
-            </>
-          )}
-
-          {/* Аварийный выход: разрыв переподключения и возврат в главное меню */}
-          <button
-            type="button"
-            ref={cancelButton}
-            data-emergency-exit="true"
-            data-testid="connection-loss-cancel-btn"
-            onClick={() => {
-              if (onCancel) {
-                onCancel();
-              }
-            }}
-            className="min-h-[44px] px-6 py-3.5 rounded-2xl border border-rose-500/40 hover:border-rose-500/80 bg-rose-950/40 hover:bg-rose-900/60 text-rose-200 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(244,63,94,0.3)] hover:shadow-[0_0_30px_rgba(244,63,94,0.5)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
-          >
-            <Icons.Close className="w-4 h-4 text-rose-300" />
-            <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>
-          </button>
         </motion.div>
       )}
     </AnimatePresence>

@@ -213,9 +213,12 @@ const Icons = {
 };
 
 const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label, className = "" }) => (
-  <div className={`flex items-center justify-center gap-2 py-1 px-3 rounded-xl bg-blue-950/40 border border-blue-500/30 text-blue-300 text-xs font-bold uppercase tracking-wider ${className}`}>
-    <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-    {label}
+  <div className={`neo-clearance-tag neo-clearance-tag--law w-full ${className}`}>
+    <div className="neo-clearance-spine" aria-hidden="true" />
+    <div className="relative z-10 flex-1 flex items-center justify-center gap-2 py-1.5 px-3 text-blue-200 font-display text-xs font-bold uppercase tracking-wider">
+      <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
+      <span>{label}</span>
+    </div>
   </div>
 );
 
@@ -1462,13 +1465,16 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   transition={{ duration: 0.2, ease: 'easeOut' }}
                   className="absolute bottom-3 left-1/2 -translate-x-1/2 z-40 max-w-[92%] pointer-events-none"
                 >
-                  <div className="neo-panel flex items-center gap-3 border-rose-500/75 text-rose-100 rounded-neo-panel px-5 py-3 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
-                    <span className="shrink-0 text-rose-300" aria-hidden="true">
-                      <Icons.AlertCircle />
-                    </span>
-                    <span className="font-display text-base sm:text-lg 2xl:text-xl uppercase tracking-wider leading-snug whitespace-normal break-words">
-                      Действие отклонено
-                    </span>
+                  <div className="neo-clearance-tag neo-clearance-tag--threat text-rose-100 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
+                    <div className="neo-clearance-spine" aria-hidden="true" />
+                    <div className="relative z-10 flex items-center gap-3 px-5 py-3">
+                      <span className="shrink-0 text-rose-300" aria-hidden="true">
+                        <Icons.AlertCircle />
+                      </span>
+                      <span className="font-display text-base sm:text-lg 2xl:text-xl uppercase tracking-wider leading-snug whitespace-normal break-words">
+                        Действие отклонено
+                      </span>
+                    </div>
                   </div>
                 </motion.div>
               )}
@@ -1588,96 +1594,108 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           </div>
 
           {/* БЛОК 2: ДОСТУПНЫЕ ДЕЙСТВИЯ ТЕКУЩЕЙ РОЛИ (FLEX-1 СО СКРОЛЛОМ) */}
-          <div className="neo-panel px-2.5 py-2 sm:px-3 2xl:py-2.5 rounded-neo-panel border-t-2 border-t-blue-500/55 flex-1 min-h-0 flex flex-col gap-1 2xl:gap-1.5 overflow-hidden">
-            {/* Блок «Выбранная линия» */}
-            {selectedLine ? (
-              <div className="neo-panel px-2.5 py-1.5 rounded-neo-control border-blue-400/55 shadow-[0_0_15px_rgba(37,99,235,0.25)] flex items-center justify-between gap-2 shrink-0">
-                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
-                  <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-[0_0_4px_rgba(37,99,235,0.8)]" />
-                  ВЫБРАННАЯ ЛИНИЯ
+          <div
+            className={`neo-dossier-folder ${
+              isKillerTurn ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
+            } flex-1 min-h-0`}
+          >
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 flex flex-col gap-1.5 overflow-hidden">
+              {/* Блок «Выбранная линия» */}
+              {selectedLine ? (
+                <div className="neo-clearance-tag neo-clearance-tag--law shrink-0">
+                  <div className="neo-clearance-spine" aria-hidden="true" />
+                  <div className="relative z-10 flex-1 px-2.5 py-1.5 flex items-center justify-between gap-2">
+                    <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
+                      <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
+                      ВЫБРАННАЯ ЛИНИЯ
+                    </div>
+                    <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
+                      <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
+                      {selectedLineDir && (
+                        <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
+                          {selectedLineType === 'ROW'
+                            ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
+                            : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
+                        </span>
+                      )}
+                    </div>
+                  </div>
                 </div>
-                <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
-                  <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
-                  {selectedLineDir && (
-                    <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
-                      {selectedLineType === 'ROW'
-                        ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
-                        : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
+              ) : null}
+
+              {/* Заголовок блока действий */}
+              <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
+                <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
+                  <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-[#E11D48]' : 'bg-[#2563EB]'}`} />
+                  ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
+                </span>
+              </div>
+
+              {/* Список действий со скроллом */}
+              <div className="flex-1 overflow-y-auto min-h-0 pr-1 custom-scrollbar">
+                {/* Маневр поля */}
+                <div className={`py-1.5 px-2 flex items-center justify-between gap-2 transition-all rounded-lg ${
+                  selectedLine ? 'bg-blue-950/35' : ''
+                }`}>
+                  <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
+                    <span aria-hidden="true" className="w-1 rounded-full bg-[#2563EB] shrink-0" />
+                    <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0 self-center">
+                      <ActionIcons.Shift className="w-3.5 h-3.5" />
+                    </span>
+                    <div className="flex-1 min-w-0">
+                      <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
+                        МАНЕВР ПОЛЯ
+                      </div>
+                      <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
+                        {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
+                      </div>
+                    </div>
+                  </div>
+                  {selectedLine && (
+                    <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded-neo-card-compact neo-btn-law text-white">
+                      В ПРОЦЕССЕ
                     </span>
                   )}
                 </div>
-              </div>
-            ) : null}
 
-            {/* Заголовок блока действий */}
-            <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
-              <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
-                <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-500' : 'bg-blue-500'}`} />
-                ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
-              </span>
-            </div>
+                {/* Специфические действия роли */}
+                {roleSpecificActions.map((act, i) => {
+                  const markerColor = act.tone === 'red'
+                    ? 'bg-[#E11D48]'
+                    : act.tone === 'blue'
+                      ? 'bg-[#2563EB]'
+                      : act.tone === 'amber'
+                        ? 'bg-[#F59E0B]'
+                        : isKillerTurn
+                          ? 'bg-[#E11D48]'
+                          : 'bg-[#2563EB]';
 
-            {/* Список действий со скроллом */}
-            <div className="flex-1 overflow-y-auto min-h-0 space-y-1 pr-1 custom-scrollbar">
-              {/* Маневр поля */}
-              <div className={`neo-panel px-2 py-1.5 sm:px-2.5 rounded-neo-control flex items-center justify-between gap-2 transition-all ${
-                selectedLine
-                  ? 'border-blue-400/80 border-t-blue-300 shadow-[0_0_16px_rgba(37,99,235,0.32)]'
-                  : 'border-white/10 hover:border-white/20'
-              }`}>
-                <div className="flex items-center gap-2 flex-1 min-w-0">
-                  <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0">
-                    <ActionIcons.Shift className="w-3.5 h-3.5" />
-                  </span>
-                  <div className="flex-1 min-w-0">
-                    <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
-                      МАНЕВР ПОЛЯ
-                    </div>
-                    <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
-                      {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
-                    </div>
-                  </div>
-                </div>
-                {selectedLine && (
-                  <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded-neo-card-compact neo-btn-law text-white">
-                    В ПРОЦЕССЕ
-                  </span>
-                )}
-              </div>
-
-              {/* Специфические действия роли */}
-              {roleSpecificActions.map((act, i) => {
-                const borderAccent = act.tone === 'red'
-                  ? 'border-rose-500/40 border-t-rose-400/55'
-                  : act.tone === 'blue'
-                    ? 'border-blue-500/40 border-t-blue-400/55'
-                    : act.tone === 'amber'
-                      ? 'border-amber-500/40 border-t-amber-400/55'
-                      : 'border-white/10';
-
-                return (
-                  <div key={i} className={`neo-panel px-2 py-1.5 sm:px-2.5 rounded-neo-control flex items-center justify-between gap-2 transition-all ${borderAccent}`}>
-                    <div className="flex items-center gap-2 flex-1 min-w-0">
-                      <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0">
-                        {act.icon}
-                      </span>
-                      <div className="flex-1 min-w-0">
-                        <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
-                          {act.name}
-                        </div>
-                        <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
-                          {act.desc}
+                  return (
+                    <div key={i} className="neo-dossier-perforation py-1.5 px-2 flex items-center justify-between gap-2">
+                      <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
+                        <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
+                        <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">
+                          {act.icon}
+                        </span>
+                        <div className="flex-1 min-w-0">
+                          <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
+                            {act.name}
+                          </div>
+                          <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
+                            {act.desc}
+                          </div>
                         </div>
                       </div>
+                      {act.badge && act.badge !== 'ДОСТУПНО' && (
+                        <span className="shrink-0 text-xs font-display font-black px-2 py-0.5 rounded-neo-card-compact border bg-amber-950/85 text-amber-200 border-amber-500/50">
+                          {act.badge}
+                        </span>
+                      )}
                     </div>
-                    {act.badge && act.badge !== 'ДОСТУПНО' && (
-                      <span className="shrink-0 text-xs font-display font-black px-2 py-0.5 rounded-neo-card-compact border bg-amber-950/85 text-amber-200 border-amber-500/50">
-                        {act.badge}
-                      </span>
-                    )}
-                  </div>
-                );
-              })}
+                  );
+                })}
+              </div>
             </div>
           </div>
 
@@ -1702,7 +1720,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               <span
                 className={`font-mono text-xs px-2 py-0.5 rounded-neo-card-compact border font-bold ${
                   isEvidenceOpen
-                    ? 'bg-emerald-950/75 text-emerald-200 border-emerald-400/40'
+                    ? 'bg-blue-950/80 text-blue-200 border-blue-500/50'
                     : 'bg-amber-950/75 text-amber-200 border-amber-400/35'
                 }`}
               >
@@ -1738,31 +1756,40 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             </div>
           </button>
 
-          {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (КОМПАКТНЫЙ СНИЗУ) */}
-          <div className="neo-panel p-2 sm:p-2.5 rounded-neo-panel border-t-2 border-t-amber-500/50 h-[106px] sm:h-[120px] 2xl:h-[152px] shrink-0 flex flex-col min-h-0 overflow-hidden">
-            <div className="flex items-center text-sm lg:text-base font-display uppercase tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
-              <span className="flex items-center gap-1.5">
-                <Icons.Terminal />
-                ХРОНИКА РАССЛЕДОВАНИЯ
-              </span>
-            </div>
+          {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (ПРОТОКОЛ ОПЕРАТИВНОЙ СВОДКИ) */}
+          <div className="neo-dossier-folder neo-dossier-folder--law h-[106px] sm:h-[120px] 2xl:h-[152px] shrink-0">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 flex flex-col min-h-0 overflow-hidden">
+              <div className="flex items-center text-sm lg:text-base font-display uppercase tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
+                <span className="flex items-center gap-1.5">
+                  <Icons.Terminal />
+                  ХРОНИКА РАССЛЕДОВАНИЯ
+                </span>
+              </div>
 
-            <div className="flex-1 space-y-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
-              {gameState?.log && gameState.log.length > 0 ? (
-                gameState.log.slice(-8).map((entry, idx) => (
-                  <div
-                    key={idx}
-                    className="p-1.5 rounded-neo-control bg-white/[0.03] border border-white/10 text-zinc-200 flex items-start gap-1.5 font-sans leading-snug"
-                  >
-                    <span className="text-amber-400 font-mono font-bold shrink-0">›</span>
-                    <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
+              <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
+                {gameState?.log && gameState.log.length > 0 ? (
+                  gameState.log.slice(-8).map((entry, idx) => {
+                    const isThreatEvent = /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож/i.test(entry);
+                    return (
+                      <div
+                        key={idx}
+                        className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 px-1 text-zinc-200 flex items-stretch gap-2 font-sans leading-snug`}
+                      >
+                        <span
+                          aria-hidden="true"
+                          className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-[#E11D48]' : 'bg-[#2563EB]'}`}
+                        />
+                        <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
+                      </div>
+                    );
+                  })
+                ) : (
+                  <div className="text-zinc-500 italic text-center my-auto font-sans text-sm lg:text-base py-2">
+                    Ожидание тактических действий...
                   </div>
-                ))
-              ) : (
-                <div className="text-zinc-500 italic text-center my-auto font-sans text-sm lg:text-base">
-                  Ожидание тактических действий...
-                </div>
-              )}
+                )}
+              </div>
             </div>
           </div>
 

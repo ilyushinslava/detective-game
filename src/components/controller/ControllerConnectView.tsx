@@ -303,7 +303,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* Верхний статус-бар */}
       <div className="flex items-center justify-between border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+          <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)]" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold">
             {targetHostName ? `КОД КОМНАТЫ: ${targetHostName}` : 'ПУЛЬТ УПРАВЛЕНИЯ'}
           </span>
@@ -328,43 +328,48 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             role="alert"
             className="relative z-10 mt-2 h-compact:mt-1 w-full max-w-sm mx-auto shrink-0"
           >
-            <div className="neo-card flex items-center justify-between rounded-2xl border border-rose-500/60 bg-rose-950/95 pl-3 pr-1">
-              <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.9)]" />
+            <div className="neo-clearance-tag neo-clearance-tag--threat w-full items-center justify-between">
+              <div className="neo-clearance-spine self-stretch" aria-hidden="true" />
+              <div className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 pl-3 pr-1">
                 <span className="py-2 font-display text-xs font-bold uppercase tracking-wider text-rose-100 whitespace-normal break-words min-w-0">
                   {activeBannerText}
                 </span>
+                <Button
+                  variant="ghost"
+                  onClick={handleDismissBanner}
+                  className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
+                  aria-label="Закрыть"
+                >
+                  <Icons.Close className="w-3.5 h-3.5" />
+                </Button>
               </div>
-              <Button
-                variant="ghost"
-                onClick={handleDismissBanner}
-                className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
-                aria-label="Закрыть"
-              >
-                <Icons.Close className="w-3.5 h-3.5" />
-              </Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Позывной агента */}
+      {/* Карточка пропуска: позывной агента */}
       <div className="max-w-sm mx-auto w-full my-2 h-compact:my-1 relative z-10 shrink-0">
-        <div className="neo-card p-3 h-compact:p-2 rounded-2xl space-y-1">
-          <div className="flex items-center justify-between text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-            <span>ПОЗЫВНОЙ АГЕНТА</span>
-            <span className="text-blue-400 tracking-wider">
-              {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
-            </span>
+        <div className="neo-dossier-folder neo-dossier-folder--law w-full">
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
+          <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:p-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+              <span>ПОЗЫВНОЙ АГЕНТА</span>
+              <span className="text-blue-400 tracking-wider">
+                {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
+              </span>
+            </div>
+            <div className="neo-dossier-perforation pt-2">
+              <Input
+                type="text"
+                maxLength={18}
+                value={nickname}
+                onChange={(e) => handleNicknameChange(e.target.value)}
+                placeholder="Агент"
+                className="min-h-[44px] py-2 bg-zinc-900/90 text-xs font-sans uppercase font-bold focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
+              />
+            </div>
           </div>
-          <Input
-            type="text"
-            maxLength={18}
-            value={nickname}
-            onChange={(e) => handleNicknameChange(e.target.value)}
-            placeholder="Агент"
-            className="min-h-[44px] py-2 bg-zinc-900/90 text-xs font-sans uppercase font-bold focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
-          />
         </div>
       </div>
 
@@ -382,16 +387,16 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               }
               onConnect(recentRoom.roomCode);
             }}
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-2xl border border-blue-500/40 bg-blue-950/50 hover:bg-blue-900/60 hover:border-blue-400/70 text-blue-100 flex items-center justify-between gap-2 transition cursor-pointer active:scale-[0.98] shadow-md"
+            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer active:scale-[0.98]"
           >
-            <span className="flex items-center gap-2 min-w-0">
-              <span className="h-2 w-2 rounded-full bg-blue-400 animate-pulse shrink-0" />
+            <span className="neo-clearance-spine" aria-hidden="true" />
+            <span className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 px-3 py-2">
               <span className="text-xs font-display font-bold uppercase tracking-wider text-left leading-tight [overflow-wrap:anywhere]">
                 Вернуться в комнату {recentRoom.roomCode}
               </span>
-            </span>
-            <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
-              В 1 ТАП →
+              <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
+                В 1 ТАП →
+              </span>
             </span>
           </button>
         </div>
@@ -442,21 +447,27 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ============================================================ */}
       {!targetId && activeTab === 'CAMERA' && (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
-          <Suspense
-            fallback={
-              <div className="w-full aspect-square max-h-[340px] flex items-center justify-center neo-card rounded-2xl">
-                <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
-              </div>
-            }
-          >
-            <QrCameraScanner
-              onScanSuccess={(scannedCode) => {
-                onConnect(scannedCode);
-              }}
-              onManualSwitch={() => setActiveTab('MORSE')}
-              className="w-full aspect-square max-h-[min(340px,100%)] shadow-2xl"
-            />
-          </Suspense>
+          <div className="relative w-full aspect-square max-h-[min(340px,100%)] p-1.5">
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+            <Suspense
+              fallback={
+                <div className="w-full h-full flex items-center justify-center neo-card rounded-2xl">
+                  <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
+                </div>
+              }
+            >
+              <QrCameraScanner
+                onScanSuccess={(scannedCode) => {
+                  onConnect(scannedCode);
+                }}
+                onManualSwitch={() => setActiveTab('MORSE')}
+                className="w-full h-full shadow-2xl"
+              />
+            </Suspense>
+          </div>
         </div>
       )}
 
@@ -466,33 +477,36 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {(targetId || activeTab === 'MORSE') && (
         <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? 'h-compact:py-0' : ''}`}>
           {/* Дисплей сигналов Морзе */}
-          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 h-compact:space-y-1 h-compact:mb-1">
-            <div className="flex items-center justify-between w-full px-1">
-              <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
-                КОД МОРЗЕ
-              </span>
-              <span className="text-[11px] font-sans text-blue-400 font-bold tracking-wider">
-                {morseBuffer.length}/7
-              </span>
-            </div>
+          <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-1">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 space-y-2 h-compact:space-y-1">
+              <div className="flex items-center justify-between w-full px-0.5">
+                <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
+                  КОД МОРЗЕ
+                </span>
+                <span className="text-[11px] font-mono text-blue-400 font-bold tracking-wider tabular-nums">
+                  {morseBuffer.length}/7
+                </span>
+              </div>
 
-            <div className={`flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-10'}`}>
-              {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
-                const sym = morseBuffer[idx];
-                return (
-                  <div key={idx} className="flex items-center justify-center">
-                    {sym === '.' ? (
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
-                    ) : sym === '-' ? (
-                      <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
-                    ) : idx === morseBuffer.length ? (
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-white/60 bg-white/10 animate-pulse transition-all" />
-                    ) : (
-                      <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-all" />
-                    )}
-                  </div>
-                );
-              })}
+              <div className={`neo-dossier-perforation pt-2 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
+                {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
+                  const sym = morseBuffer[idx];
+                  return (
+                    <div key={idx} className="flex items-center justify-center">
+                      {sym === '.' ? (
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                      ) : sym === '-' ? (
+                        <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                      ) : idx === morseBuffer.length ? (
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-all" />
+                      ) : (
+                        <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-all" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 

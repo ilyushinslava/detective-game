@@ -87,140 +87,175 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
 
       {/* Центральный блок контента */}
       <div className="flex-1 flex flex-col justify-between gap-2.5 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
-        {/* Карточка готовности текущего игрока */}
-        <div className="neo-panel p-3 sm:p-3.5 rounded-2xl flex flex-col gap-2 shrink-0">
-          <div className="flex items-center justify-between gap-2">
-            <div className="min-w-0">
-              <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-                {isHost ? 'ХОСТ КОМНАТЫ' : 'ИГРОК'}
+        {/* Карточка пропуска и готовности текущего игрока */}
+        <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
+          <div className="relative z-10 flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col gap-2.5">
+            <div className="flex items-center justify-between gap-2.5">
+              <div className="flex items-center gap-2.5 min-w-0">
+                <div className="relative w-10 h-10 rounded-lg bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                  <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                  {isHost ? (
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-amber-400" aria-hidden="true">
+                      <path d="M3 18h18l-2-10-4.5 4L12 6l-2.5 6L5 8l-2 10z" />
+                    </svg>
+                  ) : (
+                    <span>{(myNickname || 'И').slice(0, 1).toUpperCase()}</span>
+                  )}
+                </div>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                    {isHost ? 'ХОСТ КОМНАТЫ' : 'ИГРОК'}
+                  </div>
+                  <div className="text-sm sm:text-base font-display font-black text-white leading-tight [overflow-wrap:anywhere]">{myNickname}</div>
+                </div>
               </div>
-              <div className="text-sm sm:text-base font-display font-black text-white leading-tight [overflow-wrap:anywhere]">{myNickname}</div>
+              {isReady ? (
+                <span className="neo-dossier-stamp shrink-0">
+                  ГОТОВ К ИГРЕ
+                </span>
+              ) : (
+                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0">
+                  НЕ ГОТОВ
+                </span>
+              )}
             </div>
-            <span
-              className={`text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider shrink-0 ${
-                isReady
-                  ? 'bg-blue-950/80 border border-blue-500/50 text-blue-300 shadow-[0_0_8px_rgba(37,99,235,0.3)]'
-                  : 'bg-zinc-900 border border-white/10 text-zinc-500'
-              }`}
-            >
-              {isReady ? 'ГОТОВ К ИГРЕ' : 'НЕ ГОТОВ'}
-            </span>
-          </div>
 
-          <Button
-            variant={isReady ? 'primary' : 'secondary'}
-            onClick={() => {
-              triggerHaptic('medium');
-              onToggleReady();
-            }}
-            className="w-full h-11 min-h-[44px] rounded-xl font-sans font-bold uppercase tracking-wider text-xs sm:text-sm transition-all"
-          >
-            <div className="flex items-center justify-center gap-2">
-              <span className={`w-2 h-2 rounded-full ${isReady ? 'bg-white' : 'bg-zinc-500 animate-pulse'}`} />
-              <span>{isReady ? 'ОТМЕНИТЬ ГОТОВНОСТЬ' : 'ПОДТВЕРДИТЬ ГОТОВНОСТЬ'}</span>
+            <div className="neo-dossier-perforation pt-2.5">
+              <Button
+                variant={isReady ? 'law' : 'secondary'}
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onToggleReady();
+                }}
+                className="w-full h-11 min-h-[44px] rounded-xl font-sans font-bold uppercase tracking-wider text-xs sm:text-sm transition-all"
+              >
+                <div className="flex items-center justify-center gap-2">
+                  <span className={`w-2 h-2 rounded-full ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
+                  <span>{isReady ? 'ОТМЕНИТЬ ГОТОВНОСТЬ' : 'ПОДТВЕРДИТЬ ГОТОВНОСТЬ'}</span>
+                </div>
+              </Button>
             </div>
-          </Button>
+          </div>
         </div>
 
         {/* Карточка статуса второго игрока (оппонента) */}
-        <div className="neo-card p-2.5 sm:p-3 rounded-2xl flex items-center justify-between gap-2 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <div className="w-7 h-7 rounded-lg bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-400 font-mono text-xs font-bold shrink-0">
-              {opponent ? '2' : '?'}
-            </div>
-            <div className="min-w-0">
-              <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">ОППОНЕНТ</div>
-              <div className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight [overflow-wrap:anywhere]">
-                {opponent ? opponent.nickname : 'Ожидание подключения...'}
+        <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
+          <div className="relative z-10 flex-1 min-w-0 p-2.5 sm:p-3 flex items-center justify-between gap-2">
+            <div className="flex items-center gap-2.5 min-w-0">
+              <div className="relative w-9 h-9 rounded-lg bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                {opponent ? '2' : '?'}
+              </div>
+              <div className="min-w-0">
+                <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">ОППОНЕНТ</div>
+                <div className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight [overflow-wrap:anywhere]">
+                  {opponent ? opponent.nickname : 'Ожидание подключения...'}
+                </div>
               </div>
             </div>
-          </div>
-          <div className="shrink-0">
-            {opponent ? (
-              <span
-                className={`text-[11px] font-display font-bold px-2.5 py-0.5 rounded-full uppercase tracking-wider ${
-                  opponentReady
-                    ? 'bg-blue-950/60 border border-blue-500/40 text-blue-300'
-                    : 'bg-zinc-900 border border-white/10 text-zinc-500'
-                }`}
-              >
-                {opponentReady ? 'ГОТОВ' : 'ОЖИДАНИЕ'}
-              </span>
-            ) : (
-              <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider">ПОИСК...</span>
-            )}
+            <div className="shrink-0">
+              {opponent ? (
+                opponentReady ? (
+                  <span className="neo-dossier-stamp">ГОТОВ</span>
+                ) : (
+                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider">
+                    ОЖИДАНИЕ
+                  </span>
+                )
+              ) : (
+                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider">ПОИСК...</span>
+              )}
+            </div>
           </div>
         </div>
 
         {/* Настройки партии (Хост управляет, Гость видит выбранное) */}
         {isHost ? (
-          <div className="neo-panel p-3 rounded-2xl flex flex-col gap-2 shrink-0">
-            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-              РЕЖИМ ИГРЫ (ВЫБОР ХОСТА)
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {MODES.map((m) => {
-                const isSelected = selectedMode === m.id;
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      onSelectMode?.(m.id);
-                    }}
-                    className={`min-h-[44px] py-2 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
-                      isSelected
-                        ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
-                        : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight [overflow-wrap:anywhere]">{m.badge}</div>
-                  </button>
-                );
-              })}
-            </div>
+          <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 p-3 flex flex-col gap-2.5">
+              <div className="flex flex-col gap-1.5">
+                <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                  РЕЖИМ ИГРЫ (ВЫБОР ХОСТА)
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {MODES.map((m) => {
+                    const isSelected = selectedMode === m.id;
+                    return (
+                      <button
+                        key={m.id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          onSelectMode?.(m.id);
+                        }}
+                        className={`min-h-[44px] py-2 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
+                            : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight [overflow-wrap:anywhere]">{m.badge}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
 
-            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold mt-1">
-              РАСПРЕДЕЛЕНИЕ РОЛЕЙ
-            </div>
-            <div className="grid grid-cols-3 gap-1.5">
-              {[
-                { id: 'RANDOM', label: 'СЛУЧАЙНО' },
-                { id: 'HOST_KILLER', label: 'Я — ПРЕСТУПНИК' },
-                { id: 'HOST_DETECTIVE', label: 'Я — ДЕТЕКТИВ' },
-              ].map((r) => {
-                const isSelected = roleDistribution === r.id;
-                return (
-                  <button
-                    key={r.id}
-                    type="button"
-                    onClick={() => {
-                      triggerHaptic('light');
-                      onSelectRoleDistribution?.(r.id as any);
-                    }}
-                    className={`min-h-[44px] py-1.5 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
-                      isSelected
-                        ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
-                        : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
-                    }`}
-                  >
-                    <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight [overflow-wrap:anywhere]">{r.label}</div>
-                  </button>
-                );
-              })}
+              <div className="neo-dossier-perforation pt-2.5 flex flex-col gap-1.5">
+                <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                  РАСПРЕДЕЛЕНИЕ РОЛЕЙ
+                </div>
+                <div className="grid grid-cols-3 gap-1.5">
+                  {[
+                    { id: 'RANDOM', label: 'СЛУЧАЙНО' },
+                    { id: 'HOST_KILLER', label: 'Я — ПРЕСТУПНИК' },
+                    { id: 'HOST_DETECTIVE', label: 'Я — ДЕТЕКТИВ' },
+                  ].map((r) => {
+                    const isSelected = roleDistribution === r.id;
+                    return (
+                      <button
+                        key={r.id}
+                        type="button"
+                        onClick={() => {
+                          triggerHaptic('light');
+                          onSelectRoleDistribution?.(r.id as any);
+                        }}
+                        className={`min-h-[44px] py-1.5 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
+                          isSelected
+                            ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
+                            : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
+                        }`}
+                      >
+                        <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight [overflow-wrap:anywhere]">{r.label}</div>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
             </div>
           </div>
         ) : (
-          <div className="neo-panel p-3 rounded-2xl flex flex-col gap-1.5 shrink-0 text-left">
-            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-              РЕЖИМ ПАРТИИ
-            </div>
-            <div className="text-sm font-display font-black text-white">
-              {MODES.find((m) => m.id === selectedMode)?.label || 'Маньяк против Сыщика'}
-            </div>
-            <div className="text-[11px] text-zinc-400 font-sans">
-              Настройки режима и правила определяются хостом партии на телевизоре.
+          <div className="neo-dossier-folder neo-dossier-folder--law shrink-0 text-left">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 p-3 flex flex-col gap-1.5">
+              <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                РЕЖИМ ПАРТИИ
+              </div>
+              <div className="text-sm font-display font-black text-white">
+                {MODES.find((m) => m.id === selectedMode)?.label || 'Маньяк против Сыщика'}
+              </div>
+              <div className="text-[11px] text-zinc-400 font-sans">
+                Настройки режима и правила определяются хостом партии на телевизоре.
+              </div>
             </div>
           </div>
         )}
@@ -228,9 +263,11 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
 
       {/* Нижняя панель действий */}
       <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
-        <div className="p-3 rounded-2xl bg-zinc-950/80 border border-white/10 text-center text-xs text-zinc-400 font-sans flex items-center justify-center gap-2">
-          <span className="w-2 h-2 rounded-full bg-blue-400 animate-pulse" />
-          <span role="status">{isTvReconnecting ? 'ТВ восстанавливает связь…' : 'Матч запускается с телевизора'}</span>
+        <div className="neo-clearance-tag neo-clearance-tag--law w-full">
+          <div className="neo-clearance-spine" aria-hidden="true" />
+          <div className="relative z-10 flex-1 px-3 py-2.5 text-center text-xs text-zinc-200 font-display font-bold uppercase tracking-wider flex items-center justify-center">
+            <span role="status">{isTvReconnecting ? 'ТВ восстанавливает связь…' : 'Матч запускается с телевизора'}</span>
+          </div>
         </div>
       </div>
     </div>

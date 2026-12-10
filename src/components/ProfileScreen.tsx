@@ -281,42 +281,52 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* Основной контент */}
       <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4 overflow-y-auto custom-scrollbar">
         
-        {/* Карточка агента (Удостоверение) */}
-        <Card className="py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
-          <div className="flex flex-col items-center gap-3 relative z-10 text-center">
-            {/* Аватар */}
+        {/* Карточка агента (Тактильное досье) */}
+        <div className="neo-dossier-folder neo-dossier-folder--law flex-col shrink-0">
+          <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4 p-4 sm:p-5">
+            {/* Портрет в рамке видоискателя */}
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-neo-panel overflow-hidden border border-white/20 border-t-white/40 bg-zinc-900 shadow-xl relative z-10">
-                <img
-                  src={avatarPortraitUrl}
-                  alt="Avatar"
-                  className="w-full h-full object-cover filter contrast-110"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.play('click');
-                    triggerHaptic('light');
-                    setIsAvatarPickerOpen(true);
-                  }}
-                  className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
-                  title={p.changeAvatar}
-                >
-                  <ProfileIcons.Camera className="w-4 h-4" />
-                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
-                    {p.changeAvatar}
-                  </span>
-                </button>
+              <div
+                className="relative p-1 rounded bg-background-main border border-white/20 shadow-xl"
+                style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-law)' }}
+              >
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-sm overflow-hidden bg-zinc-900 relative z-10">
+                  <img
+                    src={avatarPortraitUrl}
+                    alt="Avatar"
+                    className="w-full h-full object-cover filter contrast-110"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.play('click');
+                      triggerHaptic('light');
+                      setIsAvatarPickerOpen(true);
+                    }}
+                    className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
+                    title={p.changeAvatar}
+                  >
+                    <ProfileIcons.Camera className="w-4 h-4" />
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
+                      {p.changeAvatar}
+                    </span>
+                  </button>
+                </div>
+                <span className="neo-agent-sticker absolute -bottom-2 -right-2 z-20">
+                  УР. {profile.level || 1}
+                </span>
               </div>
             </div>
 
-            {/* Инфо и имя */}
-            <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
-              <div className="flex items-center justify-center gap-2 flex-wrap">
-                <Badge variant="neutral">
-                  {p.level} {profile.level || 1}
-                </Badge>
-                <Badge variant="neutral" className="text-zinc-400">
+            {/* Позывной, ранг-штамп и статусы */}
+            <div className="flex flex-col items-center sm:items-start gap-2 min-w-0 flex-1 w-full text-center sm:text-left">
+              <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+                <Badge variant="neutral" className="text-zinc-300 inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
                 </Badge>
                 <span
@@ -329,7 +339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
 
               {isEditing ? (
-                <div className="flex flex-col gap-1 mt-1 w-full max-w-xs items-center">
+                <div className="flex flex-col gap-1 mt-1 w-full max-w-xs items-center sm:items-start">
                   <div className="flex items-center gap-2 w-full">
                     <input
                       type="text"
@@ -357,8 +367,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="flex min-w-0 max-w-full items-center gap-2 justify-center">
-                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-black uppercase tracking-wider text-white">
+                <div className="flex min-w-0 max-w-full items-center gap-2 justify-center sm:justify-start flex-wrap">
+                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
                       className="block w-full min-h-11 leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
@@ -384,18 +394,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-center gap-3 text-xs font-mono text-zinc-400 mt-0.5 flex-wrap">
-                <span className="flex items-center gap-1.5 text-amber-400 font-bold">
-                  <ProfileIcons.Coin className="w-3.5 h-3.5" />
-                  <span>{profile.cash?.toLocaleString() || 0}</span>
-                </span>
+              <div className="flex items-center justify-center sm:justify-start gap-3 text-xs font-mono text-zinc-400 flex-wrap">
                 {profile.rank && (
-                  <>
-                    <span>•</span>
-                    <span className="text-zinc-300 font-bold">{profile.rank}</span>
-                  </>
+                  <span className="neo-dossier-stamp">
+                    {profile.rank}
+                  </span>
                 )}
-                <span>•</span>
                 <button
                   type="button"
                   onClick={() => handleCopyUserId(profile.id)}
@@ -411,7 +415,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </div>
           </div>
-        </Card>
+
+          {/* Перфорированная полоса метрик */}
+          <div className="neo-dossier-perforation relative z-10 grid grid-cols-3 bg-background-main/65">
+            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                {p.rating}
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-blue-200 leading-tight mt-0.5 tabular-nums">
+                {currentMmr}
+              </div>
+            </div>
+            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                МОНЕТЫ
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1.5 tabular-nums">
+                <ProfileIcons.Coin className="w-4 h-4 shrink-0" />
+                <span>{profile.cash?.toLocaleString() || 0}</span>
+              </div>
+            </div>
+            <div className="px-3 py-2.5 sm:px-4">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                {p.winrate}
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-white leading-tight mt-0.5 tabular-nums">
+                {winRate}%
+              </div>
+            </div>
+          </div>
+        </div>
 
         {/* Переключатель разделов профиля (Neo-Noir Segmented Control) */}
         <div className="bg-zinc-900/90 border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">

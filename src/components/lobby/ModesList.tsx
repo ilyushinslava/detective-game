@@ -22,7 +22,7 @@ export const ModesList: React.FC<ModesListProps> = ({
       <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-main relative">
         <Button variant="ghost" onClick={onBack} className="h-9 px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
-          <span className="text-[10px] font-black uppercase tracking-widest">Назад</span>
+          <span className="text-[11px] font-black uppercase tracking-widest">Назад</span>
         </Button>
         <h2 className="absolute left-1/2 -translate-x-1/2 text-sm md:text-base font-black tracking-widest text-zinc-100 uppercase">
           Выбор игры
@@ -36,38 +36,55 @@ export const ModesList: React.FC<ModesListProps> = ({
             const bannerPath = modeBanners[mode.id];
             const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
             const bannerSrc = bannerPath ? `${base}${bannerPath.startsWith("/") ? bannerPath : "/" + bannerPath}` : null;
+            const isThreatMode = mode.id === "MANIAC_VS_OPERATIVE" || mode.id === "LINE_UP";
 
             return (
               <button
                 key={mode.id}
+                type="button"
                 onClick={() => onSelectMode(mode.id)}
-                className="w-full relative overflow-hidden neo-card-interactive rounded-2xl p-4 sm:p-5 transition-all duration-200 cursor-pointer active:scale-[0.99] group text-left flex flex-col justify-between min-h-[110px] sm:min-h-[120px]"
+                className={`w-full neo-dossier-folder ${
+                  isThreatMode
+                    ? "neo-dossier-folder--threat hover:border-rose-500/70"
+                    : "neo-dossier-folder--law hover:border-blue-500/70"
+                } hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group text-left min-h-[112px] sm:min-h-[124px]`}
               >
-                {bannerSrc && (
-                  <div
-                    className="absolute right-0 top-0 bottom-0 w-1/2 overflow-hidden pointer-events-none opacity-25 group-hover:opacity-40 transition-opacity"
-                    style={{
-                      maskImage: "linear-gradient(to right, transparent 0%, black 45%)",
-                      WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 45%)",
-                    }}
-                  >
-                    <img src={bannerSrc} alt="" className="w-full h-full object-cover object-center" />
-                  </div>
-                )}
-                <div className="relative z-10 flex items-center justify-between w-full">
-                  <div className="w-10 h-10 rounded-xl bg-zinc-900/90 border border-white/10 flex items-center justify-center text-zinc-300 group-hover:text-white group-hover:border-white/25 transition-all shrink-0 shadow-inner">
-                    <ModeIcon className="w-5 h-5" />
-                  </div>
-                  <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-all flex items-center gap-1.5">
-                    <span>ВЫБРАТЬ</span>
-                    <span className="text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform">➔</span>
-                  </span>
+                <div aria-hidden="true" className="neo-dossier-folder-spine" />
+                <div className="neo-dossier-stub w-12 px-1 gap-1.5">
+                  <ModeIcon className={`w-5 h-5 ${isThreatMode ? "text-rose-400" : "text-blue-400"}`} />
                 </div>
 
-                <div className="relative z-10 mt-3">
-                  <h3 className="font-display font-black text-base sm:text-lg text-zinc-100 uppercase tracking-wide group-hover:text-white transition-colors">
-                    {mode.title}
-                  </h3>
+                <div className="relative flex-1 min-w-0 p-4 sm:p-5 flex flex-col justify-between overflow-hidden">
+                  {bannerSrc && (
+                    <div
+                      className="absolute right-0 top-0 bottom-0 w-1/2 overflow-hidden pointer-events-none opacity-25 group-hover:opacity-40 transition-opacity"
+                      style={{
+                        maskImage: "linear-gradient(to right, transparent 0%, black 45%)",
+                        WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 45%)",
+                      }}
+                    >
+                      <img src={bannerSrc} alt="" className="w-full h-full object-cover object-center" />
+                    </div>
+                  )}
+                  <div className="relative z-10 flex items-center justify-between gap-2 w-full">
+                    {mode.players ? (
+                      <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+                        {mode.players}
+                      </span>
+                    ) : (
+                      <span />
+                    )}
+                    <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-all flex items-center gap-1.5 shrink-0">
+                      <span>ВЫБРАТЬ</span>
+                      <span className="text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform">➔</span>
+                    </span>
+                  </div>
+
+                  <div className="relative z-10 mt-3 pt-2 border-t border-dashed border-white/15">
+                    <h3 className="font-display font-black text-base sm:text-lg text-zinc-100 uppercase tracking-wide whitespace-normal leading-tight group-hover:text-white transition-colors">
+                      {mode.title}
+                    </h3>
+                  </div>
                 </div>
               </button>
             );

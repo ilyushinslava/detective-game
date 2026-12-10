@@ -181,11 +181,17 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" />
           </div>
         ) : (
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-zinc-900/90 border border-white/10 shadow-sm mb-2">
-            <span className={`h-1.5 w-1.5 rounded-full animate-pulse ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
-            <span className="font-display text-[11px] sm:text-xs font-bold text-zinc-300 uppercase tracking-wider">
-              СЕЙЧАС ХОД СОПЕРНИКА
-            </span>
+          <div
+            className={`neo-clearance-tag ${
+              isKiller ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+            } mb-2 shrink-0`}
+          >
+            <div aria-hidden="true" className="neo-clearance-spine" />
+            <div className="relative z-10 px-3.5 py-1.5 flex items-center justify-center">
+              <span className="font-display text-xs font-bold text-zinc-100 uppercase tracking-wider">
+                СЕЙЧАС ХОД СОПЕРНИКА
+              </span>
+            </div>
           </div>
         )}
 

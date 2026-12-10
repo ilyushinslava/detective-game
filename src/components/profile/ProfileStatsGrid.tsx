@@ -24,8 +24,6 @@ export interface ProfileStatsGridProps {
 }
 
 export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
-  currentMmr,
-  winRate,
   totalWins,
   totalGames,
   winsDet,
@@ -34,46 +32,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
   translations: p,
 }) => {
   return (
-    <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4 shrink-0">
-      {/* Рейтинг */}
-      <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
-        <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.rating}</span>
-          <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
-            <ProfileIcons.Award />
-          </div>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl sm:text-3xl font-black font-mono text-zinc-100">{currentMmr}</span>
-        </div>
-        <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 overflow-hidden border border-white/5">
-          <div
-            className="bg-zinc-400 h-full rounded-full transition-all duration-500"
-            style={{ width: `${Math.min(100, (currentMmr / 2000) * 100)}%` }}
-          />
-        </div>
-      </Card>
-
-      {/* Винрейт */}
-      <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
-        <div className="flex items-center justify-between text-zinc-400 mb-2">
-          <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.winrate}</span>
-          <div className="text-zinc-400 group-hover:text-zinc-200 transition-colors">
-            <ProfileIcons.Activity />
-          </div>
-        </div>
-        <div className="flex items-baseline gap-1.5">
-          <span className="text-2xl sm:text-3xl font-black font-mono text-zinc-100">{winRate}%</span>
-          <span className="text-[11px] font-mono text-zinc-500">({totalWins}/{totalGames})</span>
-        </div>
-        <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 overflow-hidden border border-white/5">
-          <div
-            className="bg-zinc-300 h-full rounded-full transition-all duration-500"
-            style={{ width: `${winRate}%` }}
-          />
-        </div>
-      </Card>
-
+    <div className="grid grid-cols-2 gap-2.5 sm:gap-4 shrink-0">
       {/* Всего игр */}
       <Card className="p-3.5 sm:p-4 flex flex-col justify-between shadow-lg relative overflow-hidden group hover:border-t-white/40 transition-all duration-neo-surface">
         <div className="flex items-center justify-between text-zinc-400 mb-2">
@@ -102,12 +61,12 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
           </div>
         </div>
         <div className="flex items-baseline justify-between font-mono text-xs">
-          <span className="text-zinc-300 font-bold">{winsDet} <span className="text-[11px] text-zinc-500">{p.detective}</span></span>
-          <span className="text-zinc-400 font-bold">{winsMan} <span className="text-[11px] text-zinc-500">{p.maniac}</span></span>
+          <span className="text-blue-300 font-bold">{winsDet} <span className="text-[11px] text-zinc-500">{p.detective}</span></span>
+          <span className="text-rose-300 font-bold">{winsMan} <span className="text-[11px] text-zinc-500">{p.maniac}</span></span>
         </div>
         <div className="w-full bg-zinc-900/90 h-1.5 rounded-full mt-2 flex overflow-hidden border border-white/5">
-          <div className="bg-zinc-400 h-full" style={{ width: `${lawRatio}%` }} />
-          <div className="bg-zinc-600 h-full" style={{ width: `${100 - lawRatio}%` }} />
+          <div className="bg-blue-600 h-full" style={{ width: `${lawRatio}%` }} />
+          <div className="bg-rose-600 h-full" style={{ width: `${100 - lawRatio}%` }} />
         </div>
       </Card>
     </div>

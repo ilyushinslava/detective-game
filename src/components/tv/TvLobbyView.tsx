@@ -9,6 +9,7 @@ import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { safeLocalStorage } from '../../utils/storage';
 import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { getCharacterPortraitPath } from '../../constants/characterImages';
 
 export interface TvLobbyViewProps {
   roomCode: string;
@@ -243,16 +244,25 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       {/* Основной контент: строго 2 изолированные колонки с эффектом плотного матового стекла */}
       <div className="grid grid-cols-2 gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl tv-lobby-wide:max-w-[100rem] mx-auto relative z-10 py-2">
         
-        {/* ЛЕВАЯ КОЛОНКА: Терминал доступа (Чистый QR + Морзе, сбалансированная верстка без пустот) */}
-        <div className="neo-panel flex flex-col items-center justify-center gap-4 2xl:gap-8 p-4 2xl:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel text-center h-full min-h-0">
-          <div className="w-full flex flex-col items-center">
+        {/* ЛЕВАЯ КОЛОНКА: QR + Морзе в стиле Тактильного досье */}
+        <div className="neo-dossier-folder neo-dossier-folder--threat flex-col justify-between p-0 text-center h-full min-h-0">
+          <div className="relative z-10 w-full flex-1 flex flex-col items-center justify-center p-4 2xl:p-6">
             <div className="text-rose-200/80 tracking-[0.35em] font-display font-bold text-xs tv-lobby-wide:text-base uppercase mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
             </div>
 
-            {/* Чистый увеличенный QR-код на премиальной белой подложке со свечением */}
-            <div className="p-3.5 lg:p-4 rounded-neo-panel bg-white shadow-[0_0_35px_rgba(255,255,255,0.25)] mb-3 transition-transform duration-300 hover:scale-102">
-              <QRCodeSVG value={joinUrl} size={270} level="M" />
+            {/* QR-код в рамке видоискателя */}
+            <div
+              className="relative p-2.5 lg:p-3 rounded-lg bg-background-main border border-white/15 mb-3 transition-transform duration-300 hover:scale-102"
+              style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-threat)' }}
+            >
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+              <div className="p-2.5 lg:p-3 rounded bg-white shadow-[0_0_28px_rgba(255,255,255,0.2)]">
+                <QRCodeSVG value={joinUrl} size={260} level="M" />
+              </div>
             </div>
 
             <div className="text-sm font-sans text-white/75 max-w-sm mx-auto leading-normal tv-lobby-wide:text-base">
@@ -260,8 +270,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             </div>
           </div>
 
-          {/* Блок Морзе: крупные контрастные символы для уверенного считывания с 3 метров */}
-          <div className="w-full pt-4 border-t border-white/10 flex flex-col items-center shrink-0">
+          {/* Блок Морзе за пунктирной перфорацией */}
+          <div className="neo-dossier-perforation relative z-10 w-full bg-background-main/70 px-4 py-4 2xl:px-6 2xl:py-5 flex flex-col items-center shrink-0">
             <div className="text-sm font-display font-black uppercase tracking-[0.3em] text-rose-300 mb-2 tv-lobby-wide:text-lg">
               КОД МОРЗЕ
             </div>
@@ -403,21 +413,58 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   </span>
                 </div>
               ) : (
-                playerEntries.map(([id, player]) => {
+                playerEntries.map(([id, player], idx) => {
                   const isReady = readyClients?.has(id);
+                  const portraitSrc = getCharacterPortraitPath(`c${(idx % 9) + 1}`);
                   return (
                     <div
                       key={id}
-                      className="neo-panel flex min-w-0 items-center justify-between gap-3 rounded-neo-panel border-blue-500/30 px-4 py-3 tv-lobby-wide:px-6"
+                      className={`neo-dossier-folder ${isReady ? 'neo-dossier-folder--law' : ''} min-w-0`}
                     >
-                      <div className="min-w-0 flex-1">
-                        <div className="whitespace-normal break-words leading-tight font-display text-xl xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
-                          {player.nickname}
+                      <div className="neo-dossier-stub w-9 px-1">
+                        {player.isHost ? (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="w-4 h-4 text-blue-300"
+                          >
+                            <path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z" />
+                          </svg>
+                        ) : (
+                          <span className="font-mono text-xs font-bold text-zinc-400">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-3 px-3 py-2.5 tv-lobby-wide:px-4">
+                        <div className="w-11 h-13 sm:w-12 sm:h-14 rounded overflow-hidden border border-white/20 bg-background-main shrink-0">
+                          <img
+                            src={portraitSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <div className="mt-1 flex items-center gap-2 font-sans text-sm font-medium text-zinc-200 2xl:text-base tv-lobby-wide:text-lg">
-                          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${isReady ? 'bg-accent-success' : 'bg-accent-warning'}`} />
-                          {isReady ? 'Готов' : 'Не готов'}
+                        <div className="min-w-0 flex-1">
+                          <div className="whitespace-normal break-words leading-tight font-display text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
+                            {player.nickname}
+                          </div>
+                          {!isReady && (
+                            <div className="mt-1 font-sans text-xs sm:text-sm font-medium text-zinc-400 2xl:text-base">
+                              Не готов
+                            </div>
+                          )}
                         </div>
+                        {isReady && (
+                          <span className="neo-dossier-stamp shrink-0">
+                            Готов
+                          </span>
+                        )}
                       </div>
                     </div>
                   );

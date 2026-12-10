@@ -721,6 +721,172 @@ img, svg, button {
   user-select: none;
 }
 
+/* Тактильное досье: Папки режимов, Пропуска игроков, Перфорация, Вкладыши модалок */
+.neo-dossier-folder {
+  position: relative;
+  display: flex;
+  align-items: stretch;
+  background: var(--neo-clue-fill);
+  border: 1px solid var(--neo-folder-border, rgba(255, 255, 255, 0.16));
+  border-radius: 10px;
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 24px rgba(0, 0, 0, 0.72);
+  transition: transform 150ms var(--neo-control-ease), border-color 150ms ease, box-shadow 150ms ease;
+}
+
+.neo-dossier-folder::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--neo-folder-inner, rgba(255, 255, 255, 0.08));
+  border-radius: 6px;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.neo-dossier-folder--law {
+  --neo-folder-border: rgba(37, 99, 235, 0.48);
+  --neo-folder-inner: rgba(191, 219, 254, 0.14);
+  --neo-folder-spine: var(--neo-clearance-law-spine);
+}
+
+.neo-dossier-folder--threat {
+  --neo-folder-border: rgba(225, 29, 72, 0.52);
+  --neo-folder-inner: rgba(253, 164, 175, 0.15);
+  --neo-folder-spine: var(--neo-clearance-threat-spine);
+}
+
+.neo-dossier-folder-spine {
+  width: 5px;
+  flex-shrink: 0;
+  background: var(--neo-folder-spine, var(--neo-clearance-law-spine));
+}
+
+.neo-dossier-stub {
+  flex-shrink: 0;
+  background: var(--neo-clue-stub-bg);
+  border-right: 1px dashed var(--neo-clue-perforation);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  position: relative;
+}
+
+.neo-dossier-stub::before,
+.neo-dossier-stub::after {
+  content: "";
+  position: absolute;
+  right: -5px;
+  width: 9px;
+  height: 9px;
+  border-radius: 9999px;
+  background: rgb(var(--neo-background-main));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.neo-dossier-stub::before { top: 10px; }
+.neo-dossier-stub::after { bottom: 10px; }
+
+.neo-dossier-perforation {
+  position: relative;
+  border-top: 1px dashed var(--neo-clue-perforation);
+}
+
+.neo-dossier-perforation::before,
+.neo-dossier-perforation::after {
+  content: "";
+  position: absolute;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  border-radius: 9999px;
+  background: rgb(var(--neo-background-main));
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  pointer-events: none;
+}
+
+.neo-dossier-perforation::before { left: -6px; }
+.neo-dossier-perforation::after { right: -6px; }
+
+.neo-dossier-stamp {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 3px 10px;
+  transform: rotate(-6deg);
+  border: 2px solid var(--neo-stamp-alibi-border);
+  background: var(--neo-stamp-alibi-bg);
+  color: var(--neo-stamp-alibi-text);
+  font-family: var(--neo-font-display);
+  font-weight: 700;
+  font-size: 12px;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  line-height: 1.05;
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.76), 0 0 12px var(--neo-stamp-alibi-glow);
+  user-select: none;
+}
+
+.neo-dossier-stamp::before {
+  content: "";
+  position: absolute;
+  inset: 2px;
+  border: 1px solid var(--neo-stamp-alibi-inner);
+  pointer-events: none;
+}
+
+.neo-dossier-stamp--threat {
+  border-color: var(--neo-stamp-dead-border);
+  background: var(--neo-stamp-dead-bg);
+  color: var(--neo-stamp-dead-text);
+  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.76), 0 0 12px var(--neo-stamp-dead-glow);
+}
+
+.neo-dossier-stamp--threat::before {
+  border-color: var(--neo-stamp-dead-inner);
+}
+
+.neo-modal-dossier {
+  position: relative;
+  background: var(--neo-clue-fill);
+  border: 1px solid var(--neo-modal-border, rgba(37, 99, 235, 0.45));
+  overflow: hidden;
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 56px rgba(0, 0, 0, 0.86);
+}
+
+.neo-modal-dossier::after {
+  content: "";
+  position: absolute;
+  inset: 4px;
+  border: 1px solid var(--neo-modal-inner, rgba(255, 255, 255, 0.08));
+  border-radius: calc(var(--neo-radius-panel) - 4px);
+  pointer-events: none;
+  z-index: 1;
+}
+
+.neo-modal-dossier--danger {
+  --neo-modal-border: rgba(225, 29, 72, 0.58);
+  --neo-modal-inner: rgba(253, 164, 175, 0.14);
+}
+
+.neo-modal-spine {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #2563eb 0%, #172554 100%);
+  pointer-events: none;
+  z-index: 2;
+}
+
+.neo-modal-dossier--danger .neo-modal-spine {
+  background: linear-gradient(90deg, #e11d48 0%, #4c0519 100%);
+}
+
 .neo-card-interactive {
   transition: all var(--neo-motion-surface) var(--neo-control-ease);
 }

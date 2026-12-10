@@ -6,7 +6,8 @@ export interface ModalProps {
   onClose?: () => void;
   title?: React.ReactNode;
   children: React.ReactNode;
-  variant?: 'center' | 'sheet';
+  footer?: React.ReactNode;
+  variant?: 'center' | 'sheet' | 'danger';
   maxWidth?: string;
   maxWidthClassName?: string;
   className?: string;
@@ -22,6 +23,7 @@ export const Modal: React.FC<ModalProps> = ({
   onClose,
   title,
   children,
+  footer,
   variant = 'center',
   maxWidth = 'max-w-md',
   maxWidthClassName,
@@ -34,6 +36,7 @@ export const Modal: React.FC<ModalProps> = ({
 }) => {
   const resolvedMaxWidth = maxWidthClassName ?? maxWidth;
   const isSheet = variant === 'sheet';
+  const isDanger = variant === 'danger';
   const titleId = useId();
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -89,7 +92,9 @@ export const Modal: React.FC<ModalProps> = ({
             animate={isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1 }}
             exit={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.2 }}
-            className={`w-full ${resolvedMaxWidth} neo-card ${
+            className={`w-full ${resolvedMaxWidth} neo-card neo-modal-dossier ${
+              isDanger ? 'neo-modal-dossier--danger' : ''
+            } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
             } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
               scrollable ? 'max-h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0' : ''
@@ -101,22 +106,33 @@ export const Modal: React.FC<ModalProps> = ({
             onPointerDown={(e) => e.stopPropagation()}
             onPointerUp={(e) => e.stopPropagation()}
           >
+            <div aria-hidden="true" className="neo-modal-spine" />
             {showCloseButton && onClose && (
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-3 right-3 text-zinc-500 hover:text-zinc-300 transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation"
+                className="absolute top-3 right-3 z-20 text-zinc-500 hover:text-zinc-300 transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation"
                 aria-label="Закрыть"
               >
                 ✕
               </button>
             )}
             {title && (
-              <div id={titleId} className="text-xl font-black uppercase tracking-wider text-zinc-100 mb-4">
+              <div
+                id={titleId}
+                className="relative z-10 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15"
+              >
                 {title}
               </div>
             )}
-            {children}
+            <div className="relative z-10 flex flex-col flex-1 min-h-0">
+              {children}
+            </div>
+            {footer && (
+              <div className="neo-dossier-perforation relative z-10 mt-4 pt-3.5 flex items-center gap-2">
+                {footer}
+              </div>
+            )}
           </motion.div>
         </motion.div>
       )}

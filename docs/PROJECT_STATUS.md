@@ -2,12 +2,22 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**
 > Актуальная ветка: **`feature/local-development`**
-> Дата обновления: **2026-12-09**
+> Дата обновления: **2026-12-10**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
 ## Продолжение работы
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
+
+### Запрет на декоративный текстовый шум и перевод оставшихся экранов в стиль «Тактильного досье» — 2026-12-10
+
+- **Документация стиля (`.agents/rules/ui-neo-noir.md`, `.agent/skills/ui-ux-audit/SKILL.md`):** добавлен обязательный раздел **«Запрет на декоративный текстовый шум (No Filler Micro-Copy)»** — стиль «Тактильного досье» создаётся конструкцией и фактурой (перфорация, двойная рамка, видоискатель, наклонные штампы, цветовые корешки `#2563EB` / `#E11D48`), без выдуманных кодов, субтитров и канцелярских подписей.
+- **Общие CSS-примитивы (`src/index.css`):** добавлены централизованные классы `.neo-dossier-folder` (`--law` / `--threat`), `.neo-dossier-folder-spine`, `.neo-dossier-stub`, `.neo-dossier-perforation`, `.neo-dossier-stamp` и `.neo-modal-dossier` / `.neo-modal-spine` на базе токенов `src/styles/neo-noir.css`.
+- **Меню режимов (`src/components/lobby/ModeCard.tsx`, `src/components/lobby/ModesList.tsx`, `src/constants/gameMeta.ts`):** карточки режимов оформлены как папки с перфорированным левым корешком (только иконка), двойной рамкой, кеглем `≥ 11px` и акцентами `#2563EB` / `#E11D48` (зелёный `emerald` у `SECRET_SERVICE` заменён на сапфировый `#2563EB`).
+- **Лобби мультиплеера (`src/components/tv/TvLobbyView.tsx`, `src/components/controller/ControllerWaitingView.tsx`):** QR-код на ТВ оформлен в рамке видоискателя `.neo-vf-corner` с перфорацией к блоку «КОД МОРЗЕ»; карточки подключившихся игроков переведены на папки с корешком (номер `01`/`02` или корона хоста), портретом и наклонным сапфировым штампом `Готов`; на пульте ожидания `animate-pulse` pill заменён на `.neo-clearance-tag`.
+- **Профиль и модалки (`src/components/ProfileScreen.tsx`, `src/components/profile/ProfileStatsGrid.tsx`, `src/components/ui/Modal.tsx`):** шапка профиля оформлена с портретом в видоискателе `.neo-vf-corner`, угловой биркой `УР. X`, наклонным штампом ранга и перфорированной полосой `РЕЙТИНГ / МОНЕТЫ / ВИНРЕЙТ` (убрано дублирование из `ProfileStatsGrid`); `Modal.tsx` получил единый стиль вкладыша дела с верхним корешком (`#2563EB` / `#E11D48` для `variant="danger"`), двойной рамкой и перфорированным футером.
+- **Уборка и проверки:** удалён временный `remaining-ui-preview.html`; таргетные тесты Vitest (6/6 файлов, 41/41 тест), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` — без ошибок.
+- **Следующий шаг:** Выполнить в PowerShell владельца `git push origin feature/local-development`.
 
 ### Перенос улучшений «Тактильное досье» в боевые компоненты — 2026-12-09
 

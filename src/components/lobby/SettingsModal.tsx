@@ -44,9 +44,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       scrollable={true}
       className="p-5 sm:p-6 text-left max-h-[88dvh]"
     >
-      <div className="space-y-2.5 mb-5 mt-1">
+      <div className="space-y-2 mb-3 mt-1">
         {/* SFX */}
-        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
@@ -76,7 +76,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Ambient */}
-        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
@@ -106,7 +106,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Haptics */}
-        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
@@ -138,7 +138,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Язык */}
-        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
@@ -164,7 +164,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Управление аккаунтом */}
-        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
@@ -194,7 +194,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Сброс локальных данных (для гостей и очистки кэша) */}
-        <div className="neo-dossier-folder flex-col p-3 gap-2">
+        <div className="neo-dossier-folder flex-col px-3 py-2 gap-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">

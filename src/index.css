@@ -1197,7 +1197,7 @@ img, svg, button {
 
 .controller-locator-content { width: min(100cqw, calc(100cqh - 1.25rem)); }
 .controller-locator-grid { container-type: inline-size; }
-.controller-locator-grid .character-name { font-size: clamp(0.46875rem, 3cqw, 0.75rem); }
+.controller-locator-grid .character-name { font-size: clamp(0.6875rem, 3cqw, 0.75rem); }
 
 .controller-match .character-name-plate { inset-inline: 0; }
 .controller-match .character-name {

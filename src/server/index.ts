@@ -238,6 +238,10 @@ export default class GameRoomServer {
     isPaused: false,
   };
 
+  /** Ручная пауза ТВ-хоста (отдельно от технической паузы при отключении игрока). */
+  pausedByTv = false;
+  private processedActionIds: string[] = [];
+
   getMaxPlayersForMode(mode: GameModeType): number {
     if (mode === "SECRET_SERVICE") return 4;
     return 2;
@@ -1229,7 +1233,7 @@ export default class GameRoomServer {
         }
       }
 
-      if (this.state.status === "PLAYING" && this.state.gameState?.currentTurn === this.state.players[clientId]?.role) {
+      if (this.state.status === "PLAYING" && this.state.gameState?.currentTurn === this.state.players[clientId]?.role && !this.pausedByTv) {
         this.resumeTurnTimer();
       }
 
@@ -2061,6 +2065,22 @@ export default class GameRoomServer {
         }
       }
 
+      if (!SYSTEM_ACTIONS.includes(action.type) && this.state.status === "PLAYING") {
+        if (this.turnTimerState.isPaused || this.pausedByTv) {
+          try {
+            sender?.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "GAME_PAUSED" }));
+          } catch (_) {}
+          return;
+        }
+        const rawId = action.actionId ?? action.requestId ?? action.idempotencyKey;
+        if ((typeof rawId === "string" || typeof rawId === "number") && String(rawId).length <= 128) {
+          const dedupKey = `:${rawId}`;
+          if (this.processedActionIds.includes(dedupKey)) return;
+          this.processedActionIds.push(dedupKey);
+          if (this.processedActionIds.length > 50) this.processedActionIds.shift();
+        }
+      }
+
       if (action.type === "INIT" || action.type === "CREATE_ROOM" || action.type === "INIT_ROOM") {
         const mode = action.payload?.mode || this.state.mode || "MANIAC_VS_OPERATIVE";
         this.state.mode = mode;
@@ -2306,15 +2326,17 @@ export default class GameRoomServer {
           } catch (_) {}
           return;
         }
-        if (this.turnTimerState.isPaused) {
+        if (this.pausedByTv) {
+          this.pausedByTv = false;
           this.resumeTurnTimer();
         } else {
+          this.pausedByTv = true;
           this.pauseTurnTimer();
         }
         this.broadcastRaw(
           JSON.stringify({
             type: "TV_PAUSE_CHANGED",
-            isPaused: this.turnTimerState.isPaused,
+            isPaused: this.pausedByTv,
           })
         );
         return;
@@ -2832,6 +2854,7 @@ export default class GameRoomServer {
     copy.detectiveHand = [];
     copy.robberHand = [];
     copy.inspectorChoices = [];
+    copy.inspectorTargetId = null;
     copy.disguisedNotification = null;
     copy.evidenceDeck = [];
     if (copy.victimList && copy.victimList.length > 0) {

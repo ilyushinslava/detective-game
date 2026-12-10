@@ -1,6 +1,6 @@
-import React, { useEffect, useRef } from "react";
+﻿import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
-import { Badge, Button, Card, Icons } from "../ui";
+import { Badge, Button, Icons } from "../ui";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 import { TUTORIAL_MODULES_LIST } from "./tutorialProgress";
 
@@ -93,15 +93,16 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               const isCompleted = completedModules.includes(mod.id);
 
               return (
-                <Card
+                <button
                   key={mod.id}
-                  as="button"
                   type="button"
-                  variant={isCompleted ? "accent" : "interactive"}
                   onClick={() => onStartModule(mod.id)}
                   data-testid={`tutorial-module-card-${mod.id}`}
-                  className="neo-panel neo-control block w-full text-left p-3.5 sm:p-4 cursor-pointer touch-manipulation min-h-[44px]"
+                  className={`neo-dossier-folder ${isCompleted ? "neo-dossier-folder--law" : "neo-dossier-folder--threat"} w-full text-left cursor-pointer touch-manipulation min-h-[44px]`}
                 >
+                  <span aria-hidden="true" className="neo-dossier-folder-spine" />
+                  <span aria-hidden="true" className="neo-dossier-stub w-3" />
+                  <span className="block min-w-0 flex-1 p-3.5 sm:p-4">
                   <div className="flex items-start justify-between gap-3 mb-1">
                     <div className="min-w-0 flex flex-col gap-0.5">
                       <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
@@ -133,7 +134,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                   <span className="block text-xs text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
                     {mod.subtitle}
                   </span>
-                </Card>
+                  </span>
+                </button>
               );
             })}
           </div>

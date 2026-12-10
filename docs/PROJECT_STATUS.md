@@ -9,6 +9,12 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Аудит мультиплеера и Академии: маскировка ТВ, пауза, дубли действий — 2026-12-10
+
+- **Сервер (`src/server/index.ts`):** `maskStateForTv` скрывает `inspectorTargetId` до конца партии; ручная пауза ТВ вынесена в `pausedByTv` — `SESSION_RESTORED` не возобновляет таймер при ручной паузе; на паузе (`isPaused || pausedByTv`) игровые действия отклоняются (`ACTION_REJECTED: GAME_PAUSED`), системные проходят; повторный `actionId` / `requestId` / `idempotencyKey` игнорируется (последние 50 ID на комнату).
+- **Академия (`tutorial/TutorialMenuView.tsx`):** карточки дел на `.neo-dossier-folder` с цветным и перфорированным левым корешком.
+- **Тесты:** новый `server/__tests__/tvPauseAndDedup.test.ts` (3 теста); Vitest `src/server` + `tutorialFullFlow` — 24 файла, 228 тестов; `tsc` (оба конфига) и `npm run build` — см. итог коммита.
+- **Следующий шаг:** выполнить в PowerShell владельца `git push origin feature/local-development`.
 ### Волна 3 «Тактильного досье»: финальная зачистка профиля, примитивов, модалок и заставок ТВ/пульта — 2026-12-10
 
 - **Секции Профиля (`profile/AchievementsSection.tsx`, `profile/MatchHistorySection.tsx`, `profile/ModeStatsSection.tsx`, `profile/ProfileStatsGrid.tsx`, `profile/AvatarPickerModal.tsx`, `profile/ProfileIcons.tsx`):**

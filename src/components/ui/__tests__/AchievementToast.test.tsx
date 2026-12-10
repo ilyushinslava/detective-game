@@ -11,7 +11,11 @@ vi.mock("../../../utils/haptics", () => ({ triggerHaptic: vi.fn() }));
 it("preserves the original notification lifetime across repeated reconnect overlays", () => {
   vi.useFakeTimers();
   try {
-    const achievement = { title: "Ночной налёт", description: "", rewardCoins: 150 } as Achievement;
+    const achievement = {
+      title: "Ночной налёт",
+      description: "Одержите победу за Маньяка в режиме «Почерк убийцы».",
+      rewardCoins: 150,
+    } as Achievement;
     const onClose = vi.fn();
     const toast = (obscured: boolean) => (
       <AchievementToast achievement={achievement} onClose={onClose} obscured={obscured} />
@@ -20,7 +24,8 @@ it("preserves the original notification lifetime across repeated reconnect overl
     const notification = screen.getByRole("alert");
     expect(notification.className).toContain("md:bottom-6");
     expect(notification.className).toContain("md:right-6");
-    expect(notification.querySelector("p")?.className).toContain("line-clamp-2");
+    const description = screen.getByText(achievement.description);
+    expect(description.className).not.toContain("line-clamp");
     const advance = (ms: number) => act(() => vi.advanceTimersByTime(ms));
     advance(1000);
     rerender(toast(true));

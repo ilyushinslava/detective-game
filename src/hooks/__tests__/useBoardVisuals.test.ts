@@ -38,6 +38,7 @@ describe("useBoardVisuals: Регрессионное тестирование �
     const gameState = createInitialState("THIEF_HUNT", "AI", "DETECTIVE", 2, 3, 16);
     const officer1Id = gameState.board[0][0].id;
     const officer2Id = gameState.board[4][4].id;
+    gameState.detectiveSecretId = gameState.board[2][2].id;
     gameState.uniformedOfficers = [officer1Id, officer2Id];
 
     const { result } = renderHook(() =>

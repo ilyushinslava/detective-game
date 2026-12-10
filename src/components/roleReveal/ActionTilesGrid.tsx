@@ -183,7 +183,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
               key={t.id}
               type="button"
               onClick={() => setActiveTooltip((prev) => (prev === t.id ? null : t.id))}
-              className={`neo-dossier-folder flex-col items-center justify-center gap-2 p-3 text-center cursor-pointer min-h-[76px] active:scale-[0.98] ${
+              className={`neo-dossier-folder flex-col items-center justify-center gap-2 px-1.5 py-3 sm:px-3 text-center cursor-pointer min-h-[76px] active:scale-[0.98] ${
                 isCurrent
                   ? isRed
                     ? "neo-dossier-folder--threat ring-1 ring-rose-500/70"
@@ -192,7 +192,7 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
               }`}
             >
               <span className="relative z-10">{t.icon}</span>
-              <span className="relative z-10 text-[11px] font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight break-words">
+              <span className="relative z-10 text-[11px] font-display font-bold text-zinc-100 uppercase sm:tracking-wider leading-tight break-words">
                 {t.label}
               </span>
             </button>

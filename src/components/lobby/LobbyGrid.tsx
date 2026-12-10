@@ -63,7 +63,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         <ModeCard
           variant="pve"
           title={t.menu.soloCases || "Одиночные дела"}
-          description="Смертельное противостояние один на один против расчетливого ИИ-соперника в неоновом нуаре."
+          description="Матч против ИИ."
           actionText="НАЧАТЬ РАССЛЕДОВАНИЕ"
           icon={<Icons.Cards className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectSolo}
@@ -73,7 +73,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         <ModeCard
           variant="pvp"
           title={t.menu.localDuel || "На одном экране"}
-          description="Локальная дуэль двух игроков на одном мониторе с закрытием шторки тайны личности."
+          description="Передавайте устройство друг другу после хода."
           actionText="ОТКРЫТЬ ДУЭЛЬ"
           icon={<Icons.Users className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectLocalDuel}
@@ -84,7 +84,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           wide
           variant="tv"
           title={t.menu.tvMode || "ТВ РЕЖИМ"}
-          description="Большой дисплей телевизора как общее игровое поле расследования и персональные мобильные контроллеры игроков для компании."
+          description="Поле на телевизоре, пульты на смартфонах."
           actionText="ПОДКЛЮЧИТЬ ТВ ПАРТИЮ"
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 xl:w-6 xl:h-6">

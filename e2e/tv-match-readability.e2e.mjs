@@ -26,15 +26,16 @@ test("Пояснения действий ТВ помещаются в пане�
       await expect.poll(() => descriptions.evaluateAll((elements) => {
         const row = (description) => description.parentElement.parentElement.parentElement;
         const list = row(elements[0]).parentElement;
-        const panel = list.parentElement;
+        const panel = list.closest(".neo-dossier-folder");
+        const evidence = document.querySelector("[data-testid='tv-evidence-envelope']");
         const listRect = list.getBoundingClientRect();
         const errors = [];
         if (document.documentElement.scrollWidth > innerWidth || document.documentElement.scrollHeight > innerHeight ||
             list.scrollWidth > list.clientWidth || list.scrollHeight > list.clientHeight) {
-          errors.push(`Прокрутка: экран ${innerWidth}×${innerHeight}, список ${list.clientHeight}/${list.scrollHeight} px`);
+          errors.push(`Прокрутка: экран ${innerWidth}×${innerHeight}, документ ${document.documentElement.scrollWidth}×${document.documentElement.scrollHeight}, список ${list.clientWidth}×${list.clientHeight}/${list.scrollWidth}×${list.scrollHeight} px`);
         }
-        if (panel.getBoundingClientRect().bottom > panel.nextElementSibling.getBoundingClientRect().top) {
-          errors.push("Панель действий пересекает хронику");
+        if (panel.getBoundingClientRect().bottom > evidence.getBoundingClientRect().top) {
+          errors.push("Панель действий пересекает конверт улики");
         }
         let previousRow;
         for (const element of elements) {

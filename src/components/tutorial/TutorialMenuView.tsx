@@ -98,7 +98,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                   type="button"
                   onClick={() => onStartModule(mod.id)}
                   data-testid={`tutorial-module-card-${mod.id}`}
-                  className={`neo-dossier-folder ${isCompleted ? "neo-dossier-folder--law" : "neo-dossier-folder--threat"} w-full text-left cursor-pointer touch-manipulation min-h-[44px]`}
+                  className={`neo-dossier-folder ${isCompleted ? "neo-dossier-folder--law" : "neo-dossier-folder--threat"} neo-control w-full text-left cursor-pointer touch-manipulation min-h-[44px]`}
                 >
                   <span aria-hidden="true" className="neo-dossier-folder-spine" />
                   <span aria-hidden="true" className="neo-dossier-stub w-3" />

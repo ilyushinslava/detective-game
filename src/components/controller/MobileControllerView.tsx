@@ -18,6 +18,9 @@ import { useDetectiveNotebook } from '../../hooks/useDetectiveNotebook';
 import { DetectiveNotebookModal } from './DetectiveNotebookModal';
 import { RulesModal } from '../RulesModal';
 import { ControllerWaitingView } from './ControllerWaitingView';
+import { ControllerIcons as Icons } from './controllerIcons';
+import { ControllerMatchResult } from './ControllerMatchResult';
+import { ControllerShiftPanel, type ShiftWizardStep } from './ControllerShiftPanel';
 import { HostTvRemoteModal } from './HostTvRemoteModal';
 import { safeLocalStorage } from '../../utils/storage';
 import { Icons as UiIcons } from '../ui/Icons';
@@ -55,98 +58,12 @@ export interface MobileControllerViewProps {
   isTvParty?: boolean;
 }
 
-export type ShiftWizardStep =
-  | 'IDLE'          // 0: Основной экран хода
-  | 'SELECT_LINE'   // Этап 1: Выбор типа линии (Ряды/Столбцы) и её номера (1–5) с подсветкой на ТВ
-  | 'SELECT_DIR'    // Этап 2: Выбор направления (стрелка) и немедленное выполнение маневра
-  | 'SELECT_AXIS'   // Совместимость: выбор оси
-  | 'SELECT_INDEX'  // Совместимость: выбор индекса
-  | 'CONFIRM';      // Совместимость: подтверждение
+export type { ShiftWizardStep } from './ControllerShiftPanel';
 
 type ActionDef = ActionDescriptor;
 
 // Время авто-скрытия инлайн-плашки причины отказа действия (мс).
 const CONTROLLER_REJECT_NOTICE_MS = 4500;
-
-const Icons = {
-  Clock: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-10 h-10">
-      <circle cx="12" cy="12" r="10" />
-      <polyline points="12 6 12 12 16 14" />
-    </svg>
-  ),
-  Eye: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5">
-      <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-      <circle cx="12" cy="12" r="3" />
-    </svg>
-  ),
-  ArrowRight: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
-      <path d="M5 12h14M12 5l7 7-7 7" />
-    </svg>
-  ),
-  ArrowLeft: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
-      <path d="M19 12H5M12 19l-7-7 7-7" />
-    </svg>
-  ),
-  ArrowDown: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
-      <path d="M12 5v14M19 12l-7 7-7-7" />
-    </svg>
-  ),
-  ArrowUp: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-5 h-5">
-      <path d="M12 19V5M5 12l7-7 7 7" />
-    </svg>
-  ),
-  Target: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="22" y1="12" x2="18" y2="12" />
-      <line x1="6" y1="12" x2="2" y2="12" />
-      <line x1="12" y1="6" x2="12" y2="2" />
-      <line x1="12" y1="22" x2="12" y2="18" />
-    </svg>
-  ),
-  Notebook: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
-      <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-      <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-      <line x1="8" y1="7" x2="16" y2="7" />
-      <line x1="8" y1="11" x2="14" y2="11" />
-    </svg>
-  ),
-  Radar: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-      <circle cx="12" cy="12" r="3" />
-      <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
-    </svg>
-  ),
-  Close: ({ className = 'w-4 h-4' }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M18 6L6 18M6 6l12 12" />
-    </svg>
-  ),
-  AxisHorizontal: ({ className = 'w-4 h-4' }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18" />
-    </svg>
-  ),
-  AxisVertical: ({ className = 'w-4 h-4' }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M7 8l5-5 5 5M7 16l5 5 5-5M12 3v18" />
-    </svg>
-  ),
-  Stamp: ({ className = 'w-3.5 h-3.5' }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
-      <path d="M5 21h14" />
-      <path d="M19 17H5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1H5v-1Z" />
-      <path d="M10 15V9.5a2.5 2.5 0 1 1 4 0V15" />
-    </svg>
-  ),
-};
 
 export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   gameState,
@@ -1037,166 +954,21 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     );
   }
 
-  // =========================================================================
-  // 0. ФИНАЛ МАТЧА: ЭКРАН ИТОГОВ И РЕВАНША (gameState.winner)
-  // =========================================================================
   if (gameState.winner) {
     const isWinner = isSecretService
       ? (gameState.spies?.[mySpyIndex]?.id === gameState.winner || (gameState.winner === 'KILLER' && mySpyIndex === 0) || (gameState.winner === 'DETECTIVE' && mySpyIndex === 1))
       : gameState.winner === playerRole;
-
-    const flatCards = gameState.board.flat();
-    const opponentSecretId = isKiller ? gameState.detectiveSecretId : gameState.killerSecretId;
-    const opponentCharacter = flatCards.find((c) => c.id === opponentSecretId);
-    const opponentPortraitUrl = opponentCharacter ? getCharacterPortraitPath(opponentCharacter.id) : '';
-    const myPortraitUrl = myCharacter ? getCharacterPortraitPath(myCharacter.id) : '';
-
     return (
-      <div
-        className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
-        style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
-      >
-        {/* Деликатный фирменный Neo-Noir фон со свечением */}
-        <div
-          aria-hidden="true"
-          className={`absolute inset-0 neo-controller-atmosphere ${
-            isWinner ? 'neo-controller-atmosphere-law' : 'neo-controller-atmosphere-threat'
-          } pointer-events-none`}
-        />
-
-        {/* Шапка */}
-        <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
-          <div className="flex items-center gap-2 min-w-0">
-            <span
-              className={`h-2 w-2 rounded-full shrink-0 ${
-                isWinner ? 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]'
-              }`}
-            />
-            <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
-              {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
-            </span>
-          </div>
-          {onExit && (
-            <Button
-              variant="ghost"
-              onClick={() => {
-                triggerHaptic('light');
-                onExit();
-              }}
-              className="text-xs !h-11 px-2 text-zinc-400 hover:text-white shrink-0"
-            >
-              В МЕНЮ
-            </Button>
-          )}
-        </div>
-
-        {/* Центральный блок */}
-        <div className="flex-1 flex flex-col justify-center items-center gap-3 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
-          {/* Статус победы */}
-          <div className="text-center shrink-0">
-            <div
-              className={`text-xs font-mono uppercase tracking-[0.22em] font-bold mb-1 ${
-                isWinner ? 'text-blue-400' : 'text-rose-400'
-              }`}
-            >
-              ИТОГИ РАССЛЕДОВАНИЯ
-            </div>
-            <h2
-              className={`text-2xl sm:text-3xl font-black uppercase tracking-wider font-display ${
-                isWinner ? 'text-blue-400' : 'text-rose-400'
-              }`}
-            >
-              {isWinner ? 'ВАША ПОБЕДА' : 'ВАШЕ ПОРАЖЕНИЕ'}
-            </h2>
-          </div>
-
-          {/* Разоблачение: Мой персонаж vs Оппонент */}
-          <div className="grid grid-cols-2 gap-2.5 w-full">
-            {/* Карточка игрока */}
-            <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
-              <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
-              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
-                {myPortraitUrl ? (
-                  <img src={myPortraitUrl} alt={myCharacter?.name || ''} className="w-full h-full object-cover object-top" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
-                )}
-              </div>
-              <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{myCharacter?.name || 'Персонаж'}</div>
-              <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">{roleName}</div>
-            </div>
-
-            {/* Карточка оппонента */}
-            <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
-              <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
-              <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
-                {opponentPortraitUrl ? (
-                  <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className="w-full h-full object-cover object-top" />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
-                )}
-              </div>
-              <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{opponentCharacter?.name || 'Секретная роль'}</div>
-              <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">
-                {isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode)}
-              </div>
-            </div>
-          </div>
-        </div>
-
-        {/* Нижняя панель действий / Реванш */}
-        <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
-          {isHost ? (
-            <div className="flex flex-col gap-2">
-              <div className="grid grid-cols-2 gap-2">
-                <Button
-                  variant="primary-danger"
-                  onClick={() => {
-                    triggerHaptic('medium');
-                    onDispatchAction?.({
-                      type: 'TV_CONFIRM_RESTART',
-                      payload: { roleAction: 'SWAP' },
-                    });
-                  }}
-                  className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
-                >
-                  СМЕНИТЬ РОЛИ
-                </Button>
-                <Button
-                  variant="primary"
-                  onClick={() => {
-                    triggerHaptic('medium');
-                    onDispatchAction?.({
-                      type: 'TV_CONFIRM_RESTART',
-                      payload: { roleAction: 'SAME' },
-                    });
-                  }}
-                  className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
-                >
-                  ТЕ ЖЕ РОЛИ
-                </Button>
-              </div>
-              <Button
-                variant="secondary"
-                onClick={() => {
-                  triggerHaptic('light');
-                  onDispatchAction?.({ type: 'TV_EXIT_TO_LOBBY' });
-                }}
-                className="w-full h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-300 border-white/15 hover:text-white"
-              >
-                В ТВ-ЛОББИ
-              </Button>
-            </div>
-          ) : (
-            <div className="neo-clearance-tag neo-clearance-tag--law w-full">
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <div className="relative z-10 flex-1 p-3 text-center text-xs text-zinc-300 font-sans flex items-center justify-center">
-                <span>Ожидание решения хоста по реваншу...</span>
-              </div>
-            </div>
-          )}
-        </div>
-      </div>
+      <ControllerMatchResult
+        gameState={gameState}
+        isWinner={isWinner}
+        isKiller={isKiller}
+        myCharacter={myCharacter}
+        roleName={roleName}
+        onDispatchAction={onDispatchAction}
+        onExit={onExit}
+        isHost={isHost}
+      />
     );
   }
 
@@ -1246,269 +1018,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }
 
   // =========================================================================
-  // 3. КОМПАКТНАЯ ПАНЕЛЬ МАНЕВРА ПОЛЯ (ВАРИАНТ Б ЧЕРЕЗ FLOATING DOCK)
-  // =========================================================================
-  const renderCompactShiftPanel = () => {
-    if (shiftStep === 'IDLE') return null;
-
-    return (
-      <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/75 backdrop-blur-sm select-none">
-        <motion.div
-          initial={{ y: '100%' }}
-          animate={{ y: 0 }}
-          exit={{ y: '100%' }}
-          transition={{ type: 'spring', damping: 28, stiffness: 280 }}
-          className="neo-modal-dossier w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden"
-        >
-          <div className="neo-modal-spine" aria-hidden="true" />
-          {/* Шапка панели маневра — фиксированная высота (Zero Layout Shift) */}
-          <div className="relative z-10 min-h-12 flex flex-wrap items-center justify-between gap-1 border-b border-white/10 pb-2 shrink-0">
-            <div className="flex items-center gap-2">
-              <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
-                МАНЕВР ПОЛЯ
-              </span>
-              <span className="text-[11px] font-mono px-2 py-0.5 rounded bg-zinc-900 border border-white/15 text-zinc-300 font-medium">
-                {shiftStep === 'SELECT_DIR' ? 'ЭТАП 2/2' : shiftStep === 'CONFIRM' ? 'ПОДТВЕРЖДЕНИЕ' : 'ЭТАП 1/2'}
-              </span>
-            </div>
-            <Button variant="secondary"
-              onClick={handleResetShift}
-              className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase"
-            >
-              <Icons.Close className="w-3 h-3 text-zinc-400" />
-              <span>Отмена</span>
-            </Button>
-          </div>
-
-          {/* Центральная зона с плавной анимацией шагов без скачков высоты */}
-          <div className="relative z-10 flex-1 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar py-2">
-            {/* ЭТАП 1: ВЫБОР ТИПА ЛИНИИ И ЕЁ НОМЕРА (1–5) С ПОДСВЕТКОЙ НА ТВ */}
-            {(shiftStep === 'SELECT_LINE' || shiftStep === 'SELECT_AXIS' || shiftStep === 'SELECT_INDEX') && (
-              <div className="w-full space-y-2">
-                <div className="text-center space-y-0.5">
-                  <div className="font-display text-xs uppercase tracking-wider text-zinc-300 font-bold">
-                    ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА
-                  </div>
-                  <div className="text-[11px] font-mono text-zinc-400">
-                    Линия сразу подсвечивается на телевизоре
-                  </div>
-                </div>
-
-                {/* Переключатель оси: Горизонталь (Ряды) / Вертикаль (Столбцы) */}
-                <div className="grid grid-cols-2 gap-2 w-full max-w-xs mx-auto">
-                  <Button variant={selectedAxis === 'ROW' ? 'law' : 'secondary'} aria-pressed={selectedAxis === 'ROW'}
-                    onClick={() => {
-                      setSelectedAxis('ROW');
-                      updateLinePreview({ type: 'ROW', index: selectedIndex });
-                    }}
-                    className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
-                  >
-                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                    <Icons.AxisHorizontal className="w-3.5 h-3.5" />
-                    <span>Горизонталь</span>
-                  </Button>
-                  <Button variant={selectedAxis === 'COL' ? 'law' : 'secondary'} aria-pressed={selectedAxis === 'COL'}
-                    onClick={() => {
-                      setSelectedAxis('COL');
-                      updateLinePreview({ type: 'COL', index: selectedIndex });
-                    }}
-                    className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
-                  >
-                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                    <Icons.AxisVertical className="w-3.5 h-3.5" />
-                    <span>Вертикаль</span>
-                  </Button>
-                </div>
-
-                {/* Выбор номера линии 1–5 */}
-                <div className="flex flex-col gap-1.5 w-full max-w-xs mx-auto">
-                  {Array.from({ length: boardSize }, (_, i) => i).map((i) => (
-                    <Button variant="secondary"
-                      key={i}
-                      onClick={() => {
-                        setSelectedIndex(i);
-                        updateLinePreview({ type: selectedAxis, index: i });
-                        setShiftStep('SELECT_DIR');
-                      }}
-                      className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation w-full !justify-between group"
-                    >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                      <div className="flex items-center gap-2">
-                        <span className="w-5 h-5 rounded bg-zinc-950 border border-white/15 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-200 group-hover:border-blue-400 group-hover:text-blue-300">
-                          {i + 1}
-                        </span>
-                        <span className="font-display text-xs font-bold uppercase tracking-wider text-white">
-                          {selectedAxis === 'ROW' ? `РЯД #${i + 1}` : `СТОЛБЕЦ #${i + 1}`}
-                        </span>
-                      </div>
-                      <div className="flex items-center gap-1 text-zinc-400 group-hover:text-blue-300">
-                        <span className="text-[11px] font-mono font-bold">Выбрать →</span>
-                      </div>
-                    </Button>
-                  ))}
-                </div>
-              </div>
-            )}
-
-            {/* ЭТАП 2: ВЫБОР НАПРАВЛЕНИЯ С МГНОВЕННЫМ ВЫПОЛНЕНИЕМ ХОДА */}
-            {shiftStep === 'SELECT_DIR' && (
-              <div className="w-full space-y-3">
-                <div className="text-center space-y-0.5">
-                  <div className="font-display text-xs uppercase tracking-wider text-zinc-300 font-bold">
-                    {`ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ ${selectedAxis === 'ROW' ? `РЯДА #${selectedIndex + 1}` : `СТОЛБЦА #${selectedIndex + 1}`}`}
-                  </div>
-                  <div className="font-display text-xs text-blue-300 font-bold uppercase tracking-wider">
-                    Нажатие стрелки сразу завершает ход
-                  </div>
-                </div>
-
-                <div className="grid grid-cols-2 gap-3 w-full pt-1 max-w-xs mx-auto">
-                  {selectedAxis === 'ROW' ? (
-                    <>
-                      <Button variant="law"
-                        onClick={() => handleExecuteShift('LEFT')}
-                        disabled={isDirUndo('LEFT')}
-                        className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
-                      >
-                        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                        <Icons.ArrowLeft />
-                        <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВЛЕВО</div>
-                        <span className="text-[11px] font-mono text-blue-200">
-                          {isDirUndo('LEFT') ? 'Anti-Undo' : 'Ход в 1 касание'}
-                        </span>
-                      </Button>
-                      <Button variant="law"
-                        onClick={() => handleExecuteShift('RIGHT')}
-                        disabled={isDirUndo('RIGHT')}
-                        className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
-                      >
-                        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                        <Icons.ArrowRight />
-                        <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВПРАВО</div>
-                        <span className="text-[11px] font-mono text-blue-200">
-                          {isDirUndo('RIGHT') ? 'Anti-Undo' : 'Ход в 1 касание'}
-                        </span>
-                      </Button>
-                    </>
-                  ) : (
-                    <>
-                      <Button variant="law"
-                        onClick={() => handleExecuteShift('UP')}
-                        disabled={isDirUndo('UP')}
-                        className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
-                      >
-                        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                        <Icons.ArrowUp />
-                        <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВВЕРХ</div>
-                        <span className="text-[11px] font-mono text-blue-200">
-                          {isDirUndo('UP') ? 'Anti-Undo' : 'Ход в 1 касание'}
-                        </span>
-                      </Button>
-                      <Button variant="law"
-                        onClick={() => handleExecuteShift('DOWN')}
-                        disabled={isDirUndo('DOWN')}
-                        className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
-                      >
-                        <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
-                        <Icons.ArrowDown />
-                        <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВНИЗ</div>
-                        <span className="text-[11px] font-mono text-blue-200">
-                          {isDirUndo('DOWN') ? 'Anti-Undo' : 'Ход в 1 касание'}
-                        </span>
-                      </Button>
-                    </>
-                  )}
-                </div>
-
-                {(isDirUndo('LEFT') || isDirUndo('RIGHT') || isDirUndo('UP') || isDirUndo('DOWN')) && (
-                  <div className="neo-clearance-tag neo-clearance-tag--threat max-w-xs mx-auto">
-                    <div className="neo-clearance-spine" aria-hidden="true" />
-                    <div className="relative z-10 flex-1 p-2 text-[11px] font-bold text-rose-200 font-mono text-center">
-                      Anti-Undo: ход отменяет предыдущий маневр соперника
-                    </div>
-                  </div>
-                )}
-              </div>
-            )}
-
-            {/* ШАГ 4: ЭКРАН ПОДТВЕРЖДЕНИЯ ДЕЙСТВИЯ (СОВМЕСТИМОСТЬ) */}
-            {shiftStep === 'CONFIRM' && (
-              <div className="neo-dossier-folder neo-dossier-folder--law w-full">
-                <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                <div className="relative z-10 flex-1 p-4 text-center space-y-3">
-                  <div className="font-display text-[11px] uppercase tracking-wider text-zinc-400 font-bold">
-                    ПОДТВЕРДИТЕ ДЕЙСТВИЕ
-                  </div>
-
-                  <div className="font-display text-sm font-black text-white uppercase tracking-wider">
-                    {`Выполнить маневр: ${selectedAxis === 'ROW' ? `ряд #${selectedIndex + 1}` : `столбец #${selectedIndex + 1}`} ${
-                      selectedDir === 'LEFT' ? 'влево' : selectedDir === 'RIGHT' ? 'вправо' : selectedDir === 'UP' ? 'вверх' : 'вниз'
-                    }?`}
-                  </div>
-
-                  <div className="neo-dossier-perforation pt-3 flex justify-center">
-                    <div className="inline-flex items-center gap-2 px-3 py-1 rounded-lg bg-zinc-950 border border-white/15 font-mono text-xs text-zinc-200">
-                      <span>{selectedAxis === 'ROW' ? `РЯД ${selectedIndex + 1}` : `СТОЛБЕЦ ${selectedIndex + 1}`}</span>
-                      <span className="text-blue-400 font-bold font-display uppercase tracking-wider">
-                        {selectedDir === 'LEFT' && '← ВЛЕВО'}
-                        {selectedDir === 'RIGHT' && 'ВПРАВО →'}
-                        {selectedDir === 'UP' && '↑ ВВЕРХ'}
-                        {selectedDir === 'DOWN' && 'ВНИЗ ↓'}
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* Фиксированная нижняя панель навигации */}
-          <div className="relative z-10 neo-dossier-perforation h-14 flex items-center gap-2 pt-2 shrink-0">
-            {(shiftStep === 'SELECT_LINE' || shiftStep === 'SELECT_AXIS' || shiftStep === 'SELECT_INDEX') && (
-              <Button variant="secondary"
-                onClick={handleResetShift}
-                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation w-full uppercase"
-              >
-                Назад к пульту
-              </Button>
-            )}
-
-            {shiftStep === 'SELECT_DIR' && (
-              <Button variant="secondary"
-                onClick={() => {
-                  setShiftStep('SELECT_LINE');
-                  updateLinePreview({ type: selectedAxis, index: selectedIndex });
-                }}
-                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation w-full uppercase"
-              >
-                ← К выбору линии
-              </Button>
-            )}
-
-            {shiftStep === 'CONFIRM' && (
-              <div className="grid grid-cols-2 gap-2.5 w-full">
-                <Button variant="secondary"
-                  onClick={() => setShiftStep('SELECT_DIR')}
-                  className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase"
-                >
-                  Отмена
-                </Button>
-                <Button variant="law"
-                  onClick={handleConfirmShift}
-                  disabled={isUndoMove}
-                  className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation"
-                >
-                  Подтвердить
-                </Button>
-              </div>
-            )}
-          </div>
-        </motion.div>
-      </div>
-    );
-  };
-
-  // =========================================================================
   // 3. ОСНОВНОЙ ЭКРАН ХОДА КОНТРОЛЛЕРА
   // =========================================================================
   const controllerActions = [
@@ -1545,7 +1054,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       />
 
       {/* Верхний статус роли («Тактильное досье») */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
+      <div className="flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex-1 min-w-0">
           <div
             data-testid="controller-secret-role-card"
@@ -1595,7 +1104,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 <div className="min-w-0 flex-1 flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
-                      className={`font-display text-[11px] sm:text-xs font-bold uppercase px-1.5 py-0.5 rounded tracking-wider shrink-0 ${
+                      className={`font-display text-[11px] sm:text-xs font-bold uppercase px-1.5 py-0.5 rounded tracking-wider min-w-0 break-words ${
                         isKiller
                           ? 'bg-rose-950/90 border border-rose-500/60 text-rose-100'
                           : 'bg-blue-950/90 border border-blue-500/60 text-blue-100'
@@ -1642,7 +1151,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             </div>
           </div>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
+        <div className="flex items-center justify-end gap-1.5 shrink-0">
           {/* Тумблер звука контроллера: Touch target ≥ 44×44px */}
           <button
             type="button"
@@ -1683,7 +1192,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             className="h-11 min-w-11 min-h-[44px] justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5"
           >
             <Icons.Notebook />
-            <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
+            <span className="hidden sm:inline">БЛОКНОТ</span>
           </button>
 
           {/* Кнопка [ ТВ ] для Хоста */}
@@ -1912,7 +1421,22 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       </div>
 
       {/* Компактная панель маневра (Вариант Б) */}
-      {renderCompactShiftPanel()}
+      <ControllerShiftPanel
+        shiftStep={shiftStep}
+        selectedAxis={selectedAxis}
+        selectedIndex={selectedIndex}
+        selectedDir={selectedDir}
+        boardSize={boardSize}
+        isUndoMove={isUndoMove}
+        setShiftStep={setShiftStep}
+        setSelectedAxis={setSelectedAxis}
+        setSelectedIndex={setSelectedIndex}
+        updateLinePreview={updateLinePreview}
+        handleResetShift={handleResetShift}
+        handleConfirmShift={handleConfirmShift}
+        handleExecuteShift={handleExecuteShift}
+        isDirUndo={isDirUndo}
+      />
 
       {/* Доступные действия (SSOT ActionButtonsBar) */}
       <div className="controller-actions relative z-10 flex min-h-[6rem] flex-col">

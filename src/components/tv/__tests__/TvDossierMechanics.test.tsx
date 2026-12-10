@@ -80,11 +80,13 @@ describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
     // 2. Конверт «Улика раунда»: закрыт на раунде 1, открывается по клику и при смене раунда
     const envelope = screen.getByTestId('tv-evidence-envelope');
     expect(envelope.getAttribute('aria-expanded')).toBe('false');
-    expect(screen.getByText('ЗАПЕЧАТАНО')).toBeTruthy();
+    expect(screen.getByText('Вскрыть')).toBeTruthy();
+    expect(screen.queryByTestId('tv-evidence-text')).toBeNull();
 
     fireEvent.click(envelope);
     expect(envelope.getAttribute('aria-expanded')).toBe('true');
-    expect(screen.getByText('ВСКРЫТО')).toBeTruthy();
+    expect(screen.getByText('Свернуть')).toBeTruthy();
+    expect(screen.getByTestId('tv-evidence-text').textContent).toBeTruthy();
 
     // Закроем вручную и проверим автооткрытие на раунде 2
     fireEvent.click(envelope);

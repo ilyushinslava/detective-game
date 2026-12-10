@@ -49,9 +49,9 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
   it("Задержание вора через патрульного (accuseCharacter): победа Полиции", () => {
     const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
     state.currentTurn = "DETECTIVE";
-    const patrolOfficer = state.board.flat().find(c => c.id !== state.killerSecretId && c.id !== state.detectiveSecretId)!;
-    state.uniformedOfficers = [patrolOfficer.id];
-    state.killerSecretId = getAdjacentCharacters(state.board, patrolOfficer.id)[0].id;
+    state.detectiveSecretId = state.board[4][4].id;
+    state.uniformedOfficers = [state.board[0][0].id, state.board[0][4].id];
+    state.killerSecretId = state.board[0][1].id;
 
     const nextState = accuseCharacter(state, state.killerSecretId);
 

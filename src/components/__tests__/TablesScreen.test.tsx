@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { TablesScreen } from "../TablesScreen";
+// Проверяем переход к ключу телеграфа без ожидания холодной загрузки модуля.
+import "../controller/ControllerConnectView";
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuthSafe: () => ({

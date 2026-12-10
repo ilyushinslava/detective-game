@@ -34,7 +34,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
   return (
     <header className="flex items-center justify-end shrink-0 py-1.5 xl:py-2.5 px-3 [@media(max-width:349px)]:px-2 sm:px-6 lg:px-10 border-b border-white/[0.06] w-full max-w-full bg-zinc-950/40 backdrop-blur-md z-30">
       {/* Правая группа: Профиль, баланс, настройки */}
-      <div className="flex items-center gap-2.5 [@media(max-width:349px)]:gap-1 sm:gap-3 shrink-0 ml-auto">
+      <div className="flex max-w-full min-w-0 items-center gap-1.5 [@media(max-width:349px)]:gap-1 sm:gap-3 ml-auto">
         {/* Profile Button */}
         {(() => {
           const avatarKey = profile.avatarId || profile.avatar || 'c1';
@@ -44,7 +44,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           return (
             <button
               onClick={onOpenProfile}
-              className="h-11 flex items-center gap-2 sm:gap-neo-inline px-2.5 sm:px-3.5 rounded-neo-pill neo-card-interactive transition cursor-pointer touch-manipulation active:scale-95 group text-left shrink-0"
+              className="min-h-11 min-w-0 flex items-center gap-1.5 sm:gap-neo-inline px-2 py-1 sm:px-3.5 rounded-neo-pill neo-card-interactive transition cursor-pointer touch-manipulation active:scale-95 group text-left"
               title={h.profileTitle}
             >
               <div className="w-7 h-7 rounded-neo-pill bg-zinc-950/80 border border-white/15 flex items-center justify-center text-xs sm:text-sm shrink-0 overflow-hidden">
@@ -57,11 +57,11 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
                   </svg>
                 )}
               </div>
-              <div className="flex flex-col leading-tight justify-center">
-                <span className="text-xs font-bold tracking-wider text-zinc-100 uppercase group-hover:text-white transition truncate max-w-[104px] sm:max-w-[148px]">
+              <div className="flex min-w-0 flex-col leading-tight justify-center">
+                <span className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition break-words max-w-[104px] sm:max-w-[148px]">
                   {profile.agentName || profile.nickname}
                 </span>
-                <span className="text-xs font-mono text-zinc-400 tracking-wider uppercase">
+                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase break-words">
                   {profile.rank || h.defaultRank}
                 </span>
               </div>

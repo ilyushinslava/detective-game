@@ -38,7 +38,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   const liveSeconds = useGameTimerDisplay();
   const displaySeconds = secondsElapsed !== undefined ? secondsElapsed : liveSeconds;
   return (
-    <header className="match-header relative w-full px-2 sm:px-3 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:py-3 border-b border-border-subtle bg-background-surface/85 backdrop-blur-xl grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
+    <header className="match-header relative w-full px-2 sm:px-3 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:py-3 border-b border-border-subtle bg-background-surface/85 backdrop-blur-xl grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
       <div className="flex items-center gap-1 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           onClick={() => setIsMenuOpen(true)}
@@ -74,7 +74,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         )}
       </div>
 
-      <div className="flex-1 min-w-0 flex justify-center items-center px-0.5 sm:px-1 z-0">
+      <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto flex-1 min-w-0 flex justify-center items-center px-0.5 sm:px-1 z-0">
         {(() => {
           const isThreatTone =
             gameState.winner === "KILLER" ||
@@ -129,7 +129,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         })()}
       </div>
 
-      <div className="flex justify-end items-center gap-1 sm:gap-1.5 md:gap-3 min-w-0 z-10">
+      <div className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto flex justify-end items-center gap-1 sm:gap-1.5 md:gap-3 min-w-0 z-10">
         <div
           data-testid="game-timer"
           className="neo-clearance-timer flex items-center justify-center rounded-lg border border-white/15 px-2.5 py-0.5 md:py-0 md:px-3.5 h-8 md:h-11 text-xs md:text-sm font-mono font-bold tabular-nums text-zinc-100 tracking-wider shadow-md shrink-0"

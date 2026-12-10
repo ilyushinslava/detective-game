@@ -1,0 +1,172 @@
+import type { Character, GameState } from '../../types/game';
+import { getCharacterPortraitPath } from '../../constants/characterImages';
+import { getDetectiveRoleName, getKillerRoleName } from '../../constants/gameMeta';
+import { triggerHaptic } from '../../utils/haptics';
+import { Button } from '../ui/Button';
+import type { MobileControllerViewProps } from './MobileControllerView';
+
+interface ControllerMatchResultProps extends Pick<MobileControllerViewProps, 'onDispatchAction' | 'onExit' | 'isHost'> {
+  gameState: GameState;
+  isWinner: boolean;
+  isKiller: boolean;
+  myCharacter?: Character | null;
+  roleName: string;
+}
+
+export function ControllerMatchResult({
+  gameState, isWinner, isKiller, myCharacter, roleName, onDispatchAction, onExit, isHost,
+}: ControllerMatchResultProps) {
+  const flatCards = gameState.board.flat();
+  const opponentSecretId = isKiller ? gameState.detectiveSecretId : gameState.killerSecretId;
+  const opponentCharacter = flatCards.find((c) => c.id === opponentSecretId);
+  const opponentPortraitUrl = opponentCharacter ? getCharacterPortraitPath(opponentCharacter.id) : '';
+  const myPortraitUrl = myCharacter ? getCharacterPortraitPath(myCharacter.id) : '';
+
+  return (
+    <div
+      className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
+      style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
+    >
+      {/* Деликатный фирменный Neo-Noir фон со свечением */}
+      <div
+        aria-hidden="true"
+        className={`absolute inset-0 neo-controller-atmosphere ${
+          isWinner ? 'neo-controller-atmosphere-law' : 'neo-controller-atmosphere-threat'
+        } pointer-events-none`}
+      />
+
+      {/* Шапка */}
+      <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span
+            className={`h-2 w-2 rounded-full shrink-0 ${
+              isWinner ? 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]'
+            }`}
+          />
+          <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold">
+            {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
+          </span>
+        </div>
+        {onExit && (
+          <Button
+            variant="ghost"
+            onClick={() => {
+              triggerHaptic('light');
+              onExit();
+            }}
+            className="text-xs !h-11 px-2 text-zinc-400 hover:text-white shrink-0"
+          >
+            В МЕНЮ
+          </Button>
+        )}
+      </div>
+
+      {/* Центральный блок */}
+      <div className="flex-1 flex flex-col justify-center items-center gap-3 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
+        {/* Статус победы */}
+        <div className="text-center shrink-0">
+          <div
+            className={`text-xs font-mono uppercase tracking-[0.22em] font-bold mb-1 ${
+              isWinner ? 'text-blue-400' : 'text-rose-400'
+            }`}
+          >
+            ИТОГИ РАССЛЕДОВАНИЯ
+          </div>
+          <h2
+            className={`text-2xl sm:text-3xl font-black uppercase tracking-wider font-display ${
+              isWinner ? 'text-blue-400' : 'text-rose-400'
+            }`}
+          >
+            {isWinner ? 'ВАША ПОБЕДА' : 'ВАШЕ ПОРАЖЕНИЕ'}
+          </h2>
+        </div>
+
+        {/* Разоблачение: Мой персонаж vs Оппонент */}
+        <div className="grid grid-cols-2 gap-2.5 w-full">
+          {/* Карточка игрока */}
+          <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
+            <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
+            <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
+              {myPortraitUrl ? (
+                <img src={myPortraitUrl} alt={myCharacter?.name || ''} className="w-full h-full object-cover object-top" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
+              )}
+            </div>
+            <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{myCharacter?.name || 'Персонаж'}</div>
+            <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">{roleName}</div>
+          </div>
+
+          {/* Карточка оппонента */}
+          <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
+            <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
+            <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
+              {opponentPortraitUrl ? (
+                <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className="w-full h-full object-cover object-top" />
+              ) : (
+                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
+              )}
+            </div>
+            <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{opponentCharacter?.name || 'Секретная роль'}</div>
+            <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">
+              {isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode)}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Нижняя панель действий / Реванш */}
+      <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
+        {isHost ? (
+          <div className="flex flex-col gap-2">
+            <div className="grid grid-cols-2 gap-2">
+              <Button
+                variant="primary-danger"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onDispatchAction?.({
+                    type: 'TV_CONFIRM_RESTART',
+                    payload: { roleAction: 'SWAP' },
+                  });
+                }}
+                className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
+              >
+                СМЕНИТЬ РОЛИ
+              </Button>
+              <Button
+                variant="primary"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  onDispatchAction?.({
+                    type: 'TV_CONFIRM_RESTART',
+                    payload: { roleAction: 'SAME' },
+                  });
+                }}
+                className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
+              >
+                ТЕ ЖЕ РОЛИ
+              </Button>
+            </div>
+            <Button
+              variant="secondary"
+              onClick={() => {
+                triggerHaptic('light');
+                onDispatchAction?.({ type: 'TV_EXIT_TO_LOBBY' });
+              }}
+              className="w-full h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-300 border-white/15 hover:text-white"
+            >
+              В ТВ-ЛОББИ
+            </Button>
+          </div>
+        ) : (
+          <div className="neo-clearance-tag neo-clearance-tag--law w-full">
+            <div className="neo-clearance-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 p-3 text-center text-xs text-zinc-300 font-sans flex items-center justify-center">
+              <span>Ожидание решения хоста по реваншу...</span>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}

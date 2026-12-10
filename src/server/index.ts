@@ -1,5 +1,5 @@
-import { areAdjacent, createInitialState, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
-import { gameReducer, SECRET_SERVICE_FORBIDDEN_ACTIONS } from "../utils/gameReducer";
+import { createInitialState } from "../utils/gameLogic";
+import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
 import type { GameState, Role, GameModeType } from "../types/game";
@@ -9,6 +9,11 @@ import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from 
 import { SlidingWindowRateLimiter, getClientIpFromRequest } from "./rateLimit";
 import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity } from "./matchResults";
 import { createPartykitSupabaseAdapters } from "./partykitSupabase";
+import { PROHIBITED_ACTIONS, validateAction } from "./actionValidation";
+import { maskStateForPlayer, maskStateForTv } from "./stateMasking";
+
+export { PROHIBITED_ACTIONS, isActionAllowedForMode } from "./actionValidation";
+export { maskStateForPlayer } from "./stateMasking";
 
 /**
  * Пространственные действия, которые обязаны изменить состояние игры.
@@ -25,23 +30,6 @@ const SPATIAL_ACTIONS = new Set<string>([
   "ARREST",
   "CAPTURE_SPY",
   "INTERROGATE",
-]);
-
-/**
- * Системные и читерские экшены, которые клиент никогда не имеет права
- * отправлять напрямую через WebSocket (таймеры, рестарт, генерация доски, банк).
- */
-export const PROHIBITED_ACTIONS = new Set<string>([
-  "MATCH_STARTED",
-  "RESTART_GAME",
-  "SET_MATCH_POT",
-  "RESTART_DUEL",
-  "RESOLVE_DUEL_TIE_BREAK",
-  "START_GAME",
-  "TURN_TIMEOUT",
-  "TIMEOUT_PASS",
-  "DUEL_TIMEOUT_PASS",
-  "END_TURN",
 ]);
 
 export type { ClientDeviceType };
@@ -153,56 +141,11 @@ const generateAuthToken = (): string =>
     ? crypto.randomUUID()
     : `auth_${Date.now()}_${Math.random().toString(36).substring(2)}${Math.random().toString(36).substring(2)}`;
 
-/**
- * P0-3: Карта режимных ограничений для игровых действий.
- * Действие, отсутствующее в карте, считается универсальным и разрешено в любом режиме.
- * CLEANUP дополнительно разрешён в SECRET_SERVICE, так как «Зачистка» является
- * штатным действием этого режима (см. getAvailableActionDescriptors).
- */
-const MODE_RESTRICTED_ACTIONS: Record<string, GameModeType[]> = {
-  DUEL_ASK_QUESTION: ["LINE_UP"],
-  DUEL_ACCUSE: ["LINE_UP"],
-  ASK_QUESTION: ["LINE_UP"],
-  KILL_CHARACTER: ["MANIAC_VS_OPERATIVE"],
-  CLEANUP: ["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"],
-  SWEAR_IN_OFFICER: ["THIEF_HUNT"],
-  SET_INSPECTOR_ROLE: ["MANIAC_VS_OPERATIVE"],
-};
-
-/**
- * Проверяет, допустимо ли действие в текущем режиме комнаты.
- * Используется серверным guard-ом, чтобы клиент не мог применить
- * действие чужого режима и смутировать состояние комнаты.
- */
-export function isActionAllowedForMode(mode: GameModeType, actionType: string): boolean {
-  if (mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(actionType)) return false;
-  const allowedModes = MODE_RESTRICTED_ACTIONS[actionType];
-  if (!allowedModes) return true;
-  return allowedModes.includes(mode);
-}
-
 /** Случайный выбор новой личности шпиона из списка валидных id. */
 export function pickRandomSpyIdentity(ids: string[], rng: () => number = Math.random): string | null {
   if (ids.length === 0) return null;
   return ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
 }
-
-const ROLE_RESTRICTED_ACTIONS = new Map<string, Role>([
-  ["KILL_CHARACTER", "KILLER"],
-  ["TARGET_KILL", "KILLER"],
-  ["ROB_NEIGHBOR", "KILLER"],
-  ["ROB", "KILLER"],
-  ["STEAL", "KILLER"],
-  ["DISGUISE", "KILLER"],
-  ["FAST_DISGUISE", "KILLER"],
-  ["ESCAPE_MANIAC", "KILLER"],
-  ["CLEANUP", "KILLER"],
-  ["EXONERATE", "DETECTIVE"],
-  ["ACCUSE", "DETECTIVE"],
-  ["ARREST", "DETECTIVE"],
-  ["SWEAR_IN_OFFICER", "DETECTIVE"],
-  ["SET_INSPECTOR_ROLE", "DETECTIVE"],
-]);
 
 export default class GameRoomServer {
   room: any;
@@ -1648,200 +1591,15 @@ export default class GameRoomServer {
     }
   }
 
-  /**
-   * Возвращает secretId активного агента SECRET_SERVICE для проверки радиуса 3x3.
-   * Точно повторяет fallback из spyCatch/spyInterrogate: если тайная личность
-   * отсутствует на доске или мертва — берётся первый живой персонаж.
-   */
-  private resolveSpyActorSecretId(): string {
-    const gameState = this.state.gameState;
-    if (!gameState) return "";
-    const spies = gameState.spies || [];
-    const activeSpyIndex = gameState.activeSpyIndex ?? 0;
-    const activeSpy = spies[activeSpyIndex];
-    let secretId: string | undefined = activeSpy?.secretId;
-    const isOnBoard = secretId
-      ? gameState.board.flat().some((c) => c.id === secretId && c.isAlive)
-      : false;
-    if (!isOnBoard) {
-      const firstAlive = gameState.board.flat().find((c) => c.isAlive);
-      if (firstAlive) secretId = firstAlive.id;
-    }
-    return secretId ?? "";
-  }
-
   validateActionLogic(
     action: any,
     player: PlayerInfo | null,
-    isTvSender: boolean = false
+    _isTvSender: boolean = false
   ): { valid: boolean; reason?: string } {
-    if (!this.state.gameState) {
-      return { valid: false, reason: "GAME_NOT_FOUND" };
-    }
-    if (this.state.gameState.winner) {
-      return { valid: false, reason: "GAME_ALREADY_FINISHED" };
-    }
-    if (PROHIBITED_ACTIONS.has(action?.type)) {
-      return { valid: false, reason: "PROHIBITED_ACTION" };
-    }
-
-    const isSoloTvPassAndPlay =
-      this.state.isPassAndPlay === true ||
-      (Object.keys(this.state.players).length === 1 && Object.keys(this.state.tvDisplays).length > 0);
-
-    // 1. Проверка очередности хода
-    if (!isSoloTvPassAndPlay && player) {
-      if (this.state.mode === "SECRET_SERVICE") {
-        const activeSpyIndex = this.state.gameState.activeSpyIndex ?? 0;
-        const playerIndex = this.playerIndex(player.clientId);
-        const isTurnValid = playerIndex !== -1
-          ? activeSpyIndex === playerIndex
-          : (player.isHost ? activeSpyIndex === 0 : activeSpyIndex === 1);
-        if (!isTurnValid) {
-          console.warn(
-            `Move rejected: wrong turn in SECRET_SERVICE. Player isHost: ${player.isHost}, activeSpyIndex: ${activeSpyIndex}`
-          );
-          return { valid: false, reason: "NOT_YOUR_TURN" };
-        }
-      } else {
-        const currentTurn = this.state.gameState.currentTurn;
-        if (player.role !== currentTurn) {
-          console.warn(
-            `Move rejected: wrong turn. Player role: ${player.role}, currentTurn: ${currentTurn}`
-          );
-          return { valid: false, reason: "NOT_YOUR_TURN" };
-        }
-      }
-    }
-
-    // 2. Валидация маневра SHIFT_BOARD
-    if (action.type === "SHIFT_BOARD") {
-      const payload = action.payload || {};
-      const { shiftType, index, direction } = payload;
-      if (shiftType !== "ROW" && shiftType !== "COL") {
-        return { valid: false, reason: "INVALID_SHIFT_TYPE" };
-      }
-      const boardSize = this.state.gameState.board?.length || 5;
-      if (typeof index !== "number" || index < 0 || index >= boardSize) {
-        return { valid: false, reason: "INDEX_OUT_OF_BOUNDS" };
-      }
-      if (direction !== "FORWARD" && direction !== "BACKWARD") {
-        return { valid: false, reason: "INVALID_DIRECTION" };
-      }
-      if (this.state.gameState.lastShift && isOppositeShift(this.state.gameState.lastShift, shiftType, index, direction)) {
-        return { valid: false, reason: "OPPOSITE_SHIFT_BLOCKED" };
-      }
-      return { valid: true };
-    }
-
-    // 2.1 Валидация действий по режимам игры и защита от читов (P0 Security)
-    // P0-3: Режимная валидация действий — действие обязано принадлежать активному режиму.
-    if (!isActionAllowedForMode(this.state.mode, action.type)) {
-      return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-    }
-
-    // В SECRET_SERVICE очередь уже проверена по номеру места активного агента.
-    // Зачистка доступна обоим агентам, когда им принадлежит ход.
-    if (!isSoloTvPassAndPlay && player && this.state.mode !== "LINE_UP" &&
-        !(this.state.mode === "SECRET_SERVICE" && action.type === "CLEANUP")) {
-      const requiredRole = ROLE_RESTRICTED_ACTIONS.get(action.type);
-      if (requiredRole && player.role !== requiredRole) {
-        return { valid: false, reason: "INVALID_ACTION_FOR_ROLE" };
-      }
-    }
-
-    if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
-      if (this.state.mode !== "SECRET_SERVICE") {
-        return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-      }
-    }
-    if (action.type === "TARGET_KILL") {
-      if (this.state.mode !== "MANIAC_VS_OPERATIVE") {
-        return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-      }
-    }
-    if (action.type === "STEAL" || action.type === "ROB_NEIGHBOR" || action.type === "ROB") {
-      if (this.state.mode !== "THIEF_HUNT") {
-        return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-      }
-    }
-
-    // 3. Валидация целевых действий
-    const targetId = action.payload?.targetId || action.payload?.targetCardId;
-    if (targetId && typeof targetId === "string") {
-      const allChars = this.state.gameState.board?.flat() || [];
-      const targetChar = allChars.find((c) => c.id === targetId);
-      if (!targetChar) {
-        return { valid: false, reason: "TARGET_NOT_FOUND" };
-      }
-
-      if (
-        action.type === "KILL_CHARACTER" ||
-        action.type === "TARGET_KILL" ||
-        action.type === "EXONERATE" ||
-        action.type === "ACCUSE" ||
-        action.type === "ARREST" ||
-        action.type === "STEAL" ||
-        action.type === "ROB_NEIGHBOR" ||
-        action.type === "ROB"
-      ) {
-        if (!targetChar.isAlive) {
-          return { valid: false, reason: "TARGET_ALREADY_DEAD" };
-        }
-      }
-
-      if (
-        action.type === "STEAL" ||
-        action.type === "ROB_NEIGHBOR" ||
-        action.type === "ROB"
-      ) {
-        if (targetChar.isRobbed) {
-          return { valid: false, reason: "TARGET_ALREADY_ROBBED" };
-        }
-      }
-    }
-
-    // 4. Серверная проверка радиуса 3x3 для пространственных действий.
-    // Зеркалирует правила gameLogic: соседство по Чебышёву, без замыкания тором.
-    const spatialTargetId = action.payload?.targetId || action.payload?.targetCardId;
-    if (spatialTargetId && typeof spatialTargetId === "string") {
-      const board = this.state.gameState.board;
-      let allowed = true;
-
-      if (action.type === "KILL_CHARACTER" || action.type === "TARGET_KILL") {
-        allowed = areAdjacent(board, this.state.gameState.killerSecretId, spatialTargetId);
-      } else if (
-        action.type === "ROB_NEIGHBOR" ||
-        action.type === "ROB" ||
-        action.type === "STEAL"
-      ) {
-        allowed =
-          areAdjacent(board, this.state.gameState.killerSecretId, spatialTargetId) ||
-          spatialTargetId === this.state.gameState.killerSecretId;
-      } else if (action.type === "ACCUSE" || action.type === "ARREST") {
-        const activeMode = this.state.gameState.mode || this.state.mode;
-        allowed = isPoliceAccuseTargetInRange(
-          board,
-          activeMode,
-          this.state.gameState.detectiveSecretId,
-          this.state.gameState.uniformedOfficers,
-          spatialTargetId,
-        );
-      } else if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
-        const actorSecretId = this.resolveSpyActorSecretId();
-        allowed =
-          areAdjacent(board, actorSecretId, spatialTargetId) ||
-          spatialTargetId === actorSecretId;
-      }
-      // EXONERATE (цель из detectiveHand), LINE_UP (DUEL_*) и прочие
-      // не пространственные действия радиус не проверяют.
-
-      if (!allowed) {
-        return { valid: false, reason: "TARGET_NOT_IN_RADIUS" };
-      }
-    }
-
-    return { valid: true };
+    const playerIndex = player ? this.playerIndex(player.clientId) : -1;
+    const { warning, ...result } = validateAction(this.state, action, player, playerIndex);
+    if (warning) console.warn(warning);
+    return result;
   }
 
   onMessage(message: string, sender: any): void {
@@ -2825,57 +2583,11 @@ export default class GameRoomServer {
   }
 
   private maskStateForTv(state: GameState): GameState {
-    if (state.winner || this.state.status === "FINISHED") {
-      const unmasked: any = { ...state };
-      if (unmasked.killerSecretId) {
-        unmasked.killerId = unmasked.killerSecretId;
-        unmasked.criminalId = unmasked.killerSecretId;
-      }
-      if (unmasked.detectiveSecretId) {
-        unmasked.detectiveId = unmasked.detectiveSecretId;
-      }
-      if (this.matchStartedAt) {
-        const elapsedSec = Math.max(0, Math.floor((Date.now() - this.matchStartedAt) / 1000));
-        const mins = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
-        const secs = String(elapsedSec % 60).padStart(2, '0');
-        unmasked.elapsedTime = `${mins}:${secs}`;
-        unmasked.matchDuration = unmasked.elapsedTime;
-      }
-      if (!unmasked.turnCount) {
-        unmasked.turnCount =
-          unmasked.turnNumber ||
-          unmasked.history?.length ||
-          (unmasked.log ? Math.max(1, Math.floor(unmasked.log.length / 2)) : 1);
-      }
-      return unmasked;
-    }
-
-    const copy: any = { ...state };
-    copy.killerSecretId = null;
-    copy.detectiveSecretId = null;
-    copy.duelSecretKillerId = null;
-    copy.duelSecretDetectiveId = null;
-    copy.killerRoleCard = null;
-    copy.detectiveRoleCard = null;
-    copy.killerHand = [];
-    copy.detectiveHand = [];
-    copy.robberHand = [];
-    copy.inspectorChoices = [];
-    copy.inspectorTargetId = null;
-    copy.disguisedNotification = null;
-    copy.evidenceDeck = [];
-    if (copy.victimList && copy.victimList.length > 0) {
-      copy.victimList = [copy.victimList[0], ...copy.victimList.slice(1).map(() => "UNKNOWN")];
-    }
-
-    if (copy.spies && Array.isArray(copy.spies)) {
-      copy.spies = copy.spies.map((spy: any) => ({
-        ...spy,
-        secretId: null,
-      }));
-    }
-
-    return copy;
+    const isFinished = this.state.status === "FINISHED";
+    const elapsedSec = (state.winner || isFinished) && this.matchStartedAt
+      ? Math.max(0, Math.floor((Date.now() - this.matchStartedAt) / 1000))
+      : undefined;
+    return maskStateForTv(state, isFinished, elapsedSec);
   }
 
   private maskStateForPlayer(
@@ -3013,114 +2725,4 @@ export default class GameRoomServer {
     this.state.restartRequestedBy = null;
     unregisterRoom(this.getRoomCode());
   }
-}
-
-export function maskStateForPlayer(
-  state: GameState,
-  role?: Role | "SPECTATOR",
-  isHost?: boolean,
-  isPassAndPlay?: boolean,
-  playerIndex?: number
-): GameState {
-  if (state.winner) return state;
-
-  const copy: any = { ...state };
-  if (role && role !== "SPECTATOR") {
-    copy.playerRole = role;
-  }
-  copy.evidenceDeck = [];
-  if (copy.victimList && copy.victimList.length > 0) {
-    copy.victimList = [copy.victimList[0], ...copy.victimList.slice(1).map(() => "UNKNOWN")];
-  }
-
-  if (isPassAndPlay) {
-    if (state.mode === "SECRET_SERVICE" && copy.spies && Array.isArray(copy.spies)) {
-      const activeIdx = state.activeSpyIndex ?? 0;
-      copy.spies = copy.spies.map((spy: any, idx: number) => {
-        if (idx === activeIdx) {
-          return spy;
-        }
-        return { ...spy, secretId: null };
-      });
-      copy.detectiveSecretId = null;
-      copy.killerSecretId = null;
-      copy.duelSecretKillerId = null;
-      copy.duelSecretDetectiveId = null;
-      copy.killerRoleCard = null;
-      copy.detectiveRoleCard = null;
-      copy.robberHand = [];
-      return copy;
-    }
-
-    if (state.currentTurn === "KILLER") {
-      copy.detectiveSecretId = null;
-      copy.duelSecretDetectiveId = null;
-      copy.detectiveRoleCard = null;
-      copy.detectiveHand = [];
-      copy.inspectorChoices = [];
-      copy.inspectorTargetId = null;
-    } else {
-      copy.killerSecretId = null;
-      copy.duelSecretKillerId = null;
-      copy.killerRoleCard = null;
-      copy.killerHand = [];
-      copy.robberHand = [];
-      copy.disguisedNotification = null;
-    }
-    return copy;
-  }
-
-  if (state.mode === "SECRET_SERVICE" && copy.spies && Array.isArray(copy.spies)) {
-    const targetMyIndex =
-      playerIndex !== undefined && playerIndex !== -1
-        ? playerIndex
-        : isHost === true
-        ? 0
-        : -1;
-    copy.spies = copy.spies.map((spy: any, idx: number) => {
-      if (idx === targetMyIndex) {
-        return spy;
-      }
-      return { ...spy, secretId: null };
-    });
-    copy.detectiveSecretId = null;
-    copy.killerSecretId = null;
-    copy.duelSecretKillerId = null;
-    copy.duelSecretDetectiveId = null;
-    copy.killerRoleCard = null;
-    copy.detectiveRoleCard = null;
-    copy.robberHand = [];
-    return copy;
-  }
-
-  if (role === "KILLER") {
-    copy.detectiveSecretId = null;
-    copy.duelSecretDetectiveId = null;
-    copy.detectiveRoleCard = null;
-    copy.detectiveHand = [];
-    copy.inspectorChoices = [];
-    copy.inspectorTargetId = null;
-  } else if (role === "DETECTIVE") {
-    copy.killerSecretId = null;
-    copy.duelSecretKillerId = null;
-    copy.killerRoleCard = null;
-    copy.killerHand = [];
-    copy.robberHand = [];
-    copy.disguisedNotification = null;
-  } else {
-    // Сторонний наблюдатель / зритель
-    copy.detectiveSecretId = null;
-    copy.killerSecretId = null;
-    copy.duelSecretKillerId = null;
-    copy.duelSecretDetectiveId = null;
-    copy.killerRoleCard = null;
-    copy.detectiveRoleCard = null;
-    copy.killerHand = [];
-    copy.detectiveHand = [];
-    copy.robberHand = [];
-    copy.inspectorChoices = [];
-    copy.inspectorTargetId = null;
-    copy.disguisedNotification = null;
-  }
-  return copy;
 }

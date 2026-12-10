@@ -73,7 +73,7 @@ export const ModeCard: React.FC<ModeCardProps> = ({
           <h3 className={`font-display font-black text-base xl:text-lg text-white uppercase tracking-tight whitespace-normal leading-tight ${styles.textHover} transition`}>
             {title}
           </h3>
-          <p className="text-[11px] xl:text-xs text-zinc-400 mt-0.5 xl:mt-1 leading-snug whitespace-normal line-clamp-2">
+          <p className="text-[11px] xl:text-xs text-zinc-400 mt-0.5 xl:mt-1 leading-snug whitespace-normal">
             {description}
           </p>
         </div>

@@ -283,7 +283,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         
         {/* Карточка агента (Тактильное досье) */}
         <div className="neo-dossier-folder neo-dossier-folder--law flex-col shrink-0">
-          <div className="relative z-10 flex flex-col sm:flex-row items-center gap-4 p-4 sm:p-5">
+          <div className="relative z-10 flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
             {/* Портрет в рамке видоискателя */}
             <div className="relative group shrink-0">
               <div
@@ -323,15 +323,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
 
             {/* Позывной, ранг-штамп и статусы */}
-            <div className="flex flex-col items-center sm:items-start gap-2 min-w-0 flex-1 w-full text-center sm:text-left">
-              <div className="flex items-center justify-center sm:justify-start gap-2 flex-wrap">
+            <div className="flex flex-col items-start gap-2 min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-2 flex-wrap">
                 <Badge variant="neutral" className="text-zinc-300 inline-flex items-center gap-1.5">
                   <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
                 </Badge>
                 <span
                   data-testid="profile-storage-mode-badge"
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[11px] font-bold uppercase tracking-wider rounded-neo-card-compact bg-blue-950/40 text-blue-300 border-blue-500/30"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[11px] font-bold uppercase sm:tracking-wider rounded-neo-card-compact bg-blue-950/40 text-blue-300 border-blue-500/30"
                 >
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
                   {isSupabaseConfigured ? 'Облако Supabase' : 'Локальный серверный архив'}
@@ -367,7 +367,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="flex min-w-0 max-w-full items-center gap-2 justify-center sm:justify-start flex-wrap">
+                <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2">
                   <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
@@ -394,7 +394,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-center sm:justify-start gap-3 text-xs font-mono text-zinc-400 flex-wrap">
+              <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono text-zinc-400 flex-wrap">
                 {profile.rank && (
                   <span className="neo-dossier-stamp">
                     {profile.rank}

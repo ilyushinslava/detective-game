@@ -56,4 +56,26 @@ export const ControllerIcons = {
       <path d="M16.24 7.76a6 6 0 0 1 0 8.49m-8.48-.01a6 6 0 0 1 0-8.49m11.31-2.82a10 10 0 0 1 0 14.14m-14.14 0a10 10 0 0 1 0-14.14" />
     </svg>
   ),
+  Close: ({ className = 'w-4 h-4' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M18 6L6 18M6 6l12 12" />
+    </svg>
+  ),
+  AxisHorizontal: ({ className = 'w-4 h-4' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M8 7l-5 5 5 5M16 7l5 5-5 5M3 12h18" />
+    </svg>
+  ),
+  AxisVertical: ({ className = 'w-4 h-4' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M7 8l5-5 5 5M7 16l5 5 5-5M12 3v18" />
+    </svg>
+  ),
+  Stamp: ({ className = 'w-3.5 h-3.5' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <path d="M5 21h14" />
+      <path d="M19 17H5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v1H5v-1Z" />
+      <path d="M10 15V9.5a2.5 2.5 0 1 1 4 0V15" />
+    </svg>
+  ),
 };

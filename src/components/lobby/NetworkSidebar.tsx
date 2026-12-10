@@ -65,22 +65,8 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
 
       {/* Блок 1: БЫСТРАЯ ИГРА (со слайдером) */}
       <div className={`relative z-10 flex flex-col shrink-0 pb-3.5 xl:pb-4 ${hasActiveGame && onResumeGame ? "neo-dossier-perforation pt-3" : ""}`}>
-        <div className="flex items-center mb-1.5">
-          <div className="neo-clearance-tag neo-clearance-tag--law">
-            <span className="neo-clearance-spine" />
-            <div className="inline-flex items-center gap-1.5 px-2.5 py-0.5 text-[11px] font-mono font-bold tracking-wider text-blue-200 uppercase">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0 shadow-[0_0_6px_rgba(59,130,246,0.8)]" />
-              <span>МГНОВЕННЫЙ ПОДБОР</span>
-            </div>
-          </div>
-        </div>
-
-        <h2 className="text-base xl:text-lg font-display font-black text-white uppercase tracking-tight leading-tight mb-0.5">
-          {t.menu.quickPlay || "Быстрая игра"}
-        </h2>
-
-        <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug mb-2.5 whitespace-normal line-clamp-2">
-          Автоматический подбор соперника в открытую дуэль. Городская сетка генерируется мгновенно по биометрии.
+        <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug mb-2.5 whitespace-normal">
+          Подбор соперника для сетевого матча.
         </p>
 
         <div className="w-full">
@@ -110,8 +96,8 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
             </span>
           </div>
 
-          <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug whitespace-normal line-clamp-2">
-            Открытые оперативные столы по кодам комнат и приватные сессии расследований.
+          <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug whitespace-normal">
+            Войдите в открытую комнату или присоединитесь по коду.
           </p>
         </div>
 

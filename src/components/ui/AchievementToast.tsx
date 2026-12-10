@@ -49,14 +49,14 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -30, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed top-4 sm:top-6 md:top-auto md:bottom-6 left-1/2 md:left-auto md:right-6 -translate-x-1/2 md:translate-x-0 z-toast w-[92%] max-w-md pointer-events-auto select-none"
+          className="fixed inset-x-0 mx-auto top-4 sm:top-6 md:top-auto md:bottom-6 md:left-auto md:right-6 md:mx-0 z-toast w-[92%] max-w-md pointer-events-auto select-none"
           role="alert"
           aria-live="polite"
           style={{ visibility: obscured ? "hidden" : undefined }}
         >
-          <div className="neo-dossier-folder border-amber-500/40 p-3.5 sm:p-4 shadow-neo-notice items-center justify-between gap-3">
+          <div className="neo-dossier-folder neo-dossier-folder--law p-3.5 sm:p-4 shadow-neo-notice items-center justify-between gap-2 sm:gap-3">
             {/* Иконка награды */}
-            <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
+            <div className="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-blue-300">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 sm:w-6 sm:h-6">
                 <circle cx="12" cy="8" r="6" />
                 <path d="M15.477 12.89 17 22l-5-3-5 3 1.523-9.11" />
@@ -66,14 +66,14 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
             {/* Текстовая информация */}
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-400">
+                <span className="min-w-0 break-words text-[11px] font-mono font-bold uppercase text-blue-300">
                   ДОСТИЖЕНИЕ РАЗБЛОКИРОВАНО
                 </span>
               </div>
               <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-white leading-tight">
                 {achievement.title}
               </h4>
-              <p className="text-[11px] font-sans text-zinc-400 line-clamp-2">
+              <p className="text-[11px] font-sans text-zinc-400 break-words">
                 {achievement.description}
               </p>
             </div>

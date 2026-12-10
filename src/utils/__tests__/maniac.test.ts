@@ -122,7 +122,7 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
     expect(nextState.victimList.length).toBe(0);
   });
 
-  it("Завершение игры победой Оперативника, если список жертв и колода исчерпаны", () => {
+  it("Исчерпание списка жертв без 4 реальных убийств не даёт победы Маньяку", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
     const targetId = state.victimList[0];
     state.victimList = [targetId];
@@ -133,7 +133,8 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
     const nextState = killCharacter(state, targetId);
 
     expect(nextState.victimList.length).toBe(0);
-    expect(nextState.winner).toBe("KILLER");
+    expect(nextState.killCount).toBe(3);
+    expect(nextState.winner).toBeNull();
   });
 
   it("Ложное задержание: список жертв не сокращается при ошибке оперативника", () => {

@@ -9,6 +9,14 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Исправление расхождений правил и движка (5 пунктов) — 2026-12-10
+
+- **Движок (`src/utils/gameLogic.ts`, фактический путь вместо `src/game/`):** `killCharacter`/`accuseCharacter`/`exonerateFromHand` чистят `evidenceDeck`; новая личность Оперативника и добор в руку — только живые и неоправданные карты, иначе победа Маньяка; победа Маньяка строго при `killCount >= 4`; «Конспирация» берёт жертву только живую, неоправданную и не из `victimList`; самообвинение запрещено.
+- **Редьюсер (`src/utils/gameReducer.ts`):** в `SECRET_SERVICE` чужие действия игнорируются; любое игровое действие, кроме `SHIFT_BOARD`, сбрасывает `lastShift`.
+- **Сервер (`src/server/index.ts`):** `isActionAllowedForMode` отклоняет чужие действия в `SECRET_SERVICE`; новая личность шпиона при `CAPTURE_SPY` выбирается случайно (`pickRandomSpyIdentity`).
+- **Тесты:** новые `utils/__tests__/engineRulesRegression.test.ts`, `server/__tests__/modeIsolationAndSpyPick.test.ts`; в `maniac.test.ts` обновлён тест исчерпания списка жертв (победа только при 4 убийствах). Vitest `src/utils` + `src/server`, `tsc` (оба конфига) и `npm run build` — без ошибок (`supabaseIdentity.test.js` один раз мигал под нагрузкой, отдельно 9/9).
+- **Следующий шаг:** выполнить в PowerShell владельца `git push origin feature/local-development`.
+
 ### Аудит мультиплеера и Академии: маскировка ТВ, пауза, дубли действий — 2026-12-10
 
 - **Сервер (`src/server/index.ts`):** `maskStateForTv` скрывает `inspectorTargetId` до конца партии; ручная пауза ТВ вынесена в `pausedByTv` — `SESSION_RESTORED` не возобновляет таймер при ручной паузе; на паузе (`isPaused || pausedByTv`) игровые действия отклоняются (`ACTION_REJECTED: GAME_PAUSED`), системные проходят; повторный `actionId` / `requestId` / `idempotencyKey` игнорируется (последние 50 ID на комнату).

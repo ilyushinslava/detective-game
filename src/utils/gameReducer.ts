@@ -23,6 +23,20 @@ import {
   didAdvanceTurn,
 } from "./gameLogic";
 
+/** Действия чужих режимов: в SECRET_SERVICE отклоняются всегда. */
+export const SECRET_SERVICE_FORBIDDEN_ACTIONS: ReadonlySet<string> = new Set([
+  "ACCUSE", "ARREST", "EXONERATE", "DISGUISE", "FAST_DISGUISE", "ROB", "ROB_NEIGHBOR",
+  "STEAL", "SWEAR_IN", "SWEAR_IN_OFFICER", "ESCAPE", "ESCAPE_MANIAC", "CONSPIRACY",
+  "KILL_CHARACTER", "TARGET_KILL",
+]);
+
+/** Служебные действия, не являющиеся игровыми ходами: lastShift не сбрасывают. */
+const NON_GAMEPLAY_ACTIONS: ReadonlySet<string> = new Set([
+  "START_GAME", "MATCH_STARTED", "RESTART_GAME", "REQUEST_RESTART", "CONFIRM_RESTART",
+  "REJECT_RESTART", "SET_MATCH_POT", "PLAYER_READY", "CLEAR_DISGUISE_NOTIFICATION",
+  "CONFIRM_TURN_READY", "SHIFT_BOARD",
+]);
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
   const RESTART_CONTROL_ACTIONS = [
     "RESTART_GAME",
@@ -48,6 +62,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   // Авторитетный сервер сам валидирует очередность. На клиентах блокировку не делаем.
 
   const computeNextState = (): GameState => {
+    if (state.mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(action.type)) {
+      return state;
+    }
     switch (action.type) {
     case "START_GAME": {
       const mode = action.payload?.mode || state.mode || "MANIAC_VS_OPERATIVE";
@@ -556,7 +573,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
   };
 
-  const computedState = computeNextState();
+  let computedState = computeNextState();
+  // Anti-Undo: запрет обратного сдвига действует ровно один следующий ход.
+  if (
+    computedState !== state &&
+    computedState.lastShift &&
+    !NON_GAMEPLAY_ACTIONS.has(action.type)
+  ) {
+    computedState = { ...computedState, lastShift: null };
+  }
   const isAutomaticPass = action.type === "TURN_TIMEOUT" ||
     action.type === "TIMEOUT_PASS" || action.type === "DUEL_TIMEOUT_PASS";
   const nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&

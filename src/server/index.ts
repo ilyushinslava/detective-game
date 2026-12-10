@@ -1,5 +1,5 @@
 import { areAdjacent, createInitialState, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
-import { gameReducer } from "../utils/gameReducer";
+import { gameReducer, SECRET_SERVICE_FORBIDDEN_ACTIONS } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
 import type { GameState, Role, GameModeType } from "../types/game";
@@ -175,9 +175,16 @@ const MODE_RESTRICTED_ACTIONS: Record<string, GameModeType[]> = {
  * действие чужого режима и смутировать состояние комнаты.
  */
 export function isActionAllowedForMode(mode: GameModeType, actionType: string): boolean {
+  if (mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(actionType)) return false;
   const allowedModes = MODE_RESTRICTED_ACTIONS[actionType];
   if (!allowedModes) return true;
   return allowedModes.includes(mode);
+}
+
+/** Случайный выбор новой личности шпиона из списка валидных id. */
+export function pickRandomSpyIdentity(ids: string[], rng: () => number = Math.random): string | null {
+  if (ids.length === 0) return null;
+  return ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
 }
 
 const ROLE_RESTRICTED_ACTIONS = new Map<string, Role>([
@@ -2587,14 +2594,14 @@ export default class GameRoomServer {
 
         let nextSecretId: string | null = null;
         if (isHit && caughtSpy) {
-          const candidateChar = allChars.find(
+          const candidates = allChars.filter(
             (c) =>
               c.isAlive &&
               c.id !== targetId &&
               c.id !== caughtSpy.secretId &&
               !spies.some((s) => s.id !== caughtSpy.id && s.secretId === c.id)
           );
-          nextSecretId = candidateChar?.id || null;
+          nextSecretId = pickRandomSpyIdentity(candidates.map((c) => c.id));
         }
 
         action.payload = {

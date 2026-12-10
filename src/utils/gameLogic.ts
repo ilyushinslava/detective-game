@@ -511,6 +511,12 @@ export function shiftBoard(
  * @param targetId Идентификатор устраняемого персонажа
  * @returns Обновленное состояние GameState с учетом потерь и проверки финала
  */
+/** Карта пригодна как личность Оперативника: жива и без алиби. */
+function isValidIdentityCard(board: Character[][], id: string): boolean {
+  const ch = board.flat().find((c) => c.id === id);
+  return Boolean(ch && ch.isAlive && !ch.isExonerated);
+}
+
 export function killCharacter(state: GameState, targetId: string): GameState {
   if (state.winner) return state;
 
@@ -547,7 +553,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
   );
 
   let newVictimList = [...currentVictimList];
-  let newEvidenceDeck = [...state.evidenceDeck];
+  let newEvidenceDeck = state.evidenceDeck.filter((id) => id !== targetId);
   let newInspectorChoices = state.inspectorChoices ? [...state.inspectorChoices] : [];
   const isTargetVictim = state.mode === "MANIAC_VS_OPERATIVE" && currentVictimList.length > 0 && targetId === currentVictimList[0];
   const newKillCount = state.mode === "MANIAC_VS_OPERATIVE" ? (isTargetVictim ? state.killCount + 1 : state.killCount) : state.killCount + 1;
@@ -591,10 +597,12 @@ export function killCharacter(state: GameState, targetId: string): GameState {
       newDetectiveHand = newDetectiveHand.filter((id) => id !== targetId);
     }
     if (targetId === state.detectiveSecretId) {
-      if (newDetectiveHand.length > 0) {
-        newDetectiveSecretId = newDetectiveHand.shift()!;
+      const validIndex = newDetectiveHand.findIndex((id) => isValidIdentityCard(newBoard, id));
+      if (validIndex !== -1) {
+        newDetectiveSecretId = newDetectiveHand.splice(validIndex, 1)[0];
       } else {
         winner = "KILLER";
+
       }
     }
   } else {
@@ -605,7 +613,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
 
   if (!winner) {
     if (state.mode === "MANIAC_VS_OPERATIVE") {
-      if (newKillCount >= 4 || newVictimList.length === 0) {
+      if (newKillCount >= 4) {
         winner = "KILLER";
       }
     }
@@ -700,6 +708,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
  */
 export function accuseCharacter(state: GameState, targetId: string): GameState {
   if (state.winner) return state;
+  if (targetId === state.detectiveSecretId) return state;
   if (
     !isPoliceAccuseTargetInRange(
       state.board,
@@ -737,7 +746,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
 
   let newBoard = state.board;
   let nextVictims = [...state.victimList];
-  let nextDeck = [...state.evidenceDeck];
+  let nextDeck = state.evidenceDeck.filter((id) => id !== targetId);
   let logMsg = `Ложная проверка: ${targetName} не преступник, подозрения сняты.`;
   let nextWinner: Role | null = null;
 
@@ -772,6 +781,8 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
 
 export function exonerateFromHand(state: GameState, id: string): GameState {
   if (!state.detectiveHand.includes(id)) return state;
+  const exTarget = state.board.flat().find((c) => c.id === id);
+  if (!exTarget || !exTarget.isAlive || exTarget.isExonerated) return state;
 
   let name = "";
   const newBoard = state.board.map((row) =>
@@ -784,9 +795,18 @@ export function exonerateFromHand(state: GameState, id: string): GameState {
     }),
   );
 
-  const nextHand = state.detectiveHand.filter((cardId) => cardId !== id);
-  const nextDeck = [...state.evidenceDeck];
-  if (nextDeck.length > 0) nextHand.push(nextDeck.shift()!);
+  const nextHand = state.detectiveHand.filter(
+    (cardId) => cardId !== id && isValidIdentityCard(newBoard, cardId),
+  );
+  const nextDeck = state.evidenceDeck.filter((cardId) => cardId !== id);
+  const drawIndex = nextDeck.findIndex(
+    (cardId) => cardId !== state.killerSecretId && isValidIdentityCard(newBoard, cardId),
+  );
+  if (drawIndex !== -1) nextHand.push(nextDeck.splice(drawIndex, 1)[0]);
+  const noCardsLeft =
+    state.mode === "MANIAC_VS_OPERATIVE" &&
+    nextHand.length === 0 &&
+    !isValidIdentityCard(newBoard, state.detectiveSecretId);
 
   const isNear = areAdjacent(state.board, state.killerSecretId, id);
 
@@ -795,6 +815,7 @@ export function exonerateFromHand(state: GameState, id: string): GameState {
     board: newBoard,
     detectiveHand: nextHand,
     evidenceDeck: nextDeck,
+    winner: noCardsLeft ? "KILLER" : state.winner,
     currentTurn: "KILLER",
     blockedShift: null,
     lastShift: null,
@@ -1135,12 +1156,29 @@ export function escapeManiac(state: GameState): GameState {
     );
   });
 
-  if (validIndex !== -1) {
-    const [drawnId] = nextDeck.splice(validIndex, 1);
-    nextDeck.push(state.killerSecretId);
-    const newVictimId = nextDeck.shift();
+  const drawnCandidateId = validIndex !== -1 ? nextDeck[validIndex] : null;
+  const victimCandidateId =
+    drawnCandidateId === null
+      ? undefined
+      : nextDeck.find((id) => {
+          const ch = state.board.flat().find((c) => c.id === id);
+          return Boolean(
+            ch &&
+              ch.isAlive &&
+              !ch.isExonerated &&
+              id !== drawnCandidateId &&
+              id !== state.killerSecretId &&
+              id !== state.detectiveSecretId &&
+              !state.victimList.includes(id),
+          );
+        });
 
-    if (!newVictimId) return state;
+  if (drawnCandidateId !== null && victimCandidateId !== undefined) {
+    const drawnId = drawnCandidateId;
+    const newVictimId = victimCandidateId;
+    nextDeck.splice(nextDeck.indexOf(drawnId), 1);
+    nextDeck.splice(nextDeck.indexOf(newVictimId), 1);
+    nextDeck.push(state.killerSecretId);
 
     return {
       ...state,

@@ -66,7 +66,7 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
             className="flex flex-col items-center justify-center p-6"
           >
             <div className="flex items-center gap-3 mb-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_12px_rgba(225,29,72,0.8)]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.8)]" />
               <span className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.35em] text-white/60">
                 PRIME SUSPECT
               </span>

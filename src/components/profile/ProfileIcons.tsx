@@ -43,7 +43,7 @@ export const ProfileIcons = {
       <path d="M6 4h12v5a6 6 0 0 1-12 0V4z" />
     </svg>
   ),
-  Activity: ({ className = "w-4 h-4 text-emerald-400" }: { className?: string } = {}) => (
+  Activity: ({ className = "w-4 h-4 text-blue-400" }: { className?: string } = {}) => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
       <polyline points="22 12 18 12 15 21 9 3 6 12 2 12" />
     </svg>

@@ -151,7 +151,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelectedPhotoChar(null)}
-              className="absolute top-6 right-6 w-10 h-10 bg-zinc-900/80 border border-white/10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
+              className="absolute top-6 right-6 w-11 h-11 bg-[#0E1117]/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
             >
               <Icons.Close className="w-5 h-5 text-zinc-400" />
             </motion.button>
@@ -159,9 +159,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <motion.div
               layoutId={`game-over-photo-${selectedPhotoChar.id}`}
               transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.8 }}
-              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-zinc-800 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-zinc-950"
+              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-[#07080B]"
               onClick={() => setSelectedPhotoChar(null)}
             >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <img
                 src={selectedImgUrl}
                 alt={selectedPhotoChar.name}
@@ -182,14 +186,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
       <Modal
         isOpen={true}
+        variant={isKillerWinner ? 'danger' : 'center'}
         maxWidth="max-w-md sm:max-w-lg"
         scrollable={true}
         overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
-        className={`game-over-screen items-center p-5 sm:p-8 rounded-3xl border transition-colors duration-500 ${
-          isKillerWinner
-            ? 'border-rose-500/30 bg-gradient-to-b from-rose-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(244,63,94,0.2)]'
-            : 'border-blue-500/30 bg-gradient-to-b from-blue-950/30 via-zinc-950 to-black/95 shadow-[0_0_40px_rgba(59,130,246,0.2)]'
-        }`}
+        className="game-over-screen items-center p-5 sm:p-8"
       >
         <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
           {go.protocol}
@@ -197,12 +198,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
         <div
-          className={`game-over-decoration w-24 h-24 rounded-3xl flex items-center justify-center mb-4 border transition-all duration-500 ${
+          className={`relative game-over-decoration w-24 h-24 rounded-2xl flex items-center justify-center mb-4 border transition-all duration-500 ${
             isKillerWinner
-              ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_40px_rgba(244,63,94,0.4)] ring-1 ring-rose-400/40'
-              : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_40px_rgba(59,130,246,0.4)] ring-1 ring-blue-400/40'
+              ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_32px_rgba(225,29,72,0.35)]'
+              : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_32px_rgba(37,99,235,0.35)]'
           }`}
+          style={{ '--neo-vf-color': isKillerWinner ? '#E11D48' : '#2563EB' } as React.CSSProperties}
         >
+          <span className="neo-vf-corner neo-vf-tl" />
+          <span className="neo-vf-corner neo-vf-tr" />
+          <span className="neo-vf-corner neo-vf-bl" />
+          <span className="neo-vf-corner neo-vf-br" />
           {isKillerWinner ? <Icons.Crosshair /> : <Icons.Trophy />}
         </div>
 
@@ -210,8 +216,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         <h3
           className={`game-over-heading font-display text-4xl sm:text-5xl 2xl:text-6xl font-black uppercase tracking-wider mb-2 leading-tight text-center ${
             isKillerWinner
-              ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(244,63,94,0.5)]'
-              : 'text-blue-400 drop-shadow-[0_0_25px_rgba(59,130,246,0.5)]'
+              ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(225,29,72,0.45)]'
+              : 'text-blue-400 drop-shadow-[0_0_25px_rgba(37,99,235,0.45)]'
           }`}
         >
           {headlineText}
@@ -219,13 +225,18 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
         {playerRole && (
           <div
-            className={`game-over-outcome text-xs font-sans font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-3 ${
-              isVictory
-                ? 'bg-blue-950/80 text-blue-300 border-blue-500/50 shadow-[0_0_15px_rgba(37,99,235,0.3)]'
-                : 'bg-rose-950/80 text-rose-300 border-rose-500/50 shadow-[0_0_15px_rgba(225,29,72,0.3)]'
+            className={`game-over-outcome neo-clearance-tag mb-3 ${
+              isVictory ? 'neo-clearance-tag--law' : 'neo-clearance-tag--threat'
             }`}
           >
-            {isVictory ? go.yourVictory : go.yourDefeat}
+            <div className="neo-clearance-spine" />
+            <span
+              className={`px-3 py-1 text-xs font-sans font-black uppercase tracking-widest ${
+                isVictory ? 'text-blue-200' : 'text-rose-200'
+              }`}
+            >
+              {isVictory ? go.yourVictory : go.yourDefeat}
+            </span>
           </div>
         )}
 
@@ -265,15 +276,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           />
         </div>
 
-        <GameOverActions
-          isMultiplayer={isMultiplayer}
-          onRestart={onRestart}
-          onExitToMenu={onExitToMenu}
-          onRematchSwap={onRematchSwap}
-          onRematchRandom={onRematchRandom}
-          onRematchSame={onRematchSame}
-          translations={go}
-        />
+        <div className="neo-dossier-perforation w-full pt-4">
+          <GameOverActions
+            isMultiplayer={isMultiplayer}
+            onRestart={onRestart}
+            onExitToMenu={onExitToMenu}
+            onRematchSwap={onRematchSwap}
+            onRematchRandom={onRematchRandom}
+            onRematchSame={onRematchSame}
+            translations={go}
+          />
+        </div>
       </Modal>
     </>
   );

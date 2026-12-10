@@ -22,9 +22,13 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             onOpenBanner(e, bannerSrc, currentMode.title);
           }
         }}
-        className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-zinc-950 bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-zinc-950/70 to-transparent"}`}
+        className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-[#07080B] bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-[#0E1117]/70 to-transparent"}`}
         title="Нажмите для просмотра полного фото"
       >
+        <span className="neo-vf-corner neo-vf-tl" />
+        <span className="neo-vf-corner neo-vf-tr" />
+        <span className="neo-vf-corner neo-vf-bl" />
+        <span className="neo-vf-corner neo-vf-br" />
         {bannerSrc && (
           <img
             src={bannerSrc}
@@ -66,7 +70,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
       </div>
 
       <div className="overflow-y-auto space-y-3.5 text-left text-xs text-zinc-300 pr-1 pb-2 custom-scrollbar flex-1 min-h-0">
-        <p className="text-xs text-zinc-300 leading-relaxed font-normal tracking-normal bg-zinc-900/40 p-3 rounded-xl border border-white/5">
+        <p className="neo-dossier-folder flex-col text-xs text-zinc-300 leading-relaxed font-normal tracking-normal p-3">
           {currentMode.desc}
         </p>
 
@@ -75,9 +79,9 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             ЦЕЛИ И ЗАДАЧИ СТОРОН
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
-            <div className="p-3 rounded-xl neo-card border-t-white/15 space-y-1.5">
+            <div className="neo-dossier-folder flex-col p-3 space-y-1.5">
               <span
-                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role1.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block self-start ${currentMode.role1.badgeColor}`}
               >
                 {currentMode.role1.name}
               </span>
@@ -85,9 +89,9 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
                 {currentMode.role1.goal}
               </p>
             </div>
-            <div className="p-3 rounded-xl neo-card border-t-white/15 space-y-1.5">
+            <div className="neo-dossier-folder flex-col p-3 space-y-1.5">
               <span
-                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block ${currentMode.role2.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block self-start ${currentMode.role2.badgeColor}`}
               >
                 {currentMode.role2.name}
               </span>
@@ -98,7 +102,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
           </div>
         </div>
 
-        <div className="space-y-1.5 pt-1">
+        <div className="neo-dossier-perforation space-y-1.5 pt-3">
           <span className="font-mono font-bold text-zinc-400 block text-[11px] uppercase tracking-widest">
             РЕГЛАМЕНТ И МЕХАНИКИ ХОДА
           </span>
@@ -106,14 +110,14 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             {currentMode.mechanics.map((m, idx) => (
               <div
                 key={idx}
-                className="p-3 rounded-xl neo-card border-t-white/10 hover:border-t-white/25 transition space-y-1"
+                className="neo-dossier-folder flex-col p-3 space-y-1"
               >
-                <div className="flex items-center justify-between">
+                <div className="flex items-center justify-between gap-2">
                   <span className="text-xs font-black uppercase text-zinc-100 tracking-wider">
                     {m.name}
                   </span>
                   {m.tag && (
-                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-zinc-950/80 px-2 py-0.5 rounded border border-white/5">
+                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-[#07080B]/85 px-2 py-0.5 rounded border border-white/10 shrink-0">
                       {m.tag}
                     </span>
                   )}

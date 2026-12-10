@@ -54,7 +54,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
           aria-live="polite"
           style={{ visibility: obscured ? "hidden" : undefined }}
         >
-          <div className="neo-card bg-background-surface/95 border-t-amber-500/40 border border-white/15 rounded-2xl p-3.5 sm:p-4 shadow-neo-notice backdrop-blur-xl flex items-center justify-between gap-3">
+          <div className="neo-dossier-folder border-amber-500/40 p-3.5 sm:p-4 shadow-neo-notice items-center justify-between gap-3">
             {/* Иконка награды */}
             <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-amber-500/10 border border-amber-500/30 flex items-center justify-center shrink-0 text-amber-400">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 sm:w-6 sm:h-6">
@@ -66,11 +66,11 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
             {/* Текстовая информация */}
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
               <div className="flex items-center gap-1.5">
-                <span className="text-[10px] font-mono font-bold uppercase tracking-widest text-amber-400">
+                <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-amber-400">
                   ДОСТИЖЕНИЕ РАЗБЛОКИРОВАНО
                 </span>
               </div>
-              <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-white truncate">
+              <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-white leading-tight">
                 {achievement.title}
               </h4>
               <p className="text-[11px] font-sans text-zinc-400 line-clamp-2">

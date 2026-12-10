@@ -27,13 +27,16 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       {/* Кинематографичный многослойный градиент: от темно-бордового/винного к глубокому угольному */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
-      {/* Верхний лаконичный статус-бар с эффектом матового стекла */}
+      {/* Верхний лаконичный статус-бар */}
       <div className="relative z-10 flex items-center justify-between border-b border-border-subtle pb-6">
-        <div className="flex items-center gap-3 px-4 py-2 rounded-full neo-card border border-border-subtle shadow-[0_4px_20px_rgba(0,0,0,0.5)]">
-          <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] animate-pulse" />
-          <span className="text-xs lg:text-sm font-display font-bold uppercase tracking-[0.3em] text-white/80">
-            TV PARTY EDITION
-          </span>
+        <div className="neo-clearance-tag neo-clearance-tag--threat pr-4">
+          <div className="neo-clearance-spine" />
+          <div className="flex items-center gap-3 px-4 py-2">
+            <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)]" />
+            <span className="text-xs lg:text-sm font-display font-bold uppercase tracking-[0.3em] text-white/85">
+              TV PARTY EDITION
+            </span>
+          </div>
         </div>
       </div>
 
@@ -66,7 +69,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       </div>
 
       {/* Нижняя лаконичная полоса */}
-      <div className="relative z-10 flex items-center justify-between border-t border-white/5 pt-6 text-xs text-white/30 font-light">
+      <div className="neo-dossier-perforation relative z-10 flex items-center justify-between pt-6 text-xs text-white/40 font-mono">
         <div>PRIME SUSPECT • CONSOLE CLIENT</div>
         <div>PRESS [ENTER] TO START</div>
       </div>

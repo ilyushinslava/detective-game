@@ -1,7 +1,6 @@
 import React, { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
-import { Card } from "../ui/Card";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
@@ -45,9 +44,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       scrollable={true}
       className="p-5 sm:p-6 text-left max-h-[88dvh]"
     >
-      <div className="space-y-3 mb-5 mt-1">
+      <div className="space-y-2.5 mb-5 mt-1">
         {/* SFX */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
@@ -63,7 +62,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isSfxEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-zinc-900 border border-white/10"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -74,10 +73,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               }`}
             />
           </button>
-        </Card>
+        </div>
 
         {/* Ambient */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
@@ -93,7 +92,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isAmbientEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-zinc-900 border border-white/10"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -104,10 +103,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               }`}
             />
           </button>
-        </Card>
+        </div>
 
         {/* Haptics */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
@@ -125,7 +124,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isHapticsEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-zinc-900 border border-white/10"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -136,10 +135,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               }`}
             />
           </button>
-        </Card>
+        </div>
 
         {/* Язык */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
@@ -162,10 +161,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               EN
             </button>
           </div>
-        </Card>
+        </div>
 
         {/* Управление аккаунтом */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex items-center justify-between gap-2">
+        <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
           <div className="flex flex-col min-w-0">
             <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
             <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
@@ -192,10 +191,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               Выйти
             </Button>
           )}
-        </Card>
+        </div>
 
         {/* Сброс локальных данных (для гостей и очистки кэша) */}
-        <Card className="border-t-white/15 p-3 !rounded-neo-control flex flex-col gap-2">
+        <div className="neo-dossier-folder flex-col p-3 gap-2">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <div className="flex flex-col min-w-0">
               <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
@@ -222,7 +221,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
           </div>
 
           {isResetConfirmOpen && (
-            <div className="flex items-center justify-between gap-2 pt-2 border-t border-white/10">
+            <div className="neo-dossier-perforation flex items-center justify-between gap-2 pt-2.5">
               <span className="text-[11px] font-mono text-rose-300">
                 Очистить кэш и профиль?
               </span>
@@ -255,24 +254,23 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               </div>
             </div>
           )}
-        </Card>
+        </div>
 
         {/* Блок «О проекте» */}
-        <div className="pt-2 border-t border-white/10 space-y-2">
+        <div className="neo-dossier-perforation pt-3 space-y-2">
           <div className="text-[11px] font-black text-zinc-400 uppercase tracking-widest px-1">
             О проекте
           </div>
 
           <div className="grid grid-cols-2 gap-2">
             {/* Кнопка обратной связи */}
-            <Card
-              as="button"
-              variant="interactive"
+            <button
+              type="button"
               onClick={() => {
                 soundManager.play("tapMenu");
                 setIsFeedbackModalOpen(true);
               }}
-              className="border-t-white/15 p-2.5 !rounded-neo-control flex flex-col items-start text-left cursor-pointer active:scale-95 touch-manipulation group"
+              className="neo-dossier-folder flex-col items-start text-left p-2.5 cursor-pointer active:scale-95 touch-manipulation group hover:border-blue-500/40"
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.MessageSquare className="w-3.5 h-3.5 text-blue-400" />
@@ -283,17 +281,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Баги и идеи
               </span>
-            </Card>
+            </button>
 
             {/* Кнопка правовой информации */}
-            <Card
-              as="button"
-              variant="interactive"
+            <button
+              type="button"
               onClick={() => {
                 soundManager.play("tapMenu");
                 setIsLegalModalOpen(true);
               }}
-              className="border-t-white/15 p-2.5 !rounded-neo-control flex flex-col items-start text-left cursor-pointer active:scale-95 touch-manipulation group"
+              className="neo-dossier-folder flex-col items-start text-left p-2.5 cursor-pointer active:scale-95 touch-manipulation group hover:border-blue-500/40"
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.Scale className="w-3.5 h-3.5 text-blue-400" />
@@ -304,7 +301,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Права и лицензии
               </span>
-            </Card>
+            </button>
           </div>
 
           {/* Версия приложения */}

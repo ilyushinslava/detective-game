@@ -44,21 +44,21 @@ const FinalIcon: React.FC<{ className?: string }> = ({ className = "w-8 h-8" }) 
 
 const VARIANT_STYLES: Record<
   ServerMessageVariant,
-  { accent: string; iconWrap: string; icon: React.ReactNode }
+  { iconWrap: string; vfColor: string; icon: React.ReactNode }
 > = {
   info: {
-    accent: "border-blue-500/30 bg-gradient-to-b from-blue-950/30 via-zinc-950 to-black/95",
     iconWrap: "bg-blue-950/60 border-blue-500/50 text-blue-300",
+    vfColor: "#2563EB",
     icon: <InfoIcon />,
   },
   warning: {
-    accent: "border-rose-500/30 bg-gradient-to-b from-rose-950/30 via-zinc-950 to-black/95",
     iconWrap: "bg-rose-950/60 border-rose-500/50 text-rose-300",
+    vfColor: "#E11D48",
     icon: <WarningIcon />,
   },
   final: {
-    accent: "border-white/15 bg-gradient-to-b from-zinc-900/80 via-zinc-950 to-black/95",
-    iconWrap: "bg-zinc-900/80 border-white/20 text-zinc-300",
+    iconWrap: "bg-[#0E1117]/90 border-white/20 text-zinc-300",
+    vfColor: "#2563EB",
     icon: <FinalIcon />,
   },
 };
@@ -66,7 +66,6 @@ const VARIANT_STYLES: Record<
 /**
  * Единая Neo-Noir модалка для серверных сообщений: рассинхронизация (SYNC_ERROR),
  * отклонённое действие (ACTION_REJECTED) и финал аннулированного матча (MATCH_ANNULLED).
- * Переиспользует UI Kit (Modal, Button) и класс `.neo-card`.
  */
 export const ServerMessageModal: React.FC<ServerMessageModalProps> = ({
   isOpen,
@@ -84,14 +83,20 @@ export const ServerMessageModal: React.FC<ServerMessageModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
+      variant={variant === "warning" ? "danger" : "center"}
       maxWidth="max-w-sm"
       zIndexClass="z-critical"
-      className={`items-center rounded-3xl border p-6 ${styles.accent}`}
+      className="items-center p-6"
       onClose={secondaryLabel && onSecondary ? onSecondary : undefined}
     >
       <div
-        className={`w-16 h-16 rounded-2xl border flex items-center justify-center mb-4 shrink-0 ${styles.iconWrap}`}
+        className={`relative w-16 h-16 rounded-2xl border flex items-center justify-center mb-4 shrink-0 ${styles.iconWrap}`}
+        style={{ "--neo-vf-color": styles.vfColor } as React.CSSProperties}
       >
+        <span className="neo-vf-corner neo-vf-tl" />
+        <span className="neo-vf-corner neo-vf-tr" />
+        <span className="neo-vf-corner neo-vf-bl" />
+        <span className="neo-vf-corner neo-vf-br" />
         {styles.icon}
       </div>
 
@@ -107,7 +112,7 @@ export const ServerMessageModal: React.FC<ServerMessageModalProps> = ({
         <p className="text-[11px] text-zinc-500 leading-relaxed mb-4 break-words">{hint}</p>
       )}
 
-      <div className="w-full flex flex-col gap-2 mt-2">
+      <div className="neo-dossier-perforation w-full flex flex-col gap-2 mt-2 pt-4">
         {primaryLabel && onPrimary && (
           <Button
             variant={variant === "warning" ? "danger" : "primary"}

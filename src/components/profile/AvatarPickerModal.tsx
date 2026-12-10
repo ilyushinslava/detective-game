@@ -29,47 +29,58 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
       closeOnBackdrop={false}
       maxWidthClassName="max-w-lg"
       overlayClassName="backdrop-blur-md"
-      className="bg-background-surface border border-white/20 rounded-2xl p-5 flex flex-col gap-4 max-h-[85vh] overflow-hidden text-left"
+      className="p-5 flex flex-col gap-4 max-h-[85vh] overflow-hidden text-left"
     >
-        <div className="flex items-center justify-between border-b border-white/10 pb-3">
+        <div className="flex items-center justify-between pb-2">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>
           <button
             type="button"
             aria-label="Закрыть"
             onClick={onClose}
-            className="text-zinc-400 hover:text-white p-1 text-sm font-mono cursor-pointer"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 text-sm font-mono cursor-pointer transition-colors"
           >
             ✕
           </button>
         </div>
 
-        <div className="grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 overflow-y-auto max-h-[60vh] custom-scrollbar p-1">
+        <div className="neo-dossier-perforation pt-3 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 overflow-y-auto max-h-[60vh] custom-scrollbar p-1">
           {AGENT_AVATARS.map((agent) => {
             const isSelected = currentAvatarId === agent.id;
             const portrait = getCharacterPortraitPath(agent.id);
             return (
               <button
                 key={agent.id}
+                type="button"
                 onClick={() => onSelectAvatar(agent.id)}
                 className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-95 ${
                   isSelected
                     ? 'border-blue-500 ring-2 ring-blue-500/40 shadow-lg'
-                    : 'border-white/10 hover:border-white/30 bg-zinc-900'
+                    : 'border-white/10 hover:border-white/30 bg-[#0E1117]'
                 }`}
               >
                 <img src={portrait} alt="" className="w-full h-full object-cover filter contrast-110" />
+                {isSelected && (
+                  <>
+                    <span className="neo-vf-corner neo-vf-tl" />
+                    <span className="neo-vf-corner neo-vf-tr" />
+                    <span className="neo-vf-corner neo-vf-bl" />
+                    <span className="neo-vf-corner neo-vf-br" />
+                  </>
+                )}
               </button>
             );
           })}
         </div>
 
-        <Button
-          variant="secondary"
-          onClick={onClose}
-          className="w-full h-9 text-xs font-bold uppercase tracking-wider mt-1"
-        >
-          {closeLabel}
-        </Button>
+        <div className="neo-dossier-perforation pt-3">
+          <Button
+            variant="secondary"
+            onClick={onClose}
+            className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider"
+          >
+            {closeLabel}
+          </Button>
+        </div>
     </Modal>
   );
 };

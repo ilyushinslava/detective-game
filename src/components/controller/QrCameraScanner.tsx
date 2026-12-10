@@ -121,8 +121,15 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
       {/* Оверлей ошибки камеры */}
       {cameraError ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-zinc-950/95 space-y-4">
-          <div className="w-12 h-12 rounded-2xl border border-rose-500/40 bg-rose-950/50 flex items-center justify-center text-rose-400">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#07080B]/95 space-y-4">
+          <div
+            className="relative w-12 h-12 rounded-2xl border border-rose-500/40 bg-rose-950/50 flex items-center justify-center text-rose-400"
+            style={{ "--neo-vf-color": "#E11D48" } as React.CSSProperties}
+          >
+            <span className="neo-vf-corner neo-vf-tl" />
+            <span className="neo-vf-corner neo-vf-tr" />
+            <span className="neo-vf-corner neo-vf-bl" />
+            <span className="neo-vf-corner neo-vf-br" />
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
               <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
               <line x1="1" y1="1" x2="23" y2="23" />
@@ -153,22 +160,23 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           {/* Полупрозрачное затенение краев */}
           <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />
 
-          {/* Прицельный квадрат 240x240 с угловыми скобками */}
+          {/* Прицельный квадрат 240x240 с угловыми скобками видоискателя */}
           <div className="relative w-56 h-56 sm:w-60 sm:h-60 rounded-xl flex items-center justify-center overflow-hidden">
             {/* Лазерная полоса сканирования */}
-            <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_rgba(59,130,246,0.9)] animate-scanLaser" />
+            <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_rgba(37,99,235,0.9)] animate-scanLaser" />
 
-            {/* Угловые скобки (Reticle Brackets) */}
-            <div className="absolute top-0 left-0 w-6 h-6 border-t-2 border-l-2 border-blue-500 rounded-tl-lg shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-            <div className="absolute top-0 right-0 w-6 h-6 border-t-2 border-r-2 border-blue-500 rounded-tr-lg shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-            <div className="absolute bottom-0 left-0 w-6 h-6 border-b-2 border-l-2 border-blue-500 rounded-bl-lg shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
-            <div className="absolute bottom-0 right-0 w-6 h-6 border-b-2 border-r-2 border-blue-500 rounded-br-lg shadow-[0_0_8px_rgba(59,130,246,0.6)]" />
+            {/* Угловые скобки видоискателя */}
+            <span className="neo-vf-corner neo-vf-tl" />
+            <span className="neo-vf-corner neo-vf-tr" />
+            <span className="neo-vf-corner neo-vf-bl" />
+            <span className="neo-vf-corner neo-vf-br" />
           </div>
 
           {/* Статусная подсказка */}
-          <div className="relative z-10 mt-4 px-4 py-1.5 rounded-full bg-zinc-950/80 border border-white/10 backdrop-blur-md">
-            <span className="text-[11px] font-display tracking-widest uppercase text-zinc-300 font-bold flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-blue-500 animate-ping" />
+          <div className="neo-clearance-tag neo-clearance-tag--law relative z-10 mt-4 pr-3.5">
+            <div className="neo-clearance-spine" />
+            <span className="px-3 py-1.5 text-[11px] font-display tracking-widest uppercase text-zinc-200 font-bold flex items-center gap-2">
+              <span className="w-2 h-2 rounded-full bg-blue-500" />
               {isInitializing ? "ПОДКЛЮЧЕНИЕ КАМЕРЫ..." : "НАВЕДИТЕ НА QR-КОД ТЕЛЕВИЗОРА"}
             </span>
           </div>

@@ -9,6 +9,18 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Волна 3 «Тактильного досье»: финальная зачистка профиля, примитивов, модалок и заставок ТВ/пульта — 2026-12-10
+
+- **Секции Профиля (`profile/AchievementsSection.tsx`, `profile/MatchHistorySection.tsx`, `profile/ModeStatsSection.tsx`, `profile/ProfileStatsGrid.tsx`, `profile/AvatarPickerModal.tsx`, `profile/ProfileIcons.tsx`):**
+  - Удалены `emerald-*` (иконка `Activity` переведена на `#2563EB`) и все плоские `bg-zinc-900`; карточки прогресса, достижений, истории матчей, статистики режимов и сводки переведены на `.neo-dossier-folder` (`--law` / `--threat`) и `.neo-dossier-perforation`; в `AvatarPickerModal` добавлены уголки видоискателя `.neo-vf-corner` на выбранный аватар и `min-h-[44px]`.
+- **Системные примитивы, тосты и экраны ошибок (`ui/Badge.tsx`, `ui/ThinkingBanner.tsx`, `ui/AchievementToast.tsx`, `TvErrorBoundary.tsx`, `ServerMessageModal.tsx`, `DeviceOrientationOverlay.tsx`):**
+  - В `Badge.tsx` вариант `success` переведён с `emerald-*` на сапфировый `#2563EB`, `neutral` — на угольный `#0E1117`; в `ThinkingBanner.tsx` удалены `animate-ping`, `truncate` и декоративный бейдж `[AI_PROCESSING]`, контейнер переведён на `.neo-clearance-tag`; в `AchievementToast.tsx` удалены `text-[10px]` и `truncate`.
+  - `TvErrorBoundary.tsx`, `ServerMessageModal.tsx` и `DeviceOrientationOverlay.tsx` переведены на `.neo-modal-dossier` + `.neo-modal-spine`, `.neo-clearance-tag`, `.neo-dossier-folder`, `.neo-dossier-perforation` и `.neo-vf-corner` без `animate-ping` и `bg-zinc-900`.
+- **Второстепенные модалки и заставки ТВ/пульта (`GameOverModal.tsx`, `gameOver/RatingDeltaBadge.tsx`, `RulesModal.tsx`, `rules/RuleModeDetail.tsx`, `lobby/SettingsModal.tsx`, `PauseModal.tsx`, `FullscreenCardModal.tsx`, `controller/DetectiveNotebookModal.tsx`, `controller/HostTvRemoteModal.tsx`, `controller/QrCameraScanner.tsx`, `tv/TvHomeView.tsx`, `tv/TvScreensaver.tsx`):**
+  - В `RatingDeltaBadge.tsx` положительная дельта переведена с `emerald-*` на `#2563EB`; в `GameOverModal.tsx`, `RulesModal.tsx`, `RuleModeDetail.tsx`, `SettingsModal.tsx`, `PauseModal.tsx`, `FullscreenCardModal.tsx`, `DetectiveNotebookModal.tsx`, `HostTvRemoteModal.tsx`, `QrCameraScanner.tsx`, `TvHomeView.tsx` и `TvScreensaver.tsx` удалены все `animate-pulse`, `animate-ping`, `bg-zinc-900`, `text-[10px]` и `truncate` на именах персонажей; применены `.neo-dossier-folder`, `.neo-modal-dossier`, `.neo-clearance-tag`, `.neo-dossier-perforation` и `.neo-vf-corner` с соблюдением No Filler Micro-Copy.
+- **Проверки:** 0 нарушений по запрещённым классам в 24 файлах; Vitest (13/13 файлов, 66/66 тестов, актуализированы ассерты в `GameOverModal.test.tsx` и `ThinkingBanner.test.tsx`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` — без ошибок.
+- **Следующий шаг:** Выполнить в PowerShell владельца `git push origin feature/local-development`.
+
 ### Волна 2 «Тактильного досье»: онлайн-лобби, список столов и режим «Дуэль» — 2026-12-10
 
 - **Онлайн-лобби, витрина режимов и столы (`lobby/ModeDetailView.tsx`, `lobby/ModeShowcase.tsx`, `lobby/NetworkSidebar.tsx`, `lobby/LobbyWaitingModal.tsx`, `lobby/CreateRoomModal.tsx`, `lobby/TvPartyModal.tsx`, `TablesScreen.tsx`, `tables/TablesHeader.tsx`, `tables/RoomItemCard.tsx`, `tables/TablesEmptyState.tsx`):**

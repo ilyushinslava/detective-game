@@ -99,18 +99,14 @@ export const PauseModal: React.FC<PauseModalProps> = ({
       </Button>
 
       {(onToggleSfx || onToggleAmbient || onToggleHaptics) && (
-        <>
-          <div className="w-full flex items-center gap-3 my-1 opacity-50">
-            <div className="h-px bg-white/20 flex-1" />
-            <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">
-              Параметры связи
-            </span>
-            <div className="h-px bg-white/20 flex-1" />
-          </div>
+        <div className="neo-dossier-perforation w-full pt-3 mt-1 flex flex-col gap-2">
+          <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
+            Параметры связи
+          </span>
 
           <div className="flex flex-col gap-2">
             {onToggleSfx && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Звуки (SFX)
@@ -127,7 +123,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isSfxEnabled
                       ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-zinc-900 border border-white/10"
+                      : "bg-[#07080B]/90 border border-white/15"
                   }`}
                 >
                   <div
@@ -142,7 +138,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             )}
 
             {onToggleAmbient && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Эмбиент
@@ -159,7 +155,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isAmbientEnabled
                       ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-zinc-900 border border-white/10"
+                      : "bg-[#07080B]/90 border border-white/15"
                   }`}
                 >
                   <div
@@ -174,7 +170,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
             )}
 
             {onToggleHaptics && (
-              <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between gap-2">
+              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Вибрация
@@ -191,7 +187,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
                     isHapticsEnabled
                       ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-zinc-900 border border-white/10"
+                      : "bg-[#07080B]/90 border border-white/15"
                   }`}
                 >
                   <div
@@ -205,7 +201,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               </div>
             )}
           </div>
-        </>
+        </div>
       )}
     </Modal>
   );

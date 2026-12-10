@@ -131,14 +131,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
       className="max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
     >
         {/* Шапка блокнота */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-zinc-900/40">
+        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-[#0E1117]/80">
           <div className="flex items-center gap-2.5">
             <Icons.Book />
             <div>
               <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
                 Блокнот расследования
               </h3>
-              <p className="text-[10px] text-zinc-400 font-medium">
+              <p className="text-[11px] text-zinc-400 font-medium">
                 Личные пометки • Доступно только вам
               </p>
             </div>
@@ -146,7 +146,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer active:scale-95"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#07080B]/85 border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer active:scale-95"
             aria-label="Закрыть блокнот"
           >
             <Icons.Close />
@@ -154,21 +154,21 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
         </div>
 
         {/* Сводка счётчиков отметок (интерактивные фильтры) */}
-        <div className="grid grid-cols-3 gap-2 p-3 bg-zinc-900/30 border-b border-zinc-800/60 text-xs text-center font-sans">
+        <div className="grid grid-cols-3 gap-2 p-3 bg-[#07080B]/70 border-b border-white/10 text-xs text-center font-sans">
           <button
             type="button"
             onClick={() => {
               triggerHaptic('light');
               setFilter('ALL');
             }}
-            className={`p-2 rounded-xl transition cursor-pointer active:scale-95 text-center ${
+            className={`neo-dossier-folder flex-col items-center justify-center p-2 min-h-[44px] cursor-pointer active:scale-95 text-center ${
               filter === 'ALL'
-                ? 'bg-zinc-800/90 border border-white/30 ring-1 ring-white/20'
-                : 'bg-zinc-900/80 border border-white/5 hover:border-white/20'
+                ? 'border-white/35 ring-1 ring-white/20'
+                : 'hover:border-white/25'
             }`}
           >
-            <span className="text-[10px] text-zinc-400 uppercase block font-semibold">Всего в деле</span>
-            <span className="text-xs font-black text-white">{characters.length}</span>
+            <span className="text-[11px] text-zinc-400 uppercase block font-semibold">Всего в деле</span>
+            <span className="text-xs font-black text-white tabular-nums">{characters.length}</span>
           </button>
 
           <button
@@ -177,14 +177,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('CLEARED');
             }}
-            className={`p-2 rounded-xl transition cursor-pointer active:scale-95 text-center ${
+            className={`neo-dossier-folder neo-dossier-folder--law flex-col items-center justify-center p-2 min-h-[44px] cursor-pointer active:scale-95 text-center ${
               filter === 'CLEARED'
-                ? 'bg-blue-900/70 border border-blue-400 ring-1 ring-blue-400/50'
-                : 'bg-blue-950/40 border border-blue-900/40 hover:border-blue-700/60'
+                ? 'ring-1 ring-blue-400/60'
+                : 'opacity-85 hover:opacity-100'
             }`}
           >
-            <span className="text-[10px] text-blue-300 uppercase block font-semibold">Невиновны</span>
-            <span className="text-xs font-black text-blue-400">{clearedCount}</span>
+            <span className="text-[11px] text-blue-300 uppercase block font-semibold">Невиновны</span>
+            <span className="text-xs font-black text-blue-400 tabular-nums">{clearedCount}</span>
           </button>
 
           <button
@@ -193,14 +193,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('SUSPECT');
             }}
-            className={`p-2 rounded-xl transition cursor-pointer active:scale-95 text-center ${
+            className={`neo-dossier-folder neo-dossier-folder--threat flex-col items-center justify-center p-2 min-h-[44px] cursor-pointer active:scale-95 text-center ${
               filter === 'SUSPECT'
-                ? 'bg-rose-900/70 border border-rose-400 ring-1 ring-rose-400/50'
-                : 'bg-rose-950/40 border border-rose-900/40 hover:border-rose-700/60'
+                ? 'ring-1 ring-rose-400/60'
+                : 'opacity-85 hover:opacity-100'
             }`}
           >
-            <span className="text-[10px] text-rose-300 uppercase block font-semibold">Подозреваемые</span>
-            <span className="text-xs font-black text-rose-400">{suspectCount}</span>
+            <span className="text-[11px] text-rose-300 uppercase block font-semibold">Подозреваемые</span>
+            <span className="text-xs font-black text-rose-400 tabular-nums">{suspectCount}</span>
           </button>
         </div>
 
@@ -212,10 +212,10 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('ALL');
             }}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition ${
+            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
               filter === 'ALL'
-                ? 'bg-zinc-800 text-white border border-white/15 shadow-sm'
-                : 'bg-zinc-900/60 text-zinc-400 hover:text-zinc-200 border border-transparent'
+                ? 'bg-white/15 text-white border border-white/25 shadow-sm'
+                : 'bg-[#0E1117]/85 text-zinc-400 hover:text-zinc-200 border border-white/10'
             }`}
           >
             Все ({characters.length})
@@ -226,10 +226,10 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('SUSPECT');
             }}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition ${
+            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
               filter === 'SUSPECT'
                 ? 'bg-rose-950/90 text-rose-300 border border-rose-500/60 shadow-sm'
-                : 'bg-zinc-900/60 text-zinc-400 hover:text-rose-300 border border-transparent'
+                : 'bg-[#0E1117]/85 text-zinc-400 hover:text-rose-300 border border-white/10'
             }`}
           >
             Подозрения ({suspectCount})
@@ -240,10 +240,10 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('CLEARED');
             }}
-            className={`flex-1 py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition ${
+            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
               filter === 'CLEARED'
                 ? 'bg-blue-950/90 text-blue-300 border border-blue-500/60 shadow-sm'
-                : 'bg-zinc-900/60 text-zinc-400 hover:text-blue-300 border border-transparent'
+                : 'bg-[#0E1117]/85 text-zinc-400 hover:text-blue-300 border border-white/10'
             }`}
           >
             Невиновные ({clearedCount})
@@ -253,9 +253,9 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
         {/* Скроллируемая область: список персонажей и текстовое поле */}
         <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
           <div>
-            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 flex items-center justify-between">
+            <div className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-2 flex items-center justify-between gap-2">
               <span>Список персонажей (тап для смены статуса)</span>
-              <span className="text-[10px] text-zinc-500 font-normal">Тап: [?] ➔ [✕] ➔ [!]</span>
+              <span className="text-[11px] text-zinc-500 font-normal shrink-0">Тап: [?] ➔ [✕] ➔ [!]</span>
             </div>
 
             {filteredCharacters.length === 0 ? (
@@ -278,13 +278,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                   return (
                     <button
                       key={char.id}
+                      type="button"
                       onClick={() => handleCycleMark(char.id)}
-                      className={`w-full p-2.5 rounded-2xl border text-left flex items-center justify-between transition cursor-pointer active:scale-[0.98] ${
+                      className={`neo-dossier-folder w-full p-2.5 text-left items-center justify-between cursor-pointer active:scale-[0.98] ${
                         isCleared
-                          ? 'bg-blue-950/40 border-blue-600/70 shadow-[0_0_12px_rgba(37,99,235,0.25)]'
+                          ? 'neo-dossier-folder--law'
                           : isSuspect
-                            ? 'bg-rose-950/40 border-rose-600/70 shadow-[0_0_12px_rgba(225,29,72,0.25)]'
-                            : 'bg-zinc-900/70 border-white/5 hover:border-white/20'
+                            ? 'neo-dossier-folder--threat'
+                            : 'hover:border-white/25'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -304,7 +305,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                           </span>
                         )}
                         <span
-                          className={`text-xs font-bold truncate ${
+                          className={`text-xs font-bold leading-tight ${
                             isCleared
                               ? 'text-blue-200 line-through'
                               : isSuspect
@@ -318,19 +319,19 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
 
                       <div className="shrink-0 ml-2">
                         {isCleared && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-900/60 border border-blue-500/50 text-[10px] font-bold text-blue-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-900/60 border border-blue-500/50 text-[11px] font-bold text-blue-200">
                             <Icons.Check />
                             Невиновен
                           </span>
                         )}
                         {isSuspect && (
-                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-900/60 border border-rose-500/50 text-[10px] font-bold text-rose-200">
+                          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-900/60 border border-rose-500/50 text-[11px] font-bold text-rose-200">
                             <Icons.Alert />
                             Подозрение
                           </span>
                         )}
                         {!isCleared && !isSuspect && (
-                          <span className="px-2 py-0.5 rounded-lg bg-zinc-800 text-[10px] font-medium text-zinc-400 border border-white/5">
+                          <span className="px-2 py-0.5 rounded-lg bg-[#07080B]/85 text-[11px] font-medium text-zinc-400 border border-white/10">
                             Без метки
                           </span>
                         )}
@@ -352,24 +353,24 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               onChange={(e) => handleSetNotesText(e.target.value)}
               placeholder="Записывайте подозрения, исключенные ряды, алиби или версии..."
               rows={3}
-              className="p-3 rounded-2xl bg-zinc-900/90 text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
+              className="p-3 rounded-xl bg-[#0E1117]/90 text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
             />
           </div>
         </div>
 
         {/* Подвал блокнота */}
-        <div className="p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] border-t border-white/10 bg-zinc-900/40 flex items-center justify-between">
+        <div className="neo-dossier-perforation p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-[#0E1117]/80 flex items-center justify-between gap-2">
           <Button
             variant="ghost"
             onClick={handleClear}
-            className="!h-9 px-3 text-xs text-zinc-400 hover:text-zinc-200 transition font-medium"
+            className="min-h-[44px] px-3 text-xs text-zinc-400 hover:text-zinc-200 transition font-medium"
           >
             Сбросить все метки
           </Button>
           <Button
             variant="primary-info"
             onClick={onClose}
-            className="!h-9 px-5 text-xs font-bold uppercase tracking-wider"
+            className="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider"
           >
             Готово
           </Button>

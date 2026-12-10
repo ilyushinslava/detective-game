@@ -14,11 +14,11 @@ export const RatingDeltaBadge: React.FC<RatingDeltaBadgeProps> = ({
   if (rating === undefined) return null;
 
   return (
-    <div className="game-over-rating flex items-center gap-1.5 text-xs font-mono mb-3 px-3 py-1 rounded-lg bg-zinc-900/90 border border-white/10 text-zinc-300">
+    <div className="game-over-rating neo-dossier-folder items-center gap-1.5 text-xs font-mono mb-3 px-3 py-1 text-zinc-300">
       <span>{label}</span>
-      <span className="font-bold text-white">{rating}</span>
+      <span className="font-bold text-white tabular-nums">{rating}</span>
       {ratingDelta !== undefined && (
-        <span className={`font-bold ${ratingDelta >= 0 ? 'text-emerald-400' : 'text-rose-400'}`}>
+        <span className={`font-bold tabular-nums ${ratingDelta >= 0 ? 'text-blue-400' : 'text-rose-400'}`}>
           ({ratingDelta >= 0 ? `+${ratingDelta}` : ratingDelta})
         </span>
       )}

@@ -53,12 +53,16 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
       closeOnBackdrop={false}
       maxWidthClassName="max-w-sm"
       overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
-      className="border-t-2 border-t-blue-500/60 bg-zinc-950/95 p-6 relative overflow-hidden transition-all duration-200 rounded-3xl text-left"
+      className="p-6 text-left"
     >
         {/* Заголовок пульта */}
-        <div className="flex items-center justify-between pb-4 border-b border-white/10">
+        <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2.5">
-            <div className="w-9 h-9 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]">
+            <div className="relative w-10 h-10 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]">
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <Icons.Tv className="w-4 h-4" />
             </div>
             <div>
@@ -78,16 +82,16 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
               setConfirmState('NONE');
               onClose();
             }}
-            className="w-9 h-9 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-xl bg-[#0E1117] border border-white/15 text-zinc-400 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer"
           >
             <Icons.Close className="w-4 h-4" />
           </button>
         </div>
 
         {/* Тело управления */}
-        <div className="py-4 space-y-3">
+        <div className="neo-dossier-perforation py-4 space-y-3">
           {confirmState === 'RESTART' ? (
-            <div className="space-y-3 p-4 rounded-2xl bg-zinc-900/90 border border-amber-500/40 text-center">
+            <div className="neo-dossier-folder flex-col space-y-3 p-4 border-amber-500/40 text-center">
               <p className="text-xs text-zinc-200 font-sans font-medium">
                 Перезапустить матч на телевизоре для всех участников?
               </p>
@@ -109,7 +113,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
               </div>
             </div>
           ) : confirmState === 'LOBBY' ? (
-            <div className="space-y-3 p-4 rounded-2xl bg-zinc-900/90 border border-rose-500/40 text-center">
+            <div className="neo-dossier-folder neo-dossier-folder--threat flex-col space-y-3 p-4 text-center">
               <p className="text-xs text-zinc-200 font-sans font-medium">
                 Прервать текущий матч и вернуть телевизор в комнату ожидания?
               </p>

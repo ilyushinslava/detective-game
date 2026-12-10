@@ -182,7 +182,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-zinc-950/95 border border-white/10 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
+            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-[#0E1117]/95 border border-white/15 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
               {tabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
                 return (
@@ -196,8 +196,8 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                     }}
                     className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-bold uppercase tracking-wider transition-all text-left cursor-pointer touch-manipulation ${
                       isSelected
-                        ? "bg-zinc-800/80 text-white border border-white/15"
-                        : "text-zinc-400 hover:bg-zinc-900 hover:text-zinc-200"
+                        ? "bg-blue-600/20 text-white border border-blue-500/40"
+                        : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
                     }`}
                   >
                     <span>{tab.label}</span>
@@ -265,7 +265,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
           }}
         />
 
-        <div className="pt-3 border-t border-white/10 shrink-0">
+        <div className="neo-dossier-perforation pt-3 shrink-0">
           <Button
             variant="secondary"
             fullWidth

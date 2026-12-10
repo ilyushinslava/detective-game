@@ -52,22 +52,28 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
           >
             <motion.button
               type="button"
+              aria-label="Закрыть"
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.2 }}
               onClick={() => setIsFullscreen(false)}
-              className="absolute top-6 right-6 w-10 h-10 bg-zinc-900/80 border border-white/10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
+              className="absolute top-6 right-6 min-w-[44px] min-h-[44px] neo-card-interactive border border-white/20 rounded-xl flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer z-10"
             >
-              <Icons.Close className="w-5 h-5 text-zinc-400" />
+              <Icons.Close className="w-5 h-5 text-zinc-300" />
             </motion.button>
 
             <motion.div
               layoutId={`identity-card-${character.id}`}
               transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-zinc-800 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-zinc-950"
+              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
               onClick={() => setIsFullscreen(false)}
             >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <motion.img
                 layoutId={`identity-img-${character.id}`}
                 transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
@@ -80,12 +86,12 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
                 transition={{ duration: 0.25, delay: 0.1 }}
-                className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent p-6 pt-20 flex flex-col items-center text-center"
+                className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-6 pt-20 flex flex-col items-center text-center"
               >
-                <span className="text-xs font-mono text-zinc-400 mb-2">
+                <span className="text-xs font-mono text-zinc-300 mb-2">
                   #{character.id.replace("c", "").padStart(2, "0")}
                 </span>
-                <h2 className="text-3xl font-black text-zinc-100 uppercase tracking-wider leading-tight">
+                <h2 className="text-3xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight">
                   {character.name}
                 </h2>
               </motion.div>
@@ -96,24 +102,39 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
 
       <Modal
         isOpen={isOpen}
+        variant={isRed ? "danger" : "center"}
         maxWidth="max-w-sm"
         className="items-center"
       >
         {isPvpPassPhase ? (
           <>
-            <div className={`w-16 h-16 rounded-full ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}>
+            <div
+              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
+            >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <circle cx="12" cy="12" r="10" />
                 <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
               </svg>
             </div>
-            <span className={`text-xs font-bold ${accent} uppercase tracking-widest block mb-1`}>
-              {badge}
-            </span>
-            <h2 className="text-xl font-black text-zinc-100 mb-2">
+            <div
+              className={`neo-clearance-tag ${
+                isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+              } mb-2`}
+            >
+              <div className="neo-clearance-spine" aria-hidden="true" />
+              <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
+                {badge}
+              </span>
+            </div>
+            <h2 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">
               Передайте экран: {targetPlayerName}
             </h2>
-            <p className="text-xs font-medium tracking-normal text-zinc-400 mb-6 leading-relaxed">
+            <p className="text-xs font-medium tracking-normal text-zinc-300 mb-6 leading-relaxed">
               Убедитесь, что соперник не смотрит на экран.
             </p>
             <Button
@@ -127,23 +148,44 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
           </>
         ) : (
           <>
-            <div className={`w-16 h-16 rounded-full ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}>
+            <div
+              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
+            >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <path d="M2 18h20M4 18c0-2 2-3 4-4l2-6h4l2 6c2 1 4 2 4 4M9 13h6" />
               </svg>
             </div>
-            <span className="text-xs font-bold text-zinc-400 uppercase tracking-widest block mb-1">
-              {badge}
-            </span>
-            <h3 className="text-xl font-black text-zinc-100 mb-2">{title}</h3>
+            <div
+              className={`neo-clearance-tag ${
+                isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+              } mb-2`}
+            >
+              <div className="neo-clearance-spine" aria-hidden="true" />
+              <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
+                {badge}
+              </span>
+            </div>
+            <h3 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">{title}</h3>
 
             {character && (
               <motion.div
                 layoutId={`identity-card-${character.id}`}
                 transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-                className="relative w-full h-48 rounded-2xl overflow-hidden border border-zinc-700 my-4 shadow-[0_0_30px_rgba(0,0,0,0.5)] cursor-pointer group bg-zinc-950"
+                style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+                className={`neo-dossier-folder ${
+                  isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
+                } relative w-full h-48 my-4 cursor-pointer group`}
                 onClick={() => characterImage && setIsFullscreen(true)}
               >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 {characterImage ? (
                   <motion.img
                     layoutId={`identity-img-${character.id}`}
@@ -153,19 +195,19 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                     className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
                   />
                 ) : (
-                  <div className="absolute inset-0 bg-zinc-800 flex items-center justify-center text-zinc-500">Нет фото</div>
+                  <div className="absolute inset-0 bg-background-surface flex items-center justify-center text-zinc-400 text-xs font-mono">Нет фото</div>
                 )}
-                <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent p-3 pt-12 flex flex-col items-center">
-                  <span className="text-[10px] font-mono text-zinc-400 mb-1">#{character.id.replace("c", "").padStart(2, "0")}</span>
-                  <span className="text-xl font-black text-zinc-100 uppercase tracking-wider leading-tight text-center mb-1">{character.name}</span>
-                  <div className="flex items-center gap-1.5 bg-black/50 backdrop-blur-md px-2 py-1 rounded-full border border-white/10">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3 h-3 text-zinc-400">
+                <div className="relative z-10 mt-auto w-full bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-3 pt-12 flex flex-col items-center">
+                  <span className="text-[11px] font-mono text-zinc-300 mb-1">#{character.id.replace("c", "").padStart(2, "0")}</span>
+                  <span className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight text-center mb-1.5">{character.name}</span>
+                  <div className="flex items-center gap-1.5 bg-background-main/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15">
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-300 shrink-0">
                       <circle cx="11" cy="11" r="8" />
                       <line x1="21" y1="21" x2="16.65" y2="16.65" />
                       <line x1="11" y1="8" x2="11" y2="14" />
                       <line x1="8" y1="11" x2="14" y2="11" />
                     </svg>
-                    <span className="text-[8px] font-medium tracking-wide text-zinc-300 uppercase">Тапните для полного фото</span>
+                    <span className="text-[11px] font-mono font-medium tracking-wide text-zinc-200 uppercase">Тапните для полного фото</span>
                   </div>
                 </div>
               </motion.div>
@@ -177,7 +219,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
               onClick={onAcceptIdentity}
               className="text-xs font-black uppercase tracking-wider h-12"
             >
-              Принять личность{isRed ? "" : " ➔"}
+              Принять личность
             </Button>
           </>
         )}

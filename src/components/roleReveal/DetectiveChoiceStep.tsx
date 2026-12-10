@@ -18,56 +18,70 @@ export const DetectiveChoiceStep: React.FC<DetectiveChoiceStepProps> = ({
 }) => {
   return (
     <>
-      <div className="flex flex-col items-center flex-1 justify-start w-full">
-        <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2">
-          Выбор личности (1 из 4)
-        </span>
-        <p className="text-[10px] font-mono text-zinc-500 mb-5 uppercase tracking-widest">
+      <div className="relative z-10 flex flex-col items-center flex-1 justify-start w-full">
+        <div className="neo-clearance-tag neo-clearance-tag--law mb-2">
+          <div className="neo-clearance-spine" aria-hidden="true" />
+          <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+            Выбор личности (1 из 4)
+          </span>
+        </div>
+        <p className="text-[11px] font-mono text-zinc-400 mb-4 uppercase tracking-wider">
           Остальные 3 карты составят ваше досье алиби.
         </p>
 
-        <div className="grid grid-cols-2 gap-3 w-full">
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
           {inspectorChoices.map((char) => {
             const isSelected = selectedInspectorId === char.id;
+            const charNum = `#${char.id.replace("c", "").padStart(2, "0")}`;
             const img = char.id
               ? getCharacterPortraitPath(char.id)
               : null;
             return (
-              <div
+              <button
+                type="button"
                 key={char.id}
                 onClick={() => onSelectInspectorId(char.id)}
-                className={`relative flex flex-col justify-between p-4 rounded-2xl border text-left cursor-pointer transition select-none min-h-[105px] overflow-hidden ${
+                className={`neo-clue-slip group cursor-pointer select-none active:scale-[0.98] touch-manipulation ${
                   isSelected
-                    ? "bg-blue-950/40 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.35)] scale-[1.02]"
-                    : "bg-zinc-900/50 border-white/5 hover:border-white/20 text-zinc-400"
+                    ? "!border-blue-500 ring-1 ring-blue-500/70 shadow-[0_0_20px_rgba(37,99,235,0.35)]"
+                    : ""
                 }`}
               >
-                {img && (
-                  <img
-                    src={img}
-                    alt={char.name}
-                    className="absolute inset-0 w-full h-full object-cover opacity-25 pointer-events-none"
-                  />
-                )}
-                <div className="relative z-10 flex items-center justify-between text-[9px] font-mono text-zinc-500">
-                  <span>#{char.id.replace("c", "").padStart(2, "0")}</span>
-                  {isSelected && (
-                    <span className="w-2.5 h-2.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
-                  )}
+                <div className="neo-clue-stub" aria-hidden="true">
+                  <span className="neo-clue-stub-num">{charNum}</span>
                 </div>
-                <div
-                  className={`relative z-10 text-xs font-black uppercase tracking-wider mt-3 ${
-                    isSelected ? "text-blue-100" : "text-zinc-200"
-                  }`}
-                >
-                  {char.name}
+                <div className="neo-clue-body">
+                  <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
+                    <span>{charNum}</span>
+                    {isSelected && (
+                      <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.9)]" />
+                    )}
+                  </div>
+                  <div className="relative z-10 flex items-center gap-2.5 my-1.5">
+                    {img && (
+                      <div className="w-10 h-12 rounded-[5px] overflow-hidden shrink-0 border border-white/15 bg-background-main">
+                        <img
+                          src={img}
+                          alt={char.name}
+                          className="w-full h-full object-cover object-top grayscale contrast-125 opacity-90 pointer-events-none"
+                        />
+                      </div>
+                    )}
+                    <div
+                      className={`font-display text-[15px] font-bold uppercase tracking-wide leading-tight break-words ${
+                        isSelected ? "text-blue-200" : "text-white"
+                      }`}
+                    >
+                      {char.name}
+                    </div>
+                  </div>
                 </div>
-              </div>
+              </button>
             );
           })}
         </div>
       </div>
-      <div className="pt-3 w-full shrink-0">
+      <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
         <button
           onClick={onConfirmChoices}
           disabled={!selectedInspectorId}

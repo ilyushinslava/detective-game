@@ -47,7 +47,7 @@ describe("Защита от регрессий: Радар, подсветка �
     // Персонаж игрока обязан иметь визуальную подсветку центра 3x3 и бейдж 'ВЫ'
     const myCharHighlight = screen.getByTestId("my-character-highlight");
     expect(myCharHighlight).not.toBeNull();
-    expect(myCharHighlight.className).toContain("border-blue-400");
+    expect(myCharHighlight.className).toContain("border-blue-500");
 
     const myCharBadge = screen.getByTestId("my-character-badge");
     expect(myCharBadge).not.toBeNull();
@@ -104,7 +104,7 @@ describe("Защита от регрессий: Радар, подсветка �
     // Центр 'ВЫ' существует
     const myCharHighlight = screen.getByTestId("my-character-highlight");
     expect(myCharHighlight).not.toBeNull();
-    expect(myCharHighlight.className).toContain("border-rose-400");
+    expect(myCharHighlight.className).toContain("border-rose-500");
 
     const myCharBadge = screen.getByTestId("my-character-badge");
     expect(myCharBadge).not.toBeNull();
@@ -151,8 +151,9 @@ describe("Защита от регрессий: Радар, подсветка �
     const radarOverlays = container.querySelectorAll(".radar-marching-stroke");
     expect(radarOverlays.length).toBe(9);
 
-    const pingIndicator = container.querySelector(".animate-ping");
-    expect(pingIndicator).not.toBeNull();
+    const targetMarker = screen.getByTestId("radar-target-marker");
+    expect(targetMarker).not.toBeNull();
+    expect(container.querySelector(".animate-ping")).toBeNull();
   });
 
   it("Тест 4 (Звук: отсутствие процедурного синтеза и один звук на действие): процедуры tvAudio безопасны, click подавляется при action", () => {

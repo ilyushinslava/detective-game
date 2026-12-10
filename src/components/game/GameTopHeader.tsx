@@ -151,7 +151,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
             <line x1="16" y1="17" x2="8" y2="17" />
           </svg>
           {unreadLogCount > 0 && (
-            <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[10px] font-black rounded-full w-4 h-4 flex items-center justify-center shadow-md animate-pulse">
+            <span className="absolute -top-1 -right-1 bg-rose-600 text-white text-[11px] font-mono font-bold rounded-full min-w-[18px] h-[18px] px-1 flex items-center justify-center shadow-md border border-white/25">
               {unreadLogCount}
             </span>
           )}

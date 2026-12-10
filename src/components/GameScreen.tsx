@@ -263,11 +263,13 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
 
       {/* Ожидание переподключения */}
       {(isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
-        <div className="w-full bg-zinc-900 border-b border-zinc-700 text-zinc-300 text-[10px] font-black uppercase tracking-widest py-2 flex justify-center items-center gap-2 shadow-inner z-20">
-          <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-ping" />
-          {typeof opponentDisconnectedNotice === "string"
-            ? opponentDisconnectedNotice
-            : "Соперник переподключается... (ожидание)"}
+        <div className="w-full bg-background-surface border-b border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-2 px-3 flex justify-center items-center gap-2 shadow-inner z-20">
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span>
+            {typeof opponentDisconnectedNotice === "string"
+              ? opponentDisconnectedNotice
+              : "Соперник переподключается... (ожидание)"}
+          </span>
         </div>
       )}
 

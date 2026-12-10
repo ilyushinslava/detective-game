@@ -167,15 +167,15 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
   return (
     <div className="w-full mt-3 text-left">
       <div className="flex items-center justify-between mb-2">
-        <span className="text-[9px] font-black uppercase tracking-widest text-zinc-400">
+        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
           ДОСТУПНЫЕ ДЕЙСТВИЯ
         </span>
-        <span className="text-[8px] font-sans text-zinc-400 font-semibold uppercase tracking-wider flex items-center gap-1">
-          <RoleRevealIcons.Info className="w-3 h-3 text-zinc-500" /> Нажмите для деталей
+        <span className="text-[11px] font-sans text-zinc-400 font-medium flex items-center gap-1">
+          <RoleRevealIcons.Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" /> Нажмите для деталей
         </span>
       </div>
 
-      <div className="grid grid-cols-3 gap-2.5 w-full">
+      <div className="grid grid-cols-3 gap-2 w-full">
         {tiles.map((t) => {
           const isCurrent = activeTooltip === t.id;
           return (
@@ -183,16 +183,16 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
               key={t.id}
               type="button"
               onClick={() => setActiveTooltip((prev) => (prev === t.id ? null : t.id))}
-              className={`rounded-2xl p-3 flex flex-col items-center justify-center gap-2 text-center transition-all cursor-pointer border ${
+              className={`neo-dossier-folder flex-col items-center justify-center gap-2 p-3 text-center cursor-pointer min-h-[76px] active:scale-[0.98] ${
                 isCurrent
                   ? isRed
-                    ? "bg-rose-950/40 border-rose-500/80 shadow-[0_0_15px_rgba(244,63,94,0.3)] scale-[1.02]"
-                    : "bg-blue-950/40 border-blue-500/80 shadow-[0_0_15px_rgba(59,130,246,0.3)] scale-[1.02]"
-                  : "bg-zinc-900/80 border-white/10 hover:border-white/30 active:scale-95 shadow-md"
+                    ? "neo-dossier-folder--threat ring-1 ring-rose-500/70"
+                    : "neo-dossier-folder--law ring-1 ring-blue-500/70"
+                  : "hover:border-white/30"
               }`}
             >
-              {t.icon}
-              <span className="text-[9px] font-black text-zinc-200 uppercase tracking-widest leading-tight">
+              <span className="relative z-10">{t.icon}</span>
+              <span className="relative z-10 text-[11px] font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight break-words">
                 {t.label}
               </span>
             </button>
@@ -202,9 +202,16 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
 
       {/* Плашка пояснения выбранного действия */}
       {selectedTile && (
-        <div className="mt-2.5 p-3 rounded-xl bg-zinc-900/90 border border-white/10 text-[10px] text-zinc-300 font-medium tracking-normal text-left animate-fadeIn leading-relaxed">
-          <b className="text-white uppercase font-black block mb-0.5">{selectedTile.label}:</b>
-          {selectedTile.desc}
+        <div
+          className={`mt-2.5 neo-dossier-folder ${
+            isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
+          } animate-fadeIn`}
+        >
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
+          <div className="relative z-10 p-3 text-xs text-zinc-200 font-medium tracking-normal text-left leading-relaxed">
+            <b className="text-white uppercase font-bold block mb-0.5">{selectedTile.label}:</b>
+            {selectedTile.desc}
+          </div>
         </div>
       )}
     </div>

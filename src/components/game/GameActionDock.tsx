@@ -24,7 +24,7 @@ export interface GameActionButtonsProps {
 }
 
 const ACTION_BTN_TYPOGRAPHY =
-  "font-sans font-black text-[10px] sm:text-xs uppercase tracking-tight sm:tracking-wider";
+  "font-sans font-black text-[11px] sm:text-xs uppercase tracking-tight sm:tracking-wider";
 
 export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
   gameState,
@@ -85,7 +85,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           : isAmber
           ? "bg-gradient-to-b from-amber-700/80 via-amber-900/90 to-zinc-950 text-amber-100 border border-amber-500/40 hover:border-amber-400/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_16px_rgba(0,0,0,0.6)] active:scale-[0.97]"
           : isDisguise
-          ? "bg-gradient-to-b from-zinc-800 via-zinc-900 to-black hover:from-zinc-750 hover:to-zinc-900 text-zinc-100 border border-white/20 hover:border-white/35 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_4px_16px_rgba(0,0,0,0.6)] active:scale-[0.97]"
+          ? "neo-button-secondary active:scale-[0.97]"
           : "neo-button-primary active:scale-[0.97]";
 
         return (
@@ -192,10 +192,10 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
   className = "",
 }) => {
   return (
-    <div className={`neo-card rounded-2xl p-3 sm:p-3.5 border-t-white/20 shadow-xl flex flex-col flex-1 h-full min-h-0 ${className}`}>
-      <div className="flex items-center justify-between pb-2 mb-2 border-b border-white/10 shrink-0">
-        <span className="text-[10px] sm:text-[11px] font-bold text-zinc-300 uppercase tracking-wider flex items-center gap-1.5">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-400">
+    <div className={`neo-dossier-folder neo-dossier-folder--law flex-col flex-1 h-full min-h-0 ${className}`}>
+      <div className="relative z-10 flex items-center justify-between px-3 sm:px-3.5 pt-3 pb-2 border-b border-dashed border-white/15 shrink-0">
+        <span className="text-[11px] font-display font-bold text-zinc-200 uppercase tracking-wider flex items-center gap-1.5">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-blue-400 shrink-0">
             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
             <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
           </svg>
@@ -204,10 +204,10 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
       </div>
       <div
         ref={logContainerRef}
-        className="flex-1 min-h-0 overflow-y-auto space-y-1.5 text-[11px] font-medium tracking-normal text-zinc-300 pr-1.5 custom-scrollbar"
+        className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1.5 px-3 sm:px-3.5 py-2.5 text-[11px] font-medium tracking-normal text-zinc-300 custom-scrollbar"
       >
         {log.length === 0 ? (
-          <div className="text-zinc-600 text-[10px] italic py-2">
+          <div className="text-zinc-500 text-[11px] italic py-2">
             Записи протокола отсутствуют
           </div>
         ) : (

@@ -42,8 +42,19 @@ export const BoardCellOverlay: React.FC<BoardCellOverlayProps> = ({
       </svg>
 
       {isRadarTarget && (
-        <div className="absolute top-1 right-1 w-3 h-3 rounded-full bg-zinc-950/90 border border-blue-400 flex items-center justify-center shadow-[0_0_8px_rgba(59,130,246,0.9)] z-30">
-          <span className="w-1.5 h-1.5 rounded-full bg-blue-400 animate-ping" />
+        <div
+          data-testid="radar-target-marker"
+          className={`absolute top-1 right-1 w-3 h-3 rounded-full bg-background-main/90 border flex items-center justify-center z-30 ${
+            isRedRadar
+              ? "border-rose-400 shadow-[0_0_8px_rgba(225,29,72,0.85)]"
+              : "border-blue-400 shadow-[0_0_8px_rgba(37,99,235,0.85)]"
+          }`}
+        >
+          <span
+            className={`w-1.5 h-1.5 rounded-full ${
+              isRedRadar ? "bg-rose-400" : "bg-blue-400"
+            }`}
+          />
         </div>
       )}
     </div>

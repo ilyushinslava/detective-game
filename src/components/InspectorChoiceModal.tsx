@@ -46,30 +46,43 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
     <div className="fixed inset-0 z-popover flex flex-col items-center justify-end sm:justify-center p-4 select-none pointer-events-none overflow-hidden pt-16">
       {isPVP && !isPassConfirmed ? (
         <div className="absolute inset-0 bg-neo-scrim/90 backdrop-blur-xl flex items-center justify-center p-4 pointer-events-auto">
-          <div className="w-full max-w-sm neo-card border-t-white/20 rounded-3xl p-6 text-center shadow-2xl flex flex-col items-center">
-            <div className="w-16 h-16 rounded-2xl bg-blue-950/60 border border-blue-500/60 flex items-center justify-center text-blue-400 font-black text-2xl mb-6 shadow-[0_0_20px_rgba(59,130,246,0.3)]">
+          <div className="w-full max-w-sm neo-modal-dossier rounded-2xl p-6 text-center flex flex-col items-center">
+            <div className="neo-modal-spine" aria-hidden="true" />
+            <div
+              style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+              className="relative z-10 w-16 h-16 rounded-xl bg-blue-950/45 border border-blue-500/45 flex items-center justify-center text-blue-400 mb-5"
+            >
+              <span className="neo-vf-corner neo-vf-tl" />
+              <span className="neo-vf-corner neo-vf-tr" />
+              <span className="neo-vf-corner neo-vf-bl" />
+              <span className="neo-vf-corner neo-vf-br" />
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               </svg>
             </div>
-            <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest mb-2">
-              Секретные данные
-            </span>
-            <h2 className="text-xl font-black text-zinc-100 uppercase tracking-wider mb-2">
+            <div className="relative z-10 neo-clearance-tag neo-clearance-tag--law mb-2.5">
+              <div className="neo-clearance-spine" aria-hidden="true" />
+              <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                Секретные данные
+              </span>
+            </div>
+            <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
               Передайте экран Оперативнику
             </h2>
-            <p className="text-[10px] font-medium tracking-normal text-zinc-400 mb-6 uppercase leading-relaxed">
+            <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 mb-6 uppercase leading-relaxed">
               Убедитесь, что Маньяк не смотрит на экран перед выбором личности.
             </p>
-            <button
-              onClick={() => setIsPassConfirmed(true)}
-              className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
-            >
-              <span>Я держу телефон один</span>
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
-                <path d="M5 12h14M12 5l7 7-7 7" />
-              </svg>
-            </button>
+            <div className="relative z-10 w-full neo-dossier-perforation pt-3">
+              <button
+                onClick={() => setIsPassConfirmed(true)}
+                className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
+              >
+                <span>Я держу телефон один</span>
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
+                  <path d="M5 12h14M12 5l7 7-7 7" />
+                </svg>
+              </button>
+            </div>
           </div>
         </div>
       ) : (
@@ -88,7 +101,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           >
             <button
               onClick={() => setIsMinimized(false)}
-              className="h-10 px-4 bg-zinc-900/90 backdrop-blur-md border border-white/10 rounded-xl shadow-lg flex items-center justify-center gap-2 text-zinc-300 font-bold uppercase tracking-wider text-[10px] hover:bg-zinc-800 transition cursor-pointer"
+              className="min-h-[44px] px-4 neo-button-secondary rounded-xl shadow-lg flex items-center justify-center gap-2 text-zinc-200 font-bold uppercase tracking-wider text-[11px] transition cursor-pointer"
             >
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
@@ -98,7 +111,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             {selectedId && (
               <button
                 onClick={handleConfirm}
-                className="h-10 px-4 neo-button-primary text-white font-black uppercase tracking-wider text-[10px] rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
+                className="min-h-[44px] px-4 neo-button-primary text-white font-black uppercase tracking-wider text-[11px] rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
               >
                 <span>Подтвердить</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5">
@@ -109,79 +122,93 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           </div>
 
           <div
-            className={`relative w-full max-w-md neo-card border-t-white/20 rounded-3xl p-5 sm:p-6 shadow-2xl flex flex-col text-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
+            className={`relative w-full max-w-md neo-modal-dossier rounded-2xl p-5 sm:p-6 flex flex-col text-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
               isMinimized ? "translate-y-[110%] opacity-0" : "translate-y-0 opacity-100"
             }`}
           >
-            <div className="flex justify-between items-center mb-2">
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest">
+            <div className="neo-modal-spine" aria-hidden="true" />
+            <div className="relative z-10 flex justify-between items-center gap-2 mb-2.5">
+              <span className="text-[11px] font-mono font-bold text-blue-300 uppercase tracking-wider">
                 Оперативное назначение
               </span>
               <button
                 onClick={() => setIsMinimized(true)}
-                className="text-[9px] font-black text-zinc-400 hover:text-white uppercase tracking-widest flex items-center gap-1.5 bg-zinc-900 px-2.5 py-1.5 rounded-lg border border-white/5 transition"
+                className="min-h-[36px] text-[11px] font-bold text-zinc-200 hover:text-white uppercase tracking-wider flex items-center gap-1.5 neo-button-secondary px-2.5 py-1.5 rounded-lg transition cursor-pointer"
               >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 shrink-0">
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
                 Осмотреть поле
               </button>
             </div>
-            <h2 className="text-xl font-black text-zinc-100 uppercase tracking-wider mb-2">
+            <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5">
               Выберите тайную личность (1 из 4)
             </h2>
-            <p className="text-[10px] font-medium tracking-normal text-zinc-400 mb-6 uppercase">
+            <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 mb-5 uppercase">
               Остальные 3 карты составят ваше досье алиби.
             </p>
-            <div className="grid grid-cols-2 gap-3 w-full mb-6">
+            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full mb-5">
               {inspectorChoices.map((char) => {
                 const isSelected = selectedId === char.id;
+                const charNum = `#${char.id.replace("c", "").padStart(2, "0")}`;
                 const img =
                   characterImages[`../assets/characters/${char.id}.webp`]?.default ||
                   characterImages[`./assets/characters/${char.id}.webp`]?.default;
 
                 return (
-                  <div
+                  <button
+                    type="button"
                     key={char.id}
                     onClick={() => setSelectedId(char.id)}
-                    className={`relative flex flex-col justify-between p-4 rounded-2xl border text-left cursor-pointer transition select-none min-h-[110px] overflow-hidden ${
+                    className={`neo-clue-slip group cursor-pointer select-none active:scale-[0.98] touch-manipulation ${
                       isSelected
-                        ? "bg-blue-950/50 border-blue-500 shadow-[0_0_20px_rgba(59,130,246,0.35)] scale-[1.02]"
-                        : "bg-zinc-900/60 backdrop-blur-md border-white/5 hover:border-white/20 text-zinc-400"
+                        ? "!border-blue-500 ring-1 ring-blue-500/70 shadow-[0_0_20px_rgba(37,99,235,0.35)]"
+                        : ""
                     }`}
                   >
-                    {img && (
-                      <img
-                        src={img}
-                        alt={char.name}
-                        className="absolute inset-0 w-full h-full object-cover opacity-30 pointer-events-none"
-                      />
-                    )}
-                    <div className="relative z-10 flex items-center justify-between text-[9px] font-mono text-zinc-500">
-                      <span>#{char.id.replace("c", "").padStart(2, "0")}</span>
-                      {isSelected && (
-                        <span className="w-2.5 h-2.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
-                      )}
+                    <div className="neo-clue-stub" aria-hidden="true">
+                      <span className="neo-clue-stub-num">{charNum}</span>
                     </div>
-                    <div
-                      className={`relative z-10 text-xs font-black uppercase tracking-wider mt-3 ${
-                        isSelected ? "text-blue-100" : "text-zinc-200"
-                      }`}
-                    >
-                      {char.name}
+                    <div className="neo-clue-body">
+                      <div className="relative z-10 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-400">
+                        <span>{charNum}</span>
+                        {isSelected && (
+                          <span className="w-2.5 h-2.5 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.9)]" />
+                        )}
+                      </div>
+                      <div className="relative z-10 flex items-center gap-2.5 my-1.5">
+                        {img && (
+                          <div className="w-10 h-12 rounded-[5px] overflow-hidden shrink-0 border border-white/15 bg-background-main">
+                            <img
+                              src={img}
+                              alt={char.name}
+                              className="w-full h-full object-cover object-top grayscale contrast-125 opacity-90 pointer-events-none"
+                            />
+                          </div>
+                        )}
+                        <div
+                          className={`font-display text-[15px] font-bold uppercase tracking-wide leading-tight break-words ${
+                            isSelected ? "text-blue-200" : "text-white"
+                          }`}
+                        >
+                          {char.name}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+                  </button>
                 );
               })}
             </div>
-            <button
-              onClick={handleConfirm}
-              disabled={!selectedId || !inspectorChoices.some((c) => c.id === selectedId)}
-              className="w-full h-12 neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"
-            >
-              <span>Подтвердить личность</span>
-            </button>
+            <div className="relative z-10 w-full neo-dossier-perforation pt-3">
+              <button
+                onClick={handleConfirm}
+                disabled={!selectedId || !inspectorChoices.some((c) => c.id === selectedId)}
+                className="w-full h-12 neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"
+              >
+                <span>Подтвердить личность</span>
+              </button>
+            </div>
           </div>
         </>
       )}

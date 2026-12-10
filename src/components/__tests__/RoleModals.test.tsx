@@ -96,8 +96,8 @@ describe("InspectorChoiceModal", () => {
     
     expect(screen.getByText("Char One")).toBeDefined();
     
-    const charCard = screen.getByText("Char One").closest("div.cursor-pointer");
-    expect(charCard).toBeDefined();
+    const charCard = screen.getByText("Char One").closest("button");
+    expect(charCard).not.toBeNull();
     fireEvent.click(charCard!);
 
     const confirmBtn = screen.getByText("Подтвердить личность").closest("button");

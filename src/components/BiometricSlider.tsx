@@ -67,9 +67,9 @@ export const BiometricSlider = ({
           style={{ opacity: textOpacity }}
           className="absolute inset-0 flex items-center justify-start pointer-events-none z-10 font-black text-xs md:text-sm uppercase tracking-widest text-zinc-300 select-none pl-[72px] pr-20"
         >
-          <span className="truncate">{text}</span>
+          <span className="leading-tight">{text}</span>
           {price !== undefined && (
-            <span className="absolute right-3 sm:right-3.5 text-[10px] md:text-xs font-mono text-amber-400 flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 shrink-0 shadow-sm">
+            <span className="absolute right-3 sm:right-3.5 text-[11px] md:text-xs font-mono text-amber-400 flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 shrink-0 shadow-sm">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3 text-amber-400 fill-amber-400/20 shrink-0">
                 <circle cx="12" cy="12" r="9" />
                 <path d="M12 6v12M15 9.5a3 3 0 0 0-6 0c0 3 6 2 6 5a3 3 0 0 1-6 0" />
@@ -79,7 +79,7 @@ export const BiometricSlider = ({
           )}
         </motion.div>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 font-black text-xs uppercase tracking-widest text-white select-none gap-2 px-12 animate-pulse">
+        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 font-black text-xs uppercase tracking-widest text-white select-none gap-2 px-12">
           <svg className="animate-spin h-3.5 w-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
@@ -98,7 +98,7 @@ export const BiometricSlider = ({
         style={{ x }}
         onDragEnd={handleDragEnd}
         whileTap={!isTriggered ? { scale: 0.96 } : undefined}
-        className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-rose-500 bg-zinc-950 flex items-center justify-center text-rose-500 z-20 relative shrink-0 transition-shadow duration-300 ${
+        className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-rose-500 bg-background-main flex items-center justify-center text-rose-500 z-20 relative shrink-0 transition-shadow duration-300 ${
           isTriggered
             ? "shadow-[0_0_20px_rgba(255,255,255,0.9)] text-white border-white cursor-default"
             : "shadow-[0_0_15px_rgba(239,68,68,0.8)] cursor-grab active:cursor-grabbing"

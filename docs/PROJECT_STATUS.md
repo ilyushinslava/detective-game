@@ -9,6 +9,17 @@
 
 В новом чате откройте рабочее дерево `C:/Projects/detective-game-local-development` и напишите «Продолжаем работу». Сверьте ветку и рабочую копию через Git. Читайте только профильные документы из [AGENTS.md](../AGENTS.md). Обновляйте этот блок после завершения задачи и перед переносом.
 
+### Волна 1 «Тактильного досье»: боевое поле, рука преступника и экраны раскрытия ролей — 2026-12-10
+
+- **Боевое поле и рука преступника (`CharacterCard.tsx`, `GameBoard.tsx`, `ThiefHand.tsx`, `GameScreen.tsx`, `game/GameTopHeader.tsx`, `game/GameStatusBar.tsx`, `game/GameActionDock.tsx`, `board/BoardCellOverlay.tsx`):**
+  - Удалены запрещённые `purple-*` (`border-purple-500` при пересечении зон `3×3` заменён на сапфировый `#2563EB` / рубиновый `#E11D48` по контексту активной роли) и все `animate-pulse` / `animate-ping` (иконки цели и радара, центр радара, бейдж непрочитанных записей, индикатор переподключения и цели).
+  - `ThiefHand.tsx` переведена на карточки-зацепки `.neo-clue-slip` с перфорированным левым корешком `#XX`, скрепкой, портретом и рубиновыми акцентами `#E11D48` по аналогии с `DetectiveHand.tsx`; карточки оперативных показаний в `GameStatusBar.tsx` и протокол в `GameActionDock.tsx` переведены на `.neo-dossier-folder` с цветовыми корешками; все микрокегли `text-[7px]`–`text-[10px]` подняты до `≥ 11px`.
+- **Раскрытие ролей и передача устройства (`RoleRevealModal.tsx`, `roleReveal/ActionTilesGrid.tsx`, `roleReveal/CharacterRevealCard.tsx`, `roleReveal/DetectiveChoiceStep.tsx`, `roleReveal/FullscreenCharacterPreview.tsx`, `roleReveal/WaitingOpponentOverlay.tsx`, `IdentityRevealModal.tsx`, `InspectorChoiceModal.tsx`, `BiometricSlider.tsx`, `ui/BlindfoldCurtain.tsx`):**
+  - Модалки раскрытия, ожидания, выбора оперативника и шторка `BlindfoldCurtain` переведены на `.neo-modal-dossier` + `.neo-modal-spine` и `.neo-dossier-perforation`; бейджи фаз — на `.neo-clearance-tag`; портретные карточки, полноэкранный просмотр и иконки передачи — с рамкой видоискателя `.neo-vf-corner`; карточки выбора личности (`DetectiveChoiceStep`, `InspectorChoiceModal`) — на `.neo-clue-slip` с `.neo-clue-stub`; плитки действий и карточки задач — на `.neo-dossier-folder`.
+  - Устранены все `animate-pulse`, плоские `bg-zinc-900`, `truncate` на тексте действия `BiometricSlider` и микрокегли `< 11px`; соблюдено правило No Filler Micro-Copy.
+- **Проверки:** 0 нарушений по запрещённым классам в 18 файлах; Vitest (10/10 файлов, 70/70 тестов, актуализированы селекторы в `boardRadarAndRoleHighlights.test.tsx` и `RoleModals.test.tsx`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` — без ошибок.
+- **Следующий шаг:** Выполнить в PowerShell владельца `git push origin feature/local-development`.
+
 ### Перевод боевых экранов ТВ-партии (пульт игрока и ТВ-хост) в стиль «Тактильного досье» — 2026-12-10
 
 - **Мобильный пульт игрока (`ControllerConnectView.tsx`, `ControllerLobbyView.tsx`, `ControllerWaitingView.tsx`, `MobileControllerView.tsx`, `ActionButtonsBar.tsx`):**

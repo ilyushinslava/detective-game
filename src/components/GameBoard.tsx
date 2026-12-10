@@ -352,13 +352,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   (!activeRole && myCharacterId && character.id === myCharacterId)
                 );
 
-                let neighborRole: "red" | "blue" | "purple" | null = null;
+                let neighborRole: "red" | "blue" | null = null;
                 if (!isMyChar) {
                   const isKillerNeighbor = showKillerHints && killerAdjacentSet.has(character.id);
                   const isDetectiveNeighbor = showDetectiveHints && detectiveAdjacentSet.has(character.id);
 
                   if (isKillerNeighbor && isDetectiveNeighbor) {
-                    neighborRole = "purple";
+                    neighborRole = effectiveRoleColor === "red" ? "red" : "blue";
                   } else if (isKillerNeighbor) {
                     neighborRole = "red";
                   } else if (isDetectiveNeighbor) {
@@ -418,9 +418,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                           ? "border-2 border-rose-500"
                           : neighborRole === "blue"
                             ? "border-2 border-blue-500"
-                            : neighborRole === "purple"
-                              ? "border-2 border-purple-500"
-                              : null
+                            : null
                       }
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}
                       isTargetVictim={character.id === targetVictimId}

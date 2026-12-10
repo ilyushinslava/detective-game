@@ -15,7 +15,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   return (
     <>
       {gameState.mode === "SECRET_SERVICE" ? (
-        <div className="w-full px-3 md:px-6 py-1.5 md:py-2 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex flex-col gap-1 text-[10px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full px-3 md:px-6 py-1.5 md:py-2 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between w-full">
             <span className="text-zinc-400 font-medium">Компромат агентов:</span>
             <div className="flex items-center gap-1.5 text-zinc-500 font-medium">
@@ -53,7 +53,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           </div>
         </div>
       ) : (
-        <div className="w-full px-3 md:px-6 py-1 md:py-1.5 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex items-center justify-between text-[10px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full px-3 md:px-6 py-1 md:py-1.5 bg-background-surface/80 border-b border-white/[0.08] backdrop-blur-md flex items-center justify-between text-[11px] md:text-xs text-zinc-400 shrink-0">
           {gameState.mode === "LINE_UP" ? (
             <div className="flex items-center gap-3">
               <span className="text-rose-400 font-bold">Штрафы:</span>
@@ -121,83 +121,92 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       <div className="match-status-detail w-full px-2 sm:px-4 md:px-6 py-1 min-h-9 md:min-h-10 shrink-0 flex items-center justify-center">
         {gameState.lastInterrogation && !gameState.winner ? (
           <div
-            className={`w-full self-stretch py-1 px-3 rounded-xl border flex items-center justify-between text-[10px] md:text-xs shadow-md backdrop-blur-xl ${
+            className={`neo-dossier-folder w-full self-stretch ${
               gameState.lastInterrogation.isNear
-                ? "neo-card border-rose-950/80 border-t-rose-500/50 text-rose-200"
-                : "neo-card border-white/10 border-t-white/25 text-zinc-200"
+                ? "neo-dossier-folder--threat"
+                : "neo-dossier-folder--law"
             }`}
           >
-            <span className="min-w-0 break-words font-semibold mr-2">
-              {gameState.lastInterrogation.interrogator === "DETECTIVE"
-                ? `Алиби (${gameState.lastInterrogation.targetName}): враг рядом?`
-                : `Жертва (${gameState.lastInterrogation.targetName}): законник рядом?`}
-            </span>
-            <span
-              className={`shrink-0 px-2 py-0.5 rounded text-[10px] md:text-xs font-black uppercase border ${
-                gameState.lastInterrogation.isNear
-                  ? "bg-rose-900 text-rose-100 border-rose-500 shadow-sm"
-                  : "bg-blue-950 text-blue-300 border-blue-700"
-              }`}
-            >
-              {gameState.lastInterrogation.isNear ? "Враг рядом" : "Вне зоны"}
-            </span>
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 flex items-center justify-between text-[11px] md:text-xs text-zinc-200">
+              <span className="min-w-0 break-words font-semibold mr-2">
+                {gameState.lastInterrogation.interrogator === "DETECTIVE"
+                  ? `Алиби (${gameState.lastInterrogation.targetName}): враг рядом?`
+                  : `Жертва (${gameState.lastInterrogation.targetName}): законник рядом?`}
+              </span>
+              <span
+                className={`shrink-0 px-2 py-0.5 rounded text-[11px] md:text-xs font-mono font-bold uppercase border ${
+                  gameState.lastInterrogation.isNear
+                    ? "bg-rose-950/90 text-rose-100 border-rose-500/70 shadow-sm"
+                    : "bg-blue-950/90 text-blue-200 border-blue-600/70"
+                }`}
+              >
+                {gameState.lastInterrogation.isNear ? "Враг рядом" : "Вне зоны"}
+              </span>
+            </div>
           </div>
         ) : gameState.lastSpyInterrogation && !gameState.winner ? (
-          <div className="w-full self-stretch py-1 px-3 rounded-xl border neo-card border-white/10 border-t-white/25 flex items-center justify-between text-[10px] md:text-xs shadow-md backdrop-blur-xl">
-            <span className="min-w-0 break-words font-bold text-zinc-300 mr-2">
-              Допрос:{" "}
-              <b className="text-zinc-100">
-                {gameState.lastSpyInterrogation.targetName}
-              </b>
-            </span>
-            <div className="flex flex-wrap justify-end gap-1.5 max-w-[60%]">
-              {gameState.spies?.map((spy) => {
-                const hasContact =
-                  gameState.lastSpyInterrogation?.raisedHandsPlayerNames.includes(
-                    spy.name
+          <div className="neo-dossier-folder neo-dossier-folder--law w-full self-stretch">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 flex items-center justify-between text-[11px] md:text-xs">
+              <span className="min-w-0 break-words font-bold text-zinc-300 mr-2">
+                Допрос:{" "}
+                <b className="text-zinc-100">
+                  {gameState.lastSpyInterrogation.targetName}
+                </b>
+              </span>
+              <div className="flex flex-wrap justify-end gap-1.5 max-w-[60%]">
+                {gameState.spies?.map((spy) => {
+                  const hasContact =
+                    gameState.lastSpyInterrogation?.raisedHandsPlayerNames.includes(
+                      spy.name
+                    );
+                  return (
+                    <span
+                      key={spy.id}
+                      className={`px-2 py-0.5 rounded text-[11px] font-mono font-bold uppercase border ${
+                        hasContact
+                          ? "bg-rose-950 text-rose-200 border-rose-600/70 shadow-sm"
+                          : "bg-background-main text-zinc-400 border-white/10"
+                      }`}
+                    >
+                      {spy.name.replace("Агент «", "").replace("»", "")}:{" "}
+                      {hasContact ? "РЯДОМ" : "НЕТ"}
+                    </span>
                   );
-                return (
-                  <span
-                    key={spy.id}
-                    className={`px-2 py-0.5 rounded text-[10px] font-black uppercase border ${
-                      hasContact
-                        ? "bg-rose-950 text-rose-300 border-rose-700 shadow-sm"
-                        : "bg-zinc-950 text-zinc-500 border-zinc-800"
-                    }`}
-                  >
-                    {spy.name.replace("Агент «", "").replace("»", "")}:{" "}
-                    {hasContact ? "РЯДОМ" : "НЕТ"}
-                  </span>
-                );
-              })}
+                })}
+              </div>
             </div>
           </div>
         ) : gameState.mode === "MANIAC_VS_OPERATIVE" &&
           gameState.victimList.length > 0 &&
           !gameState.winner ? (
-          <div className="w-full self-stretch py-1 px-3 sm:px-4 rounded-xl border border-rose-950/70 border-t-rose-500/50 bg-gradient-to-b from-rose-950/50 via-zinc-950/80 to-black/95 shadow-[inset_0_1px_0_rgba(244,63,94,0.25),0_4px_16px_rgba(0,0,0,0.6)] backdrop-blur-xl flex items-center justify-between text-[10px] md:text-xs">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.8)] animate-pulse shrink-0" />
-              <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[10px] md:text-xs">
-                Цель:
-              </span>
-              <span className="min-w-0 text-zinc-100 font-black">
-                {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
-                  gameState.victimList[0]}
-              </span>
-              <span className="text-[10px] md:text-xs font-semibold tracking-normal text-rose-400/90 shrink-0">
-                (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
-              </span>
-            </div>
-            <div className="shrink-0 font-medium tracking-normal text-[10px] md:text-xs text-zinc-400 ml-2 flex items-center gap-1.5">
-              <span>В очереди:</span>
-              <b aria-label={`В очереди: ${gameState.victimList.length}`} className="font-bold tabular-nums text-rose-300 bg-rose-950/70 border border-rose-800/60 px-1.5 py-0.5 rounded text-[10px] md:text-xs shadow-inner">
-                {gameState.victimList.length}
-              </b>
+          <div className="neo-dossier-folder neo-dossier-folder--threat w-full self-stretch">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 sm:px-4 flex items-center justify-between text-[11px] md:text-xs">
+              <div className="flex items-center gap-2 min-w-0">
+                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
+                <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[11px] md:text-xs">
+                  Цель:
+                </span>
+                <span className="min-w-0 text-zinc-100 font-black">
+                  {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
+                    gameState.victimList[0]}
+                </span>
+                <span className="text-[11px] md:text-xs font-mono font-semibold tracking-normal text-rose-300 shrink-0">
+                  (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
+                </span>
+              </div>
+              <div className="shrink-0 font-medium tracking-normal text-[11px] md:text-xs text-zinc-300 ml-2 flex items-center gap-1.5">
+                <span>В очереди:</span>
+                <b aria-label={`В очереди: ${gameState.victimList.length}`} className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded text-[11px] md:text-xs shadow-inner">
+                  {gameState.victimList.length}
+                </b>
+              </div>
             </div>
           </div>
         ) : (
-          <div className="w-full self-stretch py-1 px-3 rounded-xl border border-dashed border-white/10 bg-black/30 flex items-center justify-center text-[10px] md:text-xs text-zinc-500 font-medium">
+          <div className="w-full self-stretch py-1 px-3 rounded-lg border border-dashed border-white/15 bg-background-surface/60 flex items-center justify-center text-[11px] md:text-xs text-zinc-400 font-medium">
             Оперативные показания: ожидание допроса
           </div>
         )}

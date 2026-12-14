@@ -1262,3 +1262,16 @@ img, svg, button {
   .controller-actions { --controller-action-rows: 3; }
   .controller-action-grid > [data-compact-pair] { grid-column: auto; }
 }
+
+@media (max-height: 42rem) {
+  /* На пульте дуэли всего две команды. Одна строка оставляет место именам на поле 5×5. */
+  .controller-actions[data-duel] { --controller-action-rows: 1; }
+  .controller-actions[data-duel] .controller-action-grid > button { grid-column: auto; }
+
+  .auth-recovery form { @apply gap-1.5 my-0; }
+  .auth-recovery .auth-fields { min-height: 0; }
+  .auth-recovery .auth-fields > div { @apply gap-1; }
+  .auth-recovery .auth-actions { padding-top: 0; }
+  .auth-recovery .auth-field { @apply pb-4; }
+  .auth-recovery .auth-field > p { position: static; }
+}

@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { expectInSafeArea, expectNoDocumentScroll, expectNoOverflow, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
+import { expectCompactLayout, expectInSafeArea, expectNoDocumentScroll, expectNoOverflow, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
 
 const localOnly = (route) =>
   new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort();
@@ -65,10 +65,10 @@ async function openTables(player, mobile) {
   await button.click();
 }
 
-async function createAndJoin(host, guest) {
+async function createAndJoin(host, guest, mode = "MANIAC_VS_OPERATIVE") {
   await openTables(host, false);
   await host.page.getByRole("button", { name: /Создать партию/ }).click();
-  await host.page.getByRole("combobox").selectOption("MANIAC_VS_OPERATIVE");
+  await host.page.getByRole("combobox").selectOption(mode);
   await host.page.getByRole("button", { name: "Создать", exact: true }).click();
   await expect(host.page.getByText(/открытый стол.*вход без пароля/i)).toBeVisible();
   await openTables(guest, true);
@@ -710,6 +710,8 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
     const cells = phone.page.getByTestId("controller-locator").locator("[role='button']");
     const accuse = phone.page.getByRole("button", { name: "Обвинение", exact: true });
     await expect(cells).toHaveCount(25);
+    await compact(phone.page);
+    await expectCompactLayout(phone.page, phone.page.locator(".controller-match"));
     await expect(accuse).toBeDisabled();
     for (const [index, card] of board.entries()) {
       await expect(cells.nth(index)).toHaveAccessibleName(card.name);
@@ -844,5 +846,46 @@ test("После переподключения серверный тайм-ау
     }
   } finally {
     await Promise.all(players.map((player) => player.context.close()));
+  }
+});
+
+async function compact(page) {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await setMobileSafeArea(page);
+}
+
+for (const screen of ["Меню", "Режимы", "Восстановление"]) {
+  test("375×667 — " + screen, async ({ page }) => {
+    await page.route("**/*", localOnly);
+    await compact(page);
+    await page.goto("./");
+    await page.getByText("Коснитесь, чтобы войти").click();
+    const solo = page.getByRole("button", { name: /Одиночная игра/i });
+    await expect(solo).toBeVisible();
+    if (screen === "Режимы") {
+      await solo.click();
+      await expect(page.getByText("Выбор игры")).toBeVisible();
+    }
+    if (screen === "Восстановление") {
+      await page.getByTitle("Войти", { exact: true }).click();
+      await page.getByText("Восстановить по резервному ключу").click();
+      await expect(page.getByText(/НОВЫЙ ПАРОЛЬ/)).toBeVisible();
+      return expectCompactLayout(page, page.getByRole("dialog"));
+    }
+    await expectCompactLayout(page);
+  });
+}
+
+test("375×667 — дуэль", async ({ browser, baseURL }) => {
+  const host = await openPlayer(browser, baseURL, false);
+  const guest = await openPlayer(browser, baseURL, true);
+  try {
+    await compact(guest.page);
+    await createAndJoin(host, guest, "LINE_UP");
+    await ready([host, guest]);
+    await expect(guest.page.getByRole("button", { name: /Задать вопрос/i })).toBeVisible();
+    await expectCompactLayout(guest.page);
+  } finally {
+    await Promise.all([host.context.close(), guest.context.close()]);
   }
 });

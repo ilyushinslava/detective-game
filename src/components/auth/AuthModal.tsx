@@ -279,7 +279,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       maxWidth="max-w-md"
       showCloseButton={true}
       zIndexClass="z-popover"
-      className="p-5 sm:p-6 text-left"
+      className={`p-5 sm:p-6 text-left ${isRecoveryMode ? "auth-recovery" : ""}`}
     >
       {step === "RECOVERY_KEY" ? (
         <RecoveryKeyView
@@ -327,7 +327,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           {/* Контейнер с фиксированной минимальной высотой для предотвращения скачков интерфейса (Layout Shift) */}
-          <div className="min-h-[350px] sm:min-h-[360px] flex flex-col justify-between">
+          <div className="auth-fields min-h-[350px] sm:min-h-[360px] flex flex-col justify-between">
             <div className="flex flex-col gap-2.5">
               {/* Информационный текст */}
               <p className="text-[11px] font-sans text-zinc-400 leading-relaxed">
@@ -362,7 +362,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
-              <div className="relative pb-9">
+              <div className="auth-field relative pb-9">
                 <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {tab === "SIGN_IN" && isRecoveryMode ? "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID" : a.login}
                 </label>
@@ -409,7 +409,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               )}
 
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
-              <div className="relative pb-9">
+              <div className="auth-field relative pb-9">
                 <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {tab === "SIGN_IN" && isRecoveryMode ? "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)" : a.password}
                 </label>
@@ -506,7 +506,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             </label>
 
             {/* Кнопки формы: строго w-full */}
-            <div className="flex flex-col gap-2 mt-auto pt-3">
+            <div className="auth-actions flex flex-col gap-2 mt-auto pt-3">
               <Button
                 variant="primary"
                 fullWidth

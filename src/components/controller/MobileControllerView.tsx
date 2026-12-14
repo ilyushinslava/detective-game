@@ -1455,7 +1455,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       />
 
       {/* Доступные действия (SSOT ActionButtonsBar) */}
-      <div className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
+      <div data-duel={isDuel || undefined} className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
         <div className="mb-1 flex min-h-11 shrink-0 items-center justify-between gap-2">
           <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
           {handIds.length > 0 && (

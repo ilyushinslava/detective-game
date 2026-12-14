@@ -145,7 +145,7 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between p-3 select-none overflow-hidden relative">
+    <div className="h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
       <header className="w-full max-w-xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
         <button

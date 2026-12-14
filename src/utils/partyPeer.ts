@@ -192,7 +192,7 @@ class PartyService {
       import.meta.env?.MODE === "test" ||
       Boolean(import.meta.env?.VITEST);
 
-    if (isTestEnv) {
+    if (!import.meta.env.PROD && isTestEnv) {
       try {
         const {
           resolveRoomsByMorse,
@@ -1080,7 +1080,7 @@ class PartyService {
       (typeof process !== "undefined" && (Boolean(process.env?.VITEST) || process.env?.NODE_ENV === "test")) ||
       import.meta.env?.MODE === "test" ||
       Boolean(import.meta.env?.VITEST);
-    if (isTestEnv && targetParam === "roomCode") {
+    if (!import.meta.env.PROD && isTestEnv && targetParam === "roomCode") {
       try {
         const { publicRoomsRegistry, roomToMorseRegistry } = await import("../server/index");
         const meta = publicRoomsRegistry.get(roomCode);

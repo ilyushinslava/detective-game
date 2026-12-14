@@ -30,7 +30,9 @@ jobs:
         run: npm ci
 
       - name: Strict Typecheck (TypeScript)
-        run: npx tsc --noEmit
+        run: |
+          npx tsc --noEmit
+          npx tsc --noEmit -p tsconfig.app.json
 
       - name: Run Vitest Suite
         run: npx vitest run

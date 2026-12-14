@@ -83,7 +83,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
   // Поллинг публичных комнат при нахождении на вкладке TABLES или HOME (для ПК-сайдбара)
   useEffect(() => {
     if (!shouldPollRooms) return;
-    if (useMockRooms) {
+    if (import.meta.env.DEV && useMockRooms) {
       setPublicRooms(MOCK_NETWORK_ROOMS);
       setRoomListStatus("ready");
       return;

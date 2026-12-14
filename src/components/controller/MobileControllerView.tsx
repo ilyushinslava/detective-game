@@ -22,6 +22,7 @@ import { ControllerIcons as Icons } from './controllerIcons';
 import { ControllerMatchResult } from './ControllerMatchResult';
 import { ControllerShiftPanel, type ShiftWizardStep } from './ControllerShiftPanel';
 import { HostTvRemoteModal } from './HostTvRemoteModal';
+import { DuelQuestionCatalogModal } from '../duel/DuelQuestionCatalogModal';
 import { safeLocalStorage } from '../../utils/storage';
 import { Icons as UiIcons } from '../ui/Icons';
 import { partyService } from '../../utils/partyPeer';
@@ -321,6 +322,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [isLogOpen, setIsLogOpen] = useState(false);
   const [isNotebookOpen, setIsNotebookOpen] = useState(false);
   const [isRulesOpen, setIsRulesOpen] = useState(false);
+  const [isQuestionCatalogOpen, setIsQuestionCatalogOpen] = useState(false);
   const logContainerRef = useRef<HTMLDivElement>(null);
   const [pendingAction, setPendingAction] = useState<ActionDef | null>(null);
   const [isPeeking, setIsPeeking] = useState(false);
@@ -397,6 +399,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   useEffect(() => {
     setSelectedTargetId(null);
     setPendingAction(null);
+    setIsQuestionCatalogOpen(false);
     setShiftStep('IDLE');
     setIsPeeking(false);
     setIsAwaitingTurnEnd(false);
@@ -665,7 +668,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
     triggerHaptic('light');
     if (act.id === 'DUEL_ASK_QUESTION') {
-      onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId: 'q_gender' } });
+      setIsQuestionCatalogOpen(true);
       return;
     }
     if (act.id === 'EXONERATE') {
@@ -1637,6 +1640,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           </div>
         </div>
       )}
+
+      <DuelQuestionCatalogModal
+        isOpen={isQuestionCatalogOpen}
+        onClose={() => setIsQuestionCatalogOpen(false)}
+        onSelectQuestion={(questionId) => onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId } })}
+      />
 
       {/* Личный блокнот расследования */}
       <DetectiveNotebookModal

@@ -1025,7 +1025,8 @@ if (process.env.NODE_ENV !== 'test') {
     );
 
     if (process.argv.includes('--open') || process.env.STANDALONE_OPEN_BROWSER === '1') {
-      openDefaultBrowser(`http://localhost:${boundPort}`);
+      const browserHost = getPreferredLanHosts(boundPort, process.env.STANDALONE_HOST)[0] || `localhost:${boundPort}`;
+      openDefaultBrowser(`http://${browserHost}`);
     }
 
     if (shuttingDown) return;

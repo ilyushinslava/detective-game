@@ -32,6 +32,19 @@ describe("MobileControllerView Component", () => {
     expect(dispatch).toHaveBeenCalledWith({ type: action, payload: { targetId: hand[1] } });
   });
 
+  it("sends the question selected in the catalogue", () => {
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    const dispatch = vi.fn();
+    render(<MobileControllerView gameState={state} playerRole="DETECTIVE" onDispatchAction={dispatch} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Вопрос/i }));
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Это мужчина?"));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
+    expect(dispatch).toHaveBeenCalledWith({ type: "DUEL_ASK_QUESTION", payload: { questionId: "q_gender_male" } });
+  });
+
   it("renders waiting screen when it is not player's turn", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "DETECTIVE";

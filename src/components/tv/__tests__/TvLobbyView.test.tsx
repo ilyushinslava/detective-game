@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup } from "@testing-library/react";
+import { render, screen, cleanup, waitFor } from "@testing-library/react";
 import { TvLobbyView } from "../TvLobbyView";
 import { TvPauseModal } from "../TvPauseModal";
 
@@ -93,6 +93,27 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
       );
       expect(screen.getByTestId("join-qr").getAttribute("data-url")).toBe(expectedUrl);
     } finally {
+      window.history.replaceState(null, "", originalUrl);
+      if (oldHost === null) localStorage.removeItem("dev_tv_lan_host");
+      else localStorage.setItem("dev_tv_lan_host", oldHost);
+    }
+  });
+
+  it("получает LAN-адрес сервера для QR при открытии через localhost", async () => {
+    const originalUrl = window.location.href;
+    const oldHost = localStorage.getItem("dev_tv_lan_host");
+    const fetchMock = vi.spyOn(globalThis, "fetch").mockResolvedValue({
+      ok: true,
+      json: async () => ({ lanHosts: ["192.168.1.40:1999"] }),
+    } as Response);
+    try {
+      localStorage.removeItem("dev_tv_lan_host");
+      window.history.replaceState(null, "", "/");
+      render(<TvLobbyView roomCode="room" />);
+      await waitFor(() => expect(screen.getByTestId("join-qr").getAttribute("data-url"))
+        .toBe("http://192.168.1.40:1999/?room=room&clientType=CONTROLLER"));
+    } finally {
+      fetchMock.mockRestore();
       window.history.replaceState(null, "", originalUrl);
       if (oldHost === null) localStorage.removeItem("dev_tv_lan_host");
       else localStorage.setItem("dev_tv_lan_host", oldHost);

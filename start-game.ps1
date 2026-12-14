@@ -142,7 +142,8 @@ if (-not $ForceBuild -and (Test-LocalPortOpen -TargetPort $Port)) {
             if (-not $NoBrowser -and -not $CheckOnly) {
                 Write-Host ""
                 Write-Host "Открываем игру в браузере по умолчанию..." -ForegroundColor Cyan
-                Start-Process "http://localhost:$Port" | Out-Null
+                $browserHost = if ($health.lanHosts -and $health.lanHosts.Count -gt 0) { $health.lanHosts[0] } else { "localhost:$Port" }
+                Start-Process "http://$browserHost" | Out-Null
             }
             exit 0
         }

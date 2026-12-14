@@ -1,6 +1,7 @@
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
+import { isAndroidTvDevice } from "./utils/isAndroidTvDevice";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType, type OpponentType, type Role, type GameState } from "./types/game";
 import { MainMenu } from "./components/MainMenu";
@@ -58,7 +59,10 @@ const ControllerLobbyView = lazy(() => import("./components/controller/Controlle
 
 
 export default function App() {
-  const isAndroidTv = useMemo(() => Capacitor.getPlatform() === "android", []);
+  const isAndroidTv = useMemo(
+    () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
+    [],
+  );
   const urlParams = useMemo(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""), []);
   const clientTypeParam = (urlParams.get("clientType") || urlParams.get("role"))?.toUpperCase();
   const targetRoomParam = urlParams.get("targetRoom");

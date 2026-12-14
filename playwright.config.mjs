@@ -3,7 +3,8 @@ import { defineConfig } from "@playwright/test";
 const host = "127.0.0.1";
 const frontendPort = 17317;
 const backendPort = 17399;
-const frontend = `http://${host}:${frontendPort}/detective-game/`;
+const basePath = "/detective-game/";
+const frontend = `http://${host}:${frontendPort}${basePath}`;
 const backend = `http://${host}:${backendPort}`;
 
 // Проверки готовности Playwright должны обращаться к серверам напрямую.
@@ -42,6 +43,7 @@ export default defineConfig({
       command: `npm run dev -- --host ${host} --port ${frontendPort} --strictPort`,
       url: frontend,
       env: {
+        VITE_BASE_PATH: basePath,
         VITE_WS_GATEWAY: backend,
         VITE_SUPABASE_URL: "",
         VITE_SUPABASE_ANON_KEY: "",

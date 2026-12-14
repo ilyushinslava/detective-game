@@ -25,11 +25,11 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
     <div
       className={`neo-dossier-folder ${
         status === "error" ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-      } flex-col items-center justify-center py-12 [@media(max-height:700px)]:py-4 px-6 text-center my-auto max-w-lg mx-auto w-full`}
+      } flex-col items-center justify-center py-12 [@media(min-height:621px)_and_(max-height:700px)]:py-4 h-compact:py-2 px-6 text-center my-auto max-w-lg mx-auto w-full`}
     >
       <div className="neo-modal-spine" />
       <div className={`relative mb-5 h-compact:mb-2 flex flex-col items-center justify-center ${
-        status === "error" ? "h-compact:hidden" : ""
+        status === "error" ? "[@media(max-height:700px)]:hidden" : ""
       }`}>
         {/* Оптический видоискатель слежки */}
         <div className="size-20 sm:size-24 h-compact:size-12 rounded-2xl border border-white/10 bg-zinc-950/80 p-3 flex items-center justify-center relative shadow-[inset_0_2px_20px_rgba(0,0,0,0.9)] backdrop-blur-md">
@@ -90,7 +90,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
       )}
       {status === "error" && (
         <>
-          <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 h-compact:mb-2 font-sans">
+          <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 [@media(max-height:700px)]:mb-1 font-sans">
             Проверьте подключение к интернету и попробуйте ещё раз.
           </p>
           <Button variant="secondary" onClick={onRetry}>Повторить загрузку</Button>

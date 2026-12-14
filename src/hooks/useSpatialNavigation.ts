@@ -21,7 +21,7 @@ export function useSpatialNavigation({
 }: SpatialNavigationOptions = {}) {
   const getFocusableElements = useCallback((): HTMLElement[] => {
     const root = containerRef?.current || document;
-    const selector = 'button:not([disabled]), [tabindex="0"]:not([disabled]), input:not([disabled]), [role="button"]:not([disabled])';
+    const selector = 'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]:not([disabled]), input:not([disabled]):not([tabindex="-1"]), [role="button"]:not([disabled]):not([tabindex="-1"])';
     const elements = Array.from(root.querySelectorAll<HTMLElement>(selector));
     return elements.filter((el) => {
       const style = window.getComputedStyle(el);

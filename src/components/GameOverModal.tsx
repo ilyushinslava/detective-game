@@ -276,7 +276,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           />
         </div>
 
-        <div className="neo-dossier-perforation w-full pt-4">
+        <div className="game-over-actions neo-dossier-perforation w-full pt-4">
           <GameOverActions
             isMultiplayer={isMultiplayer}
             onRestart={onRestart}

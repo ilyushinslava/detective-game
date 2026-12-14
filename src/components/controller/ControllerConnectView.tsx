@@ -296,7 +296,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   return (
-    <div className="flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y">
+    <div className={`flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pt-[max(0.5rem,env(safe-area-inset-top))] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))]' : ''}`}>
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
@@ -349,7 +349,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       </AnimatePresence>
 
       {/* Карточка пропуска: позывной агента */}
-      <div className="max-w-sm mx-auto w-full my-2 h-compact:my-1 relative z-10 shrink-0">
+      <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:700px)]:my-0 relative z-10 shrink-0">
         <div className="neo-dossier-folder neo-dossier-folder--law w-full">
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:p-2 space-y-1.5">
@@ -404,8 +404,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
       {!targetId && (
-        <div className="max-w-sm mx-auto w-full mb-3 h-compact:mb-1 relative z-10 shrink-0">
-          <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
+        <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:700px)]:mb-1 h-compact:mb-0 relative z-10 shrink-0">
+          <div className="grid grid-cols-2 p-1 h-compact:py-0.5 rounded-2xl neo-card">
             <Button
               variant={activeTab === 'CAMERA' ? 'primary' : 'ghost'}
               aria-pressed={activeTab === 'CAMERA'}
@@ -475,9 +475,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
       {/* ============================================================ */}
       {(targetId || activeTab === 'MORSE') && (
-        <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? 'h-compact:py-0' : ''}`}>
+        <div className="flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 h-compact:py-0 [&>*]:shrink-0">
           {/* Дисплей сигналов Морзе */}
-          <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-1">
+          <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-0">
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 space-y-2 h-compact:space-y-1">
               <div className="flex items-center justify-between w-full px-0.5">
@@ -512,8 +512,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
           {/* Телеграфный ключ */}
           <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
-            <div className={`w-full flex flex-col items-center space-y-3 ${activeBannerText ? 'h-compact:space-y-0' : 'h-compact:space-y-1'}`}>
-              <div className={`relative size-44 [@media(min-height:621px)_and_(max-height:700px)]:size-32 flex items-center justify-center select-none touch-none ${activeBannerText ? 'h-compact:size-[5.5rem] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : 'h-compact:size-24'}`}>
+            <div className="w-full flex flex-col items-center space-y-3 [@media(max-height:700px)]:space-y-0">
+              <div className={`relative size-44 h-compact:size-20 [@media(min-height:621px)_and_(max-height:700px)]:size-24 flex items-center justify-center select-none touch-none ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : ''}`}>
                 <svg
                   className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                   viewBox="0 0 180 180"

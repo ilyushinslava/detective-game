@@ -139,6 +139,17 @@ img, svg, button {
   .game-over-screen .game-over-exit { @apply mt-1.5; }
 }
 
+@media (max-height: 620px) {
+  .game-over-screen { @apply p-2; }
+  .game-over-screen .game-over-outcome { @apply mb-1; }
+  .game-over-screen .game-over-details { @apply mb-1; }
+  .game-over-screen .game-over-participants { @apply mb-1; }
+  .game-over-participants .game-over-participant { @apply min-h-20; }
+  .game-over-screen .game-over-actions { @apply pt-1; }
+  .game-over-screen .game-over-rematches { @apply gap-1; }
+  .game-over-screen .game-over-exit { @apply mt-1; }
+}
+
 .tv-root .neo-card,
 .tv-root .neo-panel,
 .tv-root .neo-card-interactive {

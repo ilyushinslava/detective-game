@@ -100,9 +100,9 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
       {/* ========================================================================= */}
       {/* 2. МОБИЛКА (до lg) - ОРИГИНАЛЬНАЯ BOTTOM-HEAVY THUMB-ZONE (СНИЗУ ВВЕРХ)   */}
       {/* ========================================================================= */}
-      <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:pb-2">
+      <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 [@media(min-height:621px)_and_(max-height:700px)]:pb-2 h-compact:gap-1 h-compact:py-1">
         {/* [ВЕРХНЯЯ ПОЛОВИНА]: Премиальная кинематографичная типографика (Cinematic Typography 2.0) */}
-        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl border border-white/[0.04] [@media(max-height:700px)]:min-h-min [@media(max-height:700px)]:py-1">
+        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl border border-white/[0.04] [@media(max-height:700px)]:min-h-min [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
           {/* Фоновая тактическая сетка */}
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
           {/* Мягкая рассеянная неоновая сфера (flare) прямо за названием игры */}
@@ -136,7 +136,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
         </div>
 
         {/* [НИЖНЯЯ ЧАСТЬ / THUMB-ZONE]: Интерактивный стек (снизу вверх: Быстрая игра, Сетка режимов, Справочник/Обучение) */}
-        <div className="w-full flex flex-col gap-3 shrink-0 [@media(max-height:700px)]:gap-2">
+        <div className="w-full flex flex-col gap-3 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
           {/* [ЕЩЕ ВЫШЕ] Горизонтальный ряд «Справочник» и «Обучение» */}
           {/* Верхняя панель: Справочник и Обучение */}
           <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
@@ -185,7 +185,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </div>
 
           {/* [НАД НИМ] Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 w-full">
+          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
             {/* Режим 1 (1 колонка): Одиночная (PVE) */}
             <Card
               as="button"

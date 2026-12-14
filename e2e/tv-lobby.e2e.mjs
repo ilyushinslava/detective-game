@@ -25,6 +25,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     ]);
     const [tv, host, guest] = await Promise.all(contexts.map((context) => context.newPage()));
     let readyPacket;
+    let latestRoomStatus;
     let holdServerPermission = true;
     let tvSocket;
     try {
@@ -33,6 +34,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
         const server = socket.connectToServer();
         server.onMessage((message) => {
           const packet = JSON.parse(message.toString());
+          if (packet.type === "ROOM_STATUS") latestRoomStatus = packet;
           if (packet.type === "ROOM_STATUS" && packet.status === "READY_TO_START" && holdServerPermission) {
             // Сервер выставляет разрешение одновременно с последней готовностью.
             // Задерживаем его только на ТВ, чтобы проверить промежуточное состояние.
@@ -54,7 +56,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
         const modes = tv.getByRole("button", { name: /4 ЦЕЛИ|8 КРАЖ|ШПИОНЫ/ });
         await expect(modes).toHaveCount(3);
         const badgeY = await modes.evaluateAll((buttons) => buttons.map((button) => {
-          const [title, badge, description] = button.children;
+          const [title, badge, description] = button.querySelectorAll(":scope > span");
           if (title.getBoundingClientRect().bottom > badge.getBoundingClientRect().top ||
               badge.getBoundingClientRect().bottom > description.getBoundingClientRect().top ||
               description.getBoundingClientRect().right > button.getBoundingClientRect().right ||
@@ -64,15 +66,17 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
         expect(badgeY).toEqual([badgeY[0], badgeY[0], badgeY[0]]);
         expect(badgeY[0]).toBeGreaterThan(0);
 
-        const qr = tv.locator("svg[width='270'][height='270']");
+        const qr = tv.locator(".neo-dossier-folder svg[width='260'][height='260']");
         await expect(qr).toBeVisible();
-        expect(await qr.boundingBox()).toMatchObject({ width: 270, height: 270 });
+        expect(await qr.boundingBox()).toMatchObject({ width: 260, height: 260 });
         const morse = tv.getByRole("img", { name: /^[.-]{7}$/ });
         await expect(morse.locator(":scope > div")).toHaveCount(7);
-        expect(await tv.evaluate(() => {
+        expect(await qr.evaluate((code) => {
           const start = document.querySelector("[data-tv-start-btn]");
-          const screen = start.closest(".w-screen");
-          const panels = [...screen.querySelectorAll(".neo-card")].map((panel) => panel.getBoundingClientRect());
+          const invite = code.closest(".neo-dossier-folder");
+          const [modes, players] = invite.nextElementSibling.querySelectorAll(":scope > .neo-panel");
+          const screen = invite.parentElement.parentElement;
+          const panels = [invite, modes, players].map((panel) => panel.getBoundingClientRect());
           return screen.scrollHeight <= innerHeight && screen.scrollWidth <= innerWidth &&
             panels.every((panel) => panel.left >= 0 && panel.right <= innerWidth &&
               panel.top >= 0 && panel.bottom <= innerHeight) &&
@@ -148,13 +152,6 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect(passAndPlay).toHaveAttribute("aria-pressed", "true");
       await frame("06-pass-and-play", "НАЧАТЬ МАТЧ", true);
 
-      const phoneId = Object.keys(readyPacket.players)[0];
-      tvSocket.send(JSON.stringify({
-        ...readyPacket,
-        status: "WAITING",
-        players: { [phoneId]: { ...readyPacket.players[phoneId], nickname: longName } },
-        readyClients: [phoneId],
-      }));
       const thiefMode = tv.getByRole("button", { name: /ОЦЕПЛЕНИЕ/ });
       await tv.keyboard.press("ArrowDown");
       await expect(tv.getByRole("button", { name: /4 ЦЕЛИ|8 КРАЖ|ШПИОНЫ/ }).and(tv.locator(":focus"))).toHaveCount(1);
@@ -163,6 +160,13 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect(thiefMode).toHaveAttribute("aria-pressed", "false");
       await tv.keyboard.press("Enter");
       await expect(thiefMode).toHaveAttribute("aria-pressed", "true");
+      await expect.poll(() => latestRoomStatus?.mode).toBe("THIEF_HUNT");
+      tvSocket.send(JSON.stringify({
+        ...latestRoomStatus,
+        players: Object.fromEntries(Object.entries(latestRoomStatus.players).map(([id, player]) => [
+          id, player.isDisconnected ? player : { ...player, nickname: longName },
+        ])),
+      }));
       await expect(tv.getByTitle(longName)).toBeVisible();
       await expect(tv.getByText("HOST", { exact: true })).toHaveCount(0);
       await expect(tv.getByText("Готов", { exact: true })).toBeVisible();

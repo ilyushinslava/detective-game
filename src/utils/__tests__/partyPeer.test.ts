@@ -191,7 +191,7 @@ describe("PartyService Network Client", () => {
       });
     });
 
-    it("на GitHub Pages (*.github.io) игнорирует same-origin и подключается к PartyKit", () => {
+    it("на GitHub Pages (*.github.io) игнорирует same-origin и использует резервный шлюз", () => {
       vi.stubEnv("VITE_WS_GATEWAY", "same-origin");
       delete (window as any).location;
       (window as any).location = {
@@ -205,7 +205,7 @@ describe("PartyService Network Client", () => {
       expect(endpoints).toEqual({
         wsProtocol: "wss:",
         httpProtocol: "https:",
-        host: "detective-game-server.ilyushinslava.partykit.dev",
+        host: "detective-game-haxi.onrender.com",
       });
     });
 

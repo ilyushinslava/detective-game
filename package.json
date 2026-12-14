@@ -5,8 +5,11 @@
     "type": "module",
     "scripts": {
         "dev:all": "concurrently \"npm run party:dev\" \"npm run dev\"",
-        "server:start": "partykit dev --host 0.0.0.0",
-        "party:dev": "partykit dev",
+        "server:start": "wrangler dev --ip 0.0.0.0 --port 1999",
+        "party:dev": "npm run dev:worker",
+        "dev:worker": "wrangler dev --port 1999",
+        "check:worker": "tsc --noEmit -p tsconfig.worker.json",
+        "deploy:worker": "wrangler deploy",
         "dev": "vite --host",
         "build": "tsc && vite build",
         "build:standalone": "tsc && vite build --mode standalone",
@@ -33,6 +36,7 @@
         "framer-motion": "^11.1.7",
         "html5-qrcode": "^2.3.8",
         "jiti": "1.21.7",
+        "partyserver": "^0.5.10",
         "qrcode.react": "^4.2.0",
         "react": "^18.3.1",
         "react-dom": "^18.3.1",
@@ -41,6 +45,7 @@
     "devDependencies": {
         "@capacitor/android": "^8.6.2",
         "@capacitor/cli": "^8.6.2",
+        "@cloudflare/workers-types": "5.20261211.1",
         "@playwright/test": "1.65.1",
         "@testing-library/react": "^16.3.3",
         "@types/react": "^18.3.3",
@@ -51,13 +56,13 @@
         "concurrently": "^10.0.6",
         "gh-pages": "^6.3.0",
         "jsdom": "^29.1.1",
-        "partykit": "^0.0.115",
         "postcss": "8.4.38",
         "sharp": "^0.35.5",
         "tailwindcss": "3.4.3",
         "typescript": "^5.4.5",
         "vite": "^5.2.11",
         "vite-plugin-pwa": "^2.0.0",
-        "vitest": "^2.1.9"
+        "vitest": "^2.1.9",
+        "wrangler": "^4.173.1"
     }
 }

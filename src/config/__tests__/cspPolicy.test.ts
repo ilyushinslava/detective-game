@@ -5,6 +5,7 @@ import {
   buildCspMetaTag,
   buildCspPolicy,
   createCspPlugin,
+  gatewaySources,
 } from "../cspPolicy";
 
 function getDirective(policy: string, name: string): string {
@@ -31,13 +32,13 @@ describe("SEC-ENV-01: CSP policy", () => {
     expect(getDirective(policy, "style-src")).toContain("'unsafe-inline'");
   });
 
-  it("connect-src покрывает Supabase, PartyKit и fallback-шлюз", () => {
+  it("connect-src покрывает Supabase и fallback-шлюз", () => {
     const connectSrc = getDirective(policy, "connect-src");
     expect(connectSrc).toContain("'self'");
     expect(connectSrc).toContain("https://*.supabase.co");
     expect(connectSrc).toContain("wss://*.supabase.co");
-    expect(connectSrc).toContain("https://*.partykit.dev");
-    expect(connectSrc).toContain("wss://*.partykit.dev");
+    expect(gatewaySources("game.example.com")).toEqual(["https://game.example.com", "wss://game.example.com"]);
+    expect(gatewaySources("same-origin")).toEqual([]);
     expect(connectSrc).toContain("https://*.onrender.com");
   });
 

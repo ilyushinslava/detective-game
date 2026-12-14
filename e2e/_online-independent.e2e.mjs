@@ -62,7 +62,7 @@ async function expectDesktopMatchGeometry(page) {
   try {
     for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
       await page.setViewportSize({ width, height });
-      for (const name of [/^Заново$/i, /^Роль$/i, /^Задержание$/i, /^Досье \(/i]) {
+      for (const name of [/^Заново$/i, /^Правила и роли$/i, /^Задержание$/i, /^Досье \(/i]) {
         await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       }
       const match = page.locator(".mobile-match");
@@ -182,14 +182,15 @@ for(const [width,height] of [[1280,720],[1920,1080],[2560,1440]]) test(`Поис
       (packets) => packets.some((packet) => packet.type === "STATE_UPDATE" && packet.status === "PLAYING")
     )).toBe(true);
     await Promise.all([
-      expect(tv.getByText("АКТИВНЫЙ ИГРОК", { exact: true })).toBeVisible(),
+      expect(tv.getByText(/^ХОД: \S+/)).toBeVisible(),
       expect(mobile.getByRole("button", { name: "Маневр", exact: true })).toBeVisible(),
       expect(desktop.getByTitle("Пауза и меню")).toBeVisible(),
     ]);
 
     const verdict=await desktop.evaluate(()=>{
       const stats=[innerWidth,innerHeight,devicePixelRatio,visualViewport.width,visualViewport.height,visualViewport.scale,visualViewport.offsetLeft,visualViewport.offsetTop];
-      const buttons=[...document.querySelectorAll(".mobile-match button")].filter(b=>/^(Заново|Роль|Задержание|Досье \(\d+\))$/i.test(b.textContent.trim())&&b.getBoundingClientRect().width);
+      const label = b => b.getAttribute("aria-label") || b.textContent.trim();
+      const buttons=[...document.querySelectorAll(".mobile-match button")].filter(b=>/^(Заново|Правила и роли|Задержание|Досье \(\d+\))$/i.test(label(b))&&b.getBoundingClientRect().width);
       return {stats,buttons:buttons.map(b=>{
         const r=b.getBoundingClientRect(), computed=getComputedStyle(b);
         const box=[r.x,r.y,r.width,r.height];
@@ -205,7 +206,7 @@ for(const [width,height] of [[1280,720],[1920,1080],[2560,1440]]) test(`Поис
           parents.push([p.tagName,p.id,s.overflowX,s.overflowY,q.x,q.y,p.clientWidth,p.clientHeight]);
         }
         const hits=[[.5,.5],[.12,.25],[.88,.75]].every(([x,y])=>b.contains(document.elementFromPoint(r.x+r.width*x,r.y+r.height*y)));
-        return {name:b.textContent.trim(),box,display:computed.display,visibility:computed.visibility,opacity,full,hits,parents};
+        return {name:label(b),box,display:computed.display,visibility:computed.visibility,opacity,full,hits,parents};
       })};
     });
     expect(verdict.stats).toEqual([width,height,1,width,height,1,0,0]);

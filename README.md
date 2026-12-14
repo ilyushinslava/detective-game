@@ -5,7 +5,7 @@
 [![TypeScript](https://img.shields.io/badge/TypeScript-5.4-blue.svg)](https://www.typescriptlang.org/)
 [![React](https://img.shields.io/badge/React-18.3-61dafb.svg)](https://react.dev/)
 [![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-38b2ac.svg)](https://tailwindcss.com/)
-[![PartyKit](https://img.shields.io/badge/PartyKit-WebSocket-ff6b6b.svg)](https://partykit.io/)
+[PartyServer](https://github.com/cloudflare/partykit/tree/main/packages/partyserver)
 [![Vitest](https://img.shields.io/badge/Vitest-100%25%20Passing-success.svg)](https://vitest.dev/)
 
 ---
@@ -40,7 +40,7 @@
 - **Архитектура главного меню:** Декомпозиция на `LobbyGrid` (сетка 3 карточек: PVE, PVP, широкий TV Party), `ModeCard` (чистый outline-стиль) и `NetworkSidebar` (Inset Terminal Deck). Нижний бар на 3 вкладки («Главное меню», «Сеть», «Досье») с полной изоляцией мультиплеера.
 - **Профиль и достижения:** Модульная система из 18 достижений (`achievements.ts`, `achievementEngine.ts`), всплывающие уведомления `AchievementToast` и вкладка достижений в профиле детектива.
 - **PWA и оптимизация бандла:** `vite-plugin-pwa` с уведомлением о новой версии `PwaUpdateToast` (`registerType: "prompt"`), гранулярный код-сплиттинг `manualChunks` (`vendor-react`, `vendor-supabase`, `vendor-ui`, `vendor-network`, `vendor-qr-scanner`, `tv-party`), изоляция `DevPanel` (0 байт в продакшене), прекэш 105 ассетов (~5.0 МБ для полной автономности офлайн).
-- **Backend / Мультиплеер:** PartyKit WebSocket сервер + Standalone Node.js runner (`ws` + HTTP) на Render.
+- **Backend / Мультиплеер:** PartyServer на Cloudflare Workers + Standalone Node.js runner (`ws` + HTTP) на Render.
 - **Облачная база данных и профили:** Supabase (PostgreSQL, Row Level Security, RPC `record_match_result` с защитой от спидхака) с оффлайн-фоллбэком. Авторизация по логину/паролю без сбора персональных данных (Email).
 - **Хранилище данных:** Безопасный фасад `storage.ts` (`safeLocalStorage`, `safeSessionStorage`, IndexedDB `requiem_game_db`) с защитой от сбоев в приватных вкладках браузера.
 - **Нативная интеграция:** Capacitor 8 (`@capacitor/haptics` для тактильного отклика на смартфонах).
@@ -65,10 +65,10 @@ npm run dev
 
 ### 3. Запуск backend / WebSocket сервера
 
-- **Локальный PartyKit сервер разработки:**
+- **Локальный Worker:**
   ```bash
-  npm run party:dev
-  # запускает локальный PartyKit на порту 1999
+  npm run dev:worker
+  # Wrangler на 127.0.0.1:1999
   ```
 - **Автономный Node.js сервер (Standalone):**
   ```bash
@@ -80,7 +80,9 @@ npm run dev
   Каждое место получает приватный пакет `MATCH_RECOVERY` до завершения матча.
   Результат доступен по `GET /parties/main/match-result?matchId=…&seatNo=…` с персональным
   ключом в `Authorization: Bearer …`. Очередь ожидает будущей привязки профилей.
-  Постоянное хранение в PartyKit зависит от отдельного адаптера.
+- **Облачный сервер** использует Worker и SQLite Durable Objects из `wrangler.jsonc`. Состояние столов и реестр Морзе живут в памяти одного Main. Хранилище результатов использует существующий адаптер Supabase. Перезапуск может прервать партии.
+  Для проверки без публикации выполните `npm run check:worker` и `npx wrangler deploy --dry-run`.
+  Для публикации после согласования предусмотрен `npm run deploy:worker`. Задайте домен Worker в `.env.production.local` через `VITE_WS_GATEWAY=game.example.com` и пересоберите клиент. Если фронтенд размещён на другом домене, добавьте его Origin в `ALLOWED_ORIGINS` Worker. Для отдельного REST API профилей укажите `VITE_LOCAL_API_URL`.
 - **Одновременный запуск frontend и backend одной командой:**
   ```bash
   npm run dev:all

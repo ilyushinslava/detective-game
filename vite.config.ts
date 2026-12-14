@@ -1,7 +1,7 @@
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA, type ManifestOptions } from "vite-plugin-pwa";
-import { createCspPlugin } from "./src/config/cspPolicy.ts";
+import { createCspPlugin, gatewaySources } from "./src/config/cspPolicy.ts";
 
 export function resolveBasePath(raw?: string): string {
   const trimmed = raw?.trim();
@@ -57,7 +57,7 @@ export default defineConfig(({ mode }) => {
     react(),
     // SEC-ENV-01: CSP добавляется только в production-сборку (apply: "build"),
     // поэтому dev-сервер и HMR остаются без ограничений.
-    createCspPlugin(),
+    createCspPlugin({ extraConnectSrc: gatewaySources(env.VITE_WS_GATEWAY || env.VITE_PARTYKIT_HOST) }),
     VitePWA({
       registerType: "prompt",
       // Регистрация SW выполняется централизованно через useRegisterSW в PwaUpdateToast.tsx

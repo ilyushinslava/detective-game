@@ -157,7 +157,7 @@ export function resolveLocalApiBaseUrl(): string | null {
   }
 
   const { httpProtocol, host } = partyService.resolveEndpoints();
-  if (!host || host.endsWith(".partykit.dev")) {
+  if (!host || (!isSameOriginGateway && !isLocalOrLanHostname(host.split(":")[0]) && !host.endsWith(".onrender.com"))) {
     return null;
   }
 

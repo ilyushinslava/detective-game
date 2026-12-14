@@ -5,7 +5,7 @@ import { DetectiveNotebookModal } from '../DetectiveNotebookModal';
 import type { Character } from '../../../types/game';
 
 const mockChars: Character[] = [
-  { id: 'c1', name: 'Константин Бах', isAlive: true, isExonerated: false },
+  { id: 'c1', name: 'Роман Ветров', isAlive: true, isExonerated: false },
   { id: 'c2', name: 'Ольга Зайцева', isAlive: true, isExonerated: false },
   { id: 'c3', name: 'Виктор Громов', isAlive: true, isExonerated: false },
 ];
@@ -49,10 +49,10 @@ describe('DetectiveNotebookModal Component', () => {
     );
 
     expect(screen.getByText('Блокнот расследования')).toBeDefined();
-    expect(screen.getByText('Константин Бах')).toBeDefined();
+    expect(screen.getByText('Роман Ветров')).toBeDefined();
     expect(screen.getByText('Подозрение')).toBeDefined();
 
-    fireEvent.click(screen.getByText('Константин Бах'));
+    fireEvent.click(screen.getByText('Роман Ветров'));
     expect(cycleSpy).toHaveBeenCalledWith('c1');
   });
 
@@ -93,7 +93,7 @@ describe('DetectiveNotebookModal Component', () => {
     );
 
     // Initial: ALL 3 characters rendered
-    expect(screen.getByText('Константин Бах')).toBeDefined();
+    expect(screen.getByText('Роман Ветров')).toBeDefined();
     expect(screen.getByText('Ольга Зайцева')).toBeDefined();
     expect(screen.getByText('Виктор Громов')).toBeDefined();
 
@@ -101,7 +101,7 @@ describe('DetectiveNotebookModal Component', () => {
     const suspectBtn = screen.getByRole('button', { name: /Подозрения \(1\)/i });
     fireEvent.click(suspectBtn);
 
-    expect(screen.getByText('Константин Бах')).toBeDefined();
+    expect(screen.getByText('Роман Ветров')).toBeDefined();
     expect(screen.queryByText('Ольга Зайцева')).toBeNull();
     expect(screen.queryByText('Виктор Громов')).toBeNull();
 
@@ -109,7 +109,7 @@ describe('DetectiveNotebookModal Component', () => {
     const clearedBtn = screen.getByRole('button', { name: /Невиновные \(1\)/i });
     fireEvent.click(clearedBtn);
 
-    expect(screen.queryByText('Константин Бах')).toBeNull();
+    expect(screen.queryByText('Роман Ветров')).toBeNull();
     expect(screen.getByText('Ольга Зайцева')).toBeDefined();
     expect(screen.queryByText('Виктор Громов')).toBeNull();
 
@@ -117,7 +117,7 @@ describe('DetectiveNotebookModal Component', () => {
     const allBtn = screen.getByRole('button', { name: /Все \(3\)/i });
     fireEvent.click(allBtn);
 
-    expect(screen.getByText('Константин Бах')).toBeDefined();
+    expect(screen.getByText('Роман Ветров')).toBeDefined();
     expect(screen.getByText('Ольга Зайцева')).toBeDefined();
     expect(screen.getByText('Виктор Громов')).toBeDefined();
   });

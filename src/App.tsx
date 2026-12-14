@@ -5,7 +5,7 @@ import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType, type OpponentType, type Role, type GameState } from "./types/game";
 import { MainMenu } from "./components/MainMenu";
 import { useProfile } from "./hooks/useProfile";
-import { partyService } from "./utils/partyPeer";
+import { partyService, readRoomSession } from "./utils/partyPeer";
 import { useMultiplayer } from "./utils/useMultiplayer";
 import { useGameLog } from "./hooks/useGameLog";
 import { useGameTimerController } from "./hooks/useGameTimer";
@@ -84,7 +84,8 @@ export default function App() {
     return false;
   }, [clientTypeParam, targetRoomParam, roomParam]);
 
-  const [showSplash, setShowSplash] = useState(() => !isControllerMode);
+  const [showSplash, setShowSplash] = useState(() =>
+    !isControllerMode && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession()));
   const [, setActiveMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv);
   const [hasStartedEver, setHasStartedEver] = useState(false);
@@ -248,10 +249,6 @@ export default function App() {
   const [isTvDisconnected, setIsTvDisconnected] = useState(false);
   const [tvReconnectAttempt, setTvReconnectAttempt] = useState(1);
   const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
-
-  useEffect(() => {
-        safeSessionStorage.removeItem("mp_session");
-  }, []);
 
   useEffect(() => {
     if ((clientTypeParam === "CONTROLLER" || tvPartyState === "CONTROLLER") && tvRoomCode) {
@@ -722,8 +719,8 @@ export default function App() {
     }
 
     if (opponent === "ONLINE") {
-      newState.matchPot = betAmount * 2;
-      newState.matchBet = betAmount;
+      newState.matchPot = partyService.lastSyncedState?.matchPot ?? betAmount * 2;
+      newState.matchBet = partyService.lastSyncedState?.matchBet ?? betAmount;
     }
 
     setActiveMode(modeId);
@@ -738,7 +735,7 @@ export default function App() {
     setShowSpyP2Role(false);
     setIsPauseOpen(false);
     setHasStartedEver(true);
-    setIsIntroPhase(true);
+    setIsIntroPhase(opponent !== "ONLINE" || partyService.lastSyncedStatus !== "PLAYING");
     setIsLobbyOpen(false);
     setSecondsElapsed(0);
   };
@@ -1172,6 +1169,7 @@ export default function App() {
             className="w-full h-full flex flex-col min-h-0"
           >
             <MainMenu
+              allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
               onStartTvParty={(role = "TV_DISPLAY") => {
                 if (role === "CONTROLLER") {
                   setTvPartyState("CONTROLLER");

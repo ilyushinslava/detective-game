@@ -80,6 +80,16 @@ describe("Кластер 3: ротация authToken с окном совмес�
     vi.useRealTimers();
   });
 
+  it("F5 с истёкшим слотом хоста не создаёт комнату повторно", () => {
+    const conn = addConn("expired");
+    connect(conn, { clientId: "c_host", isHost: "true", restoreOnly: "true",
+      authToken: "expired", hostToken: "expired" });
+    expect(findMsg(conn, "ERROR")?.message).toBe("ROOM_NOT_FOUND");
+    expect(conn.close).toHaveBeenCalledOnce();
+    expect(server.state.players).toEqual({});
+    expect(publicRoomsRegistry.has(roomId)).toBe(false);
+  });
+
   const createTwoPlayers = () => {
     const hostConn = addConn("conn_host");
     connect(hostConn, { clientId: "c_host", isHost: "true" });

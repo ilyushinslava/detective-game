@@ -107,6 +107,7 @@ const ROOM_FILTERS = [
 export type ScreenType = "HOME" | "MODES" | "MODE_DETAIL" | "PROFILE" | "TABLES";
 
 export interface MainMenuProps {
+  allowRoomResume?: boolean;
   onStartTvParty?: (role?: "TV_DISPLAY" | "CONTROLLER") => void;
   profile: UserProfile;
   onUpdateProfile?: (profile: Partial<UserProfile>) => void;
@@ -129,6 +130,7 @@ export interface MainMenuProps {
 }
 
 export const MainMenu = ({
+  allowRoomResume,
   onStartTvParty,
   profile,
   onUpdateProfile,
@@ -162,7 +164,7 @@ export const MainMenu = ({
   const screenContainerRef = useRef<HTMLDivElement>(null);
 
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
-  const network = useLobbyNetwork({ profile, screen, onStartGame });
+  const network = useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume });
 
   const navigateTo = (nextScreen: ScreenType) => {
     soundManager.play("tapMenu");

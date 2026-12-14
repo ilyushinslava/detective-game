@@ -863,6 +863,13 @@ export default class GameRoomServer {
     // У обычного приватного стола вход по Морзе или токену. TV Party
     // сохраняет отдельные пути входа по приглашению QR и по Морзе.
     let incomingAuthToken = url.searchParams.get("authToken");
+    // Восстановление вкладки не должно создавать стол или занимать новый слот.
+    if (url.searchParams.get("restoreOnly") === "true" &&
+        (!this.state.players[clientId] || !incomingAuthToken || this.state.status === "FINISHED")) {
+      conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_NOT_FOUND" }));
+      conn.close();
+      return;
+    }
     if (this.state.isPrivate && !this.isTvParty) {
       const expectedMorse = normalizeMorse(
         roomToMorseRegistry.get(roomCode) || this.getMorseCode() || ""
@@ -1051,14 +1058,12 @@ export default class GameRoomServer {
     // P0-2: Хост может восстановить свою сессию только при предъявлении валидного hostToken.
     // E-4: принимается текущий hostToken либо предыдущий в пределах окна совместимости.
     const incomingHostTokenParam = url.searchParams.get("hostToken") || "";
-    let restoredViaHostToken = false;
     if (!existingPlayerId && incomingHostTokenParam) {
       if (this.isValidHostToken(incomingHostTokenParam)) {
         const hostEntry = Object.values(this.state.players).find((p) => p.isHost);
         if (hostEntry) {
           existingPlayerId = hostEntry.clientId;
           incomingAuthToken = incomingAuthToken || hostEntry.authToken || null;
-          restoredViaHostToken = true;
         }
       } else if (Object.values(this.state.players).some((p) => p.isHost)) {
         // E-4: истёкший/недействительный hostToken при живом хосте — отказ в восстановлении.
@@ -1100,6 +1105,24 @@ export default class GameRoomServer {
           conn.close();
         } catch (_err) {}
         return;
+      }
+
+      if (!this.isTvParty && this.state.status === "WAITING") {
+        const players = Object.values(this.state.players);
+        if (players.length === 2 && players.every(p => p === existingPlayer || !p.isDisconnected)) {
+          this.state.status = "READY_TO_START";
+        }
+        // onClose снимает стол хоста с публикации на время его отсутствия.
+        if (existingPlayer.isHost && !publicRoomsRegistry.has(roomCode)) {
+          const morseCode = this.reserveMorseCode(conn);
+          if (!morseCode) return;
+          publicRoomsRegistry.set(roomCode, {
+            roomCode, morseCode, mode: this.state.mode, hostName: existingPlayer.nickname,
+            status: this.state.status, playersCount: players.length, maxPlayers: 2,
+            bet: this.state.bet, isPrivate: Boolean(this.state.isPrivate),
+            privateJoinId: this.state.isPrivate ? generateToken() : undefined,
+          });
+        }
       }
 
       // SEC-NET-06: запоминаем прежний сокет ДО перепривязки, чтобы затем
@@ -1157,7 +1180,7 @@ export default class GameRoomServer {
       // E-4: при восстановлении хоста по hostToken ротируем и его.
       // Прежний hostToken остаётся валидным в течение окна совместимости.
       const rotatedHostToken =
-        restoredViaHostToken && this.state.players[clientId].isHost
+        existingPlayer.isHost && this.isValidHostToken(incomingHostTokenParam)
           ? this.rotateHostToken()
           : null;
 

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { partyService } from "../partyPeer";
+import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
 import { rememberMatchSeat } from "../matchRecovery";
 
@@ -67,6 +67,43 @@ describe("PartyService Network Client", () => {
     vi.clearAllTimers();
     vi.useRealTimers();
     vi.unstubAllGlobals();
+  });
+
+  it.each([
+    { type: "ERROR", message: "ROOM_NOT_FOUND" },
+    { type: "ERROR", message: "UNAUTHORIZED_SESSION" },
+    { type: "ROOM_STATUS", status: "EMPTY" },
+    { type: "ROOM_CLOSED" },
+    { type: "SESSION_SUPERSEDED", reason: "NEW_SESSION" },
+  ])("забывает сессию и прекращает попытки после %o", packet => {
+    partyService.connect("room_test", "Хост", true, "THIEF_HUNT", "client_1");
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "old", hostToken: "host" });
+    expect(readRoomSession()?.authToken).toBe("old");
+    ws.simulateMessage(packet);
+    ws.close();
+    partyService.ensureConnection();
+    vi.advanceTimersByTime(60000);
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(sessionStorage.getItem("mp_session")).toBeNull();
+    expect(sessionStorage.getItem("crime_city_auth_room_test")).toBeNull();
+    expect(partyService.authToken).toBeNull();
+  });
+
+  it("обновляет оба токена, очищает снимок на итогах и сохраняет при реванше", () => {
+    partyService.connect("room_test", "Хост", true, "LINE_UP", "client_1");
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "old", hostToken: "host" });
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "new", hostToken: "rotated" });
+    expect(readRoomSession()).toEqual({ roomCode: "room_test", clientId: "client_1",
+      mode: "LINE_UP", isPrivate: false, authToken: "new", hostToken: "rotated" });
+    expect(localStorage.getItem("mp_session")).toBeNull();
+    ws.simulateMessage({ type: "STATE_UPDATE", status: "FINISHED" });
+    expect(readRoomSession()).toBeNull();
+    ws.simulateMessage({ type: "ROOM_STATUS", status: "READY_TO_START" });
+    expect(readRoomSession()?.authToken).toBe("new");
   });
 
   it("sends a match access token only after a private identity request and handles sign-out", () => {

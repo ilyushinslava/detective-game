@@ -815,6 +815,75 @@ test("Итоги TV Party на телефонах помещаются на че
   }
 });
 
+test("F5 возвращает хоста в лобби и обоих игроков в активный матч", async ({ browser, baseURL }) => {
+  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const [host, guest] = players;
+  async function reload(player, status) {
+    const previous = player.packets.findLast(packet => packet.type === "AUTH_TOKEN");
+    const room = player.room;
+    const role = latestState(player)?.role;
+    const offset = player.packets.length;
+    await player.page.reload();
+    const packet = type => player.packets.slice(offset).find(item => item.type === type);
+    await expect.poll(() => packet("SESSION_RESTORED")?.status).toBe(status);
+    expect(player.room).toBe(room);
+    const query = new URL(player.roomSockets.at(-1).url()).searchParams;
+    expect(query.get("authToken") === previous.authToken).toBe(true);
+    const next = packet("AUTH_TOKEN");
+    expect(next.clientId).toBe(previous.clientId);
+    expect(next.authToken !== previous.authToken).toBe(true);
+    await expect.poll(() => packet("ROOM_STATUS")?.players[next.clientId]?.isHost).toBe(player === host);
+    const saved = await player.page.evaluate(() => JSON.parse(sessionStorage.getItem("mp_session")));
+    expect(saved.authToken === next.authToken).toBe(true);
+    expect(query.get("hostToken") === (previous.hostToken ?? null)).toBe(true);
+    expect(saved.hostToken === next.hostToken).toBe(true);
+    if (player === host) expect(next.hostToken !== previous.hostToken).toBe(true);
+    expect(Boolean(saved.hostToken)).toBe(player === host);
+    if (status === "PLAYING") {
+      await expect(player.page.getByTitle("Пауза и меню")).toBeVisible();
+      expect(packet("SESSION_RESTORED").role).toBe(role);
+    }
+  }
+  try {
+    await openTables(host, false);
+    await host.page.getByRole("button", { name: /Создать партию/ }).click();
+    await host.page.getByRole("button", { name: "Создать", exact: true }).click();
+    await expect.poll(() => host.packets.some(p => p.type === "ROOM_STATUS")).toBe(true);
+    await reload(host, "WAITING");
+    await expect(host.page.getByRole("button", { name: "Прервать операцию" })).toBeVisible();
+    await openTables(guest, true);
+    await guest.page.getByRole("button", { name: "Войти ➔", exact: true }).click();
+    await ready(players);
+    for (const player of players) {
+      const { matchId, seatNo } = recovery(player);
+      await reload(player, "PLAYING");
+      expect(recovery(player).matchId).toBe(matchId);
+      expect(recovery(player).seatNo).toBe(seatNo);
+    }
+  } finally {
+    await Promise.all(players.map(player => player.context.close()));
+  }
+});
+
+test("F5 после выхода из лобби открывает главное меню", async ({ browser, baseURL }) => {
+  const host = await openPlayer(browser, baseURL, false);
+  try {
+    await openTables(host, false);
+    await host.page.getByRole("button", { name: /Создать партию/ }).click();
+    await host.page.getByRole("button", { name: "Создать", exact: true }).click();
+    const saved = () => host.page.evaluate(() => Boolean(sessionStorage.getItem("mp_session")));
+    await expect.poll(saved).toBe(true);
+    await host.page.getByRole("button", { name: "Прервать операцию" }).click();
+    expect(await saved()).toBe(false);
+    await host.page.reload();
+    await host.page.getByText("Нажмите в любом месте", { exact: true }).click();
+    await expect(host.page.getByRole("button", { name: "Открыть сетевые столы" })).toBeVisible();
+    expect(host.roomSockets).toHaveLength(1);
+  } finally {
+    await host.context.close();
+  }
+});
+
 test("После переподключения серверный тайм-аут передаёт ход один раз", async ({ browser, baseURL }) => {
   test.setTimeout(70_000);
   const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);

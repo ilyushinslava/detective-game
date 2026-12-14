@@ -1,12 +1,12 @@
 import { useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
-import { partyService } from "../utils/partyPeer";
+import { partyService, readRoomSession } from "../utils/partyPeer";
 import { triggerHaptic } from "../utils/haptics";
 import { soundManager } from "../utils/audio";
 import { DEFAULT_BET, TIMINGS } from "../constants/gameRules";
 import { MOCK_NETWORK_ROOMS } from "../utils/mockRooms";
-import { safeLocalStorage, safeSessionStorage } from "../utils/storage";
+import { safeLocalStorage } from "../utils/storage";
 
 export interface PublicRoomInfo {
   roomCode: string;
@@ -21,6 +21,7 @@ export interface PublicRoomInfo {
 export type RoomListStatus = "loading" | "ready" | "error";
 
 export interface UseLobbyNetworkOptions {
+  allowRoomResume?: boolean;
   profile: UserProfile;
   screen: string;
   onStartGame: (
@@ -35,7 +36,7 @@ export interface UseLobbyNetworkOptions {
   ) => void;
 }
 
-export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetworkOptions) {
+export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume }: UseLobbyNetworkOptions) {
   const [useMockRooms, setUseMockRooms] = useState<boolean>(() => {
     if (import.meta.env.DEV && typeof window !== "undefined") {
       return safeLocalStorage.getItem("crime_city_mock_tables") === "true";
@@ -65,12 +66,19 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
   const [isCreateRoomOpen, setIsCreateRoomOpen] = useState(false);
   const [createRoomMode, setCreateRoomMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [createRoomBet] = useState<number>(DEFAULT_BET);
-  const [createRoomIsPrivate, setCreateRoomIsPrivate] = useState<boolean>(false);
+  const [resume] = useState(() => {
+    const saved = allowRoomResume && !partyService.roomCode ? readRoomSession() : null;
+    if (!saved) return null;
+    const { roomCode, clientId, mode, isPrivate } = saved;
+    return { roomCode, clientId, mode, isPrivate, isHost: Boolean(saved.hostToken) };
+  });
+  const resumeStarted = useRef(false);
+  const [createRoomIsPrivate, setCreateRoomIsPrivate] = useState(resume?.isPrivate ?? false);
   const [isCreating, setIsCreating] = useState(false);
-  const [isWaitingForOpponent, setIsWaitingForOpponent] = useState(false);
-  const [partyRoomCode, setPartyRoomCode] = useState<string>("");
+  const [isWaitingForOpponent, setIsWaitingForOpponent] = useState(Boolean(resume));
+  const [partyRoomCode, setPartyRoomCode] = useState(resume?.roomCode ?? "");
   const [morseCode, setMorseCode] = useState<string | null>(null);
-  const [activeRoomMode, setActiveRoomMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
+  const [activeRoomMode, setActiveRoomMode] = useState<GameModeType>(resume?.mode ?? "MANIAC_VS_OPERATIVE");
   const [activeRoomBet, setActiveRoomBet] = useState<number>(DEFAULT_BET);
   const [matchmakingCancel, setMatchmakingCancel] = useState<(() => void) | null>(null);
   const [networkError, setNetworkError] = useState<string | null>(null);
@@ -157,11 +165,15 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
       setNetworkError(msg);
     });
 
+    const unsubSuperseded = partyService.subscribe("sessionSuperseded", () => {
+      setIsWaitingForOpponent(false);
+    });
     const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
       if (data?.morseCode) {
         setMorseCode(data.morseCode);
       }
       const status = typeof data === "string" ? data : data?.status;
+      if (status === "EMPTY" || status === "FINISHED") setIsWaitingForOpponent(false);
       if (status === "READY_TO_START" || status === "PLAYING") {
         soundManager.play("confirm");
         setIsWaitingForOpponent(false);
@@ -186,10 +198,18 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
 
     return () => {
       unsubError();
+      unsubSuperseded();
       unsubRoomStatus();
       unsubSyncState();
     };
   }, [isWaitingForOpponent, activeRoomMode, activeRoomBet, onStartGame]);
+
+  useEffect(() => {
+    if (!resume || resumeStarted.current || partyService.roomCode) return;
+    resumeStarted.current = true;
+    partyService.connect(resume.roomCode, profile.nickname, resume.isHost,
+      resume.mode, resume.clientId, undefined, resume.isPrivate);
+  }, [resume, profile.nickname]);
 
   // Очистка матчмейкинга при анмаунте
   useEffect(() => {
@@ -209,20 +229,12 @@ export function useLobbyNetwork({ profile, screen, onStartGame }: UseLobbyNetwor
     morseCode?: string
   ) => {
     const cleanCode = String(code).trim();
-    partyService.roomCode = cleanCode;
     setPartyRoomCode(cleanCode);
     setActiveRoomMode(mode);
     setActiveRoomBet(_bet);
     setIsCreating(false);
     setIsCreateRoomOpen(false);
     setIsWaitingForOpponent(true);
-
-    safeSessionStorage.setJSON("mp_session", {
-      roomCode: cleanCode,
-      isHost,
-      mode,
-      nickname: profile.nickname,
-    });
 
     partyService.connect(cleanCode, profile.nickname || "Агент", isHost, mode, undefined, undefined, isPrivate, morseCode, _bet);
   };

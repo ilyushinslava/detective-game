@@ -1,4 +1,4 @@
-import type { Role } from "../types/game";
+import type { GameModeType, Role } from "../types/game";
 import type { GameAction, MorseCandidate, ServerEvent } from "../types/multiplayer";
 import { GAME_CONFIG } from "../config/gameConfig";
 import { DEFAULT_BET } from "../constants/gameRules";
@@ -8,6 +8,27 @@ import { safeSessionStorage } from "./storage";
 import { recoverPendingMatches, rememberMatchSeat } from "./matchRecovery";
 
 export type { MorseCandidate };
+
+interface RoomSession {
+  roomCode: string;
+  clientId: string;
+  authToken: string;
+  hostToken?: string;
+  mode: GameModeType;
+  isPrivate: boolean;
+}
+
+export function readRoomSession(): RoomSession | null {
+  const session = safeSessionStorage.getJSON<RoomSession | null>("mp_session", null);
+  const validId = (value: unknown) => typeof value === "string" && /^[\w-]{1,128}$/.test(value);
+  if (session && validId(session.roomCode) && validId(session.clientId) &&
+      validId(session.authToken) && (session.hostToken === undefined || validId(session.hostToken)) &&
+      typeof session.isPrivate === "boolean" &&
+      ["MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE", "LINE_UP"].includes(session.mode)) {
+    return session;
+  }
+  return null;
+}
 
 export interface ResolveRoomResponse {
   ok: boolean;
@@ -88,6 +109,30 @@ class PartyService {
   isPrivate: boolean = false;
   myClientId: string = "local-stub";
   authToken: string | null = null;
+  private hostToken: string | null = null;
+  lastSyncedStatus: string | null = null;
+
+  private saveRoomSession(): void {
+    if (this.clientType || !this.authToken || !this.roomCode) return;
+    safeSessionStorage.setJSON("mp_session", {
+      roomCode: this.roomCode, clientId: this.myClientId, mode: this.mode,
+      isPrivate: this.isPrivate, authToken: this.authToken,
+      ...(this.hostToken ? { hostToken: this.hostToken } : {}),
+    });
+  }
+
+  private clearRoomSession(): void {
+    if (!this.clientType) safeSessionStorage.removeItem("mp_session");
+    if (this.roomCode) safeSessionStorage.removeItem(`crime_city_auth_${this.roomCode}`);
+    this.authToken = null;
+    this.hostToken = null;
+  }
+
+  private endRoomSession(): void {
+    this.clearRoomSession();
+    this.closeConnection(false);
+    this.onRoomStatus?.({ status: "EMPTY" });
+  }
   private matchIdentityToken: string | null = null;
   private matchIdentityRound: number | null = null;
   isHost: boolean = true;
@@ -586,9 +631,12 @@ class PartyService {
     }
 
     const savedClientType = clientType || this.clientType;
-    const previousAuthToken = (this.roomCode === roomCode && this.authToken)
-      ? this.authToken
-      : (roomCode ? safeSessionStorage.getItem(`crime_city_auth_${roomCode}`) : null);
+    const saved = !savedClientType && clientId ? readRoomSession() : null;
+    const restore = saved && saved.roomCode === roomCode && saved.clientId === clientId ? saved : null;
+    const sameSlot = this.roomCode === roomCode && this.myClientId === clientId;
+    const previousAuthToken = (sameSlot && this.authToken) || restore?.authToken ||
+      (savedClientType ? safeSessionStorage.getItem(`crime_city_auth_${roomCode}`) : null);
+    const previousHostToken = (sameSlot && this.hostToken) || restore?.hostToken || null;
 
     if (this.socket) {
       try {
@@ -597,7 +645,7 @@ class PartyService {
         this.socket.onmessage = null;
         this.socket.onopen = null;
       } catch (_) {}
-      this.disconnect();
+      this.closeConnection(!sameSlot);
     }
     this.setupVisibilityListener();
 
@@ -606,7 +654,7 @@ class PartyService {
     this.isHost = isHost;
     this.nick = nickname || "Агент";
     this.mode = mode || "MANIAC_VS_OPERATIVE";
-    this.isPrivate = Boolean(isPrivate);
+    this.isPrivate = isPrivate ?? restore?.isPrivate ?? false;
     if (bet !== undefined) {
       this.bet = bet;
     }
@@ -615,8 +663,9 @@ class PartyService {
     }
     if (savedClientType) this.clientType = savedClientType;
     this.myClientId = clientId || `client_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
-    this.authToken = previousAuthToken || (roomCode ? safeSessionStorage.getItem(`crime_city_auth_${roomCode}`) : null);
-    if (this.authToken && roomCode) {
+    this.authToken = previousAuthToken;
+    this.hostToken = previousHostToken;
+    if (this.authToken && savedClientType) {
       safeSessionStorage.setItem(`crime_city_auth_${roomCode}`, this.authToken);
     }
     this.isExplicitDisconnect = false;
@@ -634,7 +683,9 @@ class PartyService {
     const { wsProtocol, host } = this.resolveEndpoints();
 
     const encodedNick = encodeURIComponent(this.nick);
-    const authParam = this.authToken ? `&authToken=${encodeURIComponent(this.authToken)}` : "";
+    let authParam = this.authToken ? `&authToken=${encodeURIComponent(this.authToken)}` : "";
+    if (this.authToken && !this.clientType) authParam += "&restoreOnly=true";
+    if (this.hostToken) authParam += `&hostToken=${encodeURIComponent(this.hostToken)}`;
     const privateParam = this.isPrivate ? `&isPrivate=true` : "";
     const morseParam = this.morseCode ? `&morse=${encodeURIComponent(this.morseCode)}` : "";
     const betParam = this.bet ? `&bet=${this.bet}` : "";
@@ -690,10 +741,25 @@ class PartyService {
 
       ws.onmessage = (event: MessageEvent) => {
         try {
-          if (!event || !event.data) return;
+          if (this.socket !== ws || this.isSessionSuperseded || !event?.data) return;
           const raw = typeof event.data === "string" ? event.data : event.data.toString();
           const data = parseAndValidatePacket(raw);
           if (!data) return;
+
+          if (!this.clientType) {
+            if (data.type === "ROOM_CLOSED" || data.status === "EMPTY" || data.status === "CLOSED") {
+              this.endRoomSession();
+              return;
+            }
+            if (data.status === "FINISHED" || data.state?.winner || data.type === "MATCH_OVER" ||
+                data.type === "MATCH_ANNULLED" || data.type === "OPPONENT_LEFT") {
+              // Сокет остаётся доступен для реванша, но F5 больше не возвращает на итоги.
+              safeSessionStorage.removeItem("mp_session");
+            } else if (data.type === "ROOM_STATUS" &&
+                (data.status === "READY_TO_START" || data.status === "PLAYING")) {
+              this.saveRoomSession();
+            }
+          }
 
           // Типизированные серверные события (пауза таймера, дисконнект, отказы и т.д.)
           // пробрасываются отдельным каналом, не ломая общий поток синхронизации состояния.
@@ -705,6 +771,7 @@ class PartyService {
             // Сессия замещена новой вкладкой: останавливаем автопереподключение,
             // иначе две вкладки будут бесконечно выбивать друг друга.
             if (serverEvent.type === "SESSION_SUPERSEDED") {
+              this.clearRoomSession();
               this.isSessionSuperseded = true;
               this.reconnectAttempts = 0;
               if (this.reconnectTimeout) {
@@ -712,7 +779,7 @@ class PartyService {
                 this.reconnectTimeout = null;
               }
               this.stopHeartbeat();
-    this.teardownVisibilityListener();
+              this.teardownVisibilityListener();
               this.emit("sessionSuperseded", { reason: serverEvent.reason });
               return;
             }
@@ -728,16 +795,21 @@ class PartyService {
           if (data.type === "ERROR") {
             this.onError?.(data);
             this.onAction?.(data);
-            if (data.message === "MORSE_POOL_EXHAUSTED" && this.socket === ws) {
-              safeSessionStorage.removeItem("mp_session");
-              this.disconnect();
+            if (this.socket === ws && (data.message === "MORSE_POOL_EXHAUSTED" ||
+                (!this.clientType && ["ROOM_NOT_FOUND", "ROOM_CLOSED", "UNAUTHORIZED_SESSION",
+                  "SESSION_CONFLICT", "SESSION_SUPERSEDED", "INVALID_MORSE_CODE", "ROOM_FULL",
+                  "ROOM_IN_PROGRESS"].includes(data.message)))) {
+              this.endRoomSession();
             }
             return;
           }
 
           if (data.type === "AUTH_TOKEN" && data.authToken) {
             this.authToken = data.authToken;
-            if (this.roomCode) {
+            if (!this.clientType) {
+              if (data.hostToken) this.hostToken = data.hostToken;
+              this.saveRoomSession();
+            } else if (this.roomCode) {
               safeSessionStorage.setItem(`crime_city_auth_${this.roomCode}`, data.authToken);
             }
             return;
@@ -783,6 +855,8 @@ class PartyService {
           }
 
           if (data.type === "SESSION_RESTORED") {
+            this.lastSyncedState = data.gameState;
+            this.lastSyncedStatus = data.status;
             if (data.role && data.role !== "SPECTATOR") {
               this.myRole = data.role;
             }
@@ -800,6 +874,7 @@ class PartyService {
             }
             const nextState = data.state || data.gameState;
             this.lastSyncedState = nextState;
+            this.lastSyncedStatus = data.status;
             if (data.status === "FINISHED" || nextState?.winner) {
               void recoverPendingMatches().catch(() => {});
             }
@@ -858,6 +933,15 @@ class PartyService {
           this.stopHeartbeat();
           this.socket = null;
           this.onPresenceChanged?.(false);
+          if (!this.clientType && (event?.reason === "ROOM_CLOSED" || event?.reason === "ROOM_NOT_FOUND")) {
+            this.endRoomSession();
+            return;
+          }
+          if (!this.clientType && event?.reason === "SESSION_SUPERSEDED" && !this.isSessionSuperseded) {
+            this.clearRoomSession();
+            this.isSessionSuperseded = true;
+            this.emit("sessionSuperseded", { reason: event.reason });
+          }
           if (this.clientType === "TV_DISPLAY" && event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") {
             this.isSessionSuperseded = true;
             this.onAction?.({ type: "ERROR", message: "SESSION_SUPERSEDED" });
@@ -963,6 +1047,10 @@ class PartyService {
   }
 
   disconnect(): void {
+    this.closeConnection(true);
+  }
+
+  private closeConnection(leaveRoom: boolean): void {
     this.isExplicitDisconnect = true;
     this.isSessionSuperseded = false;
     this.reconnectAttempts = 0;
@@ -976,7 +1064,7 @@ class PartyService {
     this.stopHeartbeat();
     this.lastPongAt = 0;
     this.teardownVisibilityListener();
-    if (this.socket && this.socket.readyState === WebSocket.OPEN) {
+    if (leaveRoom && this.socket && this.socket.readyState === WebSocket.OPEN) {
       try {
         if (this.clientType !== "TV_DISPLAY") {
           this.socket.send(JSON.stringify({ type: "PLAYER_LEFT_EXPLICIT", senderClientId: this.myClientId }));
@@ -995,14 +1083,12 @@ class PartyService {
       }
       this.socket = null;
     }
-    if (this.roomCode) {
-      safeSessionStorage.removeItem(`crime_city_auth_${this.roomCode}`);
-    }
-    this.authToken = null;
+    if (leaveRoom) this.clearRoomSession();
     this.roomCode = "";
     this.morseCode = null;
     this.clientType = null;
     this.lastSyncedState = null;
+    this.lastSyncedStatus = null;
     this.onPresenceChanged?.(false);
     this.onConnectionStateChange?.({
       isConnected: false,

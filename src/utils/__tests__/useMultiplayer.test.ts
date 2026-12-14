@@ -261,6 +261,25 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Серверные события: пауза таймера, дисконнект и аннулирование", () => {
+    it("LINE_UP синхронизирует неполную секунду, паузу и смену хода", () => {
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+      act(() => partyService.onSyncState?.({
+        ...state, duelClock: { remainingMs: 12700, paused: true },
+      }, "DETECTIVE", "PLAYING"));
+      act(() => vi.advanceTimersByTime(3000));
+      expect(result.current.turnTimerRemainingMs).toBe(12700);
+      act(() => partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 12700 }));
+      act(() => vi.advanceTimersByTime(700));
+      expect(result.current.turnTimerRemainingMs).toBe(12000);
+      act(() => partyService.onSyncState?.({
+        ...state, currentTurn: "KILLER", duelClock: { remainingMs: 30000, paused: false },
+      }, "DETECTIVE", "PLAYING"));
+      expect(result.current.turnTimerRemainingMs).toBe(30000);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.turnTimerRemainingMs).toBe(29000);
+    });
+
     it("TURN_TIMER_PAUSED выставляет паузу и не уменьшает остаток времени", () => {
       const { result } = renderHook(() => useMultiplayer(mockParams));
 

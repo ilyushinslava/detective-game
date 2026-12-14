@@ -75,8 +75,13 @@ export function useMultiplayer({
   const errorCardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const matchAnnulledRef = useRef(false);
   const sessionSupersededRef = useRef(false);
-  const isTurnTimerPausedRef = useRef(false);
-  const hasTurnTimerRef = useRef(false);
+  const [turnDeadline, setTurnDeadline] = useState<number | null>(null);
+  const syncTurnClock = (remainingMs: number, paused: boolean) => {
+    const ms = Number.isFinite(remainingMs) ? Math.max(0, remainingMs) : null;
+    setIsTurnTimerPaused(paused);
+    setTurnTimerRemainingMs(ms);
+    setTurnDeadline(paused || ms === null ? null : Date.now() + ms);
+  };
   const prevRoomReadyNotifiedRef = useRef(false);
   const prevSyncedAudioStateRef = useRef<{
     lastShiftJson: string | null;
@@ -120,6 +125,9 @@ export function useMultiplayer({
     };
 
     const unsubSyncState = subscribeOrAssign("syncState", "onSyncState", (state: any, role?: Role, status?: string) => {
+      if (state?.mode === "LINE_UP" && state.duelClock) {
+        syncTurnClock(state.duelClock.remainingMs, state.duelClock.paused);
+      }
       // ВАЖНО: снапшот НЕ должен перетирать уведомление об отказе действия —
       // оно снимается только таймером, новым отказом или выходом в меню.
       if (state) {
@@ -237,26 +245,8 @@ export function useMultiplayer({
       if (!action) return;
 
       // --- Серверные события пауз и финала ---
-      if (action.type === "TURN_TIMER_PAUSED") {
-        isTurnTimerPausedRef.current = true;
-        hasTurnTimerRef.current = true;
-        setIsTurnTimerPaused(true);
-        setTurnTimerRemainingMs(
-          typeof action.remainingMs === "number" && Number.isFinite(action.remainingMs)
-            ? Math.max(0, action.remainingMs)
-            : null
-        );
-        return;
-      }
-      if (action.type === "TURN_TIMER_RESUMED") {
-        isTurnTimerPausedRef.current = false;
-        hasTurnTimerRef.current = true;
-        setIsTurnTimerPaused(false);
-        setTurnTimerRemainingMs(
-          typeof action.remainingMs === "number" && Number.isFinite(action.remainingMs)
-            ? Math.max(0, action.remainingMs)
-            : null
-        );
+      if (action.type === "TURN_TIMER_PAUSED" || action.type === "TURN_TIMER_RESUMED") {
+        syncTurnClock(action.remainingMs, action.type === "TURN_TIMER_PAUSED");
         return;
       }
       if (action.type === "DUAL_DISCONNECT_PAUSE") {
@@ -280,9 +270,8 @@ export function useMultiplayer({
         }
         setIsMatchAnnulled(true);
         setIsTurnTimerPaused(false);
-        isTurnTimerPausedRef.current = false;
         setTurnTimerRemainingMs(null);
-        hasTurnTimerRef.current = false;
+        setTurnDeadline(null);
         setIsDualDisconnectPaused(false);
         setDualDisconnectGraceMs(null);
         setOpponentDisconnectedNotice(false);
@@ -427,15 +416,18 @@ export function useMultiplayer({
     };
   }, []);
 
-  // Локальный отсчёт времени хода: идёт только когда сервер не поставил таймер на паузу.
-  // Остаток времени не сбрасывается — пауза просто замораживает значение.
+  // При новом снимке отсчёт начинается с серверного остатка, включая неполную секунду.
   useEffect(() => {
-    if (!hasTurnTimerRef.current || isTurnTimerPausedRef.current) return;
-    const interval = setInterval(() => {
-      setTurnTimerRemainingMs((prev) => (prev === null ? null : Math.max(0, prev - 1000)));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTurnTimerPaused, turnTimerRemainingMs !== null]);
+    if (turnDeadline === null || isDualDisconnectPaused) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const remaining = Math.max(0, turnDeadline - Date.now());
+      setTurnTimerRemainingMs(remaining);
+      if (remaining > 0) timer = setTimeout(tick, remaining % 1000 || 1000);
+    };
+    timer = setTimeout(tick, Math.max(0, turnDeadline - Date.now()) % 1000 || 1000);
+    return () => clearTimeout(timer);
+  }, [turnDeadline, isDualDisconnectPaused]);
 
   useEffect(() => {
     if (gameState.restartRequestedBy) {
@@ -497,12 +489,11 @@ export function useMultiplayer({
     matchAnnulledRef.current = false;
     sessionSupersededRef.current = false;
     setSessionSupersededMessage(null);
-    isTurnTimerPausedRef.current = false;
-    hasTurnTimerRef.current = false;
     setIsMatchAnnulled(false);
     setMatchAnnulledMessage(null);
     setIsTurnTimerPaused(false);
     setTurnTimerRemainingMs(null);
+    setTurnDeadline(null);
     setIsDualDisconnectPaused(false);
     setDualDisconnectGraceMs(null);
     setSyncErrorMessage(null);

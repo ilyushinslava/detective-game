@@ -90,6 +90,7 @@ export interface GameState {
   restartRequestedBy?: "HOST" | "GUEST" | null;
   pendingRematchMode?: "SWAP" | "SAME" | "RANDOM";
   disguisedNotification?: { roleName: string; newSecretId: string } | null;
+  duelClock?: { remainingMs: number; paused: boolean };
   duelHistory?: Array<{
     id: string;
     askerRole: Role;

@@ -1211,15 +1211,7 @@ export default class GameRoomServer {
         const turnTimerFields =
           this.state.status === "PLAYING"
             ? {
-                turnRemainingMs: this.turnTimerState.isPaused
-                  ? this.turnTimerState.remainingMs
-                  : this.turnTimerState.timer
-                    ? Math.max(
-                        0,
-                        this.turnTimerState.remainingMs -
-                          (Date.now() - this.turnTimerState.startedAt)
-                      )
-                    : this.turnTimerState.remainingMs,
+                turnRemainingMs: this.remainingTurnMs(),
                 turnTimerPaused: this.turnTimerState.isPaused,
               }
             : {};
@@ -2583,12 +2575,25 @@ export default class GameRoomServer {
     }
   }
 
+  private remainingTurnMs(): number {
+    const { remainingMs, timer, isPaused, startedAt } = this.turnTimerState;
+    return timer && !isPaused ? Math.max(0, remainingMs - (Date.now() - startedAt)) : remainingMs;
+  }
+
+  private withDuelClock(state: GameState): GameState {
+    if (state.mode !== "LINE_UP" || this.state.status !== "PLAYING") return state;
+    return {
+      ...state,
+      duelClock: { remainingMs: this.remainingTurnMs(), paused: this.turnTimerState.isPaused },
+    };
+  }
+
   private maskStateForTv(state: GameState): GameState {
     const isFinished = this.state.status === "FINISHED";
     const elapsedSec = (state.winner || isFinished) && this.matchStartedAt
       ? Math.max(0, Math.floor((Date.now() - this.matchStartedAt) / 1000))
       : undefined;
-    return maskStateForTv(state, isFinished, elapsedSec);
+    return this.withDuelClock(maskStateForTv(state, isFinished, elapsedSec));
   }
 
   private maskStateForPlayer(
@@ -2598,7 +2603,7 @@ export default class GameRoomServer {
     isPassAndPlay?: boolean,
     playerIndex?: number
   ): GameState {
-    return maskStateForPlayer(state, role, isHost, isPassAndPlay, playerIndex);
+    return this.withDuelClock(maskStateForPlayer(state, role, isHost, isPassAndPlay, playerIndex));
   }
 
   /**

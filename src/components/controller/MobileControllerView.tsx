@@ -489,7 +489,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [activeLocatorAnchorId, patrolAnchorIds]);
 
   // Сетка 3x3 локатора вокруг активной опорной точки (игрока или выбранного патрульного)
+  const isDuel = gameState.mode === 'LINE_UP';
   const locatorGrid = useMemo(() => {
+    if (isDuel) {
+      return gameState.board.flatMap((row, nr) => row.map((char, nc) => ({
+        char, nr, nc, isCenter: char.id === mySecretId, isOutOfBounds: false,
+      })));
+    }
     if (!effectiveLocatorCenterId || !gameState.board || gameState.board.length === 0) return [];
     const board = gameState.board;
     const boardRows = board.length;
@@ -524,7 +530,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       const char = isOutOfBounds ? null : board[nr][nc];
       return { dr, dc, nr, nc, isOutOfBounds, isCenter, char };
     });
-  }, [effectiveLocatorCenterId, gameState.board]);
+  }, [effectiveLocatorCenterId, gameState.board, isDuel, mySecretId]);
 
   const isMaskHand = isThiefHuntMode(gameState.mode) && isKiller;
   const handIds = isMaskHand
@@ -546,10 +552,14 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [isInspectorPending, gameState.inspectorChoices, gameState.board]);
 
   const pendingTargetCharacter = useMemo(() => {
-    const targetId = selectedTargetId || neighbors[0]?.id || null;
+    const targetId = selectedTargetId ?? (isDuel ? null : neighbors[0]?.id);
     if (!targetId || !gameState.board) return null;
     return gameState.board.flat().find((c) => c.id === targetId) || null;
-  }, [selectedTargetId, neighbors, gameState.board]);
+  }, [selectedTargetId, neighbors, gameState.board, isDuel]);
+
+  const canAccuseInDuel = Boolean(pendingTargetCharacter && selectedTargetId &&
+    !gameState.accusedTargets?.[playerRole]?.includes(selectedTargetId) &&
+    (gameState.accusedTargets?.[playerRole]?.length ?? 0) < (gameState.maxAccusations ?? 3));
 
   const nextPlayerInfo = useMemo(() => {
     if (isSecretService && gameState.spies && gameState.spies.length > 0) {
@@ -680,7 +690,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       if (firstMask) handleFastDisguise(firstMask);
       return;
     }
-    if (act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
+    if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
+    if (!isDuel && act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
       const preferredTarget =
         act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT'
           ? neighbors.find((c) => !gameState.uniformedOfficers?.includes(c.id))
@@ -694,8 +705,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   const handleConfirmAction = () => {
     if (activeAIThinking || !pendingAction || isAwaitingTurnEnd || isSubmittingAction) return;
+    if (pendingAction.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
     setIsSubmittingAction(true);
-    const targetId = selectedTargetId || neighbors[0]?.id || '';
+    const targetId = selectedTargetId ?? (isDuel ? '' : neighbors[0]?.id ?? '');
 
     if (pendingAction.id === 'KILL_CHARACTER') {
       playLocalSound('kill');
@@ -1032,7 +1044,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       compactPair: gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC"),
       disabled:
         activeAIThinking ||
-        (act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
+        (act.id === 'DUEL_ACCUSE' ? !canAccuseInDuel :
+          act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
         (act.id === 'ACCUSE' &&
           gameState.mode === 'THIEF_HUNT' &&
           Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId))) ||
@@ -1303,7 +1316,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             <span className="text-xs text-zinc-400 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
           </div>
         ) : (
-            <div data-testid="controller-locator" className="controller-locator-grid grid w-full aspect-square grid-cols-3 grid-rows-3 gap-1 sm:gap-2">
+            <div data-testid="controller-locator" className={`controller-locator-grid grid w-full aspect-square gap-1 sm:gap-2 ${isDuel ? 'grid-cols-5 grid-rows-5' : 'grid-cols-3 grid-rows-3'}`}>
               {locatorGrid.map((cell, idx) => {
                 if (cell.isOutOfBounds) {
                   return (

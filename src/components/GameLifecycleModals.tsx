@@ -201,7 +201,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           />
         )}
 
-      {showGameOverModal && gameState.winner && !gameState.restartRequestedBy && (
+      {gameState.mode !== "LINE_UP" && showGameOverModal && gameState.winner && !gameState.restartRequestedBy && (
         <GameOverModal
           winner={gameState.winner}
           mode={gameState.mode}

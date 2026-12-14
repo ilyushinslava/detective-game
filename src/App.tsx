@@ -1219,9 +1219,13 @@ export default function App() {
                 <Suspense fallback={<ScreenFallback />}>
                   <DuelScreen
                     onBackToMenu={handleExitToMenu}
-                    playerRole={gameState.playerRole}
                     gameState={gameState}
-                    isOnline={gameState.opponent === "ONLINE"}
+                    readOnly={tvPartyState === "TV_BOARD"}
+                    turnTimerRemainingMs={turnTimerRemainingMs}
+                    isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
+                    onRematch={() => gameState.opponent === "ONLINE"
+                      ? requestRematch("SAME")
+                      : handleStartNewGame("LINE_UP", gameState.opponent, gameState.playerRole)}
                     onDispatchAction={dispatchAction}
                   />
                 </Suspense>

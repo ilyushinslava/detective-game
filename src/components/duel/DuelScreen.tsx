@@ -1,8 +1,11 @@
-import { useReducer, useEffect, useState, useMemo } from "react";
-import { createInitialDuelState, duelReducer } from "../../utils/duelLogic";
+import { useEffect, useMemo, useState } from "react";
+import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
+import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer";
+import type { GameAction } from "../../types/multiplayer";
 import type { DuelCharacter } from "../../types/duel";
-import type { Role, GameState, Character } from "../../types/game";
+import type { GameState, Character } from "../../types/game";
 import { GameBoard } from "../GameBoard";
+import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
 import { DuelQuestionCatalogModal } from "./DuelQuestionCatalogModal";
 import { DuelCandidatesSheet } from "./DuelCandidatesSheet";
@@ -12,11 +15,15 @@ import { characterImages } from "../../constants/characterImages";
 
 interface DuelScreenProps {
   onBackToMenu: () => void;
-  playerRole?: Role;
-  gameState?: GameState;
-  isOnline?: boolean;
-  onDispatchAction?: (action: any) => void;
+  gameState: GameState;
+  onDispatchAction: (action: GameAction) => void;
+  onRematch: () => void;
+  turnTimerRemainingMs?: number | null;
+  isTurnTimerPaused?: boolean;
+  readOnly?: boolean;
 }
+
+const OFFLINE_MATCH_SECONDS = 8 * 60;
 
 const formatTime = (seconds: number) => {
   const m = Math.floor(seconds / 60);
@@ -52,68 +59,55 @@ const Icons = {
 
 export const DuelScreen = ({
   onBackToMenu,
-  playerRole = "DETECTIVE",
   gameState,
-  isOnline = false,
   onDispatchAction,
+  onRematch,
+  turnTimerRemainingMs,
+  isTurnTimerPaused = false,
+  readOnly = false,
 }: DuelScreenProps) => {
-  const [localState, localDispatch] = useReducer(duelReducer, undefined, createInitialDuelState);
+  const isOnline = gameState.opponent === "ONLINE";
+  const playerRole = gameState.opponent === "PVP" ? gameState.currentTurn : gameState.playerRole;
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isCandidatesOpen, setIsCandidatesOpen] = useState(false);
   const [isPauseOpen, setIsPauseOpen] = useState(false);
   const [accuseTarget, setAccuseTarget] = useState<DuelCharacter | null>(null);
 
-  const state = (
-    isOnline && gameState
-      ? {
-          board: DUEL_CHARACTERS.map((char) => {
-            const flat = gameState.board ? gameState.board.flat() : [];
-            const found = flat.find((c) => c.id === char.id);
-            return { ...char, ...(found || {}), attributes: char.attributes };
-          }),
-          killerSecretId: gameState.killerSecretId,
-          detectiveSecretId: gameState.detectiveSecretId,
-          currentTurn: gameState.currentTurn || "DETECTIVE",
-          turnTimeRemaining: localState.turnTimeRemaining,
-          matchTimeRemaining: localState.matchTimeRemaining,
-          penalties: gameState.duelPenalties || { DETECTIVE: 0, KILLER: 0 },
-          accusedTargets: gameState.accusedTargets || { DETECTIVE: [], KILLER: [] },
-          accusationHistory: (gameState.duelAccusations as any) || [],
-          maxAccusations: gameState.maxAccusations || 3,
-          history: (gameState.duelHistory as any) || [],
-          winner: gameState.winner,
-          winReason: gameState.winReason,
-        }
-      : localState
-  ) as typeof localState;
-
-  const dispatch = (action: any) => {
-    if (isOnline && onDispatchAction) {
-      if (action.type === "ASK_QUESTION") {
-        onDispatchAction({ type: "DUEL_ASK_QUESTION", payload: action.payload });
-      } else if (action.type === "ACCUSE") {
-        onDispatchAction({ type: "DUEL_ACCUSE", payload: action.payload });
-      } else if (action.type === "TIMEOUT_PASS") {
-        onDispatchAction({ type: "DUEL_TIMEOUT_PASS" });
-      } else if (action.type === "RESTART_DUEL") {
-        onDispatchAction({ type: "RESTART_DUEL" });
-      } else {
-        localDispatch(action);
-      }
-    } else {
-      localDispatch(action);
-    }
-  };
-
+  const elapsed = useGameTimerDisplay();
+  const [turnStart, setTurnStart] = useState({ role: gameState.currentTurn, elapsed });
   useEffect(() => {
-    if (state.winner) return;
+    setTurnStart({ role: gameState.currentTurn, elapsed: gameTimerService.getElapsedSeconds() });
+    setIsCatalogOpen(false);
+    setIsCandidatesOpen(false);
+    setAccuseTarget(null);
+  }, [gameState.currentTurn, gameState.winner]);
 
-    const interval = setInterval(() => {
-      dispatch({ type: "TICK_TIMER" });
-    }, 1000);
+  const turnElapsed = turnStart.role === gameState.currentTurn ? elapsed - turnStart.elapsed : 0;
+  const turnSeconds = isOnline
+    ? Math.ceil((turnTimerRemainingMs ?? TURN_TIME_LIMIT_SECONDS * 1000) / 1000)
+    : Math.max(0, TURN_TIME_LIMIT_SECONDS - turnElapsed);
+  const canAct = !readOnly && !gameState.winner && !isTurnTimerPaused &&
+    playerRole === gameState.currentTurn && turnSeconds > 0;
 
-    return () => clearInterval(interval);
-  }, [state.winner]);
+  // Только офлайн. По сети истечение хода определяет сервер.
+  useEffect(() => {
+    if (isOnline || gameState.winner) return;
+    if (elapsed >= OFFLINE_MATCH_SECONDS) onDispatchAction({ type: "RESOLVE_DUEL_TIE_BREAK" });
+    else if (turnSeconds === 0) onDispatchAction({ type: "TURN_TIMEOUT" });
+  }, [elapsed, turnSeconds, isOnline, gameState.winner, onDispatchAction]);
+
+  const board = useMemo(() => gameState.board.flat().flatMap(card => {
+    const character = DUEL_CHARACTERS.find(c => c.id === card.id);
+    return character ? [{ ...character, ...card, attributes: character.attributes }] : [];
+  }), [gameState.board]);
+  const state = {
+    ...gameState,
+    board,
+    penalties: gameState.duelPenalties ?? { DETECTIVE: 0, KILLER: 0 },
+    accusedTargets: gameState.accusedTargets ?? { DETECTIVE: [], KILLER: [] },
+    accusationHistory: gameState.duelAccusations ?? [],
+    history: gameState.duelHistory ?? [],
+  };
 
   const mySecretId = playerRole === "DETECTIVE" ? state.detectiveSecretId : state.killerSecretId;
   const isAlreadyAccused = accuseTarget
@@ -137,7 +131,12 @@ export const DuelScreen = ({
     return matrix;
   }, [state.board, state.accusedTargets, state.currentTurn]);
 
-  const isTurnUrgent = state.turnTimeRemaining <= 5;
+  if (gameState.opponent === "PVP" && gameState.isPrivacyScreenActive && !gameState.winner) {
+    return <BlindfoldCurtain isOpen gameState={gameState} nextRole={gameState.currentTurn}
+      onDismiss={() => onDispatchAction({ type: "CONFIRM_TURN_READY" })} />;
+  }
+
+  const isTurnUrgent = turnSeconds <= 5;
   const maxAcc = state.maxAccusations || 3;
   const currentAccusedCount = state.accusedTargets?.[state.currentTurn]?.length || 0;
   const remainingAttempts = Math.max(0, maxAcc - currentAccusedCount);
@@ -186,7 +185,7 @@ export const DuelScreen = ({
         <div className="flex items-center gap-1.5 shrink-0">
           <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs font-mono tabular-nums text-zinc-200">
             <Icons.Clock />
-            <span>{formatTime(state.matchTimeRemaining)}</span>
+            <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
           </div>
           <div
             className={`px-2 py-1 rounded-xl text-xs font-mono font-bold tabular-nums border ${
@@ -195,7 +194,7 @@ export const DuelScreen = ({
                 : "bg-background-panel border-white/15 text-zinc-200"
             }`}
           >
-            {state.turnTimeRemaining}s
+            {turnSeconds}s
           </div>
         </div>
       </header>
@@ -311,7 +310,7 @@ export const DuelScreen = ({
             board={boardMatrix}
             selectedCharacterId={accuseTarget?.id || null}
             onSelectCharacter={(id) => {
-              if (state.winner) return;
+              if (!canAct) return;
               const found = state.board.find((c) => c.id === id);
               if (found) setAccuseTarget(found);
             }}
@@ -331,7 +330,7 @@ export const DuelScreen = ({
       <footer className="w-full max-w-xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={() => setIsCatalogOpen(true)}
-          disabled={Boolean(state.winner)}
+          disabled={!canAct}
           className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <Icons.Question />
@@ -347,8 +346,8 @@ export const DuelScreen = ({
         </button>
 
         <button
-          onClick={() => dispatch({ type: "TIMEOUT_PASS" })}
-          disabled={Boolean(state.winner)}
+          onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
+          disabled={!canAct || isOnline}
           className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/15 disabled:bg-background-surface disabled:text-zinc-700 text-zinc-300 hover:text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <span className="whitespace-nowrap">Пропуск</span>
@@ -398,7 +397,8 @@ export const DuelScreen = ({
 
             <div className="w-full flex flex-col gap-2 neo-dossier-perforation pt-4">
               <button
-                onClick={() => dispatch({ type: "RESTART_DUEL" })}
+                onClick={onRematch}
+                disabled={readOnly || Boolean(gameState.restartRequestedBy)}
                 className="w-full h-11 bg-zinc-100 hover:bg-white text-zinc-950 font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer shadow-lg"
               >
                 Реванш
@@ -419,7 +419,7 @@ export const DuelScreen = ({
         isOpen={isCatalogOpen}
         onClose={() => setIsCatalogOpen(false)}
         onSelectQuestion={(questionId) => {
-          dispatch({ type: "ASK_QUESTION", payload: { questionId } });
+          if (canAct) onDispatchAction({ type: "DUEL_ASK_QUESTION", payload: { questionId } });
         }}
       />
 
@@ -428,8 +428,9 @@ export const DuelScreen = ({
         onClose={() => setIsCandidatesOpen(false)}
         allCharacters={state.board}
         history={state.history}
-        playerRole={state.currentTurn}
+        playerRole={playerRole}
         onSelectCandidate={(charId) => {
+          if (!canAct) return;
           const found = state.board.find((c) => c.id === charId);
           if (found) setAccuseTarget(found);
         }}
@@ -443,8 +444,8 @@ export const DuelScreen = ({
         maxAccusations={maxAcc}
         onClose={() => setAccuseTarget(null)}
         onConfirmAccusation={() => {
-          if (accuseTarget) {
-            dispatch({ type: "ACCUSE", payload: { targetId: accuseTarget.id } });
+          if (canAct && accuseTarget && !isAlreadyAccused && remainingAttempts > 0) {
+            onDispatchAction({ type: "DUEL_ACCUSE", payload: { targetId: accuseTarget.id } });
             setAccuseTarget(null);
           }
         }}

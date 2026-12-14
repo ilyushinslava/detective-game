@@ -379,7 +379,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const targetSecretId = currentRole === "DETECTIVE" ? state.killerSecretId : state.detectiveSecretId;
       const roleName = currentRole === "DETECTIVE" ? "Следователь" : "Подозреваемый";
       const targetChar = (state.board ? state.board.flat() : DUEL_CHARACTERS).find((c) => c.id === targetId);
-      const targetName = targetChar ? targetChar.name : targetId;
+      if (!targetChar) return state;
+      const targetName = targetChar.name;
       const isHit = targetId === targetSecretId;
 
       const record = {
@@ -600,6 +601,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       nextState.mode === "SECRET_SERVICE" &&
       nextState.activeSpyIndex !== state.activeSpyIndex;
     const isRoleChange =
+      state.mode === "LINE_UP" ||
       action.type === "END_TURN" ||
       isRoleChangeTrigger(state, nextState, action as any);
 

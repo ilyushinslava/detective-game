@@ -1,9 +1,112 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, renderHook, screen, fireEvent, cleanup } from "@testing-library/react";
+import { DuelScreen } from "../../duel/DuelScreen";
+import { gameReducer } from "../../../utils/gameReducer";
+import { calculateNextAIMove } from "../../../utils/aiLogic";
+import { useMatchEndHandler } from "../../../hooks/useMatchEndHandler";
+import { DUEL_QUESTIONS } from "../../../constants/duelQuestions";
+import { DUEL_CHARACTERS } from "../../../constants/duelCharacters";
+import { TURN_TIME_LIMIT_MS } from "../../../constants/gameRules";
 import { MobileControllerView } from "../MobileControllerView";
 import { createInitialState } from "../../../utils/gameLogic";
 import { Capacitor } from "@capacitor/core";
+
+describe("LINE_UP — граница экрана и матча", () => {
+  afterEach(() => {
+    cleanup();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("каждый ID каталога даёт ответ по признакам секрета и передаёт ход", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const secret = DUEL_CHARACTERS.find(c => c.id === state.killerSecretId)!;
+    expect(new Set(DUEL_QUESTIONS.map(q => q.id)).size).toBe(DUEL_QUESTIONS.length);
+    for (const q of DUEL_QUESTIONS) {
+      const next = gameReducer(state, { type: "DUEL_ASK_QUESTION", payload: { questionId: q.id } });
+      expect(next.duelHistory).toMatchObject([{ questionId: q.id, answer: q.check(secret.attributes) }]);
+      expect(next.currentTurn).toBe("KILLER");
+    }
+  });
+
+  // DEBT-01. После подключения экрана к корню заменить проверки расхождений на равенство.
+  it("офлайн-вопрос меняет только экран, а ответ бота в корне экран пропускает", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const dispatch = vi.fn();
+    const props = { onBackToMenu: vi.fn(), onDispatchAction: dispatch };
+    const view = render(<DuelScreen {...props} gameState={state} />);
+    fireEvent.click(screen.getByText("Задать вопрос"));
+    fireEvent.click(screen.getByText("Это мужчина?"));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    const asked = gameReducer(state, { type: "DUEL_ASK_QUESTION", payload: { questionId: "q_gender_male" } });
+    const reply = calculateNextAIMove(asked);
+    expect(reply.duelHistory).toHaveLength(2);
+    expect(reply.currentTurn).toBe("DETECTIVE");
+    view.rerender(<DuelScreen {...props} gameState={reply} />);
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+  });
+
+  it("сетевой снимок меняет роль, но оставляет остаток предыдущего хода", () => {
+    vi.useFakeTimers();
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    const props = { isOnline: true, onBackToMenu: vi.fn(), onDispatchAction: vi.fn() };
+    const view = render(<DuelScreen {...props} gameState={state} />);
+    act(() => vi.advanceTimersByTime(3000));
+    const next = gameReducer(state, { type: "TURN_TIMEOUT" });
+    view.rerender(<DuelScreen {...props} gameState={next} />);
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    expect(screen.getByText("22s")).toBeDefined();
+    expect(screen.queryByText(`${TURN_TIME_LIMIT_MS / 1000}s`)).toBeNull();
+    expect(screen.getByText("07:57")).toBeDefined();
+    expect(props.onDispatchAction).not.toHaveBeenCalled();
+  });
+
+  it("корень принимает цели со всего поля, но дальняя цель отсутствует на пульте", () => {
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    state.detectiveSecretId = state.board[0][0].id;
+    const far = state.board[4][4];
+    state.killerSecretId = far.id;
+    expect(state.board.flat()).toHaveLength(25);
+    for (const { id } of state.board.flat()) {
+      const next = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: id } });
+      expect(next.duelAccusations).toMatchObject([{ targetId: id }]);
+    }
+    render(<MobileControllerView gameState={state} playerRole="DETECTIVE" onDispatchAction={vi.fn()} />);
+    expect(screen.getByTestId("controller-locator").children).toHaveLength(9);
+    expect(screen.getByRole("button", { name: state.board[0][1].name })).toBeDefined();
+    expect(screen.queryByRole("button", { name: far.name })).toBeNull();
+  });
+
+  it("локальная победа не доходит до профиля, корневая записывается один раз", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const target = DUEL_CHARACTERS[1];
+    state.killerSecretId = target.id;
+    state.detectiveSecretId = DUEL_CHARACTERS[0].id;
+    const recordMatchResult = vi.fn();
+    const matchResultRecordedRef = { current: false };
+    const profile = renderHook(gameState => useMatchEndHandler({
+      gameState, matchResultRecordedRef, recordMatchResult,
+    }), { initialProps: state });
+    // Оставляем порядок локальной раздачи неизменным, чтобы секреты совпали.
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.999);
+    const dispatch = vi.fn();
+    render(<DuelScreen gameState={state} onBackToMenu={vi.fn()} onDispatchAction={dispatch} />);
+    random.mockRestore();
+    fireEvent.click(screen.getByRole("button", { name: target.name }));
+    fireEvent.click(screen.getByText("Выдвинуть обвинение"));
+    expect(screen.getByText("Победа Следователя!")).toBeDefined();
+    expect(dispatch).not.toHaveBeenCalled();
+    expect(recordMatchResult).not.toHaveBeenCalled();
+    const won = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: target.id } });
+    profile.rerender(won);
+    profile.rerender({ ...won, log: [...won.log] });
+    expect(recordMatchResult).toHaveBeenCalledTimes(1);
+    expect(recordMatchResult).toHaveBeenCalledWith(true, expect.objectContaining({ mode: "LINE_UP", winnerRole: "DETECTIVE" }));
+  });
+});
 
 describe("MobileControllerView Component", () => {
   afterEach(() => {

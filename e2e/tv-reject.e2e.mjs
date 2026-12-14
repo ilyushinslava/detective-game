@@ -91,10 +91,16 @@ async function expectMobileBoardGeometry(page) {
         const intersection = (a, b) =>
           a.left < b.right && b.left < a.right && a.top < b.bottom && b.top < a.bottom;
         const badgeBounds = badge.getBoundingClientRect();
+        const occupied = [header.querySelector('[data-testid="game-timer"]').getBoundingClientRect()];
         for (const button of header.querySelectorAll("button")) {
           const bounds = button.getBoundingClientRect();
-          if (bounds.width && (bounds.width < 44 || bounds.height < 44)) errors.push("Кнопка шапки меньше 44×44");
-          if (bounds.width && intersection(badgeBounds, bounds)) {
+          if (!bounds.width) continue;
+          if (bounds.left < 0 || bounds.right > innerWidth || occupied.some((rect) => intersection(rect, bounds))) {
+            errors.push(`Нет места для кнопки «${button.title}»`);
+          }
+          occupied.push(bounds);
+          if (bounds.width < 44 || bounds.height < 44) errors.push("Кнопка шапки меньше 44×44");
+          if (intersection(badgeBounds, bounds)) {
             errors.push(`Плашку перекрывает кнопка ${button.title || button.textContent}`);
           }
         }
@@ -308,7 +314,11 @@ test("Общий ТВ и личные клиенты получают разны
 
     await checkShift(mobile, "ROW", 1, "BACKWARD");
     await checkShift(desktop, "COL", phoneColumn, "BACKWARD");
-    await sendAction(mobile, { type: "END_TURN" });
+    await sendAction(mobile, {
+      type: stateOf(mobilePackets).mode === "MANIAC_VS_OPERATIVE" ? "ESCAPE_MANIAC" : "DISGUISE",
+    });
+    await expect.poll(() => screens.map((packets) => stateOf(packets)?.currentTurn))
+      .toEqual(screens.map(() => "DETECTIVE"));
     await expect.poll(() => screens.map((packets) => stateOf(packets)?.showLastShiftTrail))
       .toEqual([false, false, false]);
     await expect(tvTrail).toHaveCount(0);

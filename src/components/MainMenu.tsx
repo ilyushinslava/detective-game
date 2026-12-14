@@ -13,6 +13,7 @@ import { Icons } from "./ui/Icons";
 import { LiquidBackground } from "./ui/LiquidBackground";
 import { TablesScreen } from "./TablesScreen";
 import { ProfileScreen } from "./ProfileScreen";
+import { LegalModal } from "./legal/LegalModal";
 import {
   CreateRoomModal,
   LobbyWaitingModal,
@@ -29,10 +30,10 @@ import {
 const TutorialScreen = lazy(() => import("./TutorialScreen").then((m) => ({ default: m.TutorialScreen })));
 
 const TutorialFullscreenFallback = () => (
-  <div className="fixed inset-0 z-[100] bg-background-main flex items-center justify-center select-none">
+  <div className="fixed inset-0 z-curtain bg-background-main flex items-center justify-center select-none">
     <div className="flex flex-col items-center gap-3">
-      <div className="w-9 h-9 border-2 border-emerald-500/20 border-t-emerald-400 rounded-full animate-spin" />
-      <span className="text-[10px] font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>
+      <div className="w-9 h-9 border-2 border-blue-500/20 border-t-blue-400 rounded-full animate-spin" />
+      <span className="text-xs font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>
     </div>
   </div>
 );
@@ -101,12 +102,12 @@ const ROOM_FILTERS = [
   { id: "MANIAC_VS_OPERATIVE", label: "Почерк убийцы" },
   { id: "THIEF_HUNT", label: "Оцепление" },
   { id: "SECRET_SERVICE", label: "Директива «Ноль»" },
-  { id: "LINE_UP", label: "Очная ставка" },
 ];
 
 export type ScreenType = "HOME" | "MODES" | "MODE_DETAIL" | "PROFILE" | "TABLES";
 
 export interface MainMenuProps {
+  allowRoomResume?: boolean;
   onStartTvParty?: (role?: "TV_DISPLAY" | "CONTROLLER") => void;
   profile: UserProfile;
   onUpdateProfile?: (profile: Partial<UserProfile>) => void;
@@ -129,6 +130,7 @@ export interface MainMenuProps {
 }
 
 export const MainMenu = ({
+  allowRoomResume,
   onStartTvParty,
   profile,
   onUpdateProfile,
@@ -154,6 +156,7 @@ export const MainMenu = ({
   const [isSettingsOpen, setIsSettingsOpen] = useState(false);
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
+  const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
 
   // Свайп-жесты возврата назад
   const [isEdgeDragging, setIsEdgeDragging] = useState(false);
@@ -161,7 +164,7 @@ export const MainMenu = ({
   const screenContainerRef = useRef<HTMLDivElement>(null);
 
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
-  const network = useLobbyNetwork({ profile, screen, onStartGame });
+  const network = useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume });
 
   const navigateTo = (nextScreen: ScreenType) => {
     soundManager.play("tapMenu");
@@ -201,7 +204,10 @@ export const MainMenu = ({
     if (!completed) {
       safeLocalStorage.setItem("crime_city_tutorial", "true");
       if (onUpdateProfile) {
-        onUpdateProfile({ cash: profile.cash + 500 });
+        (onUpdateProfile as (patch: Partial<UserProfile> & { isTutorialReward?: boolean }) => void)({
+          cash: profile.cash + 500,
+          isTutorialReward: true,
+        });
       }
     }
     setIsTutorialOpen(false);
@@ -353,8 +359,8 @@ export const MainMenu = ({
         <LiquidBackground />
       ) : (
         <>
-          <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-accent-primary/15 blur-3xl pointer-events-none" />
-          <div className="absolute top-1/2 -right-32 w-80 h-80 rounded-full bg-accent-purple/15 blur-3xl pointer-events-none" />
+          <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
+          <div className="absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
         </>
       )}
 
@@ -380,6 +386,27 @@ export const MainMenu = ({
           </motion.div>
         </AnimatePresence>
       </div>
+
+      {screen === "HOME" && (
+        <footer className="relative z-10 shrink-0 px-3 py-1.5 flex items-center justify-center gap-2.5 border-t border-white/[0.06] bg-background-main/90 text-xs font-mono text-zinc-400">
+          <span
+            aria-label="Возрастное ограничение 16+"
+            className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold tracking-wider leading-none"
+          >
+            16+
+          </span>
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.play("tapMenu");
+              setIsLegalModalOpen(true);
+            }}
+            className="text-xs text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+          >
+            Правовая информация
+          </button>
+        </footer>
+      )}
 
       {screen !== "MODE_DETAIL" && (
         <div className="lg:hidden">
@@ -429,6 +456,8 @@ export const MainMenu = ({
       <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
 
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
+
+      <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
     </div>
   );
 };

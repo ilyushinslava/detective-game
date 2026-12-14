@@ -56,7 +56,7 @@ export const DevModalsSection: React.FC<DevModalsSectionProps> = ({
       {onTriggerOpponentLeft && (
         <button
           onClick={() => { onTriggerOpponentLeft(); onClose(); }}
-          className="py-2 px-2.5 bg-red-950/60 hover:bg-red-900/80 border border-red-700/50 rounded-xl text-red-200 font-bold text-left transition cursor-pointer"
+          className="py-2 px-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-700/50 rounded-xl text-rose-200 font-bold text-left transition cursor-pointer"
         >
           🚪 Уход соперника
         </button>

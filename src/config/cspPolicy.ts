@@ -48,9 +48,8 @@ export interface CspConfig {
  * Пояснение директив:
  * - `default-src 'self'` — базовое правило: всё, что не описано ниже, только с нашего origin.
  * - `script-src 'self'` — только собственные бандлы; `'unsafe-inline'`/`'unsafe-eval'` запрещены.
- * - `style-src 'self' 'unsafe-inline' https://fonts.googleapis.com` — Tailwind и
- *   Framer Motion пишут инлайн-стили, плюс CSS Google Fonts из index.html.
- * - `font-src 'self' data: https://fonts.gstatic.com` — локальные шрифты и файлы Google Fonts.
+ * - `style-src 'self' 'unsafe-inline'` — Tailwind и Framer Motion пишут инлайн-стили; внешние стили запрещены.
+ * - `font-src 'self' data:` — только локальные шрифты (self-hosted) и data-URI без обращения к внешним CDN.
  * - `img-src 'self' data: blob:` — ассеты, data-URI и blob (QR-сканер, canvas).
  * - `media-src 'self' data: blob: mediastream:` — звуки из public/sounds и аудиопотоки.
  * - `connect-src` — Supabase, PartyKit, fallback-шлюз и loopback для preview.
@@ -68,8 +67,8 @@ export function buildCspPolicy(config: CspConfig = {}): string {
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],
     ["script-src", ["'self'"]],
-    ["style-src", ["'self'", "'unsafe-inline'", "https://fonts.googleapis.com"]],
-    ["font-src", ["'self'", "data:", "https://fonts.gstatic.com"]],
+    ["style-src", ["'self'", "'unsafe-inline'"]],
+    ["font-src", ["'self'", "data:"]],
     ["img-src", ["'self'", "data:", "blob:"]],
     ["media-src", ["'self'", "data:", "blob:", "mediastream:"]],
     ["connect-src", connectSrc],

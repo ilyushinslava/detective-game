@@ -228,6 +228,14 @@ export const RoleRevealModal = ({
     );
   }
 
+  const isPhaseRed =
+    phase === "SECRET_SERVICE_SOLO" ||
+    phase === "SPY_P1_PROMPT" ||
+    phase === "SPY_P1_REVEAL" ||
+    phase === "SOLO_KILLER" ||
+    phase === "KILLER_PROMPT" ||
+    phase === "KILLER_REVEAL";
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 backdrop-blur-xl p-3 sm:p-4 select-none modal-backdrop touch-none"
@@ -238,15 +246,23 @@ export const RoleRevealModal = ({
         onClose={() => setFullscreenImage(null)}
       />
 
-      <div className="w-full max-w-lg max-h-[92vh] sm:max-h-[86vh] neo-card rounded-2xl sm:rounded-3xl p-4 sm:p-6 shadow-2xl flex flex-col justify-between text-center overflow-hidden relative">
+      <div
+        className={`w-full max-w-lg max-h-[92vh] sm:max-h-[86vh] neo-modal-dossier ${
+          isPhaseRed ? "neo-modal-dossier--danger" : ""
+        } rounded-2xl p-4 sm:p-6 flex flex-col justify-between text-center relative`}
+      >
+        <div className="neo-modal-spine" aria-hidden="true" />
 
         {/* Одиночная Директива "Ноль" */}
         {phase === "SECRET_SERVICE_SOLO" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black uppercase tracking-widest px-3 py-1 rounded-full border mb-2.5 shrink-0 bg-rose-950/80 text-rose-300 border-rose-700/60">
-                {GAME_MODES_META.SECRET_SERVICE.title.ru}: Ваша личность
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-200">
+                  {GAME_MODES_META.SECRET_SERVICE.title.ru}: Ваша личность
+                </span>
+              </div>
               <CharacterRevealCard
                 character={detective}
                 titleLabel={role1Name}
@@ -254,14 +270,17 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Цель операции</span>
-                  <span className="text-xs font-bold text-zinc-200">{spyGoalDescription}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button
                 disabled={false}
                 onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
@@ -276,21 +295,31 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 1 */}
         {phase === "SPY_P1_PROMPT" && (
           <>
-            <div className="flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
-              <div className="w-14 h-14 rounded-full bg-rose-950/40 border border-rose-500/30 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(225,29,72,0.2)]">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": "#e11d48" } as React.CSSProperties}
+                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
               </div>
-              <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest px-3 py-1 rounded-full bg-rose-950/60 border border-rose-800/40 mb-2.5">
-                {GAME_MODES_META.SECRET_SERVICE.title.ru}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider mb-2">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
+                  {GAME_MODES_META.SECRET_SERVICE.title.ru}
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Агент 1: {role1Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-400 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
                 Передайте устройство Первому агенту. Личность является строго секретной.
               </p>
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P1_REVEAL")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -303,10 +332,13 @@ export const RoleRevealModal = ({
 
         {phase === "SPY_P1_REVEAL" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest px-3 py-1 rounded-full bg-rose-950/80 border border-rose-700/60 mb-2.5 shrink-0">
-                Агент 1: Ваша личность
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
+                  Агент 1: Ваша личность
+                </span>
+              </div>
               <CharacterRevealCard
                 character={killer}
                 titleLabel={role1Name}
@@ -314,14 +346,17 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Цель операции</span>
-                  <span className="text-xs font-bold text-zinc-200">{spyGoalDescription}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button
                 onClick={() => setPhase("SPY_P2_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -335,21 +370,31 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 2 */}
         {phase === "SPY_P2_PROMPT" && (
           <>
-            <div className="flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
-              <div className="w-14 h-14 rounded-full bg-blue-950/40 border border-blue-500/30 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(37,99,235,0.2)]">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
               </div>
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest px-3 py-1 rounded-full bg-blue-950/60 border border-blue-800/40 mb-2.5">
-                {GAME_MODES_META.SECRET_SERVICE.title.ru}
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider mb-2">
+              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  {GAME_MODES_META.SECRET_SERVICE.title.ru}
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Агент 2: {role2Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-400 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
                 Передайте устройство Второму агенту. Убедитесь, что Первый агент не смотрит на экран.
               </p>
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P2_REVEAL")}
                 className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -362,10 +407,13 @@ export const RoleRevealModal = ({
 
         {phase === "SPY_P2_REVEAL" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-blue-300 uppercase tracking-widest px-3 py-1 rounded-full bg-blue-950/80 border border-blue-700/60 mb-2.5 shrink-0">
-                Агент 2: Ваша личность
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  Агент 2: Ваша личность
+                </span>
+              </div>
               <CharacterRevealCard
                 character={detective}
                 titleLabel={role2Name}
@@ -373,14 +421,17 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-blue-950/20 border border-blue-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Цель операции</span>
-                  <span className="text-xs font-bold text-zinc-200">{spyGoalDescription}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--law">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>Начать шпионскую дуэль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
@@ -391,10 +442,13 @@ export const RoleRevealModal = ({
         {/* Режимы MANIAC, THIEF, LINE_UP */}
         {phase === "SOLO_KILLER" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest px-3 py-1 rounded-full bg-rose-950/80 border border-rose-700/60 mb-2.5 shrink-0">
-                Ваша секретная личность
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
+                  Ваша секретная личность
+                </span>
+              </div>
               <CharacterRevealCard
                 character={killer}
                 titleLabel={role1Name}
@@ -402,19 +456,25 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Роль и Задача</span>
-                  <span className="text-xs font-bold text-zinc-200 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
-                  <span className="text-[10px] text-zinc-400">{role1Goal}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
+                    <span className="text-[11px] text-zinc-300">{role1Goal}</span>
+                  </div>
                 </div>
-                <div className="bg-blue-950/20 border border-blue-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Соперник</span>
-                  <span className="text-xs font-bold text-zinc-200">{getOpponentText(role2Name)}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--law">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Соперник</span>
+                    <span className="text-xs font-bold text-zinc-100">{getOpponentText(role2Name)}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button
                 data-testid="ready-button"
                 disabled={false}
@@ -429,10 +489,13 @@ export const RoleRevealModal = ({
 
         {phase === "SOLO_DETECTIVE_REVEAL" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-blue-300 uppercase tracking-widest px-3 py-1 rounded-full bg-blue-950/80 border border-blue-700/60 mb-2.5 shrink-0">
-                Ваша секретная личность
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  Ваша секретная личность
+                </span>
+              </div>
               <CharacterRevealCard
                 character={detective}
                 titleLabel={role2Name}
@@ -440,19 +503,25 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Роль и Задача</span>
-                  <span className="text-xs font-bold text-zinc-200 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
-                  <span className="text-[10px] text-zinc-400">{role2Goal}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--law">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
+                    <span className="text-[11px] text-zinc-300">{role2Goal}</span>
+                  </div>
                 </div>
-                <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Соперник</span>
-                  <span className="text-xs font-bold text-zinc-200">{getOpponentText(role1Name)}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Соперник</span>
+                    <span className="text-xs font-bold text-zinc-100">{getOpponentText(role1Name)}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button
                 data-testid="ready-button"
                 disabled={false}
@@ -468,21 +537,31 @@ export const RoleRevealModal = ({
         {/* PVP Пошаговое раскрытие */}
         {phase === "KILLER_PROMPT" && (
           <>
-            <div className="flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
-              <div className="w-14 h-14 rounded-full bg-rose-950/40 border border-rose-500/30 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(225,29,72,0.2)]">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": "#e11d48" } as React.CSSProperties}
+                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
               </div>
-              <span className="text-[10px] font-black text-rose-400 uppercase tracking-widest px-3 py-1 rounded-full bg-rose-950/60 border border-rose-800/40 mb-2.5">
-                Партия на одном устройстве
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider mb-2">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
+                  Партия на одном устройстве
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Игрок 1: {role1Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-400 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
                 Передайте устройство первому игроку. Убедитесь, что второй игрок не смотрит на экран.
               </p>
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("KILLER_REVEAL")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -495,10 +574,13 @@ export const RoleRevealModal = ({
 
         {phase === "KILLER_REVEAL" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-rose-300 uppercase tracking-widest px-3 py-1 rounded-full bg-rose-950/80 border border-rose-700/60 mb-2.5 shrink-0">
-                Личность игрока 1
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
+                  Личность игрока 1
+                </span>
+              </div>
               <CharacterRevealCard
                 character={killer}
                 titleLabel={role1Name}
@@ -506,15 +588,18 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-rose-950/20 border border-rose-900/40 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Роль и Задача</span>
-                  <span className="text-xs font-bold text-zinc-200 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
-                  <span className="text-[10px] text-zinc-400">{role1Goal}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--threat">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
+                    <span className="text-[11px] text-zinc-300">{role1Goal}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button
                 onClick={() => setPhase("DETECTIVE_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -527,21 +612,31 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_PROMPT" && (
           <>
-            <div className="flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
-              <div className="w-14 h-14 rounded-full bg-blue-950/40 border border-blue-500/30 flex items-center justify-center mb-4 shadow-[0_0_20px_rgba(37,99,235,0.2)]">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
               </div>
-              <span className="text-[10px] font-black text-blue-400 uppercase tracking-widest px-3 py-1 rounded-full bg-blue-950/60 border border-blue-800/40 mb-2.5">
-                Партия на одном устройстве
-              </span>
-              <h2 className="text-xl sm:text-2xl font-black text-white uppercase tracking-wider mb-2">
+              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  Партия на одном устройстве
+                </span>
+              </div>
+              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Игрок 2: {role2Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-400 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
                 Передайте устройство второму игроку. Убедитесь, что первый игрок не смотрит на экран.
               </p>
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("DETECTIVE_REVEAL")}
                 className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -554,10 +649,13 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_REVEAL" && (
           <>
-            <div className="flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
-              <span className="text-[10px] font-black text-blue-300 uppercase tracking-widest px-3 py-1 rounded-full bg-blue-950/80 border border-blue-700/60 mb-2.5 shrink-0">
-                Личность игрока 2
-              </span>
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  Личность игрока 2
+                </span>
+              </div>
               <CharacterRevealCard
                 character={detective}
                 titleLabel={role2Name}
@@ -565,15 +663,18 @@ export const RoleRevealModal = ({
                 onOpenFullscreen={setFullscreenImage}
               />
               <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="bg-zinc-900/50 border border-white/5 rounded-xl p-2.5">
-                  <span className="text-[9px] font-black text-zinc-500 uppercase tracking-widest block mb-0.5">Роль и Задача</span>
-                  <span className="text-xs font-bold text-zinc-200 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
-                  <span className="text-[10px] text-zinc-400">{role2Goal}</span>
+                <div className="neo-dossier-folder neo-dossier-folder--law">
+                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
+                  <div className="relative z-10 p-2.5 flex-1">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
+                    <span className="text-[11px] text-zinc-300">{role2Goal}</span>
+                  </div>
                 </div>
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="pt-3 w-full shrink-0">
+            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>Начать партию</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>

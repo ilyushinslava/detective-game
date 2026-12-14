@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { partyService } from "../partyPeer";
+import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
 import { rememberMatchSeat } from "../matchRecovery";
 
@@ -69,6 +69,43 @@ describe("PartyService Network Client", () => {
     vi.unstubAllGlobals();
   });
 
+  it.each([
+    { type: "ERROR", message: "ROOM_NOT_FOUND" },
+    { type: "ERROR", message: "UNAUTHORIZED_SESSION" },
+    { type: "ROOM_STATUS", status: "EMPTY" },
+    { type: "ROOM_CLOSED" },
+    { type: "SESSION_SUPERSEDED", reason: "NEW_SESSION" },
+  ])("забывает сессию и прекращает попытки после %o", packet => {
+    partyService.connect("room_test", "Хост", true, "THIEF_HUNT", "client_1");
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "old", hostToken: "host" });
+    expect(readRoomSession()?.authToken).toBe("old");
+    ws.simulateMessage(packet);
+    ws.close();
+    partyService.ensureConnection();
+    vi.advanceTimersByTime(60000);
+    expect(MockWebSocket.instances).toHaveLength(1);
+    expect(sessionStorage.getItem("mp_session")).toBeNull();
+    expect(sessionStorage.getItem("crime_city_auth_room_test")).toBeNull();
+    expect(partyService.authToken).toBeNull();
+  });
+
+  it("обновляет оба токена, очищает снимок на итогах и сохраняет при реванше", () => {
+    partyService.connect("room_test", "Хост", true, "LINE_UP", "client_1");
+    const ws = MockWebSocket.instances[0];
+    ws.simulateOpen();
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "old", hostToken: "host" });
+    ws.simulateMessage({ type: "AUTH_TOKEN", authToken: "new", hostToken: "rotated" });
+    expect(readRoomSession()).toEqual({ roomCode: "room_test", clientId: "client_1",
+      mode: "LINE_UP", isPrivate: false, authToken: "new", hostToken: "rotated" });
+    expect(localStorage.getItem("mp_session")).toBeNull();
+    ws.simulateMessage({ type: "STATE_UPDATE", status: "FINISHED" });
+    expect(readRoomSession()).toBeNull();
+    ws.simulateMessage({ type: "ROOM_STATUS", status: "READY_TO_START" });
+    expect(readRoomSession()?.authToken).toBe("new");
+  });
+
   it("sends a match access token only after a private identity request and handles sign-out", () => {
     partyService.setMatchIdentityToken("synthetic-access-token");
     partyService.connect("IDENTITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
@@ -103,6 +140,10 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Резолв адресов (resolveEndpoints)", () => {
+    afterEach(() => {
+      vi.unstubAllEnvs();
+    });
+
     it("на внешнем домене возвращает wss и fallback-хост", () => {
       delete (window as any).location;
       (window as any).location = { hostname: "ilyushinslava.github.io" };
@@ -111,6 +152,71 @@ describe("PartyService Network Client", () => {
       expect(endpoints.wsProtocol).toBe("wss:");
       expect(endpoints.httpProtocol).toBe("https:");
       expect(endpoints.host).toBeDefined();
+    });
+
+    it("на localhost:5173 (Vite dev) подключается к локальному порту 1999", () => {
+      delete (window as any).location;
+      (window as any).location = { hostname: "localhost", port: "5173", host: "localhost:5173", protocol: "http:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "ws:",
+        httpProtocol: "http:",
+        host: "localhost:1999",
+      });
+    });
+
+    it("когда фронт раздаётся standalone-сервером (localhost:1999 или LAN), использует window.location.host", () => {
+      delete (window as any).location;
+      (window as any).location = { hostname: "192.168.1.50", port: "1999", host: "192.168.1.50:1999", protocol: "http:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "ws:",
+        httpProtocol: "http:",
+        host: "192.168.1.50:1999",
+      });
+    });
+
+    it("при заданном VITE_WS_GATEWAY=same-origin использует текущий домен и протокол окна", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "same-origin");
+      delete (window as any).location;
+      (window as any).location = { hostname: "game.example.ru", port: "", host: "game.example.ru", protocol: "https:" };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "game.example.ru",
+      });
+    });
+
+    it("на GitHub Pages (*.github.io) игнорирует same-origin и подключается к PartyKit", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "same-origin");
+      delete (window as any).location;
+      (window as any).location = {
+        hostname: "ilyushinslava.github.io",
+        port: "",
+        host: "ilyushinslava.github.io",
+        protocol: "https:",
+      };
+
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "detective-game-server.ilyushinslava.partykit.dev",
+      });
+    });
+
+    it("при заданном VITE_WS_GATEWAY с URL использует указанный хост", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "https://ws.example.ru/");
+      const endpoints = partyService.resolveEndpoints();
+      expect(endpoints).toEqual({
+        wsProtocol: "wss:",
+        httpProtocol: "https:",
+        host: "ws.example.ru",
+      });
     });
   });
 
@@ -260,6 +366,23 @@ describe("PartyService Network Client", () => {
       ws.close();
 
       partyService.ensureConnection();
+      expect(MockWebSocket.instances.length).toBeGreaterThan(1);
+    });
+
+    it("закрывает зомби-сокет и запускает реконнект, если PONG не пришёл за 2 интервала пинга", () => {
+      partyService.connect("ROOM_PONG_TIMEOUT", "Агент", true, "SKHVATKA");
+      const ws = MockWebSocket.instances[0];
+      ws.simulateOpen();
+
+      // Через 1 интервал (15s) отправляется PING, сокет ещё открыт.
+      vi.advanceTimersByTime(15000);
+      expect(ws.readyState).toBe(MockWebSocket.OPEN);
+
+      // Через 2-й интервал (ещё 15s) PONG так и не пришёл — сокет закрывается и планируется реконнект.
+      vi.advanceTimersByTime(15000);
+      expect(ws.readyState).toBe(MockWebSocket.CLOSED);
+
+      vi.advanceTimersByTime(2000);
       expect(MockWebSocket.instances.length).toBeGreaterThan(1);
     });
   });
@@ -542,6 +665,54 @@ describe("PartyService Network Client", () => {
 
       expect(partyService.sessionSuperseded).toBe(false);
       expect(MockWebSocket.instances.length).toBe(2);
+    });
+  });
+
+  describe("fetchPublicRooms", () => {
+    it("принимает корректный пустой список и не обращается к запасным маршрутам", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockResolvedValueOnce(Response.json([]));
+      try {
+        await expect(partyService.fetchPublicRooms()).resolves.toEqual([]);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it.each(["http", "network", "invalid payload"])("сообщает об ошибке списка (%s)", async (failure) => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async () => {
+        if (failure === "http") return new Response(null, { status: 503 });
+        if (failure === "network") throw new TypeError("Failed to fetch");
+        return Response.json({ error: "Unexpected response" });
+      });
+      try {
+        await expect(partyService.fetchPublicRooms()).rejects.toThrow("Room list unavailable");
+        expect(fetchSpy).toHaveBeenCalledTimes(3);
+      } finally {
+        fetchSpy.mockRestore();
+      }
+    });
+
+    it("запрашивает комнаты по валидному пути PartyKit /parties/lobby/main?action=list", async () => {
+      const fetchSpy = vi.spyOn(globalThis, "fetch").mockImplementation(async (url: any) => {
+        if (typeof url === "string" && url.includes("/parties/lobby/main?action=list")) {
+          return new Response(JSON.stringify([{ roomCode: "12345", mode: "MANIAC_VS_OPERATIVE" }]), {
+            status: 200,
+            headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
+          });
+        }
+        return new Response("Not found", { status: 404 });
+      });
+
+      const rooms = await partyService.fetchPublicRooms();
+      expect(fetchSpy).toHaveBeenCalledWith(
+        expect.stringContaining("/parties/lobby/main?action=list"),
+        expect.any(Object)
+      );
+      expect(rooms).toHaveLength(1);
+      expect(rooms[0].roomCode).toBe("12345");
+
+      fetchSpy.mockRestore();
     });
   });
 });

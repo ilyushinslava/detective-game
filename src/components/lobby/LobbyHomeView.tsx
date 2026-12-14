@@ -51,14 +51,13 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
         <img
           src={lobbyBg}
           alt="Wicked City Noir"
-          className="w-full h-full object-cover object-center opacity-55 scale-100 transition-opacity duration-700"
+          className="w-full h-full object-cover object-center opacity-50 scale-100 transition-opacity duration-700"
         />
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-accent-primary/20 blur-3xl" />
-        <div className="absolute top-1/2 -right-24 w-96 h-96 rounded-full bg-accent-purple/20 blur-3xl" />
-        <div className="absolute -bottom-24 left-1/3 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
-        <div className="absolute inset-0 bg-gradient-to-t from-background-main via-background-main/40 to-transparent" />
-        <div className="absolute inset-0 bg-gradient-to-b from-background-main/80 via-transparent to-background-main" />
-        <div className="absolute inset-0 bg-[image:var(--neo-lobby-vignette)] opacity-85" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
+        <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-rose-600/[0.08] blur-3xl" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background-main via-background-main/50 to-transparent" />
+        <div className="absolute inset-0 bg-gradient-to-b from-background-main/85 via-transparent to-background-main" />
+        <div className="absolute inset-0 bg-[image:var(--neo-lobby-vignette)] opacity-90" />
       </div>
 
       <div className="relative z-10 flex-1 flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] w-full max-w-full min-h-0 overflow-x-hidden overflow-y-auto custom-scrollbar">

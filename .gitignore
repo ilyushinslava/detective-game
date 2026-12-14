@@ -44,8 +44,14 @@ vitest_conf.txt
 
 
 coverage/
+.vite/
 playwright-report/
 test-results/
 screenshots/
 tmp-*/
 .match-data/
+node-compile-cache/
+/*.png
+*.zip
+dev-dist/
+public/design-preview.html

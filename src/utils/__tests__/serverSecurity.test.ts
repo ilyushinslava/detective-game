@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import GameRoomServer from "../../server/index";
+import GameRoomServer, { maskStateForPlayer } from "../../server/index";
 
 function createMockConn(id: string) {
   const sent: string[] = [];
@@ -494,6 +494,28 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       expect(server.state.players["pvp_guest"]).toBeDefined();
       expect(server.state.players["pvp_guest"].connectionId).toBe("conn_pvp_guest");
       expect(server.state.players["attacker_new_id"]).toBeUndefined();
+    });
+
+    it("masks all spies[i].secretId in SECRET_SERVICE for observer or unauthorized connection (playerIndex === -1 && isHost !== true)", () => {
+      const state: any = {
+        mode: "SECRET_SERVICE",
+        winner: null,
+        board: [],
+        spies: [
+          { id: "spy_0", name: "Agent 0", secretId: "char_secret_0" },
+          { id: "spy_1", name: "Agent 1", secretId: "char_secret_1" },
+          { id: "spy_2", name: "Agent 2", secretId: "char_secret_2" },
+        ],
+      };
+
+      const maskedObserver = maskStateForPlayer(state, "SPECTATOR", false, false, -1);
+      expect(maskedObserver.spies?.map((s: any) => s.secretId)).toEqual([null, null, null]);
+
+      const maskedNoIndex = maskStateForPlayer(state, undefined, undefined, false, undefined);
+      expect(maskedNoIndex.spies?.map((s: any) => s.secretId)).toEqual([null, null, null]);
+
+      const maskedPlayer1 = maskStateForPlayer(state, "DETECTIVE", false, false, 1);
+      expect(maskedPlayer1.spies?.map((s: any) => s.secretId)).toEqual([null, "char_secret_1", null]);
     });
   });
 });

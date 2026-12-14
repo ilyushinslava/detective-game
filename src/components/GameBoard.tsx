@@ -3,7 +3,7 @@ import { motion, LayoutGroup } from "framer-motion";
 import type { Character, LastShift, GameModeType } from "../types/game";
 import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
-import { isOppositeShift, getAdjacentCharacters } from "../utils/gameLogic";
+import { isOppositeShift, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
 import {
   ColShiftBar,
@@ -53,6 +53,7 @@ interface GameBoardProps {
   radarPingIds?: string[];
   activeAgentId?: string | null;
   highlightedArrowId?: string | null;
+  dimUnreachableCells?: boolean;
   onShift: (
     type: "ROW" | "COL",
     index: number,
@@ -80,6 +81,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     isPVP = false,
     myRoleColor,
     highlightedArrowId = null,
+    dimUnreachableCells = false,
     isModalOpen = false,
     onShift,
   } = props;
@@ -119,11 +121,16 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   }, [board, killerSecretId, killerAdjacentIds]);
 
   const dynamicDetectiveAdjacentIds = useMemo(() => {
-    if (detectiveSecretId) {
-      return getAdjacentCharacters(board, detectiveSecretId).map((c) => c.id);
+    if (detectiveSecretId || (mode === "THIEF_HUNT" && uniformedOfficerIds && uniformedOfficerIds.length > 0)) {
+      return getPoliceReachableNeighborIds(
+        board,
+        mode ?? "MANIAC_VS_OPERATIVE",
+        detectiveSecretId ?? "",
+        uniformedOfficerIds
+      );
     }
     return detectiveAdjacentIds;
-  }, [board, detectiveSecretId, detectiveAdjacentIds]);
+  }, [board, detectiveSecretId, detectiveAdjacentIds, mode, uniformedOfficerIds]);
 
   // Быстрые Set-коллекции для O(1) проверки в 25 ячейках (P0 Performance)
   const radarSet = useMemo(() => new Set(radarCellIds), [radarCellIds]);
@@ -345,13 +352,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   (!activeRole && myCharacterId && character.id === myCharacterId)
                 );
 
-                let neighborRole: "red" | "blue" | "purple" | null = null;
+                let neighborRole: "red" | "blue" | null = null;
                 if (!isMyChar) {
                   const isKillerNeighbor = showKillerHints && killerAdjacentSet.has(character.id);
                   const isDetectiveNeighbor = showDetectiveHints && detectiveAdjacentSet.has(character.id);
 
                   if (isKillerNeighbor && isDetectiveNeighbor) {
-                    neighborRole = "purple";
+                    neighborRole = effectiveRoleColor === "red" ? "red" : "blue";
                   } else if (isKillerNeighbor) {
                     neighborRole = "red";
                   } else if (isDetectiveNeighbor) {
@@ -359,17 +366,36 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   }
                 }
 
-                const isRedRadar = Boolean(radarColorClass?.includes("red"));
+                const isRedRadar = Boolean(
+                  radarColorClass?.includes("red") || radarColorClass?.includes("rose")
+                );
+
+                const isInReachZone =
+                  isMyChar ||
+                  uniformedOfficerSet.has(character.id) ||
+                  neighborRole !== null ||
+                  isRadarCell ||
+                  isRadarTarget ||
+                  isSelected ||
+                  character.id === errorCardId;
+                const isDimmedUnreachable = dimUnreachableCells && !isInReachZone;
 
                 return (
                   <motion.div
                     key={character.id}
                     data-board-cell={`${rIdx},${cIdx}`}
+                    data-unreachable-cell={isDimmedUnreachable ? "true" : undefined}
                     layout
                     style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
                     animate={{
                       scale: character.isAlive ? 1 : 0.95,
-                      opacity: character.isAlive ? 1 : 0.65,
+                      opacity: isDimmedUnreachable
+                        ? character.isAlive
+                          ? 0.42
+                          : 0.32
+                        : character.isAlive
+                          ? 1
+                          : 0.65,
                     }}
                     transition={{
                       type: "spring",
@@ -387,7 +413,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       character={alibiIds && alibiIds.includes(character.id) ? { ...character, isExonerated: true } : character}
                       isSelected={isSelected}
                       neighborRole={neighborRole}
-                      neighborHighlightColor={neighborRole ? `border-2 border-${neighborRole}-500` : null}
+                      neighborHighlightColor={
+                        neighborRole === "red"
+                          ? "border-2 border-rose-500"
+                          : neighborRole === "blue"
+                            ? "border-2 border-blue-500"
+                            : null
+                      }
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}
                       isTargetVictim={character.id === targetVictimId}
                       isLastRobbed={character.id === lastRobbedId}
@@ -401,7 +433,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       onClick={() => handleCardClick(character.id)}
                     />
 
-                    {showLastShiftTrail && !isSelected && !isRadarCell && !isRadarTarget && (
+                    {showLastShiftTrail && !isSelected && (
                       <ShiftTrailCell shift={lastShift} row={rIdx} col={cIdx} rows={numRows} cols={numCols} />
                     )}
                     {(isRadarCell || isRadarTarget) && (

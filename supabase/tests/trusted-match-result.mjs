@@ -24,10 +24,22 @@ export async function checkTrustedMatchResults(db) {
     return status;
   };
   await db.query('INSERT INTO auth.users VALUES ($1), ($2)', [first, second]);
-  await db.query("INSERT INTO public.profiles (id, agent_name) VALUES ($1, 'First'), ($2, 'Second')", [first, second]);
+  await db.exec(`SET ROLE authenticated; SET request.jwt.claim.sub = '${first}'`);
+  assert.deepEqual(await query(`
+    INSERT INTO public.profiles (id, agent_name, mmr, cash, xp, level, rank,
+      matches_played, wins_detective, wins_maniac, wins_operative)
+    VALUES ($1, 'First', 9999, 9999, 9999, 99, 'Fake', 99, 99, 99, 99)
+    RETURNING mmr, cash, xp, level, rank, matches_played, wins_detective, wins_maniac, wins_operative
+  `, [first]), [{
+    mmr: 1000, cash: 1500, xp: 0, level: 1, rank: 'Новичок',
+    matches_played: 0, wins_detective: 0, wins_maniac: 0, wins_operative: 0,
+  }]);
+  await db.exec('RESET ROLE; RESET request.jwt.claim.sub');
+  await db.query("INSERT INTO public.profiles (id, agent_name) VALUES ($1, 'Second')", [second]);
   await db.exec('SET ROLE service_role');
 
-  assert.equal(await submit(1), 'recorded');
+  const attempts = await Promise.all([submit(1), submit(1)]);
+  assert.deepEqual(attempts.sort(), ['already_recorded', 'recorded']);
   assert.deepEqual(await query(`
     SELECT mode, result_source, winner_role, duration_seconds, finish_reason
     FROM public.matches WHERE id = $1`, [matchId(1)]), [{

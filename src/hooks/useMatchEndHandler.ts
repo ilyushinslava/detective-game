@@ -51,6 +51,7 @@ export function useMatchEndHandler({
     }
 
     if (!gameState.winner && completedMatchRef.current) {
+      soundManager.stopJingles?.();
       completedMatchRef.current = false;
       matchResultRecordedRef.current = false;
     }

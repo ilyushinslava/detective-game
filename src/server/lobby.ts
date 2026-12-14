@@ -2,6 +2,7 @@
 import { normalizeMorse } from "../utils/morse";
 import type { MorseCandidate } from "../types/multiplayer";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
+import { SlidingWindowRateLimiter, getClientIpFromRequest } from "./rateLimit";
 
 export type { MorseCandidate };
 
@@ -155,6 +156,7 @@ export function unregisterRoom(roomCode: string): void {
 
 export default class LobbyServer {
   room: any;
+  private resolveRateLimiter = new SlidingWindowRateLimiter(10, 10_000);
 
   constructor(room: any) {
     this.room = room;
@@ -182,6 +184,14 @@ export default class LobbyServer {
     }
 
     if (action === "resolve") {
+      const clientIp = getClientIpFromRequest(req);
+      if (!this.resolveRateLimiter.allow(clientIp)) {
+        return new Response(
+          JSON.stringify({ ok: false, error: "RATE_LIMITED" }),
+          { status: 429, headers: { "Content-Type": "application/json", ...corsHeaders } }
+        );
+      }
+
       const morse = url.searchParams.get("morse");
       const pin = url.searchParams.get("pin");
 

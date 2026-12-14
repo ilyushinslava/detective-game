@@ -4,9 +4,12 @@ import { useTranslation } from '../i18n/context';
 import { soundManager } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
 import { Button } from './ui/Button';
+import { Card } from './ui/Card';
+import { Badge } from './ui/Badge';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { validatePlayerName } from '../utils/nameFilter';
 import { useAuthSafe } from '../contexts/AuthContext';
+import { isSupabaseConfigured } from '../lib/supabase';
 import { AuthModal } from './auth';
 import { Modal } from './ui/Modal';
 import { Toast } from './Toast';
@@ -100,7 +103,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const [activeTab, setActiveTab] = useState<'overview' | 'modes' | 'achievements'>('overview');
 
   // Логика аутентификации и защиты аккаунта
-  const { isAnonymous, session } = useAuthSafe();
+  const { isAnonymous, session, deleteAccount } = useAuthSafe();
+  const [isDeleteConfirmOpen, setIsDeleteConfirmOpen] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const [claimable, setClaimable] = useState<Awaited<ReturnType<typeof listClaimableMatches>>>([]);
   const [claiming, setClaiming] = useState(false);
   const [claimFailed, setClaimFailed] = useState(false);
@@ -249,7 +255,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               <ProfileIcons.ChevronLeft />
             </button>
           )}
-          <h1 className="text-base sm:text-lg font-display font-black tracking-widest uppercase text-white truncate">
+          <h1 className="text-base sm:text-lg font-display font-black tracking-widest uppercase text-white leading-tight">
             {p.title}
           </h1>
         </div>
@@ -275,48 +281,65 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       {/* Основной контент */}
       <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4 overflow-y-auto custom-scrollbar">
         
-        {/* Карточка агента (Удостоверение) */}
-        <div className="neo-card border-t-white/20 rounded-neo-panel py-3.5 px-4 sm:p-5 shadow-2xl relative overflow-hidden shrink-0">
-          <div className="flex flex-col items-center gap-3 relative z-10 text-center">
-            {/* Аватар */}
+        {/* Карточка агента (Тактильное досье) */}
+        <div className="neo-dossier-folder neo-dossier-folder--law flex-col shrink-0">
+          <div className="relative z-10 flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
+            {/* Портрет в рамке видоискателя */}
             <div className="relative group shrink-0">
-              <div className="w-20 h-20 sm:w-24 sm:h-24 rounded-neo-panel overflow-hidden border border-white/20 border-t-white/40 bg-zinc-900 shadow-xl relative z-10">
-                <img
-                  src={avatarPortraitUrl}
-                  alt="Avatar"
-                  className="w-full h-full object-cover filter contrast-110"
-                />
-                <button
-                  type="button"
-                  onClick={() => {
-                    soundManager.play('click');
-                    triggerHaptic('light');
-                    setIsAvatarPickerOpen(true);
-                  }}
-                  className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
-                  title={p.changeAvatar}
-                >
-                  <ProfileIcons.Camera className="w-4 h-4" />
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider">
-                    {p.changeAvatar}
-                  </span>
-                </button>
+              <div
+                className="relative p-1 rounded bg-background-main border border-white/20 shadow-xl"
+                style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-law)' }}
+              >
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+                <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-sm overflow-hidden bg-zinc-900 relative z-10">
+                  <img
+                    src={avatarPortraitUrl}
+                    alt="Avatar"
+                    className="w-full h-full object-cover filter contrast-110"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.play('click');
+                      triggerHaptic('light');
+                      setIsAvatarPickerOpen(true);
+                    }}
+                    className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
+                    title={p.changeAvatar}
+                  >
+                    <ProfileIcons.Camera className="w-4 h-4" />
+                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
+                      {p.changeAvatar}
+                    </span>
+                  </button>
+                </div>
+                <span className="neo-agent-sticker absolute -bottom-2 -right-2 z-20">
+                  УР. {profile.level || 1}
+                </span>
               </div>
             </div>
 
-            {/* Инфо и имя */}
-            <div className="flex flex-col items-center gap-1.5 min-w-0 w-full">
-              <div className="flex items-center gap-2">
-                <span className="text-[10px] font-mono uppercase tracking-widest text-zinc-300 font-bold bg-zinc-900/80 px-2 py-0.5 rounded border border-white/10">
-                  {p.level} {profile.level || 1}
-                </span>
-                <span className="text-[10px] font-mono text-zinc-400 font-bold bg-zinc-900/80 px-2 py-0.5 rounded border border-white/10">
+            {/* Позывной, ранг-штамп и статусы */}
+            <div className="flex flex-col items-start gap-2 min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-2 flex-wrap">
+                <Badge variant="neutral" className="text-zinc-300 inline-flex items-center gap-1.5">
+                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
+                </Badge>
+                <span
+                  data-testid="profile-storage-mode-badge"
+                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[11px] font-bold uppercase sm:tracking-wider rounded-neo-card-compact bg-blue-950/40 text-blue-300 border-blue-500/30"
+                >
+                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
+                  {isSupabaseConfigured ? 'Облако Supabase' : 'Локальный серверный архив'}
                 </span>
               </div>
 
               {isEditing ? (
-                <div className="flex flex-col gap-1 mt-1 w-full max-w-xs items-center">
+                <div className="flex flex-col gap-1 mt-1 w-full max-w-xs items-center sm:items-start">
                   <div className="flex items-center gap-2 w-full">
                     <input
                       type="text"
@@ -338,17 +361,17 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     </Button>
                   </div>
                   {nicknameError && (
-                    <span className="text-[10px] font-mono text-rose-400 leading-tight">
+                    <span className="text-[11px] font-mono text-rose-400 leading-tight">
                       {nicknameError}
                     </span>
                   )}
                 </div>
               ) : (
-                <div className="flex min-w-0 max-w-full items-center gap-2 justify-center">
-                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-black uppercase tracking-wider text-white">
+                <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2">
+                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
-                      className="block w-full min-h-11 truncate rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
+                      className="block w-full min-h-11 leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
                       title={p.viewCallsign}
                       onClick={() => setIsCallsignOpen(true)}
                     >
@@ -371,18 +394,12 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center justify-center gap-3 text-xs font-mono text-zinc-400 mt-0.5 flex-wrap">
-                <span className="flex items-center gap-1.5 text-amber-400 font-bold">
-                  <ProfileIcons.Coin className="w-3.5 h-3.5" />
-                  <span>{profile.cash?.toLocaleString() || 0}</span>
-                </span>
+              <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono text-zinc-400 flex-wrap">
                 {profile.rank && (
-                  <>
-                    <span>•</span>
-                    <span className="text-zinc-300 font-bold">{profile.rank}</span>
-                  </>
+                  <span className="neo-dossier-stamp">
+                    {profile.rank}
+                  </span>
                 )}
-                <span>•</span>
                 <button
                   type="button"
                   onClick={() => handleCopyUserId(profile.id)}
@@ -395,6 +412,35 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   </span>
                   <ProfileIcons.Copy className="w-3 h-3 text-zinc-500 group-hover:text-blue-400 transition-colors" />
                 </button>
+              </div>
+            </div>
+          </div>
+
+          {/* Перфорированная полоса метрик */}
+          <div className="neo-dossier-perforation relative z-10 grid grid-cols-3 bg-background-main/65">
+            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                {p.rating}
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-blue-200 leading-tight mt-0.5 tabular-nums">
+                {currentMmr}
+              </div>
+            </div>
+            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                МОНЕТЫ
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1.5 tabular-nums">
+                <ProfileIcons.Coin className="w-4 h-4 shrink-0" />
+                <span>{profile.cash?.toLocaleString() || 0}</span>
+              </div>
+            </div>
+            <div className="px-3 py-2.5 sm:px-4">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+                {p.winrate}
+              </div>
+              <div className="text-lg sm:text-xl font-display font-black text-white leading-tight mt-0.5 tabular-nums">
+                {winRate}%
               </div>
             </div>
           </div>
@@ -412,11 +458,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 setActiveTab(id);
               }}
-              className={`flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider transition-all cursor-pointer touch-manipulation ${
-                activeTab === id
-                  ? 'bg-neo-glass/15 border border-border-strong text-white shadow-sm'
-                  : 'text-zinc-400 hover:text-white'
-              }`}
+              className="neo-tab flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider"
             >
               <Icon className="w-3.5 h-3.5" />
               <span>{label}</span>
@@ -454,14 +496,15 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             />
 
             {/* Кнопка-строка «Последние матчи» для открытия модального окна */}
-            <button
-              type="button"
+            <Card
+              as="button"
+              variant="interactive"
               onClick={() => {
                 soundManager.play('tapMenu');
                 triggerHaptic('light');
                 setIsMatchHistoryOpen(true);
               }}
-              className="neo-card border-t-white/20 rounded-neo-panel p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] transition-all cursor-pointer group shrink-0"
+              className="border-t-white/20 p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] cursor-pointer group shrink-0"
             >
               <div className="flex items-center gap-2.5">
                 <span className="p-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 group-hover:text-white transition-colors">
@@ -473,10 +516,87 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
 
               <div className="flex items-center gap-1.5 text-zinc-400 group-hover:text-white transition-colors">
-                <span className="text-[10px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
+                <span className="text-[11px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
                 <ProfileIcons.ChevronRight className="w-4 h-4" />
               </div>
-            </button>
+            </Card>
+
+            {/* Опасная зона: удаление аккаунта и данных (152-ФЗ / Google Play / RuStore) */}
+            <div className="rounded-2xl border border-rose-500/25 bg-rose-950/15 p-3.5 sm:p-4 flex flex-col gap-2.5 text-left shrink-0">
+              <div className="flex items-center justify-between border-b border-rose-500/20 pb-2">
+                <h3 className="text-xs sm:text-sm font-black tracking-wider uppercase text-rose-300">
+                  Опасная зона
+                </h3>
+              </div>
+
+              {!isDeleteConfirmOpen ? (
+                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+                  <p className="text-xs font-sans text-zinc-400 leading-relaxed">
+                    Полное удаление профиля, прогресса и локальных данных с устройства.
+                  </p>
+                  <Button
+                    variant="danger"
+                    type="button"
+                    onClick={() => {
+                      soundManager.play('tapMenu');
+                      setDeleteError(null);
+                      setIsDeleteConfirmOpen(true);
+                    }}
+                    className="min-h-[44px] px-3.5 text-xs font-bold uppercase tracking-wider shrink-0"
+                  >
+                    Удалить аккаунт и данные
+                  </Button>
+                </div>
+              ) : (
+                <div className="flex flex-col gap-2.5">
+                  <p className="text-xs font-sans text-rose-200 leading-relaxed">
+                    Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.
+                  </p>
+                  {deleteError && (
+                    <p className="text-xs font-mono text-rose-400">{deleteError}</p>
+                  )}
+                  <div className="flex gap-2">
+                    <Button
+                      variant="secondary"
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={() => {
+                        soundManager.play('tapMenu');
+                        setIsDeleteConfirmOpen(false);
+                        setDeleteError(null);
+                      }}
+                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
+                    >
+                      Отмена
+                    </Button>
+                    <Button
+                      variant="danger"
+                      type="button"
+                      disabled={isDeletingAccount}
+                      onClick={async () => {
+                        setIsDeletingAccount(true);
+                        setDeleteError(null);
+                        const res = await deleteAccount();
+                        setIsDeletingAccount(false);
+                        if (res.success) {
+                          soundManager.play('confirm');
+                          triggerHaptic('success');
+                          setIsDeleteConfirmOpen(false);
+                          setToastMessage("Аккаунт и локальные данные удалены");
+                        } else {
+                          soundManager.play('error');
+                          triggerHaptic('error');
+                          setDeleteError(res.error || "Не удалось удалить аккаунт");
+                        }
+                      }}
+                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
+                    >
+                      {isDeletingAccount ? "Удаление..." : "Подтвердить удаление"}
+                    </Button>
+                  </div>
+                </div>
+              )}
+            </div>
           </>
         )}
 

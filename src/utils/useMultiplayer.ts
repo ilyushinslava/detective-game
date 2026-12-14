@@ -27,6 +27,7 @@ interface UseMultiplayerParams {
   matchResultRecordedRef: React.MutableRefObject<boolean>;
   setSelectedId: React.Dispatch<React.SetStateAction<string | null>>;
   setSelectedInspectorChoiceId: React.Dispatch<React.SetStateAction<string | null>>;
+  setErrorCardId?: React.Dispatch<React.SetStateAction<string | null>>;
   setIsPauseOpen: React.Dispatch<React.SetStateAction<boolean>>;
   /**
    * Основной экран (десктоп-онлайн): именно он проигрывает звук отказа.
@@ -48,6 +49,7 @@ export function useMultiplayer({
   matchResultRecordedRef,
   setSelectedId,
   setSelectedInspectorChoiceId,
+  setErrorCardId,
   setIsPauseOpen,
   isPrimaryDisplay = true,
 }: UseMultiplayerParams) {
@@ -70,10 +72,22 @@ export function useMultiplayer({
   /** Сессия замещена новой вкладкой: показываем блокирующее сообщение без реконнекта. */
   const [sessionSupersededMessage, setSessionSupersededMessage] = useState<string | null>(null);
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const errorCardTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const matchAnnulledRef = useRef(false);
   const sessionSupersededRef = useRef(false);
-  const isTurnTimerPausedRef = useRef(false);
-  const hasTurnTimerRef = useRef(false);
+  const [turnDeadline, setTurnDeadline] = useState<number | null>(null);
+  const syncTurnClock = (remainingMs: number, paused: boolean) => {
+    const ms = Number.isFinite(remainingMs) ? Math.max(0, remainingMs) : null;
+    setIsTurnTimerPaused(paused);
+    setTurnTimerRemainingMs(ms);
+    setTurnDeadline(paused || ms === null ? null : Date.now() + ms);
+  };
+  const prevRoomReadyNotifiedRef = useRef(false);
+  const prevSyncedAudioStateRef = useRef<{
+    lastShiftJson: string | null;
+    killCount: number;
+    trophiesKiller: number;
+  } | null>(null);
 
   useEffect(() => {
     const handleResume = () => {
@@ -111,33 +125,55 @@ export function useMultiplayer({
     };
 
     const unsubSyncState = subscribeOrAssign("syncState", "onSyncState", (state: any, role?: Role, status?: string) => {
+      if (state?.mode === "LINE_UP" && state.duelClock) {
+        syncTurnClock(state.duelClock.remainingMs, state.duelClock.paused);
+      }
       // ВАЖНО: снапшот НЕ должен перетирать уведомление об отказе действия —
       // оно снимается только таймером, новым отказом или выходом в меню.
       if (state) {
         if (state.mode) {
           setActiveMode(state.mode);
         }
-        setGameState((prev) => {
-          if (state.lastShift && JSON.stringify(state.lastShift) !== JSON.stringify(prev.lastShift)) {
-            soundManager.play("slide");
-          } else if ((state.killCount ?? 0) > (prev.killCount ?? 0)) {
-            soundManager.play("kill");
-          } else if ((state.trophiesKiller ?? 0) > (prev.trophiesKiller ?? 0)) {
-            soundManager.play("steal");
-          }
-          return {
-            ...state,
-            opponent: "ONLINE",
-            playerRole: role || state.playerRole || partyService.myRole || prev.playerRole,
-          };
-        });
+        const baseline = prevSyncedAudioStateRef.current ?? {
+          lastShiftJson: gameState.lastShift ? JSON.stringify(gameState.lastShift) : null,
+          killCount: gameState.killCount ?? 0,
+          trophiesKiller: gameState.trophiesKiller ?? 0,
+        };
+        const nextShiftJson = state.lastShift ? JSON.stringify(state.lastShift) : null;
+        const nextKillCount = state.killCount ?? 0;
+        const nextTrophiesKiller = state.trophiesKiller ?? 0;
+
+        // Вычисляем и проигрываем SFX вне setState-апдейтера (защита от двойного вызова в StrictMode и повторных STATE_SYNC)
+        if (nextShiftJson && nextShiftJson !== baseline.lastShiftJson) {
+          soundManager.play("slide");
+        } else if (nextKillCount > baseline.killCount) {
+          soundManager.play("kill");
+        } else if (nextTrophiesKiller > baseline.trophiesKiller) {
+          soundManager.play("steal");
+        }
+
+        prevSyncedAudioStateRef.current = {
+          lastShiftJson: nextShiftJson,
+          killCount: nextKillCount,
+          trophiesKiller: nextTrophiesKiller,
+        };
+
+        setGameState((prev) => ({
+          ...state,
+          opponent: "ONLINE",
+          playerRole: role || state.playerRole || partyService.myRole || prev.playerRole,
+        }));
       }
       if (status === "READY_TO_START") {
-        soundManager.play("confirm");
+        if (!prevRoomReadyNotifiedRef.current) {
+          prevRoomReadyNotifiedRef.current = true;
+          soundManager.play("confirm");
+        }
         setIsLobbyOpen(false);
         setHasStartedEver(true);
         setIsIntroPhase(true);
       } else if (status === "PLAYING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsLobbyOpen(false);
         setHasStartedEver(true);
         setIsIntroPhase(false);
@@ -155,17 +191,22 @@ export function useMultiplayer({
         setDualDisconnectGraceMs(null);
       }
       if (status === "WAITING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         if (partyService.isHost === false) {
           // Гость подключен и ждет старта
         }
       } else if (status === "EMPTY") {
+        prevRoomReadyNotifiedRef.current = false;
         safeSessionStorage.removeItem("mp_session");
         setIsLobbyOpen(true);
         setHasStartedEver(false);
       } else if (status === "READY_TO_START") {
-        soundManager.play("confirm");
+        if (!prevRoomReadyNotifiedRef.current) {
+          prevRoomReadyNotifiedRef.current = true;
+          soundManager.play("confirm");
+        }
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         setIsLobbyOpen(false);
@@ -173,6 +214,7 @@ export function useMultiplayer({
         setIsIntroPhase(true);
         setGameState((prev) => ({ ...prev, opponent: "ONLINE" }));
       } else if (status === "PLAYING") {
+        prevRoomReadyNotifiedRef.current = false;
         setIsOpponentConnected(true);
         setOpponentDisconnectedNotice(false);
         setIsLobbyOpen(false);
@@ -203,26 +245,8 @@ export function useMultiplayer({
       if (!action) return;
 
       // --- Серверные события пауз и финала ---
-      if (action.type === "TURN_TIMER_PAUSED") {
-        isTurnTimerPausedRef.current = true;
-        hasTurnTimerRef.current = true;
-        setIsTurnTimerPaused(true);
-        setTurnTimerRemainingMs(
-          typeof action.remainingMs === "number" && Number.isFinite(action.remainingMs)
-            ? Math.max(0, action.remainingMs)
-            : null
-        );
-        return;
-      }
-      if (action.type === "TURN_TIMER_RESUMED") {
-        isTurnTimerPausedRef.current = false;
-        hasTurnTimerRef.current = true;
-        setIsTurnTimerPaused(false);
-        setTurnTimerRemainingMs(
-          typeof action.remainingMs === "number" && Number.isFinite(action.remainingMs)
-            ? Math.max(0, action.remainingMs)
-            : null
-        );
+      if (action.type === "TURN_TIMER_PAUSED" || action.type === "TURN_TIMER_RESUMED") {
+        syncTurnClock(action.remainingMs, action.type === "TURN_TIMER_PAUSED");
         return;
       }
       if (action.type === "DUAL_DISCONNECT_PAUSE") {
@@ -246,9 +270,8 @@ export function useMultiplayer({
         }
         setIsMatchAnnulled(true);
         setIsTurnTimerPaused(false);
-        isTurnTimerPausedRef.current = false;
         setTurnTimerRemainingMs(null);
-        hasTurnTimerRef.current = false;
+        setTurnDeadline(null);
         setIsDualDisconnectPaused(false);
         setDualDisconnectGraceMs(null);
         setOpponentDisconnectedNotice(false);
@@ -277,6 +300,27 @@ export function useMultiplayer({
         if (rejectTimerRef.current !== null) {
           clearTimeout(rejectTimerRef.current);
           rejectTimerRef.current = null;
+        }
+        setSelectedId(null);
+        setSelectedInspectorChoiceId(null);
+        const rejectedCardId =
+          typeof action?.payload?.errorCardId === "string"
+            ? action.payload.errorCardId
+            : typeof action?.errorCardId === "string"
+              ? action.errorCardId
+              : typeof action?.payload?.targetId === "string"
+                ? action.payload.targetId
+                : null;
+        if (rejectedCardId && setErrorCardId) {
+          if (errorCardTimerRef.current !== null) {
+            clearTimeout(errorCardTimerRef.current);
+            errorCardTimerRef.current = null;
+          }
+          setErrorCardId(rejectedCardId);
+          errorCardTimerRef.current = setTimeout(() => {
+            setErrorCardId(null);
+            errorCardTimerRef.current = null;
+          }, 500);
         }
         setActionRejectedReason(reason ?? null);
         setActionRejectedMessage(getServerRejectReasonText(reason));
@@ -365,18 +409,25 @@ export function useMultiplayer({
         clearTimeout(rejectTimerRef.current);
         rejectTimerRef.current = null;
       }
+      if (errorCardTimerRef.current !== null) {
+        clearTimeout(errorCardTimerRef.current);
+        errorCardTimerRef.current = null;
+      }
     };
   }, []);
 
-  // Локальный отсчёт времени хода: идёт только когда сервер не поставил таймер на паузу.
-  // Остаток времени не сбрасывается — пауза просто замораживает значение.
+  // При новом снимке отсчёт начинается с серверного остатка, включая неполную секунду.
   useEffect(() => {
-    if (!hasTurnTimerRef.current || isTurnTimerPausedRef.current) return;
-    const interval = setInterval(() => {
-      setTurnTimerRemainingMs((prev) => (prev === null ? null : Math.max(0, prev - 1000)));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [isTurnTimerPaused, turnTimerRemainingMs !== null]);
+    if (turnDeadline === null || isDualDisconnectPaused) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const tick = () => {
+      const remaining = Math.max(0, turnDeadline - Date.now());
+      setTurnTimerRemainingMs(remaining);
+      if (remaining > 0) timer = setTimeout(tick, remaining % 1000 || 1000);
+    };
+    timer = setTimeout(tick, Math.max(0, turnDeadline - Date.now()) % 1000 || 1000);
+    return () => clearTimeout(timer);
+  }, [turnDeadline, isDualDisconnectPaused]);
 
   useEffect(() => {
     if (gameState.restartRequestedBy) {
@@ -438,18 +489,21 @@ export function useMultiplayer({
     matchAnnulledRef.current = false;
     sessionSupersededRef.current = false;
     setSessionSupersededMessage(null);
-    isTurnTimerPausedRef.current = false;
-    hasTurnTimerRef.current = false;
     setIsMatchAnnulled(false);
     setMatchAnnulledMessage(null);
     setIsTurnTimerPaused(false);
     setTurnTimerRemainingMs(null);
+    setTurnDeadline(null);
     setIsDualDisconnectPaused(false);
     setDualDisconnectGraceMs(null);
     setSyncErrorMessage(null);
     if (rejectTimerRef.current !== null) {
       clearTimeout(rejectTimerRef.current);
       rejectTimerRef.current = null;
+    }
+    if (errorCardTimerRef.current !== null) {
+      clearTimeout(errorCardTimerRef.current);
+      errorCardTimerRef.current = null;
     }
     setActionRejectedMessage(null);
     setActionRejectedReason(null);
@@ -473,6 +527,10 @@ export function useMultiplayer({
     if (rejectTimerRef.current !== null) {
       clearTimeout(rejectTimerRef.current);
       rejectTimerRef.current = null;
+    }
+    if (errorCardTimerRef.current !== null) {
+      clearTimeout(errorCardTimerRef.current);
+      errorCardTimerRef.current = null;
     }
     setActionRejectedMessage(null);
     setActionRejectedReason(null);

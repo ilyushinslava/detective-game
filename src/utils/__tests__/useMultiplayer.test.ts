@@ -56,6 +56,7 @@ describe("useMultiplayer Hook", () => {
       matchResultRecordedRef: { current: false },
       setSelectedId: vi.fn(),
       setSelectedInspectorChoiceId: vi.fn(),
+      setErrorCardId: vi.fn(),
       setSecondsElapsed: vi.fn(),
       setIsPauseOpen: vi.fn(),
     };
@@ -260,6 +261,25 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Серверные события: пауза таймера, дисконнект и аннулирование", () => {
+    it("LINE_UP синхронизирует неполную секунду, паузу и смену хода", () => {
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+      act(() => partyService.onSyncState?.({
+        ...state, duelClock: { remainingMs: 12700, paused: true },
+      }, "DETECTIVE", "PLAYING"));
+      act(() => vi.advanceTimersByTime(3000));
+      expect(result.current.turnTimerRemainingMs).toBe(12700);
+      act(() => partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 12700 }));
+      act(() => vi.advanceTimersByTime(700));
+      expect(result.current.turnTimerRemainingMs).toBe(12000);
+      act(() => partyService.onSyncState?.({
+        ...state, currentTurn: "KILLER", duelClock: { remainingMs: 30000, paused: false },
+      }, "DETECTIVE", "PLAYING"));
+      expect(result.current.turnTimerRemainingMs).toBe(30000);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(result.current.turnTimerRemainingMs).toBe(29000);
+    });
+
     it("TURN_TIMER_PAUSED выставляет паузу и не уменьшает остаток времени", () => {
       const { result } = renderHook(() => useMultiplayer(mockParams));
 
@@ -386,7 +406,7 @@ describe("useMultiplayer Hook", () => {
       });
 
       expect(result.current.syncErrorMessage).toContain("Переподключитесь");
-      expect(result.current.syncErrorMessage).toContain("STATE_HASH_MISMATCH");
+      expect(result.current.syncErrorMessage).not.toContain("STATE_HASH_MISMATCH");
 
       act(() => {
         result.current.clearSyncError();
@@ -442,14 +462,15 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.actionRejectedMessage).toContain("не было применено");
     });
 
-    it("ACTION_REJECTED с неизвестным кодом показывает generic-текст с самим кодом", () => {
+    it("ACTION_REJECTED с неизвестным кодом показывает дружелюбный текст без технического кода", () => {
       const { result } = renderHook(() => useMultiplayer(mockParams));
 
       act(() => {
         partyService.onAction?.({ type: "ACTION_REJECTED", reason: "SOME_UNKNOWN_CODE" });
       });
 
-      expect(result.current.actionRejectedMessage).toContain("SOME_UNKNOWN_CODE");
+      expect(result.current.actionRejectedMessage).toBeTruthy();
+      expect(result.current.actionRejectedMessage).not.toContain("SOME_UNKNOWN_CODE");
     });
 
     it("сообщение об отказе автоматически скрывается через 5 секунд", () => {
@@ -564,6 +585,28 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.actionRejectedMessage).toBeNull();
       expect(mockParams.gameState.gameEndReason).toBeUndefined();
       expect(mockParams.gameState.gameResult).toBeUndefined();
+    });
+
+    it("ACTION_REJECTED сбрасывает selectedId/selectedInspectorChoiceId и подсвечивает errorCardId на 500 мс", () => {
+      renderHook(() => useMultiplayer(mockParams));
+
+      act(() => {
+        partyService.onAction?.({
+          type: "ACTION_REJECTED",
+          reason: "TARGET_NOT_IN_RADIUS",
+          payload: { errorCardId: "char_5" },
+        });
+      });
+
+      expect(mockParams.setSelectedId).toHaveBeenCalledWith(null);
+      expect(mockParams.setSelectedInspectorChoiceId).toHaveBeenCalledWith(null);
+      expect(mockParams.setErrorCardId).toHaveBeenCalledWith("char_5");
+
+      act(() => {
+        vi.advanceTimersByTime(500);
+      });
+
+      expect(mockParams.setErrorCardId).toHaveBeenCalledWith(null);
     });
   });
 });

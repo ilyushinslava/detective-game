@@ -16,7 +16,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
     <div className="p-3 pt-0 grid grid-cols-2 gap-2 text-[10px]">
       <button
         onClick={() => { onForceWin("KILLER", "SKHVATKA"); onClose(); }}
-        className="py-2 px-2.5 bg-red-950/60 hover:bg-red-900/80 border border-red-700/50 rounded-xl text-red-200 font-bold text-left transition cursor-pointer"
+        className="py-2 px-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-700/50 rounded-xl text-rose-200 font-bold text-left transition cursor-pointer"
       >
         Схватка: Бандит
       </button>
@@ -28,7 +28,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
       </button>
       <button
         onClick={() => { onForceWin("KILLER", "MANIAC_VS_OPERATIVE"); onClose(); }}
-        className="py-2 px-2.5 bg-red-950/60 hover:bg-red-900/80 border border-red-700/50 rounded-xl text-red-200 font-bold text-left transition cursor-pointer"
+        className="py-2 px-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-700/50 rounded-xl text-rose-200 font-bold text-left transition cursor-pointer"
       >
         🩸 Маньяк: Победа
       </button>
@@ -58,7 +58,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
       </button>
       <button
         onClick={() => { onForceWin("DETECTIVE", "SECRET_SERVICE"); onClose(); }}
-        className="py-2 px-2.5 bg-indigo-950/60 hover:bg-indigo-900/80 border border-indigo-700/50 rounded-xl text-indigo-200 font-bold text-left transition cursor-pointer"
+        className="py-2 px-2.5 bg-blue-950/60 hover:bg-blue-900/80 border border-blue-700/50 rounded-xl text-blue-200 font-bold text-left transition cursor-pointer"
       >
         👤 Служба: Призрак (Запад)
       </button>

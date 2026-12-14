@@ -81,4 +81,59 @@ describe("Сетевой редьюсер и синхронизация (gameRed
     expect(nextState.detectiveSecretId).toBe(nextSpySecretId);
     expect(nextState.log[nextState.log.length - 1]).toContain("Время хода истекло");
   });
+
+  it("CAPTURE_SPY игнорируется вне режима SECRET_SERVICE (никаких изменений стейта)", () => {
+    const initialState = createInitialState("MANIAC_VS_OPERATIVE", "AI", "KILLER");
+    const fakeExploitAction = {
+      type: "CAPTURE_SPY",
+      payload: {
+        targetId: initialState.board[0][0].id,
+        targetCardId: initialState.board[0][0].id,
+        isHit: true,
+        winner: "KILLER",
+      },
+    };
+
+    const nextState = gameReducer(initialState, fakeExploitAction as any);
+    expect(nextState).toBe(initialState);
+    expect(nextState.winner).toBeNull();
+  });
+
+  it("INTERROGATE игнорируется вне режима SECRET_SERVICE", () => {
+    const initialState = createInitialState("MANIAC_VS_OPERATIVE", "AI", "KILLER");
+    const fakeAction = {
+      type: "INTERROGATE",
+      payload: { targetId: initialState.board[0][0].id },
+    };
+
+    const nextState = gameReducer(initialState, fakeAction as any);
+    expect(nextState).toBe(initialState);
+    expect(nextState.interrogationRadar).toBeUndefined();
+  });
+
+  it("в режиме SECRET_SERVICE payload.winner игнорируется, победа строго по трофеям", () => {
+    const initialState = createInitialState("SECRET_SERVICE", "AI", "KILLER", 2, 2, 16);
+    expect(initialState.mode).toBe("SECRET_SERVICE");
+
+    // Допустим, шпион пойман, но трофеев недостаточно для победы
+    const targetCharId = initialState.spies?.[1]?.secretId;
+    expect(targetCharId).toBeDefined();
+
+    const action = {
+      type: "CAPTURE_SPY",
+      payload: {
+        targetId: targetCharId,
+        targetCardId: targetCharId,
+        isHit: true,
+        caughtSpyId: initialState.spies?.[1]?.id,
+        attackerSpyIndex: 0,
+        winner: "KILLER", // Попытка подделать мгновенную победу
+      },
+    };
+
+    const nextState = gameReducer(initialState, action as any);
+    // У атакующего стало 1 трофей из targetTrophies (4). Победителя быть не должно!
+    expect(nextState.spies?.[0]?.trophies).toBe(1);
+    expect(nextState.winner).toBeNull();
+  });
 });

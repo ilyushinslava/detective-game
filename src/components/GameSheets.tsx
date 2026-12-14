@@ -147,12 +147,12 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                   </svg>
                   <h3 className="text-sm font-black text-zinc-100 uppercase tracking-wider">
-                    Блокнот расследования ({gameState.log.length})
+                    Журнал событий ({gameState.log.length})
                   </h3>
                 </div>
                 <button
                   type="button"
-                  aria-label="Закрыть блокнот"
+                  aria-label="Закрыть журнал событий"
                   onClick={() => setIsLogOpen(false)}
                   className="w-8 h-8 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95"
                 >

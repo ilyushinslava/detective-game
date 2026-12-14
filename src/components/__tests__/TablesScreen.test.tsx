@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { TablesScreen } from "../TablesScreen";
+// Проверяем переход к ключу телеграфа без ожидания холодной загрузки модуля.
+import "../controller/ControllerConnectView";
 
 vi.mock("../../contexts/AuthContext", () => ({
   useAuthSafe: () => ({
@@ -132,8 +134,8 @@ describe("TablesScreen", () => {
     expect(screen.getByText(/Открытый Хост/i)).toBeDefined();
     expect(screen.queryByText(/Секретный Агент/i)).toBeNull();
 
-    // Переключаемся на вкладку "Приватные игры"
-    const privateTabBtn = screen.getByRole("button", { name: /Приватные игры/i });
+    // Переключаемся на вкладку "Приватные"
+    const privateTabBtn = screen.getByRole("button", { name: /Приватные/i });
     fireEvent.click(privateTabBtn);
 
     // Должна отображаться только приватная комната (без дублирующего бейджа ЗАКРЫТАЯ)
@@ -172,9 +174,9 @@ describe("TablesScreen", () => {
     ];
     const { container } = render(<TablesScreen {...defaultProps} filteredRooms={rooms} />);
     
-    const hostNames = Array.from(container.querySelectorAll(".truncate"))
-      .map((el) => el.textContent)
-      .filter((t) => t && ["WaitingHost", "PlayingHost", "FullHost"].includes(t));
+    const hostNames = Array.from(container.querySelectorAll("span"))
+      .map((el) => el.textContent?.trim())
+      .filter((t): t is string => Boolean(t && ["WaitingHost", "PlayingHost", "FullHost"].includes(t)));
 
     // Ожидаем, что WaitingHost идет первым
     expect(hostNames[0]).toBe("WaitingHost");

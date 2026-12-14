@@ -26,6 +26,81 @@ interface RowShiftControlsProps {
   onShiftRow: (rowIdx: number, direction: "left" | "right") => void;
 }
 
+type ArrowDirection = "up" | "down" | "left" | "right";
+
+const ARROW_ROTATION_CLASS: Record<ArrowDirection, string> = {
+  up: "rotate-0",
+  right: "rotate-90",
+  down: "rotate-180",
+  left: "-rotate-90",
+};
+
+const SHIFT_ICON_SIZE_CLASS = "w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 shrink-0";
+
+function ShiftArrowGlyph({
+  isBlocked,
+  isOpposite,
+  direction,
+}: {
+  isBlocked: boolean;
+  isOpposite: boolean;
+  direction: ArrowDirection;
+}) {
+  if (isBlocked) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        data-testid="shift-icon-blocked"
+        className={SHIFT_ICON_SIZE_CLASS}
+      >
+        <rect x="4" y="11" width="16" height="10" rx="2" ry="2" />
+        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+      </svg>
+    );
+  }
+  if (isOpposite) {
+    return (
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.25"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        aria-hidden="true"
+        data-testid="shift-icon-anti-undo"
+        className={`${SHIFT_ICON_SIZE_CLASS} opacity-60`}
+      >
+        <circle cx="12" cy="12" r="9" />
+        <line x1="5.64" y1="5.64" x2="18.36" y2="18.36" />
+      </svg>
+    );
+  }
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.25"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden="true"
+      data-testid="shift-arrow-svg"
+      data-arrow-direction={direction}
+      className={`${SHIFT_ICON_SIZE_CLASS} transition-transform duration-150 ${ARROW_ROTATION_CLASS[direction]}`}
+    >
+      <path d="M12 19V5" />
+      <path d="M6.5 10.5L12 5l5.5 5.5" />
+    </svg>
+  );
+}
+
 function getArrowClassName(
   isBlocked: boolean,
   isOpposite: boolean,
@@ -34,17 +109,18 @@ function getArrowClassName(
   hasAnyHighlight: boolean,
   baseSize: string
 ) {
+  const sharedBase = `${baseSize} shrink-0 rounded-md flex items-center justify-center p-0 select-none outline-none focus:outline-none transition-colors duration-150`;
   if (isBlocked || isOpposite) {
-    return `${baseSize} shrink-0 rounded text-[8px] sm:text-xs md:text-sm lg:text-base xl:text-lg font-bold flex items-center justify-center border p-0 bg-zinc-950/40 text-zinc-600 border-zinc-800/40 cursor-not-allowed opacity-30 select-none outline-none focus:outline-none`;
+    return `${sharedBase} border bg-zinc-950/40 text-zinc-500 border-zinc-800/50 cursor-not-allowed opacity-30`;
   }
   if (isHighlighted) {
-    return `${baseSize} shrink-0 rounded text-[8px] sm:text-xs md:text-sm lg:text-base xl:text-lg font-bold flex items-center justify-center border-2 p-0 bg-blue-600/30 border-blue-400 text-blue-200 shadow-[0_0_15px_rgba(37,99,235,0.6)] ring-2 ring-blue-400/80 cursor-pointer select-none active:scale-95 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-400`;
+    return `${sharedBase} border-2 bg-blue-600/30 border-blue-400 text-blue-200 shadow-[0_0_15px_rgba(37,99,235,0.6)] ring-2 ring-blue-400/80 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400`;
   }
   if (isActive) {
-    return `${baseSize} shrink-0 rounded text-[8px] sm:text-xs md:text-sm lg:text-base xl:text-lg font-bold flex items-center justify-center border p-0 bg-zinc-800 border-white/80 text-white shadow-[0_0_12px_rgba(255,255,255,0.5)] ring-1 ring-white/40 cursor-pointer select-none active:scale-95 outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/60`;
+    return `${sharedBase} border bg-zinc-800 border-white/80 text-white shadow-[0_0_12px_rgba(255,255,255,0.5)] ring-1 ring-white/40 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-white/60`;
   }
   const dimmedClass = hasAnyHighlight ? "opacity-35" : "";
-  return `${baseSize} shrink-0 rounded text-[8px] sm:text-xs md:text-sm lg:text-base xl:text-lg font-bold flex items-center justify-center border p-0 bg-zinc-950/70 hover:bg-zinc-900/80 active:bg-zinc-800 border-white/10 hover:border-white/30 text-zinc-400 group-hover:text-white hover:text-white active:text-white cursor-pointer shadow-sm active:scale-95 select-none touch-manipulation outline-none focus:outline-none focus-visible:ring-2 focus-visible:ring-white/40 group ${dimmedClass}`;
+  return `${sharedBase} border bg-zinc-950/75 hover:bg-zinc-900/90 active:bg-zinc-800 border-white/15 hover:border-white/35 text-zinc-300 group-hover:text-white hover:text-white active:text-white cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] active:scale-95 touch-manipulation focus-visible:ring-2 focus-visible:ring-white/40 group ${dimmedClass}`;
 }
 
 export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
@@ -61,7 +137,6 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
   const isUp = direction === "up";
   const canonicalDir = isUp ? "BACKWARD" : "FORWARD";
   const prefix = isUp ? "col-up" : "col-down";
-  const arrowSymbol = isUp ? "↑" : "↓";
   const titleText = isUp ? "Маневр вверх" : "Маневр вниз";
 
   const colsArray = Array.from({ length: numCols }, (_, i) => i);
@@ -69,7 +144,7 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
 
   return (
     <div className={inBoardGrid ? `contents ${isUp ? "match-board-above" : "match-board-below"}` : `w-full h-4 sm:h-5 md:h-7 lg:h-8 xl:h-9 min-h-[16px] sm:min-h-[20px] lg:min-h-[32px] xl:min-h-[36px] flex items-center gap-0.5 sm:gap-1 ${isUp ? "mb-0.5" : "mt-0.5"} shrink-0`}>
-      {!inBoardGrid && <div className="w-3.5 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0" />}
+      {!inBoardGrid && <div className="w-4 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0" />}
       <div
         className={inBoardGrid ? "match-board-column-controls" : "grid gap-0.5 sm:gap-1 flex-1"}
         style={inBoardGrid ? undefined : { gridTemplateColumns: `repeat(${numCols}, minmax(0, 1fr))` }}
@@ -80,14 +155,21 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
           const isOpposite = isOppositeShift(lastShift, "COL", colIdx, canonicalDir);
           const isActive = activeButtonId === buttonId;
           const isHighlighted = highlightedArrowId === buttonId;
+          const label = isBlocked
+            ? "Патруль полиции блокирует маневр"
+            : isOpposite
+              ? "Отмена хода противника запрещена"
+              : `${titleText} (колонка ${colIdx + 1})`;
 
           return (
             <button
               key={buttonId}
+              type="button"
               data-testid={buttonId}
               data-active-shift={isActive ? "true" : undefined}
               data-tutorial-highlight={isHighlighted ? "true" : undefined}
               disabled={isBlocked || isOpposite}
+              aria-label={label}
               onClick={(e) => {
                 e.currentTarget.blur();
                 onArrowClick(buttonId, () => onShiftCol(colIdx, direction));
@@ -100,32 +182,18 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
                 hasAnyHighlight,
                 inBoardGrid ? "w-full h-full" : "w-full h-4 sm:h-5 md:h-7 lg:h-8 xl:h-9 min-h-[16px] sm:min-h-[20px] lg:min-h-[32px] xl:min-h-[36px]"
               )}
-              title={
-                isBlocked
-                  ? "Патруль полиции блокирует маневр"
-                  : isOpposite
-                    ? "Отмена хода противника запрещена"
-                    : titleText
-              }
+              title={label}
             >
-              {isBlocked ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5">
-                  <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                  <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-                </svg>
-              ) : isOpposite ? (
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-2.5 h-2.5 opacity-40">
-                  <circle cx="12" cy="12" r="10"/>
-                  <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-                </svg>
-              ) : (
-                arrowSymbol
-              )}
+              <ShiftArrowGlyph
+                isBlocked={isBlocked}
+                isOpposite={isOpposite}
+                direction={direction}
+              />
             </button>
           );
         })}
       </div>
-      {!inBoardGrid && <div className="w-3.5 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0" />}
+      {!inBoardGrid && <div className="w-4 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0" />}
     </div>
   );
 };
@@ -144,7 +212,6 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
   const isLeft = direction === "left";
   const canonicalDir = isLeft ? "BACKWARD" : "FORWARD";
   const prefix = isLeft ? "row-left" : "row-right";
-  const arrowSymbol = isLeft ? "←" : "→";
   const titleText = isLeft ? "Маневр влево" : "Маневр вправо";
 
   const rowsArray = Array.from({ length: numRows }, (_, i) => i);
@@ -152,7 +219,7 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
 
   return (
     <div
-      className={inBoardGrid ? `match-board-row-controls ${isLeft ? "match-board-left" : "match-board-right"}` : "w-3.5 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0 grid gap-0.5 sm:gap-1"}
+      className={inBoardGrid ? `match-board-row-controls ${isLeft ? "match-board-left" : "match-board-right"}` : "w-4 sm:w-5 md:w-7 lg:w-8 xl:w-9 shrink-0 grid gap-0.5 sm:gap-1"}
       style={inBoardGrid ? undefined : { gridTemplateRows: `repeat(${numRows}, minmax(0, 1fr))` }}
     >
       {rowsArray.map((rIdx) => {
@@ -161,14 +228,21 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
         const isOpposite = isOppositeShift(lastShift, "ROW", rIdx, canonicalDir);
         const isActive = activeButtonId === buttonId;
         const isHighlighted = highlightedArrowId === buttonId;
+        const label = isRowBlocked
+          ? "Патруль полиции блокирует маневр"
+          : isOpposite
+            ? "Отмена хода противника запрещена"
+            : `${titleText} (ряд ${rIdx + 1})`;
 
         return (
           <button
             key={buttonId}
+            type="button"
             data-testid={buttonId}
             data-active-shift={isActive ? "true" : undefined}
             data-tutorial-highlight={isHighlighted ? "true" : undefined}
             disabled={isRowBlocked || isOpposite}
+            aria-label={label}
             onClick={(e) => {
               e.currentTarget.blur();
               onArrowClick(buttonId, () => onShiftRow(rIdx, direction));
@@ -181,27 +255,13 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
               hasAnyHighlight,
               "w-full h-full"
             )}
-            title={
-              isRowBlocked
-                ? "Патруль полиции блокирует маневр"
-                : isOpposite
-                  ? "Отмена хода противника запрещена"
-                  : titleText
-            }
+            title={label}
           >
-            {isRowBlocked ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5">
-                <rect x="3" y="11" width="18" height="11" rx="2" ry="2"/>
-                <path d="M7 11V7a5 5 0 0 1 10 0v4"/>
-              </svg>
-            ) : isOpposite ? (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-2.5 h-2.5 opacity-40">
-                <circle cx="12" cy="12" r="10"/>
-                <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              </svg>
-            ) : (
-              arrowSymbol
-            )}
+            <ShiftArrowGlyph
+              isBlocked={isRowBlocked}
+              isOpposite={isOpposite}
+              direction={direction}
+            />
           </button>
         );
       })}

@@ -70,31 +70,41 @@ describe('Memory & Teardown Audit (Phase 6)', () => {
     expect(docRemoveEventListenerSpy).toHaveBeenCalledWith('backbutton', expect.any(Function));
   });
 
-  it('tvAudio: calls play safely without creating procedural AudioContext instances', () => {
+  it('tvAudio: calls play safely with lazy SoundController AudioContext without procedural oscillators', () => {
     _resetAudioContextForTesting();
 
     let constructorCallCount = 0;
+    const createOscillatorSpy = vi.fn();
     const MockAudioContext = vi.fn().mockImplementation(() => {
       constructorCallCount++;
       return {
         currentTime: 0,
         state: 'running',
         destination: {},
-        createOscillator: vi.fn(),
-        createGain: vi.fn(),
+        createOscillator: createOscillatorSpy,
+        createGain: vi.fn(() => ({ gain: { value: 1 }, connect: vi.fn() })),
+        createBufferSource: vi.fn(() => ({ buffer: null, connect: vi.fn(), start: vi.fn(), stop: vi.fn() })),
+        decodeAudioData: vi.fn().mockResolvedValue({}),
         resume: vi.fn().mockResolvedValue(undefined),
       };
     });
 
     (window as any).AudioContext = MockAudioContext;
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue({
+      ok: true,
+      arrayBuffer: vi.fn().mockResolvedValue(new ArrayBuffer(8)),
+    } as unknown as Response);
 
-    // Вызываем звуки 20 раз подряд
-    for (let i = 0; i < 10; i++) {
-      playHoverSound();
-      playClickSound();
-    }
+    // Вызываем звуки 20 раз подряд — play() должен отрабатывать безопасно без исключений
+    expect(() => {
+      for (let i = 0; i < 10; i++) {
+        playHoverSound();
+        playClickSound();
+      }
+    }).not.toThrow();
 
-    // Проверяем, что процедурные инстансы AudioContext не создаются
-    expect(constructorCallCount).toBe(0);
+    // Проверяем ленивую инициализацию (не более одного общего AudioContext) и отсутствие процедурного синтеза
+    expect(constructorCallCount).toBeLessThanOrEqual(1);
+    expect(createOscillatorSpy).not.toHaveBeenCalled();
   });
 });

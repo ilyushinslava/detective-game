@@ -4,6 +4,7 @@
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { UserProfile, MatchHistoryEntry } from "../types/profile";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
+import { localProfileApi } from "../lib/localProfileApi";
 import { useAuth } from "../contexts/AuthContext";
 import { storage, safeLocalStorage } from "../utils/storage";
 import { guestRegistry } from "../utils/guestManager";
@@ -22,6 +23,7 @@ import type { RecoveredMatch } from "../server/matchResults";
 import {
   applyRecoveredRewards,
   listRecoveredMatches,
+  listRecoveredSeatsForLocalSync,
   mergeMatchHistory,
   recoveredHistoryEntry,
   recoverPendingMatches,
@@ -126,6 +128,19 @@ export function useProfile() {
   useEffect(() => {
     if (stored?.key === profileKey) storage.setSyncAndPersist(profileKey, stored.profile);
   }, [profileKey, stored]);
+
+  // Подписка на прямые обновления профиля из AuthContext (init / register / login / recover)
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onLocalSynced = (event: Event) => {
+      const detail = (event as CustomEvent<{ key: string; profile: UserProfile }>).detail;
+      if (detail && detail.key === currentKey.current && detail.profile) {
+        setStored({ key: detail.key, profile: migrateProfileStats(detail.profile) });
+      }
+    };
+    window.addEventListener("noir_local_profile_synced", onLocalSynced);
+    return () => window.removeEventListener("noir_local_profile_synced", onLocalSynced);
+  }, []);
 
   const cloudKey = profileKey + ":cloud";
   const [cloud, setCloud] = useState<{ key: string; profile: UserProfile }>();
@@ -262,20 +277,87 @@ export function useProfile() {
     }
   }, [cloudKey, isCloudConnected, profileKey]);
 
+  const syncWithLocalServer = useCallback(async () => {
+    if (isCloudConnected || currentKey.current !== profileKey) return;
+    const generation = ++syncGeneration.current;
+    const isCurrent = () => currentKey.current === profileKey && syncGeneration.current === generation;
+
+    try {
+      const base = storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+      const targetPlayerId = owner ?? base.id;
+      const initRes = await localProfileApi.initProfile({
+        playerId: targetPlayerId,
+        agentName: base.agentName || base.nickname,
+        avatarId: base.avatarId || base.avatar,
+      });
+
+      if (!initRes.reachable || !initRes.data?.ok || !initRes.data.profile || !isCurrent()) {
+        return;
+      }
+
+      let serverProfile = migrateProfileStats(initRes.data.profile);
+
+      // Если на устройстве есть восстановленные ТВ/онлайн-места (MATCH_RECOVERY), которых ещё нет в SQLite-профиле,
+      // синхронизируем их криптографические квитанции на сервер.
+      const seats = await listRecoveredSeatsForLocalSync().catch(() => []);
+      const recordedIds = new Set((serverProfile.recentMatches ?? []).map((m) => m.matchId));
+      for (const seat of seats) {
+        if (recordedIds.has(seat.matchId)) continue;
+        const syncSeatRes = await localProfileApi.recordMatch({
+          playerId: serverProfile.id,
+          agentName: serverProfile.agentName || serverProfile.nickname,
+          matchId: seat.matchId,
+          seatNo: seat.seatNo,
+          recoveryKey: seat.key,
+          mode: seat.result.mode,
+          role: seat.result.seat.role,
+          winnerRole: seat.result.winnerRole || "DRAW",
+          isWinner: seat.result.seat.outcome === "win",
+          durationSeconds: Math.max(11, seat.result.durationSeconds || 30),
+          isOnline: true,
+        });
+        if (syncSeatRes.reachable && syncSeatRes.data?.ok && syncSeatRes.data.profile) {
+          serverProfile = migrateProfileStats(syncSeatRes.data.profile);
+          recordedIds.add(seat.matchId);
+        }
+      }
+
+      if (isCurrent()) {
+        setStored({ key: profileKey, profile: serverProfile });
+      }
+    } catch {
+      // При недоступности локального сервера бесшовно продолжаем работать на localStorage
+    }
+  }, [isCloudConnected, owner, profileKey]);
+
   useEffect(() => {
-    if (!owner) return;
-    const sync = () => void syncWithCloud(owner);
-    const unsubscribe = subscribeToRecoveredMatches(sync);
-    window.addEventListener("online", sync);
-    window.addEventListener("focus", sync);
-    sync();
+    if (isCloudConnected) {
+      if (!owner) return;
+      const sync = () => void syncWithCloud(owner);
+      const unsubscribe = subscribeToRecoveredMatches(sync);
+      window.addEventListener("online", sync);
+      window.addEventListener("focus", sync);
+      sync();
+      return () => {
+        syncGeneration.current++;
+        unsubscribe();
+        window.removeEventListener("online", sync);
+        window.removeEventListener("focus", sync);
+      };
+    }
+
+    const syncLocal = () => void syncWithLocalServer();
+    const unsubscribe = subscribeToRecoveredMatches(syncLocal);
+    window.addEventListener("online", syncLocal);
+    window.addEventListener("focus", syncLocal);
+    syncLocal();
     return () => {
       syncGeneration.current++;
       unsubscribe();
-      window.removeEventListener("online", sync);
-      window.removeEventListener("focus", sync);
+      window.removeEventListener("online", syncLocal);
+      window.removeEventListener("focus", syncLocal);
     };
-  }, [owner, syncWithCloud, authContext?.session?.access_token]);
+  }, [isCloudConnected, owner, syncWithCloud, syncWithLocalServer, authContext?.session?.access_token]);
 
   const awaitingCloud = recoveredMatches.some(match => !confirmedHistory.some(entry =>
     entry.matchId === match.matchId && entry.seatNo === match.seat.seatNo
@@ -287,15 +369,18 @@ export function useProfile() {
   }, [owner, awaitingCloud, syncWithCloud]);
 
   // Обновление позывного или аватара
-  const updateProfile = useCallback(async (updates: Partial<UserProfile>) => {
-    const rawName = updates.agentName || updates.nickname;
+  const updateProfile = useCallback(async (updates: Partial<UserProfile> & { isTutorialReward?: boolean }) => {
+    const { isTutorialReward, ...profilePatch } = updates;
+    const rawName = profilePatch.agentName || profilePatch.nickname;
     const sanitizedName = rawName ? sanitizePlayerName(rawName, guestRegistry.generateCallsign()) : undefined;
     const safeUpdates: Partial<UserProfile> = {
-      ...updates,
+      ...profilePatch,
       ...(sanitizedName ? { nickname: sanitizedName, agentName: sanitizedName } : {}),
     };
 
+    let currentProfileId = owner ?? profile.id;
     setProfile((prev) => {
+      currentProfileId = owner ?? prev.id;
       const next = { ...prev, ...safeUpdates };
 
       if (sanitizedName && !owner) {
@@ -303,6 +388,31 @@ export function useProfile() {
       }
       return next;
     });
+
+    if (!isCloudConnected) {
+      if (isTutorialReward) {
+        const res = await localProfileApi.applyEconomy({
+          playerId: currentProfileId,
+          action: "TUTORIAL_REWARD",
+          txId: `tutorial:${currentProfileId}`,
+        });
+        if (res.reachable && res.data?.ok && res.data.profile) {
+          setProfile(() => migrateProfileStats(res.data!.profile!));
+        }
+      }
+
+      if (sanitizedName || profilePatch.avatarId || profilePatch.avatar) {
+        const res = await localProfileApi.updatePublicProfile({
+          playerId: currentProfileId,
+          agentName: sanitizedName,
+          avatarId: profilePatch.avatarId || profilePatch.avatar,
+        });
+        if (res.reachable && res.data?.ok && res.data.profile) {
+          setProfile(() => migrateProfileStats(res.data!.profile!));
+        }
+      }
+      return;
+    }
 
     if (user?.id && isCloudConnected) {
       const dbUpdates: {
@@ -312,8 +422,8 @@ export function useProfile() {
       if (sanitizedName) {
         dbUpdates.agent_name = sanitizedName;
       }
-      if (updates.avatarId || updates.avatar) {
-        dbUpdates.avatar_id = updates.avatarId || updates.avatar;
+      if (profilePatch.avatarId || profilePatch.avatar) {
+        dbUpdates.avatar_id = profilePatch.avatarId || profilePatch.avatar;
       }
 
       if (Object.keys(dbUpdates).length > 0) {
@@ -329,7 +439,7 @@ export function useProfile() {
         }
       }
     }
-  }, [user?.id, owner, isCloudConnected, setProfile, syncWithCloud]);
+  }, [user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud]);
 
   // Офлайн-матчи обновляют только локальный профиль.
   const processedMatchesRef = useRef<
@@ -450,6 +560,33 @@ export function useProfile() {
       return evalRes.updatedProfile;
     });
 
+    if (!isCloudConnected) {
+      const serverRes = await localProfileApi.recordMatch({
+        playerId: owner ?? profile.id,
+        agentName: profile.agentName || profile.nickname,
+        matchId,
+        mode,
+        role,
+        winnerRole,
+        isWinner,
+        durationSeconds,
+        isOnline: Boolean(matchDetails?.isOnline),
+        isTvParty: Boolean(matchDetails?.isTvParty),
+        isFlawless: Boolean(matchDetails?.isFlawless),
+        shiftsCount: matchDetails?.shiftsCount,
+      });
+
+      if (serverRes.reachable && serverRes.data?.ok && serverRes.data.profile) {
+        const synced = migrateProfileStats(serverRes.data.profile);
+        finalMmr = synced.mmr;
+        if (serverRes.data.newlyUnlocked && serverRes.data.newlyUnlocked.length > 0) {
+          newlyUnlockedList = serverRes.data.newlyUnlocked;
+          setLatestUnlockedAchievement(serverRes.data.newlyUnlocked[0]);
+        }
+        setProfile(() => synced);
+      }
+    }
+
     const result = {
       newMmr: finalMmr,
       mmrDelta,
@@ -461,34 +598,52 @@ export function useProfile() {
 
     processedMatchesRef.current.set(cacheKey, result);
     return result;
-  }, [profileKey, setProfile, profile.rank, profile.mmr]);
+  }, [profileKey, setProfile, isCloudConnected, owner, profile.id, profile.agentName, profile.nickname, profile.rank, profile.mmr]);
 
   const awardPrize = useCallback((pot: number) => {
     if (pot <= 0) return;
-    setProfile((prev) => {
-      const next = { ...prev, cash: prev.cash + pot };
-
-      return next;
-    });
-  }, [setProfile]);
+    const activeId = owner ?? profile.id;
+    setProfile((prev) => ({ ...prev, cash: prev.cash + pot }));
+    if (!isCloudConnected) {
+      void localProfileApi.applyEconomy({
+        playerId: activeId,
+        action: "AWARD_POT",
+        amount: pot,
+        txId: `pot:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      });
+    }
+  }, [setProfile, isCloudConnected, owner, profile.id]);
 
   const reserveBet = useCallback((amount: number): boolean => {
     if (amount <= 0) return true;
     if (profile.cash < amount) return false;
+    const activeId = owner ?? profile.id;
     const next = { ...profile, cash: profile.cash - amount };
     setProfile(() => next);
-
+    if (!isCloudConnected) {
+      void localProfileApi.applyEconomy({
+        playerId: activeId,
+        action: "RESERVE_BET",
+        amount,
+        txId: `bet:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      });
+    }
     return true;
-  }, [profile, setProfile]);
+  }, [profile, setProfile, isCloudConnected, owner]);
 
   const refundBet = useCallback((amount: number) => {
     if (amount <= 0) return;
-    setProfile((prev) => {
-      const next = { ...prev, cash: prev.cash + amount };
-
-      return next;
-    });
-  }, [setProfile]);
+    const activeId = owner ?? profile.id;
+    setProfile((prev) => ({ ...prev, cash: prev.cash + amount }));
+    if (!isCloudConnected) {
+      void localProfileApi.applyEconomy({
+        playerId: activeId,
+        action: "REFUND_BET",
+        amount,
+        txId: `refund:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+      });
+    }
+  }, [setProfile, isCloudConnected, owner, profile.id]);
 
   const cash = profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
   const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
@@ -501,6 +656,10 @@ export function useProfile() {
     confirmedSeats.add(match.matchId);
   }
   const cloudLosses = Math.max(0, (cloudProfile?.stats?.losses ?? 0) - gamesWithoutWinOrLoss.size);
+  const persistedMatchIds = new Set<string>([
+    ...(profile.recentMatches ?? []).map((m) => m.matchId),
+    ...confirmedHistory.map((m) => m.matchId),
+  ]);
   return {
     profile: applyRecoveredRewards({
       ...profile,
@@ -528,7 +687,7 @@ export function useProfile() {
         profile.recentMatches ?? [],
         confirmedHistory,
       ),
-    }, recoveredMatches, Boolean(owner)),
+    }, recoveredMatches, Boolean(owner), persistedMatchIds),
     isLoading,
     error,
     latestUnlockedAchievement,
@@ -538,6 +697,6 @@ export function useProfile() {
     awardPrize,
     reserveBet,
     refundBet,
-    refetch: () => user?.id && syncWithCloud(user.id),
+    refetch: () => (isCloudConnected ? user?.id && syncWithCloud(user.id) : syncWithLocalServer()),
   };
 }

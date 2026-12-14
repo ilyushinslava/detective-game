@@ -5,7 +5,7 @@ import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { useTranslation } from "../../i18n/context";
-import { useAuthSafe } from "../../contexts/AuthContext";
+import { useAuthSafe, clearLocalAppData } from "../../contexts/AuthContext";
 import { LoginModal } from "./LoginModal";
 import { FeedbackModal } from "../feedback/FeedbackModal";
 import { LegalModal } from "../legal/LegalModal";
@@ -23,6 +23,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
+  const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
+  const [isLocalDataCleared, setIsLocalDataCleared] = useState(false);
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
   const [isAmbientEnabled, setIsAmbientEnabled] = useState(soundManager.getAmbientEnabled());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
@@ -38,15 +40,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
       title={t.settings.title}
       maxWidth="max-w-sm"
       showCloseButton={true}
-      zIndexClass="z-[80]"
-      className="p-6 text-left"
+      zIndexClass="z-popover"
+      scrollable={true}
+      className="p-5 sm:p-6 text-left max-h-[88dvh]"
     >
-      <div className="space-y-3 mb-6 mt-1">
+      <div className="space-y-2 mb-3 mt-1">
         {/* SFX */}
-        <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.sfx}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.sfxDesc}</span>
           </div>
           <button
             type="button"
@@ -56,10 +59,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               const enabled = soundManager.toggleSfx();
               setIsSfxEnabled(enabled);
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isSfxEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
-                : "bg-zinc-900 border border-white/10"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -73,10 +76,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Ambient */}
-        <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
           </div>
           <button
             type="button"
@@ -86,10 +89,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               const enabled = soundManager.toggleAmbient();
               setIsAmbientEnabled(enabled);
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isAmbientEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
-                : "bg-zinc-900 border border-white/10"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -103,10 +106,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Haptics */}
-        <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.haptics}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.hapticsDesc}</span>
           </div>
           <button
             type="button"
@@ -118,10 +121,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               setHapticsEnabled(newVal);
               if (newVal) triggerHaptic("medium");
             }}
-            className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
+            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isHapticsEnabled
-                ? "bg-gradient-to-r from-slate-700 via-slate-600 to-slate-500 border border-white/40 border-t-white/70 shadow-inner"
-                : "bg-zinc-900 border border-white/10"
+                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                : "bg-[#07080B]/90 border border-white/15"
             }`}
           >
             <div
@@ -135,31 +138,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Язык */}
-        <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.language}</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">Выберите язык / Select language</span>
           </div>
-          <div className="flex gap-1.5">
+          <div className="flex gap-1.5 shrink-0">
             <button
               type="button"
+              aria-pressed={lang === "ru"}
               onClick={() => setLang("ru")}
-              className={`px-3.5 py-1.5 rounded-lg text-[10px] font-black transition-all cursor-pointer uppercase tracking-wider ${
-                lang === "ru"
-                  ? "neo-button-primary text-white border-white/30 border-t-white/60 shadow-md"
-                  : "bg-zinc-900/80 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20"
-              }`}
+              className="neo-tab min-h-[36px] px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider"
             >
               RU
             </button>
             <button
               type="button"
+              aria-pressed={lang === "en"}
               onClick={() => setLang("en")}
-              className={`px-3.5 py-1.5 rounded-lg text-[10px] font-black transition-all cursor-pointer uppercase tracking-wider ${
-                lang === "en"
-                  ? "neo-button-primary text-white border-white/30 border-t-white/60 shadow-md"
-                  : "bg-zinc-900/80 text-zinc-400 hover:text-white border border-white/10 hover:border-white/20"
-              }`}
+              className="neo-tab min-h-[36px] px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-wider"
             >
               EN
             </button>
@@ -167,10 +164,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         </div>
 
         {/* Управление аккаунтом */}
-        <div className="neo-card border-t-white/15 p-3 rounded-xl flex items-center justify-between">
-          <div className="flex flex-col">
-            <span className="text-[10px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
-            <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
+          <div className="flex flex-col min-w-0">
+            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">Аккаунт</span>
+            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
               {isAnonymous ? "Анонимный профиль" : "Аккаунт защищен"}
             </span>
           </div>
@@ -178,7 +175,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <Button
               variant="primary"
               onClick={() => setIsLoginModalOpen(true)}
-              className="h-8 px-3 text-[10px] font-black uppercase tracking-wider cursor-pointer"
+              className="min-h-[40px] px-3.5 text-[11px] font-black uppercase tracking-wider cursor-pointer shrink-0"
             >
               Войти
             </Button>
@@ -189,16 +186,79 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 soundManager.play("tapMenu");
                 signOut();
               }}
-              className="h-8 px-3 text-[10px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer"
+              className="min-h-[40px] px-3.5 text-[11px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
             >
               Выйти
             </Button>
           )}
         </div>
 
+        {/* Сброс локальных данных (для гостей и очистки кэша) */}
+        <div className="neo-dossier-folder flex-col px-3 py-2 gap-2">
+          <div className="flex items-center justify-between gap-2 flex-wrap">
+            <div className="flex flex-col min-w-0">
+              <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
+                Локальные данные
+              </span>
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                {isLocalDataCleared ? "Кэш и данные очищены" : "Гостевой профиль и кэш"}
+              </span>
+            </div>
+            {!isResetConfirmOpen && (
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  soundManager.play("tapMenu");
+                  setIsResetConfirmOpen(true);
+                  setIsLocalDataCleared(false);
+                }}
+                className="min-h-[40px] px-3 text-[11px] font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0"
+              >
+                Сбросить локальные данные
+              </Button>
+            )}
+          </div>
+
+          {isResetConfirmOpen && (
+            <div className="neo-dossier-perforation flex items-center justify-between gap-2 pt-2.5">
+              <span className="text-[11px] font-mono text-rose-300">
+                Очистить кэш и профиль?
+              </span>
+              <div className="flex gap-1.5 shrink-0">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={() => {
+                    soundManager.play("tapMenu");
+                    setIsResetConfirmOpen(false);
+                  }}
+                  className="min-h-[36px] px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                >
+                  Отмена
+                </Button>
+                <Button
+                  variant="danger"
+                  type="button"
+                  onClick={() => {
+                    soundManager.play("confirm");
+                    triggerHaptic("success");
+                    clearLocalAppData({ includeProfileKeys: true });
+                    setIsResetConfirmOpen(false);
+                    setIsLocalDataCleared(true);
+                  }}
+                  className="min-h-[36px] px-2.5 text-[11px] font-bold uppercase tracking-wider"
+                >
+                  Сбросить
+                </Button>
+              </div>
+            </div>
+          )}
+        </div>
+
         {/* Блок «О проекте» */}
-        <div className="pt-2 border-t border-white/10 space-y-2">
-          <div className="text-[10px] font-black text-zinc-400 uppercase tracking-widest px-1">
+        <div className="neo-dossier-perforation pt-3 space-y-2">
+          <div className="text-[11px] font-black text-zinc-400 uppercase tracking-widest px-1">
             О проекте
           </div>
 
@@ -210,15 +270,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 soundManager.play("tapMenu");
                 setIsFeedbackModalOpen(true);
               }}
-              className="neo-card border-t-white/15 p-2.5 rounded-xl flex flex-col items-start text-left cursor-pointer transition hover:bg-white/[0.04] active:scale-95 touch-manipulation group"
+              className="neo-dossier-folder flex-col items-start text-left p-2.5 cursor-pointer active:scale-95 touch-manipulation group hover:border-blue-500/40"
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.MessageSquare className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-[10px] font-black uppercase tracking-wider">
+                <span className="text-[11px] font-black uppercase tracking-wider">
                   Отзыв
                 </span>
               </div>
-              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Баги и идеи
               </span>
             </button>
@@ -230,15 +290,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 soundManager.play("tapMenu");
                 setIsLegalModalOpen(true);
               }}
-              className="neo-card border-t-white/15 p-2.5 rounded-xl flex flex-col items-start text-left cursor-pointer transition hover:bg-white/[0.04] active:scale-95 touch-manipulation group"
+              className="neo-dossier-folder flex-col items-start text-left p-2.5 cursor-pointer active:scale-95 touch-manipulation group hover:border-blue-500/40"
             >
               <div className="flex items-center gap-1.5 text-zinc-300 group-hover:text-white">
                 <Icons.Scale className="w-3.5 h-3.5 text-blue-400" />
-                <span className="text-[10px] font-black uppercase tracking-wider">
+                <span className="text-[11px] font-black uppercase tracking-wider">
                   Инфо
                 </span>
               </div>
-              <span className="text-[9px] text-zinc-500 font-mono mt-0.5">
+              <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
                 Права и лицензии
               </span>
             </button>
@@ -246,7 +306,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
           {/* Версия приложения */}
           <div className="text-center pt-1">
-            <span className="text-[9px] font-mono text-zinc-500 tracking-wider uppercase">
+            <span className="text-[11px] font-mono text-zinc-500 tracking-wider uppercase">
               Версия v{GAME_CONFIG.VERSION} • Neo-Noir Detective Strategy
             </span>
           </div>
@@ -257,7 +317,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         variant="secondary"
         fullWidth
         onClick={onClose}
-        className="text-[10px] font-black tracking-widest uppercase cursor-pointer"
+        className="min-h-[44px] text-xs font-black tracking-widest uppercase cursor-pointer"
       >
         {t.settings.close}
       </Button>

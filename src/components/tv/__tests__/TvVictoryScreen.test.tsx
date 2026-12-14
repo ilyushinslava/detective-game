@@ -61,6 +61,11 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
     expect(screen.getByText('03:45')).toBeDefined();
     expect(screen.getByText('14')).toBeDefined();
     expect(screen.getByText('3')).toBeDefined();
+
+    // Компактная облегающая лента-штамп АРЕСТОВАН (1 строка, строго выше плашки имени)
+    const stampBand = screen.getByTestId('tv-victory-stamp-band');
+    expect(stampBand.className).toContain('neo-stamp-band--alibi');
+    expect(stampBand.textContent?.trim()).toBe('АРЕСТОВАН');
   });
 
   it('поддерживает навигацию D-Pad пульта ТВ: переключение фокуса и активацию по Enter', () => {

@@ -1,0 +1,36 @@
+# Agent Context & Indexing Exclusions (Token Savers)
+node_modules/
+dist/
+dist-android/
+dist-ssr/
+dev-dist/
+.git/
+.vite/
+.partykit/
+.match-data/
+coverage/
+playwright-report/
+test-results/
+screenshots/
+android/app/build/
+android/.gradle/
+
+# Heavy Lockfiles & Logs
+package-lock.json
+*.log
+repomix*
+
+# Binary Media & Fonts (never read into text context)
+*.webp
+*.png
+*.jpg
+*.jpeg
+*.gif
+*.ico
+*.mp3
+*.wav
+*.ogg
+*.woff
+*.woff2
+*.ttf
+*.zip

@@ -56,7 +56,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
   return (
     <div className="flex flex-col gap-3 sm:gap-4 shrink-0">
       {/* Главная карточка прогресса достижений */}
-      <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 shadow-lg flex flex-col gap-2.5">
+      <div className="neo-dossier-folder neo-dossier-folder--law flex-col p-3.5 sm:p-4 gap-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
             <span className="p-1.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-400">
@@ -69,7 +69,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
                 ДОСТИЖЕНИЯ СИНДИКАТА
               </span>
-              <span className="text-[10px] font-mono text-zinc-400">
+              <span className="text-[11px] font-mono text-zinc-400">
                 Получено {unlockedCount} из {totalCount} ({overallPercentage}%)
               </span>
             </div>
@@ -83,7 +83,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
         </div>
 
         {/* Прогресс-бар общий */}
-        <div className="w-full bg-zinc-900 h-2 rounded-full overflow-hidden border border-white/5">
+        <div className="w-full bg-[#07080B]/90 h-2 rounded-full overflow-hidden border border-white/10">
           <div
             className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500"
             style={{ width: `${overallPercentage}%` }}
@@ -104,10 +104,10 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 triggerHaptic("light");
                 setActiveCategory(cat.id);
               }}
-              className={`h-9 min-h-[36px] px-3 rounded-xl text-[10px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
+              className={`min-h-[44px] px-3 rounded-xl text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
                 isActive
-                  ? "bg-white/15 border-white/30 text-white shadow-sm"
-                  : "bg-zinc-900/80 border-white/5 text-zinc-400 hover:text-white hover:border-white/20"
+                  ? "bg-blue-600/20 border-blue-500/50 text-white shadow-sm"
+                  : "bg-[#0E1117]/90 border-white/10 text-zinc-400 hover:text-white hover:border-white/25"
               }`}
             >
               {cat.label}
@@ -129,10 +129,10 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
           return (
             <div
               key={ach.id}
-              className={`neo-card rounded-2xl p-3 sm:p-3.5 flex items-center justify-between gap-3 transition-all ${
+              className={`neo-dossier-folder items-center justify-between p-3 sm:p-3.5 gap-3 ${
                 isUnlocked
-                  ? "border-t-amber-500/40 border-amber-500/20 bg-amber-950/10 shadow-md"
-                  : "border-t-white/10 opacity-80 hover:opacity-100"
+                  ? "border-amber-500/40 bg-amber-950/10"
+                  : "opacity-85 hover:opacity-100"
               }`}
             >
               {/* Иконка статуса */}
@@ -140,7 +140,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border ${
                   isUnlocked
                     ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-                    : "bg-zinc-900 border-white/10 text-zinc-600"
+                    : "bg-[#07080B]/85 border-white/10 text-zinc-500"
                 }`}
               >
                 {isUnlocked ? (
@@ -158,10 +158,10 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               {/* Инфо и прогресс-бар */}
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
-                  <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wide truncate ${isUnlocked ? "text-white" : "text-zinc-300"}`}>
+                  <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wide leading-tight ${isUnlocked ? "text-white" : "text-zinc-300"}`}>
                     {ach.title}
                   </h4>
-                  <span className="text-[10px] font-mono text-zinc-400 shrink-0">
+                  <span className="text-[11px] font-mono text-zinc-400 shrink-0">
                     {currentProgress} / {ach.maxProgress}
                   </span>
                 </div>
@@ -171,7 +171,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 </p>
 
                 {/* Прогресс-бар карточки */}
-                <div className="w-full bg-zinc-900 h-1.5 rounded-full overflow-hidden border border-white/5 mt-0.5">
+                <div className="w-full bg-[#07080B]/90 h-1.5 rounded-full overflow-hidden border border-white/10 mt-0.5">
                   <div
                     className={`h-full transition-all duration-500 ${
                       isUnlocked ? "bg-amber-400" : "bg-blue-600"
@@ -184,11 +184,11 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               {/* Бейдж награды */}
               <div className="shrink-0 flex flex-col items-end gap-1">
                 {isUnlocked ? (
-                  <span className="text-[9px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
                     ВЫПОЛНЕНО
                   </span>
                 ) : (
-                  <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-400/90 px-2 py-0.5 rounded bg-zinc-900 border border-white/5">
+                  <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-400/90 px-2 py-0.5 rounded bg-[#07080B]/85 border border-white/10">
                     <Icons.Coin className="w-3 h-3 text-amber-400" />
                     <span>+{ach.rewardCoins}</span>
                   </div>

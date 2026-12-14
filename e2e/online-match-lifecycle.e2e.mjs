@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { expectInSafeArea, expectNoDocumentScroll, expectNoOverflow, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
+import { expectCompactLayout, expectInSafeArea, expectNoDocumentScroll, expectNoOverflow, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
 
 const localOnly = (route) =>
   new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort();
@@ -15,9 +15,9 @@ async function expectTouchTarget(locator) {
   return box;
 }
 
-const profileMatches = (player) => player.page.evaluate(async () => {
-  const { listRecoveredMatches } = await import("/detective-game/src/utils/matchRecovery.ts");
-  const matches = await listRecoveredMatches(null);
+const storedMatchCount = (player) => player.page.evaluate(async () => {
+  const { listRecoveredSeatsForLocalSync } = await import("/detective-game/src/utils/matchRecovery.ts");
+  const matches = await listRecoveredSeatsForLocalSync();
   return new Set(matches.map(match => match.matchId)).size;
 });
 
@@ -65,10 +65,10 @@ async function openTables(player, mobile) {
   await button.click();
 }
 
-async function createAndJoin(host, guest) {
+async function createAndJoin(host, guest, mode = "MANIAC_VS_OPERATIVE") {
   await openTables(host, false);
   await host.page.getByRole("button", { name: /Создать партию/ }).click();
-  await host.page.getByRole("combobox").selectOption("MANIAC_VS_OPERATIVE");
+  await host.page.getByRole("combobox").selectOption(mode);
   await host.page.getByRole("button", { name: "Создать", exact: true }).click();
   await expect(host.page.getByText(/открытый стол.*вход без пароля/i)).toBeVisible();
   await openTables(guest, true);
@@ -111,7 +111,7 @@ test("Приватный стол отклоняет неверный Морзе
     expect(host.room).toBeTruthy();
 
     await openTables(guest, true);
-    await guest.page.getByRole("button", { name: /Приватные игры/ }).click();
+    await guest.page.getByRole("button", { name: /^Приватные(?:\s|$)/ }).click();
     await guest.page.getByRole("button", { name: "Ввести код ➔" }).click();
 
     await guest.page.setViewportSize(mobileViewports[1]);
@@ -182,7 +182,7 @@ test("Приватный стол отклоняет неверный Морзе
       .toEqual(["KILLER", "KILLER"]);
     for (const viewport of mobileViewports) {
       await guest.page.setViewportSize(viewport);
-      await expectInSafeArea(guest.page.getByRole("button", { name: "РОЛЬ", exact: true }));
+      await expectInSafeArea(guest.page.getByRole("button", { name: /^(?:(?:УДЕРЖИВАЙТЕ • )?РОЛЬ|БЛОК)$/ }));
       await expectInSafeArea(guest.page.getByTitle("Пауза и меню"));
       await expectInSafeArea(guest.page.locator("[data-board-cell]").first());
       await expectInSafeArea(guest.page.locator("[data-board-cell]").last());
@@ -192,7 +192,7 @@ test("Приватный стол отклоняет неверный Морзе
       await expectNoDocumentScroll(guest.page);
     }
     const active = players.find((player) => latestState(player).role === "KILLER");
-    await send(active, { type: "END_TURN" });
+    await send(active, { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } });
     await expect.poll(() => players.map((player) => [latestState(player)?.status, latestState(player)?.state.currentTurn]))
       .toEqual([["PLAYING", "DETECTIVE"], ["PLAYING", "DETECTIVE"]]);
 
@@ -278,7 +278,10 @@ async function finishByArrest(players) {
     }
 
     if (close) {
-      await send(killer, { type: "END_TURN" });
+      // Передаём ход разрешённым манёвром, сохраняя обе личности на месте.
+      const index = board.findIndex((row) => row.every(({ id }) => id !== targetId && id !== detectiveId));
+      const direction = lastShift?.type === "ROW" && lastShift.index === index ? lastShift.direction : "FORWARD";
+      await send(killer, { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index, direction } });
     } else {
       const shift = await detective.page.evaluate(async ({ board, lastShift, targetId, detectiveId }) => {
         const { shiftBoard, areAdjacent } = await import("/detective-game/src/utils/gameLogic.ts");
@@ -374,7 +377,7 @@ test("Список столов показывает сетевой сбой и 
     await guest.page.screenshot({ path: testInfo.outputPath("tables-http-error.png"), animations: "disabled" });
     for (const viewport of mobileViewports) {
       await guest.page.setViewportSize(viewport);
-      await expectTouchTarget(guest.page.getByRole("button", { name: /Приватные игры/ }));
+      await expectTouchTarget(guest.page.getByRole("button", { name: /^Приватные(?:\s|$)/ }));
       await expectTouchTarget(guest.page.getByRole("button", { name: /Режим:.*Все/i }));
       await expectInSafeArea(retry);
       await expectInSafeArea(guest.page.getByRole("button", { name: /Создать партию/ }));
@@ -435,7 +438,7 @@ test("Обычный сетевой матч: итоги без прокрутк
     await expect(desktopPanel).toBeInViewport({ ratio: 1 });
     await expectNoOverflow(desktopPanel);
     await expectNoDocumentScroll(host.page);
-    await expect.poll(() => Promise.all(players.map(profileMatches))).toEqual([1, 1]);
+    await expect.poll(() => Promise.all(players.map(storedMatchCount))).toEqual([1, 1]);
     expect(players.map((player) => player.packets.filter((packet) =>
       packet.type === "STATE_UPDATE" && packet.status === "FINISHED").length)).toEqual([1, 1]);
 
@@ -502,7 +505,7 @@ test("Обычный сетевой матч: итоги без прокрутк
         expect(state.board.flat().every((cell) => cell.isAlive && !cell.isArrested)).toBe(true);
       }
       await finishByArrest(players);
-      await expect.poll(() => Promise.all(players.map(profileMatches))).toEqual([index + 2, index + 2]);
+      await expect.poll(() => Promise.all(players.map(storedMatchCount))).toEqual([index + 2, index + 2]);
     }
     const hostExit = host.page.getByRole("button", { name: "В главное меню", exact: true });
     await expectInSafeArea(hostExit);
@@ -511,7 +514,7 @@ test("Обычный сетевой матч: итоги без прокрутк
     await expect.poll(() => guest.packets.some(({ type }) => type === "OPPONENT_LEFT")).toBe(true);
     await expect(guest.page.getByRole("heading", { name: "Соперник покинул игру" })).toHaveCount(0);
     await expect(guest.page.getByText(/ВАША ПОБЕДА|ВАШЕ ПОРАЖЕНИЕ/, { exact: true })).toBeVisible();
-    expect(await profileMatches(guest)).toBe(4);
+    expect(await storedMatchCount(guest)).toBe(4);
     const guestExit = guest.page.getByRole("button", { name: "В главное меню", exact: true });
     await expectInSafeArea(guestExit);
     await guestExit.tap();
@@ -533,6 +536,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await tv.getByRole("button", { name: /4 ЦЕЛИ/ }).click();
       for (let i = 0; i < 2; i++) phones.push(await openPlayer(browser, baseURL, true, room));
       for (const phone of phones) await phone.page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" }).tap();
+      await tv.bringToFront();
       await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
       await expect.poll(() => phones.map((phone) => latestState(phone)?.status)).toEqual(["PLAYING", "PLAYING"]);
       const pause = tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ });
@@ -619,13 +623,111 @@ test("TV Party сохраняет Safe Area при смене хода и раз
 
       if (step < 3) {
         const nextRole = latestState(waiting).role;
-        await send(active, { type: "END_TURN" });
+        await send(active, { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: step, direction: "FORWARD" } });
         await expect.poll(() => phones.map((phone) => latestState(phone)?.state.currentTurn))
           .toEqual([nextRole, nextRole]);
       }
     }
   } finally {
     await Promise.all([tvContext.close(), ...phones.map((phone) => phone.context.close())]);
+  }
+});
+
+test("Очная ставка: вопрос, часы и шторка Pass & Play", async ({ browser, baseURL }) => {
+  const player = await openPlayer(browser, baseURL, false);
+  try {
+    const { page } = player;
+    await page.getByRole("button", { name: /игра на одном экране/i }).click();
+    await page.getByRole("button", { name: /очная ставка/i }).click();
+    await page.getByRole("button", { name: /начать игру/i }).click();
+    const reveal = page.getByRole("button", { name: /посмотреть тайную роль/i });
+    await reveal.click();
+    await page.getByRole("button", { name: /скрыть и передать сопернику/i }).click();
+    await reveal.click();
+    await page.getByRole("button", { name: /начать партию/i }).click();
+
+    const curtain = page.getByRole("dialog", { name: "Смена игрока" });
+    const ask = page.getByRole("button", { name: "Задать вопрос" });
+    const clock = page.locator("header").getByText(/^\d+s$/);
+    await expect(page.getByText("Ход: Следователь")).toBeVisible();
+    await expect(clock).toHaveText(/^(2\d)s$/);
+
+    await ask.click();
+    await page.getByText("Это женщина?", { exact: true }).click();
+    await page.getByRole("button", { name: "Подтвердить вопрос" }).click();
+    await expect(curtain).toBeVisible();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByTestId("my-character-highlight")).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(curtain).toHaveCount(0);
+    await expect(page.getByText("Ход: Подозреваемый")).toBeVisible();
+    await expect(clock).toHaveText(/^(29|30)s$/);
+    await expect(ask).toBeEnabled();
+    await page.getByRole("button", { name: "Меню", exact: true }).click();
+    const resume = page.getByRole("button", { name: "Продолжить", exact: true });
+    await expect(resume).toBeVisible();
+    await resume.click();
+    await expect(resume).toBeHidden();
+  } finally {
+    await player.context.close();
+  }
+});
+
+test("Очная ставка: пауза ТВ и обвинение с пульта по полю 5×5", async ({ browser, baseURL }) => {
+  const room = `tv-lineup-${randomUUID().slice(0, 8)}`;
+  const tvContext = await browser.newContext({ baseURL, viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
+  let phone;
+  try {
+    await tvContext.route("**/*", localOnly);
+    const tv = await tvContext.newPage();
+    await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
+    phone = await openPlayer(browser, baseURL, true, room);
+    await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+    const start = tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" });
+    await expect(start).toBeEnabled();
+    // В ТВ-лобби скрытый режим задаём штатным действием комнаты.
+    await send({ page: tv }, { type: "CHANGE_SETTINGS", payload: { mode: "LINE_UP" } });
+    await expect.poll(() => phone.packets.findLast(({ type }) => type === "ROOM_STATUS")?.mode).toBe("LINE_UP");
+    await start.click();
+    await expect.poll(() => latestState(phone)?.state.mode).toBe("LINE_UP");
+    expect(latestState(phone).state.duelClock).toMatchObject({ paused: false, remainingMs: expect.any(Number) });
+
+    const pauseState = () => phone.packets.findLast(({ type }) => type === "TV_PAUSE_CHANGED")?.isPaused;
+    const timerMs = (event) => phone.packets.findLast(({ type }) => type === event)?.remainingMs;
+    await expect(tv.getByRole("button", { name: /меню паузы/i })).toBeVisible();
+    const tvResume = tv.getByRole("button", { name: "ПРОДОЛЖИТЬ", exact: true });
+    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE" });
+    await expect.poll(pauseState).toBe(true);
+    await expect(tvResume).toBeVisible();
+    const pausedMs = timerMs("TURN_TIMER_PAUSED");
+    expect(pausedMs).toBeGreaterThan(0);
+    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE" });
+    await expect.poll(pauseState).toBe(false);
+    expect(timerMs("TURN_TIMER_RESUMED")).toBe(pausedMs);
+    await expect(tvResume).toBeHidden();
+
+    const board = latestState(phone).state.board.flat();
+    const cells = phone.page.getByTestId("controller-locator").locator("[role='button']");
+    const accuse = phone.page.getByRole("button", { name: "Обвинение", exact: true });
+    await expect(cells).toHaveCount(25);
+    await compact(phone.page);
+    await expectCompactLayout(phone.page, phone.page.locator(".controller-match"));
+    await expect(accuse).toBeDisabled();
+    for (const [index, card] of board.entries()) {
+      await expect(cells.nth(index)).toHaveAccessibleName(card.name);
+      await cells.nth(index).click();
+      await expect(accuse).toBeEnabled();
+    }
+    const target = board.at(-1);
+    await accuse.click();
+    await expect(phone.page.getByText(`Применить действие к цели ${target.name}?`)).toBeVisible();
+    await phone.page.getByRole("button", { name: "Подтвердить", exact: true }).click();
+    await expect.poll(() => phone.sent.findLast(({ type }) => type === "DUEL_ACCUSE")?.payload)
+      .toEqual({ targetId: target.id });
+    await expect.poll(() => latestState(phone)?.state.duelAccusations?.at(-1)?.targetName).toBe(target.name);
+  } finally {
+    await tvContext.close();
+    await phone?.context.close();
   }
 });
 
@@ -713,6 +815,75 @@ test("Итоги TV Party на телефонах помещаются на че
   }
 });
 
+test("F5 возвращает хоста в лобби и обоих игроков в активный матч", async ({ browser, baseURL }) => {
+  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const [host, guest] = players;
+  async function reload(player, status) {
+    const previous = player.packets.findLast(packet => packet.type === "AUTH_TOKEN");
+    const room = player.room;
+    const role = latestState(player)?.role;
+    const offset = player.packets.length;
+    await player.page.reload();
+    const packet = type => player.packets.slice(offset).find(item => item.type === type);
+    await expect.poll(() => packet("SESSION_RESTORED")?.status).toBe(status);
+    expect(player.room).toBe(room);
+    const query = new URL(player.roomSockets.at(-1).url()).searchParams;
+    expect(query.get("authToken") === previous.authToken).toBe(true);
+    const next = packet("AUTH_TOKEN");
+    expect(next.clientId).toBe(previous.clientId);
+    expect(next.authToken !== previous.authToken).toBe(true);
+    await expect.poll(() => packet("ROOM_STATUS")?.players[next.clientId]?.isHost).toBe(player === host);
+    const saved = await player.page.evaluate(() => JSON.parse(sessionStorage.getItem("mp_session")));
+    expect(saved.authToken === next.authToken).toBe(true);
+    expect(query.get("hostToken") === (previous.hostToken ?? null)).toBe(true);
+    expect(saved.hostToken === next.hostToken).toBe(true);
+    if (player === host) expect(next.hostToken !== previous.hostToken).toBe(true);
+    expect(Boolean(saved.hostToken)).toBe(player === host);
+    if (status === "PLAYING") {
+      await expect(player.page.getByTitle("Пауза и меню")).toBeVisible();
+      expect(packet("SESSION_RESTORED").role).toBe(role);
+    }
+  }
+  try {
+    await openTables(host, false);
+    await host.page.getByRole("button", { name: /Создать партию/ }).click();
+    await host.page.getByRole("button", { name: "Создать", exact: true }).click();
+    await expect.poll(() => host.packets.some(p => p.type === "ROOM_STATUS")).toBe(true);
+    await reload(host, "WAITING");
+    await expect(host.page.getByRole("button", { name: "Прервать операцию" })).toBeVisible();
+    await openTables(guest, true);
+    await guest.page.getByRole("button", { name: "Войти ➔", exact: true }).click();
+    await ready(players);
+    for (const player of players) {
+      const { matchId, seatNo } = recovery(player);
+      await reload(player, "PLAYING");
+      expect(recovery(player).matchId).toBe(matchId);
+      expect(recovery(player).seatNo).toBe(seatNo);
+    }
+  } finally {
+    await Promise.all(players.map(player => player.context.close()));
+  }
+});
+
+test("F5 после выхода из лобби открывает главное меню", async ({ browser, baseURL }) => {
+  const host = await openPlayer(browser, baseURL, false);
+  try {
+    await openTables(host, false);
+    await host.page.getByRole("button", { name: /Создать партию/ }).click();
+    await host.page.getByRole("button", { name: "Создать", exact: true }).click();
+    const saved = () => host.page.evaluate(() => Boolean(sessionStorage.getItem("mp_session")));
+    await expect.poll(saved).toBe(true);
+    await host.page.getByRole("button", { name: "Прервать операцию" }).click();
+    expect(await saved()).toBe(false);
+    await host.page.reload();
+    await host.page.getByText("Нажмите в любом месте", { exact: true }).click();
+    await expect(host.page.getByRole("button", { name: "Открыть сетевые столы" })).toBeVisible();
+    expect(host.roomSockets).toHaveLength(1);
+  } finally {
+    await host.context.close();
+  }
+});
+
 test("После переподключения серверный тайм-аут передаёт ход один раз", async ({ browser, baseURL }) => {
   test.setTimeout(70_000);
   const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
@@ -744,5 +915,46 @@ test("После переподключения серверный тайм-ау
     }
   } finally {
     await Promise.all(players.map((player) => player.context.close()));
+  }
+});
+
+async function compact(page) {
+  await page.setViewportSize({ width: 375, height: 667 });
+  await setMobileSafeArea(page);
+}
+
+for (const screen of ["Меню", "Режимы", "Восстановление"]) {
+  test("375×667 — " + screen, async ({ page }) => {
+    await page.route("**/*", localOnly);
+    await compact(page);
+    await page.goto("./");
+    await page.getByText("Коснитесь, чтобы войти").click();
+    const solo = page.getByRole("button", { name: /Одиночная игра/i });
+    await expect(solo).toBeVisible();
+    if (screen === "Режимы") {
+      await solo.click();
+      await expect(page.getByText("Выбор игры")).toBeVisible();
+    }
+    if (screen === "Восстановление") {
+      await page.getByTitle("Войти", { exact: true }).click();
+      await page.getByText("Восстановить по резервному ключу").click();
+      await expect(page.getByText(/НОВЫЙ ПАРОЛЬ/)).toBeVisible();
+      return expectCompactLayout(page, page.getByRole("dialog"));
+    }
+    await expectCompactLayout(page);
+  });
+}
+
+test("375×667 — дуэль", async ({ browser, baseURL }) => {
+  const host = await openPlayer(browser, baseURL, false);
+  const guest = await openPlayer(browser, baseURL, true);
+  try {
+    await compact(guest.page);
+    await createAndJoin(host, guest, "LINE_UP");
+    await ready([host, guest]);
+    await expect(guest.page.getByRole("button", { name: /Задать вопрос/i })).toBeVisible();
+    await expectCompactLayout(guest.page);
+  } finally {
+    await Promise.all([host.context.close(), guest.context.close()]);
   }
 });

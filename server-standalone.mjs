@@ -1,15 +1,22 @@
 import http from 'node:http';
+import os from 'node:os';
+import { execFile } from 'node:child_process';
 import { WebSocketServer, WebSocket } from 'ws';
 import jiti from 'jiti';
 import { fileURLToPath } from 'node:url';
-import { dirname, resolve } from 'node:path';
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, extname, resolve, sep } from 'node:path';
 import { openMatchResultStore } from './server-match-results.mjs';
 import { createSupabaseIdentityVerifier } from './server-supabase-identity.mjs';
 import { createMatchResultSender, startMatchResultDelivery } from './server-match-delivery.mjs';
+import { loadEnvFiles, resolveServerSupabaseConfig } from './server-env.mjs';
+import { openProfileStore } from './server-profile-store.mjs';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = dirname(__filename);
+
+// Автоматическая загрузка .env.local и .env при старте (без перезаписи системных переменных и без вывода секретов)
+loadEnvFiles(__dirname);
 
 const _load = jiti(__dirname, { interopDefault: true, esmResolve: true });
 const GameRoomServerModule = _load('./src/server/index.ts');
@@ -21,18 +28,583 @@ const LobbyServer = LobbyServerModule.default || LobbyServerModule;
 const MatchmakerServerModule = _load('./src/server/matchmaker.ts');
 const MatchmakerServer = MatchmakerServerModule.default || MatchmakerServerModule;
 
+const CorsModule = _load('./src/server/cors.ts');
+const { isOriginAllowed, resolveAllowedOrigins } = CorsModule;
+
 const PORT = process.env.PORT || 1999;
-const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
-mkdirSync(dirname(matchDbPath), { recursive: true });
-const matchResults = openMatchResultStore(matchDbPath);
-let verifyIdentity;
-try {
-  verifyIdentity = createSupabaseIdentityVerifier({
-    url: process.env.STANDALONE_SUPABASE_URL,
-    publicKey: process.env.STANDALONE_SUPABASE_PUBLIC_KEY,
+const DIST_DIR = resolve(__dirname, 'dist');
+const MIME_TYPES = {
+  '.html': 'text/html; charset=utf-8',
+  '.js': 'application/javascript; charset=utf-8',
+  '.mjs': 'application/javascript; charset=utf-8',
+  '.css': 'text/css; charset=utf-8',
+  '.json': 'application/json; charset=utf-8',
+  '.webmanifest': 'application/manifest+json; charset=utf-8',
+  '.svg': 'image/svg+xml',
+  '.png': 'image/png',
+  '.jpg': 'image/jpeg',
+  '.jpeg': 'image/jpeg',
+  '.webp': 'image/webp',
+  '.gif': 'image/gif',
+  '.ico': 'image/x-icon',
+  '.woff': 'font/woff',
+  '.woff2': 'font/woff2',
+  '.ttf': 'font/ttf',
+  '.eot': 'application/vnd.ms-fontobject',
+  '.mp3': 'audio/mpeg',
+  '.ogg': 'audio/ogg',
+  '.wav': 'audio/wav',
+  '.txt': 'text/plain; charset=utf-8',
+  '.xml': 'application/xml; charset=utf-8',
+  '.map': 'application/json; charset=utf-8',
+};
+
+function isSameOrigin(origin, hostHeader) {
+  if (!origin || !hostHeader) return false;
+  try {
+    return new URL(origin).host.toLowerCase() === String(hostHeader).trim().toLowerCase();
+  } catch {
+    return false;
+  }
+}
+
+const VIRTUAL_ADAPTER_PATTERN =
+  /vethernet|wsl|hyper-v|virtualbox|vbox|vmware|vmnet|docker|tailscale|zerotier|hamachi|radmin|loopback|teredo|isatap|bluetooth/i;
+
+function getPrivateLanPriority(ip) {
+  if (/^192\.168\./.test(ip)) return 1;
+  if (/^10\./.test(ip)) return 2;
+  const match172 = ip.match(/^172\.(\d+)\./);
+  if (match172) {
+    const secondOctet = Number(match172[1]);
+    if (secondOctet >= 16 && secondOctet <= 31) return 3;
+  }
+  return 4;
+}
+
+function getLocalLanAddresses(interfaces = os.networkInterfaces()) {
+  const items = [];
+  const seenIps = new Set();
+
+  for (const [name, entries] of Object.entries(interfaces || {})) {
+    if (!Array.isArray(entries)) continue;
+    const isVirtual = VIRTUAL_ADAPTER_PATTERN.test(name);
+    for (const entry of entries) {
+      if (!entry || entry.internal) continue;
+      const isIpv4 = entry.family === 'IPv4' || entry.family === 4;
+      if (!isIpv4 || !entry.address) continue;
+      if (entry.address.startsWith('169.254.')) continue;
+      if (seenIps.has(entry.address)) continue;
+      seenIps.add(entry.address);
+      items.push({
+        name,
+        address: entry.address,
+        isVirtual,
+        priority: (isVirtual ? 10 : 0) + getPrivateLanPriority(entry.address),
+      });
+    }
+  }
+
+  items.sort((a, b) => a.priority - b.priority || a.name.localeCompare(b.name));
+  return items;
+}
+
+function isLoopbackOnlyHost(host) {
+  const normalized = String(host || '').trim().toLowerCase();
+  return normalized === '127.0.0.1' || normalized === 'localhost' || normalized === '::1';
+}
+
+function getPreferredLanHosts(port, boundHost) {
+  if (isLoopbackOnlyHost(boundHost)) return [];
+  const all = getLocalLanAddresses();
+  const physical = all.filter((item) => !item.isVirtual);
+  const source = physical.length > 0 ? physical : all;
+  return source.map((item) => `${item.address}:${port}`);
+}
+
+function formatStartupBanner({
+  port,
+  host,
+  lanAddresses = getLocalLanAddresses(),
+  hasDist = existsSync(resolve(DIST_DIR, 'index.html')),
+  cloudEnabled = false,
+}) {
+  const divider = '='.repeat(62);
+  const lines = [
+    '',
+    divider,
+    '  «ПОД ПОДОЗРЕНИЕМ» — ЛОКАЛЬНЫЙ ИГРОВОЙ СЕРВЕР ЗАПУЩЕН',
+    divider,
+    hasDist
+      ? '  Клиент игры:     готов (раздаётся из папки dist/)'
+      : '  Клиент игры:     ВНИМАНИЕ — папка dist/ не найдена! Выполните: npm run build',
+    cloudEnabled
+      ? '  Архив досье:     Облако Supabase + локальная очередь SQLite'
+      : '  Архив досье:     Локальный серверный архив SQLite (.match-data/)',
+    '',
+    '  Адрес для игры на этом ПК / ТВ-экране:',
+    `    -> http://localhost:${port}`,
+    '',
+    '  Адреса для подключения смартфонов (в той же сети Wi-Fi / LAN):',
+  ];
+
+  if (isLoopbackOnlyHost(host)) {
+    lines.push(`    (отключено: сервер привязан только к локальному адресу ${host})`);
+  } else if (lanAddresses.length === 0) {
+    lines.push('    (активное подключение к Wi-Fi / локальной сети не обнаружено)');
+  } else {
+    for (const item of lanAddresses) {
+      const suffix = item.isVirtual ? `${item.name} — виртуальный` : item.name;
+      lines.push(`    -> http://${item.address}:${port}   [${suffix}]`);
+    }
+  }
+
+  lines.push('', '  Для остановки сервера нажмите Ctrl+C', divider, '');
+  return lines.join('\n');
+}
+
+function formatPortError(err, port) {
+  const divider = '='.repeat(62);
+  if (err && err.code === 'EADDRINUSE') {
+    return [
+      '',
+      divider,
+      `  [ОШИБКА] Не удалось запустить сервер: порт ${port} уже занят!`,
+      divider,
+      '  Скорее всего, сервер «Под подозрением» уже запущен в другом окне',
+      `  или порт ${port} использует другая программа.`,
+      '',
+      '  Что делать:',
+      `    1. Откройте http://localhost:${port} в браузере — возможно, игра уже работает.`,
+      '    2. Закройте предыдущее окно сервера.',
+      '       Проверить процесс в PowerShell:',
+      `         Get-NetTCPConnection -LocalPort ${port} | Select-Object LocalPort,OwningProcess`,
+      '    3. Или запустите сервер на другом свободном порту:',
+      '         $env:PORT=2000; node server-standalone.mjs',
+      divider,
+      '',
+    ].join('\n');
+  }
+
+  if (err && err.code === 'EACCES') {
+    return [
+      '',
+      divider,
+      `  [ОШИБКА] Доступ к порту ${port} запрещён системой (EACCES).`,
+      divider,
+      '  Выберите свободный порт выше 1024, например:',
+      '    $env:PORT=2000; node server-standalone.mjs',
+      divider,
+      '',
+    ].join('\n');
+  }
+
+  return `\n[ОШИБКА] Не удалось запустить локальный игровой сервер: ${err?.message || err}\n`;
+}
+
+function openDefaultBrowser(url) {
+  try {
+    if (process.platform === 'win32') {
+      execFile('cmd.exe', ['/c', 'start', '', url], { windowsHide: true }, () => {});
+    } else if (process.platform === 'darwin') {
+      execFile('open', [url], () => {});
+    } else {
+      execFile('xdg-open', [url], () => {});
+    }
+  } catch {
+    // Ошибка открытия браузера не должна прерывать работу игрового сервера
+  }
+}
+
+function sendStaticFile(req, res, filePath) {
+  const ext = extname(filePath).toLowerCase();
+  const fileName = filePath.slice(filePath.lastIndexOf(sep) + 1).toLowerCase();
+  const contentType = MIME_TYPES[ext] || 'application/octet-stream';
+  const isImmutableAsset =
+    filePath.startsWith(resolve(DIST_DIR, 'assets') + sep) &&
+    ext !== '.html';
+  const isNoCacheShellOrSw =
+    ext === '.html' ||
+    ext === '.webmanifest' ||
+    fileName === 'sw.js' ||
+    fileName === 'registersw.js' ||
+    fileName === 'manifest.json';
+  const cacheControl = isNoCacheShellOrSw
+    ? 'no-cache, no-store, must-revalidate'
+    : isImmutableAsset
+      ? 'public, max-age=31536000, immutable'
+      : 'public, max-age=3600';
+
+  const data = readFileSync(filePath);
+  res.writeHead(200, {
+    'Content-Type': contentType,
+    'Content-Length': data.length,
+    'Cache-Control': cacheControl,
   });
-} catch {
-  console.warn('[Standalone Server] Supabase identity configuration is invalid. Matches can run as guests.');
+  res.end(req.method === 'HEAD' ? undefined : data);
+}
+const supabaseConfig = resolveServerSupabaseConfig(process.env);
+const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
+const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(dirname(matchDbPath), 'dossier.sqlite'));
+mkdirSync(dirname(matchDbPath), { recursive: true });
+mkdirSync(dirname(profileDbPath), { recursive: true });
+const matchResults = openMatchResultStore(matchDbPath);
+const profileStore = openProfileStore(profileDbPath);
+
+let isCloudSupabaseEnabled = false;
+let verifyIdentity;
+if (supabaseConfig.url && supabaseConfig.publicKey) {
+  try {
+    const cloudVerifier = createSupabaseIdentityVerifier({
+      url: supabaseConfig.url,
+      publicKey: supabaseConfig.publicKey,
+    });
+    if (cloudVerifier) {
+      verifyIdentity = cloudVerifier;
+      isCloudSupabaseEnabled = true;
+    }
+  } catch {
+    console.warn('[Standalone Server] Supabase identity configuration is invalid. Falling back to local SQLite archive.');
+  }
+}
+
+if (!verifyIdentity) {
+  verifyIdentity = profileStore.createIdentityVerifier();
+}
+
+const roomResultStore = {
+  createMatchId: () => matchResults.createMatchId(),
+  createCredentials: () => matchResults.createCredentials(),
+  recover: (matchId, seatNo, key) => matchResults.recover(matchId, seatNo, key),
+  finalize(result) {
+    matchResults.finalize(result);
+    if (!isCloudSupabaseEnabled) {
+      try {
+        profileStore.recordFinalizedServerMatch(result, {
+          isTvParty: !result.format,
+        });
+      } catch (err) {
+        console.warn('[Standalone Server] Local SQLite profile finalize warning:', err?.message || err);
+      }
+    }
+  },
+  claim(matchId, seatNo, key, profileId) {
+    const status = matchResults.claim(matchId, seatNo, key, profileId);
+    if (!isCloudSupabaseEnabled && (status === 'bound' || status === 'already_bound')) {
+      try {
+        const recovered = matchResults.recover(matchId, seatNo, key);
+        if (recovered && recovered.winnerRole && recovered.seat.outcome !== 'annulled') {
+          profileStore.recordMatchResult({
+            resultSource: 'server',
+            playerId: profileId,
+            matchId,
+            seatNo,
+            mode: recovered.mode,
+            role: recovered.seat.role,
+            winnerRole: recovered.winnerRole,
+            outcome: recovered.seat.outcome,
+            isWinner: recovered.seat.outcome === 'win',
+            durationSeconds: recovered.durationSeconds,
+            finishedAt: recovered.finishedAt,
+            finishReason: recovered.reason,
+            matchPot: recovered.matchPot || 0,
+            isFlawless: Boolean(recovered.seat.isFlawless),
+            isOnline: true,
+          });
+        }
+      } catch (err) {
+        console.warn('[Standalone Server] Local SQLite claim sync warning:', err?.message || err);
+      }
+    }
+    return status;
+  },
+};
+
+const MAX_API_BODY_BYTES = 64 * 1024;
+
+function buildApiCorsHeaders(req) {
+  const headers = {
+    'Cache-Control': 'no-store',
+    Vary: 'Origin',
+  };
+  const origin = req.headers.origin;
+  if (origin) {
+    const allowedOrigins = resolveAllowedOrigins();
+    if (isSameOrigin(origin, req.headers.host) || isOriginAllowed(origin, allowedOrigins)) {
+      headers['Access-Control-Allow-Origin'] = origin;
+      headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
+      headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Match-Recovery-Key';
+    }
+  }
+  return headers;
+}
+
+function sendJson(res, status, payload, extraHeaders = {}) {
+  const body = Buffer.from(JSON.stringify(payload), 'utf-8');
+  res.writeHead(status, {
+    'Content-Type': 'application/json; charset=utf-8',
+    'Content-Length': body.length,
+    ...extraHeaders,
+  });
+  res.end(body);
+}
+
+function extractBearerToken(req) {
+  const auth = req.headers.authorization;
+  if (typeof auth !== 'string') return undefined;
+  const match = auth.match(/^Bearer\s+(\S{1,4096})$/i);
+  return match ? match[1] : undefined;
+}
+
+function readJsonBody(req, maxBytes = MAX_API_BODY_BYTES) {
+  return new Promise((resolveBody, rejectBody) => {
+    const chunks = [];
+    let total = 0;
+    let settled = false;
+
+    req.on('data', (chunk) => {
+      if (settled) return;
+      total += chunk.length;
+      if (total > maxBytes) {
+        settled = true;
+        const err = new Error('PAYLOAD_TOO_LARGE');
+        err.statusCode = 413;
+        rejectBody(err);
+        return;
+      }
+      chunks.push(chunk);
+    });
+
+    req.on('end', () => {
+      if (settled) return;
+      settled = true;
+      if (chunks.length === 0) {
+        resolveBody({});
+        return;
+      }
+      try {
+        const raw = Buffer.concat(chunks).toString('utf-8');
+        resolveBody(raw.trim() ? JSON.parse(raw) : {});
+      } catch {
+        const err = new Error('INVALID_JSON');
+        err.statusCode = 400;
+        rejectBody(err);
+      }
+    });
+
+    req.on('error', (err) => {
+      if (settled) return;
+      settled = true;
+      rejectBody(err);
+    });
+  });
+}
+
+async function handleLocalApiRequest(req, res, reqUrl) {
+  const corsHeaders = buildApiCorsHeaders(req);
+  if (req.headers.origin && !corsHeaders['Access-Control-Allow-Origin']) {
+    sendJson(res, 403, { ok: false, error: 'Forbidden Origin' }, corsHeaders);
+    return;
+  }
+
+  if (req.method === 'OPTIONS') {
+    res.writeHead(204, corsHeaders);
+    res.end();
+    return;
+  }
+
+  const apiPath = reqUrl.pathname.replace(/^\/detective-game(?=\/api(?:\/|$))/, '');
+  const sessionToken = extractBearerToken(req);
+  const storageMode = isCloudSupabaseEnabled ? 'supabase' : 'local_sqlite';
+
+  try {
+    if (req.method === 'GET' && apiPath === '/api/storage-status') {
+      sendJson(
+        res,
+        200,
+        {
+          ok: true,
+          storageMode,
+          supabaseConfigured: isCloudSupabaseEnabled,
+        },
+        corsHeaders
+      );
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/profile/init') {
+      const body = await readJsonBody(req);
+      const result = profileStore.initOrLoadProfile({
+        playerId: body.playerId,
+        agentName: body.agentName ?? body.nickname,
+        avatarId: body.avatarId ?? body.avatar,
+        sessionToken,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'GET' && (apiPath === '/api/profile' || apiPath.startsWith('/api/profile/'))) {
+      const subPath = apiPath === '/api/profile' ? '' : decodeURIComponent(apiPath.slice('/api/profile/'.length));
+      if (subPath && subPath.includes('/')) {
+        sendJson(res, 404, { ok: false, error: 'Not Found' }, corsHeaders);
+        return;
+      }
+      const playerId = subPath || reqUrl.searchParams.get('playerId') || undefined;
+      const result = profileStore.getProfile({ playerId, sessionToken });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (
+      (req.method === 'PATCH' && apiPath === '/api/profile') ||
+      (req.method === 'POST' && apiPath === '/api/profile/update')
+    ) {
+      const body = await readJsonBody(req);
+      const { playerId, updates, ...rest } = body || {};
+      const result = profileStore.updateProfile({
+        playerId,
+        sessionToken,
+        updates: updates && typeof updates === 'object' ? updates : rest,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/profile/register') {
+      const body = await readJsonBody(req);
+      const result = profileStore.registerAccount({
+        playerId: body.playerId,
+        sessionToken,
+        login: body.login,
+        password: body.password,
+        agentName: body.agentName ?? body.nickname,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/profile/login') {
+      const body = await readJsonBody(req);
+      const result = profileStore.loginAccount({
+        login: body.login,
+        password: body.password,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/profile/recover') {
+      const body = await readJsonBody(req);
+      const result = profileStore.recoverAccount({
+        identifier: body.identifier ?? body.login ?? body.agentName ?? body.playerId,
+        recoveryKey: body.recoveryKey,
+        newPassword: body.newPassword,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/profile/economy') {
+      const body = await readJsonBody(req);
+      const result = profileStore.applyEconomyAction({
+        sessionToken,
+        playerId: body.playerId,
+        action: body.action,
+        amount: body.amount,
+        txId: body.txId,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'DELETE' && apiPath === '/api/profile') {
+      const body = await readJsonBody(req);
+      const playerId = body?.playerId || reqUrl.searchParams.get('playerId') || undefined;
+      const result = profileStore.deleteAccount({
+        sessionToken,
+        playerId,
+      });
+      sendJson(res, result.status || 200, result, corsHeaders);
+      return;
+    }
+
+    if (req.method === 'POST' && apiPath === '/api/match-result') {
+      const body = await readJsonBody(req);
+
+      // Если клиент передаёт криптографический ключ места (MATCH_RECOVERY с ТВ или мультиплеера),
+      // сверяем итог матча напрямую с серверным журналом match_results в SQLite.
+      if (
+        typeof body.recoveryKey === 'string' &&
+        /^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) &&
+        Number.isInteger(body.seatNo) &&
+        typeof body.matchId === 'string'
+      ) {
+        const recovered = matchResults.recover(body.matchId, body.seatNo, body.recoveryKey);
+        if (!recovered) {
+          sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден' }, corsHeaders);
+          return;
+        }
+        if (!recovered.winnerRole || recovered.seat.outcome === 'annulled') {
+          sendJson(res, 200, { ok: true, annulled: true }, corsHeaders);
+          return;
+        }
+        const result = profileStore.recordMatchResult({
+          sessionToken,
+          playerId: body.playerId,
+          agentName: body.agentName,
+          matchId: recovered.matchId,
+          seatNo: recovered.seat.seatNo,
+          mode: recovered.mode,
+          role: recovered.seat.role,
+          winnerRole: recovered.winnerRole,
+          outcome: recovered.seat.outcome,
+          isWinner: recovered.seat.outcome === 'win',
+          durationSeconds: recovered.durationSeconds,
+          finishedAt: recovered.finishedAt,
+          finishReason: recovered.reason,
+          matchPot: recovered.matchPot || 0,
+          isFlawless: Boolean(recovered.seat.isFlawless),
+          isOnline: !body.isTvParty,
+          isTvParty: Boolean(body.isTvParty),
+          resultSource: 'server',
+        });
+        sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+        return;
+      }
+
+      const result = profileStore.recordMatchResult({
+        sessionToken,
+        playerId: body.playerId,
+        agentName: body.agentName,
+        matchId: body.matchId,
+        mode: body.mode,
+        role: body.role,
+        winnerRole: body.winnerRole,
+        isWinner: body.isWinner,
+        durationSeconds: body.durationSeconds,
+        isOnline: Boolean(body.isOnline),
+        isTvParty: Boolean(body.isTvParty),
+        isFlawless: Boolean(body.isFlawless),
+        shiftsCount: body.shiftsCount,
+      });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
+    sendJson(res, 404, { ok: false, error: 'Unknown API endpoint' }, corsHeaders);
+  } catch (err) {
+    if (err?.statusCode === 413) {
+      sendJson(res, 413, { ok: false, error: 'Payload Too Large' }, corsHeaders);
+      return;
+    }
+    if (err?.statusCode === 400) {
+      sendJson(res, 400, { ok: false, error: 'Некорректный JSON-запрос' }, corsHeaders);
+      return;
+    }
+    console.error('[Standalone Server] Local API Error:', err);
+    sendJson(res, 500, { ok: false, error: 'Internal Server Error' }, corsHeaders);
+  }
 }
 const EMPTY_ROOM_CLEANUP_DELAY_MS = 90000;
 
@@ -59,7 +631,7 @@ function getOrCreateRoom(roomId) {
   let entry = rooms.get(roomId);
   if (!entry) {
     const roomCtx = new StandaloneRoomContext(roomId);
-    const server = new GameRoomServer(roomCtx, matchResults, verifyIdentity);
+    const server = new GameRoomServer(roomCtx, roomResultStore, verifyIdentity);
     entry = {
       roomCtx,
       server,
@@ -83,6 +655,32 @@ async function sendHandlerResponse(res, response) {
 
 const server = http.createServer(async (req, res) => {
   const recoveryUrl = new URL(req.url, 'http://localhost');
+  if ((req.method === 'GET' || req.method === 'HEAD') && recoveryUrl.pathname === '/health') {
+    const activePort = Number(server.address()?.port || PORT);
+    const lanHosts = getPreferredLanHosts(activePort, process.env.STANDALONE_HOST);
+    const storageMode = isCloudSupabaseEnabled ? 'supabase' : 'local_sqlite';
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.end(
+      req.method === 'HEAD'
+        ? undefined
+        : JSON.stringify({
+            ok: true,
+            status: 'ok',
+            port: activePort,
+            lanHosts,
+            storageMode,
+            supabaseConfigured: isCloudSupabaseEnabled,
+          })
+    );
+    return;
+  }
+  if (
+    recoveryUrl.pathname.startsWith('/api/') ||
+    recoveryUrl.pathname.startsWith('/detective-game/api/')
+  ) {
+    await handleLocalApiRequest(req, res, recoveryUrl);
+    return;
+  }
   if (['/parties/main/match-result', '/parties/main/match-result/claim'].includes(recoveryUrl.pathname)) {
     const response = await getOrCreateRoom('main').server.onRequest(new Request(recoveryUrl, {
       method: req.method,
@@ -152,6 +750,47 @@ const server = http.createServer(async (req, res) => {
     }
   }
 
+  // 4. Раздача собранного фронтенда из dist/ (если папка существует)
+  if ((req.method === 'GET' || req.method === 'HEAD') && existsSync(DIST_DIR)) {
+    let decodedPath;
+    try {
+      decodedPath = decodeURIComponent(reqUrl.pathname);
+    } catch {
+      res.writeHead(400, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Bad Request' }));
+      return;
+    }
+
+    const normalizedPath = decodedPath.replace(/^\/detective-game(?=\/|$)/, '') || '/';
+    const relativePath = normalizedPath === '/' ? 'index.html' : normalizedPath.replace(/^\/+/, '');
+    const targetPath = resolve(DIST_DIR, relativePath);
+    if (targetPath !== DIST_DIR && !targetPath.startsWith(DIST_DIR + sep)) {
+      res.writeHead(403, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Forbidden' }));
+      return;
+    }
+
+    try {
+      if (existsSync(targetPath) && statSync(targetPath).isFile()) {
+        sendStaticFile(req, res, targetPath);
+        return;
+      }
+
+      if (!extname(relativePath)) {
+        const indexHtmlPath = resolve(DIST_DIR, 'index.html');
+        if (existsSync(indexHtmlPath) && statSync(indexHtmlPath).isFile()) {
+          sendStaticFile(req, res, indexHtmlPath);
+          return;
+        }
+      }
+    } catch (err) {
+      console.error('[Standalone Server] Static file error:', err);
+      res.writeHead(500, { 'Content-Type': 'application/json' });
+      res.end(JSON.stringify({ error: 'Internal Server Error' }));
+      return;
+    }
+  }
+
   res.writeHead(404, { 'Content-Type': 'application/json' });
   res.end(JSON.stringify({ error: 'Not Found' }));
 });
@@ -159,6 +798,16 @@ const server = http.createServer(async (req, res) => {
 const wss = new WebSocketServer({ noServer: true });
 
 server.on('upgrade', (req, socket, head) => {
+  const origin = req.headers.origin;
+  if (origin) {
+    const allowedOrigins = resolveAllowedOrigins();
+    if (!isSameOrigin(origin, req.headers.host) && !isOriginAllowed(origin, allowedOrigins)) {
+      socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+  }
+
   const hostHeader = req.headers.host || `localhost:${PORT}`;
   const protocol = req.headers['x-forwarded-proto'] || 'http';
   const reqUrl = new URL(req.url, `${protocol}://${hostHeader}`);
@@ -246,6 +895,10 @@ wss.on('connection', (ws, req) => {
 
     ws.on('close', () => {
       lobbyContext._connectionsMap.delete(connId);
+    });
+
+    ws.on('error', (err) => {
+      console.warn('[Standalone Server] Lobby socket error:', err);
     });
 
     return;
@@ -343,20 +996,51 @@ if (process.env.NODE_ENV !== 'test') {
     server.closeAllConnections();
     await Promise.all([stopped, closed]);
     matchResults.close();
+    profileStore.close();
     process.exit(0);
   }
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
+
+  server.on('error', (err) => {
+    console.error(formatPortError(err, Number(PORT)));
+    try {
+      matchResults.close();
+      profileStore.close();
+    } catch {
+      // Игнорируем вторичную ошибку закрытия БД при аварийном выходе
+    }
+    process.exit(1);
+  });
+
   server.listen({ port: Number(PORT), host: process.env.STANDALONE_HOST }, () => {
-    console.log(`[Standalone Server] Running on port ${server.address().port}`);
+    const boundPort = server.address().port;
+    console.log(`[Standalone Server] Running on port ${boundPort}`);
+    console.log(
+      formatStartupBanner({
+        port: boundPort,
+        host: process.env.STANDALONE_HOST,
+        cloudEnabled: isCloudSupabaseEnabled,
+      })
+    );
+
+    if (process.argv.includes('--open') || process.env.STANDALONE_OPEN_BROWSER === '1') {
+      const browserHost = getPreferredLanHosts(boundPort, process.env.STANDALONE_HOST)[0] || `localhost:${boundPort}`;
+      openDefaultBrowser(`http://${browserHost}`);
+    }
+
     if (shuttingDown) return;
     try {
       const send = createMatchResultSender({
-        url: process.env.STANDALONE_SUPABASE_URL,
-        serviceRoleKey: process.env.STANDALONE_SUPABASE_SERVICE_ROLE_KEY,
+        url: supabaseConfig.url,
+        serviceRoleKey: supabaseConfig.serviceRoleKey,
       });
       if (!send) {
-        console.log('[Standalone Server] Cloud match delivery is disabled: service_role key is missing.');
+        if (isCloudSupabaseEnabled) {
+          console.log('[Standalone Server] Cloud match delivery is disabled: service_role key is missing.');
+        } else {
+          console.log('[Standalone Server] Autonomous mode active (Cloud match delivery is disabled): profiles and match history stored in local SQLite.');
+        }
         return;
       }
       stopDelivery = startMatchResultDelivery(matchResults, send, {
@@ -368,4 +1052,18 @@ if (process.env.NODE_ENV !== 'test') {
   });
 }
 
-export { rooms, getOrCreateRoom, EMPTY_ROOM_CLEANUP_DELAY_MS, StandaloneRoomContext, server, wss };
+export {
+  rooms,
+  getOrCreateRoom,
+  EMPTY_ROOM_CLEANUP_DELAY_MS,
+  StandaloneRoomContext,
+  server,
+  wss,
+  getLocalLanAddresses,
+  formatStartupBanner,
+  formatPortError,
+  profileStore,
+  matchResults,
+  handleLocalApiRequest,
+  isCloudSupabaseEnabled,
+};

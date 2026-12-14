@@ -128,7 +128,7 @@ describe("GameOverModal", () => {
     expect(screen.getByText("Рейтинг:")).toBeDefined();
     expect(screen.getByText("1025")).toBeDefined();
     expect(screen.getByText("(+25)")).toBeDefined();
-    expect(screen.getByText("(+25)").className).toContain("text-emerald-400");
+    expect(screen.getByText("(+25)").className).toContain("text-blue-400");
   });
 
   it("корректно отображает изменение рейтинга (-20) при поражении", () => {

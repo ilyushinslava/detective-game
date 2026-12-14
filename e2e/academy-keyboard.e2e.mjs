@@ -1,6 +1,11 @@
 import { expect, test } from "@playwright/test";
 
-const lessons = [/Почерк убийцы/i, /Оцепление/i, /Директива «Ноль»/i];
+const lessons = [
+  /Поле 5×5 и Манёвр/i,
+  /Улики и штамп АЛИБИ/i,
+  /Почерк убийцы/i,
+  /Оцепление и Директива «Ноль»/i,
+];
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
   const size = `${viewport.width}x${viewport.height}`;
@@ -23,8 +28,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect(opener).toBeVisible();
       await opener.press("Enter");
       await expect(close).toBeFocused();
-      await expect(academy.locator(":scope > div > div"))
-        .toHaveCSS("width", "672px");
+      await expect(academy.locator(":scope > div > div")).toBeInViewport({ ratio: 1 });
 
       await page.keyboard.press("Shift+Tab");
       await expect(footer).toBeFocused();

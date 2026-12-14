@@ -265,5 +265,62 @@ describe("GameBoard Controls", () => {
       expect(rowLeft3.getAttribute("data-active-shift")).toBeNull();
       expect(rowRight2.getAttribute("data-active-shift")).toBeNull();
     });
+
+    it("горизонтальные и вертикальные стрелки сдвига используют единую SVG-геометрию и одинаковые состояния Anti-Undo", () => {
+      const { getByTestId } = render(
+        <GameBoard
+          {...defaultProps}
+          lastShift={{ type: "ROW", index: 1, direction: "FORWARD" }}
+        />
+      );
+
+      const colUp0 = getByTestId("col-up-0");
+      const colDown0 = getByTestId("col-down-0");
+      const rowLeft0 = getByTestId("row-left-0");
+      const rowRight0 = getByTestId("row-right-0");
+
+      const svgs = [colUp0, colDown0, rowLeft0, rowRight0].map((btn) =>
+        btn.querySelector('[data-testid="shift-arrow-svg"]')
+      );
+      svgs.forEach((svg) => {
+        expect(svg).not.toBeNull();
+        expect(svg?.getAttribute("viewBox")).toBe("0 0 24 24");
+        expect(svg?.getAttribute("stroke-width")).toBe("2.25");
+        expect(svg?.getAttribute("class")).toContain("w-3 h-3");
+      });
+
+      // Заблокированная Anti-Undo стрелка ряда использует единую иконку запрета
+      const antiUndoRowLeft1 = getByTestId("row-left-1") as HTMLButtonElement;
+      expect(antiUndoRowLeft1.disabled).toBe(true);
+      expect(antiUndoRowLeft1.querySelector('[data-testid="shift-icon-anti-undo"]')).not.toBeNull();
+    });
+  });
+
+  describe("Шлейф ветра сдвига (ShiftTrailCell) при подсветке соседей и радара", () => {
+    it("отображается на всех 5 карточках сдвинутого ряда поверх подсветки соседей (z-[15]) и не пропадает при showDetectiveHints / radarCellIds", () => {
+      const { container } = render(
+        <GameBoard
+          {...defaultProps}
+          mode="THIEF_HUNT"
+          detectiveSecretId="c0"
+          uniformedOfficerIds={["c14"]}
+          showDetectiveHints={true}
+          lastShift={{ type: "ROW", index: 1, direction: "FORWARD" }}
+          showLastShiftTrail={true}
+          radarCellIds={["c5", "c6"]}
+        />
+      );
+
+      // Все 5 клеток 2-го ряда (index=1: c5..c9) должны иметь shift-trail-cell с z-[15]
+      const trails = container.querySelectorAll('[data-testid="shift-trail-cell"]');
+      expect(trails.length).toBe(5);
+      trails.forEach((trail) => {
+        expect(trail.className).toContain("z-[15]");
+      });
+
+      // При этом подсветка соседей вокруг шефа (c0 -> c5, c6) и патрульного (c14 -> c8, c9) тоже активна
+      const neighborHighlights = container.querySelectorAll('[data-testid="neighbor-highlight"]');
+      expect(neighborHighlights.length).toBeGreaterThanOrEqual(4);
+    });
   });
 });

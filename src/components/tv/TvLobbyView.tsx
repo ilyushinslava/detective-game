@@ -9,6 +9,7 @@ import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { safeLocalStorage } from '../../utils/storage';
 import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { useWakeLock } from '../../hooks/useWakeLock';
+import { getCharacterPortraitPath } from '../../constants/characterImages';
 
 export interface TvLobbyViewProps {
   roomCode: string;
@@ -17,12 +18,25 @@ export interface TvLobbyViewProps {
   connectedPlayers?: Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>;
   readyClients?: Set<string>;
   selectedMode?: GameModeType;
+  onSelectMode?: (mode: GameModeType) => void;
   roleDistribution?: "RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE";
   roomStatus?: string;
   onStartGame?: (mode: GameModeType, isPassAndPlay: boolean) => void;
   onExit?: () => void;
   hideExit?: boolean;
 }
+
+const MODE_BANNER_IMAGE: Record<GameModeType, string> = {
+  MANIAC_VS_OPERATIVE: '/assets/modes/maniac-banner.webp',
+  THIEF_HUNT: '/assets/modes/thief-banner.webp',
+  SECRET_SERVICE: '/assets/modes/secret-service-banner.webp',
+  LINE_UP: '/assets/modes/lineup-banner.webp',
+};
+
+const getModeBannerSrc = (mode: GameModeType): string => {
+  const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
+  return `${base}${MODE_BANNER_IMAGE[mode]}`;
+};
 
 const MODE_THEMES: Record<
   GameModeType,
@@ -34,31 +48,31 @@ const MODE_THEMES: Record<
 > = {
   MANIAC_VS_OPERATIVE: {
     normal:
-      'bg-gradient-to-br from-red-950/30 via-zinc-950/60 to-black/70 border-red-500/25 border-t-2 border-t-red-500/70 hover:border-red-500/50 text-white/80',
+      'border-white/15 border-t-2 border-t-rose-500/65 hover:border-rose-400/55 text-white/85 shadow-neo-card',
     selected:
-      'bg-gradient-to-br from-red-950/70 via-red-900/35 to-black/80 border-red-400/80 border-t-2 border-t-red-400 shadow-[0_0_30px_rgba(225,29,72,0.35)] text-white ring-1 ring-red-400/40',
-    badge: 'bg-red-950/80 border border-red-500/50 text-red-200',
+      'border-rose-400/85 border-t-2 border-t-rose-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_rgba(0,0,0,0.85),0_0_28px_rgba(225,29,72,0.42)] text-white ring-1 ring-rose-400/45',
+    badge: 'bg-rose-950/90 border border-rose-400/55 text-rose-100 shadow-sm',
   },
   THIEF_HUNT: {
     normal:
-      'bg-gradient-to-br from-amber-950/30 via-zinc-950/60 to-black/70 border-amber-500/25 border-t-2 border-t-amber-500/70 hover:border-amber-500/50 text-white/80',
+      'border-white/15 border-t-2 border-t-amber-500/65 hover:border-amber-400/55 text-white/85 shadow-neo-card',
     selected:
-      'bg-gradient-to-br from-amber-950/70 via-amber-900/35 to-black/80 border-amber-400/80 border-t-2 border-t-amber-400 shadow-[0_0_30px_rgba(245,158,11,0.35)] text-white ring-1 ring-amber-400/40',
-    badge: 'bg-amber-950/80 border border-amber-500/50 text-amber-200',
+      'border-amber-400/85 border-t-2 border-t-amber-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_rgba(0,0,0,0.85),0_0_28px_rgba(245,158,11,0.4)] text-white ring-1 ring-amber-400/45',
+    badge: 'bg-amber-950/90 border border-amber-400/55 text-amber-100 shadow-sm',
   },
   SECRET_SERVICE: {
     normal:
-      'bg-gradient-to-br from-blue-950/30 via-zinc-950/60 to-black/70 border-blue-500/25 border-t-2 border-t-blue-500/70 hover:border-blue-500/50 text-white/80',
+      'border-white/15 border-t-2 border-t-blue-500/65 hover:border-blue-400/55 text-white/85 shadow-neo-card',
     selected:
-      'bg-gradient-to-br from-blue-950/70 via-blue-900/35 to-black/80 border-blue-400/80 border-t-2 border-t-blue-400 shadow-[0_0_30px_rgba(37,99,235,0.35)] text-white ring-1 ring-blue-400/40',
-    badge: 'bg-blue-950/80 border border-blue-500/50 text-blue-200',
+      'border-blue-400/85 border-t-2 border-t-blue-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_rgba(0,0,0,0.85),0_0_28px_rgba(37,99,235,0.42)] text-white ring-1 ring-blue-400/45',
+    badge: 'bg-blue-950/90 border border-blue-400/55 text-blue-100 shadow-sm',
   },
   LINE_UP: {
     normal:
-      'bg-gradient-to-br from-indigo-950/30 via-zinc-950/60 to-black/70 border-indigo-500/25 border-t-2 border-t-indigo-500/70 hover:border-indigo-500/50 text-white/80',
+      'border-white/15 border-t-2 border-t-blue-500/65 hover:border-blue-400/55 text-white/85 shadow-neo-card',
     selected:
-      'bg-gradient-to-br from-indigo-950/70 via-indigo-900/35 to-black/80 border-indigo-400/80 border-t-2 border-t-indigo-400 shadow-[0_0_30px_rgba(99,102,241,0.35)] text-white ring-1 ring-indigo-400/40',
-    badge: 'bg-indigo-950/80 border border-indigo-500/50 text-indigo-200',
+      'border-blue-400/85 border-t-2 border-t-blue-300 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_rgba(0,0,0,0.85),0_0_28px_rgba(37,99,235,0.42)] text-white ring-1 ring-blue-400/45',
+    badge: 'bg-blue-950/90 border border-blue-400/55 text-blue-100 shadow-sm',
   },
 };
 
@@ -71,6 +85,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   connectedPlayers,
   readyClients,
   selectedMode: propSelectedMode,
+  onSelectMode,
   roleDistribution: _roleDistribution,
   roomStatus,
   onStartGame,
@@ -81,17 +96,43 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   useSpatialNavigation({ containerRef: lobbyRef, initialFocusSelector: '[data-tv-format-default]' });
   useWakeLock({ enabled: true });
 
+  const [detectedLanHost, setDetectedLanHost] = useState<string | null>(null);
+
   useEffect(() => {
     const { hostname, search } = window.location;
     if (hostname !== 'localhost' && hostname !== '127.0.0.1') return;
     const lanHost = new URLSearchParams(search).get('lanHost')?.trim();
-    if (lanHost) safeLocalStorage.setItem('dev_tv_lan_host', lanHost);
+    if (lanHost) {
+      safeLocalStorage.setItem('dev_tv_lan_host', lanHost);
+      return;
+    }
+
+    let cancelled = false;
+    if (typeof fetch === 'function') {
+      fetch('/health', { cache: 'no-store' })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((data: { lanHosts?: unknown } | null) => {
+          if (cancelled || !data || !Array.isArray(data.lanHosts)) return;
+          const primaryLanHost = typeof data.lanHosts[0] === 'string' ? data.lanHosts[0].trim() : '';
+          if (primaryLanHost && !/[\\/?#@]/.test(primaryLanHost)) {
+            safeLocalStorage.setItem('dev_tv_lan_host', primaryLanHost);
+            setDetectedLanHost(primaryLanHost);
+          }
+        })
+        .catch(() => {});
+    }
+
+    return () => {
+      cancelled = true;
+    };
   }, []);
 
-  const joinUrl = getTvControllerJoinUrl(roomCode);
+  const joinUrl = getTvControllerJoinUrl(roomCode, detectedLanHost);
 
   const [selectedMode, setSelectedMode] = useState<GameModeType>();
   const [isPassAndPlay, setIsPassAndPlay] = useState<boolean>(false);
+  const [isStarting, setIsStarting] = useState<boolean>(false);
+  const startTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const activeMode = selectedMode ?? propSelectedMode ?? 'MANIAC_VS_OPERATIVE';
 
@@ -119,6 +160,39 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const canStart = !waitingReason && Boolean(onStartGame);
 
   useEffect(() => {
+    setIsStarting(false);
+    if (startTimeoutRef.current) {
+      clearTimeout(startTimeoutRef.current);
+      startTimeoutRef.current = null;
+    }
+  }, [roomStatus]);
+
+  useEffect(() => {
+    return () => {
+      if (startTimeoutRef.current) {
+        clearTimeout(startTimeoutRef.current);
+      }
+    };
+  }, []);
+
+  const handleStartGame = () => {
+    if (!canStart || isStarting) return;
+    setIsStarting(true);
+    soundManager.play('confirm');
+    try {
+      onStartGame?.(activeMode, isPassAndPlay);
+    } catch (err) {
+      setIsStarting(false);
+      throw err;
+    }
+    if (startTimeoutRef.current) clearTimeout(startTimeoutRef.current);
+    startTimeoutRef.current = setTimeout(() => {
+      setIsStarting(false);
+      startTimeoutRef.current = null;
+    }, 3000);
+  };
+
+  useEffect(() => {
     soundManager.startTvAmbient();
     return () => {
       soundManager.stopTvAmbient();
@@ -134,15 +208,15 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   }, [playerEntries.length]);
 
   return (
-    <div ref={lobbyRef} className="flex h-screen w-screen flex-col justify-between bg-background-main text-white select-none p-4 sm:p-5 lg:p-6 overflow-hidden font-sans relative box-border">
+    <div ref={lobbyRef} className="flex h-[100dvh] w-full flex-col justify-between bg-background-main text-white select-none px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-5 lg:p-6 overflow-hidden font-sans relative box-border">
       {/* Глубокий кинематографичный градиент: от темно-бордового к глубокому угольному */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
       {/* Верхний лаконичный статус-бар */}
-      <div className="flex items-center justify-between border-b border-border-subtle pb-3 relative z-10 shrink-0">
-        <div className="flex items-center gap-3">
-          <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] animate-pulse shrink-0" />
-          <h1 className="text-xl lg:text-2xl font-display font-black uppercase tracking-wider text-white">
+      <div className="flex items-center justify-between gap-2 border-b border-border-subtle pb-2 sm:pb-3 relative z-10 shrink-0">
+        <div className="flex min-w-0 items-center gap-2 sm:gap-3">
+          <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
+          <h1 className="text-lg sm:text-xl lg:text-2xl font-display font-black uppercase tracking-wider leading-tight text-white">
             {GAME_TITLE.ru}
           </h1>
         </div>
@@ -151,12 +225,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             variant="secondary"
             tabIndex={0}
             onClick={onExit}
-            className={`px-4 py-1.5 h-9 rounded-xl text-xs font-display font-bold uppercase tracking-[0.2em] bg-white/[0.05] hover:bg-white/[0.1] border border-white/15 text-white/80 hover:text-white transition-all duration-300 cursor-pointer ${remoteFocus}`}
+            className={`neo-btn neo-btn-secondary shrink-0 px-2.5 sm:px-4 py-1.5 h-11 sm:h-9 rounded-neo-control text-xs font-display font-bold uppercase tracking-[0.2em] text-white/90 hover:text-white cursor-pointer ${remoteFocus}`}
           >
             В МЕНЮ
           </Button>
         ) : (
-          <div className="flex items-center gap-2 text-xs font-display font-bold uppercase tracking-[0.25em] text-white/70 px-3.5 py-1.5 rounded-full bg-white/[0.04] border border-white/10 backdrop-blur-md">
+          <div className="neo-panel flex items-center gap-2 text-xs font-display font-bold uppercase tracking-[0.25em] text-white/80 px-3.5 py-1.5 rounded-neo-control">
             <span>ЛОББИ ПАРТИИ</span>
           </div>
         )}
@@ -167,72 +241,80 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         {joinUrl}
       </div>
 
-      {/* Основной контент: строго 2 изолированные колонки с эффектом плотного матового стекла */}
-      <div className="grid grid-cols-2 gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl tv-lobby-wide:max-w-[100rem] mx-auto relative z-10 py-2">
+      <div className="flex flex-col md:grid md:grid-cols-2 gap-2 md:gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl tv-lobby-wide:max-w-[100rem] mx-auto relative z-10 py-2">
         
-        {/* ЛЕВАЯ КОЛОНКА: Терминал доступа (Чистый QR + Морзе, сбалансированная верстка без пустот) */}
-        <div className="neo-card flex flex-col items-center justify-center gap-4 2xl:gap-8 p-4 2xl:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel text-center h-full min-h-0">
-          <div className="w-full flex flex-col items-center">
-            <div className="text-rose-200/80 tracking-[0.35em] font-display font-bold text-xs tv-lobby-wide:text-base uppercase mb-3">
+        {/* ЛЕВАЯ КОЛОНКА: QR + Морзе в стиле Тактильного досье */}
+        <div className="neo-dossier-folder neo-dossier-folder--threat md:flex-col justify-between p-0 text-center shrink-0 md:h-full min-h-0">
+          <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-4 2xl:p-6">
+            <div className="text-rose-200/80 tracking-wide md:tracking-[0.35em] font-display font-bold text-xs tv-lobby-wide:text-base uppercase mb-1 md:mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
             </div>
 
-            {/* Чистый увеличенный QR-код на премиальной белой подложке со свечением */}
-            <div className="p-3.5 lg:p-4 rounded-2xl bg-white shadow-[0_0_35px_rgba(255,255,255,0.25)] mb-3 transition-transform duration-300 hover:scale-102">
-              <QRCodeSVG value={joinUrl} size={270} level="M" />
+            {/* QR-код в рамке видоискателя */}
+            <div
+              className="relative p-1 md:p-2.5 lg:p-3 rounded-lg bg-background-main border border-white/15 mb-1 md:mb-3 transition-transform duration-300 hover:scale-102"
+              style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-threat)' }}
+            >
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+              <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+              <div className="p-1.5 md:p-2.5 lg:p-3 rounded bg-white shadow-[0_0_28px_rgba(255,255,255,0.2)]">
+                <QRCodeSVG value={joinUrl} size={260} level="M" className="size-24 md:size-48 lg:size-[260px]" />
+              </div>
             </div>
 
-            <div className="text-sm font-sans text-white/75 max-w-sm mx-auto leading-normal tv-lobby-wide:text-base">
+            <div className="text-[11px] md:text-sm font-sans text-white/75 max-w-sm mx-auto leading-tight tv-lobby-wide:text-base">
               Наведите камеру смартфона для быстрого входа
             </div>
           </div>
 
-          {/* Блок Морзе: крупные контрастные символы для уверенного считывания с 3 метров */}
-          <div className="w-full pt-4 border-t border-white/10 flex flex-col items-center shrink-0">
+          {/* Блок Морзе за пунктирной перфорацией */}
+          <div className="neo-dossier-perforation relative z-10 w-1/2 md:w-full min-w-0 bg-background-main/70 p-2 md:p-4 2xl:px-6 2xl:py-5 flex flex-col justify-center items-center shrink-0">
             <div className="text-sm font-display font-black uppercase tracking-[0.3em] text-rose-300 mb-2 tv-lobby-wide:text-lg">
               КОД МОРЗЕ
             </div>
 
             {/* Крупные визуальные пилюли точек и тире со свечением */}
-            <div className="flex items-center justify-center gap-2 lg:gap-3.5 py-2 w-full min-h-11" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
+            <div className="flex items-center justify-center gap-1 md:gap-2 lg:gap-3.5 py-1 md:py-2 w-full md:min-h-11" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
               {hasMorseCode ? displayMorse.split('').map((sym, idx) => (
                 <div
                   key={idx}
                   className={`flex items-center justify-center min-w-0 border border-white/40 ${
                     sym === '.'
-                      ? 'w-7 h-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
-                      : 'w-16 h-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                      ? 'size-2.5 md:size-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                      : 'w-5 h-2.5 md:w-16 md:h-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
                   }`}
                 />
               )) : <span className="text-sm text-white/75">Ожидание кода от сервера</span>}
             </div>
 
-            <div className="text-xs font-sans text-white/70 mt-2 font-medium tv-lobby-wide:text-sm">
+            <div className="text-[11px] md:text-sm lg:text-base font-sans text-white/75 mt-2 font-medium leading-tight">
               Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
             </div>
           </div>
         </div>
 
         {/* ПРАВАЯ КОЛОНКА: Панель настроек, Игроки и Кнопка Старта */}
-        <div className="flex flex-col justify-between gap-3 lg:gap-4 h-full min-h-0">
+        <div className="flex flex-1 min-w-0 flex-col justify-between gap-2 md:gap-3 lg:gap-4 md:h-full min-h-0">
           
-          {/* Секция 1: Выбор режима и формата с цветовым кодированием */}
-          <div className="neo-card p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel space-y-3 shrink-0">
-            <div className="flex items-center justify-between">
+          {/* Секция 1: Выбор режима и формата с реальными баннерами и рельефом Neo-Noir */}
+          <div className="neo-panel p-2.5 md:p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel space-y-2 md:space-y-3 shrink-0">
+            <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-display font-bold uppercase tracking-wider text-white/70">
                 РЕЖИМ СЕССИИ
               </span>
-              <div className="flex gap-2 bg-black/40 p-1 rounded-2xl border border-white/10 text-xs font-display font-bold uppercase shadow-inner">
+              <div className="flex min-w-0 gap-1.5 bg-background-main/80 p-1 rounded-neo-panel border border-white/10 text-xs md:text-sm xl:text-base font-display font-bold uppercase shadow-inner">
                 <button
                   type="button"
                   tabIndex={0}
                   data-tv-format-default
                   aria-pressed={!isPassAndPlay}
                   onClick={() => setIsPassAndPlay(false)}
-                  className={`px-3.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
+                  className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     !isPassAndPlay
-                      ? 'bg-rose-950/70 text-rose-100 border border-rose-500/50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
-                      : 'text-white/40 hover:text-white/70'
+                      ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
+                      : 'text-white/50 hover:text-white/85'
                   } ${remoteFocus}`}
                 >
                   2+ ТЕЛЕФОНА
@@ -242,10 +324,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   tabIndex={0}
                   aria-pressed={isPassAndPlay}
                   onClick={() => setIsPassAndPlay(true)}
-                  className={`px-3.5 py-1 rounded-xl transition-all duration-300 cursor-pointer ${
+                  className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     isPassAndPlay
-                      ? 'bg-rose-950/70 text-rose-100 border border-rose-500/50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
-                      : 'text-white/40 hover:text-white/70'
+                      ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
+                      : 'text-white/50 hover:text-white/85'
                   } ${remoteFocus}`}
                 >
                   PASS & PLAY
@@ -253,11 +335,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               </div>
             </div>
 
-            {/* Карточки 3 игровых режимов с сочным цветовым кодированием и объемным фокусом */}
-            <div className="grid grid-cols-3 gap-2 lg:gap-2.5">
+            {/* Карточки 3 игровых режимов с реальными баннерами из public/assets/modes/ и 10-foot оверлеем */}
+            <div className="grid grid-cols-3 gap-1.5 md:gap-2.5 lg:gap-3">
               {GAME_MODES.map((m) => {
                 const isSelected = activeMode === m.id;
                 const theme = MODE_THEMES[m.id];
+                const bannerSrc = getModeBannerSrc(m.id);
                 return (
                   <button
                     key={m.id}
@@ -267,18 +350,40 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                     onClick={() => {
                       soundManager.play('click');
                       setSelectedMode(m.id);
+                      onSelectMode?.(m.id);
                     }}
-                    className={`p-2.5 lg:p-3 rounded-2xl border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[2.5em_auto_auto] justify-items-start gap-1.5 text-sm tv-lobby-wide:text-base backdrop-blur-md ${
+                    className={`group relative overflow-hidden p-1.5 md:p-3 lg:p-3.5 rounded-neo-panel bg-background-card border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[minmax(2.5em,auto)_auto_auto] justify-items-start gap-1 md:gap-1.5 text-xs md:text-sm tv-lobby-wide:text-base ${
                       isSelected ? theme.selected : theme.normal
                     } ${remoteFocus}`}
                   >
-                    <span className="w-full font-display font-black uppercase text-white tracking-wide leading-tight drop-shadow-sm">
+                    <img
+                      src={bannerSrc}
+                      alt=""
+                      aria-hidden="true"
+                      decoding="async"
+                      className={`absolute inset-0 w-full h-full object-cover object-center pointer-events-none transition-transform duration-500 ${
+                        isSelected ? 'opacity-80 scale-105' : 'opacity-55 group-hover:opacity-70 group-hover:scale-105'
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className={`absolute inset-0 pointer-events-none ${
+                        isSelected
+                          ? 'bg-gradient-to-t from-[#07080B]/95 via-[#07080B]/70 to-[#07080B]/35'
+                          : 'bg-gradient-to-t from-[#07080B]/95 via-[#07080B]/82 to-[#07080B]/55'
+                      }`}
+                    />
+                    <div
+                      aria-hidden="true"
+                      className="absolute inset-x-0 top-0 h-px bg-white/30 pointer-events-none"
+                    />
+                    <span className="relative z-10 w-full font-display font-black uppercase text-white md:tracking-wide leading-tight [overflow-wrap:anywhere] drop-shadow-[0_2px_6px_rgba(0,0,0,0.95)]">
                       {m.label}
                     </span>
-                    <span className={`text-xs font-display font-bold px-2 py-0.5 rounded-full uppercase tracking-wider whitespace-nowrap shrink-0 ${theme.badge}`}>
+                    <span className={`relative z-10 max-w-full text-[11px] md:text-xs xl:text-sm font-display font-bold px-1.5 md:px-2.5 py-0.5 rounded-neo-control uppercase md:tracking-wider whitespace-normal leading-tight [overflow-wrap:anywhere] ${theme.badge}`}>
                       {m.badge}
                     </span>
-                    <span className="text-xs font-sans text-white/70 whitespace-nowrap tv-lobby-wide:text-sm">
+                    <span className="relative z-10 text-[11px] md:text-sm xl:text-base font-sans text-zinc-100/90 font-medium leading-snug drop-shadow-[0_1px_4px_rgba(0,0,0,0.95)]">
                       {m.desc}
                     </span>
                   </button>
@@ -288,46 +393,80 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           </div>
 
           {/* Секция 2: Зона «ИГРОКИ» — компактная сетка без скроллбара */}
-          <div className="neo-card p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-blue-500/50 shadow-neo-tv-panel flex-1 flex flex-col justify-between min-h-0">
-            <div className="flex items-center justify-between mb-2 shrink-0">
-              <span className="text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
+          <div className="neo-panel p-2.5 md:p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-blue-500/50 shadow-neo-tv-panel flex-1 flex flex-col justify-between min-h-0">
+            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2 shrink-0">
+              <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
                 ИГРОКИ В СЕТИ ({playerEntries.length})
               </span>
-              <span className="text-xs font-sans text-white/50 font-medium tv-lobby-wide:text-sm">
+              <span className="text-xs md:text-sm xl:text-base font-sans text-white/50 font-medium">
                 {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
               </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-3 flex-1 min-h-0 content-center auto-rows-[minmax(0,7rem)] 2xl:auto-rows-[minmax(0,10rem)] tv-lobby-wide:auto-rows-[minmax(0,11rem)]">
+            <div className="grid grid-cols-2 gap-1.5 md:gap-3 flex-1 min-h-0 content-center md:auto-rows-[minmax(0,7rem)] 2xl:auto-rows-[minmax(0,10rem)] tv-lobby-wide:auto-rows-[minmax(0,11rem)]">
               {playerEntries.length === 0 ? (
-                <div className="col-span-2 p-5 rounded-2xl border border-dashed border-white/10 bg-white/[0.02] flex flex-col items-center justify-center text-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-blue-400 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                  <span className="text-sm font-display font-bold uppercase tracking-wider text-white/70">
+                <div className="col-span-2 p-5 rounded-neo-panel border border-dashed border-white/15 bg-white/[0.02] flex flex-col items-center justify-center text-center gap-2">
+                  <span className="h-2.5 w-2.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+                  <span className="text-sm font-display font-bold uppercase tracking-wider text-white/75">
                     Подключитесь по QR-коду
                   </span>
                 </div>
               ) : (
-                playerEntries.map(([id, player]) => {
+                playerEntries.map(([id, player], idx) => {
                   const isReady = readyClients?.has(id);
+                  const portraitSrc = getCharacterPortraitPath(`c${(idx % 9) + 1}`);
                   return (
                     <div
                       key={id}
-                      className="flex min-w-0 items-center justify-between gap-3 rounded-neo-panel-large border border-blue-500/30 bg-[image:var(--neo-card-tv-fill)] px-4 py-3 tv-lobby-wide:px-6 shadow-neo-tv-panel"
+                      className={`neo-dossier-folder ${isReady ? 'neo-dossier-folder--law' : ''} min-w-0`}
                     >
-                      <div className="min-w-0">
-                        <div className="truncate font-display text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
-                          {player.nickname}
+                      <div className="neo-dossier-stub w-5 md:w-9 px-1">
+                        {player.isHost ? (
+                          <svg
+                            aria-hidden="true"
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            className="w-4 h-4 text-blue-300"
+                          >
+                            <path d="M2 18h20l-2-10-5 4-3-6-3 6-5-4-2 10z" />
+                          </svg>
+                        ) : (
+                          <span className="font-mono text-xs font-bold text-zinc-400">
+                            {String(idx + 1).padStart(2, '0')}
+                          </span>
+                        )}
+                      </div>
+                      <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 md:gap-3 px-1.5 md:px-3 py-1.5 md:py-2.5 tv-lobby-wide:px-4">
+                        <div className="w-7 h-9 md:w-12 md:h-14 rounded overflow-hidden border border-white/20 bg-background-main shrink-0">
+                          <img
+                            src={portraitSrc}
+                            alt=""
+                            aria-hidden="true"
+                            className="w-full h-full object-cover"
+                          />
                         </div>
-                        <div className="flex items-center gap-2 font-sans text-sm font-medium text-zinc-200 2xl:text-base tv-lobby-wide:text-lg">
-                          <span aria-hidden="true" className={`h-2 w-2 shrink-0 rounded-full ${isReady ? 'bg-accent-success' : 'bg-accent-warning'}`} />
-                          {isReady ? 'Готов' : 'Не готов'}
+                        <div className="min-w-0 flex-1 flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
+                          <div className="min-w-0 md:flex-1">
+                            <div className="whitespace-normal [overflow-wrap:anywhere] leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
+                              {player.nickname}
+                            </div>
+                            {!isReady && (
+                              <div className="mt-1 font-sans text-[11px] md:text-sm font-medium text-zinc-400 2xl:text-base">
+                                Не готов
+                              </div>
+                            )}
+                          </div>
+                          {isReady && (
+                            <span className="neo-dossier-stamp shrink-0">
+                              Готов
+                            </span>
+                          )}
                         </div>
                       </div>
-                      {player.isHost && (
-                        <span className="text-xs font-display font-bold px-2 py-0.5 rounded-md bg-blue-950/80 border border-blue-500/50 text-blue-300 shrink-0 shadow-[0_0_10px_rgba(59,130,246,0.3)]">
-                          HOST
-                        </span>
-                      )}
                     </div>
                   );
                 })
@@ -338,26 +477,28 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           {/* Секция 3: Изолированная нижняя панель действий (мощная доминирующая кнопка старта) */}
           <div className="flex items-center gap-3 pt-1 shrink-0 w-full">
             <Button
-              variant={canStart ? "primary-danger" : "secondary"}
+              variant={canStart && !isStarting ? "primary-danger" : "secondary"}
               data-tv-start-btn="true"
               tabIndex={0}
-              onClick={() => {
-                if (!canStart) return;
-                soundManager.play('confirm');
-                onStartGame?.(activeMode, isPassAndPlay);
+              onClick={handleStartGame}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' || e.key === ' ') {
+                  e.preventDefault();
+                  handleStartGame();
+                }
               }}
-              disabled={!canStart}
-              className={`w-full h-14 rounded-2xl font-display font-black uppercase tracking-wider text-base lg:text-lg tv-lobby-wide:text-xl transition-all duration-300 cursor-pointer ${
-                canStart
-                  ? 'bg-gradient-to-r from-red-700 via-rose-700 to-red-800 hover:from-red-600 hover:via-rose-600 hover:to-red-700 border border-rose-400/40 text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_2px_rgba(255,255,255,0.4)]'
+              disabled={!canStart || isStarting}
+              className={`neo-btn w-full min-h-11 md:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm md:text-base lg:text-lg tv-lobby-wide:text-xl ${
+                canStart && !isStarting
+                  ? 'neo-btn-danger text-white shadow-[0_10px_35px_rgba(225,29,72,0.45),inset_0_1px_0_rgba(255,255,255,0.4)] cursor-pointer'
                   : 'bg-white/[0.03] border border-border-subtle text-white/70 cursor-not-allowed'
-              } ${remoteFocus} active:scale-95`}
+              } ${remoteFocus}`}
             >
               <div className="flex items-center justify-center gap-3">
-                <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                  {canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
+                <span className="whitespace-normal leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
+                  {isStarting ? 'ЗАПУСК...' : canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
                 </span>
-                {canStart && (
+                {canStart && !isStarting && (
                   <kbd className="rounded-neo-control border border-border-strong bg-background-main/80 px-2 py-0.5 font-tv-key text-xs font-semibold text-white/90 shadow-inner">
                     ENTER
                   </kbd>

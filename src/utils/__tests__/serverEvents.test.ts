@@ -153,6 +153,7 @@ describe("serverEvents", () => {
       expect(getServerRejectReasonText("INVALID_ACTION_FOR_MODE")).toContain("выбранном режиме");
       expect(getServerRejectReasonText("INVALID_PHASE")).toContain("текущем этапе");
       expect(getServerRejectReasonText("GAME_NOT_FOUND")).toContain("Матч не найден");
+      expect(getServerRejectReasonText("TV_START_REQUIRED")).toContain("телевизора");
     });
 
     it("возвращает понятный не-generic текст для TARGET_NOT_IN_RADIUS", () => {
@@ -161,9 +162,9 @@ describe("serverEvents", () => {
       expect(text).not.toContain("TARGET_NOT_IN_RADIUS");
     });
 
-    it("для неизвестного кода возвращает общий текст с указанием кода", () => {
+    it("для неизвестного кода возвращает общий текст без технического кода", () => {
       const text = getServerRejectReasonText("SOME_UNKNOWN_CODE");
-      expect(text).toContain("SOME_UNKNOWN_CODE");
+      expect(text).not.toContain("SOME_UNKNOWN_CODE");
       expect(text).toContain("Действие отклонено сервером");
     });
 
@@ -181,10 +182,10 @@ describe("serverEvents", () => {
       expect(text).toContain("Сейчас ход соперника");
     });
 
-    it("для неизвестной причины добавляет код", () => {
+    it("для неизвестной причины возвращает базовую рекомендацию без технического кода", () => {
       const text = getSyncErrorMessage("WEIRD_REASON");
       expect(text).toContain("Переподключитесь");
-      expect(text).toContain("WEIRD_REASON");
+      expect(text).not.toContain("WEIRD_REASON");
     });
 
     it("для отсутствующей причины возвращает только базовую рекомендацию", () => {
@@ -199,6 +200,7 @@ describe("serverEvents", () => {
       expect(isActionRejectReason("TARGET_NOT_IN_RADIUS")).toBe(true);
       expect(isActionRejectReason("ACTION_NOT_APPLIED")).toBe(true);
       expect(isActionRejectReason("NOT_YOUR_TURN")).toBe(true);
+      expect(isActionRejectReason("TV_START_REQUIRED")).toBe(true);
     });
 
     it("неизвестный код не считается обычным отказом (потенциальный десинк)", () => {

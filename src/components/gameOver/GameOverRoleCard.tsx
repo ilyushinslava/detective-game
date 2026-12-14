@@ -28,7 +28,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
   const charNumber = char ? `#${char.id.replace('c', '').padStart(2, '0')}` : '??';
 
   const roleBadgeClass = isKillerSide
-    ? 'text-red-400 bg-red-950/30 border border-red-500/30'
+    ? 'text-rose-400 bg-rose-950/30 border border-rose-500/30'
     : 'text-blue-400 bg-blue-950/30 border border-blue-500/30';
 
   const winnerCardClass = isCharWinner
@@ -67,22 +67,37 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
 
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-1 w-full">
         {isCharWinner ? (
-          <span className="bg-white text-zinc-950 font-black font-sans text-[9px] uppercase px-2 py-0.5 rounded shadow-sm">
+          <span className="bg-white text-zinc-950 font-black font-sans text-[11px] uppercase px-2 py-0.5 rounded shadow-sm">
             {winnerLabel}
           </span>
         ) : (
-          <span className="bg-zinc-900 text-zinc-300 border border-white/5 font-sans font-bold text-[9px] uppercase px-1.5 py-0.5 rounded">
+          <span className="bg-zinc-900 text-zinc-300 border border-white/5 font-sans font-bold text-[11px] uppercase px-1.5 py-0.5 rounded">
             {defeatLabel}
           </span>
         )}
-        <span className="font-mono font-bold text-[10px] text-zinc-300 drop-shadow-sm">
+        <span className="font-mono font-bold text-[11px] text-zinc-300 drop-shadow-sm">
           {charNumber}
         </span>
       </div>
 
-      <div className="game-over-participant-name relative z-10 mt-auto pr-5">
+      {!isCharWinner && char && (
+        <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+          <div
+            data-testid="gameover-stamp-band"
+            className={`neo-stamp-band ${
+              isKillerSide ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+            }`}
+          >
+            <span className="neo-stamp-band-text">
+              {isKillerSide ? 'АРЕСТОВАН' : char.isAlive === false ? 'УБИТ' : 'РАСКРЫТ'}
+            </span>
+          </div>
+        </div>
+      )}
+
+      <div className="game-over-participant-name relative z-30 mt-auto pr-5">
         <span
-          className={`inline-block text-[10px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
+          className={`inline-block text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
         >
           {roleName}
         </span>

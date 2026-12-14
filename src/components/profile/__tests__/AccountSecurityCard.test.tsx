@@ -3,6 +3,11 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import React from "react";
 import { AccountSecurityCard } from "../AccountSecurityCard";
+import * as supabaseModule from "../../../lib/supabase";
+
+vi.mock("../../../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+}));
 
 describe("AccountSecurityCard", () => {
   afterEach(() => {
@@ -21,6 +26,7 @@ describe("AccountSecurityCard", () => {
   };
 
   it("рендерит карточку призыва с заголовком и текстом призыва для анонимного профиля", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
     render(
       <AccountSecurityCard
         isAnonymous={true}
@@ -36,7 +42,42 @@ describe("AccountSecurityCard", () => {
     ).toBeDefined();
   });
 
+  it("показывает бейдж 'Облако Supabase' при isSupabaseConfigured === true", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
+    render(
+      <AccountSecurityCard
+        isAnonymous={true}
+        isAccountProtectedSuccess={false}
+        onOpenAuthModal={vi.fn()}
+        translations={defaultTranslations}
+      />
+    );
+
+    expect(screen.getByText("Облако Supabase")).toBeDefined();
+  });
+
+  it("показывает статус 'Локальный серверный архив' без пугающих ошибок и сохраняет кнопку создания профиля при isSupabaseConfigured === false", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(false);
+    const mockOpen = vi.fn();
+    render(
+      <AccountSecurityCard
+        isAnonymous={true}
+        isAccountProtectedSuccess={false}
+        onOpenAuthModal={mockOpen}
+        translations={defaultTranslations}
+      />
+    );
+
+    expect(screen.getByText("Локальный серверный архив")).toBeDefined();
+    expect(screen.getByText(/Автономный архив: прогресс, достижения и история матчей хранятся в локальной базе SQLite/i)).toBeDefined();
+    const btn = screen.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ/i });
+    expect(btn).toBeDefined();
+    fireEvent.click(btn);
+    expect(mockOpen).toHaveBeenCalledTimes(1);
+  });
+
   it("рендерит полноразмерную кнопку 'СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ' (w-full) и вызывает onOpenAuthModal при клике", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
     const mockOpen = vi.fn();
     render(
       <AccountSecurityCard

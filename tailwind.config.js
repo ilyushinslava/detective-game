@@ -13,6 +13,8 @@ export default {
     extend: {
       screens: {
         xs: '380px',
+        'h-compact': { raw: '(max-height: 620px)' },
+        'h-short': { raw: '(max-height: 759px)' },
         'tv-lobby-wide': { raw: '(min-width: 1600px) and (min-height: 900px)' },
       },
       colors: {
@@ -29,11 +31,9 @@ export default {
         },
         accent: {
           primary: 'rgb(var(--neo-accent-primary) / <alpha-value>)',
-          secondary: 'rgb(var(--neo-accent-secondary) / <alpha-value>)',
           success: 'rgb(var(--neo-accent-success) / <alpha-value>)',
           danger: 'rgb(var(--neo-accent-danger) / <alpha-value>)',
           warning: 'rgb(var(--neo-accent-warning) / <alpha-value>)',
-          purple: 'rgb(var(--neo-accent-purple) / <alpha-value>)',
         },
         border: {
           subtle: 'var(--neo-border-subtle)',
@@ -51,7 +51,11 @@ export default {
         mono: 'var(--neo-font-mono)',
         'tv-key': 'var(--neo-font-tv-key)',
       },
-      fontSize: { 'neo-notice': 'var(--neo-font-notice-size)' },
+      fontSize: {
+        'neo-notice': 'var(--neo-font-notice-size)',
+        'neo-badge': 'var(--neo-font-badge-size)',
+        'neo-caption': 'var(--neo-font-caption-size)',
+      },
       borderRadius: {
         'neo-panel': 'var(--neo-radius-panel)',
         'neo-panel-large': 'var(--neo-radius-panel-large)',
@@ -71,13 +75,25 @@ export default {
         'neo-tv-panel': 'var(--neo-tv-panel-depth)',
         'neo-notice': 'var(--neo-notice-depth)',
       },
+      zIndex: {
+        base: '1',
+        elevated: '10',
+        'board-overlay': '25',
+        header: '30',
+        dock: '40',
+        modal: '50',
+        popover: '60',
+        toast: '80',
+        curtain: '100',
+        critical: '9999',
+      },
       keyframes: {
         'liquid-gradient': {
           '0%, 100%': {
-            'background-position': '0% 50%',
+            transform: 'translate3d(-4%, -2%, 0) scale(1.06)',
           },
           '50%': {
-            'background-position': '100% 50%',
+            transform: 'translate3d(4%, 2%, 0) scale(1.06)',
           },
         },
       },

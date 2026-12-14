@@ -2,7 +2,7 @@ import { memo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Character, type GameModeType } from "../types/game";
 import { characterHasCoin, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
-import { renderSilhouette, CharacterStamps, CoinIndicator } from "./character";
+import { renderSilhouette, CharacterStamps, CoinIndicator, type StampSize } from "./character";
 import { characterImages } from "../constants/characterImages";
 
 export { renderSilhouette };
@@ -23,6 +23,7 @@ export interface CharacterCardProps {
   isPVP?: boolean;
   myRoleColor?: "red" | "blue";
   isLastRobbed?: boolean;
+  stampSize?: StampSize;
   onClick: () => void;
 }
 
@@ -44,6 +45,7 @@ export const areCharacterCardPropsEqual = (
   if (prev.isPVP !== next.isPVP) return false;
   if (prev.myRoleColor !== next.myRoleColor) return false;
   if (prev.isLastRobbed !== next.isLastRobbed) return false;
+  if (prev.stampSize !== next.stampSize) return false;
 
   const prevChar = prev.character;
   const nextChar = next.character;
@@ -75,6 +77,7 @@ const CharacterCardComponent = ({
   isMyCharacter = false,
   isPVP = false,
   myRoleColor,
+  stampSize = "compact",
 }: CharacterCardProps) => {
   const [imgError, setImgError] = useState(false);
   const isDead = !character.isAlive;
@@ -83,9 +86,20 @@ const CharacterCardComponent = ({
   const hasCoin = characterHasCoin(character, mode);
   const isArrested = Boolean(character.isArrested);
 
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (e.key === 'Enter' || e.key === ' ') {
+      e.preventDefault();
+      onClick();
+    }
+  };
+
   return (
     <motion.div
+      role="button"
+      tabIndex={0}
+      aria-label={character.name}
       onClick={onClick}
+      onKeyDown={handleKeyDown}
       style={{ willChange: "transform", transform: "translateZ(0)" }}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}
@@ -94,15 +108,15 @@ const CharacterCardComponent = ({
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
             ? isSecretService
-              ? "bg-zinc-950/95 border-red-900/40 opacity-70 shadow-inner"
-              : "bg-zinc-950/95 border-zinc-900 opacity-50 shadow-inner"
+              ? "bg-zinc-950/95 border-rose-900/50 shadow-inner"
+              : "bg-zinc-950/95 border-zinc-800/80 shadow-inner"
             : isTargetVictim
-              ? "bg-red-950/40 border-red-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
+              ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
               : isArrested
                 ? "bg-blue-950/80 border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20"
                 : isExonerated
-                  ? "bg-gradient-to-b from-blue-950/50 to-zinc-900 border-zinc-800 shadow-[0_0_10px_rgba(59,130,246,0.25)]"
-                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] backdrop-blur-md shadow-neo-card"
+                  ? "bg-gradient-to-b from-blue-950/50 to-background-surface border-blue-800/50 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
+                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
         isSelected
           ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30 scale-[0.96]`
@@ -110,7 +124,7 @@ const CharacterCardComponent = ({
       }`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
-      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-[1]" />
+      <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-base" />
 
       {/* Подсветка зоны 3x3: соседи персонажа (тонкий пунктир без жирного свечения, не перекрывает центр) */}
       {neighborRole && !isMyCharacter && (
@@ -118,40 +132,57 @@ const CharacterCardComponent = ({
           data-testid="neighbor-highlight"
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border-2 border-dashed ${
             neighborRole === "red"
-              ? "border-red-500/80"
+              ? "border-rose-500/80"
               : neighborRole === "blue"
                 ? "border-blue-500/80"
-                : "border-purple-500/80"
+                : myRoleColor === "red"
+                  ? "border-rose-500/80"
+                  : "border-blue-500/80"
           }`}
         />
       )}
 
-      {/* Подсветка центра зоны 3x3: секретный персонаж игрока */}
+      {/* Подсветка центра зоны 3x3: тактическая рамка-видоискатель секретного персонажа игрока */}
       {isMyCharacter && !isDead && (
         <div
           data-testid="my-character-highlight"
-          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border-2 ${
+          style={{ "--neo-vf-color": myRoleColor === "red" ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${
             myRoleColor === "red"
-              ? "border-red-400 ring-1 ring-red-500/70 shadow-[0_0_10px_rgba(239,68,68,0.5)]"
-              : "border-blue-400 ring-1 ring-blue-500/70 shadow-[0_0_10px_rgba(59,130,246,0.5)]"
+              ? "border-rose-500/45 shadow-[0_0_10px_rgba(225,29,72,0.35)]"
+              : "border-blue-500/45 shadow-[0_0_10px_rgba(37,99,235,0.35)]"
           }`}
-        />
+        >
+          <span className="neo-vf-corner neo-vf-tl" />
+          <span className="neo-vf-corner neo-vf-tr" />
+          <span className="neo-vf-corner neo-vf-bl" />
+          <span className="neo-vf-corner neo-vf-br" />
+        </div>
       )}
 
-      {!isDead && (() => {
+      {(() => {
         const imageAsset = characterImages[`../assets/characters/${character.id}.webp`]?.default;
         return (
-          <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-0">
+          <div
+            data-testid="character-portrait"
+            className={`absolute inset-0 flex items-center justify-center pointer-events-none z-0 ${
+              isDead ? "grayscale contrast-110 brightness-50" : ""
+            }`}
+          >
             {imageAsset && !imgError ? (
               <img
                 src={imageAsset}
                 alt={character.name}
-                className="w-full h-full object-cover rounded-md opacity-75 grayscale contrast-125 pointer-events-none"
+                className={`w-full h-full object-cover rounded-md pointer-events-none ${
+                  isDead
+                    ? "opacity-80 grayscale contrast-110 brightness-50"
+                    : "opacity-75 grayscale contrast-125"
+                }`}
                 onError={() => setImgError(true)}
                 decoding="async"
               />
             ) : (
-              <div className="w-full h-full flex items-center justify-center opacity-40">
+              <div className={`w-full h-full flex items-center justify-center ${isDead ? "opacity-35" : "opacity-40"}`}>
                 {renderSilhouette(character.id)}
               </div>
             )}
@@ -162,7 +193,7 @@ const CharacterCardComponent = ({
       <div className="flex items-center justify-between gap-0.5 z-10 w-full leading-none px-0.5 sm:px-1 pt-0.5 sm:pt-1">
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 min-w-0">
           <span
-            className={`character-number text-[8.5px] sm:text-[10px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
+            className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
               isMyCharacter && !isDead ? "hidden sm:inline" : "inline"
             } ${
               isDead
@@ -181,10 +212,8 @@ const CharacterCardComponent = ({
             return (
               <span
                 data-testid="my-character-badge"
-                className={`character-self text-[7px] sm:text-[7.5px] md:text-[9px] font-black uppercase px-0.5 sm:px-1 md:px-1.5 py-[0.5px] md:py-0.5 rounded tracking-tight sm:tracking-wider shadow-sm shrink-0 ${
-                  isRed
-                    ? "text-red-400 bg-red-950/90 border border-red-500/70 shadow-[0_0_8px_rgba(239,68,68,0.5)]"
-                    : "text-blue-300 bg-blue-950/90 border border-blue-500/70 shadow-[0_0_8px_rgba(59,130,246,0.5)]"
+                className={`character-self -rotate-3 font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-[3px] tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
+                  isRed ? "bg-[#E11D48]" : "bg-[#2563EB]"
                 }`}
               >
                 ВЫ
@@ -201,7 +230,7 @@ const CharacterCardComponent = ({
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
-              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-red-500 animate-pulse drop-shadow-[0_0_5px_rgba(239,68,68,0.8)]"
+              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-rose-500 drop-shadow-[0_0_5px_rgba(225,29,72,0.8)]"
             >
               <circle cx="12" cy="12" r="10" />
               <line x1="22" y1="12" x2="18" y2="12" />
@@ -222,7 +251,7 @@ const CharacterCardComponent = ({
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
-              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-blue-400 animate-pulse drop-shadow-[0_0_5px_rgba(59,130,246,0.8)]"
+              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-blue-400 drop-shadow-[0_0_5px_rgba(37,99,235,0.8)]"
             >
               <path d="M12 20v-8" />
               <path d="M8 12a4 4 0 0 1 8 0" />
@@ -239,6 +268,7 @@ const CharacterCardComponent = ({
         characterId={character.id}
         unmaskedSpyIndex={character.unmaskedSpyIndex}
         isSecretService={isSecretService}
+        size={stampSize}
       />
 
       <AnimatePresence>
@@ -268,13 +298,13 @@ const CharacterCardComponent = ({
       <div className="character-name-plate absolute bottom-0.5 inset-x-0.5 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[7.5px] sm:text-[8.5px] md:text-[9.5px] xl:text-[10.5px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/60 backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/60 backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
             isDead
               ? isSecretService
-                ? "text-red-400 line-through"
+                ? "text-rose-400 line-through"
                 : "text-zinc-400 line-through"
               : isTargetVictim
-                ? "text-red-300"
+                ? "text-rose-300"
                 : isExonerated
                   ? "text-blue-200"
                   : ""

@@ -1,11 +1,13 @@
 import React, { useState, useEffect, useMemo } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Input } from "../ui/Input";
 import { useAuthSafe, validateLogin, validatePassword } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n/context";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
+import { LegalModal, type LegalTab } from "../legal/LegalModal";
 import { RecoveryKeyView, generateRecoveryKey } from "./RecoveryKeyView";
 
 export interface AuthModalProps {
@@ -43,7 +45,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   initialTab = "SIGN_IN",
   currentCallsign,
 }) => {
-  const { user, isAnonymous, signIn, linkAccount } = useAuthSafe();
+  const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
   const { t } = useTranslation();
 
   const a = t?.auth || {
@@ -72,10 +74,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isLoading, setIsLoading] = useState(false);
+  const [isConsentAccepted, setIsConsentAccepted] = useState(true);
+  const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   // Шаг модального окна: AUTH (форма) или RECOVERY_KEY (финальный ключ)
   const [step, setStep] = useState<"AUTH" | "RECOVERY_KEY">("AUTH");
   const [generatedKey, setGeneratedKey] = useState<string>("");
+  const [isRecoveryMode, setIsRecoveryMode] = useState(false);
+  const [recoveryKeyInput, setRecoveryKeyInput] = useState("");
 
   // Вычисление текущего позывного игрока для отображения в форме
   const callsign = useMemo(() => {
@@ -95,7 +101,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setTab(initialTab);
       setError(null);
       setStep("AUTH");
+      setIsRecoveryMode(false);
+      setRecoveryKeyInput("");
       setShowPassword(false);
+      setIsConsentAccepted(true);
+      setLegalTab(null);
     }
   }, [isOpen, initialTab]);
 
@@ -104,6 +114,51 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     setError(null);
+
+    if (tab === "SIGN_IN" && isRecoveryMode) {
+      if (!login.trim()) {
+        setError("Укажите логин, позывной или ID агента");
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+      if (!recoveryKeyInput.trim()) {
+        setError("Введите резервный ключ доступа (NOIR-XXXX-XXXX)");
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+      if (password && password.length < 6) {
+        setError(a.errors.passwordLength);
+        soundManager.play("error");
+        triggerHaptic("error");
+        return;
+      }
+
+      setIsLoading(true);
+      try {
+        const res = recoverAccount
+          ? await recoverAccount(login.trim(), recoveryKeyInput.trim(), password || undefined)
+          : { success: false, error: "Функция восстановления недоступна" };
+        if (res.success) {
+          soundManager.play("confirm");
+          triggerHaptic("success");
+          onSuccess?.();
+          onClose();
+        } else {
+          setError(res.error || "Неверный идентификатор или резервный ключ доступа");
+          soundManager.play("error");
+          triggerHaptic("error");
+        }
+      } catch {
+        setError(a.errors.networkError);
+        soundManager.play("error");
+        triggerHaptic("error");
+      } finally {
+        setIsLoading(false);
+      }
+      return;
+    }
 
     const loginErr = validateLogin(login);
     if (loginErr) {
@@ -129,13 +184,20 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
+    if (!isConsentAccepted) {
+      setError("Примите Пользовательское соглашение и Политику конфиденциальности");
+      soundManager.play("error");
+      triggerHaptic("error");
+      return;
+    }
+
     setIsLoading(true);
     try {
       if (tab === "CREATE_PROFILE") {
         // Ленивая регистрация: привязка текущего гостя к логину и паролю
         const res = await linkAccount(login, password);
         if (res.success) {
-          const key = generateRecoveryKey();
+          const key = res.recoveryKey || generateRecoveryKey();
           setGeneratedKey(key);
           try {
             safeLocalStorage.setItem("noir_recovery_key", key);
@@ -164,7 +226,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         }
       }
     } catch (err: any) {
-      setError(err?.message || a.errors.networkError);
+      console.error("[AuthModal] Auth error:", err);
+      setError(a.errors.networkError);
       soundManager.play("error");
       triggerHaptic("error");
     } finally {
@@ -215,8 +278,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       maxWidth="max-w-md"
       showCloseButton={true}
-      zIndexClass="z-[90]"
-      className="p-5 sm:p-6 text-left"
+      zIndexClass="z-popover"
+      className={`p-5 sm:p-6 text-left ${isRecoveryMode ? "auth-recovery" : ""}`}
     >
       {step === "RECOVERY_KEY" ? (
         <RecoveryKeyView
@@ -232,6 +295,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               type="button"
               onClick={() => {
                 setTab("CREATE_PROFILE");
+                setIsRecoveryMode(false);
                 setError(null);
                 soundManager.play("click");
               }}
@@ -263,7 +327,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
 
           {/* Контейнер с фиксированной минимальной высотой для предотвращения скачков интерфейса (Layout Shift) */}
-          <div className="min-h-[350px] sm:min-h-[360px] flex flex-col justify-between">
+          <div className="auth-fields min-h-[350px] sm:min-h-[360px] flex flex-col justify-between">
             <div className="flex flex-col gap-2.5">
               {/* Информационный текст */}
               <p className="text-[11px] font-sans text-zinc-400 leading-relaxed">
@@ -278,31 +342,31 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {tab === "CREATE_PROFILE" && (
                 <div>
                   <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="auth-callsign" className="text-[10px] font-sans font-bold uppercase text-zinc-400">
+                    <label htmlFor="auth-callsign" className="text-[11px] font-sans font-bold uppercase text-zinc-400">
                       ПОЗЫВНОЙ / ИМЯ
                     </label>
-                    <span className="text-[9px] font-sans text-blue-400 uppercase tracking-wider">
+                    <span className="text-[11px] font-sans text-blue-400 uppercase tracking-wider">
                       Текущая личность
                     </span>
                   </div>
-                  <input
+                  <Input
                     id="auth-callsign"
                     type="text"
                     value={callsign}
                     readOnly
                     disabled
                     aria-label="ПОЗЫВНОЙ / ИМЯ"
-                    className="w-full bg-black/40 backdrop-blur-sm border border-white/5 rounded-xl px-3.5 py-2.5 text-xs font-mono text-zinc-300 opacity-70 cursor-not-allowed outline-none select-none"
+                    className="bg-black/40 backdrop-blur-sm border-white/5 text-xs font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
                   />
                 </div>
               )}
 
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
-              <div className="relative pb-9">
-                <label className="text-[10px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {a.login}
+              <div className="auth-field relative pb-9">
+                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                  {tab === "SIGN_IN" && isRecoveryMode ? "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID" : a.login}
                 </label>
-                <input
+                <Input
                   type="text"
                   value={login}
                   onChange={(e) => {
@@ -312,8 +376,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   placeholder="agent_77"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  maxLength={20}
-                  className={`w-full bg-black/20 backdrop-blur-sm border ${loginBorderClass} rounded-xl px-3.5 py-2.5 text-xs font-mono text-white placeholder:text-zinc-600 outline-none transition-all duration-200`}
+                  maxLength={64}
+                  className={`bg-black/20 backdrop-blur-sm ${loginBorderClass} text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   autoFocus
                 />
                 {isLoginError && (
@@ -323,13 +387,34 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 )}
               </div>
 
+              {tab === "SIGN_IN" && isRecoveryMode && (
+                <div className="relative pb-3">
+                  <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                    РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
+                  </label>
+                  <Input
+                    type="text"
+                    value={recoveryKeyInput}
+                    onChange={(e) => {
+                      setRecoveryKeyInput(e.target.value.toUpperCase());
+                      setError(null);
+                    }}
+                    placeholder="NOIR-XXXX-XXXX"
+                    autoCapitalize="characters"
+                    autoCorrect="off"
+                    maxLength={20}
+                    className="bg-black/20 backdrop-blur-sm border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200"
+                  />
+                </div>
+              )}
+
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
-              <div className="relative pb-9">
-                <label className="text-[10px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {a.password}
+              <div className="auth-field relative pb-9">
+                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                  {tab === "SIGN_IN" && isRecoveryMode ? "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)" : a.password}
                 </label>
                 <div className="relative">
-                  <input
+                  <Input
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
@@ -338,7 +423,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     placeholder="••••••••"
                     maxLength={32}
-                    className={`w-full bg-black/20 backdrop-blur-sm border ${passwordBorderClass} rounded-xl px-3.5 py-2.5 pr-10 text-xs font-mono text-white placeholder:text-zinc-600 outline-none transition-all duration-200`}
+                    className={`bg-black/20 backdrop-blur-sm ${passwordBorderClass} pr-10 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   />
                   <button
                     type="button"
@@ -362,21 +447,79 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   {error}
                 </p>
               )}
+
+              {tab === "SIGN_IN" && (
+                <div className="flex justify-end -mt-2">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      soundManager.play("click");
+                      setIsRecoveryMode((prev) => !prev);
+                      setError(null);
+                    }}
+                    className="text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer py-1"
+                  >
+                    {isRecoveryMode ? "← Войти по паролю" : "Восстановить по резервному ключу"}
+                  </button>
+                </div>
+              )}
             </div>
 
+            {/* Согласие с Пользовательским соглашением и Политикой конфиденциальности */}
+            <label className="flex items-start gap-2 pt-2 text-[11px] font-sans text-zinc-400 leading-snug cursor-pointer select-none">
+              <input
+                type="checkbox"
+                checked={isConsentAccepted}
+                onChange={(e) => {
+                  setIsConsentAccepted(e.target.checked);
+                  setError(null);
+                }}
+                className="mt-0.5 h-3.5 w-3.5 rounded border-white/20 bg-black/40 text-accent-primary focus:ring-blue-500/40 shrink-0 cursor-pointer"
+              />
+              <span>
+                Я согласен с{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    soundManager.play("tapMenu");
+                    setLegalTab("terms");
+                  }}
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                >
+                  Пользовательским соглашением
+                </button>{" "}
+                и{" "}
+                <button
+                  type="button"
+                  onClick={(e) => {
+                    e.preventDefault();
+                    soundManager.play("tapMenu");
+                    setLegalTab("privacy");
+                  }}
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                >
+                  Политикой конфиденциальности
+                </button>{" "}
+                (16+)
+              </span>
+            </label>
+
             {/* Кнопки формы: строго w-full */}
-            <div className="flex flex-col gap-2 mt-auto pt-3">
+            <div className="auth-actions flex flex-col gap-2 mt-auto pt-3">
               <Button
                 variant="primary"
                 fullWidth
                 type="submit"
                 disabled={isLoading}
-                className="w-full h-10 text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-xl shadow-none"
+                className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-xl shadow-none"
               >
                 {isLoading
                   ? a.checking
                   : tab === "CREATE_PROFILE"
                   ? "СОХРАНИТЬ И АКТИВИРОВАТЬ"
+                  : isRecoveryMode
+                  ? "ВОССТАНОВИТЬ ДОСТУП"
                   : a.signInBtn}
               </Button>
 
@@ -385,7 +528,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 fullWidth
                 type="button"
                 onClick={onClose}
-                className="w-full h-9 text-[10px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-xl"
+                className="w-full min-h-[44px] text-[11px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-xl"
               >
                 {a.cancel}
               </Button>
@@ -393,6 +536,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           </div>
         </form>
       )}
+
+      <LegalModal
+        isOpen={legalTab !== null}
+        initialTab={legalTab ?? "terms"}
+        onClose={() => setLegalTab(null)}
+      />
     </Modal>
   );
 };

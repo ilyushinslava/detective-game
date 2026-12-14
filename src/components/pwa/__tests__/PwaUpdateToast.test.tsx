@@ -107,4 +107,19 @@ describe("PwaUpdateToast Component (Поток 2 — PWA-обновления)",
     const emojiRegex = /[\u{1F300}-\u{1FAFF}\u{2600}-\u{26FF}\u{2700}-\u{27BF}]/u;
     expect(emojiRegex.test(container.textContent || "")).toBe(false);
   });
+
+  it("автоматически вызывает updateServiceWorker(true) вне активного матча (autoUpdateWhenIdle = true)", () => {
+    const updateWorkerMock = vi.fn().mockResolvedValue(undefined);
+    const { container } = render(
+      <PwaUpdateToast
+        needRefreshOverride={true}
+        autoUpdateWhenIdle={true}
+        updateServiceWorkerOverride={updateWorkerMock}
+      />
+    );
+
+    expect(updateWorkerMock).toHaveBeenCalledTimes(1);
+    expect(updateWorkerMock).toHaveBeenCalledWith(true);
+    expect(container.firstChild).toBeNull();
+  });
 });

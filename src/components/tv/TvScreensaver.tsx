@@ -50,7 +50,7 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8, ease: 'easeInOut' }}
-          className="fixed inset-0 z-[9999] bg-black flex items-center justify-center overflow-hidden cursor-none select-none"
+          className="fixed inset-0 z-curtain bg-black flex items-center justify-center overflow-hidden cursor-none select-none"
         >
           {/* Медленно плавающий логотип для предотвращения статического выгорания люминофоров OLED */}
           <motion.div
@@ -66,19 +66,19 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
             className="flex flex-col items-center justify-center p-6"
           >
             <div className="flex items-center gap-3 mb-2">
-              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 animate-pulse shadow-[0_0_12px_rgba(225,29,72,0.8)]" />
+              <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.8)]" />
               <span className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.35em] text-white/60">
                 PRIME SUSPECT
               </span>
             </div>
-            <span className="text-[10px] sm:text-xs font-mono uppercase tracking-[0.45em] text-white/30">
+            <span className="text-xs font-mono uppercase tracking-[0.45em] text-white/30">
               ПОД ПОДОЗРЕНИЕМ • OLED PROTECTION
             </span>
           </motion.div>
 
           {/* Индикатор возврата */}
           <div className="absolute bottom-10 inset-x-0 text-center">
-            <span className="text-[11px] font-mono tracking-widest uppercase text-white/20">
+            <span className="text-xs font-mono tracking-widest uppercase text-white/20">
               Нажмите любую кнопку на пульте для возврата
             </span>
           </div>

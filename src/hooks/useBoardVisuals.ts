@@ -1,7 +1,7 @@
 import { useMemo } from "react";
 import type { Character, GameState, Role, OpponentType } from "../types/game";
 import { SPY_COLORS } from "../types/game";
-import { CHARACTERS_DATA, canCleanupBoard, getAdjacentCharacters } from "../utils/gameLogic";
+import { CHARACTERS_DATA, canCleanupBoard, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
 import { partyService } from "../utils/partyPeer";
 
 export interface UseBoardVisualsParams {
@@ -101,23 +101,24 @@ export function useBoardVisuals({
         ? (spy2Id ?? gameState.detectiveSecretId)
         : (spy1Id ?? gameState.detectiveSecretId);
 
-    if (!targetId) return [];
-
-    const baseNeighbors = getAdjacentCharacters(gameState.board, targetId).map(
-      (c) => c.id
-    );
-
-    if (gameState.mode === "THIEF_HUNT" && gameState.uniformedOfficers) {
-      const combined = new Set(baseNeighbors);
-      gameState.uniformedOfficers.forEach((officerId) => {
-        getAdjacentCharacters(gameState.board, officerId).forEach((c) =>
-          combined.add(c.id)
+    if (!targetId) {
+      if (gameState.mode === "THIEF_HUNT" && gameState.uniformedOfficers?.length) {
+        return getPoliceReachableNeighborIds(
+          gameState.board,
+          gameState.mode,
+          "",
+          gameState.uniformedOfficers
         );
-      });
-      return Array.from(combined);
+      }
+      return [];
     }
 
-    return baseNeighbors;
+    return getPoliceReachableNeighborIds(
+      gameState.board,
+      gameState.mode,
+      targetId,
+      gameState.uniformedOfficers
+    );
   }, [
     gameState.board,
     gameState.detectiveSecretId,

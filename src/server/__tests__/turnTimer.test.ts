@@ -1,5 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import GameRoomServer from "../index";
+import { createInitialState } from "../../utils/gameLogic";
 import {
   TURN_TIME_LIMIT_SECONDS,
   TURN_TIME_LIMIT_MS,
@@ -73,6 +74,27 @@ describe("Server turn timer lifecycle & duration limits", () => {
 
     return { hostConn, guestConn };
   }
+
+  it("LINE_UP передаёт остаток хода, паузу и новый лимит в снимках", () => {
+    const { hostConn } = connectBoth();
+    server.state.gameState = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    server.state.status = "PLAYING";
+    server.startTurnTimer("DETECTIVE");
+    const snapshot = () => {
+      server.broadcastState();
+      return JSON.parse(hostConn.sent[hostConn.sent.length - 1]).state;
+    };
+    vi.advanceTimersByTime(4300);
+    expect(snapshot().duelClock).toEqual({ remainingMs: 25700, paused: false });
+    server.pauseTurnTimer();
+    vi.advanceTimersByTime(5000);
+    expect(snapshot().duelClock).toEqual({ remainingMs: 25700, paused: true });
+    server.resumeTurnTimer();
+    vi.advanceTimersByTime(25700);
+    expect(snapshot()).toMatchObject({
+      currentTurn: "KILLER", duelClock: { remainingMs: TURN_TIME_LIMIT_MS, paused: false },
+    });
+  });
 
   it("запускает таймер хода на START_MATCH и переключает ход по истечении", () => {
     const { hostConn } = connectBoth();

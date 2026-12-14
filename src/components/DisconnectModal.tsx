@@ -15,7 +15,7 @@ export const DisconnectModal: React.FC<DisconnectModalProps> = ({
     <Modal
       isOpen={isOpen}
       maxWidth="max-w-sm"
-      zIndexClass="z-[150]"
+      zIndexClass="z-critical"
       className="items-center"
     >
       <div className="w-16 h-16 rounded-2xl bg-rose-950/60 border border-rose-500/60 flex items-center justify-center text-rose-400 mb-4 shadow-[0_0_20px_rgba(244,63,94,0.3)] shrink-0">

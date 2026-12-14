@@ -29,11 +29,13 @@ test("Достижение из результата не перекрывает
     await tv.getByRole("button", { name: /ОЦЕПЛЕНИЕ/ }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
     await expect.poll(() => update?.status).toBe("PLAYING");
-    // Воспроизводим переход из результата с активным тостом. Реванш и разрывы реальные.
+    // Завершаем партию на общем экране TV_DISPLAY: он не начисляет личные достижения
+    // и не показывает тост поверх реванша и баннера восстановления связи.
     const state = { ...update.state, winner: "KILLER" };
     tvSocket.send(JSON.stringify({ ...update, status: "FINISHED", state, gameState: state }));
     const toast = tv.getByText("Ночной налёт", { exact: true });
-    await expect(toast).toBeVisible();
+    await expect(tv.getByRole("button", { name: /РЕВАНШ/ })).toBeVisible();
+    await expect(toast).toBeHidden();
     await tv.getByRole("button", { name: /РЕВАНШ/ }).click();
     await expect(tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ })).toBeVisible();
     await expect(toast).toBeHidden();

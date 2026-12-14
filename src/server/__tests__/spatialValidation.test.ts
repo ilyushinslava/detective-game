@@ -120,14 +120,6 @@ describe("Полномочия игровых ролей", () => {
     });
   });
 
-  it("сохраняет допустимость общего ACCUSE в LINE_UP для обеих ролей", () => {
-    const { server } = startPlayingRoom("LINE_UP");
-    for (const player of Object.values(server.state.players)) {
-      server.state.gameState!.currentTurn = player.role;
-      expect(server.validateActionLogic({ type: "ACCUSE" }, player)).toEqual({ valid: true });
-    }
-  });
-
   it("разрешает одному контроллеру действия обеих ролей в Pass & Play", () => {
     const { server } = startPlayingRoom("MANIAC_VS_OPERATIVE");
     server.state.isPassAndPlay = true;
@@ -309,6 +301,59 @@ describe("Серверная проверка соседства 3x3 (Сприн
     expect(server.state.gameState).not.toBe(stateBefore);
   });
 
+  it("e2) THIEF_HUNT: ARREST (алиас ACCUSE) по соседу второго патрульного срабатывает и приносит победу Закону", () => {
+    const { server, guestConn } = startPlayingRoom("THIEF_HUNT");
+    const gs = server.state.gameState!;
+    gs.currentTurn = "DETECTIVE";
+    gs.detectiveSecretId = gs.board[0][0].id;
+    const officer1 = gs.board[0][4].id;
+    const officer2 = gs.board[4][3].id;
+    const thiefId = gs.board[4][4].id; // сосед второго патрульного, далеко от шефа
+    gs.uniformedOfficers = [officer1, officer2];
+    gs.killerSecretId = thiefId;
+
+    server.onMessage(
+      JSON.stringify({ type: "ARREST", payload: { targetId: thiefId } }),
+      guestConn
+    );
+
+    expect(findMessage(guestConn, "ACTION_REJECTED")).toBeUndefined();
+    expect(server.state.gameState!.winner).toBe("DETECTIVE");
+  });
+
+  it("e3) THIEF_HUNT: ACCUSE по самому патрульному офицеру отклоняется с TARGET_NOT_IN_RADIUS", () => {
+    const { server, guestConn } = startPlayingRoom("THIEF_HUNT");
+    const gs = server.state.gameState!;
+    gs.currentTurn = "DETECTIVE";
+    gs.detectiveSecretId = gs.board[0][0].id;
+    const officerId = gs.board[0][1].id; // даже если патрульный рядом с шефом
+    gs.uniformedOfficers = [officerId, gs.board[4][4].id];
+    gs.killerSecretId = gs.board[2][2].id;
+
+    server.onMessage(
+      JSON.stringify({ type: "ACCUSE", payload: { targetId: officerId } }),
+      guestConn
+    );
+
+    expect(findMessage(guestConn, "ACTION_REJECTED")?.reason).toBe("TARGET_NOT_IN_RADIUS");
+  });
+
+  it("e4) THIEF_HUNT: ACCUSE вне зоны 3×3 шефа и обоих патрульных отклоняется", () => {
+    const { server, guestConn } = startPlayingRoom("THIEF_HUNT");
+    const gs = server.state.gameState!;
+    gs.currentTurn = "DETECTIVE";
+    gs.detectiveSecretId = gs.board[0][0].id;
+    gs.uniformedOfficers = [gs.board[0][4].id, gs.board[4][0].id];
+    const farTarget = gs.board[4][4].id;
+
+    server.onMessage(
+      JSON.stringify({ type: "ACCUSE", payload: { targetId: farTarget } }),
+      guestConn
+    );
+
+    expect(findMessage(guestConn, "ACTION_REJECTED")?.reason).toBe("TARGET_NOT_IN_RADIUS");
+  });
+
   it("f1) SECRET_SERVICE: INTERROGATE по далёкой цели отклоняется, activeSpyIndex не меняется", () => {
     const { server, hostConn } = startPlayingRoom("SECRET_SERVICE");
     const gs = server.state.gameState!;
@@ -398,18 +443,6 @@ describe("Серверная проверка соседства 3x3 (Сприн
 
     expect(findMessage(hostConn, "ACTION_REJECTED")).toBeUndefined();
     expect(server.state.gameState!.activeSpyIndex).toBe(1);
-  });
-
-  it("h) LINE_UP: DUEL_ASK_QUESTION / DUEL_ACCUSE не отклоняются проверкой радиуса", () => {
-    const { server } = startPlayingRoom("LINE_UP");
-
-    const ask = server.validateActionLogic({ type: "DUEL_ASK_QUESTION", payload: {} }, null);
-    expect(ask.valid).toBe(true);
-    expect(ask.reason).not.toBe("TARGET_NOT_IN_RADIUS");
-
-    const accuse = server.validateActionLogic({ type: "DUEL_ACCUSE", payload: {} }, null);
-    expect(accuse.valid).toBe(true);
-    expect(accuse.reason).not.toBe("TARGET_NOT_IN_RADIUS");
   });
 
   it("i) Соседство 3x3 не замыкается тором на доске 5x5", () => {

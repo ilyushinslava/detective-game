@@ -1,10 +1,11 @@
-import React, { memo, useCallback } from "react";
+import React, { memo, useCallback, useEffect, useRef } from "react";
 import type { Character, GameState } from "../types/game";
 import { GameBoard } from "./GameBoard";
 import { RoleCards } from "./RoleCards";
 import { GameSheets } from "./GameSheets";
 import { BlindfoldCurtain } from "./ui/BlindfoldCurtain";
 import { soundManager } from "../utils/audio";
+import { triggerHaptic } from "../utils/haptics";
 import {
   GameTopHeader,
   GameStatusBar,
@@ -97,6 +98,7 @@ export interface GameScreenProps {
   opponentDisconnectedNotice?: boolean | string | null;
   isInspectorPending?: boolean;
   setIsMenuOpen: (val: boolean) => void;
+  onOpenRules?: () => void;
 }
 
 export const GameScreen: React.FC<GameScreenProps> = memo(({
@@ -175,7 +177,20 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   isInspectorPending: _isInspectorPending,
   onConfirmTurnReady,
   setIsMenuOpen,
+  onOpenRules,
 }) => {
+  const prevTurnRef = useRef(isHumanTurn);
+  const prevPhaseRef = useRef(gameState.phase);
+  useEffect(() => {
+    const turnGained = !prevTurnRef.current && isHumanTurn;
+    const phaseChangedToMyTurn = prevPhaseRef.current !== gameState.phase && isHumanTurn;
+    if ((turnGained || phaseChangedToMyTurn) && gameState.winner === null) {
+      triggerHaptic("turn");
+      soundManager.play("confirm", 0.7);
+    }
+    prevTurnRef.current = isHumanTurn;
+    prevPhaseRef.current = gameState.phase;
+  }, [isHumanTurn, gameState.phase, gameState.winner]);
   const allChars = React.useMemo(
     () => externalAllChars || gameState.board.flat(),
     [externalAllChars, gameState.board]
@@ -241,17 +256,20 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         setIsLogOpen={setIsLogOpen}
         setUnreadLogCount={setUnreadLogCount}
         setIsNotebookOpen={setIsNotebookOpen}
+        onOpenRules={onOpenRules}
         setIsMenuOpen={setIsMenuOpen}
         onReset={handleReset}
       />
 
       {/* Ожидание переподключения */}
       {(isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
-        <div className="w-full bg-zinc-900 border-b border-zinc-700 text-zinc-300 text-[10px] font-black uppercase tracking-widest py-2 flex justify-center items-center gap-2 shadow-inner z-20">
-          <span className="w-1.5 h-1.5 rounded-full bg-zinc-400 animate-ping" />
-          {typeof opponentDisconnectedNotice === "string"
-            ? opponentDisconnectedNotice
-            : "Соперник переподключается... (ожидание)"}
+        <div className="w-full bg-background-surface border-b border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-2 px-3 flex justify-center items-center gap-2 shadow-inner z-20">
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span>
+            {typeof opponentDisconnectedNotice === "string"
+              ? opponentDisconnectedNotice
+              : "Соперник переподключается... (ожидание)"}
+          </span>
         </div>
       )}
 

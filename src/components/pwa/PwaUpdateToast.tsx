@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { Button } from "../ui/Button";
@@ -7,18 +7,28 @@ export interface PwaUpdateToastProps {
   needRefreshOverride?: boolean;
   updateServiceWorkerOverride?: (reloadPage?: boolean) => Promise<void>;
   onCloseOverride?: () => void;
+  /** Автоматически применять обновление SW, когда игрок находится вне активного матча (в главном меню). */
+  autoUpdateWhenIdle?: boolean;
 }
 
 export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
   needRefreshOverride,
   updateServiceWorkerOverride,
   onCloseOverride,
+  autoUpdateWhenIdle = false,
 }) => {
+  const registrationRef = useRef<ServiceWorkerRegistration | null>(null);
+  const autoUpdatingRef = useRef(false);
+
   const {
     needRefresh: [swNeedRefresh, setSwNeedRefresh],
     updateServiceWorker: swUpdateServiceWorker,
   } = useRegisterSW({
+    immediate: true,
     onRegistered(r) {
+      registrationRef.current = r ?? null;
+      // Сразу запрашиваем свежий sw.js с сервера при открытии приложения
+      r?.update().catch(() => {});
       if (import.meta.env.DEV) {
         console.log("[PWA] Service Worker зарегистрирован:", r);
       }
@@ -30,10 +40,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
 
   const [isDismissed, setIsDismissed] = useState(false);
 
-  const isVisible =
-    !isDismissed && (needRefreshOverride !== undefined ? needRefreshOverride : swNeedRefresh);
+  const hasUpdate = needRefreshOverride !== undefined ? needRefreshOverride : swNeedRefresh;
 
-  const handleUpdate = async () => {
+  const handleUpdate = useCallback(async () => {
     try {
       if (updateServiceWorkerOverride) {
         await updateServiceWorkerOverride(true);
@@ -43,7 +52,43 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
     } catch (err) {
       console.error("[PWA] Не удалось обновить Service Worker:", err);
     }
-  };
+  }, [swUpdateServiceWorker, updateServiceWorkerOverride]);
+
+  // Проверяем свежую сборку при возврате во вкладку и активируем ожидающий SW при ручном F5
+  useEffect(() => {
+    if (typeof window === "undefined" || typeof document === "undefined") return;
+
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "visible") {
+        registrationRef.current?.update().catch(() => {});
+      }
+    };
+
+    const handleBeforeUnload = () => {
+      registrationRef.current?.waiting?.postMessage({ type: "SKIP_WAITING" });
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    return () => {
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+    };
+  }, []);
+
+  // В главном меню (до старта комнаты/матча) мгновенно подхватываем свежий бандл без залипания на старом кэше
+  useEffect(() => {
+    if (!autoUpdateWhenIdle || !hasUpdate || isDismissed || autoUpdatingRef.current) {
+      if (!hasUpdate) {
+        autoUpdatingRef.current = false;
+      }
+      return;
+    }
+    autoUpdatingRef.current = true;
+    void handleUpdate();
+  }, [autoUpdateWhenIdle, hasUpdate, isDismissed, handleUpdate]);
+
+  const isVisible = !isDismissed && hasUpdate && !autoUpdateWhenIdle;
 
   const handleDismiss = () => {
     setIsDismissed(true);
@@ -65,9 +110,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-[160] w-[92%] max-w-md pointer-events-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-toast w-[92%] max-w-md pointer-events-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
         >
-          <div className="neo-card bg-[#0b0e17]/95 border border-white/15 border-t-blue-500/60 rounded-2xl p-4 shadow-[0_12px_40px_rgba(0,0,0,0.85)] backdrop-blur-xl">
+          <div className="neo-card bg-background-surface/95 border border-white/15 border-t-blue-500/60 rounded-2xl p-4 shadow-neo-notice backdrop-blur-xl">
             <div className="flex items-start gap-3">
               {/* Монохромная иконка обновления */}
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-blue-400">
@@ -103,7 +148,7 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Отложить обновление"
-                className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-zinc-400 hover:text-white transition-colors touch-manipulation focus:outline-none"
+                className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-zinc-400 hover:text-white transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
               >
                 <svg
                   className="w-4 h-4"

@@ -1,14 +1,12 @@
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
+import { isAndroidTvDevice } from "./utils/isAndroidTvDevice";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType, type OpponentType, type Role, type GameState } from "./types/game";
-import { GameLifecycleModals } from "./components/GameLifecycleModals";
-import { GameScreen } from "./components/GameScreen";
 import { MainMenu } from "./components/MainMenu";
-import { GameModalsContainer } from "./components/GameModalsContainer";
 import { useProfile } from "./hooks/useProfile";
-import { partyService } from "./utils/partyPeer";
+import { partyService, readRoomSession } from "./utils/partyPeer";
 import { useMultiplayer } from "./utils/useMultiplayer";
 import { useGameLog } from "./hooks/useGameLog";
 import { useGameTimerController } from "./hooks/useGameTimer";
@@ -29,6 +27,13 @@ import { AchievementToast } from "./components/ui/AchievementToast";
 import { PwaUpdateToast } from "./components/pwa/PwaUpdateToast";
 import type { ShiftPayload } from "./types/game";
 import { gameReducer } from "./utils/gameReducer";
+import {
+  addDisconnectedPlayer,
+  getPrimaryDisconnectedPlayer,
+  removeReconnectedPlayer,
+  syncDisconnectedPlayersFromRoomStatus,
+  type TvDisconnectedPlayersMap,
+} from "./utils/tvDisconnectState";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
 import { useRulesModal } from "./hooks/useRulesModal";
 import { characterImages } from "./constants/characterImages";
@@ -38,6 +43,9 @@ import { safeLocalStorage, safeSessionStorage } from "./utils/storage";
 import { ScreenFallback } from "./components/ui/ScreenFallback";
 // Асинхронные динамические чанки второстепенных экранов (TASK-ARCH-001)
 const DuelScreen = lazy(() => import("./components/duel/DuelScreen").then((m) => ({ default: m.DuelScreen })));
+const GameScreen = lazy(() => import("./components/GameScreen").then((m) => ({ default: m.GameScreen })));
+const GameLifecycleModals = lazy(() => import("./components/GameLifecycleModals").then((m) => ({ default: m.GameLifecycleModals })));
+const GameModalsContainer = lazy(() => import("./components/GameModalsContainer").then((m) => ({ default: m.GameModalsContainer })));
 const TvHomeView = lazy(() => import("./components/tv/TvHomeView").then((m) => ({ default: m.TvHomeView })));
 const TvBoardView = lazy(() => import("./components/tv/TvBoardView").then((m) => ({ default: m.TvBoardView })));
 const TvLobbyView = lazy(() => import("./components/tv/TvLobbyView").then((m) => ({ default: m.TvLobbyView })));
@@ -51,7 +59,10 @@ const ControllerLobbyView = lazy(() => import("./components/controller/Controlle
 
 
 export default function App() {
-  const isAndroidTv = useMemo(() => Capacitor.getPlatform() === "android", []);
+  const isAndroidTv = useMemo(
+    () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
+    [],
+  );
   const urlParams = useMemo(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""), []);
   const clientTypeParam = (urlParams.get("clientType") || urlParams.get("role"))?.toUpperCase();
   const targetRoomParam = urlParams.get("targetRoom");
@@ -77,7 +88,8 @@ export default function App() {
     return false;
   }, [clientTypeParam, targetRoomParam, roomParam]);
 
-  const [showSplash, setShowSplash] = useState(() => !isControllerMode);
+  const [showSplash, setShowSplash] = useState(() =>
+    !isControllerMode && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession()));
   const [, setActiveMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv);
   const [hasStartedEver, setHasStartedEver] = useState(false);
@@ -163,9 +175,25 @@ export default function App() {
   const [controllerConnectNotice, setControllerConnectNotice] = useState<string | null>(null);
   const [isTvHostReconnecting, setIsTvHostReconnecting] = useState(false);
   const [isControllerReconnecting, setIsControllerReconnecting] = useState(false);
-  const [tvDisconnectedPlayer, setTvDisconnectedPlayer] = useState<{ nickname?: string; clientId?: string; graceTimeoutSec: number } | null>(null);
+  const [tvDisconnectedPlayers, setTvDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
+  const tvDisconnectedPlayer = useMemo(
+    () => getPrimaryDisconnectedPlayer(tvDisconnectedPlayers),
+    [tvDisconnectedPlayers]
+  );
 
   const handleLeaveControllerLobby = (notice?: string) => {
+    try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
+    } catch {}
     try {
       safeLocalStorage.removeItem("tv_session_party_state");
       safeLocalStorage.removeItem("tv_session_room_code");
@@ -227,10 +255,6 @@ export default function App() {
   const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
 
   useEffect(() => {
-        safeSessionStorage.removeItem("mp_session");
-  }, []);
-
-  useEffect(() => {
     if ((clientTypeParam === "CONTROLLER" || tvPartyState === "CONTROLLER") && tvRoomCode) {
       let controllerClientId = typeof window !== "undefined" ? safeLocalStorage.getItem("tv_controller_client_id") : null;
       if (!controllerClientId && typeof window !== "undefined") {
@@ -239,6 +263,14 @@ export default function App() {
       }
       if (typeof window !== "undefined") {
         safeSessionStorage.setItem("tv_controller_room", tvRoomCode);
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
       }
       partyService.connect(tvRoomCode, profile.nickname || 'Агент', false, 'MANIAC_VS_OPERATIVE', controllerClientId || undefined, 'CONTROLLER');
 
@@ -290,7 +322,7 @@ export default function App() {
         }
       });
 
-      const unsubConn = partyService.subscribe("connectionStateChange", (state) => {
+      const unsubConn = partyService.subscribe("connectionStateChange", (state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number }) => {
         if (controllerRoomStatusRef.current === "PLAYING" || controllerRoomStatusRef.current === "FINISHED") return;
         if (state.isReconnecting) {
           setIsControllerReconnecting(true);
@@ -368,6 +400,7 @@ export default function App() {
       setIsTvDisconnected(false);
       if (data?.players) {
         setTvPlayers(data.players);
+        setTvDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
       }
       if (data?.morseCode) {
         setTvMorseCode(data.morseCode);
@@ -414,14 +447,17 @@ export default function App() {
       } else if (action?.type === "PREVIEW_SHIFT") {
         setTvLinePreview(action.payload ?? null);
       } else if (action?.type === "PLAYER_DISCONNECTED") {
-        setTvDisconnectedPlayer({
-          nickname: action.nickname,
-          clientId: action.clientId,
-          graceTimeoutSec: action.graceTimeoutSec || 60,
-        });
+        setTvDisconnectedPlayers((prev) =>
+          addDisconnectedPlayer(prev, {
+            nickname: action.nickname,
+            clientId: action.clientId,
+            graceTimeoutSec: action.graceTimeoutSec || 60,
+          })
+        );
       } else if (action?.type === "PLAYER_RECONNECTED") {
-        setTvDisconnectedPlayer(null);
+        setTvDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, action));
       } else if (action?.type === "TV_EXIT_TO_LOBBY") {
+        setTvDisconnectedPlayers({});
         setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
         setControllerRoomStatus("WAITING");
       }
@@ -441,22 +477,15 @@ export default function App() {
         setIsDevPanelOpen((prev) => !prev);
       }
     };
-    const handleUserInteraction = () => {
-      soundManager.unlockAudioContext();
-    };
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("pointerdown", handleUserInteraction, { once: true, passive: true });
-    window.addEventListener("keydown", handleUserInteraction, { once: true, passive: true });
     window.addEventListener("contextmenu", handleContextMenu);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("pointerdown", handleUserInteraction);
-      window.removeEventListener("keydown", handleUserInteraction);
       window.removeEventListener("contextmenu", handleContextMenu);
     };
   }, []);
@@ -543,6 +572,7 @@ export default function App() {
     matchResultRecordedRef,
     setSelectedId,
     setSelectedInspectorChoiceId,
+    setErrorCardId,
     setIsPauseOpen,
     // Звук отказа действия проигрывает только основной экран.
     // Мобильный контроллер реагирует инлайн (deny + haptics), ТВ не подписан на события.
@@ -657,6 +687,8 @@ export default function App() {
   ) => {
     matchResultRecordedRef.current = false;
     setMatchRatingInfo(null);
+    soundManager.stopAmbient?.();
+    soundManager.stopJingles?.();
     soundManager.play("confirm");
 
     const actualPlayerRole =
@@ -684,8 +716,8 @@ export default function App() {
     }
 
     if (opponent === "ONLINE") {
-      newState.matchPot = betAmount * 2;
-      newState.matchBet = betAmount;
+      newState.matchPot = partyService.lastSyncedState?.matchPot ?? betAmount * 2;
+      newState.matchBet = partyService.lastSyncedState?.matchBet ?? betAmount;
     }
 
     setActiveMode(modeId);
@@ -700,7 +732,7 @@ export default function App() {
     setShowSpyP2Role(false);
     setIsPauseOpen(false);
     setHasStartedEver(true);
-    setIsIntroPhase(true);
+    setIsIntroPhase(opponent !== "ONLINE" || partyService.lastSyncedStatus !== "PLAYING");
     setIsLobbyOpen(false);
     setSecondsElapsed(0);
   };
@@ -711,6 +743,7 @@ export default function App() {
   };
 
   const handleExitToMenu = () => {
+    soundManager.stopJingles?.();
     setIsPauseOpen(false);
     partyService.disconnect();
     safeSessionStorage.removeItem("mp_session");
@@ -720,6 +753,7 @@ export default function App() {
       setIsLobbyOpen(false);
       return;
     }
+    soundManager.stopAmbient?.();
     setTvPartyState("NONE");
     setIsLobbyOpen(true);
     if (gameState.winner) {
@@ -729,6 +763,8 @@ export default function App() {
   };
 
   const handleExitTvParty = () => {
+    soundManager.stopJingles?.();
+    soundManager.stopTvAmbient?.();
     if (tvPartyState === "TV_LOBBY") partyService.sendAction({ type: "TV_CLOSE_LOBBY" });
     partyService.disconnect();
     try {
@@ -759,10 +795,22 @@ export default function App() {
   };
 
   const handleEmergencyDisconnectCancel = () => {
+    soundManager.stopJingles?.();
+    soundManager.stopTvAmbient?.();
     setIsTvDisconnected(false);
     setTvConnectionFailure(null);
     partyService.disconnect();
     try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profile.nickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
       safeSessionStorage.removeItem("mp_session");
       safeSessionStorage.removeItem("tv_party_room");
       safeSessionStorage.removeItem("tv_controller_room");
@@ -858,12 +906,13 @@ export default function App() {
     : undefined;
 
   return (
+    <MotionConfig reducedMotion="user">
     <BannerViewerProvider>
       <div className="fixed inset-0 w-full h-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
         {/* Фоновые сферы не должны расширять прокручиваемую область экрана. */}
         <div aria-hidden="true" className="absolute inset-0 overflow-clip pointer-events-none">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-accent-primary/20 blur-3xl" />
-          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-accent-purple/15 blur-3xl" />
+          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
+          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
           <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
         </div>
 
@@ -875,8 +924,9 @@ export default function App() {
           />
         )}
 
-      <GameModalsContainer
-        isQuestionCatalogOpen={isQuestionCatalogOpen}
+      <Suspense fallback={null}>
+        <GameModalsContainer
+          isQuestionCatalogOpen={isQuestionCatalogOpen}
         onCloseQuestionCatalog={() => setIsQuestionCatalogOpen(false)}
         onSelectDuelQuestion={handleSelectDuelQuestion}
         isCandidatesSheetOpen={isCandidatesSheetOpen}
@@ -1054,6 +1104,7 @@ export default function App() {
           window.location.reload();
         }}
       />
+      </Suspense>
 
       {/* Неблокирующий баннер: пауза таймера/двойной дисконнект или краткий отказ действия */}
       <MatchStatusBanner
@@ -1115,6 +1166,7 @@ export default function App() {
             className="w-full h-full flex flex-col min-h-0"
           >
             <MainMenu
+              allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
               onStartTvParty={(role = "TV_DISPLAY") => {
                 if (role === "CONTROLLER") {
                   setTvPartyState("CONTROLLER");
@@ -1162,14 +1214,19 @@ export default function App() {
                 <Suspense fallback={<ScreenFallback />}>
                   <DuelScreen
                     onBackToMenu={handleExitToMenu}
-                    playerRole={gameState.playerRole}
                     gameState={gameState}
-                    isOnline={gameState.opponent === "ONLINE"}
+                    readOnly={tvPartyState === "TV_BOARD"}
+                    turnTimerRemainingMs={turnTimerRemainingMs}
+                    isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
+                    onRematch={() => gameState.opponent === "ONLINE"
+                      ? requestRematch("SAME")
+                      : handleStartNewGame("LINE_UP", gameState.opponent, gameState.playerRole)}
                     onDispatchAction={dispatchAction}
                   />
                 </Suspense>
               ) : (
-                <GameScreen
+                <Suspense fallback={null}>
+                  <GameScreen
                   gameState={gameState}
                   isHumanTurn={isHumanTurn}
                   currentRoleName={currentRoleName}
@@ -1225,17 +1282,20 @@ export default function App() {
                   handleFastDisguise={handleFastDisguise}
                   setIsMenuOpen={setIsPauseOpen}
                   setIsNotebookOpen={setIsNotebookOpen}
+                  onOpenRules={() => openRules(gameState.mode)}
                   isOpponentConnected={isOpponentConnected}
                   opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
                   isInspectorPending={isInspectorPending}
                   onConfirmTurnReady={() => dispatchAction({ type: "CONFIRM_TURN_READY" })}
-                />
+                  />
+                </Suspense>
               )}
             </div>
           ) : null}
 
         {tvPartyState === "NONE" && (
-          <GameLifecycleModals
+          <Suspense fallback={null}>
+            <GameLifecycleModals
             gameState={gameState}
             setGameState={setGameState}
             isIntroPhase={isIntroPhase}
@@ -1267,7 +1327,8 @@ export default function App() {
             setFullscreenImage={setFullscreenImage}
             rating={onlineResult ? profile.mmr : matchRatingInfo?.rating}
             ratingDelta={onlineResult?.mmrDelta ?? matchRatingInfo?.ratingDelta}
-          />
+            />
+          </Suspense>
         )}
       </div>
 
@@ -1276,7 +1337,7 @@ export default function App() {
         const isControllerInGame = controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED";
         const myClientId = partyService.myClientId;
         return (
-          <div className="fixed inset-0 z-50 bg-[#080a0f]">
+          <div className="fixed inset-0 z-50 bg-background-main">
             <Suspense fallback={<ScreenFallback />}>
               {!tvRoomCode ? (
                 <ControllerConnectView
@@ -1364,7 +1425,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvHomeView
@@ -1395,7 +1456,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvLobbyView
@@ -1404,6 +1465,13 @@ export default function App() {
                 players={tvPlayers}
                 readyClients={tvReadyClients}
                 selectedMode={tvSelectedMode}
+                onSelectMode={(mode) => {
+                  setTvSelectedMode(mode);
+                  partyService.sendAction({
+                    type: "CHANGE_SETTINGS",
+                    payload: { mode },
+                  });
+                }}
                 roleDistribution={tvRoleDistribution}
                 roomStatus={controllerRoomStatus}
                 hideExit={isAndroidTv}
@@ -1427,7 +1495,7 @@ export default function App() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.7, ease: "easeInOut" }}
-            className="fixed inset-0 z-50 bg-[#07080c]"
+            className="fixed inset-0 z-50 bg-background-surface"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvBoardView
@@ -1442,13 +1510,16 @@ export default function App() {
                 disconnectedPlayer={tvDisconnectedPlayer}
                 onExit={handleExitTvParty}
                 onExitToLobby={() => {
+                  soundManager.stopJingles?.();
                   partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
                   setTvPartyState("TV_LOBBY");
                 }}
-                onRestart={() => {
+                onRestart={(roleAction = "SWAP") => {
+                  soundManager.stopJingles?.();
+                  setTvLinePreview(null);
                   partyService.sendAction({
                     type: "TV_CONFIRM_RESTART",
-                    payload: { roleAction: "SAME" },
+                    payload: { roleAction },
                   });
                 }}
               />
@@ -1482,8 +1553,11 @@ export default function App() {
       />
 
       {/* Уведомление об обновлении Service Worker (PWA) */}
-      <PwaUpdateToast />
+      <PwaUpdateToast
+        autoUpdateWhenIdle={isLobbyOpen && tvPartyState === "NONE" && !hasStartedEver}
+      />
     </div>
   </BannerViewerProvider>
+  </MotionConfig>
   );
 }

@@ -15,8 +15,8 @@ describe("Rules and Handbook Audit (Блок 1 Справочник)", () => {
   it("проверяет корректность правил режима Почерк убийцы (MANIAC): 4 жертвы, арест, радиус 3x3", () => {
     const maniac = MODES_DATA.MANIAC;
     expect(maniac.title).toMatch(/почерк убийцы/i);
-    expect(maniac.role1.name).toBe("Убийца");
-    expect(maniac.role2.name).toBe("Сыщик");
+    expect(maniac.role1.name).toBe("Маньяк");
+    expect(maniac.role2.name).toBe("Оперативник");
     expect(maniac.role1.goal).toContain("4");
     expect(maniac.role2.goal).toMatch(/задержать|арест/i);
 

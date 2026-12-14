@@ -12,13 +12,14 @@ describe("ThinkingBanner Component (UI-отклик 'Бот Думает')", () 
     vi.useRealTimers();
   });
 
-  it("рендерит Neo-Noir плашку раздумий с акцидентным текстом и бейджем AI", () => {
+  it("рендерит Neo-Noir плашку раздумий в стиле тактического ярлыка без текстового шума", () => {
     render(<ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" />);
 
     const banner = screen.getByTestId("ai-thinking-banner");
     expect(banner).toBeDefined();
+    expect(banner.className).toContain("neo-clearance-tag");
     expect(screen.getByText(/СИСТЕМА АНАЛИЗИРУЕТ/i)).toBeDefined();
-    expect(screen.getByText(/\[AI_PROCESSING\]/i)).toBeDefined();
+    expect(screen.queryByText(/\[AI_PROCESSING\]/i)).toBeNull();
   });
 
   it("анимирует эффект точек печатной машинки по таймеру", () => {

@@ -3,10 +3,11 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '../../utils/audio';
 import { triggerHaptic } from '../../utils/haptics';
 import { Button } from '../ui/Button';
+import { Input } from '../ui/Input';
 import { partyService } from '../../utils/partyPeer';
 import { normalizeMorse } from '../../utils/morse';
 import { TIMINGS, AUDIO_CONFIG } from '../../constants/gameRules';
-import { safeLocalStorage } from '../../utils/storage';
+import { safeLocalStorage, safeSessionStorage } from '../../utils/storage';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { Icons } from '../ui/Icons';
 
@@ -55,6 +56,28 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const [nickname, setNickname] = useState(() => {
     if (initialNickname) return initialNickname;
     return safeLocalStorage.getItem('crime_city_controller_callsign') || 'Агент';
+  });
+
+  const [recentRoom] = useState<{ roomCode: string; playerName?: string } | null>(() => {
+    try {
+      const raw = safeSessionStorage.getItem('crime_city_last_room');
+      if (!raw) return null;
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed.roomCode === 'string' &&
+        parsed.roomCode.trim().length > 0 &&
+        typeof parsed.savedAt === 'number' &&
+        Date.now() - parsed.savedAt <= 5 * 60 * 1000
+      ) {
+        return {
+          roomCode: parsed.roomCode.trim(),
+          playerName: typeof parsed.playerName === 'string' ? parsed.playerName : undefined,
+        };
+      }
+      safeSessionStorage.removeItem('crime_city_last_room');
+    } catch {}
+    return null;
   });
 
   const handleNicknameChange = (val: string) => {
@@ -222,7 +245,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           return;
         }
 
-        setErrorMessage('Неверный код комнаты. Проверьте шифр и повторите ввод.');
+        setErrorMessage('Неверный код комнаты. Проверьте код и повторите ввод.');
         soundManager.play('error');
         triggerHaptic('error');
       } catch (_err) {
@@ -273,16 +296,14 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   return (
-    <div className="flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y">
+    <div className={`flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pt-[max(0.5rem,env(safe-area-inset-top))] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))]' : ''}`}>
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_100%_60%_at_50%_-15%,rgba(37,99,235,0.22),transparent_70%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,rgba(225,29,72,0.10),transparent_50%)] pointer-events-none" />
-      <div className="absolute inset-0 bg-[radial-gradient(circle_at_top_right,rgba(37,99,235,0.08),transparent_40%)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
       {/* Верхний статус-бар */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 [@media(max-height:620px)]:pb-1 relative z-10 shrink-0">
+      <div className="flex items-center justify-between border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
         <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-blue-500 animate-pulse shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
+          <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)]" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold">
             {targetHostName ? `КОД КОМНАТЫ: ${targetHostName}` : 'ПУЛЬТ УПРАВЛЕНИЯ'}
           </span>
@@ -290,7 +311,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <Button
           variant="ghost"
           onClick={onBackToMenu}
-          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? '[@media(max-height:620px)]:h-11' : ''}`}
+          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? 'h-compact:h-11' : ''}`}
         >
           {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
@@ -305,52 +326,86 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             exit={{ opacity: 0, y: -8, scale: 0.96 }}
             transition={{ duration: 0.2, ease: 'easeOut' }}
             role="alert"
-            className="relative z-10 mt-2 [@media(max-height:620px)]:mt-1 w-full max-w-sm mx-auto shrink-0"
+            className="relative z-10 mt-2 h-compact:mt-1 w-full max-w-sm mx-auto shrink-0"
           >
-            <div className="neo-card flex items-center justify-between rounded-2xl border border-rose-500/60 bg-rose-950/95 pl-3 pr-1">
-              <div className="flex items-center gap-2.5 min-w-0 pr-2">
-                <span className="h-2 w-2 shrink-0 rounded-full bg-rose-400 animate-pulse shadow-[0_0_8px_rgba(244,63,94,0.9)]" />
+            <div className="neo-clearance-tag neo-clearance-tag--threat w-full items-center justify-between">
+              <div className="neo-clearance-spine self-stretch" aria-hidden="true" />
+              <div className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 pl-3 pr-1">
                 <span className="py-2 font-display text-xs font-bold uppercase tracking-wider text-rose-100 whitespace-normal break-words min-w-0">
                   {activeBannerText}
                 </span>
+                <Button
+                  variant="ghost"
+                  onClick={handleDismissBanner}
+                  className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
+                  aria-label="Закрыть"
+                >
+                  <Icons.Close className="w-3.5 h-3.5" />
+                </Button>
               </div>
-              <Button
-                variant="ghost"
-                onClick={handleDismissBanner}
-                className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
-                aria-label="Закрыть"
-              >
-                <Icons.Close className="w-3.5 h-3.5" />
-              </Button>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* Позывной агента */}
-      <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:620px)]:my-1 relative z-10 shrink-0">
-        <div className="neo-card p-3 [@media(max-height:620px)]:p-2 rounded-2xl space-y-1">
-          <div className="flex items-center justify-between text-[10px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-            <span>ПОЗЫВНОЙ АГЕНТА</span>
-            <span className="text-blue-400 tracking-wider">
-              {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
-            </span>
+      {/* Карточка пропуска: позывной агента */}
+      <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:700px)]:my-0 relative z-10 shrink-0">
+        <div className="neo-dossier-folder neo-dossier-folder--law w-full">
+          <div className="neo-dossier-folder-spine" aria-hidden="true" />
+          <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:p-2 space-y-1.5">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+              <span>ПОЗЫВНОЙ АГЕНТА</span>
+              <span className="text-blue-400 tracking-wider">
+                {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
+              </span>
+            </div>
+            <div className="neo-dossier-perforation pt-2">
+              <Input
+                type="text"
+                maxLength={18}
+                value={nickname}
+                onChange={(e) => handleNicknameChange(e.target.value)}
+                placeholder="Агент"
+                className="min-h-[44px] py-2 bg-zinc-900/90 text-xs font-sans uppercase font-bold focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
+              />
+            </div>
           </div>
-          <input
-            type="text"
-            maxLength={16}
-            value={nickname}
-            onChange={(e) => handleNicknameChange(e.target.value)}
-            placeholder="Агент"
-            className="w-full min-h-[44px] px-3.5 py-2 rounded-xl bg-zinc-900/90 border border-white/10 text-zinc-100 text-xs font-sans uppercase font-bold focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
-          />
         </div>
       </div>
 
+      {/* Быстрый возврат в последнюю комнату (TTL 5 мин) */}
+      {recentRoom && !targetId && !morseBuffer && (
+        <div className="max-w-sm mx-auto w-full mb-2 relative z-10 shrink-0">
+          <button
+            type="button"
+            data-testid="quick-reconnect-btn"
+            onClick={() => {
+              triggerHaptic('medium');
+              soundManager.play('confirm');
+              if (recentRoom.playerName && (!nickname || nickname === 'Агент')) {
+                handleNicknameChange(recentRoom.playerName);
+              }
+              onConnect(recentRoom.roomCode);
+            }}
+            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer active:scale-[0.98]"
+          >
+            <span className="neo-clearance-spine" aria-hidden="true" />
+            <span className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 px-3 py-2">
+              <span className="text-xs font-display font-bold uppercase tracking-wider text-left leading-tight [overflow-wrap:anywhere]">
+                Вернуться в комнату {recentRoom.roomCode}
+              </span>
+              <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
+                В 1 ТАП →
+              </span>
+            </span>
+          </button>
+        </div>
+      )}
+
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
       {!targetId && (
-        <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:620px)]:mb-1 relative z-10 shrink-0">
-          <div className="grid grid-cols-2 p-1 rounded-2xl neo-card">
+        <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:700px)]:mb-1 h-compact:mb-0 relative z-10 shrink-0">
+          <div className="grid grid-cols-2 p-1 h-compact:py-0.5 rounded-2xl neo-card">
             <Button
               variant={activeTab === 'CAMERA' ? 'primary' : 'ghost'}
               aria-pressed={activeTab === 'CAMERA'}
@@ -392,21 +447,27 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ============================================================ */}
       {!targetId && activeTab === 'CAMERA' && (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
-          <Suspense
-            fallback={
-              <div className="w-full aspect-square max-h-[340px] flex items-center justify-center neo-card rounded-2xl">
-                <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
-              </div>
-            }
-          >
-            <QrCameraScanner
-              onScanSuccess={(scannedCode) => {
-                onConnect(scannedCode);
-              }}
-              onManualSwitch={() => setActiveTab('MORSE')}
-              className="w-full aspect-square max-h-[min(340px,100%)] shadow-2xl"
-            />
-          </Suspense>
+          <div className="relative w-full aspect-square max-h-[min(340px,100%)] p-1.5">
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+            <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+            <Suspense
+              fallback={
+                <div className="w-full h-full flex items-center justify-center neo-card rounded-2xl">
+                  <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
+                </div>
+              }
+            >
+              <QrCameraScanner
+                onScanSuccess={(scannedCode) => {
+                  onConnect(scannedCode);
+                }}
+                onManualSwitch={() => setActiveTab('MORSE')}
+                className="w-full h-full shadow-2xl"
+              />
+            </Suspense>
+          </div>
         </div>
       )}
 
@@ -414,42 +475,45 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
       {/* ============================================================ */}
       {(targetId || activeTab === 'MORSE') && (
-        <div className={`flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 [&>*]:shrink-0 ${activeBannerText ? '[@media(max-height:620px)]:py-0' : ''}`}>
+        <div className="flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 h-compact:py-0 [&>*]:shrink-0">
           {/* Дисплей сигналов Морзе */}
-          <div className="flex flex-col items-center text-center w-full space-y-2 mb-2 [@media(max-height:620px)]:space-y-1 [@media(max-height:620px)]:mb-1">
-            <div className="flex items-center justify-between w-full px-1">
-              <span className="text-[10px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
-                КОД МОРЗЕ
-              </span>
-              <span className="text-[10px] font-sans text-blue-400 font-bold tracking-wider">
-                {morseBuffer.length}/7
-              </span>
-            </div>
+          <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-0">
+            <div className="neo-dossier-folder-spine" aria-hidden="true" />
+            <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 space-y-2 h-compact:space-y-1">
+              <div className="flex items-center justify-between w-full px-0.5">
+                <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
+                  КОД МОРЗЕ
+                </span>
+                <span className="text-[11px] font-mono text-blue-400 font-bold tracking-wider tabular-nums">
+                  {morseBuffer.length}/7
+                </span>
+              </div>
 
-            <div className={`flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-14 px-3 rounded-2xl bg-zinc-950/95 border border-white/20 w-full shadow-[0_8px_24px_rgba(0,0,0,0.6)] backdrop-blur-md ${activeBannerText ? '[@media(max-height:620px)]:h-8' : '[@media(max-height:620px)]:h-10'}`}>
-              {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
-                const sym = morseBuffer[idx];
-                return (
-                  <div key={idx} className="flex items-center justify-center">
-                    {sym === '.' ? (
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
-                    ) : sym === '-' ? (
-                      <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
-                    ) : idx === morseBuffer.length ? (
-                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-white/60 bg-white/10 animate-pulse transition-all" />
-                    ) : (
-                      <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-all" />
-                    )}
-                  </div>
-                );
-              })}
+              <div className={`neo-dossier-perforation pt-2 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
+                {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
+                  const sym = morseBuffer[idx];
+                  return (
+                    <div key={idx} className="flex items-center justify-center">
+                      {sym === '.' ? (
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                      ) : sym === '-' ? (
+                        <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                      ) : idx === morseBuffer.length ? (
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-all" />
+                      ) : (
+                        <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-all" />
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
             </div>
           </div>
 
           {/* Телеграфный ключ */}
           <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
-            <div className={`w-full flex flex-col items-center space-y-3 ${activeBannerText ? '[@media(max-height:620px)]:space-y-0' : '[@media(max-height:620px)]:space-y-1'}`}>
-              <div className={`relative size-44 [@media(min-height:621px)_and_(max-height:700px)]:size-32 flex items-center justify-center select-none touch-none ${activeBannerText ? '[@media(max-height:620px)]:size-[5.5rem] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : '[@media(max-height:620px)]:size-24'}`}>
+            <div className="w-full flex flex-col items-center space-y-3 [@media(max-height:700px)]:space-y-0">
+              <div className={`relative size-44 h-compact:size-20 [@media(min-height:621px)_and_(max-height:700px)]:size-24 flex items-center justify-center select-none touch-none ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : ''}`}>
                 <svg
                   className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                   viewBox="0 0 180 180"
@@ -492,7 +556,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 [@media(max-height:620px)]:size-20 [@media(max-height:620px)]:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
@@ -509,7 +573,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                           <div className="w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
                         )}
                       </div>
-                      <span className={`text-[10px] font-black uppercase tracking-[0.2em] font-display ${isDashReached ? 'text-blue-100' : 'text-zinc-200'}`}>
+                      <span className={`text-[11px] font-black uppercase tracking-[0.2em] font-display ${isDashReached ? 'text-blue-100' : 'text-zinc-200'}`}>
                         ПЕРЕДАЧА
                       </span>
                     </>
@@ -554,7 +618,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           </div>
 
           {/* Нижняя кнопка отправки кода Морзе */}
-          <div className="w-full pt-2 [@media(max-height:620px)]:pt-0">
+          <div className="w-full pt-2 h-compact:pt-0">
             <Button
               variant="primary"
               fullWidth

@@ -103,14 +103,14 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.3 }}
-            className="fixed inset-0 z-[110] bg-black/70 backdrop-blur-md cursor-pointer"
+            className="fixed inset-0 z-popover bg-black/70 backdrop-blur-md cursor-pointer"
             onClick={closeBanner}
           />
         )}
       </AnimatePresence>
 
       <div
-        className="fixed inset-0 z-[120] select-none pointer-events-none"
+        className="fixed inset-0 z-popover select-none pointer-events-none"
         aria-hidden={!bannerViewer.isOpen}
       >
         <button

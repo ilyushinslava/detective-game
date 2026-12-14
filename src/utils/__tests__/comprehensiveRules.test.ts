@@ -124,14 +124,15 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
   it("Задержание Вора работает от тайного детектива И от патрульного", () => {
     const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
     state.currentTurn = "DETECTIVE";
-    
-    // Через патрульного
-    const patrolOfficer = state.board.flat().find(c => c.id !== state.killerSecretId && c.id !== state.detectiveSecretId)!;
-    state.uniformedOfficers = [patrolOfficer.id];
-    state.killerSecretId = getAdjacentCharacters(state.board, patrolOfficer.id)[0].id;
+    state.detectiveSecretId = state.board[4][4].id;
+    state.uniformedOfficers = [state.board[0][0].id, state.board[0][4].id];
 
-    const nextState = accuseCharacter(state, state.killerSecretId);
-    expect(nextState.winner).toBe("DETECTIVE");
+    const neighborOfPatrol = state.board[0][1].id;
+    const neighborOfChief = state.board[4][3].id;
+    for (const killerSecretId of [neighborOfPatrol, neighborOfChief]) {
+      const nextState = accuseCharacter({ ...state, killerSecretId }, killerSecretId);
+      expect(nextState.winner).toBe("DETECTIVE");
+    }
   });
 });
 

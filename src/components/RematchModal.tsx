@@ -29,7 +29,7 @@ export const RematchModal: React.FC<RematchModalProps> = ({
       <Modal
         isOpen={true}
         maxWidth="max-w-sm"
-        zIndexClass="z-[80]"
+        zIndexClass="z-popover"
         className="items-center"
       >
         <div className="w-16 h-16 rounded-2xl bg-blue-950/60 border border-blue-500/60 text-blue-400 mb-4 shadow-[0_0_20px_rgba(59,130,246,0.3)] flex items-center justify-center shrink-0">
@@ -85,7 +85,7 @@ export const RematchModal: React.FC<RematchModalProps> = ({
     <Modal
       isOpen={true}
       maxWidth="max-w-sm"
-      zIndexClass="z-[80]"
+      zIndexClass="z-popover"
       className="items-center"
     >
       <div className="w-12 h-12 border-4 border-zinc-800 border-t-blue-500 rounded-full animate-spin mb-4" />

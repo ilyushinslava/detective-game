@@ -1,6 +1,7 @@
 import React, { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Textarea } from "../ui/Input";
 import { Icons } from "../ui/Icons";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
@@ -78,7 +79,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       triggerHaptic("success");
       setIsSubmitted(true);
     } catch (err: any) {
-      setErrorMessage(err?.message || "Не удалось отправить сообщение. Попробуйте позже.");
+      console.error("[FeedbackModal] Submit error:", err);
+      setErrorMessage("Не удалось отправить сообщение. Попробуйте позже.");
     } finally {
       setIsSubmitting(false);
     }
@@ -125,7 +127,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
                 Обратная связь
               </h2>
-              <p className="text-[10px] font-mono text-zinc-400">
+              <p className="text-[11px] font-mono text-zinc-400">
                 Сообщите об ошибке или предложите идею
               </p>
             </div>
@@ -133,7 +135,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
           {/* Выбор темы (монохромные иконки, 0 эмодзи) */}
           <div className="space-y-1.5">
-            <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+            <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
               Тема обращения
             </label>
             <div className="grid grid-cols-3 gap-2">
@@ -162,20 +164,20 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           {/* Текстовое поле */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[10px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
                 Текст сообщения
               </label>
-              <span className="text-[10px] font-mono text-zinc-500">
+              <span className="text-[11px] font-mono text-zinc-500">
                 {message.length} / 1000
               </span>
             </div>
-            <textarea
+            <Textarea
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Опишите проблему или предложение..."
               maxLength={1000}
               rows={4}
-              className="w-full bg-zinc-950/80 border border-white/10 rounded-xl p-3 text-sm text-zinc-100 placeholder:text-zinc-600 focus:outline-none focus:border-blue-500/60 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
+              className="p-3 placeholder:text-zinc-600 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
             />
           </div>
 
@@ -205,6 +207,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               {isSubmitting ? "Отправка..." : "Отправить"}
             </Button>
           </div>
+
+          <p className="text-[11px] font-mono text-zinc-500 text-center leading-relaxed">
+            При отправке передаются технические данные: user_id, userAgent и разрешение экрана.
+          </p>
         </form>
       )}
     </Modal>

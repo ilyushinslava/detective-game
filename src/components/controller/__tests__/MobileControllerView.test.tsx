@@ -1,9 +1,138 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { DuelScreen } from "../../duel/DuelScreen";
+import { gameReducer } from "../../../utils/gameReducer";
+import { useState, useRef } from "react";
+import { useAiTurn } from "../../../hooks/useAiTurn";
+import { gameTimerService } from "../../../hooks/useGameTimer";
+import type { GameState } from "../../../types/game";
+import { useMatchEndHandler } from "../../../hooks/useMatchEndHandler";
+import { DUEL_QUESTIONS } from "../../../constants/duelQuestions";
+import { DUEL_CHARACTERS } from "../../../constants/duelCharacters";
+import { TURN_TIME_LIMIT_MS } from "../../../constants/gameRules";
 import { MobileControllerView } from "../MobileControllerView";
 import { createInitialState } from "../../../utils/gameLogic";
 import { Capacitor } from "@capacitor/core";
+
+const noop = () => {};
+
+function OfflineDuel({ initial, record }: { initial: GameState; record: () => void }) {
+  const [gameState, setGameState] = useState(initial);
+  const matchResultRecordedRef = useRef(false);
+  useAiTurn({ gameState, setGameState, isIntroPhase: false, isLobbyOpen: false,
+    setSelectedId: noop, setToastMessage: noop });
+  useMatchEndHandler({ gameState, matchResultRecordedRef, recordMatchResult: record });
+  return <>
+    <output data-testid="history">{gameState.duelHistory?.map(q => q.askerRole).join(",")}</output>
+    <DuelScreen gameState={gameState} onBackToMenu={noop} onRematch={noop}
+      onDispatchAction={action => setGameState(prev => gameReducer(prev, action))} />
+  </>;
+}
+
+describe("LINE_UP — граница экрана и матча", () => {
+  afterEach(() => {
+    cleanup();
+    gameTimerService.reset();
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+  });
+
+  it("каждый ID каталога даёт ответ по признакам секрета и передаёт ход", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const secret = DUEL_CHARACTERS.find(c => c.id === state.killerSecretId)!;
+    expect(new Set(DUEL_QUESTIONS.map(q => q.id)).size).toBe(DUEL_QUESTIONS.length);
+    for (const q of DUEL_QUESTIONS) {
+      const next = gameReducer(state, { type: "DUEL_ASK_QUESTION", payload: { questionId: q.id } });
+      expect(next.duelHistory).toMatchObject([{ questionId: q.id, answer: q.check(secret.attributes) }]);
+      expect(next.currentTurn).toBe("KILLER");
+    }
+  });
+
+  it("вопрос экрана передаёт ход боту, ответ возвращается через корень", () => {
+    vi.useFakeTimers();
+    render(<OfflineDuel initial={createInitialState("LINE_UP", "AI", "DETECTIVE")} record={vi.fn()} />);
+    fireEvent.click(screen.getByText("Задать вопрос"));
+    fireEvent.click(screen.getByText("Это мужчина?"));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
+    expect(screen.getByTestId("history").textContent).toBe("DETECTIVE");
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    act(() => vi.advanceTimersByTime(2200));
+    expect(screen.getByTestId("history").textContent).toBe("DETECTIVE,KILLER");
+    expect(screen.getByText("Ход: Следователь")).toBeDefined();
+  });
+
+  it("при передаче устройства скрывает поле до подтверждения нового игрока", () => {
+    render(<OfflineDuel initial={createInitialState("LINE_UP", "PVP", "DETECTIVE")} record={vi.fn()} />);
+    fireEvent.click(screen.getByText("Задать вопрос"));
+    fireEvent.click(screen.getByText("Это мужчина?"));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
+    expect(screen.queryByTestId("my-character-highlight")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Я взял телефон" }));
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+  });
+
+  it("офлайн-таймаут передаёт ход ровно один раз", () => {
+    render(<OfflineDuel initial={createInitialState("LINE_UP", "AI", "DETECTIVE")} record={vi.fn()} />);
+    act(() => gameTimerService.setSeconds(30));
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    expect(screen.getByText("30s")).toBeDefined();
+  });
+
+  it("сетевой экран отображает серверную паузу, возобновление и новый ход без клиентского таймаута", () => {
+    vi.useFakeTimers();
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    const props = { onRematch: noop, onBackToMenu: noop, onDispatchAction: vi.fn() };
+    const view = render(<DuelScreen {...props} gameState={state} turnTimerRemainingMs={12700} isTurnTimerPaused />);
+    act(() => vi.advanceTimersByTime(31000));
+    expect(screen.getByText("13s")).toBeDefined();
+    expect(screen.getByText("Задать вопрос").closest("button")?.disabled).toBe(true);
+    view.rerender(<DuelScreen {...props} gameState={state} turnTimerRemainingMs={11700} />);
+    expect(screen.getByText("12s")).toBeDefined();
+    expect(screen.getByText("Задать вопрос").closest("button")?.disabled).toBe(false);
+    const next = gameReducer(state, { type: "TURN_TIMEOUT" });
+    view.rerender(<DuelScreen {...props} gameState={next} turnTimerRemainingMs={TURN_TIME_LIMIT_MS} />);
+    expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    expect(screen.getByText("30s")).toBeDefined();
+    expect(props.onDispatchAction).not.toHaveBeenCalled();
+  });
+
+  it("пульт отправляет явно выбранную дальнюю цель, корень принимает все 25 карт", () => {
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    state.detectiveSecretId = state.board[0][0].id;
+    const far = state.board[4][4];
+    state.killerSecretId = far.id;
+    expect(state.board.flat()).toHaveLength(25);
+    for (const { id } of state.board.flat()) {
+      const next = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: id } });
+      expect(next.duelAccusations).toMatchObject([{ targetId: id }]);
+    }
+    expect(gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: "absent" } })).toBe(state);
+    const dispatch = vi.fn();
+    render(<MobileControllerView gameState={state} playerRole="DETECTIVE" onDispatchAction={dispatch} />);
+    expect(screen.getByTestId("controller-locator").children).toHaveLength(25);
+    fireEvent.click(screen.getByRole("button", { name: /Обвинение/i }));
+    expect(screen.queryByText("Подтвердить")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: far.name }));
+    fireEvent.click(screen.getByRole("button", { name: /Обвинение/i }));
+    fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
+    expect(dispatch).toHaveBeenCalledWith({ type: "DUEL_ACCUSE", payload: { targetId: far.id } });
+  });
+
+  it("победа с экрана записывается в профиль один раз при ререндерах", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const target = state.board.flat().find(c => c.id === state.killerSecretId)!;
+    const recordMatchResult = vi.fn();
+    const view = render(<OfflineDuel initial={state} record={recordMatchResult} />);
+    expect(recordMatchResult).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: target.name }));
+    fireEvent.click(screen.getByText("Выдвинуть обвинение"));
+    expect(screen.getByText("Победа Следователя!")).toBeDefined();
+    view.rerender(<OfflineDuel initial={state} record={() => recordMatchResult()} />);
+    expect(recordMatchResult).toHaveBeenCalledTimes(1);
+    expect(recordMatchResult).toHaveBeenCalledWith(true, expect.objectContaining({ mode: "LINE_UP", winnerRole: "DETECTIVE" }));
+  });
+});
 
 describe("MobileControllerView Component", () => {
   afterEach(() => {
@@ -30,6 +159,19 @@ describe("MobileControllerView Component", () => {
     fireEvent.click(screen.getByTestId(`${card}-${hand[1]}`));
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith({ type: action, payload: { targetId: hand[1] } });
+  });
+
+  it("sends the question selected in the catalogue", () => {
+    const state = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    const dispatch = vi.fn();
+    render(<MobileControllerView gameState={state} playerRole="DETECTIVE" onDispatchAction={dispatch} />);
+
+    fireEvent.click(screen.getByRole("button", { name: /Вопрос/i }));
+    expect(dispatch).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByText("Это мужчина?"));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
+    expect(dispatch).toHaveBeenCalledWith({ type: "DUEL_ASK_QUESTION", payload: { questionId: "q_gender_male" } });
   });
 
   it("renders waiting screen when it is not player's turn", () => {
@@ -160,11 +302,11 @@ describe("MobileControllerView Component", () => {
     expect(screen.getByText(/ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ РЯДА #1/i)).toBeDefined();
 
     // Go back to Этап 1
-    fireEvent.click(screen.getByRole("button", { name: /Назад к выбору линии/i }));
+    fireEvent.click(screen.getByRole("button", { name: /К выбору линии/i }));
     expect(screen.getByText(/ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА/i)).toBeDefined();
 
     // Cancel -> returns to main screen
-    fireEvent.click(screen.getByRole("button", { name: /Отмена и возврат к пульту/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Назад к пульту/i }));
     expect(screen.getByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeDefined();
   });
 
@@ -339,5 +481,73 @@ describe("MobileControllerView Component", () => {
 
     fireEvent.click(exitBtn);
     expect(onLeaveLobbySpy).toHaveBeenCalledTimes(1);
+  });
+
+  it("THIEF_HUNT Police: switches 3x3 locator to patrol officers, allows arresting officer neighbor and blocks arresting officer self", () => {
+    const state = createInitialState("THIEF_HUNT", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    state.detectiveSecretId = state.board[0][0].id;
+    const officer1 = state.board[4][3];
+    const officer2 = state.board[0][4];
+    const officer1Neighbor = state.board[4][4];
+    state.uniformedOfficers = [officer1.id, officer2.id];
+    state.killerSecretId = officer1Neighbor.id;
+
+    const onDispatch = vi.fn();
+    render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="DETECTIVE"
+        onDispatchAction={onDispatch}
+      />
+    );
+
+    // Переключатель секторов (Шеф + 2 патрульных) отображается
+    expect(screen.getByTestId("patrol-sector-switcher")).toBeDefined();
+    expect(screen.getByTestId("locator-anchor-officer-0")).toBeDefined();
+    expect(screen.getByTestId("locator-anchor-officer-1")).toBeDefined();
+
+    // Переключаемся на сектор 1-го патрульного
+    fireEvent.click(screen.getByTestId("locator-anchor-officer-0"));
+
+    // В центре — сам патрульный с бейджем ПАТРУЛЬ; при его выборе Задержание заблокировано, а Вызов патруля активен
+    const officerCenterBtn = screen.getByRole("button", { name: officer1.name });
+    fireEvent.click(officerCenterBtn);
+    const accuseBtn = screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement;
+    const patrolBtn = screen.getByRole("button", { name: /Вызов патруля/i }) as HTMLButtonElement;
+    expect(accuseBtn.disabled).toBe(true);
+    expect(patrolBtn.disabled).toBe(false);
+
+    // Выбираем соседа 1-го патрульного и выполняем Задержание
+    const neighborCard = screen.getByRole("button", { name: officer1Neighbor.name });
+    fireEvent.click(neighborCard);
+    expect((screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement).disabled).toBe(false);
+
+    fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+
+    expect(onDispatch).toHaveBeenCalledWith({
+      type: "ACCUSE",
+      payload: { targetId: officer1Neighbor.id },
+    });
+  });
+
+  it("рендерит тактическую рамку-видоискатель с L-скобками и наклеенную бирку ВЫ на центральной клетке локатора 3×3", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+
+    render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="DETECTIVE"
+        onDispatchAction={vi.fn()}
+      />
+    );
+
+    const brackets = screen.getByTestId("locator-viewfinder-brackets");
+    expect(brackets.querySelectorAll(".neo-vf-corner").length).toBe(4);
+    const sticker = screen.getByTestId("locator-self-sticker");
+    expect(sticker.className).toContain("neo-agent-sticker");
+    expect(sticker.textContent?.trim()).toBe("ВЫ");
   });
 });

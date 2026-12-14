@@ -21,8 +21,8 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768
       await expect(tables).toBeInViewport({ ratio: 1 });
       await expectNoDocumentScroll(page);
       await tables.tap();
-      const openRooms = page.getByRole("button", { name: /Открытые игры/ });
-      const privateRooms = page.getByRole("button", { name: /Приватные игры/ });
+      const openRooms = page.getByRole("button", { name: /Открытые/ });
+      const privateRooms = page.getByRole("button", { name: /Приватные/ });
       await expect(openRooms).toBeInViewport({ ratio: 1 });
       await expect(privateRooms).toBeInViewport({ ratio: 1 });
       await expect(page.getByRole("button", { name: /Создать партию/ })).toBeInViewport({ ratio: 1 });

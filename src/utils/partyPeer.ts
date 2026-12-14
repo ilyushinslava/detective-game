@@ -159,7 +159,7 @@ class PartyService {
   private failedAttempts: number = 0;
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
-    const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0] || "detective-game-server.partykit.dev";
+    const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0];
     const isLocalHost = (hostname: string) =>
       hostname === "localhost" ||
       hostname === "127.0.0.1" ||
@@ -177,7 +177,7 @@ class PartyService {
         window.location?.host
       ) {
         const hostname = (window.location.hostname || "").toLowerCase();
-        // Статический GitHub Pages не поддерживает WebSocket same-origin — переключаемся на PartyKit
+        // Статический GitHub Pages не поддерживает WebSocket same-origin — используем резервный шлюз
         if (hostname.endsWith(".github.io")) {
           return {
             wsProtocol: "wss:",

@@ -23,9 +23,6 @@ export const CSP_CONNECT_SRC_BASE: readonly string[] = [
   // Supabase: REST/RPC по HTTPS и Realtime по WSS
   "https://*.supabase.co",
   "wss://*.supabase.co",
-  // PartyKit Cloud (WebSocket + HTTP-эндпоинты list/resolve/verify_morse)
-  "https://*.partykit.dev",
-  "wss://*.partykit.dev",
   // Резервный standalone-шлюз из GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS
   "https://*.onrender.com",
   "wss://*.onrender.com",
@@ -52,7 +49,7 @@ export interface CspConfig {
  * - `font-src 'self' data:` — только локальные шрифты (self-hosted) и data-URI без обращения к внешним CDN.
  * - `img-src 'self' data: blob:` — ассеты, data-URI и blob (QR-сканер, canvas).
  * - `media-src 'self' data: blob: mediastream:` — звуки из public/sounds и аудиопотоки.
- * - `connect-src` — Supabase, PartyKit, fallback-шлюз и loopback для preview.
+ * - `connect-src` — Supabase, Worker, fallback-шлюз и loopback для preview.
  * - `worker-src 'self' blob:` — service worker PWA и blob-воркеры.
  * - `object-src 'none'` — полный запрет плагинов/`<object>`.
  * - `base-uri 'self'` — запрет подмены `<base>` (защита от инъекций относительных путей).
@@ -91,6 +88,14 @@ export interface CspVitePlugin {
   name: string;
   apply: "build";
   transformIndexHtml: (html: string) => string;
+}
+
+export function gatewaySources(value = ""): string[] {
+  const gateway = value.trim();
+  if (!gateway || /^(self|same-origin)$/i.test(gateway)) return [];
+  const url = new URL(gateway.includes("://") ? gateway : "https://" + gateway);
+  const secure = url.protocol === "https:" || url.protocol === "wss:";
+  return (secure ? ["https://", "wss://"] : ["http://", "ws://"]).map(prefix => prefix + url.host);
 }
 
 /**

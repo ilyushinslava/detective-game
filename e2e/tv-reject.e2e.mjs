@@ -62,7 +62,7 @@ async function expectDesktopMatchGeometry(page) {
   try {
     for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
       await page.setViewportSize({ width, height });
-      for (const name of [/^Заново$/i, /^Роль$/i, /^Задержание$/i, /^Досье \(/i]) {
+      for (const name of [/^Заново$/i, /^Правила и роли$/i, /^Задержание$/i, /^Досье \(/i]) {
         await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       }
       const match = page.locator(".mobile-match");
@@ -180,7 +180,7 @@ test("Общий ТВ и личные клиенты получают разны
       (packets) => packets.some((packet) => packet.type === "STATE_UPDATE" && packet.status === "PLAYING")
     )).toBe(true);
     await Promise.all([
-      expect(tv.getByText("АКТИВНЫЙ ИГРОК", { exact: true })).toBeVisible(),
+      expect(tv.getByText(/^ХОД: \S+/)).toBeVisible(),
       expect(mobile.getByRole("button", { name: "Маневр", exact: true })).toBeVisible(),
       expect(desktop.getByTitle("Пауза и меню")).toBeVisible(),
     ]);

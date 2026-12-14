@@ -13,6 +13,8 @@ dist-android/
 dist-ssr
 *.local
 .partykit/
+.wrangler/
+.dev.vars*
 
 # Editor directories and files
 .vscode/*

@@ -1,0 +1,9 @@
+{
+  "extends": "./tsconfig.app.json",
+  "compilerOptions": {
+    "types": ["@cloudflare/workers-types", "node", "vite/client"],
+    "tsBuildInfoFile": "./.wrangler/worker.tsbuildinfo"
+  },
+  "include": ["src/server/worker.ts"],
+  "exclude": []
+}

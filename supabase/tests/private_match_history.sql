@@ -138,6 +138,21 @@ BEGIN
         OR (SELECT count(*) FROM public.match_participants) <> 1 THEN
         RAISE EXCEPTION 'A shared match exposed another participant row';
     END IF;
+    IF EXISTS (SELECT 1 FROM public.matches WHERE id = '20000000-0000-0000-0000-000000000002')
+        OR EXISTS (SELECT 1 FROM public.match_participants WHERE profile_id <> auth.uid()) THEN
+        RAISE EXCEPTION 'Opponent can read private history';
+    END IF;
+    BEGIN
+        UPDATE public.matches SET winner_role = 'DETECTIVE'
+        WHERE id = '20000000-0000-0000-0000-000000000002';
+        RAISE EXCEPTION 'Client has match update permission';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
+    BEGIN
+        DELETE FROM public.match_participants WHERE profile_id = '10000000-0000-0000-0000-000000000002';
+        RAISE EXCEPTION 'Client has participation delete permission';
+    EXCEPTION WHEN insufficient_privilege THEN NULL;
+    END;
 END $$;
 
 SET LOCAL request.jwt.claim.sub = '10000000-0000-0000-0000-000000000004';

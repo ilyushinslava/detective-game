@@ -88,7 +88,7 @@ describe("PartyKit Edge Supabase adapters", () => {
     await expect(unavailableVerify!(validToken)).resolves.toEqual({ status: "unavailable" });
   });
 
-  it("сохраняет матч в PartyKit storage, доставляет RPC record_trusted_match_result и поддерживает recover/claim", async () => {
+  it.each(["recorded", "already_recorded"])("доставляет результат через recover/claim с ответом %s", async (status) => {
     const backing = new Map<string, unknown>();
     const storage = {
       get: async <T,>(k: string) => backing.get(k) as T | undefined,
@@ -102,7 +102,10 @@ describe("PartyKit Edge Supabase adapters", () => {
         url: String(input),
         body: JSON.parse(String(init?.body ?? "{}")),
       });
-      return new Response(JSON.stringify("recorded"), {
+      if (status === "already_recorded" && rpcCalls.length === 1) {
+        throw new Error("Connection lost after commit");
+      }
+      return new Response(JSON.stringify(status), {
         status: 200,
         headers: { "Content-Type": "application/json" },
       });
@@ -149,7 +152,10 @@ describe("PartyKit Edge Supabase adapters", () => {
 
     // claim привязывает второго игрока и автоматически доставляет RPC в Supabase
     await expect(store!.claim(matchId, 1, cred1.key, profile1)).resolves.toBe("bound");
-    expect(rpcCalls).toHaveLength(1);
+    const attempts = status === "recorded" ? 1 : 2;
+    expect(rpcCalls).toHaveLength(attempts);
+    if (attempts === 2) expect(rpcCalls[1]).toEqual(rpcCalls[0]);
+    expect([...backing.values()]).toContainEqual(expect.objectContaining({ delivered: true }));
     expect(rpcCalls[0].url).toBe(`${supabaseUrl}/rest/v1/rpc/record_trusted_match_result`);
     expect(rpcCalls[0].body).toMatchObject({
       p_match_id: matchId,
@@ -162,6 +168,7 @@ describe("PartyKit Edge Supabase adapters", () => {
     // Повторный claim тем же профилем идемпотентен, другим — conflict
     await expect(store!.claim(matchId, 1, cred1.key, profile1)).resolves.toBe("already_bound");
     await expect(store!.claim(matchId, 1, cred1.key, profile0)).resolves.toBe("conflict");
+    expect(rpcCalls).toHaveLength(attempts);
   });
 
   it("GameRoomServer автоматически подключает Supabase из room.env в среде PartyKit", () => {

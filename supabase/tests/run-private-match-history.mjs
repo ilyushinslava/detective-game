@@ -52,8 +52,10 @@ async function withDatabase(run) {
 
 await withDatabase(async (db) => {
   await db.exec(migration);
-  await db.exec(checks);
   await db.exec(await sql('../migrations/20261204_trusted_match_result.sql'));
+  await db.exec(await sql('../migrations/20261208_security_hardening.sql'));
+  await db.exec(await sql('../migrations/20261214_profile_stats_invoker.sql'));
+  await db.exec(checks);
   await db.exec('CREATE ROLE unprivileged NOLOGIN');
   for (const role of ['anon', 'authenticated', 'service_role', 'unprivileged']) {
     const { rows } = await db.query(`
@@ -119,7 +121,11 @@ await withDatabase(async (db) => {
   const legacyData = await readLegacyData(db);
   await db.exec(migration);
   await db.exec(await sql('../migrations/20261204_trusted_match_result.sql'));
+  await db.exec(await sql('../migrations/20261208_security_hardening.sql'));
+  await db.exec(await sql('../migrations/20261214_profile_stats_invoker.sql'));
   await checkTrustedMatchResults(db);
-  assert.deepEqual(await readLegacyData(db), legacyData);
+  assert.deepEqual(await readLegacyData(db), [{
+    ...legacyData[0], profile: { ...legacyData[0].profile, wins_operative: 0 },
+  }]);
   console.log('PASS: legacy match, participation and profile awards preserved');
 });

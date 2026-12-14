@@ -85,7 +85,7 @@ export function TvRoundEvidence({
           </span>
         </div>
         {isOpen && (
-          <p data-testid="tv-evidence-text" className="evidence-slip max-h-14 overflow-y-auto custom-scrollbar sm:max-h-none px-1.5 sm:px-3 pb-1 text-xs sm:text-sm font-sans font-medium text-zinc-200 leading-snug break-words">
+          <p data-testid="tv-evidence-text" className="evidence-slip max-h-10 overflow-y-auto custom-scrollbar sm:max-h-none px-1.5 sm:px-3 pb-1 text-xs sm:text-sm font-sans font-medium text-zinc-200 leading-snug break-words">
             {evidence}
           </p>
         )}

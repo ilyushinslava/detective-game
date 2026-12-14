@@ -181,11 +181,11 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             >
               <span className="neo-stamp-band-text">
                 {spyMeta && (
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-rose-500'}`} />
+                  <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-rose-500'}`} />
                 )}
                 <span>
                   {isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? (spyMeta?.name ? `РАСКРЫТ: ${spyMeta.name.toUpperCase()}` : 'РАСКРЫТ')
+                    ? <>РАСКРЫТ{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
                     : char.isArrested
                       ? 'АРЕСТОВАН'
                       : isManiacMode(mode)

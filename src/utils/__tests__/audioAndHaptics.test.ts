@@ -283,6 +283,28 @@ describe("Звуковая система и тактильный отклик (
           .filter((a) => a.src.includes("slide-"))
           .reduce((acc, a) => acc + a.play.mock.calls.length, 0);
         expect(slidePlaysAfterEcho).toBe(1);
+
+        const playing = () => createdAudios.filter((audio) => !audio.paused);
+        now += 500;
+        soundManager.play("win");
+        soundManager.play("radar");
+        expect(playing().map(a => a.src)).toEqual([expect.stringContaining("radar-")]);
+        now += 150;
+        soundManager.play("click");
+        now += 20;
+        soundManager.play("tapMenu");
+        expect(playing().map(a => a.src)).toEqual([expect.stringContaining("click.mp3")]);
+        for (let i = 0; i < 3; i++) {
+          expect(soundManager.toggleSfx()).toBe(false);
+          soundManager.play("arrest");
+          expect(playing()).toHaveLength(0);
+          expect(soundManager.toggleSfx()).toBe(true);
+          soundManager.play("tapMenu");
+          expect(playing()).toHaveLength(0);
+        }
+        now += 90;
+        soundManager.play("tapMenu");
+        expect(playing()).toHaveLength(1);
       } finally {
         soundManager.stopAll();
         (soundManager as any).audioPool.clear();

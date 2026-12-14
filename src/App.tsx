@@ -473,22 +473,15 @@ export default function App() {
         setIsDevPanelOpen((prev) => !prev);
       }
     };
-    const handleUserInteraction = () => {
-      soundManager.unlockAudioContext();
-    };
     const handleContextMenu = (e: MouseEvent) => {
       e.preventDefault();
     };
 
     window.addEventListener("keydown", handleKeyDown);
-    window.addEventListener("pointerdown", handleUserInteraction, { once: true, passive: true });
-    window.addEventListener("keydown", handleUserInteraction, { once: true, passive: true });
     window.addEventListener("contextmenu", handleContextMenu);
 
     return () => {
       window.removeEventListener("keydown", handleKeyDown);
-      window.removeEventListener("pointerdown", handleUserInteraction);
-      window.removeEventListener("keydown", handleUserInteraction);
       window.removeEventListener("contextmenu", handleContextMenu);
     };
   }, []);

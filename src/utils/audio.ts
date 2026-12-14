@@ -317,24 +317,19 @@ class SoundController {
     }
 
     // Анти-дребезг: защита от двойного триггера одинаковых SFX в коротком окне
-    const last = this.lastPlayTime.get(type) || 0;
+    const debounceKey = type === 'tapMenu' ? 'click' : type;
+    const last = this.lastPlayTime.get(debounceKey);
     const minInterval = this.getMinDebounceMs(type);
-    if (now - last < minInterval) return;
-    this.lastPlayTime.set(type, now);
+    if (last !== undefined && now - last < minInterval) return;
+    this.lastPlayTime.set(debounceKey, now);
 
     // Защита от наложения каналов (Web Audio + HTMLAudio fallback)
-    if (isJingleSound) {
+    if (isJingleSound || isActionSound) {
       this.lastActionSoundTime = now;
-      this.stopChannel('ui');
-      this.stopChannel('action');
-      this.stopChannel('jingle');
-    } else if (isActionSound) {
-      this.lastActionSoundTime = now;
-      this.stopChannel('ui');
-      this.stopChannel('action');
-    } else if (isUiSound) {
-      this.stopChannel('ui');
     }
+    this.stopChannel('ui');
+    this.stopChannel('action');
+    this.stopChannel('jingle');
 
     const variations = SOUND_LIBRARY[type];
     if (!variations || variations.length === 0) return;

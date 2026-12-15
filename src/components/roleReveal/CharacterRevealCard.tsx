@@ -93,7 +93,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
             <line x1="8" y1="11" x2="14" y2="11" />
           </svg>
           <span className="text-[11px] font-mono font-semibold text-zinc-300 uppercase tracking-wider">
-            Нажмите для просмотра полного фото
+            Открыть портрет
           </span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-display font-bold text-white uppercase tracking-wider leading-none drop-shadow-md">

@@ -199,26 +199,11 @@ export const RoleRevealModal = ({
   };
 
   const isRedTheme = playerRole === "KILLER";
-  const currentRoleName = isRedTheme ? role1Name : role2Name;
-
-  const themeClasses = isRedTheme
-    ? {
-        text: "text-rose-400",
-        border: "border-rose-500/50",
-        shadow: "shadow-[0_0_20px_rgba(225,29,72,0.2)]",
-        button: "neo-button-danger rounded-xl h-12 shadow-lg",
-      }
-    : {
-        text: "text-blue-400",
-        border: "border-blue-500/50",
-        shadow: "shadow-[0_0_20px_rgba(37,99,235,0.2)]",
-        button: "neo-button-primary rounded-xl h-12 shadow-lg",
-      };
 
   const getOpponentText = (roleName: string) => {
     if (opponent === "ONLINE") return `Игрок в сети (${roleName})`;
     if (opponent === "PVP") return `Второй игрок (${roleName})`;
-    return `Бот-компьютер (${roleName})`;
+    return `ИИ-соперник (${roleName})`;
   };
 
   // ЭКРАН ОЖИДАНИЯ СОПЕРНИКА В ОНЛАЙНЕ
@@ -319,7 +304,7 @@ export const RoleRevealModal = ({
                 Агент 1: {role1Name}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
-                Передайте устройство Первому агенту. Личность является строго секретной.
+                Передайте устройство первому агенту. Держите личность в тайне.
               </p>
             </div>
             <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">

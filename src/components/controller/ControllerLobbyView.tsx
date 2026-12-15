@@ -2,7 +2,6 @@ import React from 'react';
 import type { GameModeType } from '../../types/game';
 import { GAME_MODES_META } from '../../constants/gameMeta';
 import { Button } from '../ui/Button';
-import { Icons } from '../ui/Icons';
 import { triggerHaptic } from '../../utils/haptics';
 
 export interface ControllerLobbyViewProps {

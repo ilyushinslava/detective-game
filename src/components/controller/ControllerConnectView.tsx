@@ -86,9 +86,6 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     safeLocalStorage.setItem('crime_city_controller_callsign', val);
   };
 
-  // ==========================================
-  // Стейт вкладки МОРЗЕ (Телеграфный ключ)
-  // ==========================================
   const [morseBuffer, setMorseBuffer] = useState<string>('');
   const [isKeyDown, setIsKeyDown] = useState<boolean>(false);
   const [holdProgress, setHoldProgress] = useState<number>(0);
@@ -442,9 +439,6 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* ВКЛАДКА 1: КАМЕРА (Встроенный QR-сканер)                       */}
-      {/* ============================================================ */}
       {!targetId && activeTab === 'CAMERA' && (
         <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
           <div className="relative w-full aspect-square max-h-[min(340px,100%)] p-1.5">
@@ -471,12 +465,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         </div>
       )}
 
-      {/* ============================================================ */}
-      {/* ВКЛАДКА 2: МОРЗЕ (Телеграфный ключ)                          */}
-      {/* ============================================================ */}
       {(targetId || activeTab === 'MORSE') && (
         <div className="flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 h-compact:py-0 [&>*]:shrink-0">
-          {/* Дисплей сигналов Морзе */}
           <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-0">
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 space-y-2 h-compact:space-y-1">

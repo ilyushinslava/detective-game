@@ -5,6 +5,14 @@
 > Дата обновления: **2026-12-15**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
+## Аудит и зачистка следов ИИ (`chore/ai-cleanup-audit`), 2026-12-15
+
+- Ветка `chore/ai-cleanup-audit` от `main` (`5257612`). Удалены 3 забытых временных Playwright-конфига из корня (`.online-independent.config.mjs`, `.online-monitor.config.mjs`, `.stability-local.config.mjs`), 81 строка мёртвого CSS в `src/index.css`, неиспользуемые импорты и локальные переменные в `src/`, декоративные баннеры `// ====` и шаблонные комментарии.
+- Зачищен канцелярит и дубли в UI-текстах (`ru.ts`, `ModeShowcase.tsx`, `RoleRevealModal.tsx`, `HostTvRemoteModal.tsx`, `TvVictoryScreen.tsx`, `rulesData.ts`, `BiometricSlider.tsx`, `CreateRoomModal.tsx`, `QrCameraScanner.tsx`, `AuthModal.tsx`, `RecoveryKeyView.tsx`, `MobileControllerView.tsx`). На мобильном экране убран дубль заголовка «Быстрая игра» и лишняя рамка вокруг hero-блока.
+- Все продуктовые инварианты сохранены (`LINE_UP` видим, F5-возврат, имена 4 персонажей, дебаунс 85 мс, Android TV детекция, тач-таргеты шапки ≥ 44×44 px, автономный LAN-запуск).
+- Проверки: все 3 конфига TypeScript (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.worker.json`), полный Vitest (238/238 файлов, 1989/1989 тестов; 119/119 в `src/`), `npm run build` и локальный Playwright (1280×720 и 390×844) прошли.
+- Следующий шаг: ревью отчёта с идеями улучшений, при необходимости `git push origin chore/ai-cleanup-audit`. Незакоммиченные правки на `fix/visual-ux-audit` сохранены в `git stash`.
+
 ## Render, 2026-12-15
 
 - Локальная настройка завершена в `main` по прямому запросу владельца. Blueprint `render.yaml` запускает standalone на Node 24.14.1 (node:sqlite), Free, автодеплой, `0.0.0.0:$PORT` (по умолчанию 1999), проверка `/health`. GitHub Pages и localhost разрешены. Основной и запасной адрес — `detective-game-server.onrender.com`. LINE_UP без изменений.

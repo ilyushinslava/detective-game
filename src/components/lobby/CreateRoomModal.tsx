@@ -125,7 +125,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
               disabled={isCreating}
               className="flex-1 text-[11px] font-black tracking-widest uppercase"
             >
-              {isCreating ? "Инициализация..." : "Создать"}
+              {isCreating ? "Создание..." : "Создать"}
             </Button>
           </div>
         </div>

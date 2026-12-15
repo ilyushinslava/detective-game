@@ -27,7 +27,6 @@ export function ControllerMatchResult({
       className="flex h-[100dvh] w-full max-w-full flex-col justify-between bg-background-controller p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
-      {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div
         aria-hidden="true"
         className={`absolute inset-0 neo-controller-atmosphere ${
@@ -35,7 +34,6 @@ export function ControllerMatchResult({
         } pointer-events-none`}
       />
 
-      {/* Шапка */}
       <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
           <span
@@ -61,9 +59,7 @@ export function ControllerMatchResult({
         )}
       </div>
 
-      {/* Центральный блок */}
       <div className="flex-1 flex flex-col justify-center items-center gap-3 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
-        {/* Статус победы */}
         <div className="text-center shrink-0">
           <div
             className={`text-xs font-mono uppercase tracking-[0.22em] font-bold mb-1 ${
@@ -81,9 +77,7 @@ export function ControllerMatchResult({
           </h2>
         </div>
 
-        {/* Разоблачение: Мой персонаж vs Оппонент */}
         <div className="grid grid-cols-2 gap-2.5 w-full">
-          {/* Карточка игрока */}
           <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
             <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
             <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
@@ -97,7 +91,6 @@ export function ControllerMatchResult({
             <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">{roleName}</div>
           </div>
 
-          {/* Карточка оппонента */}
           <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
             <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
             <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
@@ -115,7 +108,6 @@ export function ControllerMatchResult({
         </div>
       </div>
 
-      {/* Нижняя панель действий / Реванш */}
       <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
         {isHost ? (
           <div className="flex flex-col gap-2">

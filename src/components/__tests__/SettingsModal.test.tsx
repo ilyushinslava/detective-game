@@ -29,6 +29,8 @@ vi.mock("../../utils/partyPeer", () => ({
     fetchPublicRooms: vi.fn().mockResolvedValue([]),
     connect: vi.fn(),
     disconnect: vi.fn(),
+    isGatewayWaking: false,
+    subscribe: vi.fn(() => () => {}),
   },
 }));
 

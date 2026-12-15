@@ -11,7 +11,6 @@ import { DuelQuestionCatalogModal } from "./DuelQuestionCatalogModal";
 import { DuelCandidatesSheet } from "./DuelCandidatesSheet";
 import { DuelAccuseModal } from "./DuelAccuseModal";
 import { PauseModal } from "../PauseModal";
-import { characterImages } from "../../constants/characterImages";
 
 interface DuelScreenProps {
   onBackToMenu: () => void;

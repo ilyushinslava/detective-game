@@ -1,7 +1,6 @@
 import React from "react";
 import type { GameModeType, OpponentType, Role } from "../../types/game";
 import type { GameModeCardData } from "../../constants/gameMeta";
-import { GAME_MODES_META } from "../../constants/gameMeta";
 import { Button } from "../ui/Button";
 import { Card } from "../ui/Card";
 import { Badge } from "../ui/Badge";
@@ -80,7 +79,6 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   onStartOffline,
 }) => {
   const summaryItems = getModeSummaryItems(modeData.id);
-  const modeMeta = GAME_MODES_META[modeData.id];
   const bannerPath = modeBanners[modeData.id];
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   const modeBannerSrc = bannerPath ? `${base}${bannerPath.startsWith("/") ? bannerPath : "/" + bannerPath}` : null;
@@ -100,7 +98,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
             <div
               onClick={(e) => onOpenBanner(e, modeBannerSrc, modeData.title)}
               className="relative w-full h-[100px] sm:h-[120px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border border-white/15 border-t-white/25 shadow-lg cursor-pointer group select-none bg-zinc-950"
-              title="Нажмите для просмотра полного фото"
+              title="Открыть изображение"
             >
               <span className="neo-vf-corner neo-vf-tl" />
               <span className="neo-vf-corner neo-vf-tr" />

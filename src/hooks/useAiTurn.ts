@@ -5,8 +5,6 @@ import { partyService } from "../utils/partyPeer";
 import { soundManager } from "../utils/audio";
 import {
   calculateNextAIMove,
-  getKillerAIMove,
-  getDetectiveAIMove,
   getSecretServiceAIMove,
   getThiefAIMove,
   getPoliceAIMove,

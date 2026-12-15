@@ -2314,10 +2314,6 @@ export default class GameRoomServer {
         return;
       }
 
-      const isSoloTvPassAndPlay =
-        this.state.isPassAndPlay === true ||
-        (Object.keys(this.state.players).length === 1 && Object.keys(this.state.tvDisplays).length > 0);
-
       const validation = this.validateActionLogic(action, player, isTvSender);
       if (!validation.valid) {
         console.warn(`[GameRoomServer] Action ${action.type} rejected: ${validation.reason}`);

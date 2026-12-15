@@ -52,13 +52,8 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 }) => {
   return (
     <>
-      {/* ========================================================================= */}
-      {/* 1. ДЕСКТОП (lg и выше) - СХЕМА «ГЛАВНОЕ МЕНЮ: ЛОКАЛЬНЫЙ ХАБ И БЫСТРЫЕ ДЕЙСТВИЯ» */}
-      {/* ========================================================================= */}
       <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
-        {/* Десктопный Hero-блок без резких рамок и синего прямоугольника */}
         <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0 [@media(max-height:720px)]:py-1">
-          {/* Мягкая радиальная подсветка без видимых углов и прямоугольных швов */}
           <div className="absolute w-96 h-20 rounded-full bg-zinc-800/25 blur-3xl pointer-events-none -z-10" />
 
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-400 drop-shadow-[0_4px_25px_rgba(255,255,255,0.15)] leading-tight">
@@ -74,7 +69,6 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
         </div>
 
         <div className="flex flex-row gap-x-6 xl:gap-x-10 w-full shrink-0 items-start">
-          {/* Левая колонка: Обучение/Справочник + Сетка 3-х режимов (PVE, PVP, TV широкий) */}
           <LobbyGrid
             onSelectSolo={onSelectSolo}
             onSelectLocalDuel={onSelectLocalDuel}
@@ -84,7 +78,6 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             t={t}
           />
 
-          {/* Правая колонка: Терминал быстрого доступа (Быстрая игра + сетевые столы) */}
           <NetworkSidebar
             hasActiveGame={hasActiveGame}
             onResumeGame={onResumeGame}
@@ -97,17 +90,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
         </div>
       </main>
 
-      {/* ========================================================================= */}
-      {/* 2. МОБИЛКА (до lg) - ОРИГИНАЛЬНАЯ BOTTOM-HEAVY THUMB-ZONE (СНИЗУ ВВЕРХ)   */}
-      {/* ========================================================================= */}
       <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 [@media(min-height:621px)_and_(max-height:700px)]:pb-2 h-compact:gap-1 h-compact:py-1">
-        {/* [ВЕРХНЯЯ ПОЛОВИНА]: Премиальная кинематографичная типографика (Cinematic Typography 2.0) */}
-        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl border border-white/[0.04] [@media(max-height:700px)]:min-h-min [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
-          {/* Фоновая тактическая сетка */}
+        <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl [@media(max-height:700px)]:min-h-min [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
-          {/* Мягкая рассеянная неоновая сфера (flare) прямо за названием игры */}
           <div className="absolute w-72 h-36 sm:w-96 sm:h-44 rounded-full bg-accent-primary/20 blur-3xl pointer-events-none -z-10" />
-          {/* Очень бледный тактический водяной знак прицела */}
           <div className="absolute pointer-events-none -z-10 text-white/[0.03]">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="w-56 h-56 sm:w-72 sm:h-72">
               <circle cx="12" cy="12" r="10" />
@@ -116,29 +102,22 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             </svg>
           </div>
 
-          {/* Заголовок с градиентным металлическим блеском */}
           <h1 className="text-2xl xs:text-3xl sm:text-5xl font-display font-black tracking-tight uppercase text-transparent bg-clip-text bg-gradient-to-b from-white via-zinc-100 to-zinc-400 drop-shadow-[0_4px_25px_rgba(255,255,255,0.15)] leading-tight max-w-[340px] xs:max-w-md sm:max-w-xl">
             {title || "ПОД ПОДОЗРЕНИЕМ"}
           </h1>
 
-          {/* Подзаголовок прямо под названием */}
           <div className="text-xs sm:text-sm font-sans tracking-[0.25em] sm:tracking-[0.3em] uppercase text-accent-primary font-bold mt-1.5 sm:mt-2.5 h-compact:hidden">
             ТАКТИЧЕСКИЙ ДЕТЕКТИВ
           </div>
 
-          {/* Тонкий неоновый разделитель */}
           <div className="w-24 sm:w-36 h-px bg-gradient-to-r from-transparent via-accent-primary/40 to-transparent my-2 sm:my-3.5 [@media(max-height:700px)]:hidden" />
 
-          {/* Лозунг игры */}
           <p className="text-xs sm:text-sm font-sans text-zinc-300 tracking-wide max-w-[280px] sm:max-w-sm leading-relaxed [@media(max-height:700px)]:hidden">
             Манипулируйте. Вычисляйте. Не выдавайте себя.
           </p>
         </div>
 
-        {/* [НИЖНЯЯ ЧАСТЬ / THUMB-ZONE]: Интерактивный стек (снизу вверх: Быстрая игра, Сетка режимов, Справочник/Обучение) */}
         <div className="w-full flex flex-col gap-3 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
-          {/* [ЕЩЕ ВЫШЕ] Горизонтальный ряд «Справочник» и «Обучение» */}
-          {/* Верхняя панель: Справочник и Обучение */}
           <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
             <Card
               as="button"
@@ -278,16 +257,11 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             <Card variant="accent" className="w-full flex flex-col hover:border-blue-400/60 p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
               <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
 
-              <div className="relative z-10 flex flex-col mb-2 h-compact:hidden">
-                <h2 className="text-sm sm:text-base font-black text-white uppercase tracking-tight leading-tight drop-shadow-[0_2px_10px_rgba(0,0,0,0.8)]">
-                  {t.menu.quickPlay || "Быстрая игра"}
-                </h2>
-                <p className="text-xs text-zinc-400 leading-tight mt-0.5">
-                  Мгновенный вход в дуэль 5×5
-                </p>
-              </div>
+              <p className="relative z-10 text-xs text-zinc-400 leading-tight mb-2 h-compact:hidden">
+                Подбор соперника для сетевой дуэли 5×5
+              </p>
 
-              <div className="relative z-10 w-full mt-1">
+              <div className="relative z-10 w-full">
                 <BiometricSlider
                   onTrigger={onQuickPlay}
                   disabled={isCreating}

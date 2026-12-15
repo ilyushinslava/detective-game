@@ -12,7 +12,7 @@ test("Достижение из результата не перекрывает
   try {
     let update;
     let tvSocket;
-    await tv.routeWebSocket((url) => url.pathname === `/party/${room}`, (socket) => {
+    await tv.routeWebSocket((url) => url.pathname === `/parties/main/${room}`, (socket) => {
       tvSocket = socket;
       const server = socket.connectToServer();
       server.onMessage((message) => {

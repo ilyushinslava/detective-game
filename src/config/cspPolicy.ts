@@ -1,3 +1,5 @@
+import { parseGateway } from "./gateway";
+
 /**
  * SEC-ENV-01: Content Security Policy для production-сборки.
  *
@@ -93,9 +95,8 @@ export interface CspVitePlugin {
 export function gatewaySources(value = ""): string[] {
   const gateway = value.trim();
   if (!gateway || /^(self|same-origin)$/i.test(gateway)) return [];
-  const url = new URL(gateway.includes("://") ? gateway : "https://" + gateway);
-  const secure = url.protocol === "https:" || url.protocol === "wss:";
-  return (secure ? ["https://", "wss://"] : ["http://", "ws://"]).map(prefix => prefix + url.host);
+  const { host, httpProtocol, wsProtocol } = parseGateway(gateway);
+  return [httpProtocol + "//" + host, wsProtocol + "//" + host];
 }
 
 /**

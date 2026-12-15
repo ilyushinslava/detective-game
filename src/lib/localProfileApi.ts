@@ -6,6 +6,7 @@ import type { UserProfile } from "../types/profile";
 import type { Achievement } from "../data/achievements";
 import { isSupabaseConfigured } from "./supabase";
 import { safeLocalStorage } from "../utils/storage";
+import { isLocalOrLanHostname } from "../config/gateway";
 import { partyService } from "../utils/partyPeer";
 
 export type LocalArchiveStatus = "connected" | "fallback" | "checking";
@@ -97,19 +98,6 @@ export function configureLocalProfileApi(options: {
   if (options.fetchImpl !== undefined) runtimeConfig.fetchImpl = options.fetchImpl;
 }
 
-function isLocalOrLanHostname(hostname: string): boolean {
-  return (
-    hostname === "localhost" ||
-    hostname === "127.0.0.1" ||
-    hostname === "[::1]" ||
-    hostname.startsWith("192.168.") ||
-    hostname.startsWith("10.") ||
-    /^172\.(1[6-9]|2\d|3[0-1])\./.test(hostname) ||
-    hostname.endsWith(".local") ||
-    hostname.includes("lan")
-  );
-}
-
 function isVitestEnvironment(): boolean {
   return (
     (typeof process !== "undefined" && (Boolean(process.env?.VITEST) || process.env?.NODE_ENV === "test")) ||
@@ -157,7 +145,7 @@ export function resolveLocalApiBaseUrl(): string | null {
   }
 
   const { httpProtocol, host } = partyService.resolveEndpoints();
-  if (!host || (!isSameOriginGateway && !isLocalOrLanHostname(host.split(":")[0]) && !host.endsWith(".onrender.com"))) {
+  if (!host || (!isSameOriginGateway && !isLocalOrLanHostname(host.replace(/:\d+$/, "")) && !host.endsWith(".onrender.com"))) {
     return null;
   }
 

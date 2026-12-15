@@ -32,6 +32,30 @@ interface TablesScreenProps {
   toggleMockRooms?: () => void;
 }
 
+export function NetworkAlert({ networkError, clearNetworkError }: Pick<TablesScreenProps, "networkError" | "clearNetworkError">) {
+  return (
+    <div className="mx-4 sm:mx-6 mt-3 neo-clearance-tag neo-clearance-tag--threat text-rose-200 text-xs font-mono shrink-0">
+      <span className="neo-clearance-spine" />
+      <div className="flex-1 px-3 py-2 flex items-center justify-between gap-2 min-w-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span className="min-w-0 break-words" role="alert">{networkError}</span>
+        </div>
+        {clearNetworkError && (
+          <Button
+            variant="ghost"
+            onClick={clearNetworkError}
+            className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
+            aria-label="Закрыть"
+          >
+            ✕
+          </Button>
+        )}
+      </div>
+    </div>
+  );
+}
+
 export const TablesScreen: React.FC<TablesScreenProps> = ({
   roomFilter,
   setRoomFilter,
@@ -142,25 +166,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
 
       {/* Оповещение об ошибке подключения */}
       {networkError && (
-        <div className="mx-4 sm:mx-6 mt-3 neo-clearance-tag neo-clearance-tag--threat text-rose-200 text-xs font-mono shrink-0">
-          <span className="neo-clearance-spine" />
-          <div className="flex-1 px-3 py-2 flex items-center justify-between gap-2 min-w-0">
-            <div className="flex items-center gap-2 min-w-0">
-              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-              <span className="min-w-0 break-words" role="alert">{networkError}</span>
-            </div>
-            {clearNetworkError && (
-              <Button
-                variant="ghost"
-                onClick={clearNetworkError}
-                className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
-                aria-label="Закрыть"
-              >
-                ✕
-              </Button>
-            )}
-          </div>
-        </div>
+        <NetworkAlert networkError={networkError} clearNetworkError={clearNetworkError} />
       )}
 
       {/* Контент: либо список столов (TABLES), либо раздел «Друзья» (FRIENDS) */}

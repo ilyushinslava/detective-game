@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
-import { partyService, readRoomSession } from "../utils/partyPeer";
+import { gatewayErrorMessage, partyService, readRoomSession } from "../utils/partyPeer";
 import { triggerHaptic } from "../utils/haptics";
 import { soundManager } from "../utils/audio";
 import { DEFAULT_BET, TIMINGS } from "../constants/gameRules";
@@ -135,17 +135,9 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     };
   }, [shouldPollRooms, useMockRooms]);
 
-  // Слушатель событий ожидания соперника: получение Морзе и автоматический запуск матча
+  // Подписка нужна до connect: конструктор WebSocket может упасть синхронно.
   useEffect(() => {
-    if (!isWaitingForOpponent) {
-      return;
-    }
-
-    if (partyService.morseCode) {
-      setMorseCode(partyService.morseCode);
-    }
-
-    const unsubError = partyService.subscribe("error", (err: any) => {
+    return partyService.subscribe("error", (err: any) => {
       setIsWaitingForOpponent(false);
       setIsCreating(false);
       soundManager.play("error");
@@ -153,7 +145,9 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
 
       let msg = "Ошибка сетевого соединения.";
       const errorMsg = String(err?.message || err?.error || "");
-      if (errorMsg === "ROOM_FULL") {
+      if (errorMsg === "GATEWAY_UNAVAILABLE") {
+        msg = gatewayErrorMessage();
+      } else if (errorMsg === "ROOM_FULL") {
         msg = "Комната заполнена: нет свободных мест.";
       } else if (errorMsg === "ROOM_NOT_FOUND") {
         msg = "Комната не найдена или закрыта.";
@@ -164,7 +158,11 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       }
       setNetworkError(msg);
     });
+  }, []);
 
+  useEffect(() => {
+    if (!isWaitingForOpponent) return;
+    if (partyService.morseCode) setMorseCode(partyService.morseCode);
     const unsubSuperseded = partyService.subscribe("sessionSuperseded", () => {
       setIsWaitingForOpponent(false);
     });
@@ -197,7 +195,6 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     });
 
     return () => {
-      unsubError();
       unsubSuperseded();
       unsubRoomStatus();
       unsubSyncState();
@@ -234,6 +231,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     setActiveRoomBet(_bet);
     setIsCreating(false);
     setIsCreateRoomOpen(false);
+    clearNetworkError();
     setIsWaitingForOpponent(true);
 
     partyService.connect(cleanCode, profile.nickname || "Агент", isHost, mode, undefined, undefined, isPrivate, morseCode, _bet);
@@ -241,6 +239,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
 
   const handleQuickPlay = async () => {
     triggerHaptic("heavy");
+    clearNetworkError();
     setIsCreating(true);
 
     const cancelFn = partyService.startMatchmaking(
@@ -270,6 +269,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
             connectToPartyRoom(roomCode, mode || "MANIAC_VS_OPERATIVE", isHost, bet || DEFAULT_BET, false);
           }
         } else if (event.type === "ERROR" || event.type === "QUEUE_LEFT") {
+          if (event.type === "ERROR") setNetworkError(gatewayErrorMessage());
           setIsCreating(false);
           setMatchmakingCancel(null);
         }

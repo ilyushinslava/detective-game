@@ -46,6 +46,27 @@ describe("useLobbyNetwork Hook", () => {
     partyService.disconnect();
   });
 
+  it("снимает ожидание и подсказывает VPN и LAN при отказе шлюза", () => {
+    const endpoint = vi.spyOn(partyService, "resolveEndpoints").mockReturnValue({
+      host: "game.example.ru", wsProtocol: "wss:", httpProtocol: "https:",
+    });
+    const connect = vi.spyOn(partyService, "connect").mockImplementation(() => {
+      partyService.emit("error", { message: "GATEWAY_UNAVAILABLE" });
+    });
+    try {
+      const { result } = renderHook(() =>
+        useLobbyNetwork({ profile: mockProfile, screen: "MODES", onStartGame: vi.fn() })
+      );
+      act(() => result.current.handleConfirmCreateRoom());
+      expect(result.current.isWaitingForOpponent).toBe(false);
+      expect(result.current.isCreating).toBe(false);
+      expect(result.current.networkError).toMatch(/Облачный шлюз.*VPN.*локального сервера/);
+    } finally {
+      endpoint.mockRestore();
+      connect.mockRestore();
+    }
+  });
+
   it("первично вызывает fetchPublicRooms и заполняет список комнат", async () => {
     const mockRooms = [
       {

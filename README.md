@@ -83,6 +83,8 @@ npm run dev
 - **Облачный сервер** использует Worker и SQLite Durable Objects из `wrangler.jsonc`. Состояние столов и реестр Морзе живут в памяти одного Main. Хранилище результатов использует существующий адаптер Supabase. Перезапуск может прервать партии.
   Для проверки без публикации выполните `npm run check:worker` и `npx wrangler deploy --dry-run`.
   Для публикации после согласования предусмотрен `npm run deploy:worker`. Задайте домен Worker в `.env.production.local` через `VITE_WS_GATEWAY=game.example.com` и пересоберите клиент. Если фронтенд размещён на другом домене, добавьте его Origin в `ALLOWED_ORIGINS` Worker. Для отдельного REST API профилей укажите `VITE_LOCAL_API_URL`.
+- **Переезд на другой домен или VPS**. Для отдельного шлюза задайте `VITE_WS_GATEWAY=game.example.ru` без схемы и пути и пересоберите клиент через `npm run build`. Vite включит HTTPS и WSS этого домена в CSP. На хостинге настройте домен и TLS. Для standalone запустите один процесс `node server-standalone.mjs` с портом `PORT` платформы, `STANDALONE_HOST=0.0.0.0` и `ALLOWED_ORIGINS=https://ilyushinslava.github.io` (или укажите Origin своего фронтенда). Прокси должен сохранять Host, путь, параметры и Upgrade WebSocket для `/parties/`. Для профилей на отдельном сервере задайте `VITE_LOCAL_API_URL=https://game.example.ru` перед сборкой и проксируйте `/api/`. Файлы SQLite храните на постоянном диске.
+- **LAN или единый домен**. Выполните `npm run build:standalone` и `npm run server:standalone`. Откройте на устройствах адрес сервера, например `http://192.168.1.50:1999/`. Сборка использует `same-origin`. Страница GitHub Pages не ищет серверы в домашней сети.
 - **Одновременный запуск frontend и backend одной командой:**
   ```bash
   npm run dev:all

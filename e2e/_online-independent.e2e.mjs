@@ -8,7 +8,7 @@ const otherTurnText = "Сейчас ход соперника. Дождитес�
 function observeRoom(page, room) {
   const packets = [];
   page.on("websocket", (socket) => {
-    if (new URL(socket.url()).pathname !== `/party/${room}`) return;
+    if (new URL(socket.url()).pathname !== `/parties/main/${room}`) return;
     socket.on("framereceived", ({ payload }) => {
       if (typeof payload === "string") packets.push(JSON.parse(payload));
     });

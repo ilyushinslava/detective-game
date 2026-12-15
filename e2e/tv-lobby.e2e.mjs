@@ -29,7 +29,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     let holdServerPermission = true;
     let tvSocket;
     try {
-      await tv.routeWebSocket((url) => url.pathname === `/party/${room}` || /^\/party\/\d{5}$/.test(url.pathname), (socket) => {
+      await tv.routeWebSocket((url) => url.pathname === `/parties/main/${room}` || /^\/parties\/main\/\d{5}$/.test(url.pathname), (socket) => {
         tvSocket = socket;
         const server = socket.connectToServer();
         server.onMessage((message) => {
@@ -275,7 +275,7 @@ test("TV Party принимает команду реванша только о�
     const observed = phones.map((phone) => {
       const packets = [];
       phone.on("websocket", (socket) => {
-        if (new URL(socket.url()).pathname !== `/party/${room}`) return;
+        if (new URL(socket.url()).pathname !== `/parties/main/${room}`) return;
         socket.on("framereceived", ({ payload }) => {
           if (typeof payload === "string") packets.push(JSON.parse(payload));
         });
@@ -330,7 +330,7 @@ test("TV Party автоматически возвращает телефон и
     const fault = async (page) => {
       let link;
       let blocked = false;
-      await page.routeWebSocket((url) => url.pathname === `/party/${room}`, (client) => {
+      await page.routeWebSocket((url) => url.pathname === `/parties/main/${room}`, (client) => {
         if (blocked) {
           client.close({ code: 1013 });
           return;
@@ -350,7 +350,7 @@ test("TV Party автоматически возвращает телефон и
     const phoneNetwork = await fault(first);
     const packets = [];
     second.on("websocket", (socket) => {
-      if (new URL(socket.url()).pathname !== `/party/${room}`) return;
+      if (new URL(socket.url()).pathname !== `/parties/main/${room}`) return;
       socket.on("framereceived", ({ payload }) => {
         if (typeof payload === "string") packets.push(JSON.parse(payload));
       });

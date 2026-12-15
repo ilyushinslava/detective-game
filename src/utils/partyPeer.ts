@@ -1,5 +1,6 @@
 import type { GameModeType, Role } from "../types/game";
 import type { GameAction, MorseCandidate, ServerEvent } from "../types/multiplayer";
+import { isLocalOrLanHostname, parseGateway } from "../config/gateway";
 import { GAME_CONFIG } from "../config/gameConfig";
 import { DEFAULT_BET } from "../constants/gameRules";
 import { normalizeMorse } from "./morse";
@@ -8,6 +9,15 @@ import { safeSessionStorage } from "./storage";
 import { recoverPendingMatches, rememberMatchSeat } from "./matchRecovery";
 
 export type { MorseCandidate };
+
+const CONNECT_TIMEOUT_MS = 5000;
+
+export function gatewayErrorMessage(): string {
+  const { host } = partyService.resolveEndpoints();
+  return isLocalOrLanHostname(host.replace(/:\d+$/, ""))
+    ? "Локальный сервер недоступен. Проверьте запуск сервера и подключение к одной сети."
+    : "Облачный шлюз недоступен. Проверьте интернет и VPN или откройте игру по адресу локального сервера.";
+}
 
 interface RoomSession {
   roomCode: string;
@@ -153,6 +163,7 @@ class PartyService {
    * (вторая вкладка). После этого автопереподключение запрещено до явного connect().
    */
   private isSessionSuperseded: boolean = false;
+  private connectTimer?: ReturnType<typeof setTimeout>;
   private reconnectAttempts: number = 0;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private queuedActions: GameAction[] = [];
@@ -160,74 +171,30 @@ class PartyService {
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
     const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0];
-    const isLocalHost = (hostname: string) =>
-      hostname === "localhost" ||
-      hostname === "127.0.0.1" ||
-      hostname.startsWith("192.168.") ||
-      hostname.startsWith("10.") ||
-      hostname.startsWith("172.") ||
-      hostname.endsWith(".local") ||
-      hostname.includes("lan");
-
     const rawHost = (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
-    if (rawHost) {
-      if (
-        (rawHost.toLowerCase() === "same-origin" || rawHost.toLowerCase() === "self") &&
-        typeof window !== "undefined" &&
-        window.location?.host
-      ) {
-        const hostname = (window.location.hostname || "").toLowerCase();
-        // Статический GitHub Pages не поддерживает WebSocket same-origin — используем резервный шлюз
-        if (hostname.endsWith(".github.io")) {
-          return {
-            wsProtocol: "wss:",
-            httpProtocol: "https:",
-            host: fallbackHost,
-          };
-        }
-        const isHttps = window.location.protocol === "https:";
-        return {
-          wsProtocol: isHttps ? "wss:" : "ws:",
-          httpProtocol: isHttps ? "https:" : "http:",
-          host: window.location.host,
-        };
-      }
+    const page = typeof window !== "undefined" ? window.location : undefined;
+    const sameOrigin = rawHost && /^(same-origin|self)$/i.test(rawHost);
+    const gateway = rawHost && !sameOrigin ? parseGateway(rawHost) : null;
+    const fallback = { wsProtocol: "wss:", httpProtocol: "https:", host: fallbackHost };
 
-      const hasExplicitSecure = rawHost.startsWith("https://") || rawHost.startsWith("wss://");
-      const hasExplicitInsecure = rawHost.startsWith("http://") || rawHost.startsWith("ws://");
-      const cleanHost = rawHost.replace(/^(https?:\/\/|wss?:\/\/)/, "").replace(/\/+$/, "");
-      const cleanHostname = cleanHost.split(":")[0] || "";
-      const isSecure = hasExplicitSecure || (!hasExplicitInsecure && !isLocalHost(cleanHostname));
-      return {
-        wsProtocol: isSecure ? "wss:" : "ws:",
-        httpProtocol: isSecure ? "https:" : "http:",
-        host: cleanHost,
-      };
-    }
-
-    if (typeof window !== "undefined") {
-      const hostname = window.location.hostname;
-      if (isLocalHost(hostname)) {
-        const wsProto = window.location.protocol === "https:" ? "wss:" : "ws:";
-        const httpProto = window.location.protocol === "https:" ? "https:" : "http:";
-        const port = window.location.port;
-        // В режиме Vite dev/preview (:5173 / :4173) бэкенд слушает DEFAULT_DEV_PORT (1999);
-        // если фронт раздаётся самим standalone-сервером, используем window.location.host.
-        const useDevBackendPort = port === "5173" || port === "4173" || !window.location.host;
-        const devPort = GAME_CONFIG?.NETWORK?.DEFAULT_DEV_PORT || 1999;
+    if (sameOrigin && page?.hostname.endsWith(".github.io")) return fallback;
+    if (page && (sameOrigin || isLocalOrLanHostname(page.hostname))) {
+      const dev = ["5173", "4173"].includes(page.port) || !page.host;
+      const webView = page.hostname === "localhost" && !page.port && page.protocol !== "http:";
+      // Локальная раздача production не требует внешнего шлюза.
+      // Явный LAN-бэкенд на другом порту и WebView сохраняют свой адрес.
+      if (!gateway || (!gateway.local && !dev && !webView)) {
+        const secure = page.protocol === "https:";
         return {
-          wsProtocol: wsProto,
-          httpProtocol: httpProto,
-          host: useDevBackendPort ? `${hostname}:${devPort}` : window.location.host,
+          wsProtocol: secure ? "wss:" : "ws:",
+          httpProtocol: secure ? "https:" : "http:",
+          host: dev && !sameOrigin ? `${page.hostname}:${GAME_CONFIG.NETWORK.DEFAULT_DEV_PORT}` : page.host,
         };
       }
     }
-
-    return {
-      wsProtocol: "wss:",
-      httpProtocol: "https:",
-      host: fallbackHost,
-    };
+    if (!gateway) return fallback;
+    const { wsProtocol, httpProtocol, host } = gateway;
+    return { wsProtocol, httpProtocol, host };
   }
 
   async resolveRoom(query: { morse?: string; pin?: string; clientType?: "CONTROLLER" }): Promise<ResolveRoomResponse> {
@@ -312,16 +279,13 @@ class PartyService {
     if (query.pin) params.set("pin", query.pin);
     if (query.clientType) params.set("clientType", query.clientType);
 
-    const url = `${httpProtocol}//${host}/party/main?${params.toString()}`;
+    const url = `${httpProtocol}//${host}/parties/main/main?${params.toString()}`;
     try {
-      const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-      const timeoutId = controller ? setTimeout(() => controller.abort(), 3000) : null;
-      const res = await fetch(url, { signal: controller?.signal });
-      if (timeoutId) clearTimeout(timeoutId);
+      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
       const data = await res.json();
       return data;
-    } catch (e: any) {
-      return { ok: false, error: e?.message || "NETWORK_ERROR" };
+    } catch {
+      return { ok: false, error: "GATEWAY_UNAVAILABLE" };
     }
   }
 
@@ -630,6 +594,8 @@ class PartyService {
       return;
     }
 
+    clearTimeout(this.connectTimer);
+    if (!this.reconnectTimeout) this.reconnectAttempts = 0;
     const savedClientType = clientType || this.clientType;
     const saved = !savedClientType && clientId ? readRoomSession() : null;
     const restore = saved && saved.roomCode === roomCode && saved.clientId === clientId ? saved : null;
@@ -689,11 +655,17 @@ class PartyService {
     const privateParam = this.isPrivate ? `&isPrivate=true` : "";
     const morseParam = this.morseCode ? `&morse=${encodeURIComponent(this.morseCode)}` : "";
     const betParam = this.bet ? `&bet=${this.bet}` : "";
-    const url = `${wsProtocol}//${host}/party/${roomCode}?clientId=${this.myClientId}&nickname=${encodedNick}&isHost=${this.isHost}&mode=${this.mode}&randomRoles=true${this.clientType ? `&clientType=${this.clientType}` : ""}${privateParam}${morseParam}${betParam}${authParam}`;
+    const url = `${wsProtocol}//${host}/parties/main/${encodeURIComponent(roomCode)}?clientId=${this.myClientId}&nickname=${encodedNick}&isHost=${this.isHost}&mode=${this.mode}&randomRoles=true${this.clientType ? `&clientType=${this.clientType}` : ""}${privateParam}${morseParam}${betParam}${authParam}`;
 
     try {
       const ws = new WebSocket(url);
       this.socket = ws;
+      let opened = false;
+      this.connectTimer = setTimeout(() => {
+        if (this.socket !== ws || opened) return;
+        if (this.reconnectAttempts === 0) this.failGateway();
+        else ws.close();
+      }, CONNECT_TIMEOUT_MS);
       this.matchIdentityRound = null;
       const waitsForRoomStatus = this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER";
       let receivedRoomStatus = false;
@@ -710,6 +682,8 @@ class PartyService {
 
       ws.onopen = () => {
         if (this.socket === ws) {
+          opened = true;
+          clearTimeout(this.connectTimer);
           void recoverPendingMatches().catch(() => {});
           this.failedAttempts = 0;
           if (!waitsForRoomStatus) reportConnected();
@@ -930,6 +904,8 @@ class PartyService {
 
       ws.onclose = (event) => {
         if (this.socket === ws) {
+          clearTimeout(this.connectTimer);
+          if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           this.stopHeartbeat();
           this.socket = null;
           this.onPresenceChanged?.(false);
@@ -988,6 +964,7 @@ class PartyService {
               maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
             });
           } else if (!this.isExplicitDisconnect) {
+            this.onError?.({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
             this.onConnectionStateChange?.({
               isConnected: false,
               isReconnecting: false,
@@ -999,6 +976,8 @@ class PartyService {
       };
 
       ws.onerror = (err) => {
+        if (this.socket !== ws) return;
+        if (!opened && this.reconnectAttempts === 0) return this.failGateway();
         this.failedAttempts++;
         console.warn("[PartyService] WebSocket error:", err);
         if (this.roomCode && !this.isExplicitDisconnect) {
@@ -1012,7 +991,13 @@ class PartyService {
       };
     } catch (err) {
       console.error("[PartyService] Connection failed:", err);
+      this.failGateway();
     }
+  }
+
+  private failGateway(): void {
+    this.closeConnection(false);
+    this.onError?.({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
   }
 
   ensureConnection(): void {
@@ -1051,6 +1036,7 @@ class PartyService {
   }
 
   private closeConnection(leaveRoom: boolean): void {
+    clearTimeout(this.connectTimer);
     this.isExplicitDisconnect = true;
     this.isSessionSuperseded = false;
     this.reconnectAttempts = 0;
@@ -1113,11 +1099,7 @@ class PartyService {
     if (this.matchIdentityRound === null || !socket || socket.readyState !== WebSocket.OPEN) return;
     const url = new URL(socket.url);
     const isLoopback = ["localhost", "127.0.0.1", "[::1]"].includes(url.hostname);
-    const isPrivateLan =
-      url.hostname.startsWith("192.168.") ||
-      url.hostname.startsWith("10.") ||
-      /^172\.(1[6-9]|2\d|3[0-1])\./.test(url.hostname) ||
-      url.hostname.endsWith(".local");
+    const isPrivateLan = isLocalOrLanHostname(url.hostname);
     const isLocalStandaloneToken =
       this.matchIdentityToken === null || this.matchIdentityToken.startsWith("local_tok_");
     if (url.protocol !== "wss:" && !isLoopback && !(isPrivateLan && isLocalStandaloneToken)) return;
@@ -1194,34 +1176,28 @@ class PartyService {
     const { httpProtocol, host } = this.resolveEndpoints();
     try {
       const query = new URLSearchParams({ action: "verify_morse", [targetParam]: roomCode, morse: cleanMorse });
-      const url = `${httpProtocol}//${host}/party/main?${query}`;
+      const url = `${httpProtocol}//${host}/parties/main/main?${query}`;
       const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
       const data = await res.json();
       return data;
-    } catch (e: any) {
-      return { ok: false, error: e?.message || "NETWORK_ERROR" };
+    } catch {
+      return { ok: false, error: "GATEWAY_UNAVAILABLE" };
     }
   }
 
   async fetchPublicRooms(): Promise<any[]> {
     const { httpProtocol, host } = this.resolveEndpoints();
-    const paths = ["/party/main", "/parties/lobby/main", "/parties/main/lobby"];
-    let lastError: unknown;
-
-    for (const path of paths) {
-      try {
-        const response = await fetch(`${httpProtocol}//${host}${path}?action=list`, {
-          signal: AbortSignal.timeout(2000),
-        });
-        if (!response.ok) throw new Error(`Room list HTTP ${response.status}`);
-        const rooms: unknown = await response.json();
-        if (Array.isArray(rooms)) return rooms;
-        throw new Error("Invalid room list response");
-      } catch (error) {
-        lastError = error;
-      }
+    try {
+      const response = await fetch(`${httpProtocol}//${host}/parties/lobby/main?action=list`, {
+        signal: AbortSignal.timeout(3000),
+      });
+      if (!response.ok) throw new Error(`Room list HTTP ${response.status}`);
+      const rooms: unknown = await response.json();
+      if (!Array.isArray(rooms)) throw new Error("Invalid room list response");
+      return rooms;
+    } catch (cause) {
+      throw new Error("Room list unavailable", { cause });
     }
-    throw new Error("Room list unavailable", { cause: lastError });
   }
 
   private matchmakingSocket: WebSocket | null = null;
@@ -1242,7 +1218,9 @@ class PartyService {
   ): () => void {
     if (this.matchmakingSocket) {
       try {
-        this.matchmakingSocket.close();
+        const previous = this.matchmakingSocket;
+        this.matchmakingSocket = null;
+        previous.close();
       } catch (_) {}
       this.matchmakingSocket = null;
     }
@@ -1258,10 +1236,25 @@ class PartyService {
       return () => {};
     }
     this.matchmakingSocket = ws;
+    const finish = () => {
+      clearTimeout(timer);
+      if (this.matchmakingSocket !== ws) return false;
+      this.matchmakingSocket = null;
+      this.matchmakingTicketId = null;
+      return true;
+    };
+    const fail = () => {
+      if (!finish()) return;
+      ws.close();
+      onEvent({ type: "ERROR", payload: { message: "GATEWAY_UNAVAILABLE" } });
+    };
+    // После выдачи билета ожидание соперника не ограничено таймаутом подключения.
+    const timer = setTimeout(fail, CONNECT_TIMEOUT_MS);
 
     const clientId = this.myClientId || `client_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
     ws.onopen = () => {
+      if (this.matchmakingSocket !== ws) return;
       try {
         ws.send(
           JSON.stringify({
@@ -1276,10 +1269,11 @@ class PartyService {
             },
           })
         );
-      } catch (_) {}
+      } catch { fail(); }
     };
 
     ws.onmessage = (event) => {
+      if (this.matchmakingSocket !== ws) return;
       try {
         if (!event || !event.data) return;
         const raw = typeof event.data === "string" ? event.data : event.data.toString();
@@ -1289,48 +1283,35 @@ class PartyService {
           return;
         }
         if (msg.type === "QUEUE_TICKET") {
+          clearTimeout(timer);
           this.matchmakingTicketId = msg.payload?.ticketId || null;
           onEvent({ type: "QUEUE_TICKET", payload: msg.payload });
         } else if (msg.type === "MATCH_FOUND") {
-          this.matchmakingTicketId = null;
+          finish();
+          ws.close();
           onEvent({ type: "MATCH_FOUND", payload: msg.payload });
-          try {
-            ws.close();
-          } catch (_) {}
-          this.matchmakingSocket = null;
-        } else if (msg.type === "QUEUE_LEFT") {
-          this.matchmakingTicketId = null;
-          onEvent({ type: "QUEUE_LEFT" });
+        } else if (msg.type === "QUEUE_LEFT" || msg.type === "ERROR") {
+          finish();
+          ws.close();
+          onEvent({ type: msg.type, payload: msg.payload });
         }
       } catch (e) {
         console.warn("[PartyService] Matchmaker parse error:", e);
       }
     };
 
-    ws.onerror = (err) => {
-      onEvent({ type: "ERROR", payload: err });
-    };
-
-    ws.onclose = () => {
-      if (this.matchmakingSocket === ws) {
-        this.matchmakingSocket = null;
-      }
-    };
+    ws.onerror = fail;
+    ws.onclose = fail;
 
     return () => {
-      if (ws && ws.readyState === WebSocket.OPEN) {
+      const ticketId = this.matchmakingTicketId;
+      if (!finish()) return;
+      if (ws.readyState === WebSocket.OPEN) {
         try {
-          ws.send(
-            JSON.stringify({
-              type: "LEAVE_QUEUE",
-              payload: { ticketId: this.matchmakingTicketId },
-            })
-          );
-          ws.close();
-        } catch (_) {}
+          ws.send(JSON.stringify({ type: "LEAVE_QUEUE", payload: { ticketId } }));
+        } catch { /* Сокет уже закрывается. */ }
       }
-      this.matchmakingSocket = null;
-      this.matchmakingTicketId = null;
+      ws.close();
     };
   }
 }

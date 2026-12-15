@@ -4,7 +4,7 @@ import { expectCompactLayout, expectInSafeArea, expectNoDocumentScroll, expectNo
 
 const localOnly = (route) =>
   new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort();
-const roomUrl = (url) => new URL(url).pathname.match(/^\/party\/(room_[^/]+)$/)?.[1];
+const roomUrl = (url) => new URL(url).pathname.match(/^\/parties\/main\/(room_[^/]+)$/)?.[1];
 const latestState = (player) => player.packets.findLast(({ type }) => type === "STATE_UPDATE");
 const recovery = (player) => player.packets.findLast(({ type }) => type === "MATCH_RECOVERY");
 
@@ -41,7 +41,7 @@ async function openPlayer(browser, baseURL, mobile, tvRoom) {
   const page = await context.newPage();
   const player = { context, page, packets: [], sent: [], room: null, roomSockets: [] };
   page.on("websocket", (socket) => {
-    const room = tvRoom ? (new URL(socket.url()).pathname === `/party/${tvRoom}` && tvRoom) : roomUrl(socket.url());
+    const room = tvRoom ? (new URL(socket.url()).pathname === `/parties/main/${tvRoom}` && tvRoom) : roomUrl(socket.url());
     if (!room) return;
     player.room = room;
     player.roomSockets.push(socket);
@@ -391,7 +391,7 @@ test("Список столов показывает сетевой сбой и 
     for (const mode of ["offline", "cors"]) {
       responseMode = mode;
       await retry.click();
-      await expect.poll(() => requests.filter((requestMode) => requestMode === mode).length).toBeGreaterThanOrEqual(3);
+      await expect.poll(() => requests.filter((requestMode) => requestMode === mode).length).toBe(1);
       await expect(error).toBeVisible();
       await expect(empty).toBeHidden();
     }

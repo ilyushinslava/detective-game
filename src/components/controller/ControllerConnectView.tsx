@@ -4,7 +4,7 @@ import { soundManager } from '../../utils/audio';
 import { triggerHaptic } from '../../utils/haptics';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
-import { partyService } from '../../utils/partyPeer';
+import { gatewayErrorMessage, partyService } from '../../utils/partyPeer';
 import { normalizeMorse } from '../../utils/morse';
 import { TIMINGS, AUDIO_CONFIG } from '../../constants/gameRules';
 import { safeLocalStorage, safeSessionStorage } from '../../utils/storage';
@@ -245,7 +245,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           return;
         }
 
-        setErrorMessage('Неверный код комнаты. Проверьте код и повторите ввод.');
+        setErrorMessage(verifyRes?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : 'Неверный код комнаты. Проверьте код и повторите ввод.');
         soundManager.play('error');
         triggerHaptic('error');
       } catch (_err) {
@@ -272,7 +272,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         .split('')
         .map((s) => (s === '.' ? '•' : '—'))
         .join(' ');
-      setErrorMessage(`Комната с кодом [ ${displayPattern} ] не найдена. Проверьте код на ТВ.`);
+      setErrorMessage(res?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : `Комната с кодом [ ${displayPattern} ] не найдена. Проверьте код на ТВ.`);
       soundManager.play('error');
       triggerHaptic('error');
     } catch (_err) {

@@ -209,6 +209,28 @@ describe("PartyService Network Client", () => {
       });
     });
 
+    it("сохраняет отдельный локальный порт при раздаче через Vite", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "http://127.0.0.1:17399");
+      vi.stubGlobal("window", { location: new URL("http://127.0.0.1:17317/") });
+      expect(partyService.resolveEndpoints().host).toBe("127.0.0.1:17399");
+    });
+
+    it("не обращается к Worker при раздаче production по LAN", () => {
+      vi.stubEnv("VITE_WS_GATEWAY", "detective-game-server.ilyushinslava.workers.dev");
+      vi.stubGlobal("window", { location: new URL("http://192.168.1.50:1999/") });
+      expect(partyService.resolveEndpoints()).toEqual({
+        host: "192.168.1.50:1999", httpProtocol: "http:", wsProtocol: "ws:",
+      });
+    });
+
+    it.each(["detective-game-server.ilyushinslava.workers.dev", "play.example.ru", "172.40.1.2"])(
+      "выбирает TLS для публичного шлюза %s", (host) => {
+        vi.stubEnv("VITE_WS_GATEWAY", host);
+        vi.stubGlobal("window", { location: new URL("https://ilyushinslava.github.io/detective-game/") });
+        expect(partyService.resolveEndpoints()).toEqual({ host, httpProtocol: "https:", wsProtocol: "wss:" });
+      }
+    );
+
     it("при заданном VITE_WS_GATEWAY с URL использует указанный хост", () => {
       vi.stubEnv("VITE_WS_GATEWAY", "https://ws.example.ru/");
       const endpoints = partyService.resolveEndpoints();
@@ -240,6 +262,40 @@ describe("PartyService Network Client", () => {
       expect(MockWebSocket.instances).toHaveLength(1);
     });
 
+    it.each(["timeout", "reset", "close"])("завершает первое подключение без повторов (%s)", (cause) => {
+      const error = vi.fn();
+      partyService.subscribe("error", error);
+      partyService.connect("TEST_ROOM", "Агент", true, "SKHVATKA");
+      const ws = MockWebSocket.instances[0];
+      if (cause === "reset") ws.onerror?.(new Event("error"));
+      if (cause === "close") ws.close();
+      vi.advanceTimersByTime(cause === "timeout" ? 5000 : 0);
+      expect(error).toHaveBeenCalledWith({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
+      expect(ws.readyState).toBe(WebSocket.CLOSED);
+      partyService.ensureConnection();
+      vi.advanceTimersByTime(20000);
+      expect(error).toHaveBeenCalledTimes(1);
+      expect(MockWebSocket.instances).toHaveLength(1);
+    });
+
+    it("ограничивает ожидание билета и отменяет таймер после ответа", () => {
+      const listener = vi.fn();
+      const options = { mode: "THIEF_HUNT", nickname: "Агент" };
+      partyService.startMatchmaking(options, listener);
+      MockWebSocket.instances[0].simulateOpen();
+      vi.advanceTimersByTime(5000);
+      expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: "ERROR" }));
+      listener.mockClear();
+      const cancel = partyService.startMatchmaking(options, listener);
+      const ws = MockWebSocket.instances[1];
+      ws.simulateOpen();
+      ws.simulateMessage({ type: "QUEUE_TICKET", payload: { ticketId: "1" } });
+      vi.advanceTimersByTime(10000);
+      cancel();
+      expect(listener).toHaveBeenCalledTimes(1);
+      expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: "QUEUE_TICKET" }));
+    });
+
     it("формирует корректный URL комнаты и переходит в статус online при открытии сокета", () => {
       const presenceSpy = vi.fn();
       partyService.onPresenceChanged = presenceSpy;
@@ -248,7 +304,7 @@ describe("PartyService Network Client", () => {
 
       const ws = MockWebSocket.instances[0];
       expect(ws).toBeDefined();
-      expect(ws.url).toContain("/party/TEST_ROOM");
+      expect(ws.url).toContain("/parties/main/TEST_ROOM");
       expect(ws.url).toContain("clientId=client_1");
 
       ws.simulateOpen();
@@ -687,7 +743,7 @@ describe("PartyService Network Client", () => {
       });
       try {
         await expect(partyService.fetchPublicRooms()).rejects.toThrow("Room list unavailable");
-        expect(fetchSpy).toHaveBeenCalledTimes(3);
+        expect(fetchSpy).toHaveBeenCalledTimes(1);
       } finally {
         fetchSpy.mockRestore();
       }

@@ -1,3 +1,4 @@
+import { gatewayErrorMessage } from "../../utils/partyPeer";
 import React from "react";
 import { Button } from "../ui/Button";
 import type { RoomListStatus } from "../../hooks/useLobbyNetwork";
@@ -91,7 +92,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
       {status === "error" && (
         <>
           <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed mb-6 [@media(max-height:700px)]:mb-1 font-sans">
-            Проверьте подключение к интернету и попробуйте ещё раз.
+            {gatewayErrorMessage()}
           </p>
           <Button variant="secondary" onClick={onRetry}>Повторить загрузку</Button>
         </>

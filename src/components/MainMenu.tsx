@@ -11,7 +11,7 @@ import { useLobbyNetwork } from "../hooks/useLobbyNetwork";
 import { safeLocalStorage } from "../utils/storage";
 import { Icons } from "./ui/Icons";
 import { LiquidBackground } from "./ui/LiquidBackground";
-import { TablesScreen } from "./TablesScreen";
+import { NetworkAlert, TablesScreen } from "./TablesScreen";
 import { ProfileScreen } from "./ProfileScreen";
 import { LegalModal } from "./legal/LegalModal";
 import {
@@ -365,6 +365,9 @@ export const MainMenu = ({
       )}
 
       <div className="flex-1 w-full h-full relative overflow-hidden flex flex-col min-h-0">
+        {screen !== "TABLES" && network.networkError && (
+          <NetworkAlert networkError={network.networkError} clearNetworkError={network.clearNetworkError} />
+        )}
         <AnimatePresence initial={false} custom={navDirection} mode="wait">
           <motion.div
             key={screen}

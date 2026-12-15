@@ -31,14 +31,9 @@ import { characterImages, getCharacterPortraitPath } from '../../constants/chara
 import { Button } from '../ui/Button';
 import { BOARD_GRID_SIZE, TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import {
-  getKillerRoleName,
-  getDetectiveRoleName,
   getRoleName,
   isThiefHuntMode,
-  isSecretServiceMode,
   isManiacMode,
-  characterHasCoin,
-  GAME_MODES,
 } from '../../constants/gameMeta';
 
 export interface MobileControllerViewProps {
@@ -172,7 +167,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [shiftStep, setShiftStep] = useState<ShiftWizardStep>('IDLE');
   const [selectedAxis, setSelectedAxis] = useState<'ROW' | 'COL'>('ROW');
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
-  const [selectedDir, setSelectedDir] = useState<'LEFT' | 'RIGHT' | 'UP' | 'DOWN'>('LEFT');
+  const [selectedDir] = useState<'LEFT' | 'RIGHT' | 'UP' | 'DOWN'>('LEFT');
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const selectedTargetIdRef = useRef<string | null>(selectedTargetId);
   useEffect(() => {
@@ -387,8 +382,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
     return [];
   }, [gameState?.board, (gameState as any)?.players, (gameState as any)?.allCharacters]);
-  const flatBoardCards = currentMatchCharacters;
-
   // Проверка Anti-Undo для маневра
   const isUndoMove = useMemo(() => {
     const dir = (selectedDir === 'LEFT' || selectedDir === 'UP') ? 'BACKWARD' : 'FORWARD';
@@ -777,9 +770,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     );
   }
 
-  // =========================================================================
-  // ОВЕРЛЕИ СЕТЕВОЙ СВЯЗИ И ГРЕЙС-ПЕРИОДА (QUIET NEO-NOIR, Z-INDEX 65/70)
-  // =========================================================================
   const renderConnectionLossOverlay = () => (
     <AnimatePresence>
       {activeLocalDisconnected && (
@@ -836,7 +826,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               Повторить подключение сейчас
             </button>
 
-            {/* Аварийный выход при недоступности сервера PartyKit */}
             <button
               type="button"
               data-testid="connection-loss-cancel-btn"
@@ -862,7 +851,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           </div>
 
           <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider">
-            СЕССИЯ ЗАЩИЩЕНА • ПРИНУДИТЕЛЬНЫЙ РАЗРЫВ ДОСТУПЕН
+            СЕССИЯ СОХРАНЕНА • МОЖНО ВЫЙТИ В МЕНЮ
           </div>
         </motion.div>
       )}
@@ -903,7 +892,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               Игрок временно вне сети. Ход матча приостановлен.
             </p>
             <p className="text-[11px] text-zinc-500 leading-relaxed font-mono">
-              При невозврате в течение 60 секунд будет зафиксировано техническое поражение.
+              Если игрок не вернётся за 60 секунд, ему засчитают поражение.
             </p>
           </div>
         </motion.div>
@@ -911,9 +900,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     </AnimatePresence>
   );
 
-  // =========================================================================
-  // 0. ЭКРАН ОЖИДАНИЯ ЛОББИ (LOBBY / WAITING)
-  // =========================================================================
   if (
     (gameState as any)?.status === 'LOBBY' ||
     (gameState as any)?.status === 'WAITING' ||
@@ -926,7 +912,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
         style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
       >
-        {/* Деликатный фирменный Neo-Noir фон со свечением */}
         <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
         <div className="w-full flex justify-between items-center border-b border-white/10 pb-3 relative z-10">
@@ -987,9 +972,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     );
   }
 
-  // =========================================================================
-  // 1. РЕЖИМ «ОЖИДАНИЕ» (Глухая блокировка при !isTurnActuallyMine или после хода)
-  // =========================================================================
   if (!isTurnActuallyMine || isAwaitingTurnEnd) {
     return (
       <>
@@ -1032,9 +1014,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     );
   }
 
-  // =========================================================================
-  // 3. ОСНОВНОЙ ЭКРАН ХОДА КОНТРОЛЛЕРА
-  // =========================================================================
   const controllerActions = [
       ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: 'Маневр', isRed: false, requiresTarget: false }]),
       ...getAvailableActionDescriptors(gameState, playerRole),

@@ -122,7 +122,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               isKillerWinner ? 'text-rose-400' : 'text-blue-400'
             }`}
           >
-            {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО УСПЕШНО РАСКРЫТО'}
+            {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО РАСКРЫТО'}
           </div>
           <h1
             className={`text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display drop-shadow-lg ${

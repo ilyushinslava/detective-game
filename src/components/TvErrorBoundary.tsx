@@ -1,4 +1,4 @@
-import React, { Component, type ErrorInfo, type ReactNode } from "react";
+import { Component, type ErrorInfo, type ReactNode } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { GAME_CONFIG } from "../config/gameConfig";
 

@@ -55,7 +55,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
       overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
       className="p-6 text-left"
     >
-        {/* Заголовок пульта */}
         <div className="flex items-center justify-between pb-4">
           <div className="flex items-center gap-2.5">
             <div className="relative w-10 h-10 rounded-xl bg-blue-950/80 border border-blue-500/40 flex items-center justify-center text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]">
@@ -88,7 +87,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
           </button>
         </div>
 
-        {/* Тело управления */}
         <div className="neo-dossier-perforation py-4 space-y-3">
           {confirmState === 'RESTART' ? (
             <div className="neo-dossier-folder flex-col space-y-3 p-4 border-amber-500/40 text-center">
@@ -136,7 +134,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
             </div>
           ) : (
             <>
-              {/* Кнопка Пауза / Продолжить */}
               <Button
                 data-testid="remote-pause-btn"
                 variant={isTvPaused ? "primary" : "secondary"}
@@ -147,7 +144,6 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                 <span>{isTvPaused ? 'ПРОДОЛЖИТЬ МАТЧ НА ТВ' : 'ПАУЗА НА ТВ'}</span>
               </Button>
 
-              {/* Кнопка Mute / Unmute */}
               <Button
                 variant="secondary"
                 fullWidth
@@ -162,12 +158,11 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                 ) : (
                   <>
                     <Icons.VolumeOn className="w-4 h-4 text-blue-400" />
-                    <span>ВЫКЛЮЧИТЬ ЗВУК ТВ (MUTE)</span>
+                    <span>ВЫКЛЮЧИТЬ ЗВУК ТВ</span>
                   </>
                 )}
               </Button>
 
-              {/* Кнопки Перезапуск / Выход в лобби */}
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
                   variant="secondary"

@@ -50,7 +50,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const a = t?.auth || {
     signInTitle: "ВХОД В АККАУНТ",
-    signInDesc: "Введите логин и пароль для загрузки сохраненного профиля и рейтинга.",
+    signInDesc: "Введите логин и пароль, чтобы загрузить профиль и рейтинг.",
     login: "Логин",
     password: "Пароль",
     signInBtn: "Войти",

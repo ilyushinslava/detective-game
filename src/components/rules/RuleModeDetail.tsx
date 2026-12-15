@@ -23,7 +23,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
           }
         }}
         className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-[#07080B] bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-[#0E1117]/70 to-transparent"}`}
-        title="Нажмите для просмотра полного фото"
+        title="Открыть изображение"
       >
         <span className="neo-vf-corner neo-vf-tl" />
         <span className="neo-vf-corner neo-vf-tr" />

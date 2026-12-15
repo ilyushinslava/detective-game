@@ -49,7 +49,7 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
 
     // Заголовок победы оперативника
     expect(screen.getByText(/ПОБЕДА: ОПЕРАТИВНИК/i)).toBeDefined();
-    expect(screen.getByText(/ДЕЛО УСПЕШНО РАСКРЫТО/i)).toBeDefined();
+    expect(screen.getByText(/ДЕЛО РАСКРЫТО/i)).toBeDefined();
 
     // Разоблаченное имя преступника и его никнейм
     expect(screen.getByText('Виктор Морозов')).toBeDefined();

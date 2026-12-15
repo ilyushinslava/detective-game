@@ -22,10 +22,6 @@ import {
   areAdjacent,
 } from "./gameLogic";
 
-// ============================================================================
-// Вспомогательные функции геометрии доски и валидации сдвигов
-// ============================================================================
-
 export interface ValidShift {
   type: "ROW" | "COL";
   index: number;
@@ -76,10 +72,6 @@ function getChebyshevDist(
   if (!p1 || !p2) return 99;
   return Math.max(Math.abs(p1.r - p2.r), Math.abs(p1.c - p2.c));
 }
-
-// ============================================================================
-// МОДУЛЬ ДЕДУКЦИИ SOLO AI v2 (Кандидатные пулы и отсечение)
-// ============================================================================
 
 /**
  * Дедукция оперативника в MANIAC_VS_OPERATIVE / SKHVATKA:
@@ -194,10 +186,6 @@ export function getSecretServiceEnemyCandidates(
 
   return candidates;
 }
-
-// ============================================================================
-// 1. РЕЖИМ «ПОЧЕРК УБИЙЦЫ» / SKHVATKA (Solo AI v2)
-// ============================================================================
 
 export function getKillerAIMove(state: GameState): GameState {
   if (state.mode === "LINE_UP") return getDuelAIMove(state);
@@ -488,10 +476,6 @@ export function getDetectiveAIMove(state: GameState): GameState {
   };
 }
 
-// ============================================================================
-// 2. РЕЖИМ «ОХОТА НА ВОРА» (Solo AI v2)
-// ============================================================================
-
 export function getThiefAIMove(state: GameState): GameState {
   if (state.winner) return state;
 
@@ -730,10 +714,6 @@ export function getPoliceAIMove(state: GameState): GameState {
   };
 }
 
-// ============================================================================
-// 3. РЕЖИМ «СЕКРЕТНАЯ СЛУЖБА» (Solo AI v2)
-// ============================================================================
-
 export function getSecretServiceAIMove(state: GameState): GameState {
   if (state.winner || !state.spies || state.activeSpyIndex === undefined) {
     return state;
@@ -866,10 +846,6 @@ export function getSecretServiceAIMove(state: GameState): GameState {
   };
 }
 
-// ============================================================================
-// 4. РЕЖИМ «ОЧНАЯ СТАВКА» (LINE_UP)
-// ============================================================================
-
 export function getDuelAIMove(state: GameState): GameState {
   if (state.winner || state.mode !== "LINE_UP") return state;
 
@@ -904,14 +880,6 @@ export function getDuelAIMove(state: GameState): GameState {
   };
 }
 
-// ============================================================================
-// 5. Единая точка входа Solo AI v2
-// ============================================================================
-
-/**
- * Единая точка входа для вычисления следующего хода AI-бота во всех 4-х режимах игры.
- * Автоматически маршрутизирует ход в зависимости от текущего режима и активной роли.
- */
 export function calculateNextAIMove(state: GameState): GameState {
   if (state.winner) return state;
 

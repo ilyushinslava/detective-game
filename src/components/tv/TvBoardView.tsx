@@ -11,18 +11,13 @@ import {
 } from '../../utils/tvDisconnectState';
 import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
 import { ActionIcons } from '../ui/ActionIcons';
-import type { GameState, LastShift, GameModeType } from '../../types/game';
+import type { GameState, LastShift } from '../../types/game';
 import { SPY_COLORS } from '../../types/game';
 import {
-  getGameModeTitle,
-  getCanonicalGameModeName,
-  isThiefHuntMode,
   isSecretServiceMode,
   isManiacMode,
-  isLineUpMode,
   getKillerRoleName,
   getDetectiveRoleName,
-  getRoleName,
   GAME_MODES,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
@@ -729,7 +724,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
   const killerRoleName = getKillerRoleName(gameState?.mode);
   const detectiveRoleName = getDetectiveRoleName(gameState?.mode);
-  const canonicalGameModeName = getCanonicalGameModeName(gameState?.mode);
 
   const boardSize = gameState?.board?.length || 5;
   const flatCards = (gameState?.board || []).flat();

@@ -52,15 +52,6 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
   const isRemote = action.senderId === "remote";
 
-  const SYSTEM_ACTIONS = [
-    "START_GAME", "MATCH_STARTED", "RESTART_GAME", "REQUEST_RESTART", 
-    "CONFIRM_RESTART", "REJECT_RESTART", "SET_MATCH_POT", "PLAYER_READY", 
-    "SET_INSPECTOR_ROLE", "CLEANUP", "CLEAR_DISGUISE_NOTIFICATION", "END_TURN",
-    "TURN_TIMEOUT", "TIMEOUT_PASS", "DUEL_TIMEOUT_PASS", "RESTART_DUEL", "RESOLVE_DUEL_TIE_BREAK"
-  ];
-  
-  // Авторитетный сервер сам валидирует очередность. На клиентах блокировку не делаем.
-
   const computeNextState = (): GameState => {
     if (state.mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(action.type)) {
       return state;

@@ -54,7 +54,7 @@ describe("UI Компоненты и Тексты", () => {
       />
     );
     expect(screen.getByText(/Игрок в сети/i)).toBeDefined();
-    expect(screen.queryByText(/Бот-компьютер/i)).toBeNull();
+    expect(screen.queryByText(/ИИ-соперник/i)).toBeNull();
     unmount();
 
     render(
@@ -69,7 +69,7 @@ describe("UI Компоненты и Тексты", () => {
         onComplete={vi.fn()}
       />
     );
-    expect(screen.getByText(/Бот-компьютер/i)).toBeDefined();
+    expect(screen.getByText(/ИИ-соперник/i)).toBeDefined();
     cleanup();
   });
 

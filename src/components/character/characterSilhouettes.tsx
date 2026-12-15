@@ -1,5 +1,3 @@
-import React from "react";
-
 export const renderSilhouette = (id: string) => {
   const num = parseInt(id.replace("c", ""), 10) || 0;
   const variant = num % 8;

@@ -1,5 +1,3 @@
-import React from 'react';
-
 export const ActionIcons = {
   // 1. Маневр поля — встречные параллельные стрелки маневра линий
   Shift: ({ className = 'w-4 h-4 shrink-0' }: { className?: string }) => (

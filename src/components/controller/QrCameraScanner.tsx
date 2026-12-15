@@ -96,7 +96,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     } catch (err: any) {
       console.warn("[QrCameraScanner] Initialization exception:", err);
       setIsInitializing(false);
-      setCameraError("Ошибка инициализации камеры");
+      setCameraError("Не удалось запустить камеру");
     }
 
     return () => {

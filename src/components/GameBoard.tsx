@@ -109,7 +109,6 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
       ? detectiveSecretId
       : null;
 
-  const effectiveMyCharacterId = activeSecretId ?? myCharacterId;
   const effectiveRoleColor = activeRole ?? myRoleColor;
 
   // Динамический пересчёт соседей строго по ТЕКУЩЕМУ положению персонажа на доске board

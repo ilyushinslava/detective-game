@@ -19,7 +19,6 @@ import { createInitialState } from "./utils/gameLogic";
 import { soundManager } from "./utils/audio";
 import { triggerHaptic } from "./utils/haptics";
 import type { GameAction } from "./types/multiplayer";
-import { Button } from "./components/ui/Button";
 import { LiquidBackground } from "./components/ui/LiquidBackground";
 import { MatchStatusBanner } from "./components/MatchStatusBanner";
 import { ServerMessageModal } from "./components/ServerMessageModal";
@@ -134,7 +133,6 @@ export default function App() {
     return "";
   });
   const [tvMorseCode, setTvMorseCode] = useState<string>("");
-  const [pinInput, setPinInput] = useState<string>("");
   const [tvPartyState, setTvPartyState] = useState<"NONE" | "TV_HOME" | "TV_LOBBY" | "TV_BOARD" | "CONTROLLER">(() => {
     if (clientTypeParam === "CONTROLLER" || targetRoomParam) return "CONTROLLER";
     if (clientTypeParam === "TV_DISPLAY") return "TV_LOBBY";
@@ -850,17 +848,8 @@ export default function App() {
     handleSelectDuelQuestion,
     handleConfirmDuelAccusation,
     handleShift,
-    handleKill,
-    handleRob,
-    handleEscapeManiac,
     handleFastDisguise,
-    handleAccuse,
-    handleDisguise,
     handleExonerateFromHand,
-    handleCleanup,
-    handleSwearInOfficer,
-    handleCaptureSpy,
-    handleInterrogateSpy,
     handleReset,
     targetActions,
     cleanupAction,

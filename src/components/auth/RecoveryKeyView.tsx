@@ -83,7 +83,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
             ПРОФИЛЬ АКТИВИРОВАН
           </h3>
           <p className="text-[11px] font-mono text-zinc-400">
-            {login ? `Агент: ${login}` : "Гостевой прогресс успешно привязан"}
+            {login ? `Агент: ${login}` : "Гостевой прогресс привязан"}
           </p>
         </div>
       </div>

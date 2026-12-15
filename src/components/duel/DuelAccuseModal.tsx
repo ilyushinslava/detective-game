@@ -1,5 +1,3 @@
-// src/components/duel/DuelAccuseModal.tsx
-import React from "react";
 import type { DuelCharacter } from "../../types/duel";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";

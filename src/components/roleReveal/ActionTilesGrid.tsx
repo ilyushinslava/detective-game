@@ -22,45 +22,25 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
   const colorClass = isRed ? "text-rose-400" : "text-blue-400";
 
   if (mode === "LINE_UP") {
-    if (isRed) {
-      tiles.push({
-        id: "kill",
-        label: "Ликвидация",
-        icon: <RoleRevealIcons.Target className="w-6 h-6 text-rose-400" />,
-        desc: "Устранить соседнего персонажа (включая диагональ). При убийстве невиновного проводится опрос соперника.",
-      });
-      tiles.push({
-        id: "shift",
-        label: "Маневр",
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-rose-500" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
-      });
-      tiles.push({
-        id: "disguise",
-        label: "Конспирация",
-        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-rose-400" />,
-        desc: "Взять карту из колоды и сменить тайную личность.",
-      });
-    } else {
-      tiles.push({
-        id: "accuse",
-        label: "Задержание",
-        icon: <RoleRevealIcons.Shield className={`w-6 h-6 ${colorClass}`} />,
-        desc: "Обвинить соседнюю клетку. Если это преступник — победа.",
-      });
-      tiles.push({
-        id: "shift",
-        label: "Маневр",
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
-      });
-      tiles.push({
-        id: "alibi",
-        label: "Проверка алиби",
-        icon: <RoleRevealIcons.Folder className="w-6 h-6 text-blue-400" />,
-        desc: "Выложить доказательство из руки на поле и опросить преступника.",
-      });
-    }
+    // Очная ставка — дуэль вопросов: у обеих сторон одинаковый набор действий.
+    tiles.push({
+      id: "duel_ask",
+      label: "Вопрос",
+      icon: <RoleRevealIcons.Info className={`w-6 h-6 ${colorClass}`} />,
+      desc: "Задать сопернику вопрос о внешности, одежде или аксессуарах. Ответ «ДА» или «НЕТ» попадает в протокол.",
+    });
+    tiles.push({
+      id: "duel_accuse",
+      label: "Обвинение",
+      icon: <RoleRevealIcons.Target className={`w-6 h-6 ${colorClass}`} />,
+      desc: "Указать на тайную личность соперника. Точное попадание — победа, ошибка — штраф и продолжение дуэли.",
+    });
+    tiles.push({
+      id: "duel_dossier",
+      label: "Досье",
+      icon: <RoleRevealIcons.Folder className={`w-6 h-6 ${colorClass}`} />,
+      desc: "Вычёркивать неподходящих кандидатов по ответам соперника.",
+    });
   } else if (mode === "MANIAC_VS_OPERATIVE") {
     if (isRed) {
       tiles.push({

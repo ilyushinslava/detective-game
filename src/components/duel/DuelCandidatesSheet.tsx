@@ -69,8 +69,10 @@ export const DuelCandidatesSheet = ({
             </div>
           </div>
           <button
+            type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer p-1"
+            aria-label="Закрыть"
+            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl touch-manipulation"
           >
             <Icons.X />
           </button>

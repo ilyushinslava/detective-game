@@ -192,7 +192,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
-            className={`relative z-10 w-full min-h-9 sm:min-h-10 md:min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
+            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
               !canPeekKiller
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isKillerActive
@@ -307,7 +307,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
-            className={`relative z-10 w-full min-h-9 sm:min-h-10 md:min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
+            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
               !canPeekDetective
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isDetectiveActive

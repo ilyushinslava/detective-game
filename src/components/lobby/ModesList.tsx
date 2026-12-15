@@ -20,7 +20,7 @@ export const ModesList: React.FC<ModesListProps> = ({
   return (
     <div className="flex-1 flex flex-col bg-background-main overflow-hidden w-full h-full">
       <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-main relative">
-        <Button variant="ghost" onClick={onBack} className="h-9 px-2 text-zinc-400 hover:text-white gap-1">
+        <Button variant="ghost" onClick={onBack} className="h-11 min-h-[44px] px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
           <span className="text-[11px] font-black uppercase tracking-widest">Назад</span>
         </Button>

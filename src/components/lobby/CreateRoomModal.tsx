@@ -85,7 +85,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
             <select
               value={selectedMode}
               onChange={(e) => onSelectMode(e.target.value as GameModeType)}
-              className="w-full bg-zinc-950/80 border border-white/15 rounded-xl px-4 py-3 text-xs font-black tracking-widest text-zinc-200 focus:border-blue-500 outline-none appearance-none transition uppercase shadow-inner cursor-pointer"
+              className="w-full min-h-[44px] bg-zinc-950/80 border border-white/15 rounded-xl px-4 py-3 text-xs font-black tracking-widest text-zinc-200 focus:border-blue-500 outline-none appearance-none transition uppercase shadow-inner cursor-pointer"
             >
               <option value="LINE_UP">{GAME_MODES_META.LINE_UP.title.ru}</option>
               <option value="SECRET_SERVICE">{GAME_MODES_META.SECRET_SERVICE.title.ru}</option>

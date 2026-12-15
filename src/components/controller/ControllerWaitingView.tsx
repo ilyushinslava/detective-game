@@ -85,7 +85,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             }`}
           />
           <span className="text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
-            ПОДКЛЮЧЕНО К ТВ
+            ПОДКЛЮЧЕНО К&nbsp;ТВ
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -318,7 +318,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                         setMark(c.id, nextStamp);
                       }}
                       title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
-                      className={`inline-flex items-center gap-1 px-2 py-0.5 sm:px-2.5 sm:py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
                         stamp === "CLEARED"
                           ? "bg-[#2563EB]/20 border-[#2563EB] border-dashed text-blue-100"
                           : "bg-zinc-900/90 border-white/10 text-zinc-300"

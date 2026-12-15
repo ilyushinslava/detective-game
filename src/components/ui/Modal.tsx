@@ -120,7 +120,9 @@ export const Modal: React.FC<ModalProps> = ({
             {title && (
               <div
                 id={titleId}
-                className="relative z-10 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15"
+                className={`relative z-10 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15 ${
+                  showCloseButton && onClose ? 'px-10' : ''
+                }`}
               >
                 {title}
               </div>

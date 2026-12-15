@@ -1041,7 +1041,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     ].map((act) => ({
       id: act.id,
       label: act.label,
-      compactPair: gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC"),
+      compactPair:
+        (gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC")) ||
+        (gameState.mode === "SECRET_SERVICE" && (act.id === "INTERROGATE" || act.id === "CLEANUP")),
       disabled:
         activeAIThinking ||
         (act.id === 'DUEL_ACCUSE' ? !canAccuseInDuel :

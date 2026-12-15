@@ -88,7 +88,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   return (
     <div className="flex-1 flex flex-col bg-background-main overflow-hidden relative w-full h-full">
       <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle z-10 bg-background-main relative">
-        <Button variant="ghost" onClick={onBack} className="h-9 px-2 text-zinc-400 hover:text-white gap-1">
+        <Button variant="ghost" onClick={onBack} className="h-11 min-h-[44px] px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
           <span className="text-[11px] font-black uppercase tracking-widest">Назад</span>
         </Button>
@@ -170,7 +170,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                       setSelectedOpponent(opp);
                       if (opp === "PVP") setPlayerCount(2);
                     }}
-                    className={`flex-1 py-2 text-xs font-bold rounded-lg text-center transition-all cursor-pointer ${
+                    className={`flex-1 min-h-[44px] py-2 text-xs font-bold rounded-lg text-center transition-all cursor-pointer ${
                       isSelected
                         ? "text-white bg-gradient-to-b from-background-panel via-background-surface to-background-main border border-blue-500/40 border-t-blue-400/60 shadow-[inset_0_1px_0_rgba(147,197,253,0.2)]"
                         : "text-zinc-400 hover:text-zinc-200"

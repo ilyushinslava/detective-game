@@ -147,10 +147,10 @@ export const DuelScreen = ({
   return (
     <div className="h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
-      <header className="w-full max-w-xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
+      <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
         <button
           onClick={() => setIsPauseOpen(true)}
-          className="h-9 px-3 flex items-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-300 hover:text-white hover:bg-white/10 text-xs font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
+          className="h-11 min-h-[44px] px-3 flex items-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-300 hover:text-white hover:bg-white/10 text-xs lg:text-sm font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
         >
           <Icons.Back />
           <span>Меню</span>
@@ -167,14 +167,14 @@ export const DuelScreen = ({
           >
             <span className="neo-clearance-spine" />
             <span
-              className={`text-[11px] font-black uppercase tracking-wide sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 ${
+              className={`text-[11px] lg:text-base font-black uppercase tracking-wide sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 ${
                 state.currentTurn === "DETECTIVE" ? "text-blue-200" : "text-rose-200"
               }`}
             >
               {state.currentTurn === "DETECTIVE" ? "Ход: Следователь" : "Ход: Подозреваемый"}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400 mt-1">
+          <div className="flex items-center gap-2 text-[11px] lg:text-sm font-mono text-zinc-400 mt-1">
             <span className="text-blue-300">СЛ: {state.penalties.DETECTIVE}</span>
             <span>|</span>
             <span className="text-rose-300">ПОД: {state.penalties.KILLER}</span>
@@ -183,12 +183,12 @@ export const DuelScreen = ({
 
         {/* Timers */}
         <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs font-mono tabular-nums text-zinc-200">
+          <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs lg:text-base font-mono tabular-nums text-zinc-200">
             <Icons.Clock />
             <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
           </div>
           <div
-            className={`px-2 py-1 rounded-xl text-xs font-mono font-bold tabular-nums border ${
+            className={`px-2 py-1 rounded-xl text-xs lg:text-base font-mono font-bold tabular-nums border ${
               isTurnUrgent
                 ? "bg-rose-950/70 border-rose-500 text-rose-300"
                 : "bg-background-panel border-white/15 text-zinc-200"
@@ -201,7 +201,7 @@ export const DuelScreen = ({
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
       <section
-        className={`w-full max-w-xl mx-auto my-1 neo-dossier-folder ${
+        className={`w-full max-w-xl lg:max-w-3xl mx-auto my-1 neo-dossier-folder ${
           state.currentTurn === "DETECTIVE"
             ? "neo-dossier-folder--law"
             : "neo-dossier-folder--threat"
@@ -210,7 +210,7 @@ export const DuelScreen = ({
         <span className="neo-dossier-folder-spine" />
         <div className="flex-1 p-2 flex flex-col gap-1.5 min-w-0">
           {/* Top Row: Attempts for both sides */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] font-mono uppercase tracking-wider">
+          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] lg:text-sm font-mono uppercase tracking-wider">
             {/* Detective Attempts */}
             <div className="flex items-center gap-1.5">
               <span className="text-blue-400 font-bold">Следователь:</span>
@@ -229,7 +229,7 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-400 text-[11px] whitespace-nowrap">
+              <span className="text-zinc-400 text-[11px] lg:text-sm whitespace-nowrap">
                 ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
               </span>
             </div>
@@ -252,14 +252,14 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-400 text-[11px] whitespace-nowrap">
+              <span className="text-zinc-400 text-[11px] lg:text-sm whitespace-nowrap">
                 ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
               </span>
             </div>
           </div>
 
           {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
-          <div className="pt-1.5 neo-dossier-perforation flex items-center justify-between text-[11px]">
+          <div className="pt-1.5 neo-dossier-perforation flex items-center justify-between text-[11px] lg:text-sm">
             {lastAccusation ? (
               <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
@@ -294,7 +294,7 @@ export const DuelScreen = ({
                 </span>
               </div>
             ) : (
-              <div className="w-full text-center text-zinc-400 font-mono text-[11px] uppercase tracking-wider">
+              <div className="w-full text-center text-zinc-400 font-mono text-[11px] lg:text-sm uppercase tracking-wider">
                 Обвинений не выдвигалось • Доступно {maxAcc} попытки разоблачения
               </div>
             )}
@@ -304,7 +304,7 @@ export const DuelScreen = ({
 
       {/* 5x5 Character Board */}
       <main className="flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
-        <div className="w-full max-w-xl max-h-[50vh] aspect-square mx-auto flex items-center justify-center">
+        <div className="w-full max-w-xl lg:max-w-3xl max-h-[50vh] lg:max-h-[62vh] aspect-square mx-auto flex items-center justify-center">
           <GameBoard
             mode="LINE_UP"
             board={boardMatrix}
@@ -327,11 +327,11 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="w-full max-w-xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
         <button
           onClick={() => setIsCatalogOpen(true)}
           disabled={!canAct}
-          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <Icons.Question />
           <span className="whitespace-nowrap">Задать вопрос</span>
@@ -339,7 +339,7 @@ export const DuelScreen = ({
 
         <button
           onClick={() => setIsCandidatesOpen(true)}
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/20 text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.97]"
+          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/20 text-white rounded-xl font-bold text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.97]"
         >
           <Icons.Folder />
           <span className="whitespace-nowrap">Досье</span>
@@ -348,7 +348,7 @@ export const DuelScreen = ({
         <button
           onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
           disabled={!canAct || isOnline}
-          className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/15 disabled:bg-background-surface disabled:text-zinc-700 text-zinc-300 hover:text-white rounded-xl font-bold text-xs uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/15 disabled:bg-background-surface disabled:text-zinc-700 text-zinc-300 hover:text-white rounded-xl font-bold text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >
           <span className="whitespace-nowrap">Пропуск</span>
         </button>

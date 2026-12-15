@@ -404,7 +404,7 @@ export const MainMenu = ({
               soundManager.play("tapMenu");
               setIsLegalModalOpen(true);
             }}
-            className="text-xs text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
+            className="inline-flex items-center min-h-[44px] -my-1.5 px-2 text-xs text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
           >
             Правовая информация
           </button>

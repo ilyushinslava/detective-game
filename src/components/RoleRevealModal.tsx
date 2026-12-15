@@ -91,6 +91,9 @@ export const RoleRevealModal = ({
     role2Name = propRole2Name || "Полиция";
     role1Goal = "Похитить 8 сокровищ у соседей и менять маски";
     role2Goal = "Выставлять патрули на улицы и арестовать Грабителя";
+  } else if (mode === "LINE_UP") {
+    role1Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
+    role2Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
   } else if (mode === "SECRET_SERVICE") {
     role1Name = propRole1Name || "Фантом";
     role2Name = propRole2Name || "Призрак";

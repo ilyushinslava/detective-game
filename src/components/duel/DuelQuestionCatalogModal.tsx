@@ -92,8 +92,10 @@ export const DuelQuestionCatalogModal = ({
             Каталог вопросов
           </h2>
           <button
+            type="button"
             onClick={handleClose}
-            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer p-1"
+            aria-label="Закрыть"
+            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl touch-manipulation"
           >
             <Icons.X />
           </button>
@@ -129,7 +131,7 @@ export const DuelQuestionCatalogModal = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`px-3.5 py-1.5 rounded-lg text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer ${
                   isActive
                     ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                     : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"

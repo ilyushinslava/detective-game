@@ -5,6 +5,13 @@
 > Дата обновления: **2026-12-15**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
+## Драматургия ТВ и предпросмотр сдвига (`feat/tv-dramaturgy-and-preview`), 2026-12-15
+
+- Ветка `feat/tv-dramaturgy-and-preview` от `main` (`38df50a`). Реализована пауза саспенса (1.35 с) при задержании/обвинении/разоблачении (`src/utils/tvDramaturgy.ts`, `TvBoardView.tsx`, `TvCell.tsx`, `MobileControllerView.tsx`): затемнение остальных 24 карточек на ТВ, луч прожектора и удар штампа на подозреваемом, лёгкий `navigator.vibrate` и синхронная пауза на мобильном контроллере, затем плавный переход к экрану итогов; таймеры сбрасываются при размонтировании и «Заново».
+- Реализован предпросмотр направления сдвига на ТВ-доске (`TvBoardView.tsx`, `ControllerShiftPanel.tsx`, `MobileControllerView.tsx`): при выборе ряда или колонки в визарде манёвра по краям линии отображаются стрелки допустимых направлений (с учётом Anti-Undo и без раскрытия секретной роли).
+- Проверки: все 3 конфига TypeScript (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.worker.json`), полный Vitest (120/120 файлов, 999/999 тестов), `npm run build` и локальный Playwright (`tv-dramaturgy-preview.e2e.mjs`, `tv-match-readability.e2e.mjs` на 1920×1080 и 390×844) прошли.
+- Следующий шаг: при необходимости `git push origin feat/tv-dramaturgy-and-preview` и согласование слияния в `main`.
+
 ## Аудит и зачистка следов ИИ (`chore/ai-cleanup-audit`), 2026-12-15
 
 - Ветка `chore/ai-cleanup-audit` от `main` (`5257612`). Удалены 3 забытых временных Playwright-конфига из корня (`.online-independent.config.mjs`, `.online-monitor.config.mjs`, `.stability-local.config.mjs`), 81 строка мёртвого CSS в `src/index.css`, неиспользуемые импорты и локальные переменные в `src/`, декоративные баннеры `// ====` и шаблонные комментарии.

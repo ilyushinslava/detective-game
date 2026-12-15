@@ -21,7 +21,15 @@ import {
   GAME_MODES,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
-import { getSpyFinalists } from '../../utils/gameLogic';
+import { getSpyFinalists, isOppositeShift } from '../../utils/gameLogic';
+import {
+  TV_SUSPENSE_CLIMAX_MS,
+  collectArrestedIds,
+  collectUnmaskedSpyIds,
+  resolveAccusationSuspenseClimax,
+  type RecentAccusationAction,
+  type SuspenseClimaxState,
+} from '../../utils/tvDramaturgy';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { playShiftSound, playEliminateSound, playRadarPing, playArrestSound, playStealSound } from '../../utils/tvAudio';
 import { soundManager } from '../../utils/audio';
@@ -138,7 +146,35 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
   const [focusedControl, setFocusedControl] = useState<'NONE' | 'CONTINUE' | 'RESTART' | 'EXIT'>('NONE');
   const isPauseOpen = focusedControl !== 'NONE';
+  const [suspenseClimax, setSuspenseClimax] = useState<SuspenseClimaxState | null>(null);
+  const suspenseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevArrestedIdsRef = useRef<Set<string>>(collectArrestedIds(gameState));
+  const prevUnmaskedSpyIdsRef = useRef<Set<string>>(collectUnmaskedSpyIds(gameState));
+  const prevDuelAccusationsCountRef = useRef<number>(gameState?.duelAccusations?.length ?? 0);
+  const lastAccusationActionRef = useRef<RecentAccusationAction | null>(null);
+  const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
+
+  const clearSuspenseClimax = () => {
+    if (suspenseTimerRef.current !== null) {
+      clearTimeout(suspenseTimerRef.current);
+      suspenseTimerRef.current = null;
+    }
+    setSuspenseClimax(null);
+  };
+
+  const incomingClimax =
+    !prevWinnerRef.current && gameState?.winner && !suspenseClimax
+      ? resolveAccusationSuspenseClimax({
+          gameState,
+          prevArrestedIds: prevArrestedIdsRef.current,
+          prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+          prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+          recentAction: lastAccusationActionRef.current,
+        })
+      : null;
+  const activeSuspenseClimax = suspenseClimax ?? incomingClimax;
   const isFinished = Boolean(gameState?.winner);
+  const isVictoryScreenVisible = isFinished && !activeSuspenseClimax;
   const boardRef = useRef<HTMLDivElement>(null);
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
   const [internalDisconnectedPlayers, setInternalDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
@@ -228,12 +264,35 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const prevLastShiftKeyRef = useRef<string | null>(serializeShift(gameState?.lastShift));
   const prevShiftLogCountRef = useRef<number>(prevLogsCountRef.current);
   const lastSocketActionSoundAtRef = useRef<number>(0);
-  const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
   const prevTurnRef = useRef<string | number | undefined>(undefined);
 
   useEffect(() => {
-    if (prevWinnerRef.current && !gameState?.winner) {
+    if (!prevWinnerRef.current && gameState?.winner) {
+      const climax = resolveAccusationSuspenseClimax({
+        gameState,
+        prevArrestedIds: prevArrestedIdsRef.current,
+        prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+        prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+        recentAction: lastAccusationActionRef.current,
+      });
+      if (climax) {
+        if (suspenseTimerRef.current !== null) {
+          clearTimeout(suspenseTimerRef.current);
+        }
+        setSuspenseClimax(climax);
+        setFocusedControl('NONE');
+        if (Date.now() - lastSocketActionSoundAtRef.current >= 800) {
+          playArrestSound();
+        }
+        suspenseTimerRef.current = setTimeout(() => {
+          suspenseTimerRef.current = null;
+          setSuspenseClimax(null);
+        }, TV_SUSPENSE_CLIMAX_MS);
+      }
+    } else if (prevWinnerRef.current && !gameState?.winner) {
       // Старт реванша (SWAP / RANDOM / SAME): гасим победный трек и сбрасываем курсоры лога/сдвига
+      clearSuspenseClimax();
+      lastAccusationActionRef.current = null;
       soundManager.stopJingles?.();
       const resetLogsLen = gameState?.log?.length || (gameState as any)?.logs?.length || 0;
       prevLogsCountRef.current = resetLogsLen;
@@ -252,7 +311,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       setFocusedControl('NONE');
     }
     prevWinnerRef.current = gameState?.winner ?? null;
-  }, [gameState?.winner, gameState?.log, gameState?.lastShift]);
+    prevArrestedIdsRef.current = collectArrestedIds(gameState);
+    prevUnmaskedSpyIdsRef.current = collectUnmaskedSpyIds(gameState);
+    prevDuelAccusationsCountRef.current = gameState?.duelAccusations?.length ?? 0;
+  }, [gameState]);
 
   useEffect(() => {
     const logs = gameState?.log || (gameState as any)?.logs || [];
@@ -379,6 +441,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   useEffect(() => {
     const unsub = partyService.subscribe("action", (action: any) => {
       if (
+        action?.type === 'ACCUSE' ||
+        action?.type === 'ARREST' ||
+        action?.type === 'DUEL_ACCUSE' ||
+        action?.type === 'ACCUSE_CHARACTER' ||
+        action?.type === 'CAPTURE_SPY'
+      ) {
+        lastAccusationActionRef.current = {
+          type: action.type,
+          targetId: action.payload?.targetId || action.payload?.targetCardId,
+          isMiss: Boolean(action.payload?.isMiss),
+          at: Date.now(),
+        };
+      }
+      if (
         action?.type === 'KILL_CHARACTER' ||
         action?.type === 'DUEL_ACCUSE' ||
         action?.type === 'ACCUSE_CHARACTER' ||
@@ -499,6 +575,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       if (errorCardTimeoutRef.current) {
         clearTimeout(errorCardTimeoutRef.current);
         errorCardTimeoutRef.current = null;
+      }
+      if (suspenseTimerRef.current !== null) {
+        clearTimeout(suspenseTimerRef.current);
+        suspenseTimerRef.current = null;
       }
     };
   }, []);
@@ -648,9 +728,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 23 || e.keyCode === 66) {
         e.preventDefault();
         if (focusedControl === 'RESTART' && onRestart) {
+          clearSuspenseClimax();
           setFocusedControl('NONE');
           onRestart();
         } else if (focusedControl === 'EXIT' && onExit) {
+          clearSuspenseClimax();
           setFocusedControl('NONE');
           onExit();
         } else if (focusedControl === 'CONTINUE') {
@@ -795,6 +877,24 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const selectedLineType = selectedLine?.type || null;
   const selectedLineIdx = selectedLine ? selectedLine.index + 1 : 0;
   const selectedLineDir = (selectedLine as any)?.direction || null;
+  const canPreviewShiftBackward = selectedLine
+    ? !isOppositeShift(gameState?.lastShift ?? null, selectedLine.type, selectedLine.index, 'BACKWARD')
+    : false;
+  const canPreviewShiftForward = selectedLine
+    ? !isOppositeShift(gameState?.lastShift ?? null, selectedLine.type, selectedLine.index, 'FORWARD')
+    : false;
+  const showShiftPreviewBackward = Boolean(
+    selectedLine &&
+      !activeSuspenseClimax &&
+      canPreviewShiftBackward &&
+      (!selectedLineDir || selectedLineDir === 'BACKWARD')
+  );
+  const showShiftPreviewForward = Boolean(
+    selectedLine &&
+      !activeSuspenseClimax &&
+      canPreviewShiftForward &&
+      (!selectedLineDir || selectedLineDir === 'FORWARD')
+  );
 
   const roleSpecificActions = useMemo(() => {
     if (gameState?.mode === 'THIEF_HUNT') {
@@ -835,7 +935,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     ];
   }, [gameState?.mode, isKillerTurn]);
 
-  if (gameState?.winner) {
+  if (isVictoryScreenVisible) {
     const { winningSpy, opponentSpy } = getSpyFinalists(gameState);
     const isKillerWinner = gameState.winner === 'KILLER' || Boolean(winningSpy && spies[0]?.id === winningSpy.id);
     const leftSpy = isKillerWinner ? winningSpy : opponentSpy;
@@ -866,19 +966,32 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     const elapsedTime = (gameState as any).elapsedTime || (gameState as any).matchDuration || '--:--';
 
     return (
-      <TvVictoryScreen
-        winner={isKillerWinner ? 'KILLER' : 'DETECTIVE'}
-        mode={gameState.mode}
-        killer={finalKillerChar}
-        detective={finalDetectiveChar}
-        killerNickname={leftSpy?.name ?? killerNickname}
-        detectiveNickname={rightSpy?.name ?? detectiveNickname}
-        elapsedTime={elapsedTime}
-        turnCount={turnCount}
-        eliminatedCount={flatCards.filter((c) => !c.isAlive).length}
-        onRestart={onRestart || (() => {})}
-        onExitToLobby={onExitToLobby || onExit || (() => {})}
-      />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.35, ease: 'easeOut' }}
+        className="w-full h-full"
+      >
+        <TvVictoryScreen
+          winner={isKillerWinner ? 'KILLER' : 'DETECTIVE'}
+          mode={gameState.mode}
+          killer={finalKillerChar}
+          detective={finalDetectiveChar}
+          killerNickname={leftSpy?.name ?? killerNickname}
+          detectiveNickname={rightSpy?.name ?? detectiveNickname}
+          elapsedTime={elapsedTime}
+          turnCount={turnCount}
+          eliminatedCount={flatCards.filter((c) => !c.isAlive).length}
+          onRestart={(roleAction) => {
+            clearSuspenseClimax();
+            onRestart?.(roleAction);
+          }}
+          onExitToLobby={() => {
+            clearSuspenseClimax();
+            (onExitToLobby || onExit)?.();
+          }}
+        />
+      </motion.div>
     );
   }
 
@@ -1080,17 +1193,115 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               )}
             </AnimatePresence>
 
-            <div
-              className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
-              style={{
-                gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
-                gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
-              }}
-            >
+            <div className="relative w-full h-full">
+              {/* Затемняющая виньетка поля при кинематографичной кульминации задержания/обвинения */}
+              {activeSuspenseClimax && (
+                <motion.div
+                  key="tv-suspense-backdrop"
+                  data-testid="tv-suspense-climax"
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ duration: 0.25 }}
+                  aria-hidden="true"
+                  className="absolute -inset-2 sm:-inset-2.5 2xl:-inset-3 z-[35] pointer-events-none rounded-neo-panel-large bg-black/55"
+                />
+              )}
+
+              {/* Аккуратные стрелки направления сдвига по краям выбранной линии (без раскрытия секретной роли) */}
+              {selectedLine && (showShiftPreviewBackward || showShiftPreviewForward) && (
+                <div
+                  key={`shift_preview_${selectedLine.type}_${selectedLine.index}`}
+                  data-testid="tv-shift-preview-arrows"
+                  aria-hidden="true"
+                  className="absolute inset-0 z-40 pointer-events-none"
+                >
+                  {selectedLine.type === 'ROW' ? (
+                    <>
+                      {showShiftPreviewBackward && (
+                        <motion.div
+                          data-testid="tv-shift-preview-arrow-left"
+                          initial={{ opacity: 0, x: 6, y: '-50%', scale: 0.88 }}
+                          animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
+                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                          style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
+                          className={`absolute left-1 sm:left-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                            selectedLineDir === 'BACKWARD'
+                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
+                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                          }`}
+                        >
+                          <Icons.ArrowLeft />
+                        </motion.div>
+                      )}
+                      {showShiftPreviewForward && (
+                        <motion.div
+                          data-testid="tv-shift-preview-arrow-right"
+                          initial={{ opacity: 0, x: -6, y: '-50%', scale: 0.88 }}
+                          animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
+                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                          style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
+                          className={`absolute right-1 sm:right-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                            selectedLineDir === 'FORWARD'
+                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
+                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                          }`}
+                        >
+                          <Icons.ArrowRight />
+                        </motion.div>
+                      )}
+                    </>
+                  ) : (
+                    <>
+                      {showShiftPreviewBackward && (
+                        <motion.div
+                          data-testid="tv-shift-preview-arrow-up"
+                          initial={{ opacity: 0, y: 6, x: '-50%', scale: 0.88 }}
+                          animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
+                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                          style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
+                          className={`absolute top-1 sm:top-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                            selectedLineDir === 'BACKWARD'
+                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
+                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                          }`}
+                        >
+                          <Icons.ArrowUp />
+                        </motion.div>
+                      )}
+                      {showShiftPreviewForward && (
+                        <motion.div
+                          data-testid="tv-shift-preview-arrow-down"
+                          initial={{ opacity: 0, y: -6, x: '-50%', scale: 0.88 }}
+                          animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
+                          transition={{ duration: 0.18, ease: 'easeOut' }}
+                          style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
+                          className={`absolute bottom-1 sm:bottom-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                            selectedLineDir === 'FORWARD'
+                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
+                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                          }`}
+                        >
+                          <Icons.ArrowDown />
+                        </motion.div>
+                      )}
+                    </>
+                  )}
+                </div>
+              )}
+
+              <div
+                className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
+                style={{
+                  gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
+                  gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
+                }}
+              >
               {flatCards.map((char, index) => {
                 const row = Math.floor(index / boardSize);
                 const col = index % boardSize;
-                const isLineActive = isLineSelected(row, col);
+                const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
+                const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
+                const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
                 const inRadarArea = isRadarCell(row, col);
                 const inRadarCenter = isRadarCenter(row, col);
                 const isWrappingCell = Boolean(
@@ -1102,15 +1313,19 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       gameState.lastShift.index === col &&
                       (gameState.lastShift.direction === "FORWARD" ? row === 0 : row === boardSize - 1)))
                 );
-                const cellZIndex = isWrappingCell
-                  ? "z-0"
-                  : isLineActive
-                    ? "z-30"
-                    : inRadarCenter
-                      ? "z-board-overlay"
-                      : inRadarArea
-                        ? "z-20"
-                        : "z-10";
+                const cellZIndex = isSuspenseSpotlight
+                  ? "z-40"
+                  : isSuspenseDimmed
+                    ? "z-0"
+                    : isWrappingCell
+                      ? "z-0"
+                      : isLineActive
+                        ? "z-30"
+                        : inRadarCenter
+                          ? "z-board-overlay"
+                          : inRadarArea
+                            ? "z-20"
+                            : "z-10";
 
                 return (
                   <motion.div
@@ -1130,17 +1345,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
                       isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
                       mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
-                      selectedLineDir={selectedLineDir}
-                      selectedLineType={selectedLineType}
                       boardSize={boardSize}
                       row={row}
                       col={col}
                       isError={char.id === errorCardId}
                       shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
+                      isSuspenseSpotlight={isSuspenseSpotlight}
+                      isSuspenseDimmed={isSuspenseDimmed}
+                      suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
+                      suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
                     />
                   </motion.div>
                 );
               })}
+              </div>
             </div>
           </div>
         </div>
@@ -1353,10 +1571,12 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         focusedControl={focusedControl}
         onClose={() => setFocusedControl('NONE')}
         onRestart={onRestart ? () => {
+          clearSuspenseClimax();
           setFocusedControl('NONE');
           onRestart();
         } : undefined}
         onExit={onExit ? () => {
+          clearSuspenseClimax();
           setFocusedControl('NONE');
           onExit();
         } : undefined}

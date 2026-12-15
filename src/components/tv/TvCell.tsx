@@ -16,13 +16,15 @@ interface TvCellProps {
   isTargetVictim: boolean;
   isUniformedOfficer: boolean;
   mode: GameModeType;
-  selectedLineDir?: 'FORWARD' | 'BACKWARD' | null;
-  selectedLineType?: 'ROW' | 'COL' | null;
   boardSize: number;
   row: number;
   col: number;
   isError?: boolean;
   shiftTrail: React.ComponentProps<typeof ShiftTrailCell>["shift"];
+  isSuspenseSpotlight?: boolean;
+  isSuspenseDimmed?: boolean;
+  suspenseStampText?: string | null;
+  suspenseTone?: 'law' | 'threat';
 }
 
 const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
@@ -36,9 +38,11 @@ const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
   if (prev.isTargetVictim !== next.isTargetVictim) return false;
   if (prev.isUniformedOfficer !== next.isUniformedOfficer) return false;
   if (prev.mode !== next.mode) return false;
-  if (prev.selectedLineDir !== next.selectedLineDir) return false;
-  if (prev.selectedLineType !== next.selectedLineType) return false;
   if (prev.isError !== next.isError) return false;
+  if (prev.isSuspenseSpotlight !== next.isSuspenseSpotlight) return false;
+  if (prev.isSuspenseDimmed !== next.isSuspenseDimmed) return false;
+  if (prev.suspenseStampText !== next.suspenseStampText) return false;
+  if (prev.suspenseTone !== next.suspenseTone) return false;
   if (prev.shiftTrail?.type !== next.shiftTrail?.type) return false;
   if (prev.shiftTrail?.index !== next.shiftTrail?.index) return false;
   if (prev.shiftTrail?.direction !== next.shiftTrail?.direction) return false;
@@ -68,13 +72,15 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   isTargetVictim,
   isUniformedOfficer,
   mode,
-  selectedLineDir,
-  selectedLineType,
   boardSize,
   row,
   col,
   isError = false,
   shiftTrail,
+  isSuspenseSpotlight = false,
+  isSuspenseDimmed = false,
+  suspenseStampText = null,
+  suspenseTone = 'law',
 }) => {
   const [imgError, setImgError] = useState(false);
   const isDead = !char.isAlive;
@@ -89,18 +95,41 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
 
   return (
     <div
+      data-tv-cell-id={char.id}
+      data-tv-suspense-spotlight={isSuspenseSpotlight ? 'true' : undefined}
+      data-tv-suspense-dimmed={isSuspenseDimmed ? 'true' : undefined}
       className={`tv-board-cell relative w-full h-full sm:h-auto sm:aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
-        isError
-          ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
-          : isLineActive
-            ? 'border-blue-400 border-t-2 border-t-white bg-gradient-to-b from-blue-950/70 via-blue-900/90 to-black shadow-[0_0_35px_rgba(37,99,235,0.7)] scale-[1.03] z-30 ring-2 ring-blue-300/80'
-            : inRadarCenter
-              ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-rose-950/70 to-black z-20'
-              : inRadarArea
-                ? 'border-blue-400/80 border-t-2 border-t-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.45)] bg-gradient-to-b from-blue-950/50 to-black z-10'
-                : 'border-[color:var(--neo-card-edge)] bg-[image:var(--neo-card-tv-fill)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card'
+        isSuspenseSpotlight
+          ? suspenseTone === 'threat'
+            ? 'border-rose-300 border-t-2 border-t-white bg-gradient-to-b from-rose-950/80 via-rose-900/35 to-black shadow-[0_0_48px_rgba(225,29,72,0.88),0_0_90px_rgba(255,255,255,0.22)] scale-[1.07] z-40 ring-2 ring-rose-400/95'
+            : 'border-blue-300 border-t-2 border-t-white bg-gradient-to-b from-blue-950/80 via-blue-900/35 to-black shadow-[0_0_48px_rgba(37,99,235,0.88),0_0_90px_rgba(255,255,255,0.22)] scale-[1.07] z-40 ring-2 ring-blue-400/95'
+          : isSuspenseDimmed
+            ? 'border-white/5 bg-zinc-950/95 opacity-20 brightness-[0.3] grayscale-[0.65] scale-[0.97] z-0'
+            : isError
+              ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
+              : isLineActive
+                ? 'border-blue-400 border-t-2 border-t-white bg-gradient-to-b from-blue-950/70 via-blue-900/90 to-black shadow-[0_0_35px_rgba(37,99,235,0.7)] scale-[1.03] z-30 ring-2 ring-blue-300/80'
+                : inRadarCenter
+                  ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-rose-950/70 to-black z-20'
+                  : inRadarArea
+                    ? 'border-blue-400/80 border-t-2 border-t-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.45)] bg-gradient-to-b from-blue-950/50 to-black z-10'
+                    : 'border-[color:var(--neo-card-edge)] bg-[image:var(--neo-card-tv-fill)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card'
       }`}
     >
+      {/* Луч прожектора на подозреваемом во время паузы саспенса */}
+      {isSuspenseSpotlight && (
+        <div
+          aria-hidden="true"
+          data-testid="tv-spotlight-beam"
+          className="absolute inset-0 pointer-events-none z-20"
+          style={{
+            background:
+              suspenseTone === 'threat'
+                ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.38) 0%, rgba(225,29,72,0.28) 48%, transparent 82%)'
+                : 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.38) 0%, rgba(37,99,235,0.28) 48%, transparent 82%)',
+          }}
+        />
+      )}
       {/* 1. Фоновое изображение персонажа или силуэт (bg-cover bg-center) */}
       <div className="absolute inset-0 pointer-events-none z-0">
         {!imgError && portraitUrl ? (
@@ -163,7 +192,26 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
 
       {/* 4. Облегающая лента-штамп досье (гибрид А + Б: ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
       <AnimatePresence>
-        {isDead && (
+        {isSuspenseSpotlight && suspenseStampText && (
+          <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px] z-30">
+            <motion.div
+              key={`tv_climax_${char.id}_${suspenseStampText}`}
+              data-testid="tv-climax-stamp"
+              style={{ willChange: 'transform, opacity' }}
+              initial={{ opacity: 0, scale: 2.1, y: '-50%', rotate: -14 }}
+              animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+              exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+              transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.16 }}
+              className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
+                suspenseTone === 'threat' ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
+              }`}
+            >
+              <span className="neo-stamp-band-text">{suspenseStampText}</span>
+            </motion.div>
+          </div>
+        )}
+
+        {isDead && !(isSuspenseSpotlight && suspenseStampText) && (
           <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_dead_${char.id}`}
@@ -214,7 +262,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           </div>
         )}
 
-        {char.isArrested && !isDead && (
+        {char.isArrested && !isDead && !(isSuspenseSpotlight && suspenseStampText) && (
           <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_arrest_${char.id}`}
@@ -231,30 +279,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         )}
       </AnimatePresence>
 
-      {/* 5. Стрелки направления маневра на крайних карточках выбранной линии */}
-      <AnimatePresence>
-        {isLineActive && selectedLineDir && (
-          ((selectedLineType === 'ROW' && ((selectedLineDir === 'FORWARD' && col === boardSize - 1) || (selectedLineDir === 'BACKWARD' && col === 0))) ||
-           (selectedLineType === 'COL' && ((selectedLineDir === 'FORWARD' && row === boardSize - 1) || (selectedLineDir === 'BACKWARD' && row === 0)))) && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.85 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.85 }}
-              transition={{ duration: 0.2 }}
-              style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-              className="absolute inset-0 z-30 flex items-center justify-center pointer-events-none bg-black/85 rounded-xl"
-            >
-              <span className="text-white drop-shadow-[0_0_15px_rgba(255,255,255,0.9)]">
-                {selectedLineType === 'ROW'
-                  ? (selectedLineDir === 'FORWARD' ? <Icons.ArrowRight /> : <Icons.ArrowLeft />)
-                  : (selectedLineDir === 'FORWARD' ? <Icons.ArrowDown /> : <Icons.ArrowUp />)}
-              </span>
-            </motion.div>
-          )
-        )}
-      </AnimatePresence>
-
-      {/* 6. Имя персонажа строго внизу с градиентной подложкой от черного к прозрачному */}
+      {/* 5. Имя персонажа строго внизу с градиентной подложкой от черного к прозрачному */}
       <div className="relative sm:absolute inset-x-0 bottom-0 z-10 sm:pt-5 pb-0.5 sm:pb-1.5 px-0.5 sm:px-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex items-end justify-center pointer-events-none">
         <span
           title={char.name}

@@ -12,6 +12,15 @@ import { ThinkingBanner } from '../ui/ThinkingBanner';
 import { GameSheets } from '../GameSheets';
 import { soundManager } from '../../utils/audio';
 import { triggerHaptic } from '../../utils/haptics';
+import {
+  TV_SUSPENSE_CLIMAX_MS,
+  collectArrestedIds,
+  collectUnmaskedSpyIds,
+  resolveAccusationSuspenseClimax,
+  triggerClimaxVibration,
+  type RecentAccusationAction,
+  type SuspenseClimaxState,
+} from '../../utils/tvDramaturgy';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { getAvailableActionDescriptors, type ActionDescriptor } from '../../hooks/useGameActions';
 import { useDetectiveNotebook } from '../../hooks/useDetectiveNotebook';
@@ -178,6 +187,63 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [isSubmittingAction, setIsSubmittingAction] = useState<boolean>(false);
   const [isPeekingCharacter, setIsPeekingCharacter] = useState<boolean>(false);
 
+  // Пауза саспенса и лёгкий виброотклик при разоблачении/обвинении (синхронно с ТВ)
+  const [suspenseClimax, setSuspenseClimax] = useState<SuspenseClimaxState | null>(null);
+  const suspenseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
+  const prevArrestedIdsRef = useRef<Set<string>>(collectArrestedIds(gameState));
+  const prevUnmaskedSpyIdsRef = useRef<Set<string>>(collectUnmaskedSpyIds(gameState));
+  const prevDuelAccusationsCountRef = useRef<number>(gameState?.duelAccusations?.length ?? 0);
+  const lastAccusationActionRef = useRef<RecentAccusationAction | null>(null);
+
+  const incomingClimax =
+    !prevWinnerRef.current && gameState?.winner && !suspenseClimax
+      ? resolveAccusationSuspenseClimax({
+          gameState,
+          prevArrestedIds: prevArrestedIdsRef.current,
+          prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+          prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+          recentAction: lastAccusationActionRef.current,
+        })
+      : null;
+  const activeSuspenseClimax = suspenseClimax ?? incomingClimax;
+
+  useEffect(() => {
+    if (!prevWinnerRef.current && gameState?.winner) {
+      const climax = resolveAccusationSuspenseClimax({
+        gameState,
+        prevArrestedIds: prevArrestedIdsRef.current,
+        prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+        prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+        recentAction: lastAccusationActionRef.current,
+      });
+      if (climax) {
+        if (suspenseTimerRef.current !== null) {
+          clearTimeout(suspenseTimerRef.current);
+        }
+        setSuspenseClimax(climax);
+        if (!triggerClimaxVibration()) {
+          triggerHaptic('medium');
+        }
+        suspenseTimerRef.current = setTimeout(() => {
+          suspenseTimerRef.current = null;
+          setSuspenseClimax(null);
+        }, TV_SUSPENSE_CLIMAX_MS);
+      }
+    } else if (prevWinnerRef.current && !gameState?.winner) {
+      if (suspenseTimerRef.current !== null) {
+        clearTimeout(suspenseTimerRef.current);
+        suspenseTimerRef.current = null;
+      }
+      setSuspenseClimax(null);
+      lastAccusationActionRef.current = null;
+    }
+    prevWinnerRef.current = gameState?.winner ?? null;
+    prevArrestedIdsRef.current = collectArrestedIds(gameState);
+    prevUnmaskedSpyIdsRef.current = collectUnmaskedSpyIds(gameState);
+    prevDuelAccusationsCountRef.current = gameState?.duelAccusations?.length ?? 0;
+  }, [gameState]);
+
   // Понятная причина отказа сервера (инлайн-плашка, без блокирующих модалок)
   const [rejectMessage, setRejectMessage] = useState<string | null>(null);
   const actionsScrollRef = useRef<HTMLDivElement>(null);
@@ -242,6 +308,20 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     const unsubRestored = partyService.subscribe("sessionRestored", handleRestored);
     const unsubAction = partyService.subscribe("action", (action: any) => {
       const actionType = action?.type;
+      if (
+        actionType === 'ACCUSE' ||
+        actionType === 'ARREST' ||
+        actionType === 'DUEL_ACCUSE' ||
+        actionType === 'ACCUSE_CHARACTER' ||
+        actionType === 'CAPTURE_SPY'
+      ) {
+        lastAccusationActionRef.current = {
+          type: actionType,
+          targetId: action.payload?.targetId || action.payload?.targetCardId,
+          isMiss: Boolean(action.payload?.isMiss),
+          at: Date.now(),
+        };
+      }
 
       // Сервер присылает SYNC_ERROR парой с ACTION_REJECTED на один обычный отказ.
       // Для известных причин отказа плашку и звук обрабатывает ACTION_REJECTED,
@@ -300,6 +380,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       if (errorTargetTimerRef.current) {
         clearTimeout(errorTargetTimerRef.current);
         errorTargetTimerRef.current = null;
+      }
+      if (suspenseTimerRef.current !== null) {
+        clearTimeout(suspenseTimerRef.current);
+        suspenseTimerRef.current = null;
       }
     };
   }, []);
@@ -577,8 +661,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [gameState.mode, gameState.spies, gameState.activeSpyIndex, gameState.currentTurn, isSecretService]);
 
   // Обновление и трансляция подсветки линии на ТВ
-  const updateLinePreview = (line: { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null) => {
-    triggerHaptic('light');
+  const updateLinePreview = (
+    line: { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null,
+    options?: { silent?: boolean }
+  ) => {
+    if (!options?.silent) {
+      triggerHaptic('light');
+    }
     onSelectLinePreview?.(line);
     onDispatchAction({
       type: 'LINE_PREVIEW',
@@ -954,21 +1043,67 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     );
   }
 
+  if (gameState.winner && activeSuspenseClimax) {
+    const isThreat = activeSuspenseClimax.tone === 'threat';
+    return (
+      <div
+        data-testid="controller-suspense-climax"
+        className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-center bg-background-controller p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative"
+      >
+        <div
+          aria-hidden="true"
+          className={`absolute inset-0 pointer-events-none ${
+            isThreat ? 'neo-controller-atmosphere-threat' : 'neo-controller-atmosphere-law'
+          }`}
+        />
+        <motion.div
+          initial={{ opacity: 0, scale: 1.35, rotate: -10 }}
+          animate={{ opacity: 1, scale: 1, rotate: -4 }}
+          transition={{ type: 'spring', stiffness: 380, damping: 24 }}
+          className="relative z-10 flex flex-col items-center text-center gap-4 max-w-xs w-full"
+        >
+          <span className="text-xs font-mono uppercase tracking-[0.25em] text-zinc-300 font-bold">
+            ПОДТВЕРЖДЕНИЕ ДОСЬЕ
+          </span>
+          <div
+            className={`neo-stamp-band neo-stamp-band--large relative w-full ${
+              isThreat ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
+            }`}
+          >
+            <span className="neo-stamp-band-text">{activeSuspenseClimax.stampText}</span>
+          </div>
+          {activeSuspenseClimax.targetName && (
+            <span className="font-display text-lg font-black uppercase tracking-wider text-white whitespace-normal break-words">
+              {activeSuspenseClimax.targetName}
+            </span>
+          )}
+        </motion.div>
+      </div>
+    );
+  }
+
   if (gameState.winner) {
     const isWinner = isSecretService
       ? Boolean(mySpy && mySpy === getWinningSpy(gameState))
       : gameState.winner === playerRole;
     return (
-      <ControllerMatchResult
-        gameState={gameState}
-        isWinner={isWinner}
-        isKiller={isKiller}
-        myCharacter={myCharacter}
-        roleName={roleName}
-        onDispatchAction={onDispatchAction}
-        onExit={onExit}
-        isHost={isHost}
-      />
+      <motion.div
+        initial={{ opacity: 0 }}
+        animate={{ opacity: 1 }}
+        transition={{ duration: 0.3, ease: 'easeOut' }}
+        className="w-full h-full"
+      >
+        <ControllerMatchResult
+          gameState={gameState}
+          isWinner={isWinner}
+          isKiller={isKiller}
+          myCharacter={myCharacter}
+          roleName={roleName}
+          onDispatchAction={onDispatchAction}
+          onExit={onExit}
+          isHost={isHost}
+        />
+      </motion.div>
     );
   }
 

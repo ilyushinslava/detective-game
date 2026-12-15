@@ -23,7 +23,10 @@ interface ControllerShiftPanelProps {
   setShiftStep: (step: ShiftWizardStep) => void;
   setSelectedAxis: (axis: ShiftAxis) => void;
   setSelectedIndex: (index: number) => void;
-  updateLinePreview: (line: { type: ShiftAxis; index: number }) => void;
+  updateLinePreview: (
+    line: { type: ShiftAxis; index: number; direction?: 'FORWARD' | 'BACKWARD' },
+    options?: { silent?: boolean }
+  ) => void;
   handleResetShift: () => void;
   handleConfirmShift: () => void;
   handleExecuteShift: (direction: ShiftDirection) => void;
@@ -161,6 +164,9 @@ export function ControllerShiftPanel({
                   <>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('LEFT')}
+                      onMouseEnter={() => !isDirUndo('LEFT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
+                      onFocus={() => !isDirUndo('LEFT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
+                      onMouseLeave={() => updateLinePreview({ type: 'ROW', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('LEFT')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
@@ -173,6 +179,9 @@ export function ControllerShiftPanel({
                     </Button>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('RIGHT')}
+                      onMouseEnter={() => !isDirUndo('RIGHT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
+                      onFocus={() => !isDirUndo('RIGHT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
+                      onMouseLeave={() => updateLinePreview({ type: 'ROW', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('RIGHT')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
@@ -188,6 +197,9 @@ export function ControllerShiftPanel({
                   <>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('UP')}
+                      onMouseEnter={() => !isDirUndo('UP') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
+                      onFocus={() => !isDirUndo('UP') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
+                      onMouseLeave={() => updateLinePreview({ type: 'COL', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('UP')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
@@ -200,6 +212,9 @@ export function ControllerShiftPanel({
                     </Button>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('DOWN')}
+                      onMouseEnter={() => !isDirUndo('DOWN') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
+                      onFocus={() => !isDirUndo('DOWN') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
+                      onMouseLeave={() => updateLinePreview({ type: 'COL', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('DOWN')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >

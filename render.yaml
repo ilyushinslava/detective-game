@@ -1,0 +1,13 @@
+services:
+  - type: web
+    name: detective-game-server
+    runtime: node
+    plan: free
+    buildCommand: npm ci
+    startCommand: node server-standalone.mjs
+    healthCheckPath: /health
+    autoDeploy: true
+    envVars:
+      # Standalone uses the built-in node:sqlite module.
+      - key: NODE_VERSION
+        value: "24.14.1"

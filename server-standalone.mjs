@@ -659,7 +659,7 @@ const server = http.createServer(async (req, res) => {
     const activePort = Number(server.address()?.port || PORT);
     const lanHosts = getPreferredLanHosts(activePort, process.env.STANDALONE_HOST);
     const storageMode = isCloudSupabaseEnabled ? 'supabase' : 'local_sqlite';
-    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8', 'Cache-Control': 'no-store' });
+    res.writeHead(200, { ...buildApiCorsHeaders(req), 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       req.method === 'HEAD'
         ? undefined
@@ -1013,7 +1013,7 @@ if (process.env.NODE_ENV !== 'test') {
     process.exit(1);
   });
 
-  server.listen({ port: Number(PORT), host: process.env.STANDALONE_HOST }, () => {
+  server.listen({ port: Number(PORT), host: process.env.STANDALONE_HOST || '0.0.0.0' }, () => {
     const boundPort = server.address().port;
     console.log(`[Standalone Server] Running on port ${boundPort}`);
     console.log(

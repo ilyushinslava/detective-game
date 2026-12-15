@@ -82,6 +82,8 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
   const [activeRoomBet, setActiveRoomBet] = useState<number>(DEFAULT_BET);
   const [matchmakingCancel, setMatchmakingCancel] = useState<(() => void) | null>(null);
   const [networkError, setNetworkError] = useState<string | null>(null);
+  const [gatewayWaking, setGatewayWaking] = useState(partyService.isGatewayWaking);
+  useEffect(() => partyService.subscribe("gatewayWaking", setGatewayWaking), []);
   const [roomListStatus, setRoomListStatus] = useState<RoomListStatus>("loading");
   const retryRoomsRef = useRef<(() => void) | null>(null);
 
@@ -329,6 +331,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     handleJoinRoom,
     handleCancelWaiting,
     networkError,
+    gatewayWaking,
     clearNetworkError,
     roomListStatus,
     retryRooms: () => retryRoomsRef.current?.(),

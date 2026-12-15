@@ -1,6 +1,6 @@
 import type { GameModeType, Role } from "../types/game";
 import type { GameAction, MorseCandidate, ServerEvent } from "../types/multiplayer";
-import { isLocalOrLanHostname, parseGateway } from "../config/gateway";
+import { isLocalOrLanHostname, parseGateway, RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../config/gateway";
 import { GAME_CONFIG } from "../config/gameConfig";
 import { DEFAULT_BET } from "../constants/gameRules";
 import { normalizeMorse } from "./morse";
@@ -163,7 +163,56 @@ class PartyService {
    * (вторая вкладка). После этого автопереподключение запрещено до явного connect().
    */
   private isSessionSuperseded: boolean = false;
-  private connectTimer?: ReturnType<typeof setTimeout>;
+  private stopConnectTimer?: () => void;
+  private stopTicketTimer?: () => void;
+  private wakingRequests = 0;
+  private healthRequest?: AbortController;
+
+  get isGatewayWaking() {
+    return this.wakingRequests > 0;
+  }
+
+  private watchGateway(host: string, timeout: number, onTimeout: () => void) {
+    const render = /\.onrender\.com(?::\d+)?$/i.test(host);
+    let waking = false;
+    const wakeTimer = render ? setTimeout(() => {
+      waking = true;
+      if (++this.wakingRequests !== 1) return;
+      this.healthRequest = new AbortController();
+      void fetch(`https://${host}/health`, {
+        signal: this.healthRequest.signal, cache: "no-store",
+      }).catch(() => {});
+      this.emit("gatewayWaking", true);
+    }, RENDER_WAKE_DELAY_MS) : undefined;
+    const deadline = setTimeout(() => {
+      stop();
+      onTimeout();
+    }, render ? RENDER_CONNECT_TIMEOUT_MS : timeout);
+    const stop = () => {
+      clearTimeout(wakeTimer);
+      clearTimeout(deadline);
+      if (!waking) return;
+      waking = false;
+      if (--this.wakingRequests === 0) {
+        this.healthRequest?.abort();
+        this.healthRequest = undefined;
+        this.emit("gatewayWaking", false);
+      }
+    };
+    return stop;
+  }
+
+  private async gatewayJson(url: string, requireOk = false) {
+    const controller = new AbortController();
+    const stop = this.watchGateway(new URL(url).host, 3000, () => controller.abort());
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (requireOk && !response.ok) throw new Error(`Room list HTTP ${response.status}`);
+      return await response.json();
+    } finally {
+      stop();
+    }
+  }
   private reconnectAttempts: number = 0;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private queuedActions: GameAction[] = [];
@@ -281,9 +330,7 @@ class PartyService {
 
     const url = `${httpProtocol}//${host}/parties/main/main?${params.toString()}`;
     try {
-      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
-      const data = await res.json();
-      return data;
+      return await this.gatewayJson(url);
     } catch {
       return { ok: false, error: "GATEWAY_UNAVAILABLE" };
     }
@@ -594,7 +641,7 @@ class PartyService {
       return;
     }
 
-    clearTimeout(this.connectTimer);
+    this.stopConnectTimer?.();
     if (!this.reconnectTimeout) this.reconnectAttempts = 0;
     const savedClientType = clientType || this.clientType;
     const saved = !savedClientType && clientId ? readRoomSession() : null;
@@ -661,11 +708,11 @@ class PartyService {
       const ws = new WebSocket(url);
       this.socket = ws;
       let opened = false;
-      this.connectTimer = setTimeout(() => {
+      this.stopConnectTimer = this.watchGateway(this.reconnectAttempts === 0 ? host : "", CONNECT_TIMEOUT_MS, () => {
         if (this.socket !== ws || opened) return;
         if (this.reconnectAttempts === 0) this.failGateway();
         else ws.close();
-      }, CONNECT_TIMEOUT_MS);
+      });
       this.matchIdentityRound = null;
       const waitsForRoomStatus = this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER";
       let receivedRoomStatus = false;
@@ -683,7 +730,7 @@ class PartyService {
       ws.onopen = () => {
         if (this.socket === ws) {
           opened = true;
-          clearTimeout(this.connectTimer);
+          this.stopConnectTimer?.();
           void recoverPendingMatches().catch(() => {});
           this.failedAttempts = 0;
           if (!waitsForRoomStatus) reportConnected();
@@ -904,7 +951,7 @@ class PartyService {
 
       ws.onclose = (event) => {
         if (this.socket === ws) {
-          clearTimeout(this.connectTimer);
+          this.stopConnectTimer?.();
           if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           this.stopHeartbeat();
           this.socket = null;
@@ -1036,7 +1083,7 @@ class PartyService {
   }
 
   private closeConnection(leaveRoom: boolean): void {
-    clearTimeout(this.connectTimer);
+    this.stopConnectTimer?.();
     this.isExplicitDisconnect = true;
     this.isSessionSuperseded = false;
     this.reconnectAttempts = 0;
@@ -1177,9 +1224,7 @@ class PartyService {
     try {
       const query = new URLSearchParams({ action: "verify_morse", [targetParam]: roomCode, morse: cleanMorse });
       const url = `${httpProtocol}//${host}/parties/main/main?${query}`;
-      const res = await fetch(url, { signal: AbortSignal.timeout(3000) });
-      const data = await res.json();
-      return data;
+      return await this.gatewayJson(url);
     } catch {
       return { ok: false, error: "GATEWAY_UNAVAILABLE" };
     }
@@ -1188,11 +1233,7 @@ class PartyService {
   async fetchPublicRooms(): Promise<any[]> {
     const { httpProtocol, host } = this.resolveEndpoints();
     try {
-      const response = await fetch(`${httpProtocol}//${host}/parties/lobby/main?action=list`, {
-        signal: AbortSignal.timeout(3000),
-      });
-      if (!response.ok) throw new Error(`Room list HTTP ${response.status}`);
-      const rooms: unknown = await response.json();
+      const rooms: unknown = await this.gatewayJson(`${httpProtocol}//${host}/parties/lobby/main?action=list`, true);
       if (!Array.isArray(rooms)) throw new Error("Invalid room list response");
       return rooms;
     } catch (cause) {
@@ -1217,6 +1258,7 @@ class PartyService {
     }) => void
   ): () => void {
     if (this.matchmakingSocket) {
+      this.stopTicketTimer?.();
       try {
         const previous = this.matchmakingSocket;
         this.matchmakingSocket = null;
@@ -1237,7 +1279,7 @@ class PartyService {
     }
     this.matchmakingSocket = ws;
     const finish = () => {
-      clearTimeout(timer);
+      stopTimer();
       if (this.matchmakingSocket !== ws) return false;
       this.matchmakingSocket = null;
       this.matchmakingTicketId = null;
@@ -1249,7 +1291,8 @@ class PartyService {
       onEvent({ type: "ERROR", payload: { message: "GATEWAY_UNAVAILABLE" } });
     };
     // После выдачи билета ожидание соперника не ограничено таймаутом подключения.
-    const timer = setTimeout(fail, CONNECT_TIMEOUT_MS);
+    const stopTimer = this.watchGateway(host, CONNECT_TIMEOUT_MS, fail);
+    this.stopTicketTimer = stopTimer;
 
     const clientId = this.myClientId || `client_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
 
@@ -1283,7 +1326,7 @@ class PartyService {
           return;
         }
         if (msg.type === "QUEUE_TICKET") {
-          clearTimeout(timer);
+          stopTimer();
           this.matchmakingTicketId = msg.payload?.ticketId || null;
           onEvent({ type: "QUEUE_TICKET", payload: msg.payload });
         } else if (msg.type === "MATCH_FOUND") {

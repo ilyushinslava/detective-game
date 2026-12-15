@@ -205,7 +205,7 @@ describe("PartyService Network Client", () => {
       expect(endpoints).toEqual({
         wsProtocol: "wss:",
         httpProtocol: "https:",
-        host: "detective-game-haxi.onrender.com",
+        host: "detective-game-server.onrender.com",
       });
     });
 
@@ -243,6 +243,50 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Подключение и обмен сообщениями", () => {
+    describe("Render", () => {
+      beforeEach(() => {
+        vi.spyOn(partyService, "resolveEndpoints").mockReturnValue({
+          host: "game.onrender.com", httpProtocol: "https:", wsProtocol: "wss:",
+        });
+      });
+      afterEach(() => vi.mocked(partyService.resolveEndpoints).mockRestore());
+
+      it("прогревает один раз для списка и комнаты и принимает поздний ответ", async () => {
+        let respond!: (response: Response) => void;
+        const request = vi.fn().mockImplementationOnce(() => new Promise<Response>(resolve => {
+          respond = resolve;
+        })).mockResolvedValue(new Response());
+        vi.stubGlobal("fetch", request);
+        const rooms = partyService.fetchPublicRooms();
+        partyService.connect("TEST_ROOM", "Агент", true, "SKHVATKA");
+        vi.advanceTimersByTime(4999);
+        expect(request).toHaveBeenCalledTimes(1);
+        vi.advanceTimersByTime(1);
+        expect(request).toHaveBeenCalledTimes(2);
+        expect(request).toHaveBeenLastCalledWith("https://game.onrender.com/health", expect.any(Object));
+        vi.advanceTimersByTime(45000);
+        respond(new Response("[]"));
+        await expect(rooms).resolves.toEqual([]);
+        expect(partyService.isGatewayWaking).toBe(true);
+        MockWebSocket.instances[0].simulateOpen();
+        expect(partyService.isGatewayWaking).toBe(false);
+        vi.advanceTimersByTime(5001);
+        expect(MockWebSocket.instances[0].readyState).toBe(WebSocket.OPEN);
+      });
+
+      it("завершает ожидание билета через 55 секунд даже при отказе /health", () => {
+        vi.stubGlobal("fetch", vi.fn().mockRejectedValue(new Error("offline")));
+        const event = vi.fn();
+        partyService.startMatchmaking({ mode: "THIEF_HUNT", nickname: "Агент" }, event);
+        vi.advanceTimersByTime(54999);
+        expect(event).not.toHaveBeenCalled();
+        expect(partyService.isGatewayWaking).toBe(true);
+        vi.advanceTimersByTime(1);
+        expect(event).toHaveBeenCalledWith(expect.objectContaining({ type: "ERROR" }));
+        expect(partyService.isGatewayWaking).toBe(false);
+      });
+    });
+
     it("завершает попытку создания комнаты при исчерпании кодов Морзе", () => {
       const error = vi.fn();
       partyService.subscribe("error", error);
@@ -263,6 +307,7 @@ describe("PartyService Network Client", () => {
     });
 
     it.each(["timeout", "reset", "close"])("завершает первое подключение без повторов (%s)", (cause) => {
+      vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
       const error = vi.fn();
       partyService.subscribe("error", error);
       partyService.connect("TEST_ROOM", "Агент", true, "SKHVATKA");
@@ -279,6 +324,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("ограничивает ожидание билета и отменяет таймер после ответа", () => {
+      vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
       const listener = vi.fn();
       const options = { mode: "THIEF_HUNT", nickname: "Агент" };
       partyService.startMatchmaking(options, listener);

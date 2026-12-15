@@ -426,6 +426,12 @@ export const MainMenu = ({
         </div>
       )}
 
+      {network.gatewayWaking && (
+        <div role="status" className="fixed top-[calc(env(safe-area-inset-top)+0.75rem)] inset-x-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-toast neo-card rounded-neo-control shadow-neo-notice px-4 py-2 text-center text-sm font-semibold text-zinc-100 pointer-events-none">
+          Пробуждаем игровой сервер (до 45 сек)...
+        </div>
+      )}
+
       <CreateRoomModal
         isOpen={network.isCreateRoomOpen}
         onClose={() => network.setIsCreateRoomOpen(false)}

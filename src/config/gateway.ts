@@ -1,3 +1,7 @@
+export const RENDER_GATEWAY = "detective-game-server.onrender.com";
+export const RENDER_WAKE_DELAY_MS = 5_000;
+export const RENDER_CONNECT_TIMEOUT_MS = 55_000;
+
 export function isLocalOrLanHostname(hostname: string): boolean {
   return /^(localhost|127\.0\.0\.1|\[::1\]|(?:192\.168|10\.\d{1,3}|172\.(?:1[6-9]|2\d|3[01]))\.\d{1,3}\.\d{1,3})$/i.test(hostname)
     || /\.(local|lan)$/i.test(hostname);

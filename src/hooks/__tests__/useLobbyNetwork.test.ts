@@ -67,6 +67,17 @@ describe("useLobbyNetwork Hook", () => {
     }
   });
 
+  it("показывает пробуждение без ошибки и снимает статус после ответа", () => {
+    const { result } = renderHook(() =>
+      useLobbyNetwork({ profile: mockProfile, screen: "MODES", onStartGame: vi.fn() })
+    );
+    act(() => partyService.emit("gatewayWaking", true));
+    expect(result.current.gatewayWaking).toBe(true);
+    expect(result.current.networkError).toBeNull();
+    act(() => partyService.emit("gatewayWaking", false));
+    expect(result.current.gatewayWaking).toBe(false);
+  });
+
   it("первично вызывает fetchPublicRooms и заполняет список комнат", async () => {
     const mockRooms = [
       {

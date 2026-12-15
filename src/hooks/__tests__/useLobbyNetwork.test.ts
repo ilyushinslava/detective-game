@@ -60,7 +60,7 @@ describe("useLobbyNetwork Hook", () => {
       act(() => result.current.handleConfirmCreateRoom());
       expect(result.current.isWaitingForOpponent).toBe(false);
       expect(result.current.isCreating).toBe(false);
-      expect(result.current.networkError).toMatch(/Облачный шлюз.*VPN.*локального сервера/);
+      expect(result.current.networkError).toMatch(/Облачный шлюз.*VPN.*локальной сети/);
     } finally {
       endpoint.mockRestore();
       connect.mockRestore();

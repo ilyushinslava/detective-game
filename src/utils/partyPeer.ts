@@ -15,8 +15,8 @@ const CONNECT_TIMEOUT_MS = 5000;
 export function gatewayErrorMessage(): string {
   const { host } = partyService.resolveEndpoints();
   return isLocalOrLanHostname(host.replace(/:\d+$/, ""))
-    ? "Локальный сервер недоступен. Проверьте запуск сервера и подключение к одной сети."
-    : "Облачный шлюз недоступен. Проверьте интернет и VPN или откройте игру по адресу локального сервера.";
+    ? "Проверьте локальный сервер и Wi-Fi."
+    : "Облачный шлюз недоступен. Проверьте VPN или играйте в локальной сети.";
 }
 
 interface RoomSession {

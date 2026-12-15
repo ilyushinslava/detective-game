@@ -1,5 +1,5 @@
 import { TURN_TIME_LIMIT_SECONDS } from "../constants/gameRules";
-import { RENDER_GATEWAY } from "./gateway";
+import { DEFAULT_GATEWAY } from "./gateway";
 
 export const GAME_CONFIG = {
   APP_NAME: "Под подозрением",
@@ -19,7 +19,7 @@ export const GAME_CONFIG = {
   NETWORK: {
     DEFAULT_DEV_PORT: 1999,
     FALLBACK_GATEWAYS: [
-      RENDER_GATEWAY,
+      DEFAULT_GATEWAY,
     ],
     RECONNECT: {
       MAX_ATTEMPTS: 3,

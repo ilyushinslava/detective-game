@@ -552,6 +552,14 @@ export default class GameRoomServer {
     return this.seats.get(this.state.players[clientId])?.seatNo ?? Object.keys(this.state.players).indexOf(clientId);
   }
 
+  private ownsTurn(clientId: string): boolean {
+    const game = this.state.gameState;
+    if (!game || !this.state.players[clientId]) return false;
+    return game.mode === "SECRET_SERVICE" && !this.state.isPassAndPlay
+      ? this.playerIndex(clientId) === (game.activeSpyIndex ?? 0)
+      : game.currentTurn === this.state.players[clientId].role;
+  }
+
   private finishMatch(nextState: GameState | null, reason: string, publish: () => void, abandoned?: PlayerInfo): void {
     if (this.finalizing) return;
     this.clearTurnTimer();
@@ -647,7 +655,10 @@ export default class GameRoomServer {
       const result = key && /^[0-9a-f-]{36}$/i.test(matchId) && /^\d{1,2}$/.test(seatNo)
         ? await this.resultStore?.recover(matchId, Number(seatNo), key)
         : null;
-      return result ? new Response(JSON.stringify(result), { headers }) : new Response(null, { status: 404, headers });
+      if (result) return new Response(JSON.stringify(result), { headers });
+      // Фоновая проверка не различает отсутствующий и ещё не готовый результат.
+      // Прямое получение по ключу сохраняет прежний контракт 404.
+      return new Response(null, { status: url.searchParams.get("poll") === "1" ? 204 : 404, headers });
     } catch {
       return new Response(null, { status: 503, headers });
     }
@@ -1206,7 +1217,7 @@ export default class GameRoomServer {
         }
       }
 
-      if (this.state.status === "PLAYING" && this.state.gameState?.currentTurn === this.state.players[clientId]?.role && !this.pausedByTv) {
+      if (this.state.status === "PLAYING" && this.ownsTurn(clientId) && !this.pausedByTv) {
         this.resumeTurnTimer();
       }
 
@@ -1562,7 +1573,7 @@ export default class GameRoomServer {
     }
 
     // Если отключился игрок, чей сейчас ход — замораживаем блиц-таймер
-    if (this.state.status === "PLAYING" && this.state.gameState?.currentTurn === playerWhoLeft?.role) {
+    if (this.state.status === "PLAYING" && this.ownsTurn(clientId)) {
       this.pauseTurnTimer();
     }
 

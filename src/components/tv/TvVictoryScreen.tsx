@@ -46,8 +46,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
     control?.focus({ preventScroll: true });
   }, [focusedControl]);
 
-  const killerRoleName = getKillerRoleName(mode);
-  const detectiveRoleName = getDetectiveRoleName(mode);
+  const killerRoleName = mode === 'SECRET_SERVICE' && killerNickname ? killerNickname : getKillerRoleName(mode);
+  const detectiveRoleName = mode === 'SECRET_SERVICE' && detectiveNickname ? detectiveNickname : getDetectiveRoleName(mode);
   const modeTitle = getGameModeTitle(mode);
 
   // Клавиатурная навигация D-Pad для пульта ТВ

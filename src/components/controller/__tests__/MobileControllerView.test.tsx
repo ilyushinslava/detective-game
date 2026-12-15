@@ -235,7 +235,7 @@ describe("MobileControllerView Component", () => {
     // Этап 2: Select Direction Left (Влево) -> маневр немедленно выполняется в 1 клик
     fireEvent.click(screen.getByText(/ВЛЕВО/i));
 
-    expect(dispatchSpy).toHaveBeenCalledWith({
+    expect(dispatchSpy).toHaveBeenLastCalledWith({
       type: "SHIFT_BOARD",
       payload: {
         shiftType: "ROW",

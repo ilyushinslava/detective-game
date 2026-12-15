@@ -14,6 +14,23 @@ import { getCanonicalGameModeName } from "../constants/gameMeta";
 
 export const CHARACTERS_DATA = ALL_CHARACTERS;
 
+/** Две сетевые роли не определяют победителя матча на три или четыре места. */
+export function getWinningSpy(state: GameState): SpyPlayer | undefined {
+  if (state.mode !== "SECRET_SERVICE" || !state.winner || state.winner === "DRAW") return;
+  return state.spies?.find(spy => spy.trophies >= (state.spyTargetTrophies ?? 3))
+    ?? state.spies?.find(spy => spy.id === state.winner)
+    ?? state.spies?.[state.winner === "KILLER" ? 0 : 1];
+}
+
+export function getSpyFinalists(state: GameState) {
+  const winningSpy = getWinningSpy(state);
+  const opponentSpy = winningSpy && (
+    state.spies?.find(spy => spy.id === state.justCaughtSpyId && spy !== winningSpy)
+    ?? state.spies?.find(spy => spy !== winningSpy)
+  );
+  return { winningSpy, opponentSpy };
+}
+
 function shuffle<T>(array: T[]): T[] {
   const arr = [...array];
   for (let i = arr.length - 1; i > 0; i--) {

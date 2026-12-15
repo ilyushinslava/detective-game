@@ -76,6 +76,8 @@ function resultUrl(seat: Seat, claim = false) {
   const url = new URL(claim ? "/parties/main/match-result/claim" : "/parties/main/match-result", seat.endpoint);
   url.searchParams.set("matchId", seat.matchId);
   url.searchParams.set("seatNo", String(seat.seatNo));
+  // При F5 место уже записано, хотя партия ещё может идти.
+  if (!claim) url.searchParams.set("poll", "1");
   return url;
 }
 
@@ -87,7 +89,7 @@ async function recover(seat: Seat) {
     redirect: "error",
     signal: AbortSignal.timeout(8000),
   });
-  if (!response.ok) return false;
+  if (!response.ok || response.status === 204) return false;
   const result: RecoveredMatch = await response.json();
   if (result.matchId !== seat.matchId || result.seat.seatNo !== seat.seatNo) return false;
   await writeSeat({ ...seat, result, claimPending: seat.claimPending && !result.seat.profileId });

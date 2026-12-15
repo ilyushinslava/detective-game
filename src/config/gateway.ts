@@ -1,4 +1,4 @@
-export const RENDER_GATEWAY = "detective-game-server.onrender.com";
+export const DEFAULT_GATEWAY = "detective-game-server.ilyushinslava.workers.dev";
 export const RENDER_WAKE_DELAY_MS = 5_000;
 export const RENDER_CONNECT_TIMEOUT_MS = 55_000;
 

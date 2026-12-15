@@ -2,6 +2,7 @@ import type { Character, GameState } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { getDetectiveRoleName, getKillerRoleName } from '../../constants/gameMeta';
 import { triggerHaptic } from '../../utils/haptics';
+import { getSpyFinalists } from '../../utils/gameLogic';
 import { Button } from '../ui/Button';
 import type { MobileControllerViewProps } from './MobileControllerView';
 
@@ -17,7 +18,9 @@ export function ControllerMatchResult({
   gameState, isWinner, isKiller, myCharacter, roleName, onDispatchAction, onExit, isHost,
 }: ControllerMatchResultProps) {
   const flatCards = gameState.board.flat();
-  const opponentSecretId = isKiller ? gameState.detectiveSecretId : gameState.killerSecretId;
+  const finalists = getSpyFinalists(gameState);
+  const opponentSpy = isWinner ? finalists.opponentSpy : finalists.winningSpy;
+  const opponentSecretId = opponentSpy?.secretId ?? (isKiller ? gameState.detectiveSecretId : gameState.killerSecretId);
   const opponentCharacter = flatCards.find((c) => c.id === opponentSecretId);
   const opponentPortraitUrl = opponentCharacter ? getCharacterPortraitPath(opponentCharacter.id) : '';
   const myPortraitUrl = myCharacter ? getCharacterPortraitPath(myCharacter.id) : '';
@@ -102,7 +105,7 @@ export function ControllerMatchResult({
             </div>
             <div className="text-xs font-bold text-white whitespace-normal break-words leading-tight max-w-full">{opponentCharacter?.name || 'Секретная роль'}</div>
             <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">
-              {isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode)}
+              {opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode))}
             </div>
           </div>
         </div>

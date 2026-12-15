@@ -1,4 +1,4 @@
-import { parseGateway } from "./gateway";
+import { DEFAULT_GATEWAY, parseGateway } from "./gateway";
 
 /**
  * SEC-ENV-01: Content Security Policy для production-сборки.
@@ -25,9 +25,7 @@ export const CSP_CONNECT_SRC_BASE: readonly string[] = [
   // Supabase: REST/RPC по HTTPS и Realtime по WSS
   "https://*.supabase.co",
   "wss://*.supabase.co",
-  // Резервный standalone-шлюз из GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS
-  "https://*.onrender.com",
-  "wss://*.onrender.com",
+  ...gatewaySources(DEFAULT_GATEWAY),
   // Локальный `vite preview` / standalone-сервер на loopback.
   // Только loopback: внешние хосты этими правилами не покрываются.
   "http://localhost:*",
@@ -58,10 +56,10 @@ export interface CspConfig {
  * - `form-action 'self'` — формы не могут отправлять данные на сторонний origin.
  */
 export function buildCspPolicy(config: CspConfig = {}): string {
-  const connectSrc = [
+  const connectSrc = [...new Set([
     ...CSP_CONNECT_SRC_BASE,
     ...(config.extraConnectSrc ?? []).map((item) => item.trim()).filter(Boolean),
-  ];
+  ])];
 
   const directives: Array<[string, string[]]> = [
     ["default-src", ["'self'"]],

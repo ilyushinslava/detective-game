@@ -40,7 +40,8 @@ describe("SEC-ENV-01: CSP policy", () => {
     expect(gatewaySources("game.example.com")).toEqual(["https://game.example.com", "wss://game.example.com"]);
     expect(gatewaySources("192.168.1.50:1999")).toEqual(["http://192.168.1.50:1999", "ws://192.168.1.50:1999"]);
     expect(gatewaySources("same-origin")).toEqual([]);
-    expect(connectSrc).toContain("https://*.onrender.com");
+    expect(connectSrc).toContain("https://detective-game-server.ilyushinslava.workers.dev");
+    expect(connectSrc).toContain("wss://detective-game-server.ilyushinslava.workers.dev");
   });
 
   it("не содержит опасных script-разрешений", () => {

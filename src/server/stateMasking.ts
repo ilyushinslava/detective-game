@@ -64,7 +64,13 @@ export function maskStateForPlayer(
   isPassAndPlay?: boolean,
   playerIndex?: number
 ): GameState {
-  if (state.winner) return state;
+  if (state.winner) {
+    if (state.mode === "SECRET_SERVICE" && !isPassAndPlay &&
+        playerIndex !== undefined && state.spies?.[playerIndex]) {
+      return { ...state, mySpyIndex: playerIndex };
+    }
+    return state;
+  }
 
   const copy: any = { ...state };
   if (role && role !== "SPECTATOR") {

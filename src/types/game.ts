@@ -73,6 +73,8 @@ export interface GameState {
   uniformedOfficers?: string[];
   killerHand?: string[];
   spies?: SpyPlayer[];
+  /** Номер места получателя после раскрытия всех агентов. */
+  mySpyIndex?: number;
   activeSpyIndex?: number;
   spyTargetTrophies?: number;
   maxTurns?: number;

@@ -3,7 +3,7 @@ import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { GameState, Role, Character } from '../../types/game';
 import { SPY_COLORS } from '../../types/game';
-import { getAdjacentCharacters, isOppositeShift } from '../../utils/gameLogic';
+import { getAdjacentCharacters, getWinningSpy, isOppositeShift } from '../../utils/gameLogic';
 import { CharacterCard } from '../CharacterCard';
 import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
 import { InspectorChoiceModal } from '../InspectorChoiceModal';
@@ -86,9 +86,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         .map((spy, idx) => (spy?.secretId ? idx : -1))
         .filter((idx) => idx !== -1)
     : [];
-  const mySpyIndex = unmaskedSpyIndices.length === 1
+  const mySpyIndex = gameState.mySpyIndex ?? (unmaskedSpyIndices.length === 1
     ? unmaskedSpyIndices[0]
-    : (playerRole === 'KILLER' ? 0 : 1);
+    : (playerRole === 'KILLER' ? 0 : 1));
 
   // Очередь хода по каноническим правилам
   const isTurnActuallyMine = isSecretService
@@ -612,6 +612,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     triggerHaptic('success');
     const direction = (dir === 'LEFT' || dir === 'UP') ? 'BACKWARD' : 'FORWARD';
 
+    // После SHIFT_BOARD очередь уже принадлежит следующему игроку.
+    updateLinePreview(null);
     onDispatchAction({
       type: 'SHIFT_BOARD',
       payload: {
@@ -621,8 +623,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       },
     });
 
-    // Очистка предпросмотра линии и мгновенный переход в ожидание
-    updateLinePreview(null);
     setShiftStep('IDLE');
     setIsAwaitingTurnEnd(true);
 
@@ -956,7 +956,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   if (gameState.winner) {
     const isWinner = isSecretService
-      ? (gameState.spies?.[mySpyIndex]?.id === gameState.winner || (gameState.winner === 'KILLER' && mySpyIndex === 0) || (gameState.winner === 'DETECTIVE' && mySpyIndex === 1))
+      ? Boolean(mySpy && mySpy === getWinningSpy(gameState))
       : gameState.winner === playerRole;
     return (
       <ControllerMatchResult

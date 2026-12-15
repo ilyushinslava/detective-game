@@ -21,6 +21,7 @@ import {
   GAME_MODES,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
+import { getSpyFinalists } from '../../utils/gameLogic';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { playShiftSound, playEliminateSound, playRadarPing, playArrestSound, playStealSound } from '../../utils/tvAudio';
 import { soundManager } from '../../utils/audio';
@@ -476,8 +477,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         setFocusedControl(action.isPaused ? 'CONTINUE' : 'NONE');
       } else if (action?.type === 'TV_TOGGLE_MUTE') {
         soundManager.toggleMute();
-      } else if (action?.type === 'TV_EXIT_TO_LOBBY') {
-        onExit?.();
       }
     });
 
@@ -487,7 +486,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         clearTimeout(bannerTimeoutRef.current);
       }
     };
-  }, [onExit]);
+  }, []);
 
   // Снятие таймеров плашки отказа и подсветки ошибки при размонтировании.
   // Отдельный эффект с пустыми зависимостями, чтобы не зависеть от [onExit].
@@ -837,13 +836,12 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   }, [gameState?.mode, isKillerTurn]);
 
   if (gameState?.winner) {
-    const winningSpy = isSecretService
-      ? (spies.find((s) => s.id === gameState.winner) ||
-         (gameState.winner === 'KILLER' ? spies[0] : gameState.winner === 'DETECTIVE' ? spies[1] : null))
-      : null;
+    const { winningSpy, opponentSpy } = getSpyFinalists(gameState);
     const isKillerWinner = gameState.winner === 'KILLER' || Boolean(winningSpy && spies[0]?.id === winningSpy.id);
+    const leftSpy = isKillerWinner ? winningSpy : opponentSpy;
+    const rightSpy = isKillerWinner ? opponentSpy : winningSpy;
     const killerTargetId =
-      winningSpy?.secretId ||
+      leftSpy?.secretId ||
       gameState.killerSecretId ||
       (gameState as any).killerId ||
       (gameState as any).criminalId;
@@ -852,7 +850,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       finalKillerChar = flatCards.find((c) => c.isAlive) || flatCards[0];
     }
     const finalDetectiveChar =
-      flatCards.find((c) => c.id === gameState.detectiveSecretId) ||
+      flatCards.find((c) => c.id === (rightSpy?.secretId ?? gameState.detectiveSecretId)) ||
       flatCards.find((c) => c.id !== finalKillerChar?.id);
 
     const playerList = Object.values(players || {});
@@ -873,8 +871,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         mode={gameState.mode}
         killer={finalKillerChar}
         detective={finalDetectiveChar}
-        killerNickname={killerNickname}
-        detectiveNickname={detectiveNickname}
+        killerNickname={leftSpy?.name ?? killerNickname}
+        detectiveNickname={rightSpy?.name ?? detectiveNickname}
         elapsedTime={elapsedTime}
         turnCount={turnCount}
         eliminatedCount={flatCards.filter((c) => !c.isAlive).length}

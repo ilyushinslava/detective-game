@@ -205,7 +205,7 @@ describe("PartyService Network Client", () => {
       expect(endpoints).toEqual({
         wsProtocol: "wss:",
         httpProtocol: "https:",
-        host: "detective-game-server.onrender.com",
+        host: "detective-game-server.ilyushinslava.workers.dev",
       });
     });
 

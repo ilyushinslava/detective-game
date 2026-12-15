@@ -152,6 +152,7 @@ export default function App() {
     return "NONE";
   });
   const [tvLinePreview, setTvLinePreview] = useState<ShiftPayload | null>(null);
+  const [tvLobbyRound, setTvLobbyRound] = useState(0);
   const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>>({});
   const [tvReadyClients, setTvReadyClients] = useState<Set<string>>(new Set());
   const [tvSelectedMode, setTvSelectedMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
@@ -455,6 +456,8 @@ export default function App() {
       } else if (action?.type === "PLAYER_RECONNECTED") {
         setTvDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, action));
       } else if (action?.type === "TV_EXIT_TO_LOBBY") {
+        setTvLobbyRound(round => round + 1);
+        setTvLinePreview(null);
         setTvDisconnectedPlayers({});
         setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
         setControllerRoomStatus("WAITING");
@@ -1406,7 +1409,8 @@ export default function App() {
       })()}
 
       {/* РЕЖИМ TV PARTY: Кинематографичный роутинг с переходом через черный (Fade-Through-Black) */}
-      <AnimatePresence mode="wait">
+      {/* Новый раунд не должен ждать анимаций уже завершённой партии. */}
+      <AnimatePresence key={tvLobbyRound} mode="wait">
         {tvPartyState === "TV_HOME" && (
           <motion.div
             key="tv-home"
@@ -1501,7 +1505,6 @@ export default function App() {
                 onExitToLobby={() => {
                   soundManager.stopJingles?.();
                   partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
-                  setTvPartyState("TV_LOBBY");
                 }}
                 onRestart={(roleAction = "SWAP") => {
                   soundManager.stopJingles?.();

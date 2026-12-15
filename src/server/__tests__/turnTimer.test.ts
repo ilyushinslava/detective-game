@@ -75,6 +75,30 @@ describe("Server turn timer lifecycle & duration limits", () => {
     return { hostConn, guestConn };
   }
 
+  it("SECRET_SERVICE замораживает ход активного агента по месту и возвращает остаток после F5", () => {
+    const { guestConn } = connectBoth();
+    const guest = server.state.players.c_guest;
+    const state = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 2, 2);
+    state.activeSpyIndex = 1;
+    state.currentTurn = guest.role === "KILLER" ? "DETECTIVE" : "KILLER";
+    server.state.mode = state.mode;
+    server.state.gameState = state;
+    server.state.status = "PLAYING";
+    server.startTurnTimer(state.currentTurn);
+    vi.advanceTimersByTime(4000);
+    server.onClose(guestConn);
+    vi.advanceTimersByTime(3000);
+    const restored = createMockConn("new_guest");
+    connections.push(restored);
+    server.onConnect(restored, {
+      request: new Request(`http://localhost:1999/party/turn-timer-room?clientId=c_guest&authToken=${guest.authToken}`),
+    });
+    const snapshot = restored.sent.map(packet => JSON.parse(packet)).find(p => p.type === "SESSION_RESTORED");
+    expect(snapshot).toMatchObject({ turnTimerPaused: false, turnRemainingMs: TURN_TIME_LIMIT_MS - 4000 });
+    vi.advanceTimersByTime(TURN_TIME_LIMIT_MS - 4000);
+    expect(server.state.gameState?.activeSpyIndex).toBe(0);
+  });
+
   it("LINE_UP передаёт остаток хода, паузу и новый лимит в снимках", () => {
     const { hostConn } = connectBoth();
     server.state.gameState = createInitialState("LINE_UP", "ONLINE", "DETECTIVE");

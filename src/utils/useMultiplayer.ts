@@ -36,6 +36,25 @@ interface UseMultiplayerParams {
   isPrimaryDisplay?: boolean;
 }
 
+function createTurnClock() {
+  let remaining: number | null = null;
+  const listeners = new Set<() => void>();
+  return {
+    getSnapshot: () => remaining,
+    subscribe(listener: () => void) {
+      listeners.add(listener);
+      return () => { listeners.delete(listener); };
+    },
+    setRemaining(ms: number | null) {
+      if (remaining === ms) return;
+      remaining = ms;
+      listeners.forEach(listener => listener());
+    },
+  };
+}
+
+export type TurnClock = Pick<ReturnType<typeof createTurnClock>, "subscribe" | "getSnapshot">;
+
 export function useMultiplayer({
   gameState,
   setGameState,
@@ -61,7 +80,7 @@ export function useMultiplayer({
 
   // --- Серверные события (пауза таймера, двойной дисконнект, аннулирование, ошибки) ---
   const [isTurnTimerPaused, setIsTurnTimerPaused] = useState(false);
-  const [turnTimerRemainingMs, setTurnTimerRemainingMs] = useState<number | null>(null);
+  const [turnClock] = useState(createTurnClock);
   const [isDualDisconnectPaused, setIsDualDisconnectPaused] = useState(false);
   const [dualDisconnectGraceMs, setDualDisconnectGraceMs] = useState<number | null>(null);
   const [isMatchAnnulled, setIsMatchAnnulled] = useState(false);
@@ -79,7 +98,7 @@ export function useMultiplayer({
   const syncTurnClock = (remainingMs: number, paused: boolean) => {
     const ms = Number.isFinite(remainingMs) ? Math.max(0, remainingMs) : null;
     setIsTurnTimerPaused(paused);
-    setTurnTimerRemainingMs(ms);
+    turnClock.setRemaining(ms);
     setTurnDeadline(paused || ms === null ? null : Date.now() + ms);
   };
   const prevRoomReadyNotifiedRef = useRef(false);
@@ -270,7 +289,7 @@ export function useMultiplayer({
         }
         setIsMatchAnnulled(true);
         setIsTurnTimerPaused(false);
-        setTurnTimerRemainingMs(null);
+        turnClock.setRemaining(null);
         setTurnDeadline(null);
         setIsDualDisconnectPaused(false);
         setDualDisconnectGraceMs(null);
@@ -422,7 +441,7 @@ export function useMultiplayer({
     let timer: ReturnType<typeof setTimeout>;
     const tick = () => {
       const remaining = Math.max(0, turnDeadline - Date.now());
-      setTurnTimerRemainingMs(remaining);
+      turnClock.setRemaining(remaining);
       if (remaining > 0) timer = setTimeout(tick, remaining % 1000 || 1000);
     };
     timer = setTimeout(tick, Math.max(0, turnDeadline - Date.now()) % 1000 || 1000);
@@ -492,7 +511,7 @@ export function useMultiplayer({
     setIsMatchAnnulled(false);
     setMatchAnnulledMessage(null);
     setIsTurnTimerPaused(false);
-    setTurnTimerRemainingMs(null);
+    turnClock.setRemaining(null);
     setTurnDeadline(null);
     setIsDualDisconnectPaused(false);
     setDualDisconnectGraceMs(null);
@@ -548,7 +567,8 @@ export function useMultiplayer({
     handleExitToMenu,
     // Серверные события
     isTurnTimerPaused,
-    turnTimerRemainingMs,
+    turnClock,
+    get turnTimerRemainingMs() { return turnClock.getSnapshot(); },
     isDualDisconnectPaused,
     dualDisconnectGraceMs,
     isMatchAnnulled,

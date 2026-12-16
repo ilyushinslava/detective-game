@@ -82,6 +82,8 @@ class SoundController {
 
   // Web Audio API
   private ctx: AudioContext | null = null;
+  private resumePending = false;
+  private warmedUp = false;
   private bufferCache: Map<string, AudioBuffer> = new Map();
   private isDecodingMap: Map<string, Promise<AudioBuffer | null>> = new Map();
 
@@ -106,27 +108,18 @@ class SoundController {
 
       // Ленивая инициализация: буферы и HTMLAudio-пулы создаются по первому запросу
       // Глобальный триггер разблокировки AudioContext при первом касании/клике
-      const unlock = () => {
-        this.unlockAudioContext();
-        this.scheduleUiWarmup();
-        window.removeEventListener('pointerdown', unlock);
-        window.removeEventListener('keydown', unlock);
-      };
-      window.addEventListener('pointerdown', unlock, { once: true, passive: true });
-      window.addEventListener('keydown', unlock, { once: true, passive: true });
+      const unlock = () => this.unlockAudioContext();
+      for (const event of ['touchstart', 'pointerdown', 'keydown']) {
+        window.addEventListener(event, unlock, { passive: true, capture: true });
+      }
     }
   }
 
   private initAudioContext(): void {
-    if (typeof window === 'undefined') return;
+    if (this.ctx || typeof window === 'undefined') return;
     try {
-      if (typeof navigator !== 'undefined' && 'audioSession' in navigator) {
-        try {
-          (navigator as any).audioSession.type = 'ambient';
-        } catch {}
-      }
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
-      if (AudioCtx && !this.ctx) {
+      if (AudioCtx) {
         this.ctx = new AudioCtx({ latencyHint: 'interactive' });
       }
     } catch (e) {
@@ -134,19 +127,28 @@ class SoundController {
     }
   }
 
+  private resumeContext(): void {
+    if (!this.ctx || this.ctx.state === 'running' || this.resumePending) return;
+    this.resumePending = true;
+    void this.ctx.resume().catch(() => {}).finally(() => {
+      this.resumePending = false;
+    });
+  }
+
   public unlockAudioContext(): void {
     this.initAudioContext();
-    if (this.ctx) {
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
-      try {
-        const silentBuffer = this.ctx.createBuffer(1, 1, 22050);
-        const source = this.ctx.createBufferSource();
-        source.buffer = silentBuffer;
-        source.connect(this.ctx.destination);
-        source.start(0);
-      } catch (_) {}
+    if (!this.ctx || this.resumePending) return;
+    if (this.warmedUp && this.ctx.state === 'running') return;
+    this.resumeContext();
+    try {
+      const source = this.ctx.createBufferSource();
+      source.buffer = this.ctx.createBuffer(1, 1, 22050);
+      source.connect(this.ctx.destination);
+      source.start(0);
+    } catch {}
+    if (!this.warmedUp) {
+      this.warmedUp = true;
+      this.scheduleUiWarmup();
     }
   }
 
@@ -365,9 +367,7 @@ class SoundController {
       this.initAudioContext();
     }
     if (this.ctx) {
-      if (this.ctx.state === 'suspended') {
-        this.ctx.resume().catch(() => {});
-      }
+      if (this.warmedUp) this.resumeContext();
 
       const cachedBuffer = this.bufferCache.get(selectedPath);
       if (cachedBuffer) {

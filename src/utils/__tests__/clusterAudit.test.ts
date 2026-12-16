@@ -147,11 +147,10 @@ describe("Сквозной аудит инвариантов (Кластеры 1
       const initialVictimCount = state.victimList.length;
       const initialKillerId = state.killerSecretId;
       
-      // Находим живого неоправданного персонажа
-      const aliveChar = state.board.flat().find(c => c.isAlive && !c.isExonerated && c.id !== initialKillerId && c.id !== state.detectiveSecretId)!;
-      
-      // Подкладываем его наверх колоды, а за ним еще одну карту (для новой жертвы)
-      const newVictimChar = state.board.flat().find(c => c.id !== aliveChar.id && c.id !== initialKillerId && c.id !== state.detectiveSecretId)!;
+      const [aliveChar, newVictimChar] = state.board.flat().filter(c =>
+        c.isAlive && !c.isExonerated && c.id !== initialKillerId &&
+        c.id !== state.detectiveSecretId && !state.victimList.includes(c.id)
+      );
       state.evidenceDeck = [aliveChar.id, newVictimChar.id, ...state.evidenceDeck.filter(id => id !== aliveChar.id && id !== newVictimChar.id)];
 
       const nextState = escapeManiac(state);

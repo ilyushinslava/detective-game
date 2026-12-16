@@ -300,10 +300,18 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     connectToPartyRoom(cleanCode, mode || "MANIAC_VS_OPERATIVE", false, 0, false, morseCode);
   };
 
+  const cancelQuickPlay = () => {
+    if (matchmakingCancel) {
+      matchmakingCancel();
+      setMatchmakingCancel(null);
+    }
+    setIsCreating(false);
+  };
+
   const handleCancelWaiting = () => {
+    cancelQuickPlay();
     partyService.disconnect();
     setIsWaitingForOpponent(false);
-    setIsCreating(false);
     setMorseCode(null);
   };
 
@@ -330,6 +338,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     partyRoomCode,
     morseCode,
     handleQuickPlay,
+    cancelQuickPlay,
     handleConfirmCreateRoom,
     handleJoinRoom,
     handleCancelWaiting,

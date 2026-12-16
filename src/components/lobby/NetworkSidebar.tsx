@@ -7,6 +7,7 @@ export interface NetworkSidebarProps {
   onResumeGame?: () => void;
   isCreating: boolean;
   onQuickPlay: () => void;
+  onCancelQuickPlay?: () => void;
   onOpenOnline: () => void;
   onlineRoomsCount?: number;
   t: {
@@ -23,6 +24,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   onResumeGame,
   isCreating,
   onQuickPlay,
+  onCancelQuickPlay,
   onOpenOnline,
   onlineRoomsCount = 0,
   t,
@@ -72,6 +74,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
         <div className="w-full">
           <BiometricSlider
             onTrigger={onQuickPlay}
+            onCancel={onCancelQuickPlay}
             disabled={isCreating}
             text={isCreating ? (t.menu.searching || "Поиск соперника...") : (t.menu.quickPlay || "Быстрая игра")}
             price={250}

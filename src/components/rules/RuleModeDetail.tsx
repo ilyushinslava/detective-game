@@ -69,7 +69,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
         </div>
       </div>
 
-      <div className="overflow-y-auto space-y-3.5 text-left text-xs text-zinc-300 pr-1 pb-2 custom-scrollbar flex-1 min-h-0">
+      <div className="overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain space-y-3.5 text-left text-xs text-zinc-300 pr-1 pb-2 custom-scrollbar flex-1 min-h-0">
         <p className="neo-dossier-folder flex-col text-xs text-zinc-300 leading-relaxed font-normal tracking-normal p-3">
           {currentMode.desc}
         </p>

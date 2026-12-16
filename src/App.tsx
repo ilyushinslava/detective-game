@@ -57,11 +57,11 @@ const ControllerLobbyView = lazy(() => import("./components/controller/Controlle
 const SCREEN_TRANSITION_EASE = [0.22, 1, 0.36, 1] as const;
 const IS_TEST_ENV = import.meta.env.MODE === "test";
 const SCREEN_TRANSITION = {
-  duration: IS_TEST_ENV ? 0 : 0.24,
+  duration: IS_TEST_ENV ? 0 : 0.2,
   ease: SCREEN_TRANSITION_EASE,
 };
 const TV_SCREEN_TRANSITION = {
-  duration: IS_TEST_ENV ? 0 : 0.36,
+  duration: IS_TEST_ENV ? 0 : 0.32,
   ease: SCREEN_TRANSITION_EASE,
 };
 
@@ -1169,15 +1169,15 @@ export default function App() {
       <div 
         className="w-full max-w-full mx-auto h-full relative flex flex-col overflow-hidden"
       >
-        <AnimatePresence mode="wait" initial={false}>
+        <AnimatePresence initial={false}>
         {isLobbyOpen && !isAndroidTv ? (
           <motion.div
             key="main-menu"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
             transition={SCREEN_TRANSITION}
-            className="w-full h-full flex flex-col min-h-0 neo-screen-stage"
+            className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
           >
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
@@ -1222,12 +1222,13 @@ export default function App() {
         ) : !isIntroPhase && hasStartedEver && gameState.opponent !== undefined ? (
           <motion.div
             key={`game-${gameState.mode}`}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -6 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0 }}
             transition={SCREEN_TRANSITION}
-            className="w-full max-w-7xl mx-auto h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
+            className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
           >
+            <div className="w-full max-w-7xl mx-auto h-full flex flex-col min-h-0 overflow-hidden">
               {gameState.mode === "LINE_UP" ? (
                 <Suspense fallback={<ScreenFallback />}>
                   <DuelScreen
@@ -1308,6 +1309,7 @@ export default function App() {
                   />
                 </Suspense>
               )}
+            </div>
             </motion.div>
           ) : null}
         </AnimatePresence>
@@ -1352,7 +1354,7 @@ export default function App() {
       </div>
 
       {/* РЕЖИМ TV PARTY: Мобильный пульт управления */}
-      <AnimatePresence mode="wait" initial={false}>
+      <AnimatePresence initial={false}>
       {tvPartyState === "CONTROLLER" && (() => {
         const isControllerInGame = controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED";
         const myClientId = partyService.myClientId;
@@ -1360,21 +1362,22 @@ export default function App() {
         return (
           <motion.div
             key="controller-overlay"
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={SCREEN_TRANSITION}
             className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
-              <AnimatePresence mode="wait" initial={false}>
+              <div className="relative w-full h-full overflow-hidden">
+              <AnimatePresence initial={false}>
                 <motion.div
                   key={controllerStageKey}
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
+                  initial={{ opacity: 0, scale: 0.99 }}
+                  animate={{ opacity: 1, scale: 1 }}
                   exit={{ opacity: 0 }}
                   transition={SCREEN_TRANSITION}
-                  className="w-full h-full flex flex-col min-h-0 neo-screen-stage"
+                  className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
                 >
               {!tvRoomCode ? (
                 <ControllerConnectView
@@ -1450,23 +1453,24 @@ export default function App() {
               )}
                 </motion.div>
               </AnimatePresence>
+              </div>
             </Suspense>
           </motion.div>
         );
       })()}
       </AnimatePresence>
 
-      {/* РЕЖИМ TV PARTY: Кинематографичный роутинг с переходом через черный (Fade-Through-Black) */}
+      {/* РЕЖИМ TV PARTY: Кинематографичный роутинг с мягким кроссфейдом */}
       {/* Новый раунд не должен ждать анимаций уже завершённой партии. */}
-      <AnimatePresence key={tvLobbyRound} mode="wait">
+      <AnimatePresence key={tvLobbyRound} initial={false}>
         {tvPartyState === "TV_HOME" && (
           <motion.div
             key="tv-home"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={TV_SCREEN_TRANSITION}
-            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main neo-screen-stage"
+            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvHomeView
@@ -1493,11 +1497,11 @@ export default function App() {
         {tvPartyState === "TV_LOBBY" && (
           <motion.div
             key="tv-lobby"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={TV_SCREEN_TRANSITION}
-            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main neo-screen-stage"
+            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvLobbyView
@@ -1532,11 +1536,11 @@ export default function App() {
         {tvPartyState === "TV_BOARD" && (
           <motion.div
             key="tv-board"
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
+            initial={{ opacity: 0, scale: 0.99 }}
+            animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
             transition={TV_SCREEN_TRANSITION}
-            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main neo-screen-stage"
+            className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvBoardView

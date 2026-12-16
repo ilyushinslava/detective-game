@@ -121,6 +121,29 @@ export const RoleRevealModal = ({
 
   const [selectedInspectorId, setSelectedInspectorId] = useState<string | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<{ url: string; name: string; id: string } | null>(null);
+  const modalRootRef = useRef<HTMLDivElement>(null);
+
+  // Фикс сдвига вьюпорта на iOS после закрытия полноэкранного фото персонажа
+  useEffect(() => {
+    if (fullscreenImage !== null || typeof window === "undefined") return;
+    const resetViewportScroll = () => {
+      if (import.meta.env.MODE !== "test") {
+        window.scrollTo(0, 0);
+      }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+      if (modalRootRef.current) {
+        modalRootRef.current.scrollTop = 0;
+      }
+    };
+    resetViewportScroll();
+    const raf = requestAnimationFrame(resetViewportScroll);
+    const timer = setTimeout(resetViewportScroll, 180);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [fullscreenImage]);
 
   // Онлайн-ожидание и АФК-таймер
   const [isWaitingRemote, setIsWaitingRemote] = useState(false);
@@ -220,7 +243,8 @@ export const RoleRevealModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-3 sm:p-4 select-none modal-backdrop touch-none"
+      ref={modalRootRef}
+      className="fixed inset-0 top-0 left-0 w-full h-[100dvh] overflow-hidden z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 select-none modal-backdrop touch-none overscroll-contain"
       onTouchMove={(e) => e.stopPropagation()}
     >
       <FullscreenCharacterPreview
@@ -239,7 +263,7 @@ export const RoleRevealModal = ({
         {/* Одиночная Директива "Ноль" */}
         {phase === "SECRET_SERVICE_SOLO" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-200">
@@ -278,7 +302,7 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 1 */}
         {phase === "SPY_P1_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -315,7 +339,7 @@ export const RoleRevealModal = ({
 
         {phase === "SPY_P1_REVEAL" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
@@ -353,7 +377,7 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 2 */}
         {phase === "SPY_P2_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -390,7 +414,7 @@ export const RoleRevealModal = ({
 
         {phase === "SPY_P2_REVEAL" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
@@ -425,7 +449,7 @@ export const RoleRevealModal = ({
         {/* Режимы MANIAC, THIEF, LINE_UP */}
         {phase === "SOLO_KILLER" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
@@ -472,7 +496,7 @@ export const RoleRevealModal = ({
 
         {phase === "SOLO_DETECTIVE_REVEAL" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
@@ -520,7 +544,7 @@ export const RoleRevealModal = ({
         {/* PVP Пошаговое раскрытие */}
         {phase === "KILLER_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -557,7 +581,7 @@ export const RoleRevealModal = ({
 
         {phase === "KILLER_REVEAL" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
@@ -595,7 +619,7 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -632,7 +656,7 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_REVEAL" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">

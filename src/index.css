@@ -45,15 +45,6 @@ a,
   -webkit-tap-highlight-color: transparent;
 }
 
-/* Fix sticky hover on touch devices (iOS/Safari/Android) */
-@media (hover: none) and (pointer: coarse) {
-  a:hover, button:hover, [role="button"]:hover {
-    color: inherit;
-    background-color: inherit;
-    border-color: inherit;
-  }
-}
-
 @layer base {
   body {
     @apply antialiased;
@@ -122,6 +113,7 @@ a,
 }
 
 .modal-content-scrollable {
+  overflow-x: hidden;
   touch-action: pan-y !important;
   overscroll-behavior: contain !important;
   -webkit-overflow-scrolling: touch;
@@ -1044,11 +1036,11 @@ button.neo-card-interactive:active:not(:disabled) {
 @keyframes neoScreenEnter {
   0% {
     opacity: 0;
-    transform: translate3d(0, var(--neo-screen-shift-y), 0);
+    transform: scale(var(--neo-screen-scale-from, 0.99));
   }
   100% {
     opacity: 1;
-    transform: translate3d(0, 0, 0);
+    transform: scale(1);
   }
 }
 

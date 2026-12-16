@@ -1,5 +1,4 @@
 import React from "react";
-import { motion } from "framer-motion";
 import type { Character } from "../../types/game";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { renderSilhouetteSvg } from "./RoleRevealIcons";
@@ -28,9 +27,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
     : "border-blue-500/50 shadow-[0_8px_24px_rgba(0,0,0,0.6)]";
 
   return (
-    <motion.div
-      layoutId={character?.id ? `role-card-${character.id}` : "role-card-default"}
-      transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+    <div
       style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
       className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
@@ -47,9 +44,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
       <span className="neo-vf-corner neo-vf-br" />
 
       {imageAsset ? (
-        <motion.img
-          layoutId={character?.id ? `role-img-${character.id}` : "role-img-default"}
-          transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+        <img
           src={imageAsset}
           alt={character?.name || "Личность"}
           className="absolute inset-0 w-full h-full object-cover object-center pt-4 opacity-60 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
@@ -100,6 +95,6 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
           {character?.name ?? "Неизвестно"}
         </h2>
       </div>
-    </motion.div>
+    </div>
   );
 };

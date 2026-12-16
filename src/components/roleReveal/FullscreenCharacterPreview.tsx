@@ -1,5 +1,7 @@
-import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
+import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from "../ui/Modal";
 
 export interface FullscreenCharacterPreviewProps {
   character: { id: string; name: string; url: string } | null;
@@ -10,66 +12,94 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
   character,
   onClose,
 }) => {
-  return (
+  const shouldReduceMotion = useReducedMotion();
+  const modalTransition = {
+    duration: shouldReduceMotion ? 0 : NEO_MODAL_DURATION,
+    ease: NEO_MODAL_EASE,
+  };
+
+  useEffect(() => {
+    if (character) return;
+    if (typeof window === "undefined") return;
+    const resetViewport = () => {
+      if (import.meta.env.MODE !== "test") {
+        window.scrollTo(0, 0);
+      }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetViewport();
+    const raf = requestAnimationFrame(resetViewport);
+    const timer = setTimeout(resetViewport, 160);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [character]);
+
+  const content = (
     <AnimatePresence>
       {character && (
         <motion.div
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className="fixed inset-0 z-popover bg-black/95 backdrop-blur-xl flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+          transition={modalTransition}
+          className="fixed inset-0 top-0 left-0 w-full h-[100dvh] overflow-hidden z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] select-none cursor-pointer touch-none overscroll-contain"
           onClick={onClose}
         >
           <motion.button
             type="button"
             aria-label="Закрыть"
-            initial={{ opacity: 0, scale: 0.8 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0, scale: 0.8 }}
-            transition={{ duration: 0.2 }}
-            onClick={onClose}
-            className="absolute top-6 right-6 min-w-[44px] min-h-[44px] neo-card-interactive border border-white/20 rounded-xl flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer z-10"
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
+            transition={modalTransition}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
+            className="absolute top-[max(1.25rem,env(safe-area-inset-top))] right-[max(1.25rem,env(safe-area-inset-right))] min-w-[44px] min-h-[44px] neo-card-interactive border border-white/20 rounded-xl flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer z-10 touch-manipulation"
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5" aria-hidden="true">
               <path d="M18 6 6 18M6 6l12 12" />
             </svg>
           </motion.button>
           <motion.div
-            layoutId={`role-card-${character.id}`}
-            transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            transition={modalTransition}
             style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
-            className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
-            onClick={onClose}
+            className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main will-change-[transform,opacity]"
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
           >
             <span className="neo-vf-corner neo-vf-tl" />
             <span className="neo-vf-corner neo-vf-tr" />
             <span className="neo-vf-corner neo-vf-bl" />
             <span className="neo-vf-corner neo-vf-br" />
-            <motion.img
-              layoutId={`role-img-${character.id}`}
-              transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+            <img
               src={character.url}
               alt={character.name}
               className="w-full h-full object-cover grayscale contrast-125"
             />
-            <motion.div
-              initial={{ opacity: 0, y: 15 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: 10 }}
-              transition={{ duration: 0.25, delay: 0.1 }}
-              className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-6 pt-20 flex flex-col items-center text-center"
-            >
+            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-6 pt-20 flex flex-col items-center text-center">
               <span className="text-xs font-mono text-zinc-300 mb-2">
                 #{character.id.replace("c", "").padStart(2, "0")}
               </span>
               <h2 className="text-3xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight">
                 {character.name}
               </h2>
-            </motion.div>
+            </div>
           </motion.div>
         </motion.div>
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") return content;
+  return createPortal(content, document.body);
 };

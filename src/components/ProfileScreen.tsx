@@ -5,7 +5,6 @@ import { soundManager } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
 import { Button } from './ui/Button';
 import { Card } from './ui/Card';
-import { Badge } from './ui/Badge';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { CANONICAL_GAME_MODE_NAMES } from '../constants/gameMeta';
 import { validatePlayerName } from '../utils/nameFilter';
@@ -240,7 +239,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   return (
     <div className="h-full w-full max-h-[100dvh] bg-transparent text-zinc-100 flex flex-col font-sans select-none overflow-hidden relative">
       {/* Шапка экрана */}
-      <header className="sticky top-0 z-20 shrink-0 bg-background-main/80 backdrop-blur-xl border-b border-border-subtle px-4 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 sm:pb-3 flex items-center justify-between shadow-md">
+      <header className="relative z-20 shrink-0 bg-background-main/90 sm:backdrop-blur-xl border-b border-border-subtle px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-3 flex items-center justify-between">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {onBack && (
             <button
@@ -279,69 +278,60 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
       </header>
 
-      {/* Основной контент */}
-      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto p-3 sm:p-5 pb-[max(1rem,env(safe-area-inset-bottom))] flex flex-col gap-3 sm:gap-4 overflow-y-auto custom-scrollbar">
+      {/* Основной контент: строго помещается в 100dvh на сводке без скролла страницы */}
+      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto px-3 py-2 sm:p-5 flex flex-col gap-2 sm:gap-3.5 overflow-hidden">
         
-        {/* Карточка агента (Тактильное досье) */}
-        <div className="neo-dossier-folder neo-dossier-folder--law flex-col shrink-0">
-          <div className="relative z-10 flex items-center gap-3 sm:gap-4 p-3.5 sm:p-5">
-            {/* Портрет в рамке видоискателя */}
+        {/* Карточка агента (компактная, без лишних вложенных рамок и шума) */}
+        <div className="neo-card rounded-neo-panel flex flex-col shrink-0 overflow-hidden">
+          <div className="flex items-center gap-3 sm:gap-4 p-2.5 sm:p-4">
+            {/* Портрет */}
             <div className="relative group shrink-0">
-              <div
-                className="relative p-1 rounded bg-background-main border border-white/20 shadow-xl"
-                style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-law)' }}
-              >
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-                <div className="w-20 h-24 sm:w-24 sm:h-28 rounded-sm overflow-hidden bg-zinc-900 relative z-10">
-                  <img
-                    src={avatarPortraitUrl}
-                    alt="Avatar"
-                    className="w-full h-full object-cover filter contrast-110"
-                  />
-                  <button
-                    type="button"
-                    onClick={() => {
-                      soundManager.play('click');
-                      triggerHaptic('light');
-                      setIsAvatarPickerOpen(true);
-                    }}
-                    className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer"
-                    title={p.changeAvatar}
-                  >
-                    <ProfileIcons.Camera className="w-4 h-4" />
-                    <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
-                      {p.changeAvatar}
-                    </span>
-                  </button>
-                </div>
-                <span className="neo-agent-sticker absolute -bottom-2 -right-2 z-20">
-                  УР. {profile.level || 1}
-                </span>
+              <div className="w-16 h-[74px] sm:w-20 sm:h-24 rounded-neo-card overflow-hidden bg-background-surface border border-white/15 relative">
+                <img
+                  src={avatarPortraitUrl}
+                  alt="Avatar"
+                  className="w-full h-full object-cover filter contrast-110"
+                />
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.play('click');
+                    triggerHaptic('light');
+                    setIsAvatarPickerOpen(true);
+                  }}
+                  className="absolute inset-0 bg-neo-scrim/60 opacity-0 group-hover:opacity-100 focus-visible:opacity-100 flex flex-col items-center justify-center gap-1 text-white transition-opacity cursor-pointer touch-manipulation"
+                  title={p.changeAvatar}
+                >
+                  <ProfileIcons.Camera className="w-4 h-4" />
+                  <span className="text-[11px] font-mono font-bold uppercase tracking-wider">
+                    {p.changeAvatar}
+                  </span>
+                </button>
               </div>
+              <span className="neo-agent-sticker absolute -bottom-1.5 -right-1.5 z-20">
+                УР. {profile.level || 1}
+              </span>
             </div>
 
-            {/* Позывной, ранг-штамп и статусы */}
-            <div className="flex flex-col items-start gap-2 min-w-0 flex-1 text-left">
-              <div className="flex items-center gap-2 flex-wrap">
-                <Badge variant="neutral" className="text-zinc-300 inline-flex items-center gap-1.5">
+            {/* Позывной, ранг и статусы */}
+            <div className="flex flex-col items-start gap-1 sm:gap-1.5 min-w-0 flex-1 text-left">
+              <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1 text-zinc-300">
                   <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
-                </Badge>
+                </span>
+                <span aria-hidden="true" className="text-zinc-600">•</span>
                 <span
                   data-testid="profile-storage-mode-badge"
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 border font-mono text-[11px] font-bold uppercase sm:tracking-wider rounded-neo-card-compact bg-blue-950/40 text-blue-300 border-blue-500/30"
+                  className="inline-flex items-center gap-1 font-bold uppercase text-blue-300"
                 >
-                  <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
                   {isSupabaseConfigured ? 'Облако Supabase' : 'Локальный серверный архив'}
                 </span>
               </div>
 
               {isEditing ? (
-                <div className="flex flex-col gap-1 mt-1 w-full max-w-xs items-center sm:items-start">
-                  <div className="flex items-center gap-2 w-full">
+                <div className="flex flex-col gap-1 w-full max-w-xs items-start">
+                  <div className="flex items-center gap-1.5 w-full">
                     <input
                       type="text"
                       value={nicknameInput}
@@ -350,13 +340,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         setNicknameError(null);
                       }}
                       maxLength={20}
-                      className={`flex-1 bg-zinc-900 border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1 text-sm font-black font-mono text-white focus:outline-none`}
+                      className={`flex-1 min-w-0 bg-background-surface border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1.5 text-sm font-black font-mono text-white focus:outline-none`}
                       autoFocus
                     />
                     <Button
                       variant="primary"
                       onClick={handleSaveNickname}
-                      className="h-8 px-3 text-xs font-bold uppercase tracking-wider !rounded-lg"
+                      className="min-h-[36px] px-3 text-xs font-bold uppercase tracking-wider !rounded-lg shrink-0"
                     >
                       {p.save}
                     </Button>
@@ -368,11 +358,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2">
-                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-xl sm:text-2xl font-display font-black uppercase tracking-wider text-white">
+                <div className="flex min-w-0 max-w-full items-center gap-1">
+                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-lg sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
-                      className="block w-full min-h-11 leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary"
+                      className="block w-full min-h-[36px] leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary text-left"
                       title={p.viewCallsign}
                       onClick={() => setIsCallsignOpen(true)}
                     >
@@ -395,9 +385,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center gap-2 sm:gap-3 text-xs font-mono text-zinc-400 flex-wrap">
+              <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 flex-wrap">
                 {profile.rank && (
-                  <span className="neo-dossier-stamp">
+                  <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
                     {profile.rank}
                   </span>
                 )}
@@ -405,50 +395,50 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   type="button"
                   onClick={() => handleCopyUserId(profile.id)}
                   title="Скопировать ID в буфер обмена"
-                  className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-md bg-neo-glass/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 hover:border-white/20 text-zinc-400 hover:text-white transition-all cursor-pointer touch-manipulation group select-none"
+                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-neo-glass/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
                 >
                   <span className="text-zinc-500 text-[11px] font-mono">ID:</span>
-                  <span className="text-zinc-300 group-hover:text-zinc-100 text-[11px] font-mono font-medium">
+                  <span className="text-zinc-300 text-[11px] font-mono font-medium">
                     {profile.id ? `${profile.id.slice(0, 8)}...` : "—"}
                   </span>
-                  <ProfileIcons.Copy className="w-3 h-3 text-zinc-500 group-hover:text-blue-400 transition-colors" />
+                  <ProfileIcons.Copy className="w-3 h-3 text-zinc-500" />
                 </button>
               </div>
             </div>
           </div>
 
-          {/* Перфорированная полоса метрик */}
-          <div className="neo-dossier-perforation relative z-10 grid grid-cols-3 bg-background-main/65">
-            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+          {/* Полоса ключевых метрик */}
+          <div className="border-t border-white/10 grid grid-cols-3 bg-background-main/50">
+            <div className="px-2.5 py-2 sm:px-4 border-r border-white/10">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
                 {p.rating}
               </div>
-              <div className="text-lg sm:text-xl font-display font-black text-blue-200 leading-tight mt-0.5 tabular-nums">
+              <div className="text-base sm:text-xl font-display font-black text-blue-200 leading-tight mt-0.5 tabular-nums">
                 {currentMmr}
               </div>
             </div>
-            <div className="px-3 py-2.5 sm:px-4 border-r border-dashed border-white/15">
+            <div className="px-2.5 py-2 sm:px-4 border-r border-white/10">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
                 МОНЕТЫ
               </div>
-              <div className="text-lg sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1.5 tabular-nums">
-                <ProfileIcons.Coin className="w-4 h-4 shrink-0" />
+              <div className="text-base sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1 tabular-nums">
+                <ProfileIcons.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
                 <span>{profile.cash?.toLocaleString() || 0}</span>
               </div>
             </div>
-            <div className="px-3 py-2.5 sm:px-4">
+            <div className="px-2.5 py-2 sm:px-4">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
                 {p.winrate}
               </div>
-              <div className="text-lg sm:text-xl font-display font-black text-white leading-tight mt-0.5 tabular-nums">
+              <div className="text-base sm:text-xl font-display font-black text-white leading-tight mt-0.5 tabular-nums">
                 {winRate}%
               </div>
             </div>
           </div>
         </div>
 
-        {/* Переключатель разделов профиля (Neo-Noir Segmented Control) */}
-        <div className="bg-zinc-900/90 border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
+        {/* Переключатель разделов профиля */}
+        <div className="bg-background-surface border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
           {profileTabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -468,7 +458,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {activeTab === 'overview' && (
-          <>
+          <div className="flex-1 min-h-0 flex flex-col gap-2 sm:gap-3 overflow-hidden">
             {/* Защита аккаунта / Сохранение прогресса */}
             <AccountSecurityCard
               isAnonymous={isAnonymous}
@@ -484,7 +474,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               translations={p}
             />
 
-            {/* Статистика (4 карточки 2x2) */}
+            {/* Статистика */}
             <ProfileStatsGrid
               currentMmr={currentMmr}
               winRate={winRate}
@@ -496,123 +486,121 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               translations={p}
             />
 
-            {/* Кнопка-строка «Последние матчи» для открытия модального окна */}
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={() => {
-                soundManager.play('tapMenu');
-                triggerHaptic('light');
-                setIsMatchHistoryOpen(true);
-              }}
-              className="border-t-white/20 p-3 sm:p-3.5 flex items-center justify-between shadow-lg hover:border-t-white/40 active:scale-[0.99] cursor-pointer group shrink-0"
-            >
-              <div className="flex items-center gap-2.5">
-                <span className="p-1.5 rounded-lg bg-zinc-900 border border-white/10 text-zinc-400 group-hover:text-white transition-colors">
-                  <ProfileIcons.Activity className="w-4 h-4" />
-                </span>
-                <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-                  {p.recentMatches} {profile.recentMatches && profile.recentMatches.length > 0 ? `(${profile.recentMatches.length})` : ''}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 text-zinc-400 group-hover:text-white transition-colors">
-                <span className="text-[11px] font-mono uppercase tracking-wider hidden xs:inline">Смотреть</span>
-                <ProfileIcons.ChevronRight className="w-4 h-4" />
-              </div>
-            </Card>
-
-            {/* Опасная зона: удаление аккаунта и данных (152-ФЗ / Google Play / RuStore) */}
-            <div className="rounded-2xl border border-rose-500/25 bg-rose-950/15 p-3.5 sm:p-4 flex flex-col gap-2.5 text-left shrink-0">
-              <div className="flex items-center justify-between border-b border-rose-500/20 pb-2">
-                <h3 className="text-xs sm:text-sm font-black tracking-wider uppercase text-rose-300">
-                  Опасная зона
-                </h3>
-              </div>
-
-              {!isDeleteConfirmOpen ? (
-                <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
-                  <p className="text-xs font-sans text-zinc-400 leading-relaxed">
-                    Полное удаление профиля, прогресса и локальных данных с устройства.
-                  </p>
-                  <Button
-                    variant="danger"
-                    type="button"
-                    onClick={() => {
-                      soundManager.play('tapMenu');
-                      setDeleteError(null);
-                      setIsDeleteConfirmOpen(true);
-                    }}
-                    className="min-h-[44px] px-3.5 text-xs font-bold uppercase tracking-wider shrink-0"
-                  >
-                    Удалить аккаунт и данные
-                  </Button>
+            {/* Компактные действия профиля: история матчей и удаление аккаунта */}
+            <div className="flex items-center gap-2 shrink-0">
+              <Card
+                as="button"
+                variant="interactive"
+                onClick={() => {
+                  soundManager.play('tapMenu');
+                  triggerHaptic('light');
+                  setIsMatchHistoryOpen(true);
+                }}
+                className="flex-1 min-h-[44px] px-3 py-2 flex items-center justify-between cursor-pointer group touch-manipulation"
+              >
+                <div className="flex items-center gap-2 min-w-0">
+                  <ProfileIcons.Activity className="w-4 h-4 text-zinc-400 group-hover:text-white shrink-0" />
+                  <span className="text-xs font-black uppercase tracking-wider text-white text-left leading-tight">
+                    {p.recentMatches} {profile.recentMatches && profile.recentMatches.length > 0 ? `(${profile.recentMatches.length})` : ''}
+                  </span>
                 </div>
-              ) : (
-                <div className="flex flex-col gap-2.5">
-                  <p className="text-xs font-sans text-rose-200 leading-relaxed">
-                    Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.
-                  </p>
-                  {deleteError && (
-                    <p className="text-xs font-mono text-rose-400">{deleteError}</p>
-                  )}
-                  <div className="flex gap-2">
-                    <Button
-                      variant="secondary"
-                      type="button"
-                      disabled={isDeletingAccount}
-                      onClick={() => {
-                        soundManager.play('tapMenu');
-                        setIsDeleteConfirmOpen(false);
-                        setDeleteError(null);
-                      }}
-                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
-                    >
-                      Отмена
-                    </Button>
-                    <Button
-                      variant="danger"
-                      type="button"
-                      disabled={isDeletingAccount}
-                      onClick={async () => {
-                        setIsDeletingAccount(true);
-                        setDeleteError(null);
-                        const res = await deleteAccount();
-                        setIsDeletingAccount(false);
-                        if (res.success) {
-                          soundManager.play('confirm');
-                          triggerHaptic('success');
-                          setIsDeleteConfirmOpen(false);
-                          setToastMessage("Аккаунт и локальные данные удалены");
-                        } else {
-                          soundManager.play('error');
-                          triggerHaptic('error');
-                          setDeleteError(res.error || "Не удалось удалить аккаунт");
-                        }
-                      }}
-                      className="flex-1 h-9 text-xs font-bold uppercase tracking-wider"
-                    >
-                      {isDeletingAccount ? "Удаление..." : "Подтвердить удаление"}
-                    </Button>
-                  </div>
-                </div>
-              )}
+                <ProfileIcons.ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-white shrink-0" />
+              </Card>
+
+              <Button
+                variant="ghost"
+                type="button"
+                onClick={() => {
+                  soundManager.play('tapMenu');
+                  setDeleteError(null);
+                  setIsDeleteConfirmOpen(true);
+                }}
+                className="min-h-[44px] px-3 text-[11px] font-bold uppercase tracking-wider text-rose-400 border border-rose-500/25 bg-rose-950/15 hover:bg-rose-950/30 shrink-0"
+              >
+                Удалить данные
+              </Button>
             </div>
-          </>
+          </div>
         )}
 
         {activeTab === 'modes' && (
-          <ModeStatsSection stats={profile.detailedStats} />
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pb-2">
+            <ModeStatsSection stats={profile.detailedStats} />
+          </div>
         )}
 
         {activeTab === 'achievements' && (
-          <AchievementsSection
-            unlockedAchievements={profile.unlockedAchievements}
-            achievementProgress={profile.achievementProgress}
-          />
+          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pb-2">
+            <AchievementsSection
+              unlockedAchievements={profile.unlockedAchievements}
+              achievementProgress={profile.achievementProgress}
+            />
+          </div>
         )}
 
       </div>
+
+      {/* Модальное окно подтверждения удаления аккаунта (152-ФЗ / Google Play / RuStore) */}
+      <Modal
+        isOpen={isDeleteConfirmOpen}
+        onClose={() => {
+          if (!isDeletingAccount) {
+            setIsDeleteConfirmOpen(false);
+            setDeleteError(null);
+          }
+        }}
+        title="Удаление аккаунта"
+        variant="danger"
+        maxWidth="max-w-sm"
+      >
+        <div className="flex flex-col gap-3 text-left">
+          <p className="text-xs font-sans text-rose-200 leading-relaxed">
+            Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.
+          </p>
+          {deleteError && (
+            <p className="text-xs font-mono text-rose-400">{deleteError}</p>
+          )}
+          <div className="flex gap-2 pt-1">
+            <Button
+              variant="secondary"
+              type="button"
+              disabled={isDeletingAccount}
+              onClick={() => {
+                soundManager.play('tapMenu');
+                setIsDeleteConfirmOpen(false);
+                setDeleteError(null);
+              }}
+              className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
+            >
+              Отмена
+            </Button>
+            <Button
+              variant="danger"
+              type="button"
+              disabled={isDeletingAccount}
+              onClick={async () => {
+                setIsDeletingAccount(true);
+                setDeleteError(null);
+                const res = await deleteAccount();
+                setIsDeletingAccount(false);
+                if (res.success) {
+                  soundManager.play('confirm');
+                  triggerHaptic('success');
+                  setIsDeleteConfirmOpen(false);
+                  setToastMessage("Аккаунт и локальные данные удалены");
+                } else {
+                  soundManager.play('error');
+                  triggerHaptic('error');
+                  setDeleteError(res.error || "Не удалось удалить аккаунт");
+                }
+              }}
+              className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
+            >
+              {isDeletingAccount ? "Удаление..." : "Удалить"}
+            </Button>
+          </div>
+        </div>
+      </Modal>
 
       {/* Модальное окно истории матчей */}
       <Modal

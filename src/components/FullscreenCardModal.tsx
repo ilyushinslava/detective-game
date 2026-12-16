@@ -1,4 +1,5 @@
-import React from "react";
+import React, { useEffect } from "react";
+import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from "./ui/Modal";
 
@@ -14,7 +15,26 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
     ease: NEO_MODAL_EASE,
   };
 
-  return (
+  useEffect(() => {
+    if (card) return;
+    if (typeof window === "undefined") return;
+    const resetViewport = () => {
+      if (import.meta.env.MODE !== "test") {
+        window.scrollTo(0, 0);
+      }
+      document.documentElement.scrollTop = 0;
+      document.body.scrollTop = 0;
+    };
+    resetViewport();
+    const raf = requestAnimationFrame(resetViewport);
+    const timer = setTimeout(resetViewport, 160);
+    return () => {
+      cancelAnimationFrame(raf);
+      clearTimeout(timer);
+    };
+  }, [card]);
+
+  const content = (
     <AnimatePresence>
       {card && (
         <motion.div
@@ -22,21 +42,24 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={modalTransition}
-          className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none"
+          className="fixed inset-0 top-0 left-0 w-full h-[100dvh] overflow-hidden z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] select-none touch-none overscroll-contain"
           onClick={onClose}
         >
           <button
             type="button"
             aria-label="Закрыть"
-            onClick={onClose}
+            onClick={(e) => {
+              e.stopPropagation();
+              onClose();
+            }}
             className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors duration-200 cursor-pointer z-10 touch-manipulation"
           >
             ✕
           </button>
           <motion.div
-            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
-            animate={{ opacity: 1, scale: 1, y: 0 }}
-            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96, y: 8 }}
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             transition={modalTransition}
             className="relative w-full max-w-sm aspect-[3/4] rounded-neo-panel overflow-hidden border border-white/15 bg-background-main shadow-[0_0_50px_rgba(0,0,0,0.85)] will-change-[transform,opacity]"
             onClick={(e) => e.stopPropagation()}
@@ -63,4 +86,7 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
       )}
     </AnimatePresence>
   );
+
+  if (typeof document === "undefined") return content;
+  return createPortal(content, document.body);
 };

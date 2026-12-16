@@ -43,7 +43,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
           </button>
         </div>
 
-        <div className="neo-dossier-perforation pt-3 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 overflow-y-auto max-h-[60dvh] custom-scrollbar p-1">
+        <div className="neo-dossier-perforation pt-3 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-3 sm:gap-3.5 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain max-h-[60dvh] custom-scrollbar p-2">
           {AGENT_AVATARS.map((agent) => {
             const isSelected = currentAvatarId === agent.id;
             const portrait = getCharacterPortraitPath(agent.id);
@@ -52,7 +52,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
                 key={agent.id}
                 type="button"
                 onClick={() => onSelectAvatar(agent.id)}
-                className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-95 ${
+                className={`relative block w-full min-w-0 aspect-square rounded-neo-card overflow-hidden border-2 transition-transform cursor-pointer active:scale-95 touch-manipulation ${
                   isSelected
                     ? 'border-blue-500 ring-2 ring-blue-500/40 shadow-lg'
                     : 'border-white/10 hover:border-white/30 bg-background-surface'

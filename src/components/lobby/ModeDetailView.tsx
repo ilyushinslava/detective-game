@@ -92,7 +92,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
         </Button>
       </div>
 
-      <div className="flex-1 overflow-y-auto custom-scrollbar pb-24 sm:pb-28">
+      <div className="flex-1 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pb-24 sm:pb-28">
         <div className="px-4 sm:px-6 py-3.5 sm:py-4 w-full max-w-xl mx-auto flex flex-col gap-4 sm:gap-4.5">
           {modeBannerSrc && (
             <div
@@ -164,14 +164,16 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                 return (
                   <button
                     key={opp}
+                    type="button"
+                    aria-pressed={isSelected}
                     onClick={() => {
                       setSelectedOpponent(opp);
                       if (opp === "PVP") setPlayerCount(2);
                     }}
-                    className={`flex-1 min-h-[44px] py-2 text-xs font-bold rounded-lg text-center transition-all cursor-pointer ${
+                    className={`flex-1 min-h-[44px] py-2 text-xs font-bold rounded-lg text-center border transition-colors duration-150 cursor-pointer touch-manipulation ${
                       isSelected
-                        ? "text-white bg-gradient-to-b from-background-panel via-background-surface to-background-main border border-blue-500/40 border-t-blue-400/60 shadow-[inset_0_1px_0_rgba(147,197,253,0.2)]"
-                        : "text-zinc-400 hover:text-zinc-200"
+                        ? "text-white bg-background-panel border-blue-500/50 border-t-blue-400/70 shadow-[inset_0_1px_0_rgba(147,197,253,0.2)]"
+                        : "text-zinc-400 bg-transparent border-transparent hover:text-zinc-200"
                     }`}
                   >
                     {opp === "AI" ? "Против ИИ" : opp === "PVP" ? "Локально" : "Онлайн"}
@@ -188,21 +190,25 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               </h3>
               <div className="flex gap-2.5">
                 <button
+                  type="button"
+                  aria-pressed={selectedRole === "DETECTIVE"}
                   onClick={() => setSelectedRole("DETECTIVE")}
-                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
+                  className={`flex-1 min-h-[44px] py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider border transition-colors duration-150 cursor-pointer text-center touch-manipulation ${
                     selectedRole === "DETECTIVE"
-                      ? "bg-gradient-to-b from-blue-950/70 via-background-surface to-background-main border border-blue-500/45 border-t-blue-400/60 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.25),0_4px_12px_rgba(0,0,0,0.5)]"
-                      : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
+                      ? "bg-blue-950/70 border-blue-500/50 border-t-blue-400/70 text-white shadow-[inset_0_1px_0_rgba(59,130,246,0.25)]"
+                      : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   {modeData.detectiveRoleName}
                 </button>
                 <button
+                  type="button"
+                  aria-pressed={selectedRole === "KILLER"}
                   onClick={() => setSelectedRole("KILLER")}
-                  className={`flex-1 py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider transition-all duration-200 cursor-pointer text-center ${
+                  className={`flex-1 min-h-[44px] py-2.5 sm:py-3 px-3 rounded-neo-control text-xs font-bold uppercase tracking-wider border transition-colors duration-150 cursor-pointer text-center touch-manipulation ${
                     selectedRole === "KILLER"
-                      ? "bg-gradient-to-b from-rose-950/70 via-background-surface to-background-main border border-rose-500/45 border-t-rose-400/60 text-white shadow-[inset_0_1px_0_rgba(244,63,94,0.25),0_4px_12px_rgba(0,0,0,0.5)]"
-                      : "bg-zinc-950/60 border border-white/10 text-zinc-400 hover:text-zinc-200"
+                      ? "bg-rose-950/70 border-rose-500/50 border-t-rose-400/70 text-white shadow-[inset_0_1px_0_rgba(244,63,94,0.25)]"
+                      : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200"
                   }`}
                 >
                   {modeData.killerRoleName}

@@ -15,6 +15,7 @@ interface LobbyHomeViewProps {
   onResumeGame?: () => void;
   isCreating: boolean;
   onQuickPlay: () => void;
+  onCancelQuickPlay?: () => void;
   onSelectSolo: () => void;
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
@@ -36,6 +37,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
   onResumeGame,
   isCreating,
   onQuickPlay,
+  onCancelQuickPlay,
   onSelectSolo,
   onSelectLocalDuel,
   onOpenTvParty,
@@ -46,7 +48,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
   t,
 }) => {
   return (
-    <div className="relative flex-1 flex flex-col bg-background-main w-full max-w-full overflow-x-hidden overflow-y-auto custom-scrollbar">
+    <div className="relative flex-1 flex flex-col bg-background-main w-full max-w-full min-h-0 overflow-hidden">
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
         <img
           src={lobbyBg}
@@ -60,7 +62,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
         <div className="absolute inset-0 bg-[image:var(--neo-lobby-vignette)] opacity-90" />
       </div>
 
-      <div className="relative z-10 flex-1 flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] w-full max-w-full min-h-0 overflow-x-hidden overflow-y-auto custom-scrollbar">
+      <div className="relative z-10 flex-1 flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] w-full max-w-full min-h-0 overflow-hidden">
         <LobbyHeader
           title={title}
           profile={profile}
@@ -76,6 +78,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
           onResumeGame={onResumeGame}
           isCreating={isCreating}
           onQuickPlay={onQuickPlay}
+          onCancelQuickPlay={onCancelQuickPlay}
           onSelectSolo={onSelectSolo}
           onSelectLocalDuel={onSelectLocalDuel}
           onOpenTvParty={onOpenTvParty}

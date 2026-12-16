@@ -118,12 +118,19 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           return (
             <div
               data-turn-status
-              className={`neo-clearance-tag max-w-full ${
-                isThreatTone ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+              className={`max-w-full inline-flex items-center rounded-neo-control border ${
+                isThreatTone
+                  ? "border-rose-500/35 bg-rose-950/20"
+                  : "border-blue-500/35 bg-blue-950/20"
               }`}
             >
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <div className="relative z-10 flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className={`w-1 h-4 sm:h-5 rounded-full shrink-0 ${
+                    isThreatTone ? "bg-rose-500" : "bg-blue-500"
+                  }`}
+                />
                 {isOnline && (
                   <span
                     role="img"
@@ -168,7 +175,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
               </div>
               <div
                 data-testid="game-timer"
-                className="neo-clearance-timer relative z-10 flex items-center justify-center px-1.5 sm:px-2.5 md:px-3 text-[11px] sm:text-xs md:text-sm font-mono font-bold tabular-nums text-zinc-100 tracking-wider shrink-0"
+                className="flex items-center justify-center self-stretch border-l border-white/15 px-2 sm:px-2.5 md:px-3 text-[11px] sm:text-xs md:text-sm font-mono font-bold tabular-nums text-zinc-100 tracking-wider shrink-0"
               >
                 {formatTimer(displaySeconds)}
               </div>

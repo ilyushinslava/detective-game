@@ -87,10 +87,11 @@
   --neo-motion-liquid: 24s;
   /* Плавные GPU-переходы экранов (только transform + opacity, без filter/blur/layout) */
   --neo-screen-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --neo-screen-duration: 240ms;
-  --neo-screen-duration-tv: 360ms;
-  --neo-screen-shift-y: 8px;
-  --neo-screen-shift-x: 20px;
+  --neo-screen-duration: 200ms;
+  --neo-screen-duration-tv: 320ms;
+  --neo-screen-shift-y: 0px;
+  --neo-screen-shift-x: 0px;
+  --neo-screen-scale-from: 0.99;
 
   --neo-radius-control: 0.75rem;
   --neo-control-duration: 180ms;
@@ -180,5 +181,6 @@
     --neo-screen-duration-tv: 0ms;
     --neo-screen-shift-y: 0px;
     --neo-screen-shift-x: 0px;
+    --neo-screen-scale-from: 1;
   }
 }

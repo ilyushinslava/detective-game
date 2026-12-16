@@ -117,7 +117,7 @@ export const Modal: React.FC<ModalProps> = ({
             } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
             } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
-              scrollable ? 'max-h-full overflow-y-auto custom-scrollbar [&>*]:shrink-0' : ''
+              scrollable ? 'max-h-full overflow-y-auto overflow-x-hidden modal-content-scrollable custom-scrollbar [&>*]:shrink-0' : 'overflow-hidden'
             } ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}

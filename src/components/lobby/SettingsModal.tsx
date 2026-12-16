@@ -61,18 +61,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               className="min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             >
               <span
-                className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
-                  isSfxEnabled
-                    ? "bg-blue-600 border border-blue-400/60"
-                    : "bg-background-main/90 border border-white/15"
-                }`}
+                data-checked={isSfxEnabled ? "true" : "false"}
+                style={{
+                  backgroundColor: isSfxEnabled
+                    ? "rgb(var(--neo-law))"
+                    : "rgb(var(--neo-background-main) / 0.9)",
+                  borderColor: isSfxEnabled
+                    ? "rgb(var(--neo-accent-primary) / 0.75)"
+                    : "var(--neo-border-medium)",
+                  transform: "translateZ(0)",
+                }}
+                className="w-12 h-6 rounded-full px-1 flex items-center border transition-colors duration-200"
               >
                 <span
-                  className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)] ${
-                    isSfxEnabled
-                      ? "translate-x-6 bg-white"
-                      : "translate-x-0 bg-zinc-400"
-                  }`}
+                  style={{
+                    transform: isSfxEnabled ? "translate3d(24px, 0, 0)" : "translate3d(0, 0, 0)",
+                    backgroundColor: isSfxEnabled ? "var(--neo-text-white)" : "rgb(161 161 170)",
+                  }}
+                  className="w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)]"
                 />
               </span>
             </button>
@@ -98,18 +104,24 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               className="min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             >
               <span
-                className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
-                  isHapticsEnabled
-                    ? "bg-blue-600 border border-blue-400/60"
-                    : "bg-background-main/90 border border-white/15"
-                }`}
+                data-checked={isHapticsEnabled ? "true" : "false"}
+                style={{
+                  backgroundColor: isHapticsEnabled
+                    ? "rgb(var(--neo-law))"
+                    : "rgb(var(--neo-background-main) / 0.9)",
+                  borderColor: isHapticsEnabled
+                    ? "rgb(var(--neo-accent-primary) / 0.75)"
+                    : "var(--neo-border-medium)",
+                  transform: "translateZ(0)",
+                }}
+                className="w-12 h-6 rounded-full px-1 flex items-center border transition-colors duration-200"
               >
                 <span
-                  className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)] ${
-                    isHapticsEnabled
-                      ? "translate-x-6 bg-white"
-                      : "translate-x-0 bg-zinc-400"
-                  }`}
+                  style={{
+                    transform: isHapticsEnabled ? "translate3d(24px, 0, 0)" : "translate3d(0, 0, 0)",
+                    backgroundColor: isHapticsEnabled ? "var(--neo-text-white)" : "rgb(161 161 170)",
+                  }}
+                  className="w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)]"
                 />
               </span>
             </button>

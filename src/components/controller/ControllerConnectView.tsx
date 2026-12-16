@@ -548,29 +548,43 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer active:scale-95 shadow-2xl relative transition-colors duration-150 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
-                        : 'bg-blue-600 border-blue-200 text-white shadow-[0_0_25px_rgba(37,99,235,0.8)] scale-95'
-                      : 'bg-zinc-900/90 border-white/20 text-zinc-300 hover:border-blue-400 shadow-[0_0_25px_rgba(0,0,0,0.8)]'
+                        : 'bg-background-panel border-blue-400/80 text-white shadow-[0_0_25px_rgba(37,99,235,0.6)] scale-95'
+                      : 'bg-background-surface border-white/20 text-zinc-300 hover:border-blue-400 shadow-[0_0_25px_rgba(0,0,0,0.8)]'
                   }`}
                 >
+                  {/* Непрерывное радиальное заполнение прогресса удержания (точка -> тире) */}
+                  <span
+                    aria-hidden="true"
+                    className="absolute inset-0 rounded-full pointer-events-none"
+                    style={{
+                      backgroundColor: isDashReached
+                        ? "rgb(var(--neo-law))"
+                        : "rgb(var(--neo-law) / 0.82)",
+                      transform: `scale(${isKeyDown ? Math.max(0.08, holdProgress) : 0})`,
+                      opacity: isKeyDown ? 0.35 + holdProgress * 0.65 : 0,
+                    }}
+                  />
                   {isKeyDown ? (
-                    <>
+                    <div className="relative z-10 flex flex-col items-center justify-center">
                       <div className="h-6 flex items-center justify-center mb-1">
-                        {isDashReached ? (
-                          <div className="w-10 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
-                        ) : (
-                          <div className="w-4 h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]" />
-                        )}
+                        <div
+                          data-testid="morse-morph-glyph"
+                          className="h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
+                          style={{
+                            width: `${Math.round(16 + holdProgress * 28)}px`,
+                          }}
+                        />
                       </div>
-                      <span className={`text-[11px] font-black uppercase tracking-[0.2em] font-display ${isDashReached ? 'text-blue-100' : 'text-zinc-200'}`}>
-                        ПЕРЕДАЧА
+                      <span className={`text-[11px] font-black uppercase tracking-[0.18em] font-display ${isDashReached ? 'text-white' : 'text-blue-100'}`}>
+                        {isDashReached ? 'ТИРЕ' : 'ТОЧКА'}
                       </span>
-                    </>
+                    </div>
                   ) : (
-                    <span className="text-xs font-black uppercase tracking-[0.2em] text-zinc-200 font-display">
+                    <span className="relative z-10 text-xs font-black uppercase tracking-[0.2em] text-zinc-200 font-display">
                       ПЕРЕДАЧА
                     </span>
                   )}

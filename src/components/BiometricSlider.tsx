@@ -5,6 +5,7 @@ import { DEFAULT_BET } from "../constants/gameRules";
 
 export interface BiometricSliderProps {
   onTrigger: () => void;
+  onCancel?: () => void;
   disabled?: boolean;
   text?: string;
   price?: number;
@@ -12,6 +13,7 @@ export interface BiometricSliderProps {
 
 export const BiometricSlider = ({
   onTrigger,
+  onCancel,
   disabled = false,
   text = "Быстрая игра",
   price = DEFAULT_BET,
@@ -20,6 +22,7 @@ export const BiometricSlider = ({
   const [maxDrag, setMaxDrag] = useState(300);
   const trackRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
+  const prevDisabledRef = useRef(disabled);
   const x = useMotionValue(0);
   // Текст плавно растворяется сразу при начале движения бегунка
   const textOpacity = useTransform(x, [0, 50], [1, 0]);
@@ -37,6 +40,31 @@ export const BiometricSlider = ({
     return () => window.removeEventListener("resize", updateMaxDrag);
   }, []);
 
+  // Сбрасываем слайдер, когда поиск завершился ошибкой / нет доступных игр / отменён
+  useEffect(() => {
+    const wasDisabled = prevDisabledRef.current;
+    prevDisabledRef.current = disabled;
+    if (!isTriggered) return;
+    if (wasDisabled && !disabled) {
+      setIsTriggered(false);
+      animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+      return;
+    }
+    if (!disabled) {
+      const resetTimer = setTimeout(() => {
+        setIsTriggered(false);
+        animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+      }, 450);
+      return () => clearTimeout(resetTimer);
+    }
+  }, [disabled, isTriggered, x]);
+
+  const handleCancel = () => {
+    setIsTriggered(false);
+    animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+    onCancel?.();
+  };
+
   const handleDragEnd = () => {
     if (disabled || isTriggered) return;
     const currentX = x.get();
@@ -51,18 +79,20 @@ export const BiometricSlider = ({
     }
   };
 
+  const isSearchingState = isTriggered || disabled;
+
   return (
     <div
       ref={trackRef}
       data-testid="quick-play-slider"
-      className={`relative w-full h-11 sm:h-12 md:h-13 rounded-full border transition-all duration-500 backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
-        isTriggered
+      className={`relative w-full h-11 sm:h-12 md:h-13 rounded-full border transition-colors duration-300 sm:backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
+        isSearchingState
           ? "bg-rose-600 border-rose-400/80 shadow-[0_0_25px_rgba(220,38,38,0.7)]"
           : "bg-gradient-to-r from-rose-950/90 via-rose-900/40 to-black/70 border-rose-500/30 shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
-      } ${disabled ? "opacity-50 pointer-events-none" : ""}`}
+      }`}
     >
       {/* Слой текста: жесткий отступ слева pl-[72px] исключает физическое пересечение с бегунком в стартовой позиции */}
-      {!isTriggered ? (
+      {!isSearchingState ? (
         <motion.div
           style={{ opacity: textOpacity }}
           className="absolute inset-0 flex items-center justify-start pointer-events-none z-10 font-black text-xs md:text-sm uppercase tracking-widest text-zinc-300 select-none pl-[72px] pr-20"
@@ -79,27 +109,37 @@ export const BiometricSlider = ({
           )}
         </motion.div>
       ) : (
-        <div className="absolute inset-0 flex items-center justify-center pointer-events-none z-10 font-black text-xs uppercase tracking-widest text-white select-none gap-2 px-12">
-          <svg className="animate-spin h-3.5 w-3.5 text-white shrink-0" viewBox="0 0 24 24" fill="none">
+        <div className="absolute inset-0 flex items-center justify-center z-30 font-black text-xs uppercase tracking-widest text-white select-none gap-2 px-12">
+          <svg className="animate-spin h-3.5 w-3.5 text-white shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
           </svg>
-          <span>ПОИСК СТОЛА...</span>
+          <span className="pointer-events-none">ПОИСК СТОЛА...</span>
+          {onCancel && (
+            <button
+              type="button"
+              onClick={handleCancel}
+              aria-label="Отменить поиск"
+              className="absolute right-1.5 min-w-[36px] min-h-[36px] px-2 rounded-full bg-black/35 border border-white/25 text-white text-[11px] font-mono font-bold hover:bg-black/50 active:scale-95 transition-transform cursor-pointer touch-manipulation"
+            >
+              ✕
+            </button>
+          )}
         </div>
       )}
 
       {/* Бегунок с отпечатком: строго в стартовой позиции слева (x=0) */}
       <motion.div
         ref={handleRef}
-        drag={disabled || isTriggered ? false : "x"}
+        drag={isSearchingState ? false : "x"}
         dragConstraints={{ left: 0, right: maxDrag }}
         dragElastic={0.05}
-        dragSnapToOrigin={!isTriggered}
+        dragSnapToOrigin={!isSearchingState}
         style={{ x }}
         onDragEnd={handleDragEnd}
-        whileTap={!isTriggered ? { scale: 0.96 } : undefined}
+        whileTap={!isSearchingState ? { scale: 0.96 } : undefined}
         className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-rose-500 bg-background-main flex items-center justify-center text-rose-500 z-20 relative shrink-0 transition-shadow duration-300 ${
-          isTriggered
+          isSearchingState
             ? "shadow-[0_0_20px_rgba(255,255,255,0.9)] text-white border-white cursor-default"
             : "shadow-[0_0_15px_rgba(239,68,68,0.8)] cursor-grab active:cursor-grabbing"
         }`}

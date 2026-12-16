@@ -170,12 +170,14 @@ export const MainMenu = ({
 
   const navigateTo = (nextScreen: ScreenType) => {
     soundManager.play("tapMenu");
+    if (nextScreen !== "HOME") network.cancelQuickPlay();
     setNavDirection("forward");
     setScreen(nextScreen);
   };
 
   const navigateBack = (prevScreen: ScreenType) => {
     soundManager.play("tapMenu");
+    if (prevScreen !== "HOME") network.cancelQuickPlay();
     setNavDirection("backward");
     setScreen(prevScreen);
   };
@@ -215,17 +217,11 @@ export const MainMenu = ({
     setIsTutorialOpen(false);
   };
 
-  // Анимационные варианты для смены экранов (только GPU transform + opacity)
+  // Мягкий бесшовный кроссфейд между экранами (только GPU opacity + scale, без x/y рывков)
   const screenVariants = {
-    initial: (direction: "forward" | "backward" | "none") => {
-      if (direction === "none") return { opacity: 0, x: 0, y: 6 };
-      return { opacity: 0, x: direction === "forward" ? 20 : -20, y: 0 };
-    },
-    animate: { opacity: 1, x: 0, y: 0 },
-    exit: (direction: "forward" | "backward" | "none") => {
-      if (direction === "none") return { opacity: 0, x: 0, y: -4 };
-      return { opacity: 0, x: direction === "forward" ? -14 : 14, y: 0 };
-    },
+    initial: { opacity: 0, scale: 0.99 },
+    animate: { opacity: 1, scale: 1 },
+    exit: { opacity: 0 },
   };
 
   const handleEdgePointerDown = (e: React.PointerEvent) => {
@@ -255,6 +251,7 @@ export const MainMenu = ({
             profile={profile}
             onOpenProfile={() => {
               soundManager.play("tapMenu");
+              network.cancelQuickPlay();
               setNavDirection("none");
               setScreen("PROFILE");
               onTabChange("TOP");
@@ -266,9 +263,10 @@ export const MainMenu = ({
             onResumeGame={onResumeGame}
             isCreating={network.isCreating}
             onQuickPlay={network.handleQuickPlay}
+            onCancelQuickPlay={network.cancelQuickPlay}
             onSelectSolo={() => { setSelectedOpponent("AI"); navigateTo("MODES"); }}
             onSelectLocalDuel={() => { setSelectedOpponent("PVP"); navigateTo("MODES"); }}
-            onOpenTvParty={() => setIsTvPartyModalOpen(true)}
+            onOpenTvParty={() => { network.cancelQuickPlay(); setIsTvPartyModalOpen(true); }}
             onOpenOnline={() => { navigateTo("TABLES"); onTabChange("TABLES"); }}
             onlineRoomsCount={network.filteredRooms.length}
             onOpenRules={onOpenRules}
@@ -368,9 +366,12 @@ export const MainMenu = ({
 
       <div className="flex-1 w-full h-full relative overflow-hidden flex flex-col min-h-0">
         {screen !== "TABLES" && network.networkError && (
-          <NetworkAlert networkError={network.networkError} clearNetworkError={network.clearNetworkError} />
+          <div className="relative z-30 shrink-0">
+            <NetworkAlert networkError={network.networkError} clearNetworkError={network.clearNetworkError} />
+          </div>
         )}
-        <AnimatePresence initial={false} custom={navDirection} mode="wait">
+        <div className="flex-1 w-full h-full relative overflow-hidden min-h-0">
+        <AnimatePresence initial={false} custom={navDirection}>
           <motion.div
             key={screen}
             custom={navDirection}
@@ -378,18 +379,19 @@ export const MainMenu = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={{ duration: import.meta.env.MODE === "test" ? 0 : 0.22, ease: MENU_SCREEN_EASE }}
+            transition={{ duration: import.meta.env.MODE === "test" ? 0 : 0.2, ease: MENU_SCREEN_EASE }}
             drag={isChildScreen && isEdgeDragging ? "x" : false}
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ left: 0, right: 300 }}
             dragElastic={{ left: 0, right: 0.2 }}
             onDragEnd={handleDragEnd}
-            className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden relative neo-screen-stage"
+            className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
           >
             {renderScreenContent()}
           </motion.div>
         </AnimatePresence>
+        </div>
       </div>
 
       {screen === "HOME" && (
@@ -421,6 +423,7 @@ export const MainMenu = ({
           <LobbyBottomNav
             currentScreen={screen}
             onNavigate={(nextScreen, nextTab) => {
+              if (nextScreen !== "HOME") network.cancelQuickPlay();
               setIsEdgeDragging(false);
               setNavDirection("none");
               setScreen(nextScreen);

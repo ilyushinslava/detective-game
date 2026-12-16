@@ -57,40 +57,35 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
     : "Локальный серверный архив";
 
   return (
-    <div className="neo-card border-t-white/20 rounded-2xl p-3.5 sm:p-4 flex flex-col gap-2.5 text-left shrink-0">
-      {/* Заголовок карточки и статус режима хранения */}
-      <div className="flex items-center justify-between gap-2 flex-wrap border-b border-white/10 pb-2">
-        <h3 className="text-xs sm:text-sm font-black tracking-wider uppercase text-white">
+    <div className="neo-card rounded-neo-panel p-2.5 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 text-left shrink-0">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <h3 className="text-xs font-black tracking-wider uppercase text-white">
           {p.saveProgress || "СОХРАНЕНИЕ ПРОГРЕССА"}
         </h3>
-        <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-md border border-blue-500/30 bg-blue-950/40 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-300">
+        <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-300">
           <span className="w-1.5 h-1.5 rounded-full bg-blue-400 shrink-0" />
           {archiveBadgeLabel}
         </span>
       </div>
 
-      {/* Лаконичный текст призыва */}
-      <p className="text-xs font-sans text-zinc-300 leading-relaxed">
+      <p className="text-[11px] sm:text-xs font-sans text-zinc-300 leading-snug">
         Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты.
       </p>
 
       {!isSupabaseConfigured && (
-        <div className="rounded-xl border border-white/10 bg-background-surface/80 px-3 py-2 text-[11px] font-mono text-zinc-400 leading-relaxed">
+        <p className="hidden sm:block text-[11px] font-mono text-zinc-400 leading-snug">
           Автономный архив: прогресс, достижения и история матчей хранятся в локальной базе SQLite сервера с резервной копией на устройстве.
-        </div>
+        </p>
       )}
 
-      {/* Полноразмерная кнопка вызова модального окна авторизации */}
-      <div className="w-full mt-0.5">
-        <Button
-          variant="primary"
-          fullWidth
-          onClick={handleOpenModal}
-          className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider"
-        >
-          СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ
-        </Button>
-      </div>
+      <Button
+        variant="primary"
+        fullWidth
+        onClick={handleOpenModal}
+        className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider mt-0.5"
+      >
+        СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ
+      </Button>
     </div>
   );
 };

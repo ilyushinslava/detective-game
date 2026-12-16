@@ -26,7 +26,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [isLocalDataCleared, setIsLocalDataCleared] = useState(false);
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
-  const [isAmbientEnabled, setIsAmbientEnabled] = useState(soundManager.getAmbientEnabled());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
     return safeLocalStorage.getItem("crime_city_haptics") !== "false";
   });
@@ -68,36 +67,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <div
               className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
                 isSfxEnabled
-                  ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                  : "translate-x-0 bg-zinc-500"
-              }`}
-            />
-          </button>
-        </div>
-
-        {/* Ambient */}
-        <div className="neo-dossier-folder items-center justify-between px-3 py-2 gap-2">
-          <div className="flex flex-col min-w-0">
-            <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">{t.settings.ambient}</span>
-            <span className="text-[11px] text-zinc-500 font-mono mt-0.5">{t.settings.ambientDesc}</span>
-          </div>
-          <button
-            type="button"
-            role="switch"
-            aria-checked={isAmbientEnabled}
-            onClick={() => {
-              const enabled = soundManager.toggleAmbient();
-              setIsAmbientEnabled(enabled);
-            }}
-            className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
-              isAmbientEnabled
-                ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-background-main/90 border border-white/15"
-            }`}
-          >
-            <div
-              className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
-                isAmbientEnabled
                   ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
                   : "translate-x-0 bg-zinc-500"
               }`}

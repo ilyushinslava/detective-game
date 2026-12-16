@@ -115,31 +115,19 @@ describe("SettingsModal (MainMenu)", () => {
     expect(screen.getByText("SETTINGS")).toBeDefined();
   });
 
-  it("переключает звуковые эффекты (SFX) и фоновый звук (Ambient)", () => {
-    const { container } = render(<MainMenu {...defaultProps} />);
-    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
-    fireEvent.click(settingsBtn);
-
-    // Тумблеры настроек имеют классы w-12 h-6
-    const toggles = Array.from(container.querySelectorAll("button")).filter(b => b.className.includes("w-12 h-6"));
-    expect(toggles.length).toBeGreaterThanOrEqual(2);
-
-    fireEvent.click(toggles[0]); // SFX
-    expect(mockToggleSfx).toHaveBeenCalled();
-
-    fireEvent.click(toggles[1]); // Ambient
-    expect(mockToggleAmbient).toHaveBeenCalled();
+  it("переключает только эффекты без запуска фоновой музыки", () => {
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    expect(screen.queryByText("AMBIENT")).toBeNull();
+    fireEvent.click(screen.getAllByRole("switch")[0]);
+    expect(mockToggleSfx).toHaveBeenCalledOnce();
+    expect(mockToggleAmbient).not.toHaveBeenCalled();
   });
 
   it("переключает тактильную отдачу (Haptics)", () => {
-    const { container } = render(<MainMenu {...defaultProps} />);
-    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
-    fireEvent.click(settingsBtn);
-
-    const toggles = Array.from(container.querySelectorAll("button")).filter(b => b.className.includes("w-12 h-6"));
-    expect(toggles.length).toBeGreaterThanOrEqual(3);
-
-    fireEvent.click(toggles[2]); // Haptics
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("switch")[1]);
     expect(mockSetHapticsEnabled).toHaveBeenCalled();
   });
 

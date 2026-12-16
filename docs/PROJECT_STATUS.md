@@ -5,12 +5,20 @@
 > Дата обновления: **2026-12-16**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
-## Несколько облачных шлюзов (`feat/multi-gateway-deploy`), 2026-12-16
+## Серверный Docker-образ для Linux (`fix/docker-linux-install`), 2026-12-16
 
-- Завершено в `C:\Projects\detective-codex-net` от `d0d8542`. Основной Cloudflare Worker и резерв Render проверяются параллельно по `/health` за 2,5 с с приоритетом порядка списка. LAN автономен. Для F5 сервер комнаты закреплён в sessionStorage. QR и ссылки передают сервер из разрешённого списка. В шапке пульта и списка столов доступны пинг, повторная проверка и ручной выбор. Активные партии между серверами не мигрируют.
-- Docker, Render и Amvera используют Dockerfile на Node 24.14.1 и порт 7860. Адрес Amvera пока неизвестен, шаблон есть в обоих env-файлах. У Worker добавлен маршрут /health с CORS.
-- Проверки прошли. Vitest 1019/1019, после уточнения типов ещё 75/75 профильных тестов, TypeScript (корневой, app, node, worker), npm run build и итоговый vite build. Playwright с имитацией шлюзов на ширинах 320–1366 px, проверка выбора и геометрии. Standalone из файлов Dockerfile на 127.0.0.1:7860 вернул 200 и CORS для GitHub Pages. Docker CLI отсутствует. Облачные площадки не запускались.
-- Следующий шаг после согласования публикации — обновить Worker до выкладки клиента, проверить реальные адреса и пинги, после создания проекта Amvera добавить его адрес в VITE_WS_GATEWAYS и пересобрать клиент. Push не выполнялся.
+- База — локальный `main` (`68e6dab`). Незавершённое слияние в рабочей копии не менялось.
+- Оба этапа используют Node 24.14.1. Для автономного сервера npm устанавливает только `ws`, `jiti` и `@supabase/supabase-js` по версиям из package.json без общего lock-файла и клиентских сборщиков. При добавлении серверной зависимости обновить список в Dockerfile.
+- Обе проверки TypeScript и production-сборка прошли. Локально без клиента сервер ответил 200 на `/health`. Для Vitest во временной копии разрешён доступ к общей папке проекта. В обоих полных прогонах прошли 1011 из 1012 тестов, упал тест `escapeManiac` в `clusterAudit.test.ts` (возможен повтор уже назначенной жертвы).
+- Следующий шаг — проверить сборку образа в Linux и ответ `/health` в контейнере. Docker локально недоступен.
+
+## Аудит UI/UX «Единый источник истины» (`refactor/ui-single-source-of-truth`), 2026-12-16
+
+- Завершён merge `feat/ui-ux-beauty-pass` в `main` (`d0d8542`), конфликты в `ControllerWaitingView.tsx` и `docs/PROJECT_STATUS.md` разрешены с сохранением всех фич обеих веток, ветка `feat/ui-ux-beauty-pass` удалена.
+- В ветке `refactor/ui-single-source-of-truth` от `d0d8542` убраны захардкоженные HEX-цвета, inline `--neo-vf-color`, три захардкоженных `font-family` и микрокегли `< 11px` в `src/styles/neo-noir.css`, `src/index.css` и 44 компонентах `src/components/`: все цвета и шрифты переведены на единые CSS-переменные и семантические токены темы.
+- Названия режимов, лимиты игроков и роли в 10 компонентах (`MainMenu`, `ProfileScreen`, `ModeStatsSection`, `AchievementsSection`, `RulesModal`, `RoleRevealModal`, `GameLifecycleModals`, `DuelScreen`, `BlindfoldCurtain`, `rulesData`) переведены на единые константы `src/constants/gameMeta.ts` (в т.ч. убраны устаревшие названия режимов в `ProfileScreen.tsx`).
+- Инварианты сохранены (`LINE_UP`, F5-реконнект через `sessionStorage`, 4 каноничных персонажа, дебаунс звука 85 мс, Android-смартфоны != TV, тач-таргеты `GameTopHeader.tsx` ≥ 44×44 px, автономный `server-standalone.mjs`).
+- Проверки: все 3 конфигурации TypeScript (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.worker.json`), Vitest (121/121 файлов, 1012/1012 тестов), `npm run build` и локальный Playwright (3/3: `controller-chronicle`, `onboarding-tips` 390×844, `tv-match-readability` 1920×1080) прошли. Push не выполнялся.
 
 ## Полировка UI/UX на ТВ и смартфонах (`feat/ui-ux-beauty-pass`), 2026-12-16
 

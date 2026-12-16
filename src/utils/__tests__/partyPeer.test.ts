@@ -535,6 +535,47 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Восстановление сессии (ensureConnection) и Heartbeat", () => {
+    it("после заморозки JS заменяет OPEN без свежего PONG один раз и восстанавливает mp_session", () => {
+      partyService.connect("IOS", "Агент", true, "LINE_UP", "ios_player", undefined, true);
+      const old = MockWebSocket.instances[0];
+      old.simulateOpen();
+      sessionStorage.setItem("mp_session", JSON.stringify({
+        roomCode: "IOS", clientId: "ios_player", mode: "LINE_UP", isPrivate: true,
+        authToken: "saved_auth", hostToken: "saved_host",
+      }));
+      const start = Date.now();
+      vi.setSystemTime(start + 20000);
+      old.simulateMessage({ type: "PONG" });
+      vi.setSystemTime(start + 40000);
+      partyService.ensureConnection();
+      expect(MockWebSocket.instances).toHaveLength(1);
+
+      vi.setSystemTime(start + 50000);
+      document.dispatchEvent(new Event("visibilitychange"));
+      partyService.ensureConnection();
+      expect(old.readyState).toBe(MockWebSocket.CLOSED);
+      expect(MockWebSocket.instances).toHaveLength(2);
+      const next = MockWebSocket.instances[1];
+      expect(Object.fromEntries(new URL(next.url).searchParams)).toMatchObject({
+        clientId: "ios_player", authToken: "saved_auth", hostToken: "saved_host",
+        restoreOnly: "true", mode: "LINE_UP", isPrivate: "true",
+      });
+      next.close();
+      expect(MockWebSocket.instances).toHaveLength(2);
+      vi.advanceTimersByTime(5000);
+      expect(MockWebSocket.instances).toHaveLength(3);
+    });
+
+    it.each([MockWebSocket.CLOSING, MockWebSocket.CLOSED])("заменяет сокет в состоянии %i без события close", (state) => {
+      partyService.connect("IOS", "Агент", false, "LINE_UP");
+      const old = MockWebSocket.instances[0];
+      old.simulateOpen();
+      old.readyState = state;
+      partyService.ensureConnection();
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(MockWebSocket.instances).toHaveLength(2);
+    });
+
     it("отправляет PING с интервалом сердечного ритма", () => {
       partyService.connect("ROOM_PING", "Агент", true, "SKHVATKA");
       const ws = MockWebSocket.instances[0];
@@ -552,7 +593,10 @@ describe("PartyService Network Client", () => {
       ws.close();
 
       partyService.ensureConnection();
-      expect(MockWebSocket.instances.length).toBeGreaterThan(1);
+      expect(MockWebSocket.instances).toHaveLength(2);
+      MockWebSocket.instances[1].simulateOpen();
+      vi.advanceTimersByTime(10000);
+      expect(MockWebSocket.instances).toHaveLength(2);
     });
 
     it("закрывает зомби-сокет и запускает реконнект, если PONG не пришёл за 2 интервала пинга", () => {

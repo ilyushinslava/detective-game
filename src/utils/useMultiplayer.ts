@@ -117,10 +117,14 @@ export function useMultiplayer({
 
     document.addEventListener("visibilitychange", handleResume);
     window.addEventListener("focus", handleResume);
+    window.addEventListener("online", handleResume);
+    window.addEventListener("pageshow", handleResume);
 
     return () => {
       document.removeEventListener("visibilitychange", handleResume);
       window.removeEventListener("focus", handleResume);
+      window.removeEventListener("online", handleResume);
+      window.removeEventListener("pageshow", handleResume);
     };
   }, [gameState.opponent]);
 

@@ -68,6 +68,29 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Фоновая активность и переподключение (visibility & focus)", () => {
+    it("проверяет связь при возврате из фона, online и pageshow, включая BFCache", () => {
+      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
+      const { unmount } = renderHook(() => useMultiplayer(mockParams));
+      try {
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(partyService.ensureConnection).not.toHaveBeenCalled();
+        visibility.mockReturnValue("visible");
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(partyService.ensureConnection).toHaveBeenCalledTimes(1);
+        window.dispatchEvent(new Event("online"));
+        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
+        window.dispatchEvent(new PageTransitionEvent("pageshow"));
+        expect(partyService.ensureConnection).toHaveBeenCalledTimes(4);
+        unmount();
+        window.dispatchEvent(new Event("online"));
+        window.dispatchEvent(new Event("pageshow"));
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(partyService.ensureConnection).toHaveBeenCalledTimes(4);
+      } finally {
+        visibility.mockRestore();
+      }
+    });
+
     it("вызывает partyService.ensureConnection при возвращении вкладки в фокус", () => {
       renderHook(() => useMultiplayer(mockParams));
 

@@ -263,8 +263,8 @@ class SoundController {
     this.echoSuppressionUntil.set(type, Date.now() + windowMs);
   }
 
-  private getMinDebounceMs(type: SoundType): number {
-    if (JINGLE_SOUNDS.includes(type)) return 600;
+  private getMinDebounceMs(type: SoundType | 'tensionTick'): number {
+    if (type !== 'tensionTick' && JINGLE_SOUNDS.includes(type)) return 600;
     if (['kill', 'arrest', 'error', 'deny', 'steal'].includes(type)) return 250;
     if (['slide', 'radar', 'patrol', 'disguise', 'impact'].includes(type)) return 140;
     if (type === 'confirm') return 110;
@@ -287,6 +287,29 @@ class SoundController {
     this.audioPool.set(path, pool);
     this.poolIndex.set(path, 0);
     return pool;
+  }
+
+  public playTensionTick(seconds: number, volume = 0.75): void {
+    if (!this.isSfxEnabled || volume <= 0 || seconds < 1 || seconds > 10) return;
+    const ctx = this.ctx;
+    if (!ctx || ctx.state !== 'running' || !ctx.createOscillator) return;
+    const now = Date.now();
+    const last = this.lastPlayTime.get('tensionTick');
+    if (last !== undefined && now - last < this.getMinDebounceMs('tensionTick')) return;
+    this.lastPlayTime.set('tensionTick', now);
+
+    // Короткий мягкий импульс в отдельном канале, без остановки звука действия.
+    const tone = ctx.createOscillator();
+    const gain = ctx.createGain();
+    const t = ctx.currentTime;
+    tone.frequency.setValueAtTime(seconds <= 3 ? 640 : 480, t);
+    gain.gain.setValueAtTime(0, t);
+    gain.gain.linearRampToValueAtTime(Math.min(1, volume) * 0.045, t + 0.006);
+    gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
+    tone.connect(gain);
+    gain.connect(ctx.destination);
+    tone.start(t);
+    tone.stop(t + 0.08);
   }
 
   public play(type: SoundType, volume = 0.75): void {

@@ -1,7 +1,8 @@
 // @vitest-environment jsdom
 import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
-import { render, screen, fireEvent } from '@testing-library/react';
+import { soundManager } from '../../../utils/audio';
+import { act, render, screen, fireEvent } from '@testing-library/react';
 import { TvLobbyView } from '../TvLobbyView';
 import { TvBoardView } from '../TvBoardView';
 import { TvVictoryScreen } from '../TvVictoryScreen';
@@ -47,6 +48,28 @@ const createState = (overrides: Partial<GameState> = {}): GameState => ({
 });
 
 describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
+  it('даёт тик только при высоком накале в последние 10 секунд и останавливается на паузе', () => {
+    vi.useFakeTimers();
+    const tick = vi.spyOn(soundManager, 'playTensionTick').mockImplementation(() => {});
+    const deadline = Date.now() + 11000;
+    const high = createState({ board: createBoard(7) });
+    const { rerender, unmount } = render(<TvBoardView gameState={high} turnDeadline={deadline} />);
+    try {
+      expect(tick).not.toHaveBeenCalled();
+      act(() => vi.advanceTimersByTime(1000));
+      expect(tick).toHaveBeenCalledWith(10);
+      rerender(<TvBoardView gameState={high} turnDeadline={null} />);
+      act(() => vi.advanceTimersByTime(1000));
+      rerender(<TvBoardView gameState={createState()} turnDeadline={deadline} />);
+      act(() => vi.advanceTimersByTime(1000));
+      expect(tick).toHaveBeenCalledTimes(1);
+    } finally {
+      unmount();
+      tick.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   it('рендерит реальные баннеры режимов в TvLobbyView и позывные игроков без truncate', () => {
     const { container } = render(
       <TvLobbyView

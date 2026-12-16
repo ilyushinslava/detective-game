@@ -65,6 +65,8 @@ export interface GameState {
   gameResult?: { winner: Role | "DRAW" | null; reason: string };
   gameEndReason?: string;
   log: string[];
+  turnCount?: number;
+  tvClock?: { remainingMs: number; paused: boolean };
   lastShift: LastShift | null;
   showLastShiftTrail?: boolean;
   lastInterrogation: InterrogationResult | null;

@@ -108,7 +108,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition active:scale-95 cursor-pointer backdrop-blur-md ${
                 isLocalSfxEnabled
                   ? 'bg-blue-950/80 border-blue-500/60 text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]'
-                  : 'bg-zinc-900/80 border-white/10 text-zinc-500 hover:text-zinc-300'
+                  : 'bg-zinc-900/85 border-white/15 text-zinc-300 hover:text-white hover:border-white/25'
               }`}
             >
               {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
@@ -122,7 +122,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               triggerHaptic("light");
               setIsNotebookOpen(true);
             }}
-            className="h-11 min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-zinc-900/90 border border-white/15 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center gap-1.5"
+            className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-zinc-900/90 border border-white/15 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center justify-center gap-1.5"
           >
             <ControllerIcons.Notebook />
             <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
@@ -152,7 +152,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 triggerHaptic("light");
                 onExit();
               }}
-              className="h-11 min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-500 hover:text-zinc-300 transition cursor-pointer flex items-center rounded-lg hover:bg-zinc-900/50"
+              className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition active:scale-95 cursor-pointer flex items-center justify-center rounded-lg hover:bg-zinc-900/60"
             >
               Выход
             </button>
@@ -203,6 +203,12 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             </div>
           </div>
         )}
+
+        <p className="text-[11px] sm:text-xs text-zinc-300 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
+          {activeAIThinking
+            ? "Искусственный интеллект рассчитывает оптимальные векторы маневра и цели."
+            : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
+        </p>
 
         {lastEvent && (
           <section aria-label="Последнее событие" className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2 text-left">
@@ -332,11 +338,11 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           <div className="neo-dossier-folder neo-dossier-folder--law min-h-0 flex-initial w-full text-left">
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 min-h-0 flex flex-col p-2.5 h-compact:p-2 sm:p-3 overflow-hidden">
-              <div className="shrink-0 text-[11px] font-display font-bold uppercase tracking-widest text-zinc-400 mb-1.5 flex items-center justify-between">
+              <div className="shrink-0 text-[11px] font-display font-bold uppercase tracking-widest text-zinc-300 mb-1.5 flex items-center justify-between">
                 <span>ВАШИ СОСЕДИ</span>
-                <span className="text-zinc-400 font-mono">({neighbors.length})</span>
+                <span className="text-zinc-300 font-mono tabular-nums">({neighbors.length})</span>
               </div>
-              <div className="neo-dossier-perforation pt-2 flex flex-wrap overflow-y-auto custom-scrollbar gap-1 sm:gap-1.5">
+              <div className="neo-dossier-perforation pt-2 grid grid-cols-2 overflow-y-auto custom-scrollbar gap-1.5">
                 {neighbors.map((c) => {
                   const stamp = marks?.[c.id] || "NEUTRAL";
                   const nextStamp = stamp === "CLEARED" ? "NEUTRAL" : "CLEARED";
@@ -349,16 +355,16 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                         setMark(c.id, nextStamp);
                       }}
                       title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
-                      className={`inline-flex items-center gap-1 min-h-[44px] px-2.5 py-1 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-95 ${
+                      className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-[0.97] touch-manipulation text-left ${
                         stamp === "CLEARED"
                           ? "bg-[#2563EB]/20 border-[#2563EB] border-dashed text-blue-100"
-                          : "bg-zinc-900/90 border-white/10 text-zinc-300"
+                          : "bg-zinc-900/90 border-white/15 text-zinc-200 hover:border-white/25"
                       }`}
                     >
-                      <span className="text-blue-400/80 font-bold">#{c.id.replace("c", "").padStart(2, "0")}</span>
-                      <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words">{c.name}</span>
+                      <span className="text-blue-400 font-bold shrink-0">#{c.id.replace("c", "").padStart(2, "0")}</span>
+                      <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words leading-tight flex-1 min-w-0">{c.name}</span>
                       {stamp === "CLEARED" && (
-                        <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[11px] font-bold uppercase">АЛИБИ</span>
+                        <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[11px] font-bold uppercase shrink-0">АЛИБИ</span>
                       )}
                     </button>
                   );
@@ -369,8 +375,8 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         )}
       </div>
 
-      <div className="pt-1 text-[11px] font-sans text-zinc-400 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
-        <span className="h-1.5 w-1.5 rounded-full bg-zinc-400 shrink-0" />
+      <div className="pt-1 text-[11px] font-sans text-zinc-300 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
+        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
         <span>Дождитесь своего хода • Смотрите на ТВ</span>
       </div>
 

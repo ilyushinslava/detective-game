@@ -1459,7 +1459,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   return (
                     <div
                       key={`bound_${idx}`}
-                      className="aspect-square rounded-neo-panel border border-dashed border-white/10 bg-background-surface/35 flex flex-col items-center justify-center pointer-events-none select-none text-[11px] sm:text-xs font-mono text-zinc-500 tracking-wider leading-tight"
+                      className="aspect-square rounded-neo-panel border border-dashed border-white/15 bg-background-surface/45 flex flex-col items-center justify-center pointer-events-none select-none text-[11px] sm:text-xs font-mono text-zinc-400 tracking-wider leading-tight"
                     >
                       <span>КРАЙ</span>
                       <span>ПОЛЯ</span>
@@ -1491,7 +1491,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
-                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-75 touch-manipulation relative overflow-visible ${
+                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-150 ease-out touch-manipulation relative overflow-visible ${
                       isSelected
                         ? `${targetBorderClass} z-10 cursor-pointer`
                         : isCenter
@@ -1546,13 +1546,17 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           aria-label={stampAriaLabel}
                           title={stampAriaLabel}
                           onClick={(e) => handleCycleDossierStamp(char.id, e)}
-                          className={`absolute z-20 top-0.5 right-0.5 w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition active:scale-90 cursor-pointer touch-manipulation ${
-                            currentStamp === 'CLEARED'
-                              ? 'bg-[#2563EB]/90 border-[#93C5FD] border-dashed text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
-                              : 'bg-black/75 border-white/20 text-zinc-300 hover:text-white hover:border-white/40'
-                          }`}
+                          className="group/stamp absolute z-20 -top-1.5 -right-1.5 w-11 h-11 min-w-[44px] min-h-[44px] p-2 flex items-start justify-end cursor-pointer touch-manipulation"
                         >
-                          <Icons.Stamp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                          <span
+                            className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition-transform duration-150 group-active/stamp:scale-90 ${
+                              currentStamp === 'CLEARED'
+                                ? 'bg-[#2563EB]/90 border-[#93C5FD] border-dashed text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
+                                : 'bg-black/80 border-white/25 text-zinc-200 group-hover/stamp:text-white group-hover/stamp:border-white/45'
+                            }`}
+                          >
+                            <Icons.Stamp className="w-3 h-3 sm:w-3.5 sm:h-3.5" />
+                          </span>
                         </button>
                       )}
                       {gameState.showLastShiftTrail && !isSelected && (

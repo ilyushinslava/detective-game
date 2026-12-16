@@ -636,6 +636,7 @@ img, svg, button {
   border-radius: 8px;
   overflow: hidden;
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 10px 26px rgba(0, 0, 0, 0.76);
+  transition: border-color 220ms var(--neo-control-ease), box-shadow 220ms var(--neo-control-ease);
 }
 
 .neo-clearance-tag::before {
@@ -904,8 +905,16 @@ img, svg, button {
   background: linear-gradient(90deg, #e11d48 0%, #4c0519 100%);
 }
 
+button.neo-dossier-folder:active:not(:disabled),
+button.neo-card-interactive:active:not(:disabled) {
+  transform: translateY(1px) scale(0.985);
+}
+
 .neo-card-interactive {
-  transition: all var(--neo-motion-surface) var(--neo-control-ease);
+  transition: transform 140ms var(--neo-control-ease),
+    background var(--neo-motion-surface) var(--neo-control-ease),
+    border-color var(--neo-motion-surface) var(--neo-control-ease),
+    box-shadow var(--neo-motion-surface) var(--neo-control-ease);
 }
 
 .neo-card-interactive:hover {
@@ -917,10 +926,11 @@ img, svg, button {
 
 .neo-control {
   border-radius: var(--neo-radius-control);
+  touch-action: manipulation;
   transition: background var(--neo-control-duration) var(--neo-control-ease),
     border-color var(--neo-control-duration) var(--neo-control-ease),
-    box-shadow var(--neo-control-duration) var(--neo-control-ease),
-    transform var(--neo-control-duration) var(--neo-control-ease);
+    box-shadow 140ms var(--neo-control-ease),
+    transform 120ms var(--neo-control-ease);
 }
 
 .neo-control:focus-visible {
@@ -928,8 +938,27 @@ img, svg, button {
   outline-offset: 2px;
 }
 
-.neo-control:active:not(:disabled) { transform: scale(var(--neo-control-press)); }
+.neo-control:active:not(:disabled) {
+  transform: translateY(1px) scale(var(--neo-control-press));
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, 0.82), 0 2px 8px rgba(0, 0, 0, 0.52);
+}
 .neo-control:disabled { opacity: var(--neo-control-disabled); }
+
+/* Лёгкое GPU-появление досье и финальных карточек (без затрат на blur на Android TV) */
+@keyframes neoEnterDossier {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, 8px, 0) scale(0.985);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+.neo-enter-dossier {
+  animation: neoEnterDossier 240ms var(--neo-control-ease) both;
+}
 
 .neo-tab {
   @apply cursor-pointer select-none touch-manipulation transition-all duration-150 border;
@@ -1015,12 +1044,20 @@ img, svg, button {
 
 @media (prefers-reduced-motion: reduce) {
   .neo-control,
-  .neo-btn {
+  .neo-btn,
+  .neo-clearance-tag,
+  .neo-dossier-folder,
+  .neo-card-interactive {
     transition: none;
   }
   .neo-control:active:not(:disabled),
-  .neo-btn:active:not(:disabled) {
+  .neo-btn:active:not(:disabled),
+  button.neo-dossier-folder:active:not(:disabled),
+  button.neo-card-interactive:active:not(:disabled) {
     transform: none;
+  }
+  .neo-enter-dossier {
+    animation: none;
   }
   .envelope-flap,
   .evidence-slip {

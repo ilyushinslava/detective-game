@@ -32,9 +32,9 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
       layoutId={character?.id ? `role-card-${character.id}` : "role-card-default"}
       transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
       style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
-      className={`neo-dossier-folder ${
+      className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-      } relative w-full border ${border} h-[148px] sm:h-[180px] md:h-[200px] flex-col justify-between p-3.5 sm:p-5 mb-2 sm:mb-3 select-none shrink-0 cursor-pointer group`}
+      } relative w-full border ${border} h-[148px] sm:h-[180px] md:h-[200px] flex-col justify-between p-3.5 sm:p-5 mb-2 sm:mb-3 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
       onClick={() =>
         imageAsset &&
         character &&

@@ -131,7 +131,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА • {modeTitle}
           </span>
         </div>
-        <div className="text-xs font-display uppercase tracking-wider text-zinc-400 font-bold">
+        <div className="text-xs font-display uppercase tracking-wider text-zinc-300 font-bold">
           РЕЗУЛЬТАТ ПАРТИИ
         </div>
       </div>
@@ -139,7 +139,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       {/* Центральная триумфальная зона (16:9 без скролла) */}
       <div className="flex-1 flex flex-col justify-center items-center py-2 relative z-10 w-full max-w-6xl mx-auto min-h-0">
         {/* Главный заголовок триумфа */}
-        <div className="text-center mb-4 lg:mb-6 shrink-0">
+        <div className="neo-enter-dossier text-center mb-4 lg:mb-6 shrink-0">
           <div
             className={`text-xs sm:text-sm font-display uppercase tracking-[0.25em] font-bold mb-1.5 ${
               isKillerWinner ? 'text-rose-400' : 'text-blue-400'
@@ -159,7 +159,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         </div>
 
         {/* Сетка досье и разоблачения тайной личности */}
-        <div className="grid grid-cols-2 gap-2 sm:gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
+        <div className="neo-enter-dossier grid grid-cols-2 gap-2 sm:gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
           {/* Левая колонка: Сорванная маска преступника */}
           <div className="neo-panel p-2 sm:p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/65 shadow-neo-tv-panel flex flex-col items-center justify-between text-center min-h-0 min-w-0">
             <div className="text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">

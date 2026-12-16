@@ -34,28 +34,22 @@ describe("Регрессии движка: колода и личность Оп
 
   it("при гибели личности Оперативника мёртвая/оправданная карта не подставляется", () => {
     const s = maniacState();
+    const operative = getAdjacentCharacters(s.board, s.killerSecretId)[0];
     const [dead, exon, good] = s.evidenceDeck.filter(
-      (id) => id !== s.killerSecretId && id !== s.detectiveSecretId,
+      (id) => id !== s.killerSecretId && id !== operative.id,
     );
     const base = withBoard(s, (id) =>
       id === dead ? { isAlive: false } : id === exon ? { isExonerated: true } : {},
     );
-    const adj = getAdjacentCharacters(base.board, base.killerSecretId).find(
-      (c) => c.id === base.detectiveSecretId,
-    );
-    // Помещаем Оперативника рядом с Маньяком, если он не там.
     const state: GameState = {
       ...base,
+      detectiveSecretId: operative.id,
       detectiveHand: [dead, exon, good],
       evidenceDeck: [],
     };
-    const killerAdj = getAdjacentCharacters(state.board, state.killerSecretId)[0];
-    const forced = { ...state, detectiveSecretId: killerAdj.id };
-    void adj;
-    const next = killCharacter(forced, killerAdj.id);
-    expect(next.detectiveSecretId).not.toBe(dead);
-    expect(next.detectiveSecretId).not.toBe(exon);
-    if (killerAdj.id !== good) expect(next.detectiveSecretId).toBe(good);
+    const next = killCharacter(state, operative.id);
+    expect(next.detectiveSecretId).toBe(good);
+    expect(next.winner).toBeNull();
   });
 
   it("без валидных карт гибель личности Оперативника даёт победу Маньяку", () => {

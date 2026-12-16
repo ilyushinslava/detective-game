@@ -19,7 +19,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
   ...props
 }, ref) => {
   const baseClasses =
-    'neo-control h-12 font-semibold flex items-center justify-center px-4 select-none cursor-pointer disabled:cursor-not-allowed';
+    'neo-control touch-manipulation h-12 font-semibold flex items-center justify-center px-4 select-none cursor-pointer disabled:cursor-not-allowed';
 
   const variantClasses: Record<ButtonVariant, string> = {
     'primary': 'neo-button-primary',

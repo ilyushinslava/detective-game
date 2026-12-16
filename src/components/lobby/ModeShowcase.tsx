@@ -132,7 +132,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
                   {t.menu.rulebook || "Справочник"}
                 </span>
-                <span className="text-xs font-sans text-zinc-400 whitespace-normal h-compact:hidden">
+                <span className="text-xs font-sans text-zinc-300 whitespace-normal h-compact:hidden">
                   {t.menu.rulebookDesc || "Правила игры"}
                 </span>
               </div>
@@ -156,7 +156,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
                   {t.menu.tutorial || "Академия"}
                 </span>
-                <span className="text-xs font-sans text-zinc-400 whitespace-normal h-compact:hidden">
+                <span className="text-xs font-sans text-zinc-300 whitespace-normal h-compact:hidden">
                   {t.menu.tutorialDesc || "Обучающий курс"}
                 </span>
               </div>
@@ -217,12 +217,12 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition">
                     {t.menu.tvMode || "ТВ РЕЖИМ"}
                   </span>
-                  <span className="text-xs text-zinc-400 mt-0.5 leading-snug">
+                  <span className="text-xs text-zinc-300 mt-0.5 leading-snug">
                     Большой ТВ-экран и пульты в смартфонах
                   </span>
                 </div>
               </div>
-              <Icons.ArrowRight className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-1 transition-all shrink-0 mr-1" />
+              <Icons.ArrowRight className="w-4 h-4 text-zinc-300 group-hover:text-white group-hover:translate-x-1 transition-all shrink-0 mr-1" />
             </Card>
           </div>
 
@@ -257,7 +257,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             <Card variant="accent" className="w-full flex flex-col hover:border-blue-400/60 p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
               <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
 
-              <p className="relative z-10 text-xs text-zinc-400 leading-tight mb-2 h-compact:hidden">
+              <p className="relative z-10 text-xs text-zinc-300 leading-tight mb-2 h-compact:hidden">
                 Подбор соперника для сетевой дуэли 5×5
               </p>
 

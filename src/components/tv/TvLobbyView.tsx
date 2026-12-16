@@ -264,7 +264,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               </div>
             </div>
 
-            <div className="text-[11px] md:text-sm font-sans text-white/75 max-w-sm mx-auto leading-tight tv-lobby-wide:text-base">
+            <div className="text-[11px] md:text-sm font-sans text-zinc-200 max-w-sm mx-auto leading-tight tv-lobby-wide:text-base">
               Наведите камеру смартфона для быстрого входа
             </div>
           </div>
@@ -289,7 +289,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               )) : <span className="text-sm text-white/75">Ожидание кода от сервера</span>}
             </div>
 
-            <div className="text-[11px] md:text-sm lg:text-base font-sans text-white/75 mt-2 font-medium leading-tight">
+            <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 mt-2 font-medium leading-tight">
               Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
             </div>
           </div>
@@ -301,7 +301,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           {/* Секция 1: Выбор режима и формата с реальными баннерами и рельефом Neo-Noir */}
           <div className="neo-panel p-2.5 md:p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel space-y-2 md:space-y-3 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <span className="text-xs font-display font-bold uppercase tracking-wider text-white/70">
+              <span className="text-xs font-display font-bold uppercase tracking-wider text-zinc-200">
                 РЕЖИМ СЕССИИ
               </span>
               <div className="flex min-w-0 gap-1.5 bg-background-main/80 p-1 rounded-neo-panel border border-white/10 text-xs md:text-sm xl:text-base font-display font-bold uppercase shadow-inner">
@@ -314,7 +314,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     !isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
-                      : 'text-white/50 hover:text-white/85'
+                      : 'text-zinc-300 hover:text-white'
                   } ${remoteFocus}`}
                 >
                   2+ ТЕЛЕФОНА
@@ -327,7 +327,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
-                      : 'text-white/50 hover:text-white/85'
+                      : 'text-zinc-300 hover:text-white'
                   } ${remoteFocus}`}
                 >
                   PASS & PLAY
@@ -398,7 +398,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
                 ИГРОКИ В СЕТИ ({playerEntries.length})
               </span>
-              <span className="text-xs md:text-sm xl:text-base font-sans text-white/50 font-medium">
+              <span className="text-xs md:text-sm xl:text-base font-sans text-zinc-300 font-medium">
                 {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
               </span>
             </div>
@@ -418,7 +418,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   return (
                     <div
                       key={id}
-                      className={`neo-dossier-folder ${isReady ? 'neo-dossier-folder--law' : ''} min-w-0`}
+                      className={`neo-dossier-folder neo-enter-dossier ${isReady ? 'neo-dossier-folder--law' : ''} min-w-0`}
                     >
                       <div className="neo-dossier-stub w-5 md:w-9 px-1">
                         {player.isHost ? (

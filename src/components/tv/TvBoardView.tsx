@@ -1030,19 +1030,19 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
                 <div className="leading-tight">
-                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-400 block font-bold">{killerRoleName}</span>
-                  <span className="text-lg sm:text-2xl font-mono font-black text-rose-400">
-                    {killerScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : isSecretService ? 'КОМПРОМАТА' : 'ЖЕРТВ'}</span>
+                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{killerRoleName}</span>
+                  <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-rose-400">
+                    {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : isSecretService ? 'КОМПРОМАТА' : 'ЖЕРТВ'}</span>
                   </span>
                 </div>
               </div>
-              <div className="h-7 w-px bg-white/10 shrink-0" />
+              <div className="h-7 w-px bg-white/15 shrink-0" />
               <div className="flex items-center gap-3">
                 <span className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
                 <div className="leading-tight">
-                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-400 block font-bold">{detectiveRoleName}</span>
-                  <span className="text-lg sm:text-2xl font-mono font-black text-blue-400">
-                    {detectiveScore} <span className="text-xs sm:text-sm text-zinc-300 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} {gameState?.mode === 'THIEF_HUNT' ? 'ПАТРУЛЕЙ' : isSecretService ? 'КОМПРОМАТА' : 'ОПРАВДАНО'}</span>
+                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{detectiveRoleName}</span>
+                  <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-blue-400">
+                    {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} {gameState?.mode === 'THIEF_HUNT' ? 'ПАТРУЛЕЙ' : isSecretService ? 'КОМПРОМАТА' : 'ОПРАВДАНО'}</span>
                   </span>
                 </div>
               </div>
@@ -1061,7 +1061,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             className="neo-panel neo-btn min-h-11 rounded-neo-control px-2 sm:px-3 py-1.5 flex items-center gap-3 text-left border border-white/15 hover:border-white/30"
           >
             <div>
-              <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-400 leading-none">
+              <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-300 leading-none">
                 <span aria-hidden="true" className={`w-2 h-2 rounded-full ${activeTension.dotClass}`} />
                 <span>НАКАЛ В ГОРОДЕ</span>
               </div>
@@ -1373,9 +1373,12 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
           {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (тактический ярлык доступа без утечки тайной роли) */}
           <div
+            key={`tv-turn-${activeTurnName}`}
             data-testid="tv-active-turn-card"
-            className={`neo-clearance-tag shrink-0 transition-all duration-300 ${
-              isKillerTurn ? 'neo-clearance-tag--threat' : 'neo-clearance-tag--law'
+            className={`neo-clearance-tag neo-enter-dossier shrink-0 transition-all duration-300 ${
+              isKillerTurn
+                ? 'neo-clearance-tag--threat shadow-[0_0_24px_rgba(225,29,72,0.22)]'
+                : 'neo-clearance-tag--law shadow-[0_0_24px_rgba(37,99,235,0.22)]'
             }`}
           >
             <div className="neo-clearance-spine" aria-hidden="true" />
@@ -1453,7 +1456,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               {/* Список действий со скроллом */}
               <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
                 {/* Маневр поля */}
-                <div className={`py-1.5 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-all rounded-lg ${
+                <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-all rounded-lg ${
                   selectedLine ? 'bg-blue-950/35' : ''
                 }`}>
                   <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
@@ -1490,7 +1493,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           : 'bg-[#2563EB]';
 
                   return (
-                    <div key={i} className="neo-dossier-perforation py-1.5 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
+                    <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
                       <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
                         <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
                         <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">

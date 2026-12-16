@@ -157,7 +157,7 @@ export const DuelScreen = ({
       <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
         <button
           onClick={() => setIsPauseOpen(true)}
-          className="h-11 min-h-[44px] px-3 flex items-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-300 hover:text-white hover:bg-white/10 text-xs lg:text-sm font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
+          className="h-11 min-h-[44px] min-w-[44px] px-3 flex items-center justify-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-200 hover:text-white hover:bg-white/10 active:scale-[0.97] touch-manipulation text-xs lg:text-sm font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
         >
           <Icons.Back />
           <span>Меню</span>
@@ -236,7 +236,7 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-400 text-[11px] lg:text-sm whitespace-nowrap">
+              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-nowrap">
                 ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
               </span>
             </div>
@@ -259,7 +259,7 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-400 text-[11px] lg:text-sm whitespace-nowrap">
+              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-nowrap">
                 ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
               </span>
             </div>
@@ -301,7 +301,7 @@ export const DuelScreen = ({
                 </span>
               </div>
             ) : (
-              <div className="w-full text-center text-zinc-400 font-mono text-[11px] lg:text-sm uppercase tracking-wider">
+              <div className="w-full text-center text-zinc-300 font-mono text-[11px] lg:text-sm uppercase tracking-wider">
                 Обвинений не выдвигалось • Доступно {maxAcc} попытки разоблачения
               </div>
             )}

@@ -1,11 +1,11 @@
 <!doctype html>
-<html lang="ru">
+<html lang="ru" style="background-color:#07080B;color-scheme:dark">
   <head>
     <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://detective-game-server.ilyushinslava.workers.dev wss://detective-game-server.ilyushinslava.workers.dev http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:* https://detective-ilyushinslava.mia0.amvera.tech wss://detective-ilyushinslava.mia0.amvera.tech; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
     <meta charset="UTF-8" />
     <!-- SEC-ENV-01: CSP вставляется только в production-сборку (vite.config.ts → createCspPlugin). -->
     <link rel="icon" type="image/png" href="/detective-game/favicon.png" />
-    <link rel="apple-touch-icon" href="/detective-game/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" sizes="180x180" href="/detective-game/apple-touch-icon.png" />
     <meta
       name="viewport"
       content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
@@ -14,6 +14,7 @@
       name="description"
       content="«Под подозрением» (Prime Suspect) — тактическая пошаговая детективная стратегия в стиле Neo-Noir. Вычисляйте роли, сдвигайте улицы города и побеждайте в интеллектуальной дуэли на Web, смартфонах и TV."
     />
+    <meta name="color-scheme" content="dark" />
     <meta name="theme-color" content="#07080B" />
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -22,6 +23,13 @@
       content="black-translucent"
     />
     <meta name="apple-mobile-web-app-title" content="Под подозрением" />
+    <style>
+      html, body, #root {
+        background-color: #07080B;
+        color: #f4f4f5;
+        color-scheme: dark;
+      }
+    </style>
 
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
@@ -55,14 +63,14 @@
     />
 
     <title>Под подозрением | Prime Suspect</title>
-    <script type="module" crossorigin src="/detective-game/assets/index-DkqvMiAc.js"></script>
-    <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-react-gTtcGVxu.js">
+    <script type="module" crossorigin src="/detective-game/assets/index-BvqSah3w.js"></script>
+    <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-react-By-ObqKH.js">
     <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-network-fgeZ85mU.js">
-    <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-ui-Dvmfg3Zd.js">
-    <link rel="modulepreload" crossorigin href="/detective-game/assets/game-core-CuTlKVVC.js">
-    <link rel="modulepreload" crossorigin href="/detective-game/assets/icons-CFKdeI--.js">
+    <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-ui-D3sxCaoN.js">
+    <link rel="modulepreload" crossorigin href="/detective-game/assets/game-core-BuERl2AK.js">
+    <link rel="modulepreload" crossorigin href="/detective-game/assets/icons-pwa9P5VD.js">
     <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-supabase-7KcKRj6y.js">
-    <link rel="stylesheet" crossorigin href="/detective-game/assets/index-BxDzA2Ad.css">
+    <link rel="stylesheet" crossorigin href="/detective-game/assets/index-CROX1soZ.css">
   <link rel="manifest" href="/detective-game/manifest.webmanifest"></head>
   <body class="bg-[#07080B] text-zinc-100 overflow-hidden select-none">
     <div id="root"></div>

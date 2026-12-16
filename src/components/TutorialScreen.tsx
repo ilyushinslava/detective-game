@@ -205,7 +205,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     clearErrorState();
     setSelectedId(null);
 
-    const totalSteps = currentStepConfig.totalSteps;
+    const totalSteps = TUTORIAL_STEPS_CONFIG[currentModule].length;
     if (step >= totalSteps) {
       setGameState(nextState);
       setIsModuleFinished(true);
@@ -226,6 +226,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         ...nextState,
         winner: null,
         currentTurn: nextConfig.activeTurn,
+        playerRole: nextConfig.activeTurn,
         activeSpyIndex:
           nextState.mode === "SECRET_SERVICE" ? 0 : nextState.activeSpyIndex,
       });
@@ -246,7 +247,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     if (isOppositeShift(gameState.lastShift, type, index, direction)) {
       triggerCardError(
         null,
-        "Обратный сдвиг той же линии заблокирован правилом ⊘ Anti-Undo"
+        "Нельзя сразу сдвинуть ту же линию обратно."
       );
       return;
     }
@@ -255,10 +256,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       currentStepConfig.actionType !== "SHIFT" ||
       !currentStepConfig.targetShift
     ) {
-      triggerCardError(
-        null,
-        currentStepConfig.hintMessage || "На этом шаге сдвиг улиц не требуется"
-      );
+      triggerCardError(null, currentStepConfig.instruction);
       return;
     }
 
@@ -278,10 +276,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       triggerHaptic("medium");
       advanceStep(nextState);
     } else {
-      triggerCardError(
-        null,
-        currentStepConfig.hintMessage || "Нажмите на подсвеченную стрелку сдвига"
-      );
+      triggerCardError(null, currentStepConfig.instruction);
     }
   };
 
@@ -292,10 +287,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       currentStepConfig.actionType !== "CARD_ACTION" &&
       currentStepConfig.actionType !== "SELECT_CARD"
     ) {
-      triggerCardError(
-        id,
-        currentStepConfig.hintMessage || "Выполните действие текущего шага"
-      );
+      triggerCardError(id, currentStepConfig.instruction);
       return;
     }
 
@@ -321,38 +313,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       }
     } else {
       setSelectedId(null);
-      triggerCardError(
-        id,
-        currentStepConfig.hintMessage ||
-          "Выберите целевого персонажа согласно инструкции шага"
-      );
-    }
-  };
-
-  const handleSelectHandCard = (id: string) => {
-    if (isModuleFinished || !currentStepConfig) return;
-
-    const isWithin3x3 = reachAnchorIds.some((anchorId) =>
-      areAdjacent(gameState.board, anchorId, id)
-    );
-    if (!isWithin3x3) {
-      setSelectedId(null);
-      triggerCardError(id, OUT_OF_RANGE_3X3_HINT);
-      return;
-    }
-
-    const allowed = currentStepConfig.allowedCardIds || [];
-    if (allowed.includes(id)) {
-      clearErrorState();
-      setSelectedId(id);
-      soundManager.play("confirm");
-      triggerHaptic("success");
-    } else {
-      setSelectedId(null);
-      triggerCardError(
-        id,
-        currentStepConfig.hintMessage || "Выберите целевую карту из руки"
-      );
+      triggerCardError(id, currentStepConfig.instruction);
     }
   };
 
@@ -361,27 +322,6 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     const actionKey = currentStepConfig.buttonActionKey;
 
     switch (actionKey) {
-      case "CHECK_NEIGHBOR": {
-        if (
-          !selectedId ||
-          !reachAnchorIds.some((anchorId) =>
-            areAdjacent(gameState.board, anchorId, selectedId)
-          )
-        ) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
-          return;
-        }
-        const next = accuseCharacter(gameState, selectedId);
-        if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
-          return;
-        }
-        soundManager.play("confirm");
-        triggerHaptic("success");
-        advanceStep(next);
-        break;
-      }
-
       case "EXONERATE": {
         if (!selectedId) return;
         const next = exonerateFromHand(gameState, selectedId);
@@ -591,9 +531,13 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   const activeModuleMeta = TUTORIAL_MODULES_LIST.find(
     (m) => m.id === currentModule
   );
-  const totalSteps = currentStepConfig?.totalSteps || 1;
+  const totalSteps = TUTORIAL_STEPS_CONFIG[currentModule].length;
   const neighborRole = currentStepConfig?.neighborRole || "blue";
   const isThreatStep = neighborRole === "red";
+  // У стрелок общего поля узкие дорожки. В уроках резервируем место только для сдвигов.
+  const boardLayout = currentStepConfig?.actionType === "SHIFT"
+    ? "[&_.match-board]:!grid-cols-[44px_minmax(0,1fr)_44px] [&_.match-board]:!grid-rows-[44px_minmax(0,1fr)_44px]"
+    : "[&_.match-board]:!grid-cols-[0_minmax(0,1fr)_0] [&_.match-board]:!grid-rows-[0_minmax(0,1fr)_0] [&_button[data-testid^=col-]]:hidden [&_button[data-testid^=row-]]:hidden";
   const shouldDimUnreachable =
     !isModuleFinished &&
     (currentStepConfig?.actionType === "CARD_ACTION" ||
@@ -601,14 +545,14 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main ${
+      className={`fixed inset-0 z-curtain pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] h-[100dvh] w-full bg-background-main ${
         isThreatStep
           ? "neo-controller-atmosphere-threat"
           : "neo-controller-atmosphere-law"
-      } flex flex-col justify-between overflow-hidden select-none font-sans text-zinc-100`}
+      } flex flex-col overflow-hidden [@media(max-height:500px)_and_(orientation:landscape)]:grid [@media(max-height:500px)_and_(orientation:landscape)]:grid-cols-[minmax(0,1fr)_min(100dvh,60vw)] [@media(max-height:500px)_and_(orientation:landscape)]:grid-rows-[auto_1fr_auto] select-none font-sans text-zinc-100`}
     >
-      {/* Слот 1: Компактная шапка урока с номером дела, шкалой шагов и выходом */}
-      <header className="shrink-0 flex items-center justify-between gap-2.5 px-3 sm:px-4 pt-[max(0.625rem,env(safe-area-inset-top))] pb-2 border-b border-border-subtle bg-background-panel/90 shadow-neo-status z-header">
+      {/* Слот 1: Компактная шапка урока с номером дела, номером шага и выходом */}
+      <header className="shrink-0 flex items-center justify-between gap-2.5 px-3 sm:px-4 pt-[env(safe-area-inset-top)] border-b border-border-subtle bg-background-panel/90 shadow-neo-status z-header">
         <Button
           ref={lessonBackRef}
           variant="secondary"
@@ -632,28 +576,6 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
               {activeModuleMeta?.title}
             </h2>
           </div>
-
-          <div
-            className="w-full max-w-[200px] sm:max-w-[260px] flex items-center gap-1"
-            aria-hidden="true"
-          >
-            {Array.from({ length: totalSteps }, (_, idx) => {
-              const stepIdx = idx + 1;
-              const isPassed = isModuleFinished || stepIdx <= step;
-              return (
-                <span
-                  key={stepIdx}
-                  className={`h-1.5 flex-1 rounded-neo-pill transition-colors duration-200 ${
-                    isPassed
-                      ? isThreatStep && stepIdx === step && !isModuleFinished
-                        ? "bg-rose-600"
-                        : "bg-blue-600"
-                      : "bg-white/10"
-                  }`}
-                />
-              );
-            })}
-          </div>
         </div>
 
         <div className="shrink-0 flex items-center justify-end">
@@ -662,7 +584,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             pill
             className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
           >
-            Шаг {step} из {totalSteps}
+            Шаг {step}/{totalSteps}
           </Badge>
         </div>
       </header>
@@ -671,13 +593,15 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       {currentStepConfig && (
         <TutorialGuidePanel
           stepConfig={currentStepConfig}
+          errorHint={errorHint}
+          isModuleFinished={isModuleFinished}
           radarSignalText={radarSignal.text}
           radarSignalTone={radarSignal.tone}
         />
       )}
 
       {/* Слот 3: Игровое поле по центру (единая сетка 5×5 с основным матчем) */}
-      <div className="tutorial-board match-board-slot flex-1 min-h-0 flex items-center justify-center p-1 sm:p-2.5 relative overflow-hidden">
+      <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-3 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden`}>
         <GameBoard
           mode={gameState.mode}
           board={gameState.board}
@@ -726,9 +650,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
           isActionEnabled={isActionEnabled}
           isModuleFinished={isModuleFinished}
           handCards={handCards}
-          selectedCardId={selectedId}
-          errorHint={errorHint}
-          onSelectHandCard={handleSelectHandCard}
+          onSelectHandCard={handleCardClick}
           onActionButtonClick={handleActionButtonClick}
           onFinishModuleClick={handleFinishCurrentModule}
         />

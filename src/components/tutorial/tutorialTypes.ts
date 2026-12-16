@@ -22,7 +22,6 @@ export interface TutorialShiftTarget {
 }
 
 export type TutorialButtonActionKey =
-  | "CHECK_NEIGHBOR"
   | "EXONERATE"
   | "ARREST"
   | "KILL"
@@ -40,12 +39,9 @@ export type TutorialHandSource =
   | "UNIFORMED_OFFICERS";
 
 export const OUT_OF_RANGE_3X3_HINT =
-  "Действие доступно только в радиусе 3×3 (соседние клетки по вертикали, горизонтали и диагонали)";
+  "Выберите соседнюю клетку в зоне 3×3, в том числе по диагонали.";
 
 export interface TutorialStepConfig {
-  step: number;
-  totalSteps: number;
-  title: string;
   instruction: string;
 
   // Боевой режим и активная сторона на текущем шаге
@@ -61,11 +57,9 @@ export interface TutorialStepConfig {
   buttonActionKey?: TutorialButtonActionKey;
   buttonLabel?: string;
   buttonVariant?: "primary" | "danger" | "secondary";
-  hintMessage?: string;
 
   // Отображение компактной плашки карт руки
   handSource?: TutorialHandSource;
-  handTitle?: string;
 
   // Смена сцены внутри комбинированного модуля (например, переход к Директиве «Ноль» в ДЕЛЕ №04)
   sceneKey?: "DEFAULT" | "SPECIAL_SECRET_SERVICE";

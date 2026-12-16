@@ -39,7 +39,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
     >
       <div className="w-full max-w-lg md:max-w-3xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-background-surface/95 md:border-x md:border-border-subtle shadow-neo-tv-panel">
         {/* Шапка Академии */}
-        <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-panel/90 shadow-neo-status">
+        <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 shrink-0 border-b border-border-subtle bg-background-panel/90 shadow-neo-status">
           <Button
             ref={closeRef}
             variant="secondary"
@@ -87,8 +87,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         </header>
 
         {/* Список 4 модулей (дел Академии) */}
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-3 sm:py-5 flex flex-col custom-scrollbar">
-          <div className="my-auto flex flex-col gap-2.5 sm:gap-3.5 w-full">
+        <div className="flex-1 min-h-0 px-3 py-1 flex flex-col">
+          <div className="my-auto grid grid-cols-1 [@media(max-height:520px)_and_(min-width:540px)]:grid-cols-2 gap-1 sm:gap-2 w-full">
             {TUTORIAL_MODULES_LIST.map((mod) => {
               const isCompleted = completedModules.includes(mod.id);
 
@@ -102,8 +102,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                 >
                   <span aria-hidden="true" className="neo-dossier-folder-spine" />
                   <span aria-hidden="true" className="neo-dossier-stub w-3" />
-                  <span className="block min-w-0 flex-1 p-3.5 sm:p-4">
-                  <div className="flex items-start justify-between gap-3 mb-1">
+                  <span className="block min-w-0 flex-1 p-2 [@media(min-height:740px)]:p-3.5">
+                  <div className="flex items-start justify-between gap-1">
                     <div className="min-w-0 flex flex-col gap-0.5">
                       <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
                         {mod.caseNumber}
@@ -131,7 +131,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                     )}
                   </div>
 
-                  <span className="block text-xs text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
+                  <span className="hidden [@media(min-height:640px)]:block text-xs text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
                     {mod.subtitle}
                   </span>
                   </span>
@@ -142,7 +142,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         </div>
 
         {/* Нижний док действий в Thumb Zone */}
-        <div className="px-4 sm:px-6 pt-3 pb-[max(0.875rem,env(safe-area-inset-bottom))] bg-background-panel/90 border-t border-border-subtle shrink-0">
+        <div className="px-4 sm:px-6 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] bg-background-panel/90 border-t border-border-subtle shrink-0">
           {allModulesCompleted ? (
             isRewardClaimed ? (
               <Button

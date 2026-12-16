@@ -15,15 +15,39 @@ test("Академия — четыре дела и 16 шагов до заве�
   const button = name => academy.getByRole("button", { name });
   const card = name => academy.getByAltText(name, { exact: true });
   const hand = id => academy.getByTestId("tutorial-hand-card-" + id);
+  const checkGeometry = async () => {
+    const issues = await academy.evaluate(root => {
+      const bad = [];
+      for (const el of root.querySelectorAll("button, .match-board, .tutorial-board")) {
+        if (!el.getClientRects().length) continue;
+        const rect = el.getBoundingClientRect();
+        if (el.offsetWidth < 44 || el.offsetHeight < 44 ||
+            rect.top < -1 || rect.bottom > innerHeight + 1 ||
+            rect.left < -1 || rect.right > innerWidth + 1) {
+          bad.push([el.dataset.testid || el.className.slice(0, 25), el.offsetWidth, el.offsetHeight, rect.top]);
+        }
+      }
+      const board = root.querySelector(".match-board");
+      if (board && board.offsetWidth < Math.min(300, innerWidth, innerHeight)) bad.push(["board", board.offsetWidth]);
+      if (root.firstElementChild.scrollHeight > innerHeight + 1) bad.push("scroll");
+      return bad;
+    });
+    expect(issues).toEqual([]);
+  };
+  const sizes = [[320, 568], [800, 360], [768, 1024], [1366, 768], [360, 640]];
+  for (const [width, height] of sizes) {
+    await page.setViewportSize({ width, height });
+    await checkGeometry();
+  }
   const lessons = {
     BASICS: [
       [academy.getByTestId("col-down-4")],
       [academy.getByTestId("row-right-0")],
-      [card("Елена Соколова"), button(/Проверить контакт/i)],
+      [card("Елена Соколова"), button(/Задержание/i)],
     ],
     DEDUCTION: [
-      [hand("c13"), button(/Разыграть улику/i)],
-      [hand("c8"), button(/Проверить улику/i)],
+      [hand("c13"), button(/Проверка алиби/i)],
+      [hand("c8"), button(/Проверка алиби/i)],
       [card("София Романова"), button(/Задержание/i)],
     ],
     MANIAC: [
@@ -34,7 +58,7 @@ test("Академия — четыре дела и 16 шагов до заве�
     ],
     SPECIAL_MODES: [
       [card("Анна Мороз"), button(/Кража/i)],
-      [hand("c7"), button(/Сменить маску/i)],
+      [hand("c7"), button(/Конспирация/i)],
       [hand("c16"), button(/Вызов патруля/i)],
       [card("София Романова"), button(/Задержание/i)],
       [card("Алиса Смирнова"), button(/Опрос свидетелей/i)],
@@ -43,13 +67,21 @@ test("Академия — четыре дела и 16 шагов до заве�
   };
   for (const [id, steps] of Object.entries(lessons)) {
     await academy.getByTestId("tutorial-module-card-" + id).click();
+    for (const [width, height] of sizes) {
+      await page.setViewportSize({ width, height });
+      await checkGeometry();
+    }
     for (const [index, actions] of steps.entries()) {
-      const label = `Шаг ${index + 1} из ${steps.length}`;
+      const label = `Шаг ${index + 1}/${steps.length}`;
       await test.step(id + " " + label, async () => {
         await expect(academy.getByText(label)).toBeVisible();
-        for (const action of actions) await action.click();
+        for (const action of actions) {
+          await checkGeometry();
+          await action.click();
+        }
       });
     }
+    await checkGeometry();
     await button(/Завершить урок/i).click();
     await expect(academy.getByTestId("tutorial-module-status-" + id)).toHaveText("ПРОЙДЕНО");
   }

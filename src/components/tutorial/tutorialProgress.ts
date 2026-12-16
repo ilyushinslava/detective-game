@@ -13,39 +13,30 @@ export const TUTORIAL_MODULES_LIST: {
   caseNumber: string;
   title: string;
   subtitle: string;
-  stepsCount: number;
 }[] = [
   {
     id: "BASICS",
     caseNumber: "ДЕЛО №01",
     title: "Поле 5×5 и Манёвр",
-    subtitle:
-      "Циклический сдвиг улиц, блокировка обратного хода (⊘ Anti-Undo) и сближение в радиус 3×3",
-    stepsCount: 3,
+    subtitle: "Сдвиг и соседство по диагонали",
   },
   {
     id: "DEDUCTION",
     caseNumber: "ДЕЛО №02",
     title: "Улики и штамп АЛИБИ",
-    subtitle:
-      "Розыгрыш карт улик из руки, синий штамп АЛИБИ, сканирование радаром 3×3 и задержание",
-    stepsCount: 3,
+    subtitle: "Проверка алиби и задержание",
   },
   {
     id: "MANIAC",
     caseNumber: "ДЕЛО №03",
     title: "Почерк убийцы",
-    subtitle:
-      "Охота в зоне поражения 3×3, ликвидация цели, уплотнение сетки и конспирация со сменой маски",
-    stepsCount: 4,
+    subtitle: "Ликвидация, зачистка и конспирация",
   },
   {
     id: "SPECIAL_MODES",
     caseNumber: "ДЕЛО №04",
     title: "Оцепление и Директива «Ноль»",
-    subtitle:
-      "Кража у соседа, быстрая маска, вызов патруля с арестом и разоблачение вражеского резидента",
-    stepsCount: 6,
+    subtitle: "Кража, патруль и опрос свидетелей",
   },
 ];
 

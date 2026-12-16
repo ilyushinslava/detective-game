@@ -1,5 +1,6 @@
 import React, { useState, useEffect, lazy, Suspense } from 'react';
 import { Button } from './ui/Button';
+import { ArchiveState } from './ui/ArchiveState';
 import { TablesHeader, TablesEmptyState, RoomItemCard } from './tables';
 import type { NetworkTab } from './tables/TablesHeader';
 import { Icons } from './ui/Icons';
@@ -203,7 +204,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
           </div>
 
           {/* Нижняя панель действий (только для столов) */}
-          <div className="w-full shrink-0 bg-background-main/90 backdrop-blur-md border-t border-border-subtle p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex justify-center z-20">
+          <div className="w-full shrink-0 bg-background-main/95 border-t border-border-subtle p-4 pb-[max(1rem,env(safe-area-inset-bottom))] flex justify-center z-20">
             <div className="w-full max-w-md">
               <Button
                 variant="primary"
@@ -313,8 +314,12 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
       {isMorseOpen && (
         <div className="fixed inset-0 z-50 bg-background-main flex flex-col">
           <Suspense fallback={
-            <div className="flex-1 flex items-center justify-center text-zinc-500 font-mono text-xs">
-              Загрузка терминала связи...
+            <div className="flex-1 flex items-center justify-center px-4">
+              <ArchiveState
+                variant="loading"
+                title="Загрузка подключения…"
+                description="Подготавливаем экран ввода кода"
+              />
             </div>
           }>
             <ControllerConnectView

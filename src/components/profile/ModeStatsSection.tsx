@@ -5,6 +5,7 @@ import React from "react";
 import type { DetailedGameStats, ModeStats } from "../../types/profile";
 import { createDefaultDetailedStats } from "../../utils/achievementEngine";
 import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
+import { ArchiveState } from "../ui/ArchiveState";
 
 export interface ModeStatsSectionProps {
   stats?: DetailedGameStats;
@@ -48,9 +49,21 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
 
   const onlineWinRate = totalOnlineMatches > 0 ? Math.round((totalOnlineWins / totalOnlineMatches) * 100) : 0;
   const tvWinRate = totalTvMatches > 0 ? Math.round((totalTvWins / totalTvMatches) * 100) : 0;
+  const totalModeMatches =
+    modes.MANIAC_VS_OPERATIVE.matches +
+    modes.THIEF_HUNT.matches +
+    modes.SECRET_SERVICE.matches;
 
   return (
     <div className="flex flex-col gap-3 sm:gap-4 shrink-0">
+      {totalModeMatches === 0 && (
+        <ArchiveState
+          compact
+          variant="empty"
+          title="Статистика режимов пока пуста"
+          description="Завершите первую партию в любом режиме, чтобы в досье появились показатели и серии побед."
+        />
+      )}
       {/* 3 карточки режимов */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4">
         {modeCards.map((card) => {

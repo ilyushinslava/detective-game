@@ -1,6 +1,7 @@
 import React from 'react';
 import type { MatchHistoryEntry } from '../../types/profile';
 import { Badge } from '../ui/Badge';
+import { ArchiveState } from '../ui/ArchiveState';
 import { ProfileIcons } from './ProfileIcons';
 
 export interface MatchHistorySectionProps {
@@ -92,10 +93,14 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
           })}
         </div>
       ) : (
-        <div className="flex-1 min-h-[140px] flex flex-col items-center justify-center text-center gap-2 text-zinc-500 font-mono text-xs">
-          <ProfileIcons.Shield />
-          <span>{p.emptyHistory}</span>
-        </div>
+        <ArchiveState
+          compact
+          variant="empty"
+          title="Записей пока нет"
+          description={p.emptyHistory}
+          icon={<ProfileIcons.Shield />}
+          className="flex-1 min-h-[140px]"
+        />
       )}
     </div>
   );

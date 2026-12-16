@@ -5,6 +5,7 @@ import React, { useState, useMemo } from "react";
 import { ACHIEVEMENTS, type Achievement, type AchievementCategory } from "../../data/achievements";
 import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
 import { Icons } from "../ui/Icons";
+import { ArchiveState } from "../ui/ArchiveState";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
 
@@ -119,7 +120,15 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
 
       {/* Список карточек достижений */}
       <div className="flex flex-col gap-2">
-        {filteredAchievements.map((ach: Achievement) => {
+        {filteredAchievements.length === 0 ? (
+          <ArchiveState
+            compact
+            variant="empty"
+            title="Наград в категории пока нет"
+            description="Выберите другую категорию или завершите новые партии."
+          />
+        ) : (
+        filteredAchievements.map((ach: Achievement) => {
           const isUnlocked = unlockedSet.has(ach.id);
           const currentProgress = Math.min(
             ach.maxProgress,
@@ -197,7 +206,8 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               </div>
             </div>
           );
-        })}
+        })
+        )}
       </div>
     </div>
   );

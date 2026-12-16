@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import type { GameState } from '../types/game';
+import { ArchiveState } from './ui/ArchiveState';
 
 export function summarizeCase(state: Pick<GameState, 'board' | 'log' | 'turnCount'> & {
   turnNumber?: number;
@@ -42,9 +43,18 @@ export function CaseChronicle({ summary, buttonRef }: {
           <div className="flex justify-between gap-2 font-display uppercase">
             <span>Ходов {summary.turns}</span><span>Выжило {summary.survivors}</span>
           </div>
-          <ol className="mt-2 divide-y divide-white/10">
-            {summary.events.map((text, i) => <li className="py-1 break-words" key={i}>{text}</li>)}
-          </ol>
+          {summary.events.length === 0 ? (
+            <ArchiveState
+              compact
+              variant="empty"
+              title="Записей пока нет"
+              className="mt-2 py-3"
+            />
+          ) : (
+            <ol className="mt-2 divide-y divide-white/10">
+              {summary.events.map((text, i) => <li className="py-1 break-words" key={i}>{text}</li>)}
+            </ol>
+          )}
         </section>
       )}
     </div>

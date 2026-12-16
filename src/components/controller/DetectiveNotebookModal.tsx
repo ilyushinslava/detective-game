@@ -4,6 +4,7 @@ import { useDetectiveNotebook, type CharacterNoteStatus } from '../../hooks/useD
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
 import { Modal } from '../ui/Modal';
+import { ArchiveState } from '../ui/ArchiveState';
 import { triggerHaptic } from '../../utils/haptics';
 
 export type NotebookFilter = 'ALL' | 'SUSPECT' | 'CLEARED';
@@ -127,7 +128,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
       onClose={onClose}
       variant="sheet"
       maxWidthClassName="max-w-lg"
-      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans"
+      overlayClassName="bg-neo-scrim/90 font-sans"
       className="max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
     >
         {/* Шапка блокнота */}
@@ -259,11 +260,25 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             </div>
 
             {filteredCharacters.length === 0 ? (
-              <div className="py-8 text-center text-zinc-500 text-xs font-mono">
-                {filter === 'SUSPECT' && 'Нет персонажей с отметкой подозрения'}
-                {filter === 'CLEARED' && 'Нет персонажей с отметкой невиновности'}
-                {filter === 'ALL' && 'Список персонажей пуст'}
-              </div>
+              <ArchiveState
+                compact
+                variant="empty"
+                tone={filter === 'SUSPECT' ? 'threat' : filter === 'CLEARED' ? 'law' : 'neutral'}
+                title={
+                  filter === 'SUSPECT'
+                    ? 'Нет подозреваемых'
+                    : filter === 'CLEARED'
+                      ? 'Нет отметок алиби'
+                      : 'Записей пока нет'
+                }
+                description={
+                  filter === 'SUSPECT'
+                    ? 'Нажмите на персонажа во вкладке «Все», чтобы отметить подозрение.'
+                    : filter === 'CLEARED'
+                      ? 'Отмечайте проверенных персонажей, чтобы сузить круг поиска.'
+                      : 'Список персонажей появится после начала партии.'
+                }
+              />
             ) : (
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
                 {filteredCharacters.map((char) => {

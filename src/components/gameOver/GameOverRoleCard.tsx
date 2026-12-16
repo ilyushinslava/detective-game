@@ -69,17 +69,17 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-1 w-full">
+      <div className="relative z-10 flex items-center justify-between gap-1.5 min-w-0 w-full">
         {isCharWinner ? (
-          <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge ${winnerPillClass}`}>
+          <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge truncate min-w-0 ${winnerPillClass}`}>
             {winnerLabel}
           </span>
         ) : (
-          <span className="bg-background-main/90 text-zinc-300 border border-white/10 font-display font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge">
+          <span className="bg-background-main/90 text-zinc-300 border border-white/10 font-display font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge truncate min-w-0">
             {defeatLabel}
           </span>
         )}
-        <span className="font-mono font-bold text-[11px] text-zinc-200 drop-shadow-sm">
+        <span className="font-mono font-bold text-[11px] text-zinc-200 drop-shadow-sm shrink-0">
           {charNumber}
         </span>
       </div>
@@ -99,19 +99,23 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </div>
       )}
 
-      <div className="game-over-participant-name relative z-30 mt-auto pr-5">
+      <div className="game-over-participant-name relative z-30 mt-auto pr-6 min-w-0 w-full">
         <span
-          className={`inline-block text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
+          title={roleName}
+          className={`inline-block max-w-full truncate text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
         >
           {roleName}
         </span>
-        <span className="text-xs sm:text-sm font-bold uppercase leading-tight drop-shadow-md text-white block break-words">
+        <span
+          title={char ? char.name : unrevealedLabel}
+          className="text-xs sm:text-sm font-bold uppercase leading-tight drop-shadow-md text-white block truncate"
+        >
           {char ? char.name : unrevealedLabel}
         </span>
       </div>
 
       {char && imgUrl && (
-        <div className="game-over-photo-hint absolute bottom-2.5 right-2.5 z-10 w-5 h-5 rounded-md bg-black/60 backdrop-blur-sm flex items-center justify-center text-zinc-400 group-hover:text-white transition-colors">
+        <div className="game-over-photo-hint absolute bottom-2.5 right-2.5 z-10 w-5 h-5 rounded-md bg-background-main/85 border border-white/10 flex items-center justify-center text-zinc-400 group-hover:text-white transition-colors">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3">
             <circle cx="11" cy="11" r="8" />
             <line x1="21" y1="21" x2="16.65" y2="16.65" />

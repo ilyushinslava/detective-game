@@ -239,7 +239,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   return (
     <div className="h-full w-full max-h-[100dvh] bg-transparent text-zinc-100 flex flex-col font-sans select-none overflow-hidden relative">
       {/* Шапка экрана */}
-      <header className="relative z-20 shrink-0 bg-background-main/90 sm:backdrop-blur-xl border-b border-border-subtle px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-3 flex items-center justify-between">
+      <header className="relative z-20 shrink-0 bg-background-main/95 border-b border-border-subtle px-3.5 sm:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2 sm:py-3 flex items-center justify-between gap-2">
         <div className="flex items-center gap-2.5 sm:gap-3 min-w-0">
           {onBack && (
             <button
@@ -358,11 +358,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   )}
                 </div>
               ) : (
-                <div className="flex min-w-0 max-w-full items-center gap-1">
-                  <h2 className="min-w-0 max-w-xs sm:max-w-md text-lg sm:text-2xl font-display font-black uppercase tracking-wider text-white">
+                <div className="flex w-full min-w-0 max-w-full items-center gap-1">
+                  <h2 className="min-w-0 flex-1 max-w-xs sm:max-w-md text-lg sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
-                      className="block w-full min-h-[36px] leading-tight [overflow-wrap:anywhere] rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary text-left"
+                      className="block w-full min-h-[36px] leading-tight truncate rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary text-left"
                       title={p.viewCallsign}
                       onClick={() => setIsCallsignOpen(true)}
                     >

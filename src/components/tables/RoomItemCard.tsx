@@ -36,16 +36,22 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
       <span className="neo-dossier-folder-spine" />
       <div className="flex-1 p-4 flex flex-col gap-3.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
-          <div className="flex flex-col min-w-0 pr-1">
-            <div className="flex items-center gap-2 mb-1">
+          <div className="flex flex-col min-w-0 flex-1 pr-1">
+            <div className="flex items-center gap-2 mb-1 min-w-0">
               <div className="w-5 h-5 rounded-full bg-background-panel border border-white/15 flex items-center justify-center text-[11px] text-zinc-200 font-mono font-bold shrink-0">
                 {room.hostName ? room.hostName.charAt(0).toUpperCase() : "И"}
               </div>
-              <span className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest break-words leading-snug">
+              <span
+                title={room.hostName || "Игрок"}
+                className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest truncate min-w-0 leading-snug"
+              >
                 {room.hostName || "Игрок"}
               </span>
             </div>
-            <span className="text-xs sm:text-sm font-black text-zinc-100 uppercase tracking-wider break-words leading-snug group-hover:text-white transition-colors">
+            <span
+              title={modeTitle}
+              className="text-xs sm:text-sm font-black text-zinc-100 uppercase tracking-wider truncate leading-snug group-hover:text-white transition-colors"
+            >
               {modeTitle}
             </span>
           </div>
@@ -93,7 +99,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             <Button
               variant="secondary"
               disabled
-              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl bg-zinc-950 text-zinc-400 border border-white/10 flex items-center gap-2 cursor-wait shadow-[inset_0_1px_0_rgba(255,255,255,0.1)] backdrop-blur-xl"
+              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl bg-background-surface text-zinc-400 border border-white/10 flex items-center gap-2 cursor-wait shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
             >
               <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/70 rounded-full animate-spin shrink-0" />
               ВХОД...

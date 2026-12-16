@@ -3,6 +3,7 @@ import { motion, AnimatePresence } from "framer-motion";
 import type { Character, GameState } from "../types/game";
 import { DetectiveHand } from "./DetectiveHand";
 import { ThiefHand } from "./ThiefHand";
+import { ArchiveState } from "./ui/ArchiveState";
 
 export interface GameSheetsProps {
   gameState: GameState;
@@ -47,7 +48,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-neo-scrim/85 sm:bg-neo-scrim/80 sm:backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/85 flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"
@@ -125,7 +126,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-neo-scrim/85 sm:bg-neo-scrim/80 sm:backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/85 flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"
@@ -164,14 +165,23 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                 ref={logContainerRef as any}
                 className="overflow-y-auto custom-scrollbar space-y-2 text-xs font-mono text-zinc-300 pr-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
               >
-                {gameState.log.map((entry, idx) => (
-                  <div
-                    key={idx}
-                    className="p-2.5 rounded-xl bg-zinc-950/70 border border-white/5 leading-relaxed"
-                  >
-                    • {entry}
-                  </div>
-                ))}
+                {gameState.log.length === 0 ? (
+                  <ArchiveState
+                    compact
+                    variant="empty"
+                    title="Записей пока нет"
+                    description="События и ходы партии появятся здесь."
+                  />
+                ) : (
+                  gameState.log.map((entry, idx) => (
+                    <div
+                      key={idx}
+                      className="p-2.5 rounded-xl bg-background-main/80 border border-white/5 leading-relaxed"
+                    >
+                      • {entry}
+                    </div>
+                  ))
+                )}
               </div>
             </motion.div>
           </motion.div>

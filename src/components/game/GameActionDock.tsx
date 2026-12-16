@@ -1,5 +1,6 @@
 import React from "react";
 import type { Character, GameState } from "../../types/game";
+import { ArchiveState } from "../ui/ArchiveState";
 
 export interface TargetAction {
   id: string;
@@ -208,9 +209,13 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
         className="relative z-10 flex-1 min-h-0 overflow-y-auto space-y-1.5 px-3 sm:px-3.5 py-2.5 text-[11px] font-medium tracking-normal text-zinc-300 custom-scrollbar"
       >
         {log.length === 0 ? (
-          <div className="text-zinc-500 text-[11px] italic py-2">
-            Записи протокола отсутствуют
-          </div>
+          <ArchiveState
+            compact
+            variant="empty"
+            title="Записей пока нет"
+            description="События партии появятся после первого хода."
+            className="my-auto"
+          />
         ) : (
           log.map((entry, idx) => (
             <div key={idx} className="leading-snug break-words text-zinc-300/90 hover:text-zinc-100 transition-colors">

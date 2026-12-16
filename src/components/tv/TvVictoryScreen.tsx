@@ -118,8 +118,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       />
 
       {/* Верхняя строка статуса */}
-      <div className="flex items-center justify-between border-b border-border-subtle pb-3 relative z-10 shrink-0">
-        <div className="flex items-center gap-3">
+      <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-3 relative z-10 shrink-0">
+        <div className="flex items-center gap-3 min-w-0">
           <span
             className={`h-2.5 w-2.5 rounded-full shrink-0 ${
               isKillerWinner
@@ -127,11 +127,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]'
             }`}
           />
-          <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold">
+          <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold truncate">
             ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА • {modeTitle}
           </span>
         </div>
-        <div className="text-xs font-display uppercase tracking-wider text-zinc-300 font-bold">
+        <div className="text-xs font-display uppercase tracking-wider text-zinc-300 font-bold shrink-0 whitespace-nowrap">
           РЕЗУЛЬТАТ ПАРТИИ
         </div>
       </div>
@@ -158,7 +158,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
 
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
               <div
                 aria-hidden="true"
                 className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-neo-panel border flex items-center justify-center shrink-0 ${
@@ -194,7 +194,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО РАСКРЫТО'}
                 </div>
                 <h1
-                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-none whitespace-normal break-words ${
+                  title={isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
+                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-none truncate max-w-full ${
                     isKillerWinner
                       ? 'text-rose-400 drop-shadow-[0_0_32px_rgba(244,63,94,0.45)]'
                       : 'text-blue-400 drop-shadow-[0_0_32px_rgba(59,130,246,0.45)]'
@@ -283,15 +284,24 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               </div>
 
               <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
-                <span className="inline-block w-fit px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200">
+                <span
+                  title={killerRoleName}
+                  className="inline-block max-w-full w-fit truncate px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200"
+                >
                   {killerRoleName}
                 </span>
-                <div className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words leading-tight">
+                <div
+                  title={killer?.name || 'Неизвестный'}
+                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase truncate leading-tight"
+                >
                   {killer?.name || 'Неизвестный'}
                 </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400">
+                <div className="pt-2 mt-1 border-t border-border-subtle flex items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
                   <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
-                  <span className="font-bold text-white whitespace-normal break-words leading-tight">
+                  <span
+                    title={killerNickname || 'Агент Преступника'}
+                    className="font-bold text-white truncate min-w-0 leading-tight"
+                  >
                     {killerNickname || 'Агент Преступника'}
                   </span>
                 </div>
@@ -341,15 +351,24 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               </div>
 
               <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
-                <span className="inline-block w-fit px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200">
+                <span
+                  title={detectiveRoleName}
+                  className="inline-block max-w-full w-fit truncate px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200"
+                >
                   {detectiveRoleName}
                 </span>
-                <div className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words leading-tight">
+                <div
+                  title={detective?.name || 'Следственная группа'}
+                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase truncate leading-tight"
+                >
                   {detective?.name || 'Следственная группа'}
                 </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400">
+                <div className="pt-2 mt-1 border-t border-border-subtle flex items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
                   <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
-                  <span className="font-bold text-white whitespace-normal break-words leading-tight">
+                  <span
+                    title={detectiveNickname || 'Агент Следствия'}
+                    className="font-bold text-white truncate min-w-0 leading-tight"
+                  >
                     {detectiveNickname || 'Агент Следствия'}
                   </span>
                 </div>

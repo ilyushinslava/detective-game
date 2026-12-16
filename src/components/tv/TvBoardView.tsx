@@ -1568,8 +1568,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                     );
                   })
                 ) : (
-                  <div className="text-zinc-500 italic text-center my-auto font-sans text-sm lg:text-base py-2">
-                    Ожидание тактических действий...
+                  <div className="h-full flex items-center justify-center">
+                    <div className="w-full rounded-neo-card-compact border border-dashed border-white/12 bg-background-main/60 px-3 py-2 text-center font-display text-xs lg:text-sm uppercase tracking-wider text-zinc-400">
+                      Записей пока нет
+                    </div>
                   </div>
                 )}
               </div>

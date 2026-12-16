@@ -140,7 +140,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
-            className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 flex flex-col items-center justify-center p-4 select-none cursor-pointer"
             onClick={() => setSelectedPhotoChar(null)}
           >
             <motion.button
@@ -189,7 +189,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         variant={isKillerWinner ? 'danger' : 'center'}
         maxWidth="max-w-md sm:max-w-lg"
         scrollable={true}
-        overlayClassName="bg-neo-scrim/92 sm:bg-neo-scrim/85 sm:backdrop-blur-md"
+        overlayClassName="bg-neo-scrim/92"
         className="game-over-screen items-center p-5 sm:p-8"
       >
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}

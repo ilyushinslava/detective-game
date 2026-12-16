@@ -55,7 +55,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
       : null;
 
   return (
-    <header className="match-header relative w-full px-1.5 sm:px-3 md:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-2 md:py-3 border-b border-border-subtle bg-background-surface/95 sm:bg-background-surface/85 sm:backdrop-blur-xl grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
+    <header className="match-header relative w-full px-1.5 sm:px-3 md:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-2 md:py-3 border-b border-border-subtle bg-background-surface/95 grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
       <div className="flex items-center gap-0 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           type="button"
@@ -121,13 +121,13 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           return (
             <div
               data-turn-status
-              className={`max-w-full inline-flex items-center rounded-neo-control border ${
+              className={`max-w-full min-w-0 overflow-hidden inline-flex items-center rounded-neo-control border ${
                 isThreatTone
                   ? "border-rose-500/35 bg-rose-950/20"
                   : "border-blue-500/35 bg-blue-950/20"
               }`}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 min-w-0">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 min-w-0 flex-1">
                 <span
                   aria-hidden="true"
                   className={`w-1 h-4 sm:h-5 rounded-full shrink-0 ${
@@ -165,12 +165,15 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                     </svg>
                   )}
                 </span>
-                <div className="min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0">
-                  <span className="min-w-0 font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white break-words text-center leading-tight">
+                <div className="min-w-0 flex items-center justify-center gap-x-1.5">
+                  <span
+                    className="min-w-0 truncate font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white leading-tight"
+                    title={turnTitle}
+                  >
                     {turnTitle}
                   </span>
                   {phaseLabel && (
-                    <span className="hidden sm:inline font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+                    <span className="hidden sm:inline shrink-0 whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
                       · {phaseLabel}
                     </span>
                   )}
@@ -187,7 +190,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         })()}
       </div>
 
-      <div className="flex justify-end items-center gap-0 sm:gap-1.5 md:gap-3 min-w-0 z-10">
+      <div className="flex justify-end items-center gap-0 sm:gap-1.5 md:gap-3 shrink-0 z-10">
         <button
           type="button"
           onClick={() => {

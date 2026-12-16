@@ -498,18 +498,18 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                           />
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2.5">
-                          <div className="min-w-0 md:flex-1">
-                            <div className="whitespace-normal [overflow-wrap:anywhere] leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
+                          <div className="min-w-0 w-full md:flex-1">
+                            <div className="truncate leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
                               {player.nickname}
                             </div>
                           </div>
                           {isReady ? (
-                            <span className="neo-dossier-stamp shrink-0 inline-flex items-center gap-1.5 lg:text-sm 2xl:text-base">
+                            <span className="neo-dossier-stamp shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 lg:text-sm 2xl:text-base">
                               <span aria-hidden="true" className="size-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.95)]" />
                               Готов
                             </span>
                           ) : (
-                            <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] md:text-xs lg:text-sm font-bold uppercase tracking-wider text-zinc-200">
+                            <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] md:text-xs lg:text-sm font-bold uppercase tracking-wider text-zinc-200">
                               <span aria-hidden="true" className="size-2 rounded-full border border-zinc-400 bg-zinc-800" />
                               Не готов
                             </span>

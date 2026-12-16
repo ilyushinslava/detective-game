@@ -1,3 +1,4 @@
+import { BOARD_GRID_SIZE, WIN_CONDITIONS } from "../../constants/gameRules";
 import { ALL_CHARACTERS } from "../../constants/characters";
 import type { Character, GameModeType, GameState, Role, SpyPlayer } from "../../types/game";
 import type { TutorialModule, CanonicalTutorialModule } from "./tutorialTypes";
@@ -14,7 +15,7 @@ function buildDeterministicBoard(
   placements: CellPlacement[],
   exoneratedCoords: Array<[number, number]> = []
 ): Character[][] {
-  const pool = ALL_CHARACTERS.slice(0, 25).map((c) => ({
+  const pool = ALL_CHARACTERS.slice(0, BOARD_GRID_SIZE ** 2).map((c) => ({
     ...c,
     isAlive: true,
     isExonerated: false,
@@ -25,8 +26,8 @@ function buildDeterministicBoard(
   const reservedIds = new Set(placements.map((p) => p.id));
   const remaining = pool.filter((c) => !reservedIds.has(c.id));
 
-  const grid: (Character | null)[][] = Array.from({ length: 5 }, () =>
-    Array.from({ length: 5 }, () => null)
+  const grid: (Character | null)[][] = Array.from({ length: BOARD_GRID_SIZE }, () =>
+    Array.from({ length: BOARD_GRID_SIZE }, () => null)
   );
 
   for (const p of placements) {
@@ -37,8 +38,8 @@ function buildDeterministicBoard(
   }
 
   let remIdx = 0;
-  for (let r = 0; r < 5; r++) {
-    for (let c = 0; c < 5; c++) {
+  for (let r = 0; r < BOARD_GRID_SIZE; r++) {
+    for (let c = 0; c < BOARD_GRID_SIZE; c++) {
       if (!grid[r][c]) {
         grid[r][c] = { ...remaining[remIdx++] };
       }
@@ -74,7 +75,7 @@ function makeBaseTutorialState(params: {
     mode: params.mode,
     opponent: "AI",
     playerRole: params.playerRole,
-    boardSize: 5,
+    boardSize: BOARD_GRID_SIZE,
     board: params.board,
     currentTurn: params.currentTurn,
     killerSecretId: params.killerSecretId,
@@ -130,7 +131,7 @@ export const createSpecialSecretServiceState = (): GameState => {
     evidenceDeck: ["c18", "c19", "c20"],
     spies,
     activeSpyIndex: 0,
-    spyTargetTrophies: 3,
+    spyTargetTrophies: WIN_CONDITIONS.SECRET_SERVICE.DEFAULT_TROPHIES_REQUIRED,
   });
 };
 
@@ -150,7 +151,7 @@ export const createTutorialGameState = (module: TutorialModule): GameState => {
       board,
       currentTurn: "DETECTIVE",
       playerRole: "DETECTIVE",
-      killerSecretId: "c25",
+      killerSecretId: "c3",
       detectiveSecretId: "c1",
       detectiveHand: ["c13", "c14", "c15"],
       victimList: ["c18", "c19", "c20", "c21"],

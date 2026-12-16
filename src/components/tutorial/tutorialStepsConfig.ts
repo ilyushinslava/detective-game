@@ -1,3 +1,4 @@
+import { WIN_CONDITIONS } from "../../constants/gameRules";
 import type { CanonicalTutorialModule, TutorialStepConfig } from "./tutorialTypes";
 
 export const TUTORIAL_STEPS_CONFIG: Record<
@@ -6,11 +7,8 @@ export const TUTORIAL_STEPS_CONFIG: Record<
 > = {
   BASICS: [
     {
-      step: 1,
-      totalSteps: 3,
-      title: "Поле 5×5 и циклический сдвиг",
       instruction:
-        "Сдвиньте 5-ю колонку вниз, чтобы перенести Елену Соколову через нижний край наверх. Улицы замкнуты циклически: вышедший за границу житель появляется с противоположной стороны.",
+        "Сдвиньте 5-й столбец вниз. Елена Соколова перейдёт с нижнего края поля на верхний.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -23,14 +21,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       },
       highlightedArrowId: "col-down-4",
       targetCardId: "c3",
-      hintMessage: "Нажмите подсвеченную нижнюю стрелку 5-й колонки",
     },
     {
-      step: 2,
-      totalSteps: 3,
-      title: "Правило ⊘ Anti-Undo и сближение",
       instruction:
-        "Обратный сдвиг 5-й колонки вверх заблокирован (⊘ Anti-Undo), поэтому сдвиньте 1-й ряд вправо. Запрет отмены прошлого манёвра не даёт бесконечно качать одну линию.",
+        "Сразу вернуть столбец назад нельзя. Сдвиньте верхний ряд вправо.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -43,34 +37,26 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       },
       highlightedArrowId: "row-right-0",
       targetCardId: "c3",
-      hintMessage: "Нажмите подсвеченную правую стрелку 1-го ряда",
     },
     {
-      step: 3,
-      totalSteps: 3,
-      title: "Радиус взаимодействия 3×3",
       instruction:
-        "Елена Соколова вошла в ваш диагональный сектор 3×3 — выберите её и нажмите «Проверить контакт». Все целевые действия работают строго на соседних клетках вокруг бейджа «ВЫ».",
+        "Выберите Елену Соколову для задержания. Соседи по диагонали тоже входят в зону 3×3.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
       actionType: "CARD_ACTION",
       allowedCardIds: ["c3"],
       targetCardId: "c3",
-      buttonActionKey: "CHECK_NEIGHBOR",
-      buttonLabel: "Проверить контакт",
+      buttonActionKey: "ARREST",
+      buttonLabel: "Задержание",
       buttonVariant: "primary",
-      hintMessage: "Выберите Елену Соколову в синей пунктирной зоне 3×3",
     },
   ],
 
   DEDUCTION: [
     {
-      step: 1,
-      totalSteps: 3,
-      title: "Улика из руки и штамп АЛИБИ",
       instruction:
-        "Выберите Марию Климову в руке улик (или на поле) и нажмите «Разыграть улику». Карта получит синий штамп АЛИБИ, а радар 3×3 проверит, скрывается ли Маньяк рядом с ней.",
+        "Выберите Марию Климову в досье. Она получит штамп АЛИБИ, а вы узнаете, есть ли рядом Маньяк.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -78,18 +64,13 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       allowedCardIds: ["c13"],
       targetCardId: "c13",
       buttonActionKey: "EXONERATE",
-      buttonLabel: "Разыграть улику",
+      buttonLabel: "Проверка алиби",
       buttonVariant: "primary",
       handSource: "DETECTIVE_HAND",
-      handTitle: "Рука улик Оперативника",
-      hintMessage: "Выберите карту «Мария Климова» в руке улик или в зоне 3×3",
     },
     {
-      step: 2,
-      totalSteps: 3,
-      title: "Отсечение невиновных радаром 3×3",
       instruction:
-        "Радар Марии подтвердил угрозу рядом — разыграйте улику Максима Лебедева, чтобы сузить круг поиска. Штамп АЛИБИ отсекает невиновных и оставляет преступника без прикрытия.",
+        "Теперь проверьте Максима Лебедева. Сравните результаты двух проверок.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -97,18 +78,13 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       allowedCardIds: ["c8"],
       targetCardId: "c8",
       buttonActionKey: "EXONERATE",
-      buttonLabel: "Проверить улику",
+      buttonLabel: "Проверка алиби",
       buttonVariant: "primary",
       handSource: "DETECTIVE_HAND",
-      handTitle: "Рука улик Оперативника",
-      hintMessage: "Выберите карту «Максим Лебедев» в руке улик или в зоне 3×3",
     },
     {
-      step: 3,
-      totalSteps: 3,
-      title: "Задержание подозреваемого",
       instruction:
-        "Без штампа АЛИБИ в секторе осталась только София Романова — выберите её и нажмите «Задержание». Арест доступен строго в радиусе 3×3 от Оперативника и завершает дело победой Закона.",
+        "Из ваших соседей только у Софии Романовой нет АЛИБИ. Выберите её для задержания.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -118,17 +94,13 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "ARREST",
       buttonLabel: "Задержание",
       buttonVariant: "primary",
-      hintMessage: "Выберите Софию Романову в радиусе 3×3 для задержания",
     },
   ],
 
   MANIAC: [
     {
-      step: 1,
-      totalSteps: 4,
-      title: "Охота и сближение с жертвой",
       instruction:
-        "Вы Маньяк: сдвиньте 3-ю колонку вниз, чтобы подтянуть цель Елену Соколову в зону удара. Ликвидация возможна только тогда, когда текущая жертва находится в вашем радиусе 3×3.",
+        "Вы играете за Маньяка. Сдвиньте 3-й столбец вниз, чтобы приблизить Елену Соколову.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -141,14 +113,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       },
       highlightedArrowId: "col-down-2",
       targetCardId: "c3",
-      hintMessage: "Нажмите подсвеченную нижнюю стрелку 3-й колонки",
     },
     {
-      step: 2,
-      totalSteps: 4,
-      title: "Ликвидация цели",
       instruction:
-        "Елена Соколова в красном секторе 3×3 — выберите её и нажмите «Ликвидация». Каждая устранённая цель приближает победу Маньяка, но даёт Оперативнику сигнал радара вокруг жертвы.",
+        "Выберите Елену Соколову. Теперь цель находится на соседней клетке.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -158,14 +126,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "KILL",
       buttonLabel: "Ликвидация",
       buttonVariant: "danger",
-      hintMessage: "Выберите Елену Соколову в красной зоне 3×3",
     },
     {
-      step: 3,
-      totalSteps: 4,
-      title: "Уплотнение поля (Зачистка)",
       instruction:
-        "Нажмите «Зачистка», чтобы сместить выбывших жителей вниз и уплотнить живых сверху. Это убирает пустые барьеры на доске и открывает новые соседства 3×3.",
+        "Переместите погибших вниз, чтобы изменить соседство на поле.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -173,14 +137,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "CLEANUP",
       buttonLabel: "Зачистка",
       buttonVariant: "secondary",
-      hintMessage: "Нажмите кнопку «Зачистка» на нижней панели",
     },
     {
-      step: 4,
-      totalSteps: 4,
-      title: "Конспирация со сменой личности",
       instruction:
-        "Кольцо поиска сжимается — нажмите «Конспирация», чтобы тайно сменить личность из резерва колоды. Побег путает след Оперативника, но добавляет одну новую цель в ваш список.",
+        "Смените личность. В список жертв добавится ещё одна цель.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -188,17 +148,13 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "ESCAPE",
       buttonLabel: "Конспирация",
       buttonVariant: "danger",
-      hintMessage: "Нажмите «Конспирация» для смены тайной личности",
     },
   ],
 
   SPECIAL_MODES: [
     {
-      step: 1,
-      totalSteps: 6,
-      title: "Оцепление • Кража у соседа",
       instruction:
-        "Режим «Оцепление»: выберите соседку с монетой Анну Мороз и нажмите «Кража». Грабитель похищает ценности в радиусе 3×3 и побеждает, собрав 8 сокровищ.",
+        `Оцепление. Выберите соседку с монетой Анну Мороз. Для победы Грабителю нужно ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} сокровищ.`,
       gameMode: "THIEF_HUNT",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -208,14 +164,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "ROB",
       buttonLabel: "Кража",
       buttonVariant: "danger",
-      hintMessage: "Выберите соседку с монетой Анну Мороз в зоне 3×3",
     },
     {
-      step: 2,
-      totalSteps: 6,
-      title: "Оцепление • Быстрая смена маски",
       instruction:
-        "Выберите запасную маску Софию Романову в руке Грабителя и нажмите «Сменить маску». Быстрая маскировка мгновенно переносит вашу тайную личность на новую клетку.",
+        "Выберите Софию Романову в масках Грабителя, чтобы сменить личность.",
       gameMode: "THIEF_HUNT",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -223,18 +175,13 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       allowedCardIds: ["c7"],
       targetCardId: "c7",
       buttonActionKey: "FAST_DISGUISE",
-      buttonLabel: "Сменить маску",
+      buttonLabel: "Конспирация",
       buttonVariant: "danger",
       handSource: "KILLER_HAND",
-      handTitle: "Рука масок Грабителя",
-      hintMessage: "Выберите карту «София Романова» в руке масок или в зоне 3×3",
     },
     {
-      step: 3,
-      totalSteps: 6,
-      title: "Оцепление • Вызов патруля",
       instruction:
-        "Теперь вы Полиция: выберите дальнего патрульного Бориса Песцова и нажмите «Вызов патруля». Новый офицер перекроет другой район доски, но в суматохе вор получит +1 монету.",
+        "Теперь вы играете за Полицию. Замените патрульного Бориса Песцова. Грабитель получит одно сокровище.",
       gameMode: "THIEF_HUNT",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -245,15 +192,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonLabel: "Вызов патруля",
       buttonVariant: "secondary",
       handSource: "UNIFORMED_OFFICERS",
-      handTitle: "Активный патруль Полиции",
-      hintMessage: "Выберите патрульного «Борис Песцов» для передислокации",
     },
     {
-      step: 4,
-      totalSteps: 6,
-      title: "Оцепление • Задержание от патрульного",
       instruction:
-        "София Романова попала в синий радиус 3×3 нового патрульного — выберите её и нажмите «Задержание». В «Оцеплении» Полиция проводит аресты как рядом с Шефом, так и вокруг патрулей.",
+        "Выберите Софию Романову. Она рядом с новым патрульным, поэтому её можно задержать.",
       gameMode: "THIEF_HUNT",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -263,14 +205,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "ARREST",
       buttonLabel: "Задержание",
       buttonVariant: "primary",
-      hintMessage: "Выберите Софию Романову в радиусе 3×3 нового патрульного",
     },
     {
-      step: 5,
-      totalSteps: 6,
-      title: "Директива «Ноль» • Опрос свидетеля",
       instruction:
-        "Режим «Директива «Ноль»»: выберите соседку Алису Смирнову и нажмите «Опрос свидетелей». Радар 3×3 заставит всех скрытых агентов в этом секторе подтвердить контакт.",
+        "Директива «Ноль». Опросите Алису Смирнову, чтобы узнать, какие агенты находятся рядом с ней.",
       gameMode: "SECRET_SERVICE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -281,14 +219,10 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "INTERROGATE",
       buttonLabel: "Опрос свидетелей",
       buttonVariant: "primary",
-      hintMessage: "Выберите Алису Смирнову в синей зоне 3×3 для опроса",
     },
     {
-      step: 6,
-      totalSteps: 6,
-      title: "Директива «Ноль» • Разоблачение резидента",
       instruction:
-        "Контакт «Дамаска» подтверждён — выберите Марка Воронова рядом с вами и нажмите «Разоблачение». За каждого раскрытого в зоне 3×3 резидента вы получаете трофей компромата.",
+        "Выберите Марка Воронова. Разоблачение агента на соседней клетке принесёт вам трофей.",
       gameMode: "SECRET_SERVICE",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -299,7 +233,6 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       buttonActionKey: "EXPOSE_SPY",
       buttonLabel: "Разоблачение",
       buttonVariant: "danger",
-      hintMessage: "Выберите Марка Воронова в радиусе 3×3 для разоблачения",
     },
   ],
 };

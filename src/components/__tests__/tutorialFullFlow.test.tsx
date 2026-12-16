@@ -49,35 +49,41 @@ describe("Интерактивное обучение Академии — 4 к�
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
     fireEvent.click(screen.getByTestId("tutorial-module-card-BASICS"));
-    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 1\/3/i)).toBeDefined();
 
+    expect(screen.getAllByText(/шаг\s+\d+\s*(?:из|\/)\s*\d+/i)).toHaveLength(1);
+    expect(screen.getByText("Шаг 1/3").closest("header")).toBeTruthy();
+    expect(screen.getAllByText(/столбец|колонки/i)).toHaveLength(1);
+    expect(screen.getByTestId("tutorial-guide-panel").querySelectorAll("p")).toHaveLength(1);
     // Нецелевое действие на шаге сдвига не продвигает урок
     fireEvent.click(screen.getByAltText("Ксения Белова"));
-    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 1\/3/i)).toBeDefined();
 
+    expect(screen.getAllByText(/столбец|колонки/i)).toHaveLength(1);
+    expect(screen.getByRole("alert").closest("[data-testid=tutorial-guide-panel]")).toBeTruthy();
     // Шаг 1: Сдвиг 5-й колонки вниз (Елена Соколова c3 переносится с [4][4] на [0][4])
     fireEvent.click(screen.getByTestId("col-down-4"));
-    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 2\/3/i)).toBeDefined();
 
     // Проверка правила ⊘ Anti-Undo: обратный сдвиг 5-й колонки вверх заблокирован (disabled)
     const antiUndoBtn = screen.getByTestId("col-up-4") as HTMLButtonElement;
     expect(antiUndoBtn.disabled).toBe(true);
     fireEvent.click(antiUndoBtn);
-    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 2\/3/i)).toBeDefined();
 
     // Шаг 2: Сдвиг 1-го ряда вправо (Елена Соколова c3 переносится с [0][4] на [0][0] — в радиус 3×3 от c1 [1][1])
     fireEvent.click(screen.getByTestId("row-right-0"));
-    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 3\/3/i)).toBeDefined();
 
     // Проверка блокировки клика вне радиуса 3×3: Ксения Белова (c25 на [3][3]) вне сектора 3×3 вокруг c1 [1][1]
     fireEvent.click(screen.getByAltText("Ксения Белова"));
     expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
-    expect(screen.queryByRole("button", { name: /Проверить контакт/i })).toBeNull();
-    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+    expect(screen.queryByRole("button", { name: /Задержание/i })).toBeNull();
+    expect(screen.getByText(/Шаг 3\/3/i)).toBeDefined();
 
-    // Шаг 3: Выбор Елены Соколовой в радиусе 3×3 и подтверждение контакта
+    // Шаг 3: Выбор Елены Соколовой в радиусе 3×3 и задержание
     fireEvent.click(screen.getByAltText("Елена Соколова"));
-    fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
 
     // Финал урока
     fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
@@ -95,30 +101,31 @@ describe("Интерактивное обучение Академии — 4 к�
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
     fireEvent.click(screen.getByTestId("tutorial-module-card-DEDUCTION"));
-    expect(screen.getByText(/Шаг 1 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 1\/3/i)).toBeDefined();
     expect(screen.getByTestId("tutorial-hand-strip")).toBeDefined();
 
     // Денис Попов (c14 на [4][4]) находится вне радиуса 3×3 от Оперативника (c1 на [2][2]) —
     // клик как в руке улик, так и на поле блокируется с подсказкой 3×3
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c14"));
     expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
-    expect(screen.queryByRole("button", { name: /Разыграть улику/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Проверка алиби/i })).toBeNull();
 
     fireEvent.click(screen.getByAltText("Денис Попов"));
     expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
-    expect(screen.queryByRole("button", { name: /Разыграть улику/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Проверка алиби/i })).toBeNull();
 
     // Шаг 1: Выбор Марии Климовой (c13 в 3×3) из руки улик и розыгрыш
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c13"));
-    fireEvent.click(screen.getByRole("button", { name: /Разыграть улику/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Проверка алиби/i }));
 
+    expect(screen.getAllByTestId("stamp-band").filter(band => band.textContent?.includes("АЛИБИ"))).toHaveLength(10);
     // Шаг 2: Выбор Максима Лебедева (c8 в 3×3) и проверка улики
-    expect(screen.getByText(/Шаг 2 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 2\/3/i)).toBeDefined();
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c8"));
-    fireEvent.click(screen.getByRole("button", { name: /Проверить улику/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Проверка алиби/i }));
 
     // Шаг 3: Задержание Софии Романовой (c7 в 3×3); клик по далекому Денису Попову заблокирован
-    expect(screen.getByText(/Шаг 3 из 3/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 3\/3/i)).toBeDefined();
     fireEvent.click(screen.getByAltText("Денис Попов"));
     expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
     expect(screen.queryByRole("button", { name: /Задержание/i })).toBeNull();
@@ -140,13 +147,13 @@ describe("Интерактивное обучение Академии — 4 к�
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
     fireEvent.click(screen.getByTestId("tutorial-module-card-MANIAC"));
-    expect(screen.getByText(/Шаг 1 из 4/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 1\/4/i)).toBeDefined();
 
     // Шаг 1: Сдвиг 3-й колонки вниз (Елена Соколова c3 входит в 3×3 от Артура Блэка c4)
     fireEvent.click(screen.getByTestId("col-down-2"));
 
     // Шаг 2: Проверка блокировки вне радиуса 3×3 (Руслан Громов c1 на [4][3] далеко от c4 [2][1])
-    expect(screen.getByText(/Шаг 2 из 4/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 2\/4/i)).toBeDefined();
     fireEvent.click(screen.getByAltText("Руслан Громов"));
     expect(screen.getByTestId("tutorial-error-hint").textContent).toBe(OUT_OF_RANGE_3X3_HINT);
     expect(screen.queryByRole("button", { name: /Ликвидация/i })).toBeNull();
@@ -155,12 +162,13 @@ describe("Интерактивное обучение Академии — 4 к�
     fireEvent.click(screen.getByAltText("Елена Соколова"));
     fireEvent.click(screen.getByRole("button", { name: /Ликвидация/i }));
 
+    expect(screen.getByTestId("stamp-band").textContent).toBe("УБИТ");
     // Шаг 3: Зачистка поля
-    expect(screen.getByText(/Шаг 3 из 4/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 3\/4/i)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Зачистка/i }));
 
     // Шаг 4: Конспирация со сменой личности
-    expect(screen.getByText(/Шаг 4 из 4/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 4\/4/i)).toBeDefined();
     fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
 
     fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
@@ -177,7 +185,7 @@ describe("Интерактивное обучение Академии — 4 к�
     render(<TutorialScreen onExit={vi.fn()} onFinish={vi.fn()} />);
 
     fireEvent.click(screen.getByTestId("tutorial-module-card-SPECIAL_MODES"));
-    expect(screen.getByText(/Шаг 1 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 1\/6/i)).toBeDefined();
 
     // Шаг 1: Проверка блокировки вне 3×3 (Шеф c1 на [4][0] вне 3×3 от Грабителя c4 на [2][2])
     fireEvent.click(screen.getByAltText("Руслан Громов"));
@@ -188,28 +196,29 @@ describe("Интерактивное обучение Академии — 4 к�
     fireEvent.click(screen.getByAltText("Анна Мороз"));
     fireEvent.click(screen.getByRole("button", { name: /Кража/i }));
 
+    expect(screen.getByTitle("Ограблен")).toBeDefined();
     // Шаг 2: Быстрая смена маски на Софию Романову (c7) из руки Грабителя
-    expect(screen.getByText(/Шаг 2 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 2\/6/i)).toBeDefined();
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c7"));
-    fireEvent.click(screen.getByRole("button", { name: /Сменить маску/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
 
     // Шаг 3: Вызов патруля (Борис Песцов c16)
-    expect(screen.getByText(/Шаг 3 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 3\/6/i)).toBeDefined();
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c16"));
     fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
 
     // Шаг 4: Задержание Софии Романовой (c7) в радиусе 3×3 нового патрульного
-    expect(screen.getByText(/Шаг 4 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 4\/6/i)).toBeDefined();
     fireEvent.click(screen.getByAltText("София Романова"));
     fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
 
     // Шаг 5: Сцена «Директива «Ноль»» — Опрос свидетеля Алисы Смирновой (c9)
-    expect(screen.getByText(/Шаг 5 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 5\/6/i)).toBeDefined();
     fireEvent.click(screen.getByAltText("Алиса Смирнова"));
     fireEvent.click(screen.getByRole("button", { name: /Опрос свидетелей/i }));
 
     // Шаг 6: Разоблачение вражеского резидента Марка Воронова (c2)
-    expect(screen.getByText(/Шаг 6 из 6/i)).toBeDefined();
+    expect(screen.getByText(/Шаг 6\/6/i)).toBeDefined();
     fireEvent.click(screen.getByAltText("Марк Воронов"));
     fireEvent.click(screen.getByRole("button", { name: /Разоблачение/i }));
 
@@ -337,7 +346,7 @@ describe("Интерактивное обучение Академии — 4 к�
       fireEvent.click(screen.getByTestId("col-down-4"));
       fireEvent.click(screen.getByTestId("row-right-0"));
       fireEvent.click(screen.getByAltText("Елена Соколова"));
-      fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
 
       // Трек победы срабатывает строго 1 раз за прохождение урока
       const winCallsFirstRun = playSpy.mock.calls.filter(([type]) => type === "win");
@@ -359,7 +368,7 @@ describe("Интерактивное обучение Академии — 4 к�
       fireEvent.click(screen.getByTestId("col-down-4"));
       fireEvent.click(screen.getByTestId("row-right-0"));
       fireEvent.click(screen.getByAltText("Елена Соколова"));
-      fireEvent.click(screen.getByRole("button", { name: /Проверить контакт/i }));
+      fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
       fireEvent.click(screen.getByRole("button", { name: /Завершить урок/i }));
 
       expect(playSpy.mock.calls.filter(([type]) => type === "win")).toHaveLength(1);

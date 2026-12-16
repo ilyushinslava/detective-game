@@ -408,6 +408,12 @@ describe("PartyService Network Client", () => {
       expect(ws.sentMessages.length).toBe(1);
       const sent = JSON.parse(ws.sentMessages[0]);
       expect(sent.type).toBe("SHIFT_BOARD");
+      expect(sent.actionId).toBeTruthy();
+      partyService.sendAction(action);
+      expect(JSON.parse(ws.sentMessages[1]).actionId).toBe(sent.actionId);
+      vi.advanceTimersByTime(300);
+      partyService.sendAction(action);
+      expect(JSON.parse(ws.sentMessages[2]).actionId).not.toBe(sent.actionId);
       expect(sent.senderClientId).toBe("client_host");
     });
 

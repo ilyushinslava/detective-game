@@ -1,5 +1,6 @@
 import { getServerByName, routePartykitRequest, Server, type Connection, type ConnectionContext } from "partyserver";
-import GameRoomServer from "./index";
+import GameRoomServer, { EMPTY_ROOM_MS } from "./index";
+import { createPartykitSupabaseAdapters } from "./partykitSupabase";
 import LobbyServer, { listNetworkRooms } from "./lobby";
 import MatchmakerServer from "./matchmaker";
 import { isOriginAllowed, resolveAllowedOrigins } from "./cors";
@@ -13,7 +14,6 @@ type Env = {
 
 const HUB = "main";
 const ORIGINAL_PATH = "x-game-path";
-const EMPTY_ROOM_MS = 90_000;
 
 function originalRequest(request: Request) {
   const url = new URL(request.url);
@@ -33,7 +33,13 @@ export class Main extends Server<Env> {
   private tables = new Map<string, Table>();
   private seats = new Map<string, string>();
   private lobby = new LobbyServer({ env: this.env });
-  private api = new GameRoomServer({ id: HUB, env: this.env, storage: this.ctx.storage });
+  // API and tables share the same per-match lock and durable outbox.
+  private adapters = createPartykitSupabaseAdapters(this.env, this.ctx.storage);
+  private api = new GameRoomServer({ id: HUB, env: this.env }, this.adapters.resultStore, this.adapters.verifyIdentity);
+
+  async onAlarm() {
+    await this.adapters.resultStore?.drain();
+  }
 
   static onBeforeConnect(request: Request, env: Env) {
     const origin = request.headers.get("Origin");
@@ -61,12 +67,13 @@ export class Main extends Server<Env> {
     if (!table) {
       const sockets = new Map<string, Connection>();
       const game = new GameRoomServer({
-        id, env: this.env, storage: this.ctx.storage, getConnections: () => sockets.values(),
-      });
+        id, watchHeartbeat: true, env: this.env, storage: this.ctx.storage, getConnections: () => sockets.values(),
+      }, this.adapters.resultStore, this.adapters.verifyIdentity);
       table = { game, sockets };
       this.tables.set(id, table);
     }
     clearTimeout(table.cleanup);
+    table.cleanup = undefined;
     table.sockets.set(conn.id, conn);
     this.seats.set(conn.id, id);
     // Проверка authToken требует состояния стола и выполняется в общем ядре.
@@ -87,6 +94,7 @@ export class Main extends Server<Env> {
     table.game.onClose(conn);
     if (!table.sockets.size) {
       table.cleanup = setTimeout(() => {
+        if (table.sockets.size || this.tables.get(id) !== table) return;
         table.game.dispose();
         this.tables.delete(id);
       }, EMPTY_ROOM_MS);

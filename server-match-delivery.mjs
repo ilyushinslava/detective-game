@@ -53,7 +53,8 @@ export function createMatchResultSender({ url, serviceRoleKey, timeoutMs = 10_00
       if (response.ok && (data === 'recorded' || data === 'already_recorded')) {
         return { status: 'delivered' };
       }
-      if (!response.ok && transientCodes.has(data?.code)) {
+      if (!response.ok && (transientCodes.has(data?.code) ||
+          (data?.code === '23503' && data.message === 'trusted_match_profile_missing'))) {
         return { status: 'retryable_error', errorCode: data.code };
       }
       return {

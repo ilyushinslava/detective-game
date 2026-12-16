@@ -216,6 +216,7 @@ class PartyService {
   private reconnectAttempts: number = 0;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private queuedActions: GameAction[] = [];
+  private lastCommand?: { body: string; at: number; id: string };
   private failedAttempts: number = 0;
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
@@ -1121,6 +1122,7 @@ class PartyService {
     this.morseCode = null;
     this.clientType = null;
     this.lastSyncedState = null;
+    this.lastCommand = undefined;
     this.lastSyncedStatus = null;
     this.onPresenceChanged?.(false);
     this.onConnectionStateChange?.({
@@ -1162,6 +1164,16 @@ class PartyService {
   }
 
   sendAction(action: GameAction): void {
+    // Stamp before buffering so a reconnect cannot silently move an action to another turn.
+    if (!("actionId" in action || "requestId" in action || "idempotencyKey" in action)) {
+      const expectedTurn = this.lastSyncedState ? this.lastSyncedState.turnCount ?? 0 : undefined;
+      const body = JSON.stringify([action, expectedTurn]);
+      const now = Date.now();
+      if (!this.lastCommand || this.lastCommand.body !== body || now - this.lastCommand.at > 250) {
+        this.lastCommand = { body, at: now, id: crypto.randomUUID?.() ?? now + "-" + Math.random() };
+      }
+      action = { ...action, actionId: this.lastCommand.id, expectedTurn };
+    }
     if (this.socket && this.socket.readyState === WebSocket.OPEN) {
       try {
         const payload = {

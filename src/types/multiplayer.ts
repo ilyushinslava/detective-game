@@ -45,6 +45,7 @@ export type BaseGameAction = {
   senderId?: string;
   timestamp?: number;
   actionId?: string;
+  expectedTurn?: number;
   nextTurn?: Role;
   nextSpyIndex?: number;
   targetId?: string;

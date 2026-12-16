@@ -123,6 +123,7 @@ it.each([
   [409, { code: "40001" }, "retryable_error", "40001"],
   [400, { code: "22023" }, "permanent_error", "22023"],
   [409, { code: "23505" }, "permanent_error", "23505"],
+  [409, { code: "23503", message: "trusted_match_profile_missing" }, "retryable_error", "23503"],
   [409, { code: "23503" }, "permanent_error", "23503"],
   [200, { status: "unknown" }, "permanent_error", "RPC_CONTRACT"],
 ])("handles RPC HTTP %i with body %j", async (httpStatus, body, status, code) => {

@@ -25,7 +25,16 @@ const ALLOWED_REASONS = new Set([
 const TRANSIENT_PG_CODES = new Set(["40001", "40P01"]);
 const RPC_PATH = "/rest/v1/rpc/record_trusted_match_result";
 
+interface QueueTransaction {
+  put(key: string, value: unknown): Promise<void>;
+  delete(key: string): Promise<boolean>;
+  getAlarm(): Promise<number | null>;
+  setAlarm(time: number): Promise<void>;
+}
+
 export interface PartykitRoomStorage {
+  transaction?<T>(fn: (tx: QueueTransaction) => Promise<T>): Promise<T>;
+  list?<T>(options: { prefix: string; limit: number }): Promise<Map<string, T>>;
   get<T = unknown>(key: string): Promise<T | undefined>;
   put(key: string, value: unknown): Promise<void>;
 }
@@ -42,6 +51,8 @@ interface StoredMatchRecord {
   };
   owners: Record<string, string>;
   delivered?: boolean;
+  attempts?: number;
+  rejected?: boolean;
 }
 
 function readEnvString(env: Record<string, unknown> | null | undefined, keys: readonly string[]): string | undefined {
@@ -236,7 +247,7 @@ function buildTrustedMatchPayload(
     new Date(finish).toISOString() !== finishedAt ||
     durationSeconds !== Math.floor((finish - start) / 1000) ||
     durationSeconds > 2147483647 ||
-    seats.length !== 2
+    !Array.isArray(seats) || seats.length !== 2 || seats.some(seat => !seat)
   ) {
     return null;
   }
@@ -375,7 +386,7 @@ export function createPartykitSupabaseMatchStore(options: {
   storage?: PartykitRoomStorage;
   fetchImpl?: typeof fetch;
   timeoutMs?: number;
-}): MatchResultStore | undefined {
+}): (MatchResultStore & { drain(): Promise<void> }) | undefined {
   const projectUrl = normalizeSupabaseUrl(options.url);
   const rawServiceRoleKey = options.serviceRoleKey?.trim();
   if (!projectUrl || !rawServiceRoleKey || !isServiceRoleKey(rawServiceRoleKey)) {
@@ -389,30 +400,58 @@ export function createPartykitSupabaseMatchStore(options: {
   const memory = new Map<string, StoredMatchRecord>();
   const storageKey = (matchId: string) => `match_result:${matchId}`;
 
-  async function readRecord(matchId: string): Promise<StoredMatchRecord | null> {
-    const cached = memory.get(matchId);
-    if (cached) return cached;
-    if (!options.storage) return null;
-    try {
-      const stored = await options.storage.get<StoredMatchRecord>(storageKey(matchId));
-      if (stored) {
-        memory.set(matchId, stored);
-        return stored;
-      }
-    } catch {
-      // Игнорируем временную недоступность storage
-    }
-    return null;
+  const storage = options.storage;
+  const durable = storage?.transaction && storage.list;
+  const locks = new Map<string, Promise<unknown>>();
+  function serial<T>(id: string, work: () => Promise<T>): Promise<T> {
+    const next = (locks.get(id) ?? Promise.resolve()).then(work, work);
+    locks.set(id, next);
+    return next.finally(() => {
+      if (locks.get(id) === next) locks.delete(id);
+    });
   }
 
-  async function writeRecord(matchId: string, record: StoredMatchRecord): Promise<void> {
-    memory.set(matchId, record);
-    if (!options.storage) return;
-    try {
-      await options.storage.put(storageKey(matchId), record);
-    } catch {
-      // Сохранение в памяти комнаты уже выполнено
+  async function readRecord(id: string) {
+    // A failed read must never be treated as an empty slot.
+    return storage ? storage.get<StoredMatchRecord>(storageKey(id)) : memory.get(id);
+  }
+
+  async function writeRecord(id: string, record: StoredMatchRecord, previousJob?: string) {
+    if (!storage) {
+      memory.set(id, record);
+      return;
     }
+    if (!durable) return storage.put(storageKey(id), record);
+    await storage.transaction!(async tx => {
+      await tx.put(storageKey(id), record);
+      if (previousJob) await tx.delete(previousJob);
+      if (record.delivered || record.rejected || !buildTrustedMatchPayload(record.result, record.owners)) return;
+      const attempts = record.attempts ?? 0;
+      const due = Date.now() + (attempts ? Math.min(300_000, 1000 * 2 ** (attempts - 1)) : 1);
+      await tx.put("delivery:" + String(due).padStart(16, "0") + ":" + id, id);
+      if ((await tx.getAlarm() ?? Infinity) > due) await tx.setAlarm(due);
+    });
+  }
+
+  async function drain() {
+    if (!storage || !durable) return;
+    // Keep batches bounded. A crash before acknowledgement replays the same RPC UUID.
+    const jobs = await storage.list!<string>({ prefix: "delivery:", limit: 8 });
+    await Promise.all([...jobs].map(([job, id]) => serial(id, async () => {
+      if (Number(job.split(":")[1]) > Date.now()) return;
+      const record = await readRecord(id);
+      if (!record) throw new Error("Missing match for delivery");
+      if (!record.delivered && !record.rejected) {
+        record.attempts = (record.attempts ?? 0) + 1;
+        await deliverTrustedResult(record);
+      }
+      await writeRecord(id, record, job);
+    })));
+    const [first] = (await storage.list!({ prefix: "delivery:", limit: 1 })).keys();
+    if (first) await storage.transaction!(async tx => {
+      const due = Math.max(Date.now() + 1, Number(first.split(":")[1]));
+      if ((await tx.getAlarm() ?? Infinity) > due) await tx.setAlarm(due);
+    });
   }
 
   async function deliverTrustedResult(record: StoredMatchRecord): Promise<boolean> {
@@ -420,7 +459,7 @@ export function createPartykitSupabaseMatchStore(options: {
     const payload = buildTrustedMatchPayload(record.result, record.owners);
     if (!payload) return false;
 
-    for (let attempt = 0; attempt < 2; attempt += 1) {
+    for (let attempt = 0; attempt < (durable ? 1 : 2); attempt += 1) {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
@@ -446,7 +485,7 @@ export function createPartykitSupabaseMatchStore(options: {
 
         if (response.ok && (data === "recorded" || data === "already_recorded")) {
           record.delivered = true;
-          await writeRecord(record.result.matchId, record);
+          if (!durable) await writeRecord(record.result.matchId, record);
           return true;
         }
 
@@ -458,9 +497,11 @@ export function createPartykitSupabaseMatchStore(options: {
           response.status === 408 ||
           response.status === 425 ||
           response.status === 429 ||
+          (pgCode === "23503" && (data as { message?: string }).message === "trusted_match_profile_missing") ||
           TRANSIENT_PG_CODES.has(pgCode);
 
         if (!retryable) {
+          record.rejected = true;
           console.warn(`[PartyKit Supabase] Match ${record.result.matchId} RPC rejected (HTTP ${response.status}).`);
           return false;
         }
@@ -502,31 +543,34 @@ export function createPartykitSupabaseMatchStore(options: {
       return { key, keyHash: sha256Hex(key) };
     },
 
-    async finalize(result: MatchResult): Promise<void> {
-      const existing = await readRecord(result.matchId);
-      if (existing) {
-        if (!existing.delivered) {
-          await deliverTrustedResult(existing);
+    drain,
+    finalize(result: MatchResult) {
+      return serial(result.matchId, async () => {
+        const existing = await readRecord(result.matchId);
+        if (existing) {
+          if (!durable && !existing.delivered) {
+            await deliverTrustedResult(existing);
+          }
+          return;
         }
-        return;
-      }
 
-      const owners: Record<string, string> = {};
-      const seats = result.seats.map(({ profileId, ...seat }) => {
-        if (profileId && UUID_RE.test(profileId)) {
-          owners[String(seat.seatNo)] = profileId.toLowerCase();
-        }
-        return seat;
+        const owners: Record<string, string> = {};
+        const seats = result.seats.map(({ profileId, ...seat }) => {
+          if (profileId && UUID_RE.test(profileId)) {
+            owners[String(seat.seatNo)] = profileId.toLowerCase();
+          }
+          return seat;
+        });
+
+        const record: StoredMatchRecord = {
+          result: { ...result, seats },
+          owners,
+          delivered: false,
+        };
+
+        await writeRecord(result.matchId, record);
+        if (!durable) await deliverTrustedResult(record);
       });
-
-      const record: StoredMatchRecord = {
-        result: { ...result, seats },
-        owners,
-        delivered: false,
-      };
-
-      await writeRecord(result.matchId, record);
-      await deliverTrustedResult(record);
     },
 
     async recover(matchId: string, seatNo: number, key: string): Promise<RecoveredMatch | null> {
@@ -536,21 +580,24 @@ export function createPartykitSupabaseMatchStore(options: {
     },
 
     async claim(matchId: string, seatNo: number, key: string, profileId: string): Promise<MatchSeatClaim> {
-      const record = await readRecord(matchId);
-      if (!record || !extractRecovered(record, seatNo, key)) {
-        return "not_found";
-      }
-      const normalizedProfile = profileId.toLowerCase();
-      const seatKey = String(seatNo);
-      const existingOwner = record.owners[seatKey];
-      if (existingOwner) {
-        return existingOwner === normalizedProfile ? "already_bound" : "conflict";
-      }
+      if (!UUID_RE.test(profileId)) return "not_found";
+      return serial<MatchSeatClaim>(matchId, async () => {
+        const record = await readRecord(matchId);
+        if (!record || !extractRecovered(record, seatNo, key)) {
+          return "not_found";
+        }
+        const normalizedProfile = profileId.toLowerCase();
+        const seatKey = String(seatNo);
+        const existingOwner = record.owners[seatKey];
+        if (existingOwner) {
+          return existingOwner === normalizedProfile ? "already_bound" : "conflict";
+        }
 
-      record.owners[seatKey] = normalizedProfile;
-      await writeRecord(matchId, record);
-      await deliverTrustedResult(record);
-      return "bound";
+        record.owners[seatKey] = normalizedProfile;
+        await writeRecord(matchId, record);
+        if (!durable) await deliverTrustedResult(record);
+        return "bound";
+      });
     },
   };
 }
@@ -558,7 +605,7 @@ export function createPartykitSupabaseMatchStore(options: {
 export function createPartykitSupabaseAdapters(
   env?: Record<string, unknown> | null,
   storage?: PartykitRoomStorage
-): { resultStore?: MatchResultStore; verifyIdentity?: VerifyMatchIdentity } {
+): { resultStore?: MatchResultStore & { drain(): Promise<void> }; verifyIdentity?: VerifyMatchIdentity } {
   const config = resolvePartykitSupabaseEnv(env);
   if (!config.url) return {};
 

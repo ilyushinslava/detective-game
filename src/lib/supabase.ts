@@ -221,6 +221,13 @@ function createMockSupabaseClient(): SupabaseClient<Database> {
 
 export const supabase: SupabaseClient<Database> = isSupabaseConfigured
   ? createClient<Database>(supabaseUrl as string, supabaseAnonKey as string, {
+      global: {
+        fetch: (input, init) => {
+          const deadline = AbortSignal.timeout(8000);
+          const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
+          return fetch(input, { ...init, signal });
+        },
+      },
       auth: {
         persistSession: true,
         autoRefreshToken: true,

@@ -22,7 +22,7 @@ export interface MatchResult {
 
 // An adapter must atomically commit the result and queue jobs, preserve the
 // first committed outcome, and support reads after its runtime restarts.
-// Only standalone supplies an adapter. PartyKit has no durable guarantee yet.
+// Standalone uses SQLite, Worker uses Durable Object storage and alarms.
 export interface MatchResultStore {
   createCredentials(): { key: string; keyHash: string };
   createMatchId(): string;

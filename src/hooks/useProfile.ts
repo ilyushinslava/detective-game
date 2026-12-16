@@ -3,6 +3,7 @@
 
 import { useState, useEffect, useCallback, useRef } from "react";
 import type { UserProfile, MatchHistoryEntry } from "../types/profile";
+import { flushProfile, pendingProfile, queueProfile } from "../lib/profileQueue";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { localProfileApi } from "../lib/localProfileApi";
 import { useAuth } from "../contexts/AuthContext";
@@ -153,6 +154,9 @@ export function useProfile() {
     ? cloudHistory.entries
     : storage.getSyncItem<MatchHistoryEntry[]>(cloudHistoryKey, []);
   const syncGeneration = useRef(0);
+  const retryTimer = useRef<number | undefined>();
+  const attempts = useRef(0);
+  const pending = owner ? pendingProfile(owner) : undefined;
 
   const [isLoading, setIsLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -165,12 +169,27 @@ export function useProfile() {
   // Синхронизация с Supabase при наличии авторизованного пользователя
   const syncWithCloud = useCallback(async (userId: string) => {
     if (!isCloudConnected || currentKey.current !== profileKey) return;
+    window.clearTimeout(retryTimer.current);
     const generation = ++syncGeneration.current;
     const isCurrent = () => currentKey.current === profileKey && syncGeneration.current === generation;
     setIsLoading(true);
     setError(null);
 
     try {
+      // A rejected callsign must not block reading match history.
+      let writeError: unknown;
+      await flushProfile(userId, async patch => {
+        if (currentKey.current !== profileKey) throw new Error("Смена аккаунта");
+        const { data, error } = await supabase.from("profiles").update(patch).eq("id", userId).select("id").maybeSingle();
+        if (error) throw error;
+        if (!data) {
+          const { error: insertError } = await supabase.from("profiles").insert({
+            id: userId, agent_name: guestRegistry.generateCallsign(), avatar_id: DEFAULT_AVATAR_ID, ...patch,
+          });
+          if (insertError) throw insertError;
+        }
+      }).catch(error => { writeError = error; });
+      if (!isCurrent()) return;
       // Запрашиваем всю приватную историю постранично.
       const pageSize = 100;
       const history: MatchHistoryEntry[] = [];
@@ -250,7 +269,7 @@ export function useProfile() {
 
         storage.setSyncAndPersist(cloudKey, cloudProfile);
         setCloud({ key: cloudKey, profile: cloudProfile });
-      } else {
+      } else if (!writeError) {
         // Профиль еще не создан — создаем начальный профиль в Supabase
         const initialName = guestRegistry.generateCallsign();
 
@@ -258,20 +277,29 @@ export function useProfile() {
           id: userId,
           agent_name: initialName,
           avatar_id: DEFAULT_AVATAR_ID,
+          ...pendingProfile(userId),
         });
 
-        if (insertError) {
-          console.warn("[useProfile] Ошибка создания профиля в Supabase:", insertError.message);
-        }
+        if (insertError) throw insertError;
       }
 
       const historyKey = profileKey + ":history";
       const merged = await storage.updateItem<MatchHistoryEntry[]>(historyKey, [], saved =>
         mergeMatchHistory(saved, history)
       );
-      if (isCurrent()) setCloudHistory({ key: historyKey, entries: merged });
+      if (isCurrent()) {
+        setCloudHistory({ key: historyKey, entries: merged });
+        if (writeError) throw writeError;
+        attempts.current = 0;
+      }
     } catch (err) {
-      if (isCurrent()) setError(err instanceof Error ? err.message : "Sync error");
+      if (!isCurrent()) return;
+      const code = (err as { code?: string } | null)?.code;
+      setError((err as Error | null)?.message || "Ошибка синхронизации");
+      if (!code || !["23505", "42501", "22023", "23514"].includes(code)) {
+        const delay = Math.min(300_000, 1000 * 2 ** attempts.current++);
+        retryTimer.current = window.setTimeout(() => void syncWithCloud(userId), delay);
+      }
     } finally {
       if (isCurrent()) setIsLoading(false);
     }
@@ -340,6 +368,8 @@ export function useProfile() {
       sync();
       return () => {
         syncGeneration.current++;
+        window.clearTimeout(retryTimer.current);
+        attempts.current = 0;
         unsubscribe();
         window.removeEventListener("online", sync);
         window.removeEventListener("focus", sync);
@@ -364,9 +394,11 @@ export function useProfile() {
   ));
   useEffect(() => {
     if (!owner || !awaitingCloud) return;
-    const interval = window.setInterval(() => void syncWithCloud(owner), 15_000);
+    const interval = window.setInterval(() => {
+      if (!attempts.current && !isLoading) void syncWithCloud(owner);
+    }, 15_000);
     return () => window.clearInterval(interval);
-  }, [owner, awaitingCloud, syncWithCloud]);
+  }, [owner, awaitingCloud, syncWithCloud, isLoading]);
 
   // Обновление позывного или аватара
   const updateProfile = useCallback(async (updates: Partial<UserProfile> & { isTutorialReward?: boolean }) => {
@@ -426,18 +458,7 @@ export function useProfile() {
         dbUpdates.avatar_id = profilePatch.avatarId || profilePatch.avatar;
       }
 
-      if (Object.keys(dbUpdates).length > 0) {
-        const { error: updateError } = await supabase
-          .from("profiles")
-          .update(dbUpdates)
-          .eq("id", user.id);
-
-        if (updateError) {
-          console.warn("[useProfile] Ошибка сохранения профиля в облаке:", updateError.message);
-        } else {
-          await syncWithCloud(user.id);
-        }
-      }
+      if (queueProfile(user.id, dbUpdates)) void syncWithCloud(user.id);
     }
   }, [user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud]);
 
@@ -671,6 +692,8 @@ export function useProfile() {
         avatarId: cloudProfile.avatarId,
         rank: cloudProfile.rank,
       }),
+      ...(pending?.agent_name && { nickname: pending.agent_name, agentName: pending.agent_name }),
+      ...(pending?.avatar_id && { avatarId: pending.avatar_id, avatar: pending.avatar_id }),
       cash: Math.max(0, cash),
       mmr: Math.max(100, mmr),
       xp,

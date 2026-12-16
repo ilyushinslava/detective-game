@@ -454,31 +454,9 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     setIsLoading(true);
     try {
       if (isSupabaseConfigured && user?.id) {
-        let deletedViaRpc = false;
-        try {
-          const { error: rpcError } = await (supabase as any).rpc("delete_user_account");
-          if (!rpcError) {
-            deletedViaRpc = true;
-          }
-        } catch {
-          // Фолбэк на клиентскую очистку профиля и метаданных
-        }
-
-        if (!deletedViaRpc) {
-          try {
-            await supabase.from("profiles").delete().eq("id", user.id);
-          } catch {
-            // Игнорируем ошибку RLS/сети при фолбэке
-          }
-          try {
-            await supabase.auth.updateUser({
-              data: { login: null, agent_name: null, deleted: true },
-            });
-          } catch {
-            // Игнорируем ошибку обновления метаданных
-          }
-        }
-
+        // Direct DELETE is forbidden by RLS. Keep local data until the RPC confirms deletion.
+        const { error } = await supabase.rpc("delete_user_account");
+        if (error) throw error;
         await supabase.auth.signOut();
       } else {
         await localProfileApi.deleteAccount(user?.id);

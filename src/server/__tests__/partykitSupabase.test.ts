@@ -34,6 +34,60 @@ describe("PartyKit Edge Supabase adapters", () => {
     });
   });
 
+  it("сериализует 64 финализации и спор за место, повторяет доставку после перезапуска", async () => {
+    vi.useFakeTimers();
+    try {
+      const rows = new Map<string, unknown>();
+      let alarm: number | null = null;
+      const storage = {
+        get: async <T,>(key: string) => structuredClone(rows.get(key)) as T | undefined,
+        put: async (key: string, value: unknown) => { rows.set(key, structuredClone(value)); },
+        delete: async (key: string) => rows.delete(key),
+        list: async <T,>({ prefix }: { prefix: string }) =>
+          new Map([...rows].filter(([key]) => key.startsWith(prefix))) as Map<string, T>,
+        getAlarm: async () => alarm,
+        setAlarm: async (time: number) => { alarm = time; },
+        transaction: async <T,>(run: (tx: typeof storage) => Promise<T>): Promise<T> => run(storage),
+      };
+      const fetchImpl = vi.fn().mockRejectedValueOnce(new Error("offline"))
+        .mockResolvedValueOnce(new Response(null, { status: 503 }))
+        .mockResolvedValueOnce(Response.json("already_recorded"));
+      const open = () => createPartykitSupabaseMatchStore({ url: supabaseUrl, serviceRoleKey: serviceKey, storage, fetchImpl })!;
+      const store = open();
+      const cred = store.createCredentials();
+      const result: MatchResult = {
+        matchId: store.createMatchId(), format: "standalone_online", mode: "THIEF_HUNT",
+        startedAt: "2026-12-09T12:00:00.000Z", finishedAt: "2026-12-09T12:01:30.000Z",
+        durationSeconds: 90, reason: "GAME_COMPLETED", winnerRole: "KILLER",
+        seats: [
+          { seatNo: 0, role: "DETECTIVE", outcome: "loss", profileId: profile0, keyHash: store.createCredentials().keyHash },
+          { seatNo: 1, role: "KILLER", outcome: "win", keyHash: cred.keyHash },
+        ],
+      };
+      await Promise.all(Array.from({ length: 64 }, () => store.finalize(result)));
+      const claims = await Promise.all([profile1, profile0].map(id => store.claim(result.matchId, 1, cred.key, id)));
+      expect(claims).toEqual(["bound", "conflict"]);
+      expect(fetchImpl).not.toHaveBeenCalled();
+      expect(rows.size).toBe(2);
+      for (const delay of [1, 1000, 2000]) {
+        expect(alarm).toBe(Date.now() + delay);
+        vi.advanceTimersByTime(delay);
+        alarm = null;
+        await open().drain();
+        expect((await open().recover(result.matchId, 1, cred.key))?.seat.profileId).toBe(profile1);
+      }
+      expect(fetchImpl).toHaveBeenCalledTimes(3);
+      expect(new Set(fetchImpl.mock.calls.map(([, init]) => init.body)).size).toBe(1);
+      expect(rows.size).toBe(1);
+      expect(alarm).toBeNull();
+      await store.finalize({ ...result, matchId: store.createMatchId(), durationSeconds: -1,
+        seats: result.seats.map(s => ({ ...s, profileId: profile0 })) });
+      expect(alarm).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
   it("вычисляет стандартный SHA-256 hex без node:crypto", () => {
     expect(sha256Hex("abc")).toBe(
       "ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad"

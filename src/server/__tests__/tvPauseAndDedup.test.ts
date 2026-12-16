@@ -114,6 +114,24 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
     expect(guestConn).toBeDefined();
   });
 
+  it("не повторяет переключение после потери подтверждения и смены сокета", () => {
+    const { hostConn, guestConn } = startMatch();
+    const packet = JSON.stringify({ type: "DISPATCH_ACTION", requestId: "retry", action: { type: "TV_TOGGLE_PAUSE" } });
+    server.onMessage(packet, guestConn);
+    server.onMessage(packet, hostConn);
+    expect(server.pausedByTv).toBe(true);
+    server.onClose(hostConn);
+    const fresh = createMockConn("new");
+    connections.push(fresh);
+    connect(fresh, { clientId: "c_host", authToken: server.state.players.c_host.authToken! });
+    for (let i = 0; i < 10; i++) server.onMessage(packet, fresh);
+    expect(server.pausedByTv).toBe(true);
+    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE", actionId: "resume" }), fresh);
+    expect(server.pausedByTv).toBe(false);
+    server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", expectedTurn: 42 }), fresh);
+    expect(fresh.sent.at(-1)).toMatchObject({ reason: "STALE_TURN" });
+  });
+
   it("повторный actionId игнорируется, хранится не более 50 ID", () => {
     const { hostConn } = startMatch();
     const s: any = server;

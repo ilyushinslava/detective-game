@@ -91,22 +91,41 @@ async function recover(seat: Seat) {
   });
   if (!response.ok || response.status === 204) return false;
   const result: RecoveredMatch = await response.json();
-  if (result.matchId !== seat.matchId || result.seat.seatNo !== seat.seatNo) return false;
+  if (result?.matchId !== seat.matchId || result.seat?.seatNo !== seat.seatNo ||
+      !["MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE", "LINE_UP"].includes(result.mode) ||
+      !["KILLER", "DETECTIVE", "SPY"].includes(result.seat.role) ||
+      !["win", "loss", "draw", "annulled"].includes(result.seat.outcome) ||
+      !Number.isSafeInteger(result.durationSeconds) || result.durationSeconds < 0 ||
+      !Number.isFinite(Date.parse(result.finishedAt)) ||
+      (result.matchPot !== undefined && (!Number.isSafeInteger(result.matchPot) || result.matchPot < 0))) return false;
   await writeSeat({ ...seat, result, claimPending: seat.claimPending && !result.seat.profileId });
   notify();
   return true;
 }
 
+const recovering = new Map<string, Promise<boolean>>();
+function tryRecover(seat: Seat) {
+  const id = seatId(seat);
+  const active = recovering.get(id);
+  if (active) return active;
+  const task = recover(seat).catch(() => false).finally(() => recovering.delete(id));
+  recovering.set(id, task);
+  return task;
+}
+
 export async function rememberMatchSeat(seat: Seat) {
   await writeSeat(seat);
   const existing = (await readSeats()).find(entry => seatId(entry) === seatId(seat));
-  if (existing && !existing.result) await recover(existing);
+  if (existing && !existing.result) await tryRecover(existing);
 }
 
 export async function recoverPendingMatches() {
   if (typeof indexedDB === "undefined") return;
   const seats = await readSeats();
-  await Promise.allSettled(seats.filter(seat => !seat.result || seat.claimPending).map(recover));
+  const pending = seats.filter(seat => !seat.result || seat.claimPending);
+  for (let i = 0; i < pending.length; i += 4) {
+    await Promise.all(pending.slice(i, i + 4).map(tryRecover));
+  }
 }
 
 export async function listRecoveredMatches(profileId: string | null) {

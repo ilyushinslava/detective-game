@@ -75,6 +75,31 @@ describe("Server turn timer lifecycle & duration limits", () => {
     return { hostConn, guestConn };
   }
 
+  it("теряет три heartbeat посреди хода и восстанавливает остаток без второго таймера", () => {
+    mockRoom.watchHeartbeat = true;
+    const { hostConn, guestConn } = connectBoth();
+    const guest = server.state.players.c_guest;
+    server.state.gameState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", guest.role, 2, 2);
+    server.state.gameState.currentTurn = guest.role;
+    server.state.status = "PLAYING";
+    server.startTurnTimer(guest.role, 60_000);
+    guestConn.close.mockImplementation(() => server.onClose(guestConn));
+    vi.advanceTimersByTime(30_000);
+    server.onMessage('{"type":"PING"}', hostConn);
+    vi.advanceTimersByTime(15_000);
+    expect(guestConn.close).toHaveBeenCalledOnce();
+    expect(hostConn.close).not.toHaveBeenCalled();
+    vi.advanceTimersByTime(3000);
+    const fresh = createMockConn("restored");
+    connections.push(fresh);
+    server.onConnect(fresh, { request: new Request("http://localhost/party/turn-timer-room?clientId=c_guest&authToken=" + guest.authToken) });
+    server.onClose(guestConn);
+    expect(fresh.sent.map(s => JSON.parse(s)).find(p => p.type === "SESSION_RESTORED"))
+      .toMatchObject({ turnTimerPaused: false, turnRemainingMs: 15_000 });
+    vi.advanceTimersByTime(15_000);
+    expect(fresh.sent.map(s => JSON.parse(s)).filter(p => p.type === "TURN_TIMEOUT")).toHaveLength(1);
+  });
+
   it("SECRET_SERVICE замораживает ход активного агента по месту и возвращает остаток после F5", () => {
     const { guestConn } = connectBoth();
     const guest = server.state.players.c_guest;

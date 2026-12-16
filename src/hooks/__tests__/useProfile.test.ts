@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
+import { flushProfile, pendingProfile, queueProfile } from "../../lib/profileQueue";
 import { useProfile } from "../useProfile";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
 
@@ -10,6 +11,19 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     safeSessionStorage.clear();
     localStorage.clear();
     sessionStorage.clear();
+  });
+
+  it("сохраняет правки после сбоя, отсекает статистику и объединяет параллельные записи", async () => {
+    expect(queueProfile("a", { agent_name: "Иван", cash: 500 } as never)).toBe(false);
+    expect(queueProfile("a", { agent_name: "Иван" })).toBe(true);
+    await expect(flushProfile("a", async () => { throw new Error("offline"); })).rejects.toThrow("offline");
+    expect(pendingProfile("b")).toBeUndefined();
+    const send = vi.fn(async () => {
+      if (send.mock.calls.length === 1) queueProfile("a", { avatar_id: "c2" });
+    });
+    await Promise.all(Array.from({ length: 32 }, () => flushProfile("a", send)));
+    expect(send.mock.calls).toEqual([[{ agent_name: "Иван" }], [{ agent_name: "Иван", avatar_id: "c2" }]]);
+    expect(pendingProfile("a")).toBeUndefined();
   });
 
   it("возвращает дефолтный профиль агента при первичном запуске", () => {

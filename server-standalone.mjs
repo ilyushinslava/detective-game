@@ -606,7 +606,7 @@ async function handleLocalApiRequest(req, res, reqUrl) {
     sendJson(res, 500, { ok: false, error: 'Internal Server Error' }, corsHeaders);
   }
 }
-const EMPTY_ROOM_CLEANUP_DELAY_MS = 90000;
+const EMPTY_ROOM_CLEANUP_DELAY_MS = GameRoomServerModule.EMPTY_ROOM_MS;
 
 const rooms = new Map();
 
@@ -631,6 +631,7 @@ function getOrCreateRoom(roomId) {
   let entry = rooms.get(roomId);
   if (!entry) {
     const roomCtx = new StandaloneRoomContext(roomId);
+    roomCtx.watchHeartbeat = true;
     const server = new GameRoomServer(roomCtx, roomResultStore, verifyIdentity);
     entry = {
       roomCtx,

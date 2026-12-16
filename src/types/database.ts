@@ -21,6 +21,7 @@ export interface Database {
           matches_played: number;
           wins_detective: number;
           wins_maniac: number;
+          wins_operative: number;
           cash: number;
           xp: number;
           level: number;
@@ -166,31 +167,7 @@ export interface Database {
       [_ in never]: never;
     };
     Functions: {
-      record_match_result: {
-        Args: {
-          p_mode: string;
-          p_winner_role: string;
-          p_duration_seconds: number;
-          p_role: string;
-          /** Подсказка клиента; сервер пересчитывает результат по role/winnerRole */
-          p_is_winner?: boolean;
-          /** Подсказка клиента; сервер клампит/пересчитывает MMR */
-          p_mmr_delta?: number;
-          /** Обязательный ключ идемпотентности (UUID матча) */
-          p_match_id: string;
-        };
-        Returns: {
-          ok: boolean;
-          idempotent: boolean;
-          match_id: string;
-          is_winner: boolean;
-          mmr_delta: number;
-          cash_awarded: number;
-          new_mmr: number;
-          new_cash: number;
-          duration_seconds: number;
-        };
-      };
+      delete_user_account: { Args: Record<string, never>; Returns: undefined };
     };
     Enums: {
       [_ in never]: never;

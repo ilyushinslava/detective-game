@@ -121,6 +121,7 @@ const defer = (fn: () => void) => {
   } catch (_) {}
 };
 
+export const EMPTY_ROOM_MS = 90_000;
 export const DISCONNECT_GRACE_PERIOD_MS = TURN_GRACE_PERIOD_SECONDS * 1000;
 
 /**
@@ -170,6 +171,8 @@ export default class GameRoomServer {
     identity?: MatchIdentity;
   }>();
   private finalizing = false;
+  private disposed = false;
+  private commitTimer?: ReturnType<typeof setTimeout>;
   private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
   private resolveRateLimiter = new SlidingWindowRateLimiter(10, 10_000);
   private turnTimerState: {
@@ -191,6 +194,19 @@ export default class GameRoomServer {
   /** Ручная пауза ТВ-хоста (отдельно от технической паузы при отключении игрока). */
   pausedByTv = false;
   private processedActionIds: string[] = [];
+  private readonly actorIds = new WeakMap<PlayerInfo, number>();
+  private nextActorId = 0;
+  private readonly heartbeats = new Map<string, ReturnType<typeof setTimeout>>();
+
+  // Three missed 15s pings. Both adapters close through their normal disconnect path.
+  private touch(conn: { id: string; close(code: number, reason: string): void }) {
+    if (!this.room.watchHeartbeat || !conn.id) return;
+    clearTimeout(this.heartbeats.get(conn.id));
+    this.heartbeats.set(conn.id, setTimeout(() => {
+      this.heartbeats.delete(conn.id);
+      conn.close(4000, "Heartbeat timeout");
+    }, 45_000));
+  }
 
   getMaxPlayersForMode(mode: GameModeType): number {
     if (mode === "SECRET_SERVICE") return 4;
@@ -210,6 +226,9 @@ export default class GameRoomServer {
     this.turnTimerState.timer = setTimeout(() => {
       this.handleTurnTimeout();
     }, durationMs);
+    if (Object.values(this.state.players).some(p => p.isDisconnected && this.ownsTurn(p.clientId))) {
+      this.pauseTurnTimer();
+    }
   }
 
   pauseTurnTimer(): void {
@@ -602,6 +621,7 @@ export default class GameRoomServer {
     } : undefined;
     this.finalizing = true;
     const complete = () => {
+      if (this.disposed) return;
       this.state.gameState = nextState;
       this.state.status = "FINISHED";
       this.finalizing = false;
@@ -610,9 +630,11 @@ export default class GameRoomServer {
       }
       publish();
     };
+    let failures = 0;
     const retry = (error: unknown) => {
+      if (this.disposed) return;
       console.error("[GameRoomServer] Match result write failed:", error);
-      setTimeout(commit, 1000);
+      this.commitTimer = setTimeout(commit, Math.min(30_000, 1000 * 2 ** failures++));
     };
     const commit = () => {
       let pending: void | Promise<void>;
@@ -866,6 +888,7 @@ export default class GameRoomServer {
   }
 
   onConnect(conn: any, ctx: { request: Request }): void {
+    this.touch(conn);
     try {
       const url = new URL(ctx.request?.url || "", "http://localhost");
     const clientId = url.searchParams.get("clientId") || conn.id;
@@ -1514,6 +1537,8 @@ export default class GameRoomServer {
 
   onClose(conn: any): void {
     if (conn?.id) {
+      clearTimeout(this.heartbeats.get(conn.id));
+      this.heartbeats.delete(conn.id);
       this.wsRateLimiter.delete(conn.id);
       this.resolveRateLimiter.delete(conn.id);
     }
@@ -1540,7 +1565,7 @@ export default class GameRoomServer {
     }
 
     const clientId = this.getClientIdByConnId(conn.id);
-    if (!clientId) return;
+    if (!clientId || this.state.players[clientId]?.isDisconnected) return;
 
     // SEC-NET-06: строгая защита от stale-close. Если слот уже перепривязан
     // к новому сокету, закрытие старого считается устаревшим и не должно
@@ -1637,7 +1662,6 @@ export default class GameRoomServer {
   }
 
   onMessage(message: string, sender: any): void {
-    if (this.finalizing) return;
     if (sender?.id && !this.wsRateLimiter.allow(sender.id)) {
       return;
     }
@@ -1647,6 +1671,7 @@ export default class GameRoomServer {
       }
       let action = JSON.parse(message);
       if (!action || typeof action !== "object" || Array.isArray(action)) return;
+      const envelopeId = action.actionId ?? action.requestId ?? action.idempotencyKey;
       if (action.type === "DISPATCH_ACTION") {
         if (action.action && typeof action.action === "object") {
           action = {
@@ -1664,6 +1689,7 @@ export default class GameRoomServer {
       if (typeof action.type !== "string" || !/^[A-Z0-9_]{3,50}$/.test(action.type)) {
         return;
       }
+      if (this.heartbeats.has(sender?.id)) this.touch(sender);
       if (action.type === "PING") {
         try {
           sender?.send(JSON.stringify({ type: "PONG" }));
@@ -1671,6 +1697,7 @@ export default class GameRoomServer {
         return;
       }
 
+      if (this.finalizing) return;
       if (action.type === "MATCH_IDENTITY") {
         if (sender?.id) void this.prepareIdentity(sender, action.round, action.token);
         return;
@@ -1826,6 +1853,7 @@ export default class GameRoomServer {
       }
 
       const player = senderClientId ? this.state.players[senderClientId] : null;
+      if (player?.isDisconnected) return;
 
       if (this.isTvParty && !isTvSender && (
         TV_ALLOWED_ACTIONS.includes(action.type) ||
@@ -1871,13 +1899,22 @@ export default class GameRoomServer {
           } catch (_) {}
           return;
         }
-        const rawId = action.actionId ?? action.requestId ?? action.idempotencyKey;
-        if ((typeof rawId === "string" || typeof rawId === "number") && String(rawId).length <= 128) {
-          const dedupKey = `:${rawId}`;
-          if (this.processedActionIds.includes(dedupKey)) return;
-          this.processedActionIds.push(dedupKey);
-          if (this.processedActionIds.length > 50) this.processedActionIds.shift();
+        if (action.expectedTurn !== undefined && action.expectedTurn !== (this.state.gameState?.turnCount ?? 0)) {
+          sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "STALE_TURN" }));
+          return;
         }
+      }
+
+      const rawId = action.actionId ?? action.requestId ?? action.idempotencyKey ?? envelopeId;
+      if (rawId !== undefined) {
+        if (!(typeof rawId === "string" && rawId.trim() && rawId.length <= 128) && !Number.isSafeInteger(rawId)) return;
+        // PlayerInfo survives token rotation and a changed clientId.
+        if (player && !this.actorIds.has(player)) this.actorIds.set(player, ++this.nextActorId);
+        const actor = player ? this.actorIds.get(player) : "tv";
+        const key = actor + ":" + rawId;
+        if (this.processedActionIds.includes(key)) return;
+        this.processedActionIds.push(key);
+        if (this.processedActionIds.length > 50) this.processedActionIds.shift();
       }
 
       if (action.type === "INIT" || action.type === "CREATE_ROOM" || action.type === "INIT_ROOM") {
@@ -2127,7 +2164,9 @@ export default class GameRoomServer {
         }
         if (this.pausedByTv) {
           this.pausedByTv = false;
-          this.resumeTurnTimer();
+          if (!Object.values(this.state.players).some(p => p.isDisconnected && this.ownsTurn(p.clientId))) {
+            this.resumeTurnTimer();
+          }
         } else {
           this.pausedByTv = true;
           this.pauseTurnTimer();
@@ -2416,8 +2455,9 @@ export default class GameRoomServer {
             this.broadcastState();
           });
         } else {
+          const advanced = didAdvanceTurn(this.state.gameState, nextState);
           this.state.gameState = nextState;
-          if (this.state.status === "PLAYING") {
+          if (advanced && this.state.status === "PLAYING") {
             this.startTurnTimer(
               nextState.currentTurn || "KILLER",
               this.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS
@@ -2747,6 +2787,10 @@ export default class GameRoomServer {
   }
 
   close(): void {
+    this.disposed = true;
+    clearTimeout(this.commitTimer);
+    for (const timer of this.heartbeats.values()) clearTimeout(timer);
+    this.heartbeats.clear();
     clearTimeout(this.tvLobbyDisconnectTimer);
     this.tvLobbyDisconnectTimer = undefined;
     if (this.dualDisconnectTimer) {

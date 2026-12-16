@@ -44,6 +44,10 @@ test("оба места восстанавливают технический и
         window.gameSocket = new WebSocket(
           `ws://${location.host}/party/restart-recovery?clientId=player-${index}&isHost=${index === 0}&nickname=Agent${index}`,
         );
+        const timer = setInterval(() => {
+          if (window.gameSocket.readyState === WebSocket.OPEN) window.gameSocket.send('{"type":"PING"}');
+        }, 15_000);
+        window.gameSocket.addEventListener("close", () => clearInterval(timer));
         window.gameSocket.addEventListener("message", (event) => window.packets.push(JSON.parse(event.data)));
       }, index);
       await expect.poll(() => page.evaluate(() => window.packets.some((packet) => packet.type === "AUTH_TOKEN"))).toBe(true);

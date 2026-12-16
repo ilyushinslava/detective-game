@@ -28,8 +28,8 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
       onClose={onClose}
       closeOnBackdrop={false}
       maxWidthClassName="max-w-lg"
-      overlayClassName="backdrop-blur-md"
-      className="p-5 flex flex-col gap-4 max-h-[85vh] overflow-hidden text-left"
+      overlayClassName="sm:backdrop-blur-md"
+      className="p-5 flex flex-col gap-4 max-h-[85dvh] overflow-hidden text-left"
     >
         <div className="flex items-center justify-between pb-2">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>
@@ -43,7 +43,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
           </button>
         </div>
 
-        <div className="neo-dossier-perforation pt-3 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 overflow-y-auto max-h-[60vh] custom-scrollbar p-1">
+        <div className="neo-dossier-perforation pt-3 grid grid-cols-4 sm:grid-cols-5 md:grid-cols-6 gap-2.5 overflow-y-auto max-h-[60dvh] custom-scrollbar p-1">
           {AGENT_AVATARS.map((agent) => {
             const isSelected = currentAvatarId === agent.id;
             const portrait = getCharacterPortraitPath(agent.id);

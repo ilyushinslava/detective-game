@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../types/game';
 import { getKillerRoleName, getDetectiveRoleName } from '../constants/gameMeta';
-import { Modal } from './ui/Modal';
+import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from './ui/Modal';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
 import { useTranslation } from '../i18n/context';
@@ -139,8 +139,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-popover bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
+            className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
             onClick={() => setSelectedPhotoChar(null)}
           >
             <motion.button
@@ -149,7 +149,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
               onClick={() => setSelectedPhotoChar(null)}
               className="absolute top-6 right-6 w-11 h-11 bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
             >
@@ -189,7 +189,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         variant={isKillerWinner ? 'danger' : 'center'}
         maxWidth="max-w-md sm:max-w-lg"
         scrollable={true}
-        overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
+        overlayClassName="bg-neo-scrim/92 sm:bg-neo-scrim/85 sm:backdrop-blur-md"
         className="game-over-screen items-center p-5 sm:p-8"
       >
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}

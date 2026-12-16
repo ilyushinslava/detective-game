@@ -52,7 +52,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
       onClose={onClose}
       closeOnBackdrop={false}
       maxWidthClassName="max-w-sm"
-      overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
+      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans"
       className="p-6 text-left"
     >
         <div className="flex items-center justify-between pb-4">

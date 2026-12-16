@@ -1,5 +1,8 @@
 import React, { useEffect, useId, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+
+export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
+export const NEO_MODAL_DURATION = 0.24;
 
 export interface ModalProps {
   isOpen: boolean;
@@ -37,6 +40,9 @@ export const Modal: React.FC<ModalProps> = ({
   const resolvedMaxWidth = maxWidthClassName ?? maxWidth;
   const isSheet = variant === 'sheet';
   const isDanger = variant === 'danger';
+  const shouldReduceMotion = useReducedMotion();
+  const transitionDuration = shouldReduceMotion ? 0 : NEO_MODAL_DURATION;
+  const modalTransition = { duration: transitionDuration, ease: NEO_MODAL_EASE };
   const titleId = useId();
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
@@ -70,10 +76,12 @@ export const Modal: React.FC<ModalProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.2 }}
-          className={`fixed inset-0 ${zIndexClass} flex ${
-            isSheet ? 'items-end sm:items-center justify-center p-0 sm:p-4' : 'items-center justify-center p-4'
-          } bg-neo-scrim/80 backdrop-blur-sm select-none ${
+          transition={modalTransition}
+          className={`fixed inset-0 h-[100dvh] ${zIndexClass} flex ${
+            isSheet
+              ? 'items-end sm:items-center justify-center p-0 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4'
+              : 'items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]'
+          } bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-sm select-none ${
             scrollable ? 'touch-pan-y overscroll-contain' : 'modal-backdrop touch-none'
           } ${overlayClassName}`}
           onClick={closeOnBackdrop ? onClose : undefined}
@@ -88,11 +96,23 @@ export const Modal: React.FC<ModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
-            initial={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
-            animate={isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1 }}
-            exit={isSheet ? { opacity: 0, y: 24 } : { opacity: 0, scale: 0.95 }}
-            transition={{ duration: 0.2 }}
-            className={`w-full ${resolvedMaxWidth} neo-card neo-modal-dossier ${
+            initial={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : isSheet
+                  ? { opacity: 0, y: 20 }
+                  : { opacity: 0, scale: 0.96, y: 8 }
+            }
+            animate={isSheet ? { opacity: 1, y: 0 } : { opacity: 1, scale: 1, y: 0 }}
+            exit={
+              shouldReduceMotion
+                ? { opacity: 0 }
+                : isSheet
+                  ? { opacity: 0, y: 20 }
+                  : { opacity: 0, scale: 0.96, y: 8 }
+            }
+            transition={modalTransition}
+            className={`w-full ${resolvedMaxWidth} neo-card neo-modal-dossier will-change-[transform,opacity] ${
               isDanger ? 'neo-modal-dossier--danger' : ''
             } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
@@ -111,7 +131,7 @@ export const Modal: React.FC<ModalProps> = ({
               <button
                 type="button"
                 onClick={onClose}
-                className="absolute top-3 right-3 z-20 text-zinc-500 hover:text-zinc-300 transition cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation"
+                className="absolute top-3 right-3 z-20 text-zinc-400 hover:text-zinc-100 hover:bg-white/5 rounded-neo-control transition-colors duration-200 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                 aria-label="Закрыть"
               >
                 ✕

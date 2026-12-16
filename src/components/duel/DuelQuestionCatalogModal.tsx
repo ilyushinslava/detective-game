@@ -83,8 +83,8 @@ export const DuelQuestionCatalogModal = ({
       onClose={handleClose}
       closeOnBackdrop={false}
       maxWidthClassName="max-w-lg"
-      overlayClassName="bg-black/85 backdrop-blur-md p-3 sm:p-4"
-      className="neo-modal-dossier rounded-3xl p-5 max-h-[85vh] flex flex-col text-left"
+      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md p-3 sm:p-4"
+      className="neo-modal-dossier rounded-neo-panel p-5 max-h-[85dvh] flex flex-col text-left"
     >
         {/* Header */}
         <div className="flex items-center justify-between mb-4 shrink-0">

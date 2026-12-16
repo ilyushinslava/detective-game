@@ -1,7 +1,7 @@
 import { gatewayQuery } from "../../config/gatewaySession";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Modal } from "../ui/Modal";
+import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Icons } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
@@ -222,7 +222,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
             initial={{ opacity: 0, y: 24 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
-            transition={{ type: "tween", ease: "easeInOut", duration: 0.25 }}
+            transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
             className="fixed bottom-6 left-1/2 -translate-x-1/2 z-toast px-5 py-2.5 neo-card rounded-neo-control text-sm font-semibold text-zinc-100 shadow-neo-notice pointer-events-none select-none whitespace-nowrap"
           >
             {toastMessage}

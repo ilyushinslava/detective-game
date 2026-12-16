@@ -1,6 +1,6 @@
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Modal } from "./ui/Modal";
+import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from "./ui/Modal";
 import { Button } from "./ui/Button";
 import { Icons } from "./ui/Icons";
 
@@ -46,8 +46,8 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-popover bg-black/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
+            className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
             onClick={() => setIsFullscreen(false)}
           >
             <motion.button
@@ -56,7 +56,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: 0.2 }}
+              transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
               onClick={() => setIsFullscreen(false)}
               className="absolute top-6 right-6 min-w-[44px] min-h-[44px] neo-card-interactive border border-white/20 rounded-xl flex items-center justify-center text-zinc-300 hover:text-white transition cursor-pointer z-10"
             >
@@ -85,7 +85,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                 initial={{ opacity: 0, y: 15 }}
                 animate={{ opacity: 1, y: 0 }}
                 exit={{ opacity: 0, y: 10 }}
-                transition={{ duration: 0.25, delay: 0.1 }}
+                transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE, delay: 0.08 }}
                 className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-6 pt-20 flex flex-col items-center text-center"
               >
                 <span className="text-xs font-mono text-zinc-300 mb-2">

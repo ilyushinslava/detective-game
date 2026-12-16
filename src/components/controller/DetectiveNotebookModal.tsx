@@ -127,7 +127,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
       onClose={onClose}
       variant="sheet"
       maxWidthClassName="max-w-lg"
-      overlayClassName="bg-neo-scrim/85 backdrop-blur-md font-sans"
+      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans"
       className="max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
     >
         {/* Шапка блокнота */}

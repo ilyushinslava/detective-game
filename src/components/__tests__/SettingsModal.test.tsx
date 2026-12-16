@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { MainMenu } from "../MainMenu";
 
 const { mockToggleSfx, mockToggleAmbient, mockSetHapticsEnabled } = vi.hoisted(() => ({
@@ -131,7 +131,7 @@ describe("SettingsModal (MainMenu)", () => {
     expect(mockSetHapticsEnabled).toHaveBeenCalled();
   });
 
-  it("закрывает окно настроек по кнопке закрытия", () => {
+  it("закрывает окно настроек по кнопке закрытия", async () => {
     render(<MainMenu {...defaultProps} />);
     const settingsBtn = screen.getByRole("button", { name: "Настройки" });
     fireEvent.click(settingsBtn);
@@ -141,7 +141,9 @@ describe("SettingsModal (MainMenu)", () => {
     const closeBtn = screen.getByText("CLOSE");
     fireEvent.click(closeBtn);
 
-    expect(screen.queryByText("SETTINGS")).toBeNull();
+    await waitFor(() => {
+      expect(screen.queryByText("SETTINGS")).toBeNull();
+    });
   });
 
   it("отображает блок 'О проекте' с версией и кнопками 'Отзыв' и 'Инфо'", () => {

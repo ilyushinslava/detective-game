@@ -2,8 +2,16 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**
 > Целевая локальная ветка: **`main`**
-> Дата обновления: **2026-12-15**
+> Дата обновления: **2026-12-16**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
+
+## Одношаговый онбординг для новичков (`feat/onboarding-tips`), 2026-12-16
+
+- Ветка `feat/onboarding-tips` от `main` (`9a0d97c`). Добавлены утилита/хук `src/utils/onboardingTips.ts` (флаги показа в `localStorage` через `safeLocalStorage`) и компактный Neo-Noir тултип `src/components/ui/OnboardingTooltip.tsx` с кнопкой закрытия ≥ 44×44 px и позиционированием без сдвига поля (Zero Board Shifting).
+- Интегрированы 2 одноразовые подсказки: (1) «Удерживайте карточку, чтобы подсмотреть свою личность» — на смартфоне при скрытой за удержанием роли (`GameScreen.tsx`, `MobileControllerView.tsx`, `ControllerWaitingView.tsx`); (2) «Задавайте вопросы по категориям, чтобы отсекать по половине стола» — при первом открытии режима `LINE_UP` (`DuelScreen.tsx`).
+- Продуктовые инварианты сохранены (`LINE_UP` видим, F5 через `sessionStorage`, персонажи `Тимур Мкоян`, `Слава Костров`, `Роман Ветров`, `Света Жукова`, дебаунс звука 85 мс, Android-смартфоны != TV, тач-таргеты в `GameTopHeader.tsx` ≥ 44×44 px).
+- Проверки: `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json`, полный Vitest (121/121 файлов, 1003/1003 тестов, включая `onboardingTips.test.tsx`), `npm run build` и локальный Playwright `e2e/onboarding-tips.e2e.mjs` на `390×844` (1/1) прошли.
+- Следующий шаг: при необходимости `git push origin feat/onboarding-tips` и согласование слияния в `main`.
 
 ## Драматургия ТВ и предпросмотр сдвига (`feat/tv-dramaturgy-and-preview`), 2026-12-15
 

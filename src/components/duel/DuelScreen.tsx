@@ -6,6 +6,8 @@ import type { DuelCharacter } from "../../types/duel";
 import type { GameState, Character } from "../../types/game";
 import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
+import { OnboardingTooltip } from "../ui/OnboardingTooltip";
+import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
 import { DuelQuestionCatalogModal } from "./DuelQuestionCatalogModal";
 import { DuelCandidatesSheet } from "./DuelCandidatesSheet";
@@ -71,6 +73,12 @@ export const DuelScreen = ({
   const [isCandidatesOpen, setIsCandidatesOpen] = useState(false);
   const [isPauseOpen, setIsPauseOpen] = useState(false);
   const [accuseTarget, setAccuseTarget] = useState<DuelCharacter | null>(null);
+  const isPrivacyCurtainActive =
+    gameState.opponent === "PVP" && Boolean(gameState.isPrivacyScreenActive) && !gameState.winner;
+  const lineUpTip = useOnboardingTip(
+    "line_up_categories",
+    !gameState.winner && !isPrivacyCurtainActive
+  );
 
   const elapsed = useGameTimerDisplay();
   const [turnStart, setTurnStart] = useState({ role: gameState.currentTurn, elapsed });
@@ -326,9 +334,21 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        {lineUpTip.isVisible && (
+          <OnboardingTooltip
+            message={ONBOARDING_TIP_COPY.line_up_categories}
+            onDismiss={lineUpTip.dismiss}
+            placement="top"
+            tone="law"
+            testId="onboarding-tip-lineup"
+          />
+        )}
         <button
-          onClick={() => setIsCatalogOpen(true)}
+          onClick={() => {
+            if (lineUpTip.isVisible) lineUpTip.dismiss();
+            setIsCatalogOpen(true);
+          }}
           disabled={!canAct}
           className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
         >

@@ -4,6 +4,8 @@ import { GameBoard } from "./GameBoard";
 import { RoleCards } from "./RoleCards";
 import { GameSheets } from "./GameSheets";
 import { BlindfoldCurtain } from "./ui/BlindfoldCurtain";
+import { OnboardingTooltip } from "./ui/OnboardingTooltip";
+import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../utils/onboardingTips";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
 import {
@@ -240,6 +242,20 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
 
   const isCurtainVisible = Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive);
 
+  const isRoleHiddenBehindHold =
+    !isCurtainVisible &&
+    gameState.winner === null &&
+    ((canPeekKiller && !showKillerRole && !showSpyP1Role && killerNameText === "••••••••") ||
+      (canPeekDetective && !showDetectiveRole && !showSpyP2Role && detectiveNameText === "••••••••"));
+
+  const roleHoldTip = useOnboardingTip("role_hold_peek", isRoleHiddenBehindHold);
+
+  const handleRolePeekStart = useCallback(() => {
+    if (roleHoldTip.isVisible) {
+      roleHoldTip.dismiss();
+    }
+  }, [roleHoldTip]);
+
   return (
     <div className="mobile-match relative w-full h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">
       {/* Шапка экрана */}
@@ -348,7 +364,16 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         </main>
 
         {/* Мобильная карточка роли (в портретной ориентации) */}
-        <div className="w-full landscape:hidden max-w-md shrink-0 flex flex-col justify-center">
+        <div className="relative w-full landscape:hidden max-w-md shrink-0 flex flex-col justify-center">
+          {roleHoldTip.isVisible && (
+            <OnboardingTooltip
+              message={ONBOARDING_TIP_COPY.role_hold_peek}
+              onDismiss={roleHoldTip.dismiss}
+              placement="top"
+              tone={myRoleColor === "red" ? "threat" : "law"}
+              testId="onboarding-tip-role-hold"
+            />
+          )}
           <RoleCards
             gameState={gameState}
             killerChar={killerChar}
@@ -369,6 +394,8 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
             setShowSpyP2Role={setShowSpyP2Role}
             canPeekKiller={!isCurtainVisible && canPeekKiller}
             canPeekDetective={!isCurtainVisible && canPeekDetective}
+            onPeekKillerStart={handleRolePeekStart}
+            onPeekDetectiveStart={handleRolePeekStart}
             isPVP={isPVP}
           />
         </div>

@@ -2,6 +2,8 @@ import React from "react";
 import type { GameState, Character } from "../../types/game";
 import { CharacterCard } from "../CharacterCard";
 import { ThinkingBanner } from "../ui/ThinkingBanner";
+import { OnboardingTooltip } from "../ui/OnboardingTooltip";
+import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
 import { triggerHaptic } from "../../utils/haptics";
 import { ControllerIcons } from "./controllerIcons";
 import { DetectiveNotebookModal } from "./DetectiveNotebookModal";
@@ -60,6 +62,11 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   isLocalSfxEnabled,
   onToggleLocalSfx,
 }) => {
+  const roleHoldTip = useOnboardingTip(
+    "role_hold_peek",
+    Boolean(myCharacter && !isPeeking && !gameState.winner)
+  );
+
   return (
     <div
       data-testid="controller-waiting"
@@ -202,11 +209,21 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         </p>
 
         {/* Карточка досье игрока («Тактильное досье») */}
+        <div className="relative w-full shrink-0 mb-2 h-compact:mb-1.5 sm:mb-3">
+          {roleHoldTip.isVisible && (
+            <OnboardingTooltip
+              message={ONBOARDING_TIP_COPY.role_hold_peek}
+              onDismiss={roleHoldTip.dismiss}
+              placement="top"
+              tone={isKiller ? "threat" : "law"}
+              testId="onboarding-tip-role-hold"
+            />
+          )}
         <div
           style={{ '--neo-vf-color': isKiller ? '#e11d48' : '#2563eb' } as React.CSSProperties}
           className={`neo-dossier-folder ${
             isKiller ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-          } w-full text-left mb-2 h-compact:mb-1.5 sm:mb-3 shrink-0`}
+          } w-full text-left`}
         >
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div
@@ -224,7 +241,10 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             </div>
             <div className="neo-dossier-perforation pt-2 flex items-center gap-3 select-none">
               <div
-                onPointerDown={() => setIsPeeking(true)}
+                onPointerDown={() => {
+                  setIsPeeking(true);
+                  if (roleHoldTip.isVisible) roleHoldTip.dismiss();
+                }}
                 onPointerUp={() => setIsPeeking(false)}
                 onPointerLeave={() => setIsPeeking(false)}
                 onPointerCancel={() => setIsPeeking(false)}
@@ -280,6 +300,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 title={isPeeking ? "Скрыть роль" : "Показать роль"}
                 onClick={() => {
                   triggerHaptic("light");
+                  if (!isPeeking && roleHoldTip.isVisible) roleHoldTip.dismiss();
                   setIsPeeking(!isPeeking);
                 }}
                 className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-95 ${
@@ -294,6 +315,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               </button>
             </div>
           </div>
+        </div>
         </div>
 
         {/* Сводка соседей персонажа */}

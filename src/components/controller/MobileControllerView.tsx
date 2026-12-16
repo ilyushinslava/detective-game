@@ -9,6 +9,8 @@ import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
 import { InspectorChoiceModal } from '../InspectorChoiceModal';
 import { ActionButtonsBar } from '../ui/ActionButtonsBar';
 import { ThinkingBanner } from '../ui/ThinkingBanner';
+import { OnboardingTooltip } from '../ui/OnboardingTooltip';
+import { ONBOARDING_TIP_COPY, useOnboardingTip } from '../../utils/onboardingTips';
 import { GameSheets } from '../GameSheets';
 import { soundManager } from '../../utils/audio';
 import { triggerHaptic } from '../../utils/haptics';
@@ -567,6 +569,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   // Сетка 3x3 локатора вокруг активной опорной точки (игрока или выбранного патрульного)
   const isDuel = gameState.mode === 'LINE_UP';
+  const roleHoldTip = useOnboardingTip(
+    'role_hold_peek',
+    Boolean(myCharacter && !isPeekingCharacter && !gameState.winner)
+  );
   const locatorGrid = useMemo(() => {
     if (isDuel) {
       return gameState.board.flatMap((row, nr) => row.map((char, nc) => ({
@@ -1186,8 +1192,17 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       />
 
       {/* Верхний статус роли («Тактильное досье») */}
-      <div className="flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-10 shrink-0">
-        <div className="flex-1 min-w-0">
+      <div className="flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-20 shrink-0">
+        <div className="relative flex-1 min-w-0">
+          {roleHoldTip.isVisible && (
+            <OnboardingTooltip
+              message={ONBOARDING_TIP_COPY.role_hold_peek}
+              onDismiss={roleHoldTip.dismiss}
+              placement="bottom"
+              tone={isKiller ? 'threat' : 'law'}
+              testId="onboarding-tip-role-hold"
+            />
+          )}
           <div
             data-testid="controller-secret-role-card"
             style={{ '--neo-vf-color': isKiller ? '#e11d48' : '#2563eb' } as React.CSSProperties}
@@ -1206,7 +1221,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               <div className="flex items-center gap-2 p-1.5 sm:p-2 min-w-0">
                 {/* Портрет тайного персонажа в видоискателе */}
                 <div
-                  onPointerDown={() => setIsPeekingCharacter(true)}
+                  onPointerDown={() => {
+                    setIsPeekingCharacter(true);
+                    if (roleHoldTip.isVisible) roleHoldTip.dismiss();
+                  }}
                   onPointerUp={() => setIsPeekingCharacter(false)}
                   onPointerLeave={() => setIsPeekingCharacter(false)}
                   onPointerCancel={() => setIsPeekingCharacter(false)}
@@ -1259,6 +1277,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   title={isPeekingCharacter ? 'Скрыть роль' : 'Показать роль'}
                   onClick={() => {
                     triggerHaptic('light');
+                    if (!isPeekingCharacter && roleHoldTip.isVisible) {
+                      roleHoldTip.dismiss();
+                    }
                     setIsPeekingCharacter((prev) => !prev);
                   }}
                   className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-95 ${

@@ -329,7 +329,7 @@ const roomResultStore = {
 
 const MAX_API_BODY_BYTES = 64 * 1024;
 
-function buildApiCorsHeaders(req) {
+function buildApiCorsHeaders(req, methods = 'GET, POST, PATCH, DELETE, OPTIONS') {
   const headers = {
     'Cache-Control': 'no-store',
     Vary: 'Origin',
@@ -339,7 +339,7 @@ function buildApiCorsHeaders(req) {
     const allowedOrigins = resolveAllowedOrigins();
     if (isSameOrigin(origin, req.headers.host) || isOriginAllowed(origin, allowedOrigins)) {
       headers['Access-Control-Allow-Origin'] = origin;
-      headers['Access-Control-Allow-Methods'] = 'GET, POST, PATCH, DELETE, OPTIONS';
+      headers['Access-Control-Allow-Methods'] = methods;
       headers['Access-Control-Allow-Headers'] = 'Content-Type, Authorization, X-Match-Recovery-Key';
     }
   }
@@ -684,11 +684,18 @@ async function sendHandlerResponse(res, response) {
 
 const server = http.createServer(async (req, res) => {
   const recoveryUrl = new URL(req.url, 'http://localhost');
-  if ((req.method === 'GET' || req.method === 'HEAD') && recoveryUrl.pathname === '/health') {
+  if (recoveryUrl.pathname === '/health' && ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
+    const headers = buildApiCorsHeaders(req, 'GET, HEAD, OPTIONS');
+    if (req.method === 'OPTIONS') {
+      const denied = req.headers.origin && !headers['Access-Control-Allow-Origin'];
+      res.writeHead(denied ? 403 : 204, headers);
+      res.end();
+      return;
+    }
     const activePort = Number(server.address()?.port || PORT);
     const lanHosts = getPreferredLanHosts(activePort, process.env.STANDALONE_HOST);
     const storageMode = isCloudSupabaseEnabled ? 'supabase' : 'local_sqlite';
-    res.writeHead(200, { ...buildApiCorsHeaders(req), 'Content-Type': 'application/json; charset=utf-8' });
+    res.writeHead(200, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
     res.end(
       req.method === 'HEAD'
         ? undefined

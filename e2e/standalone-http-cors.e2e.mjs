@@ -53,6 +53,32 @@ for (const route of routes) {
   });
 }
 
+test("/health сохраняет CORS для GET, HEAD и OPTIONS", async ({ request }) => {
+  for (const origin of [allowedOrigin, deniedOrigin, null]) {
+    for (const method of ["OPTIONS", "HEAD", "GET"]) {
+      const response = await request.fetch(backend + "/health", {
+        method,
+        headers: {
+          ...(origin && { Origin: origin }),
+          ...(method === "OPTIONS" && { "Access-Control-Request-Method": "HEAD" }),
+        },
+      });
+      const preflightStatus = origin === deniedOrigin ? 403 : 204;
+      expect(response.status()).toBe(method === "OPTIONS" ? preflightStatus : 200);
+      const headers = response.headers();
+      expect(headers.vary).toBe("Origin");
+      expect(headers["cache-control"]).toBe("no-store");
+      expect(headers["access-control-allow-origin"]).toBe(origin === allowedOrigin ? origin : undefined);
+      if (origin === allowedOrigin) expect(headers["access-control-allow-methods"]).toBe("GET, HEAD, OPTIONS");
+      if (method === "GET") {
+        expect(await response.json()).toMatchObject({ ok: true, service: "detective-game-standalone" });
+      } else {
+        expect(await response.text()).toBe("");
+      }
+    }
+  }
+});
+
 test("OPTIONS неизвестного HTTP-маршрута сохраняет 404", async ({ request }) => {
   for (const origin of [allowedOrigin, deniedOrigin, null]) {
     const response = await request.fetch(backend + "/unknown", {

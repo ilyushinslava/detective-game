@@ -1,13 +1,11 @@
 services:
   - type: web
     name: detective-game-server
-    runtime: node
+    runtime: docker
     plan: free
-    buildCommand: npm ci
-    startCommand: node server-standalone.mjs
+    dockerfilePath: ./Dockerfile
     healthCheckPath: /health
-    autoDeploy: true
+    autoDeployTrigger: commit
     envVars:
-      # Standalone uses the built-in node:sqlite module.
-      - key: NODE_VERSION
-        value: "24.14.1"
+      - key: PORT
+        value: "7860"

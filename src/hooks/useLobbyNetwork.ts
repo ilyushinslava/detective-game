@@ -1,4 +1,5 @@
-import { useState, useEffect, useRef } from "react";
+import { activeGateway, subscribeGateway } from "../config/gatewaySession";
+import { useSyncExternalStore, useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
 import { gatewayErrorMessage, partyService, readRoomSession } from "../utils/partyPeer";
@@ -88,11 +89,13 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
   const retryRoomsRef = useRef<(() => void) | null>(null);
 
   const clearNetworkError = () => setNetworkError(null);
+  const gateway = useSyncExternalStore(subscribeGateway, activeGateway);
   const shouldPollRooms = screen === "TABLES" || screen === "HOME";
 
   // Поллинг публичных комнат при нахождении на вкладке TABLES или HOME (для ПК-сайдбара)
   useEffect(() => {
     if (!shouldPollRooms) return;
+    setPublicRooms([]);
     if (import.meta.env.DEV && useMockRooms) {
       setPublicRooms(MOCK_NETWORK_ROOMS);
       setRoomListStatus("ready");
@@ -135,7 +138,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       retryRoomsRef.current = null;
       if (timer !== null) clearTimeout(timer);
     };
-  }, [shouldPollRooms, useMockRooms]);
+  }, [shouldPollRooms, useMockRooms, gateway]);
 
   // Подписка нужна до connect: конструктор WebSocket может упасть синхронно.
   useEffect(() => {

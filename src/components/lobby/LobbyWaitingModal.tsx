@@ -1,3 +1,4 @@
+import { gatewayQuery } from "../../config/gatewaySession";
 import React, { useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Modal } from "../ui/Modal";
@@ -80,7 +81,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
   const handleShare = async () => {
     triggerHaptic("light");
     const code = roomCode || "";
-    const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}`;
+    const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}${gatewayQuery()}`;
     const shareData = {
       title: "Под подозрением (Prime Suspect)",
       text: `Подключайся к расследованию в комнате #${code}!`,

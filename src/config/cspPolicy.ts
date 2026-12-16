@@ -1,4 +1,4 @@
-import { DEFAULT_GATEWAY, parseGateway } from "./gateway";
+import { DEFAULT_GATEWAY, parseGateway } from "./gateway.ts";
 
 /**
  * SEC-ENV-01: Content Security Policy для production-сборки.

@@ -1,4 +1,6 @@
-import React, { useState, useRef, useEffect } from "react";
+import { GatewayPicker } from "../GatewayPicker";
+import { activeGateway, subscribeGateway } from "../../config/gatewaySession";
+import React, { useSyncExternalStore, useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
 
@@ -82,6 +84,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
   onToggleMockRooms,
   useMockRooms,
 }) => {
+  const gateway = useSyncExternalStore(subscribeGateway, activeGateway);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
@@ -113,8 +116,8 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
   return (
     <header className="w-full shrink-0 bg-background-main/80 backdrop-blur-xl border-b border-border-subtle flex flex-col z-10">
       {/* Верхний ряд: Навигация, главный переключатель [Столы | Друзья] и под-вкладки */}
-      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 gap-2.5 ${showDemoButton ? "sm:flex-wrap" : ""}`}>
-        <div className={`flex items-center gap-2 sm:gap-3 min-w-0 justify-between sm:justify-start ${showDemoButton ? "sm:shrink-0" : ""}`}>
+      <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between ${gateway ? "[@media(max-width:739px)]:!flex-col [@media(max-width:739px)]:!items-stretch" : ""} px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 gap-2.5 ${showDemoButton ? "sm:flex-wrap" : ""}`}>
+        <div className={`flex items-center gap-2 sm:gap-3 min-w-0 justify-between sm:justify-start ${gateway ? "[@media(max-width:859px)]:[&_.neo-tab_svg]:hidden [@media(max-width:859px)]:[&_.neo-tab]:px-1.5" : ""} ${showDemoButton ? "sm:shrink-0" : ""}`}>
           <div className="flex items-center gap-2 min-w-0">
             {onBack && (
               <Button
@@ -124,7 +127,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 title="Назад в главное меню"
               >
                 <Icons.ChevronLeft />
-                <span className="hidden md:inline">Меню</span>
+                <span className={gateway ? "hidden lg:inline" : "hidden md:inline"}>Меню</span>
               </Button>
             )}
 
@@ -158,6 +161,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             </div>
           </div>
 
+          <GatewayPicker />
           {showDemoButton && (
             <button
               type="button"

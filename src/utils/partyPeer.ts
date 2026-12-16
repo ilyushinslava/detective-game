@@ -1,6 +1,7 @@
 import type { GameModeType, Role } from "../types/game";
 import type { GameAction, MorseCandidate, ServerEvent } from "../types/multiplayer";
 import { isLocalOrLanHostname, parseGateway, RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../config/gateway";
+import { activeGateway, bindRoomGateway, forgetRoomGateway } from "../config/gatewaySession";
 import { GAME_CONFIG } from "../config/gameConfig";
 import { DEFAULT_BET } from "../constants/gameRules";
 import { normalizeMorse } from "./morse";
@@ -132,6 +133,7 @@ class PartyService {
   }
 
   private clearRoomSession(): void {
+    forgetRoomGateway();
     if (!this.clientType) safeSessionStorage.removeItem("mp_session");
     if (this.roomCode) safeSessionStorage.removeItem(`crime_city_auth_${this.roomCode}`);
     this.authToken = null;
@@ -221,7 +223,7 @@ class PartyService {
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
     const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0];
-    const rawHost = (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
+    const rawHost = activeGateway() || (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
     const page = typeof window !== "undefined" ? window.location : undefined;
     const sameOrigin = rawHost && /^(same-origin|self)$/i.test(rawHost);
     const gateway = rawHost && !sameOrigin ? parseGateway(rawHost) : null;
@@ -233,7 +235,7 @@ class PartyService {
       const webView = page.hostname === "localhost" && !page.port && page.protocol !== "http:";
       // Локальная раздача production не требует внешнего шлюза.
       // Явный LAN-бэкенд на другом порту и WebView сохраняют свой адрес.
-      if (!gateway || (!gateway.local && !dev && !webView)) {
+      if (!gateway || (!gateway.local && !webView && page.host)) {
         const secure = page.protocol === "https:";
         return {
           wsProtocol: secure ? "wss:" : "ws:",
@@ -694,6 +696,7 @@ class PartyService {
       return;
     }
 
+    bindRoomGateway(roomCode);
     const { wsProtocol, host } = this.resolveEndpoints();
 
     const encodedNick = encodeURIComponent(this.nick);

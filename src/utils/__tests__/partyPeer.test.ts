@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
+import { cloudGateways, firstLiveGateway } from "../../config/gateway";
+import { activeGateway, bindRoomGateway, gatewayQuery, initializeGateway } from "../../config/gatewaySession";
 import { rememberMatchSeat } from "../matchRecovery";
 
 vi.mock("../matchRecovery", () => ({
@@ -137,6 +139,82 @@ describe("PartyService Network Client", () => {
       listener.mockRestore();
       sessionStorage.removeItem(`crime_city_match_${matchId}_0`);
     }
+  });
+
+  describe("Выбор облачного сервера", () => {
+    const primary = "https://primary.example";
+    const backup = "https://backup.example";
+    const healthy = () => Response.json({ ok: true });
+    const page = (search = "") => vi.stubGlobal("location", new URL("https://play.example/" + search));
+
+    beforeEach(() => {
+      vi.stubEnv("VITE_WS_GATEWAY", primary);
+      vi.stubEnv("VITE_WS_GATEWAYS", primary + ", " + backup);
+      page();
+    });
+
+    afterEach(async () => {
+      sessionStorage.removeItem("ws_gateway");
+      sessionStorage.removeItem("ws_room_gateway");
+      vi.stubGlobal("location", new URL("http://localhost:1999"));
+      await initializeGateway();
+      vi.unstubAllEnvs();
+    });
+
+    it("убирает дубли и сохраняет приоритет основного", async () => {
+      expect(cloudGateways(primary, primary + "/, " + backup)).toEqual([primary, backup]);
+      vi.stubGlobal("fetch", vi.fn(async () => healthy()));
+      await initializeGateway();
+      expect(activeGateway()).toBe(primary);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("при блокировке выбирает резерв для HTTP и WS, сохраняя его для QR и F5", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("blocked")).mockResolvedValueOnce(healthy()));
+      await initializeGateway();
+      expect(partyService.resolveEndpoints()).toEqual({ host: "backup.example", httpProtocol: "https:", wsProtocol: "wss:" });
+      expect(gatewayQuery()).toBe("&gateway=" + encodeURIComponent(backup));
+      bindRoomGateway("12345");
+      page("?room=12345");
+      await initializeGateway();
+      expect(activeGateway()).toBe(backup);
+      expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("ограничивает ожидание зависшего основного 2500 мс", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockImplementationOnce((_, { signal }) =>
+        new Promise((_, reject) => signal.addEventListener("abort", () => reject(signal.reason)))
+      ).mockResolvedValueOnce(healthy()));
+      const result = firstLiveGateway([primary, backup], vi.fn());
+      await vi.advanceTimersByTimeAsync(2500);
+      expect(await result).toBe(backup);
+    });
+
+    it("отвергает HTML-заглушку и HTTP 503", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response("<html/>"))
+        .mockResolvedValueOnce(new Response(null, { status: 503 })));
+      expect(await firstLiveGateway([primary, backup], vi.fn())).toBeNull();
+    });
+
+    it("сохраняет ?gateway после F5 без параметра и отклоняет посторонний домен", async () => {
+      page("?gateway=" + backup);
+      await initializeGateway();
+      expect(sessionStorage.getItem("ws_gateway")).toBe(backup);
+      page();
+      await initializeGateway();
+      expect(activeGateway()).toBe(backup);
+      page("?gateway=https://backup.example.evil.org");
+      await initializeGateway();
+      expect(activeGateway()).toBe(backup);
+    });
+
+    it.each(["localhost", "192.168.1.11"])("на %s не проверяет облако даже с ?gateway", async host => {
+      vi.stubGlobal("location", new URL("http://" + host + ":1999/?gateway=" + backup));
+      vi.stubGlobal("fetch", vi.fn());
+      await initializeGateway();
+      expect(fetch).not.toHaveBeenCalled();
+      expect(partyService.resolveEndpoints().host).toBe(host + ":1999");
+    });
   });
 
   describe("Резолв адресов (resolveEndpoints)", () => {

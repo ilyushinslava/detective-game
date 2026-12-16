@@ -42,6 +42,9 @@ const MODE_RESTRICTED_ACTIONS: Record<string, GameModeType[]> = {
  * действие чужого режима и смутировать состояние комнаты.
  */
 export function isActionAllowedForMode(mode: GameModeType, actionType: string): boolean {
+  if (mode === "LINE_UP") {
+    return ["DUEL_ASK_QUESTION", "ASK_QUESTION", "DUEL_ACCUSE", "ACCUSE", "ARREST"].includes(actionType);
+  }
   if (mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(actionType)) return false;
   const allowedModes = MODE_RESTRICTED_ACTIONS[actionType];
   if (!allowedModes) return true;
@@ -131,6 +134,10 @@ export function validateAction(
     }
   }
 
+  if (!isActionAllowedForMode(state.mode, action.type)) {
+    return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
+  }
+
   // 2. Валидация маневра SHIFT_BOARD
   if (action.type === "SHIFT_BOARD") {
     const payload = action.payload || {};
@@ -139,7 +146,7 @@ export function validateAction(
       return { valid: false, reason: "INVALID_SHIFT_TYPE" };
     }
     const boardSize = state.gameState.board?.length || 5;
-    if (typeof index !== "number" || index < 0 || index >= boardSize) {
+    if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= boardSize) {
       return { valid: false, reason: "INDEX_OUT_OF_BOUNDS" };
     }
     if (direction !== "FORWARD" && direction !== "BACKWARD") {
@@ -152,11 +159,6 @@ export function validateAction(
   }
 
   // 2.1 Валидация действий по режимам игры и защита от читов (P0 Security)
-  // P0-3: Режимная валидация действий — действие обязано принадлежать активному режиму.
-  if (!isActionAllowedForMode(state.mode, action.type)) {
-    return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-  }
-
   // В SECRET_SERVICE очередь уже проверена по номеру места активного агента.
   // Зачистка доступна обоим агентам, когда им принадлежит ход.
   if (!isSoloTvPassAndPlay && player && state.mode !== "LINE_UP" &&

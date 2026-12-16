@@ -465,6 +465,8 @@ export function shiftBoard(
   const numRows = board.length;
   const numCols = board[0].length;
 
+  if (board.some(row => !Array.isArray(row) || row.length !== numCols)) return board;
+
   if (typeof index !== "number" || !Number.isInteger(index) || Number.isNaN(index)) {
     console.warn(`[shiftBoard] Некорректный индекс "${index}". Индекс обязан быть целым числом.`);
     return board;
@@ -985,6 +987,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
   }
 
   const activeSpy = state.spies[state.activeSpyIndex];
+  if (!activeSpy) return state;
   let secretId = activeSpy.secretId;
   const isOnBoard = state.board.flat().some((c) => c.id === secretId && c.isAlive);
   if (!isOnBoard) {
@@ -1099,6 +1102,7 @@ export function spyInterrogate(state: GameState, targetId: string): GameState {
   }
 
   const activeSpy = state.spies[state.activeSpyIndex];
+  if (!activeSpy) return state;
   let secretId = activeSpy.secretId;
   const isOnBoard = state.board.flat().some((c) => c.id === secretId && c.isAlive);
   if (!isOnBoard) {

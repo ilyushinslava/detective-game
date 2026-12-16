@@ -102,6 +102,10 @@ describe("PartyService Network Client", () => {
     expect(readRoomSession()).toEqual({ roomCode: "room_test", clientId: "client_1",
       mode: "LINE_UP", isPrivate: false, authToken: "new", hostToken: "rotated" });
     expect(localStorage.getItem("mp_session")).toBeNull();
+    for (const status of ["WAITING", "READY_TO_START", "PLAYING"]) {
+      ws.simulateMessage({ type: "ROOM_STATUS", status, mode: "SECRET_SERVICE" });
+      expect(readRoomSession()?.mode).toBe("SECRET_SERVICE");
+    }
     ws.simulateMessage({ type: "STATE_UPDATE", status: "FINISHED" });
     expect(readRoomSession()).toBeNull();
     ws.simulateMessage({ type: "ROOM_STATUS", status: "READY_TO_START" });
@@ -472,6 +476,15 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Буферизация и отправка действий (sendAction)", () => {
+    it("сохраняет номер исходного хода даже после нового снимка", () => {
+      partyService.connect("ROOM_TURN", "Агент", true, "LINE_UP", "client_host");
+      const ws = MockWebSocket.instances[0];
+      ws.simulateOpen();
+      partyService.lastSyncedState = { turnCount: 2 };
+      partyService.sendAction({ type: "DUEL_ACCUSE", expectedTurn: 0, payload: { targetId: "old" } });
+      expect(JSON.parse(ws.sentMessages[0]).expectedTurn).toBe(0);
+    });
+
     it("немедленно отправляет экшен, если сокет открыт", () => {
       partyService.connect("ROOM_SEND", "Агент", true, "SKHVATKA", "client_host");
       const ws = MockWebSocket.instances[0];

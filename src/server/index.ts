@@ -1,4 +1,5 @@
 import { createInitialState, didAdvanceTurn } from "../utils/gameLogic";
+import { GAME_MODES } from "../constants/gameMeta";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
@@ -171,6 +172,9 @@ export default class GameRoomServer {
     identity?: MatchIdentity;
   }>();
   private finalizing = false;
+  get hasPendingResult(): boolean {
+    return this.finalizing && !this.disposed;
+  }
   private disposed = false;
   private commitTimer?: ReturnType<typeof setTimeout>;
   private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
@@ -223,12 +227,17 @@ export default class GameRoomServer {
     this.turnTimerState.remainingMs = durationMs;
     this.turnTimerState.startedAt = Date.now();
     this.turnTimerState.isPaused = false;
-    this.turnTimerState.timer = setTimeout(() => {
-      this.handleTurnTimeout();
-    }, durationMs);
+    this.scheduleTurnTimeout(durationMs);
     if (Object.values(this.state.players).some(p => p.isDisconnected && this.ownsTurn(p.clientId))) {
       this.pauseTurnTimer();
     }
+  }
+
+  private scheduleTurnTimeout(durationMs: number): void {
+    const timer = setTimeout(() => {
+      if (this.turnTimerState.timer === timer) this.handleTurnTimeout();
+    }, durationMs);
+    this.turnTimerState.timer = timer;
   }
 
   pauseTurnTimer(): void {
@@ -251,9 +260,7 @@ export default class GameRoomServer {
     if (this.turnTimerState.isPaused && this.turnTimerState.remainingMs > 0) {
       this.turnTimerState.startedAt = Date.now();
       this.turnTimerState.isPaused = false;
-      this.turnTimerState.timer = setTimeout(() => {
-        this.handleTurnTimeout();
-      }, this.turnTimerState.remainingMs);
+      this.scheduleTurnTimeout(this.turnTimerState.remainingMs);
       this.broadcastRaw(
         JSON.stringify({
           type: "TURN_TIMER_RESUMED",
@@ -338,7 +345,11 @@ export default class GameRoomServer {
   }
 
   private handleIndividualGraceTimeout(clientId: string): void {
-    if (this.finalizing) return;
+    if (this.finalizing) {
+      // Не теряем истёкший таймер места, пока SQLite повторяет запись.
+      this.disconnectTimers.set(clientId, setTimeout(() => this.handleIndividualGraceTimeout(clientId), 5000));
+      return;
+    }
     // SEC-NET-06: устаревший таймер не должен удалять вернувшегося игрока
     // или сессию, перенесённую на новый clientId.
     if (this.state.players[clientId]?.isDisconnected !== true) {
@@ -888,6 +899,11 @@ export default class GameRoomServer {
   }
 
   onConnect(conn: any, ctx: { request: Request }): void {
+    if (this.disposed) {
+      conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_NOT_FOUND" }));
+      conn.close();
+      return;
+    }
     this.touch(conn);
     try {
       const url = new URL(ctx.request?.url || "", "http://localhost");
@@ -895,7 +911,8 @@ export default class GameRoomServer {
     const incomingNickname = url.searchParams.get("nickname") || "Игрок";
     const isHost = url.searchParams.get("isHost") === "true";
     const isPrivate = url.searchParams.get("isPrivate") === "true";
-    const mode = (url.searchParams.get("mode") as GameModeType) || "MANIAC_VS_OPERATIVE";
+    const requestedMode = url.searchParams.get("mode") as GameModeType;
+    const mode = Object.values(GAME_MODES).includes(requestedMode) ? requestedMode : "MANIAC_VS_OPERATIVE";
     const randomRoles = url.searchParams.get("randomRoles") === "true";
     const clientType = (url.searchParams.get("clientType") as ClientDeviceType) || "PLAYER";
     const rawBet = parseInt(url.searchParams.get("bet") || "", 10);
@@ -1199,6 +1216,7 @@ export default class GameRoomServer {
         delete this.state.players[existingPlayerId];
         existingPlayer.clientId = clientId;
         this.state.players[clientId] = existingPlayer;
+        if (this.state.restartRequestedBy === existingPlayerId) this.state.restartRequestedBy = clientId;
         if (this.state.readyClients.has(existingPlayerId)) {
           this.state.readyClients.delete(existingPlayerId);
           this.state.readyClients.add(clientId);
@@ -1511,10 +1529,6 @@ export default class GameRoomServer {
     this.tvLobbyClosed = true;
     const playerConnectionIds = new Set(Object.values(this.state.players).map(({ connectionId }) => connectionId));
     const tvConnectionIds = new Set(Object.values(this.state.tvDisplays).map(({ connectionId }) => connectionId));
-    for (const player of Object.values(this.state.players)) {
-      this.identities.get(player)?.controller.abort();
-      this.identities.delete(player);
-    }
     this.close();
     this.tvSessionToken = undefined;
     this.state.players = {};
@@ -1536,6 +1550,7 @@ export default class GameRoomServer {
   }
 
   onClose(conn: any): void {
+    if (this.disposed) return;
     if (conn?.id) {
       clearTimeout(this.heartbeats.get(conn.id));
       this.heartbeats.delete(conn.id);
@@ -1662,6 +1677,7 @@ export default class GameRoomServer {
   }
 
   onMessage(message: string, sender: any): void {
+    if (this.disposed) return;
     if (sender?.id && !this.wsRateLimiter.allow(sender.id)) {
       return;
     }
@@ -1676,11 +1692,13 @@ export default class GameRoomServer {
         if (action.action && typeof action.action === "object") {
           action = {
             ...action.action,
+            expectedTurn: action.expectedTurn ?? action.action.expectedTurn,
             senderClientId: action.senderClientId || action.action.senderClientId,
           };
         } else if (action.payload && action.actionType) {
           action = {
             type: action.actionType,
+            expectedTurn: action.expectedTurn,
             payload: action.payload,
             senderClientId: action.senderClientId,
           };
@@ -1917,10 +1935,17 @@ export default class GameRoomServer {
         if (this.processedActionIds.length > 50) this.processedActionIds.shift();
       }
 
+      if (["INIT", "CREATE_ROOM", "INIT_ROOM", "CHANGE_SETTINGS", "START_MATCH"].includes(action.type) &&
+          action.payload?.mode !== undefined && !Object.values(GAME_MODES).includes(action.payload.mode)) {
+        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_MODE" }));
+        return;
+      }
       if (action.type === "INIT" || action.type === "CREATE_ROOM" || action.type === "INIT_ROOM") {
+        if (!player?.isHost || !["WAITING", "READY_TO_START"].includes(this.state.status)) return;
         const mode = action.payload?.mode || this.state.mode || "MANIAC_VS_OPERATIVE";
         this.state.mode = mode;
-        if (!this.state.gameState) {
+        if (!this.state.gameState || this.state.gameState.mode !== mode) {
+          this.state.readyClients.clear();
           this.state.gameState = createInitialState(
             mode,
             "ONLINE",
@@ -2023,19 +2048,22 @@ export default class GameRoomServer {
       }
 
       if (action.type === "REQUEST_RESTART") {
+        if (this.state.status !== "FINISHED" || !player || this.state.restartRequestedBy) return;
         this.state.pendingRematchMode = action.payload?.rematchMode || "SWAP";
         this.state.restartRequestedBy = senderClientId;
         this.broadcastRaw(
           JSON.stringify({
             type: "REQUEST_RESTART",
-            payload: action.payload || { requestedBy: player?.isHost ? "HOST" : "GUEST" },
+            payload: { requestedBy: player.isHost ? "HOST" : "GUEST", rematchMode: this.state.pendingRematchMode },
           })
         );
         return;
       }
 
       if (action.type === "REJECT_RESTART") {
+        if (this.state.status !== "FINISHED" || !this.state.restartRequestedBy) return;
         this.state.restartRequestedBy = null;
+        this.state.pendingRematchMode = undefined;
         this.broadcastRaw(JSON.stringify({ type: "REJECT_RESTART" }));
         return;
       }
@@ -2054,8 +2082,19 @@ export default class GameRoomServer {
           } catch (_err) {}
           return;
         }
-        if (action.payload?.mode) {
+        const modeChanged = action.payload?.mode && action.payload.mode !== this.state.mode;
+        if (modeChanged) {
           this.state.mode = action.payload.mode;
+          const listing = publicRoomsRegistry.get(this.getRoomCode());
+          if (listing) listing.mode = this.state.mode;
+          if (!this.isTvParty && this.state.gameState) {
+            this.state.readyClients.clear();
+            const { matchBet, matchPot } = this.state.gameState;
+            this.state.gameState = {
+              ...createInitialState(this.state.mode, "ONLINE", "KILLER", 2, this.state.mode === "SECRET_SERVICE" ? 2 : 3, 16),
+              matchBet, matchPot,
+            };
+          }
         }
         if (action.payload?.roleDistribution) {
           this.state.roleDistribution = action.payload.roleDistribution;
@@ -2077,6 +2116,7 @@ export default class GameRoomServer {
           }
         }
         this.broadcastStatus();
+        if (modeChanged && !this.isTvParty && this.state.gameState) this.broadcastState();
         return;
       }
 
@@ -2125,6 +2165,7 @@ export default class GameRoomServer {
         const playerIds = Object.keys(this.state.players || {});
         if (playerIds.length >= 2) {
           const mode = this.state.pendingRematchMode;
+          this.state.pendingRematchMode = undefined;
           if (mode === "RANDOM") {
             const firstIsKiller = Math.random() < 0.5;
             this.state.players[playerIds[0]].role = firstIsKiller ? "KILLER" : "DETECTIVE";
@@ -2275,7 +2316,7 @@ export default class GameRoomServer {
           } catch (_err) {}
           return;
         }
-        if (this.state.status === "PLAYING") return;
+        if (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START") return;
         const isPassAndPlay = Boolean(action.payload?.isPassAndPlay);
         if (isTvSender) {
           const connectedPlayers = Object.entries(this.state.players)
@@ -2349,6 +2390,7 @@ export default class GameRoomServer {
       }
 
       if (action.type === "PLAYER_UNREADY") {
+        if (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START") return;
         if (senderClientId) {
           this.state.readyClients.delete(senderClientId);
         }
@@ -2372,7 +2414,11 @@ export default class GameRoomServer {
         return;
       }
 
-      const validation = this.validateActionLogic(action, player, isTvSender);
+      const target = action.payload?.targetId || action.payload?.targetCardId;
+      const missingTarget = ["CAPTURE_SPY", "INTERROGATE", "DUEL_ACCUSE"].includes(action.type) &&
+        (typeof target !== "string" || !target);
+      const validation = missingTarget ? { valid: false, reason: "TARGET_NOT_FOUND" }
+        : this.validateActionLogic(action, player, isTvSender);
       if (!validation.valid) {
         console.warn(`[GameRoomServer] Action ${action.type} rejected: ${validation.reason}`);
         try {
@@ -2787,6 +2833,7 @@ export default class GameRoomServer {
   }
 
   close(): void {
+    if (this.disposed) return;
     this.disposed = true;
     clearTimeout(this.commitTimer);
     for (const timer of this.heartbeats.values()) clearTimeout(timer);
@@ -2808,6 +2855,8 @@ export default class GameRoomServer {
     // SEC-NET-07: при остановке сервера номера всех оставшихся гостей
     // должны быть возвращены в реестр, иначе они утекают навсегда.
     for (const player of Object.values(this.state.players)) {
+      this.identities.get(player)?.controller.abort();
+      this.identities.delete(player);
       if (player?.nickname) {
         guestRegistry.releaseByCallsign(player.nickname);
       }

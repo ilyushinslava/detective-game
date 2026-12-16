@@ -551,7 +551,9 @@ export default function App() {
       return;
     }
 
-    setGameState((prev) => gameReducer(prev, action));
+    // Тап и таймер одного кадра относятся к одной и той же очереди хода.
+    const expectedTurn = action.expectedTurn ?? gameState.turnCount ?? 0;
+    setGameState((prev) => gameReducer(prev, { ...action, expectedTurn }));
   };
 
   const {

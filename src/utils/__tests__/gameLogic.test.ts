@@ -8,12 +8,50 @@ import {
   shiftBoard,
 } from "../gameLogic";
 import type { Character, GameState } from "../../types/game";
+import { gameReducer } from "../gameReducer";
+import { createInitialDuelState, duelReducer } from "../duelLogic";
+import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 
 const createMockChar = (id: string, name: string, isAlive = true): Character => ({
   id, name, isAlive, isExonerated: false
 });
 
 describe("Ядро правил игры (gameLogic)", () => {
+  it.each(["LINE_UP", "SECRET_SERVICE", "THIEF_HUNT", "MANIAC_VS_OPERATIVE"] as const)(
+    "%s — таймер и двойной тап с одного экрана передают ход только раз", mode => {
+      const state = createInitialState(mode, "PVP");
+      const move = mode === "LINE_UP"
+        ? { type: "DUEL_ASK_QUESTION", payload: { questionId: DUEL_QUESTIONS[0].id }, expectedTurn: 0 } as const
+        : { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" }, expectedTurn: 0 } as const;
+      const timeout = { type: "TURN_TIMEOUT", expectedTurn: 0 } as const;
+      for (const first of [move, timeout]) {
+        const next = gameReducer(state, first);
+        expect(next.turnCount).toBe(1);
+        expect(gameReducer(next, move)).toBe(next);
+        expect(gameReducer(next, timeout)).toBe(next);
+        expect(gameReducer(next, { ...timeout, expectedTurn: 1 }).turnCount).toBe(2);
+      }
+    });
+
+  it("не расходует попытку на неизвестную карту и изолирует команды дуэли", () => {
+    const duel = createInitialDuelState();
+    expect(duelReducer(duel, { type: "ACCUSE", payload: { targetId: "absent" } })).toBe(duel);
+    const board = createInitialState("THIEF_HUNT", "PVP");
+    expect(gameReducer(board, { type: "RESOLVE_DUEL_TIE_BREAK" })).toBe(board);
+    const line = createInitialState("LINE_UP", "PVP");
+    expect(gameReducer(line, { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } })).toBe(line);
+    const broken = [board.board[0], []];
+    expect(shiftBoard(broken, "COL", 0, "FORWARD")).toBe(broken);
+  });
+
+  it.each(["INTERROGATE", "CAPTURE_SPY"] as const)("%s не отнимает ход при неверной цели или месте", type => {
+    const state = createInitialState("SECRET_SERVICE", "PVP");
+    for (const prev of [state, { ...state, activeSpyIndex: 99 }]) {
+      expect(gameReducer(prev, { type, payload: { targetId: "absent" } })).toBe(prev);
+      expect(gameReducer(prev, { type, payload: null })).toBe(prev);
+    }
+  });
+
   it("должно блокировать отмену хода противника (anti-undo)", () => {
     const lastShift = { type: "ROW" as const, index: 2, direction: "FORWARD" as const };
     expect(isOppositeShift(lastShift, "ROW", 2, "BACKWARD")).toBe(true);

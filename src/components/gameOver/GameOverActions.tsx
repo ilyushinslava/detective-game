@@ -29,37 +29,39 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
   return (
     <>
       {isMultiplayer ? (
-        <div className="game-over-rematches flex flex-col gap-2.5 w-full">
+        <div className="game-over-rematches flex flex-col gap-2 w-full">
           <Button
             variant="primary"
             fullWidth
             tabIndex={0}
             data-dpad-primary="true"
             onClick={onRematchSwap}
-            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
+            className="min-h-[48px] font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_8px_24px_rgba(37,99,235,0.3)]"
           >
             <span>⇄</span> {go.rematchSwap}
           </Button>
 
-          <Button
-            variant="secondary"
-            fullWidth
-            tabIndex={0}
-            onClick={onRematchRandom}
-            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
-          >
-            <span className="font-mono font-bold text-[11px] text-blue-300">[RND]</span> {go.rematchRandom}
-          </Button>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
+            <Button
+              variant="secondary"
+              fullWidth
+              tabIndex={0}
+              onClick={onRematchRandom}
+              className="min-h-[44px] text-xs font-display font-bold uppercase tracking-wider gap-1.5 whitespace-normal leading-tight"
+            >
+              <span className="font-mono font-bold text-[11px] text-blue-300">[RND]</span> {go.rematchRandom}
+            </Button>
 
-          <Button
-            variant="secondary"
-            fullWidth
-            tabIndex={0}
-            onClick={onRematchSame}
-            className="min-h-[44px] text-xs sm:text-sm font-bold uppercase tracking-wider gap-2"
-          >
-            <span>↻</span> {go.rematchSame}
-          </Button>
+            <Button
+              variant="secondary"
+              fullWidth
+              tabIndex={0}
+              onClick={onRematchSame}
+              className="min-h-[44px] text-xs font-display font-bold uppercase tracking-wider gap-1.5 whitespace-normal leading-tight"
+            >
+              <span>↻</span> {go.rematchSame}
+            </Button>
+          </div>
         </div>
       ) : (
         <Button
@@ -68,7 +70,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
           tabIndex={0}
           data-dpad-primary="true"
           onClick={onRestart}
-          className="rounded-xl !h-12 text-xs sm:text-sm font-black uppercase tracking-wider gap-2 shadow-lg transition-all focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:shadow-[0_0_25px_rgba(255,255,255,0.45)] cursor-pointer"
+          className="rounded-xl !h-12 font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_10px_28px_rgba(225,29,72,0.35)] transition-all focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:shadow-[0_0_25px_rgba(255,255,255,0.45)] cursor-pointer"
         >
           <span>{go.restart}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">

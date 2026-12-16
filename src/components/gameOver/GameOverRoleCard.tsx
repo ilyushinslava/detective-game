@@ -28,14 +28,18 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
   const charNumber = char ? `#${char.id.replace('c', '').padStart(2, '0')}` : '??';
 
   const roleBadgeClass = isKillerSide
-    ? 'text-rose-400 bg-rose-950/30 border border-rose-500/30'
-    : 'text-blue-400 bg-blue-950/30 border border-blue-500/30';
+    ? 'text-rose-200 bg-rose-950/75 border border-rose-500/45'
+    : 'text-blue-200 bg-blue-950/75 border border-blue-500/45';
 
   const winnerCardClass = isCharWinner
     ? isKillerSide
-      ? 'border-2 border-rose-500/80 shadow-[0_0_20px_rgba(244,63,94,0.35)] ring-1 ring-rose-400/40 bg-zinc-950'
-      : 'border-2 border-blue-500/80 shadow-[0_0_20px_rgba(59,130,246,0.35)] ring-1 ring-blue-400/40 bg-zinc-950'
-    : 'border border-white/10 bg-zinc-950/60';
+      ? 'border border-rose-500/80 border-t-2 border-t-rose-400 shadow-[0_10px_28px_rgba(0,0,0,0.8),0_0_22px_rgba(225,29,72,0.3)] ring-1 ring-rose-400/40 bg-background-main'
+      : 'border border-blue-500/80 border-t-2 border-t-blue-400 shadow-[0_10px_28px_rgba(0,0,0,0.8),0_0_22px_rgba(37,99,235,0.3)] ring-1 ring-blue-400/40 bg-background-main'
+    : 'border border-white/10 bg-background-main/75';
+
+  const winnerPillClass = isKillerSide
+    ? 'bg-rose-600 text-white shadow-[0_0_12px_rgba(225,29,72,0.45)]'
+    : 'bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.45)]';
 
   return (
     <div
@@ -67,15 +71,15 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
 
       <div className="relative z-10 flex flex-wrap items-center justify-between gap-x-1 w-full">
         {isCharWinner ? (
-          <span className="bg-white text-zinc-950 font-black font-sans text-[11px] uppercase px-2 py-0.5 rounded shadow-sm">
+          <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge ${winnerPillClass}`}>
             {winnerLabel}
           </span>
         ) : (
-          <span className="bg-zinc-900 text-zinc-300 border border-white/5 font-sans font-bold text-[11px] uppercase px-1.5 py-0.5 rounded">
+          <span className="bg-background-main/90 text-zinc-300 border border-white/10 font-display font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge">
             {defeatLabel}
           </span>
         )}
-        <span className="font-mono font-bold text-[11px] text-zinc-300 drop-shadow-sm">
+        <span className="font-mono font-bold text-[11px] text-zinc-200 drop-shadow-sm">
           {charNumber}
         </span>
       </div>

@@ -64,10 +64,16 @@ export function ControllerMatchResult({
       </div>
 
       <div className="flex-1 flex flex-col justify-center items-center gap-3 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
-        <div className="text-center shrink-0">
+        <div
+          className={`neo-panel relative w-full rounded-neo-panel border border-t-2 px-4 py-3 text-center overflow-hidden shrink-0 ${
+            isWinner
+              ? 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/55 via-background-surface/90 to-background-main/95 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
+              : 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/55 via-background-surface/90 to-background-main/95 shadow-[0_12px_32px_rgba(0,0,0,0.75)]'
+          }`}
+        >
           <div
             className={`text-xs font-mono uppercase tracking-[0.22em] font-bold mb-1 ${
-              isWinner ? 'text-blue-400' : 'text-rose-400'
+              isWinner ? 'text-blue-300' : 'text-rose-300'
             }`}
           >
             ИТОГИ РАССЛЕДОВАНИЯ
@@ -82,11 +88,22 @@ export function ControllerMatchResult({
         </div>
 
         <div className="grid grid-cols-2 gap-2.5 w-full">
-          <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
-            <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ВЫ</span>
+          <div
+            className={`neo-card p-2.5 rounded-neo-panel border-t-2 flex flex-col items-center text-center ${
+              isKiller ? 'border-t-rose-500/75' : 'border-t-blue-500/75'
+            } ${isWinner ? (isKiller ? 'ring-1 ring-rose-400/45' : 'ring-1 ring-blue-400/45') : ''}`}
+          >
+            <div className="w-full flex items-center justify-between gap-1 mb-1.5">
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold">ВЫ</span>
+              {isWinner && (
+                <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase ${isKiller ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white'}`}>
+                  ПОБЕДА
+                </span>
+              )}
+            </div>
             <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
               {myPortraitUrl ? (
-                <img src={myPortraitUrl} alt={myCharacter?.name || ''} className="w-full h-full object-cover object-top" />
+                <img src={myPortraitUrl} alt={myCharacter?.name || ''} className={`w-full h-full object-cover object-top ${!isWinner ? 'grayscale opacity-75' : ''}`} />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
               )}
@@ -95,11 +112,22 @@ export function ControllerMatchResult({
             <div className="text-xs font-mono text-zinc-400 whitespace-normal break-words leading-tight mt-0.5">{roleName}</div>
           </div>
 
-          <div className="neo-card p-2.5 rounded-neo-panel flex flex-col items-center text-center">
-            <span className="text-xs font-mono uppercase text-zinc-400 font-bold mb-1.5">ОППОНЕНТ</span>
+          <div
+            className={`neo-card p-2.5 rounded-neo-panel border-t-2 flex flex-col items-center text-center ${
+              isKiller ? 'border-t-blue-500/75' : 'border-t-rose-500/75'
+            } ${!isWinner ? (isKiller ? 'ring-1 ring-blue-400/45' : 'ring-1 ring-rose-400/45') : ''}`}
+          >
+            <div className="w-full flex items-center justify-between gap-1 mb-1.5">
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold">ОППОНЕНТ</span>
+              {!isWinner && (
+                <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase ${isKiller ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
+                  ПОБЕДА
+                </span>
+              )}
+            </div>
             <div className="w-16 h-20 rounded-xl overflow-hidden bg-black border border-white/15 shrink-0 mb-1.5 shadow-md">
               {opponentPortraitUrl ? (
-                <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className="w-full h-full object-cover object-top" />
+                <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className={`w-full h-full object-cover object-top ${isWinner ? 'grayscale opacity-75' : ''}`} />
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
               )}

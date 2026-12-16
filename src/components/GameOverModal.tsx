@@ -192,66 +192,83 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         overlayClassName="bg-black/90 backdrop-blur-3xl pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]"
         className="game-over-screen items-center p-5 sm:p-8"
       >
-        <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-widest text-zinc-400 uppercase mb-4">
-          {go.protocol}
-        </div>
-
-        {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
+        {/* Акцентная карточка исхода матча в стиле Neo-Noir */}
         <div
-          className={`relative game-over-decoration w-24 h-24 rounded-2xl flex items-center justify-center mb-4 border transition-all duration-500 ${
+          data-testid="game-over-outcome-card"
+          className={`relative w-full rounded-neo-panel border border-t-2 p-4 sm:p-5 mb-5 flex flex-col items-center text-center overflow-hidden ${
             isKillerWinner
-              ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_32px_rgba(225,29,72,0.35)]'
-              : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_32px_rgba(37,99,235,0.35)]'
+              ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(225,29,72,0.18)]'
+              : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(37,99,235,0.18)]'
           }`}
           style={{ '--neo-vf-color': isKillerWinner ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         >
-          <span className="neo-vf-corner neo-vf-tl" />
-          <span className="neo-vf-corner neo-vf-tr" />
-          <span className="neo-vf-corner neo-vf-bl" />
-          <span className="neo-vf-corner neo-vf-br" />
-          {isKillerWinner ? <Icons.Crosshair /> : <Icons.Trophy />}
-        </div>
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
 
-        {/* Акцидентный заголовок Neo-Noir */}
-        <h3
-          className={`game-over-heading font-display text-4xl sm:text-5xl 2xl:text-6xl font-black uppercase tracking-wider mb-2 leading-tight text-center ${
-            isKillerWinner
-              ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(225,29,72,0.45)]'
-              : 'text-blue-400 drop-shadow-[0_0_25px_rgba(37,99,235,0.45)]'
-          }`}
-        >
-          {headlineText}
-        </h3>
+          <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-[0.22em] text-zinc-400 uppercase mb-3">
+            {go.protocol}
+          </div>
 
-        {playerRole && (
+          {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
           <div
-            className={`game-over-outcome neo-clearance-tag mb-3 ${
-              isVictory ? 'neo-clearance-tag--law' : 'neo-clearance-tag--threat'
+            className={`relative game-over-decoration w-16 h-16 sm:w-20 sm:h-20 rounded-neo-panel flex items-center justify-center mb-3 border transition-all duration-500 ${
+              isKillerWinner
+                ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_28px_rgba(225,29,72,0.35)]'
+                : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_28px_rgba(37,99,235,0.35)]'
             }`}
           >
-            <div className="neo-clearance-spine" />
-            <span
-              className={`px-3 py-1 text-xs font-sans font-black uppercase tracking-widest ${
-                isVictory ? 'text-blue-200' : 'text-rose-200'
+            {isKillerWinner ? <Icons.Crosshair /> : <Icons.Trophy />}
+          </div>
+
+          {/* Акцидентный заголовок Neo-Noir */}
+          <h3
+            className={`game-over-heading font-display text-3xl sm:text-5xl font-black uppercase tracking-wider mb-2.5 leading-tight text-center ${
+              isKillerWinner
+                ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(225,29,72,0.45)]'
+                : 'text-blue-400 drop-shadow-[0_0_25px_rgba(37,99,235,0.45)]'
+            }`}
+          >
+            {headlineText}
+          </h3>
+
+          {playerRole && (
+            <div
+              className={`game-over-outcome neo-clearance-tag mb-3 ${
+                isVictory ? 'neo-clearance-tag--law' : 'neo-clearance-tag--threat'
               }`}
             >
-              {isVictory ? go.yourVictory : go.yourDefeat}
-            </span>
-          </div>
-        )}
+              <div className="neo-clearance-spine" />
+              <span
+                className={`px-3.5 py-1 text-xs font-display font-black uppercase tracking-[0.2em] ${
+                  isVictory ? 'text-blue-100' : 'text-rose-100'
+                }`}
+              >
+                {isVictory ? go.yourVictory : go.yourDefeat}
+              </span>
+            </div>
+          )}
 
-        <div className="game-over-details flex flex-col items-center mb-5">
-          <RatingDeltaBadge
-            label={go.rating}
-            rating={rating}
-            ratingDelta={ratingDelta}
-          />
-          <p className="text-xs font-medium text-zinc-400 uppercase">
-            {go.operationTime} <span className="font-mono font-bold text-zinc-200">{elapsedTime}</span>
-          </p>
+          <div className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1">
+            <RatingDeltaBadge
+              label={go.rating}
+              rating={rating}
+              ratingDelta={ratingDelta}
+            />
+            <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
+              {go.operationTime} <span className="font-mono font-bold text-zinc-100">{elapsedTime}</span>
+            </p>
+          </div>
         </div>
 
-        <div className="game-over-participants w-full grid grid-cols-2 gap-3 mb-6 text-left">
+        <div className="w-full flex items-center justify-between mb-2">
+          <span className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-zinc-400">
+            РАСКРЫТИЕ РОЛЕЙ
+          </span>
+        </div>
+
+        <div className="game-over-participants w-full grid grid-cols-2 gap-3 mb-5 text-left">
           <GameOverRoleCard
             char={killer}
             roleName={killerTitle}

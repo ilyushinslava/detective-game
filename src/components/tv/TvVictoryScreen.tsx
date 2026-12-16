@@ -137,128 +137,221 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       </div>
 
       {/* Центральная триумфальная зона (16:9 без скролла) */}
-      <div className="flex-1 flex flex-col justify-center items-center py-2 relative z-10 w-full max-w-6xl mx-auto min-h-0">
-        {/* Главный заголовок триумфа */}
-        <div className="neo-enter-dossier text-center mb-4 lg:mb-6 shrink-0">
-          <div
-            className={`text-xs sm:text-sm font-display uppercase tracking-[0.25em] font-bold mb-1.5 ${
-              isKillerWinner ? 'text-rose-400' : 'text-blue-400'
-            }`}
-          >
-            {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО РАСКРЫТО'}
-          </div>
-          <h1
-            className={`text-3xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display drop-shadow-lg ${
-              isKillerWinner
-                ? 'text-rose-500 drop-shadow-[0_0_35px_rgba(244,63,94,0.45)]'
-                : 'text-blue-500 drop-shadow-[0_0_35px_rgba(59,130,246,0.45)]'
-            }`}
-          >
-            {isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
-          </h1>
-        </div>
+      <div className="flex-1 flex flex-col justify-center items-center gap-3 lg:gap-4 py-2 relative z-10 w-full max-w-6xl mx-auto min-h-0">
+        {/* Акцентная карточка исхода партии */}
+        <div
+          data-testid="tv-victory-outcome-card"
+          className={`neo-enter-dossier neo-panel relative w-full rounded-neo-panel-large border border-t-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 overflow-hidden shrink-0 ${
+            isKillerWinner
+              ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(225,29,72,0.22)]'
+              : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(37,99,235,0.22)]'
+          }`}
+          style={{
+            ['--neo-vf-color' as string]: isKillerWinner
+              ? 'var(--neo-viewfinder-threat)'
+              : 'var(--neo-viewfinder-law)',
+          }}
+        >
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
+          <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
 
-        {/* Сетка досье и разоблачения тайной личности */}
-        <div className="neo-enter-dossier grid grid-cols-2 gap-2 sm:gap-6 lg:gap-8 w-full items-stretch max-h-[58vh]">
-          {/* Левая колонка: Сорванная маска преступника */}
-          <div className="neo-panel p-2 sm:p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-rose-500/65 shadow-neo-tv-panel flex flex-col items-center justify-between text-center min-h-0 min-w-0">
-            <div className="text-xs font-display uppercase tracking-widest text-rose-300/90 font-bold mb-2">
-              ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
-            </div>
-
-            <div className="relative aspect-[3/4] h-44 sm:h-52 lg:h-60 max-h-[26dvh] rounded-neo-panel overflow-hidden border border-rose-500/40 shadow-neo-card bg-background-main my-auto shrink-0">
-              {killerPortraitUrl ? (
-                <img
-                  src={killerPortraitUrl}
-                  alt={killer?.name || 'Преступник'}
-                  className={`w-full h-full object-cover object-top ${
-                    !isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
-                  }`}
-                />
-              ) : (
-                <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
-                  НЕТ ФОТО
-                </div>
-              )}
-              <div className="absolute inset-0 bg-gradient-to-t from-black/95 via-black/45 to-transparent pointer-events-none" />
-              <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5">
+            <div className="flex items-center gap-3 sm:gap-4 min-w-0">
+              <div
+                aria-hidden="true"
+                className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-neo-panel border flex items-center justify-center shrink-0 ${
+                  isKillerWinner
+                    ? 'bg-rose-950/80 border-rose-500/60 text-rose-300 shadow-[0_0_24px_rgba(225,29,72,0.35)]'
+                    : 'bg-blue-950/80 border-blue-500/60 text-blue-300 shadow-[0_0_24px_rgba(37,99,235,0.35)]'
+                }`}
+              >
+                {isKillerWinner ? (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-7 h-7 lg:w-8 lg:h-8">
+                    <circle cx="12" cy="12" r="9" />
+                    <line x1="22" y1="12" x2="17" y2="12" />
+                    <line x1="7" y1="12" x2="2" y2="12" />
+                    <line x1="12" y1="7" x2="12" y2="2" />
+                    <line x1="12" y1="22" x2="12" y2="17" />
+                  </svg>
+                ) : (
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-7 h-7 lg:w-8 lg:h-8">
+                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
+                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
+                    <path d="M4 22h16" />
+                    <path d="M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1h10v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34" />
+                    <path d="M6 4h12v7a6 6 0 0 1-12 0V4z" />
+                  </svg>
+                )}
+              </div>
+              <div className="min-w-0 text-center sm:text-left">
                 <div
-                  data-testid="tv-victory-stamp-band"
-                  className={`neo-stamp-band ${
-                    !isKillerWinner ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+                  className={`text-xs sm:text-sm font-display uppercase tracking-[0.25em] font-bold mb-0.5 ${
+                    isKillerWinner ? 'text-rose-300' : 'text-blue-300'
                   }`}
                 >
-                  <span className="neo-stamp-band-text">
-                    {!isKillerWinner
-                      ? mode === 'SECRET_SERVICE'
-                        ? 'РАСКРЫТ'
-                        : 'АРЕСТОВАН'
-                      : 'РАСКРЫТ'}
+                  {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО РАСКРЫТО'}
+                </div>
+                <h1
+                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-none whitespace-normal break-words ${
+                    isKillerWinner
+                      ? 'text-rose-400 drop-shadow-[0_0_32px_rgba(244,63,94,0.45)]'
+                      : 'text-blue-400 drop-shadow-[0_0_32px_rgba(59,130,246,0.45)]'
+                  }`}
+                >
+                  {isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
+                </h1>
+              </div>
+            </div>
+
+            {/* Компактная сводка материалов следствия */}
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
+                <div className="text-lg lg:text-2xl font-mono font-black text-white leading-tight">{elapsedTime}</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Время</div>
+              </div>
+              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
+                <div className="text-lg lg:text-2xl font-display font-black text-white leading-tight">{turnCount}</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Всего ходов</div>
+              </div>
+              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
+                <div className="text-lg lg:text-2xl font-display font-black text-rose-400 leading-tight">{eliminatedCount}</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Устранено</div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        {/* Симметричная сетка раскрытия ролей (Преступник vs Сыщик) */}
+        <div className="neo-enter-dossier grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]">
+          {/* Левая карточка: Тайная личность преступника */}
+          <div
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 transition-all ${
+              isKillerWinner
+                ? 'border-rose-400/70 border-t-rose-400 ring-1 ring-rose-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(225,29,72,0.22)]'
+                : 'border-white/10 border-t-rose-500/55 bg-background-surface/75'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
+              <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-rose-300 font-bold">
+                ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
+              </span>
+              <span
+                className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
+                  isKillerWinner
+                    ? 'bg-rose-600 text-white shadow-[0_0_12px_rgba(225,29,72,0.45)]'
+                    : 'bg-zinc-900 border border-white/10 text-zinc-300'
+                }`}
+              >
+                {isKillerWinner ? 'ПОБЕДИТЕЛЬ' : 'ПОРАЖЕНИЕ'}
+              </span>
+            </div>
+
+            <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
+              <div className="relative aspect-[3/4] h-full max-h-[24dvh] sm:max-h-[27dvh] rounded-neo-panel overflow-hidden border border-rose-500/45 shadow-neo-card bg-background-main shrink-0">
+                {killerPortraitUrl ? (
+                  <img
+                    src={killerPortraitUrl}
+                    alt={killer?.name || 'Преступник'}
+                    className={`w-full h-full object-cover object-top ${
+                      !isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
+                    }`}
+                  />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
+                    НЕТ ФОТО
+                  </div>
+                )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
+                <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+                  <div
+                    data-testid="tv-victory-stamp-band"
+                    className={`neo-stamp-band ${
+                      !isKillerWinner ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+                    }`}
+                  >
+                    <span className="neo-stamp-band-text">
+                      {!isKillerWinner
+                        ? mode === 'SECRET_SERVICE'
+                          ? 'РАСКРЫТ'
+                          : 'АРЕСТОВАН'
+                        : 'РАСКРЫТ'}
+                    </span>
+                  </div>
+                </div>
+              </div>
+
+              <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
+                <span className="inline-block w-fit px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200">
+                  {killerRoleName}
+                </span>
+                <div className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words leading-tight">
+                  {killer?.name || 'Неизвестный'}
+                </div>
+                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400">
+                  <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
+                  <span className="font-bold text-white whitespace-normal break-words leading-tight">
+                    {killerNickname || 'Агент Преступника'}
                   </span>
                 </div>
               </div>
-              <div className="absolute bottom-2 left-2 right-2 z-30 text-left">
-                <div className="text-sm lg:text-base font-black text-white font-display whitespace-normal break-words leading-tight">
-                  {killer?.name || 'Неизвестный'}
-                </div>
-                <div className="text-xs font-sans text-rose-300 font-bold whitespace-normal break-words leading-snug mt-0.5">
-                  {killerRoleName}
-                </div>
-              </div>
-            </div>
-
-            <div className="mt-2 w-full pt-2 border-t border-border-subtle flex items-center justify-between gap-3 text-xs text-zinc-400">
-              <span className="font-sans font-bold uppercase text-xs shrink-0">ИГРОК:</span>
-              <span className="font-bold text-white whitespace-normal break-words leading-tight text-right">
-                {killerNickname || 'Агент Преступника'}
-              </span>
             </div>
           </div>
 
-          {/* Правая колонка: Досье партии и детектив */}
-          <div className="neo-panel p-2 sm:p-4 lg:p-6 rounded-neo-panel-large border-t-2 border-t-blue-500/65 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0">
-            <div className="flex flex-wrap items-center justify-between gap-1 mb-2">
-              <span className="text-xs font-display uppercase tracking-widest text-blue-300/90 font-bold">
+          {/* Правая карточка: Раскрытие роли детектива */}
+          <div
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 transition-all ${
+              !isKillerWinner
+                ? 'border-blue-400/70 border-t-blue-400 ring-1 ring-blue-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(37,99,235,0.22)]'
+                : 'border-white/10 border-t-blue-500/55 bg-background-surface/75'
+            }`}
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
+              <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-blue-300 font-bold">
                 МАТЕРИАЛЫ СЛЕДСТВИЯ
               </span>
-              <span className="text-xs font-mono text-zinc-400 font-bold">{elapsedTime}</span>
+              <span
+                className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
+                  !isKillerWinner
+                    ? 'bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.45)]'
+                    : 'bg-zinc-900 border border-white/10 text-zinc-300'
+                }`}
+              >
+                {!isKillerWinner ? 'ПОБЕДИТЕЛЬ' : 'ПОРАЖЕНИЕ'}
+              </span>
             </div>
 
-            <div className="grid grid-cols-2 gap-1 sm:gap-3 my-auto">
-              <div className="neo-panel min-w-0 p-1 sm:p-3 rounded-neo-panel text-center">
-                <div className="text-2xl lg:text-3xl font-black text-white font-display">{turnCount}</div>
-                <div className="text-[11px] sm:text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Всего ходов</div>
-              </div>
-              <div className="neo-panel min-w-0 p-1 sm:p-3 rounded-neo-panel text-center">
-                <div className="text-2xl lg:text-3xl font-black text-rose-400 font-display">{eliminatedCount}</div>
-                <div className="text-[11px] sm:text-sm lg:text-base font-sans font-semibold text-zinc-300 uppercase mt-0.5">Устранено</div>
-              </div>
-            </div>
-
-            {/* Блок детектива */}
-            <div className="neo-panel p-1.5 sm:p-3 rounded-neo-panel border-blue-500/35 flex flex-wrap sm:flex-nowrap items-center gap-1.5 sm:gap-3">
-              <div className="w-12 h-12 rounded-neo-control overflow-hidden bg-background-main shrink-0 border border-blue-500/40">
+            <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
+              <div className="relative aspect-[3/4] h-full max-h-[24dvh] sm:max-h-[27dvh] rounded-neo-panel overflow-hidden border border-blue-500/45 shadow-neo-card bg-background-main shrink-0">
                 {detectivePortraitUrl ? (
                   <img
                     src={detectivePortraitUrl}
                     alt={detective?.name || 'Сыщик'}
-                    className="w-full h-full object-cover object-top"
+                    className={`w-full h-full object-cover object-top ${
+                      isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
+                    }`}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
                     СЫЩИК
                   </div>
                 )}
+                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-xs font-display uppercase text-blue-400 font-bold tracking-wider whitespace-normal break-words leading-tight">
+
+              <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
+                <span className="inline-block w-fit px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200">
                   {detectiveRoleName}
-                </div>
-                <div className="text-sm font-bold text-white whitespace-normal break-words leading-tight font-display mt-0.5">
+                </span>
+                <div className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words leading-tight">
                   {detective?.name || 'Следственная группа'}
                 </div>
-                <div className="text-xs text-zinc-300 whitespace-normal break-words leading-snug font-sans mt-0.5">
-                  Игрок: {detectiveNickname || 'Агент Следствия'}
+                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400">
+                  <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
+                  <span className="font-bold text-white whitespace-normal break-words leading-tight">
+                    {detectiveNickname || 'Агент Следствия'}
+                  </span>
                 </div>
               </div>
             </div>
@@ -267,9 +360,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       </div>
 
       {/* Нижняя панель действий (D-Pad TV навигация) */}
-      <div className="w-full relative z-10 shrink-0 pt-2 border-t border-border-subtle flex flex-col items-center gap-2">
+      <div className="w-full relative z-10 shrink-0 pt-2.5 border-t border-border-subtle flex flex-col items-center gap-2.5">
         {chronicle && <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />}
-        <div className="flex items-center justify-center gap-2 w-full max-w-2xl" role="radiogroup" aria-label="Распределение ролей на реванш">
+        <div
+          className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-neo-panel bg-background-surface/90 border border-white/10 shadow-inner"
+          role="radiogroup"
+          aria-label="Распределение ролей на реванш"
+        >
           {([
             { id: 'SWAP', label: '⇄ Поменяться ролями' },
             { id: 'RANDOM', label: '[RND] Случайные роли' },
@@ -286,7 +383,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   soundManager.play('click');
                   setRematchRoleAction(opt.id);
                 }}
-                className={`neo-btn px-3 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer ${
+                className={`neo-btn min-h-[44px] px-3.5 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer ${
                   isSelected
                     ? 'neo-btn-law text-blue-50 shadow-[0_0_15px_rgba(37,99,235,0.35)]'
                     : 'neo-btn-secondary text-zinc-300 hover:text-white'
@@ -298,7 +395,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           })}
         </div>
 
-        <div className="flex items-center justify-center gap-4 w-full max-w-2xl">
+        <div className="flex items-center justify-center gap-3 sm:gap-4 w-full max-w-2xl">
           <Button
             ref={restartRef}
             variant={focusedControl === 'RESTART' ? 'primary-danger' : 'secondary'}
@@ -309,7 +406,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               soundManager.play('confirm');
               onRestart(rematchRoleAction);
             }}
-            className={`neo-btn flex-1 h-12 lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
+            className={`neo-btn flex-[1.35] min-h-[48px] lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
               focusedControl === 'RESTART'
                 ? 'neo-btn-danger text-white shadow-[0_0_30px_rgba(225,29,72,0.5)] scale-102'
                 : 'neo-btn-secondary text-zinc-300 hover:text-white'
@@ -331,7 +428,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               soundManager.play('confirm');
               onExitToLobby();
             }}
-            className={`neo-btn flex-1 h-12 lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
+            className={`neo-btn flex-1 min-h-[48px] lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
               focusedControl === 'LOBBY'
                 ? 'neo-btn-law text-white shadow-[0_0_30px_rgba(37,99,235,0.5)] scale-102'
                 : 'neo-btn-secondary text-zinc-300 hover:text-white'
@@ -344,7 +441,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           </Button>
         </div>
 
-        <div className="text-sm lg:text-base font-sans uppercase tracking-wider font-semibold text-zinc-300 flex items-center gap-2">
+        <div className="text-xs lg:text-sm font-sans uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-2">
           <span>D-PAD: ВЛЕВО/ВПРАВО • ВЫБОР: [ENTER]</span>
         </div>
       </div>

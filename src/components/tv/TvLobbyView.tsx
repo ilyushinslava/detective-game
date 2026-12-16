@@ -148,8 +148,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
   const playerEntries = Object.entries(connectedPlayers ?? players)
     .filter(([, player]) => !player.isDisconnected);
+  const readyCount = playerEntries.filter(([id]) => readyClients?.has(id)).length;
   const minimumPlayers = isPassAndPlay ? 1 : 2;
-  const allReady = playerEntries.every(([id]) => readyClients?.has(id));
+  const allReady = playerEntries.length > 0 && playerEntries.every(([id]) => readyClients?.has(id));
+  const cleanRoomCode = roomCode.trim();
   const waitingReason = playerEntries.length < minimumPlayers
     ? 'ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ ИГРОКОВ'
     : !isPassAndPlay && !allReady
@@ -225,7 +227,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             variant="secondary"
             tabIndex={0}
             onClick={onExit}
-            className={`neo-btn neo-btn-secondary shrink-0 px-2.5 sm:px-4 py-1.5 h-11 sm:h-9 rounded-neo-control text-xs font-display font-bold uppercase tracking-[0.2em] text-white/90 hover:text-white cursor-pointer ${remoteFocus}`}
+            className={`neo-btn neo-btn-secondary shrink-0 px-3 sm:px-4 py-1.5 min-h-[44px] rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-[0.2em] text-white/90 hover:text-white cursor-pointer ${remoteFocus}`}
           >
             В МЕНЮ
           </Button>
@@ -243,54 +245,75 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
       <div className="flex flex-col md:grid md:grid-cols-2 gap-2 md:gap-6 lg:gap-8 my-auto flex-1 min-h-0 items-stretch w-full max-w-7xl tv-lobby-wide:max-w-[100rem] mx-auto relative z-10 py-2">
         
-        {/* ЛЕВАЯ КОЛОНКА: QR + Морзе в стиле Тактильного досье */}
+        {/* ЛЕВАЯ КОЛОНКА: QR + Код комнаты + Морзе в стиле Тактильного досье */}
         <div className="neo-dossier-folder neo-dossier-folder--threat md:flex-col justify-between p-0 text-center shrink-0 md:h-full min-h-0">
-          <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-4 2xl:p-6">
-            <div className="text-rose-200/80 tracking-wide md:tracking-[0.35em] font-display font-bold text-xs tv-lobby-wide:text-base uppercase mb-1 md:mb-3">
+          <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-4 lg:p-5 2xl:p-6">
+            <div className="text-rose-200/90 tracking-wide md:tracking-[0.28em] font-display font-bold text-xs md:text-sm lg:text-base tv-lobby-wide:text-lg uppercase mb-1.5 md:mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
             </div>
 
-            {/* QR-код в рамке видоискателя */}
+            {/* QR-код в рамке видоискателя — крупный и контрастный для 2–3 м с дивана */}
             <div
-              className="relative p-1 md:p-2.5 lg:p-3 rounded-lg bg-background-main border border-white/15 mb-1 md:mb-3 transition-transform duration-300 hover:scale-102"
+              className="relative p-1.5 md:p-2.5 lg:p-3.5 rounded-neo-panel bg-background-main border border-white/20 mb-2 md:mb-3 shadow-[0_12px_36px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-102"
               style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-threat)' }}
             >
               <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-              <div className="p-1.5 md:p-2.5 lg:p-3 rounded bg-white shadow-[0_0_28px_rgba(255,255,255,0.2)]">
-                <QRCodeSVG value={joinUrl} size={260} level="M" className="size-24 md:size-48 lg:size-[260px]" />
+              <div className="p-2 md:p-3 lg:p-3.5 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
+                <QRCodeSVG
+                  value={joinUrl}
+                  size={320}
+                  level="M"
+                  className="size-24 md:size-48 lg:size-[min(264px,34dvh)] xl:size-[min(288px,36dvh)] 2xl:size-[min(320px,40dvh)]"
+                />
               </div>
             </div>
 
-            <div className="text-[11px] md:text-sm font-sans text-zinc-200 max-w-sm mx-auto leading-tight tv-lobby-wide:text-base">
+            <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 max-w-md mx-auto leading-tight tv-lobby-wide:text-lg">
               Наведите камеру смартфона для быстрого входа
             </div>
           </div>
 
-          {/* Блок Морзе за пунктирной перфорацией */}
-          <div className="neo-dossier-perforation relative z-10 w-1/2 md:w-full min-w-0 bg-background-main/70 p-2 md:p-4 2xl:px-6 2xl:py-5 flex flex-col justify-center items-center shrink-0">
-            <div className="text-sm font-display font-black uppercase tracking-[0.3em] text-rose-300 mb-2 tv-lobby-wide:text-lg">
-              КОД МОРЗЕ
-            </div>
+          {/* Блок кода комнаты и Морзе за пунктирной перфорацией */}
+          <div className="neo-dossier-perforation relative z-10 w-1/2 md:w-full min-w-0 bg-background-main/80 p-2 md:p-4 lg:px-5 lg:py-4 2xl:px-6 2xl:py-5 flex flex-col justify-center items-center gap-2 lg:gap-2.5 shrink-0">
+            {cleanRoomCode && (
+              <div className="w-full max-w-md rounded-neo-control border border-white/15 bg-background-surface/90 px-3 py-1.5 lg:px-4 lg:py-2 flex flex-wrap items-center justify-between gap-2 shadow-inner">
+                <span className="text-[11px] md:text-xs lg:text-sm font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
+                  КОД КОМНАТЫ
+                </span>
+                <span
+                  data-testid="tv-lobby-room-code"
+                  className="font-mono text-sm md:text-xl lg:text-2xl 2xl:text-3xl font-black uppercase tracking-[0.18em] text-white whitespace-normal [overflow-wrap:anywhere] drop-shadow-[0_0_14px_rgba(255,255,255,0.25)]"
+                >
+                  {cleanRoomCode}
+                </span>
+              </div>
+            )}
 
-            {/* Крупные визуальные пилюли точек и тире со свечением */}
-            <div className="flex items-center justify-center gap-1 md:gap-2 lg:gap-3.5 py-1 md:py-2 w-full md:min-h-11" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
-              {hasMorseCode ? displayMorse.split('').map((sym, idx) => (
-                <div
-                  key={idx}
-                  className={`flex items-center justify-center min-w-0 border border-white/40 ${
-                    sym === '.'
-                      ? 'size-2.5 md:size-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
-                      : 'w-5 h-2.5 md:w-16 md:h-7 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
-                  }`}
-                />
-              )) : <span className="text-sm text-white/75">Ожидание кода от сервера</span>}
-            </div>
+            <div className="flex flex-col items-center w-full">
+              <div className="text-xs md:text-sm lg:text-base font-display font-black uppercase tracking-[0.28em] text-rose-300 mb-1.5 tv-lobby-wide:text-lg">
+                КОД МОРЗЕ
+              </div>
 
-            <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 mt-2 font-medium leading-tight">
-              Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
+              {/* Крупные визуальные пилюли точек и тире со свечением */}
+              <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3.5 py-1 md:py-1.5 w-full md:min-h-10" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
+                {hasMorseCode ? displayMorse.split('').map((sym, idx) => (
+                  <div
+                    key={idx}
+                    className={`flex items-center justify-center min-w-0 border border-white/50 ${
+                      sym === '.'
+                        ? 'size-2.5 md:size-6 lg:size-7 2xl:size-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                        : 'w-5 h-2.5 md:w-14 md:h-6 lg:w-16 lg:h-7 2xl:w-20 2xl:h-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                    }`}
+                  />
+                )) : <span className="text-sm lg:text-base text-white/75">Ожидание кода от сервера</span>}
+              </div>
+
+              <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 mt-1.5 font-medium leading-tight">
+                Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
+              </div>
             </div>
           </div>
         </div>
@@ -311,7 +334,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   data-tv-format-default
                   aria-pressed={!isPassAndPlay}
                   onClick={() => setIsPassAndPlay(false)}
-                  className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     !isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
                       : 'text-zinc-300 hover:text-white'
@@ -324,7 +347,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   tabIndex={0}
                   aria-pressed={isPassAndPlay}
                   onClick={() => setIsPassAndPlay(true)}
-                  className={`min-h-11 md:min-h-0 px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
                     isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
                       : 'text-zinc-300 hover:text-white'
@@ -394,10 +417,32 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
           {/* Секция 2: Зона «ИГРОКИ» — компактная сетка без скроллбара */}
           <div className="neo-panel p-2.5 md:p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-blue-500/50 shadow-neo-tv-panel flex-1 flex flex-col justify-between min-h-0">
-            <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 mb-2 shrink-0">
-              <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-200">
-                ИГРОКИ В СЕТИ ({playerEntries.length})
-              </span>
+            <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 mb-2 shrink-0">
+              <div className="flex flex-wrap items-center gap-2.5">
+                <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-100">
+                  ИГРОКИ В СЕТИ ({playerEntries.length})
+                </span>
+                {playerEntries.length > 0 && !isPassAndPlay && (
+                  <span
+                    data-testid="tv-lobby-ready-counter"
+                    className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full border text-xs lg:text-sm font-mono font-bold uppercase tracking-wider ${
+                      allReady && playerEntries.length >= minimumPlayers
+                        ? 'bg-blue-950/80 border-blue-400/60 text-blue-200 shadow-[0_0_12px_rgba(37,99,235,0.3)]'
+                        : 'bg-background-main/80 border-white/15 text-zinc-200'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 rounded-full ${
+                        allReady && playerEntries.length >= minimumPlayers
+                          ? 'bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.9)]'
+                          : 'bg-zinc-500'
+                      }`}
+                    />
+                    ГОТОВЫ: {readyCount}/{playerEntries.length}
+                  </span>
+                )}
+              </div>
               <span className="text-xs md:text-sm xl:text-base font-sans text-zinc-300 font-medium">
                 {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
               </span>
@@ -407,18 +452,19 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               {playerEntries.length === 0 ? (
                 <div className="col-span-2 p-5 rounded-neo-panel border border-dashed border-white/15 bg-white/[0.02] flex flex-col items-center justify-center text-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
-                  <span className="text-sm font-display font-bold uppercase tracking-wider text-white/75">
+                  <span className="text-sm lg:text-base font-display font-bold uppercase tracking-wider text-white/80">
                     Подключитесь по QR-коду
                   </span>
                 </div>
               ) : (
                 playerEntries.map(([id, player], idx) => {
-                  const isReady = readyClients?.has(id);
+                  const isReady = Boolean(readyClients?.has(id));
                   const portraitSrc = getCharacterPortraitPath(`c${(idx % 9) + 1}`);
                   return (
                     <div
                       key={id}
-                      className={`neo-dossier-folder neo-enter-dossier ${isReady ? 'neo-dossier-folder--law' : ''} min-w-0`}
+                      data-player-ready={isReady ? 'true' : 'false'}
+                      className={`neo-dossier-folder neo-enter-dossier ${isReady ? 'neo-dossier-folder--law ring-1 ring-blue-500/35' : ''} min-w-0`}
                     >
                       <div className="neo-dossier-stub w-5 md:w-9 px-1">
                         {player.isHost ? (
@@ -441,7 +487,9 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                         )}
                       </div>
                       <div className="relative z-10 flex min-w-0 flex-1 items-center gap-1.5 md:gap-3 px-1.5 md:px-3 py-1.5 md:py-2.5 tv-lobby-wide:px-4">
-                        <div className="w-7 h-9 md:w-12 md:h-14 rounded overflow-hidden border border-white/20 bg-background-main shrink-0">
+                        <div className={`w-7 h-9 md:w-12 md:h-14 rounded-neo-badge overflow-hidden border bg-background-main shrink-0 ${
+                          isReady ? 'border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.28)]' : 'border-white/20 opacity-85'
+                        }`}>
                           <img
                             src={portraitSrc}
                             alt=""
@@ -449,20 +497,21 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="min-w-0 flex-1 flex flex-col items-start gap-1 md:flex-row md:items-center md:gap-3">
+                        <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2.5">
                           <div className="min-w-0 md:flex-1">
                             <div className="whitespace-normal [overflow-wrap:anywhere] leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
                               {player.nickname}
                             </div>
-                            {!isReady && (
-                              <div className="mt-1 font-sans text-[11px] md:text-sm font-medium text-zinc-400 2xl:text-base">
-                                Не готов
-                              </div>
-                            )}
                           </div>
-                          {isReady && (
-                            <span className="neo-dossier-stamp shrink-0">
+                          {isReady ? (
+                            <span className="neo-dossier-stamp shrink-0 inline-flex items-center gap-1.5 lg:text-sm 2xl:text-base">
+                              <span aria-hidden="true" className="size-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.95)]" />
                               Готов
+                            </span>
+                          ) : (
+                            <span className="shrink-0 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] md:text-xs lg:text-sm font-bold uppercase tracking-wider text-zinc-200">
+                              <span aria-hidden="true" className="size-2 rounded-full border border-zinc-400 bg-zinc-800" />
+                              Не готов
                             </span>
                           )}
                         </div>

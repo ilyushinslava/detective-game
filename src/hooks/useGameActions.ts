@@ -80,6 +80,7 @@ export interface ActionItem {
   label: string;
   onClick: () => void;
   disabled?: boolean;
+  disabledReason?: string;
   className?: string;
 }
 
@@ -451,12 +452,19 @@ export function useGameActions({
     const actions: ActionItem[] = [];
     const isGameOver = gameState.winner !== null;
 
+    const baseLockReason = isGameOver
+      ? "Матч завершён"
+      : !isHumanTurn
+        ? "Ход соперника"
+        : undefined;
+
     if (gameState.mode === "LINE_UP") {
       actions.push({
         id: "duel_ask",
         label: "Каталог вопросов",
         onClick: () => setIsQuestionCatalogOpen(true),
         disabled: !isHumanTurn || isGameOver,
+        disabledReason: baseLockReason,
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
@@ -471,6 +479,7 @@ export function useGameActions({
         })`,
         onClick: () => setIsCandidatesSheetOpen(true),
         disabled: isGameOver,
+        disabledReason: isGameOver ? "Матч завершён" : undefined,
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
@@ -479,6 +488,7 @@ export function useGameActions({
         label: "Обвинение",
         onClick: () => setIsAccuseModalOpen(true),
         disabled: !isHumanTurn || !selectedId || isGameOver,
+        disabledReason: baseLockReason ?? (!selectedId ? "Выберите цель" : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 col-span-2 active:scale-[0.98]",
       });
@@ -509,6 +519,15 @@ export function useGameActions({
           !isNeighbor ||
           isGameOver ||
           !selectedCharacter?.isAlive,
+        disabledReason:
+          baseLockReason ??
+          (!selectedId
+            ? "Выберите цель"
+            : !selectedCharacter?.isAlive
+              ? "Уже выбыл"
+              : !isNeighbor
+                ? "Нужен сосед"
+                : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
@@ -522,6 +541,15 @@ export function useGameActions({
           !isSelfOrNeighbor ||
           isGameOver ||
           !selectedCharacter?.isAlive,
+        disabledReason:
+          baseLockReason ??
+          (!selectedId
+            ? "Выберите цель"
+            : !selectedCharacter?.isAlive
+              ? "Уже выбыл"
+              : !isSelfOrNeighbor
+                ? "Нужен сосед"
+                : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
@@ -530,12 +558,19 @@ export function useGameActions({
         label: "Зачистка",
         onClick: handleCleanup,
         disabled: !isHumanTurn || !isCleanupAvailable,
+        disabledReason:
+          (!isHumanTurn ? "Ход соперника" : !isCleanupAvailable ? "Нет выбывших" : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-zinc-900 to-red-950 hover:from-red-900 hover:via-zinc-800 hover:to-red-900 text-red-200 hover:text-white border border-red-600/70 shadow-[0_8px_20px_rgba(220,38,38,0.35)] disabled:opacity-40 text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
     } else {
       if (isKillerView) {
         if (gameState.mode === "THIEF_HUNT") {
+          const isRobInRange = Boolean(
+            selectedId &&
+              (killerAdjacentIds.includes(selectedId) ||
+                selectedId === gameState.killerSecretId)
+          );
           actions.push({
             id: "rob_basic",
             label: "Кража",
@@ -543,10 +578,18 @@ export function useGameActions({
             disabled:
               !isHumanTurn ||
               !selectedId ||
-              (!killerAdjacentIds.includes(selectedId) &&
-                selectedId !== gameState.killerSecretId) ||
+              !isRobInRange ||
               isGameOver ||
               Boolean(selectedCharacter?.isRobbed),
+            disabledReason:
+              baseLockReason ??
+              (!selectedId
+                ? "Выберите цель"
+                : selectedCharacter?.isRobbed
+                  ? "Уже ограблен"
+                  : !isRobInRange
+                    ? "Нужен сосед"
+                    : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
@@ -555,6 +598,7 @@ export function useGameActions({
             label: "Конспирация",
             onClick: () => setIsHandSheetOpen(true),
             disabled: !isHumanTurn || isGameOver,
+            disabledReason: baseLockReason,
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
@@ -568,6 +612,13 @@ export function useGameActions({
               !selectedId ||
               !killerAdjacentIds.includes(selectedId) ||
               isGameOver,
+            disabledReason:
+              baseLockReason ??
+              (!selectedId
+                ? "Выберите цель"
+                : !killerAdjacentIds.includes(selectedId)
+                  ? "Нужен сосед"
+                  : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
@@ -577,37 +628,51 @@ export function useGameActions({
           actions.push({
             id: "escape_maniac",
             label: "Конспирация",
-                          onClick: handleEscapeManiac,
+              onClick: handleEscapeManiac,
               disabled:
                 !isHumanTurn ||
                 gameState.evidenceDeck.length < 2 ||
                 isGameOver,
+              disabledReason:
+                baseLockReason ??
+                (gameState.evidenceDeck.length < 2 ? "Мало карт" : undefined),
               className:
                 "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
         }
       } else {
-        actions.push({
-          id: "accuse_basic",
-          label: "Задержание",
-          onClick: handleAccuse,
-          disabled: (() => {
-            if (
-              !isHumanTurn ||
-              !selectedId ||
-              !selectedCharacter?.isAlive ||
-              selectedCharacter?.isExonerated ||
-              isGameOver
-            )
-              return true;
-            return !isPoliceAccuseTargetInRange(
+        const isAccuseInRange = Boolean(
+          selectedId &&
+            isPoliceAccuseTargetInRange(
               gameState.board,
               gameState.mode,
               gameState.detectiveSecretId,
               gameState.uniformedOfficers,
               selectedId
-            );
-          })(),
+            )
+        );
+        actions.push({
+          id: "accuse_basic",
+          label: "Задержание",
+          onClick: handleAccuse,
+          disabled:
+            !isHumanTurn ||
+            !selectedId ||
+            !selectedCharacter?.isAlive ||
+            Boolean(selectedCharacter?.isExonerated) ||
+            isGameOver ||
+            !isAccuseInRange,
+          disabledReason:
+            baseLockReason ??
+            (!selectedId
+              ? "Выберите цель"
+              : !selectedCharacter?.isAlive
+                ? "Уже выбыл"
+                : selectedCharacter?.isExonerated
+                  ? "Есть алиби"
+                  : !isAccuseInRange
+                    ? "Нужен сосед"
+                    : undefined),
           className:
             "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
         });
@@ -625,6 +690,15 @@ export function useGameActions({
               isGameOver ||
               !isSelectedOfficer ||
               gameState.evidenceDeck.length === 0,
+            disabledReason:
+              baseLockReason ??
+              (!selectedId
+                ? "Выберите офицера"
+                : !isSelectedOfficer
+                  ? "Нужен офицер"
+                  : gameState.evidenceDeck.length === 0
+                    ? "Колода пуста"
+                    : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-all cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
@@ -637,6 +711,8 @@ export function useGameActions({
           label: "Зачистка",
           onClick: handleCleanup,
           disabled: !isHumanTurn || !isCleanupAvailable,
+          disabledReason:
+            !isHumanTurn ? "Ход соперника" : !isCleanupAvailable ? "Нет выбывших" : undefined,
           className:
             "py-1.5 sm:py-2 md:py-3.5 bg-zinc-900 border border-zinc-700 text-zinc-300 disabled:opacity-50 text-[9px] sm:text-[10px] md:text-xs font-bold rounded-xl transition disabled:cursor-not-allowed flex items-center justify-center gap-2",
         });

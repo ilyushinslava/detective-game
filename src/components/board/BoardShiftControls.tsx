@@ -109,18 +109,18 @@ function getArrowClassName(
   hasAnyHighlight: boolean,
   baseSize: string
 ) {
-  const sharedBase = `${baseSize} shrink-0 rounded-md flex items-center justify-center p-0 select-none outline-none focus:outline-none transition-colors duration-150`;
+  const sharedBase = `${baseSize} shrink-0 rounded-md flex items-center justify-center p-0 select-none touch-manipulation outline-none focus:outline-none transition-[background-color,border-color,color,transform,opacity] duration-150`;
   if (isBlocked || isOpposite) {
     return `${sharedBase} border bg-zinc-950/40 text-zinc-500 border-zinc-800/50 cursor-not-allowed opacity-30`;
   }
   if (isHighlighted) {
-    return `${sharedBase} border-2 bg-blue-600/30 border-blue-400 text-blue-200 shadow-[0_0_15px_rgba(37,99,235,0.6)] ring-2 ring-blue-400/80 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-blue-400`;
+    return `${sharedBase} border-2 bg-blue-600/30 border-blue-400 text-blue-200 shadow-[0_0_15px_rgba(37,99,235,0.6)] ring-2 ring-blue-400/80 cursor-pointer active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-blue-400`;
   }
   if (isActive) {
-    return `${sharedBase} border bg-zinc-800 border-white/80 text-white shadow-[0_0_12px_rgba(255,255,255,0.5)] ring-1 ring-white/40 cursor-pointer active:scale-95 focus-visible:ring-2 focus-visible:ring-white/60`;
+    return `${sharedBase} border bg-zinc-800 border-white/80 text-white shadow-[0_0_12px_rgba(255,255,255,0.5)] ring-1 ring-white/40 cursor-pointer active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white/60`;
   }
   const dimmedClass = hasAnyHighlight ? "opacity-35" : "";
-  return `${sharedBase} border bg-zinc-950/75 hover:bg-zinc-900/90 active:bg-zinc-800 border-white/15 hover:border-white/35 text-zinc-300 group-hover:text-white hover:text-white active:text-white cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] active:scale-95 touch-manipulation focus-visible:ring-2 focus-visible:ring-white/40 group ${dimmedClass}`;
+  return `${sharedBase} border bg-zinc-950/75 hover:bg-zinc-900/90 active:bg-zinc-800 border-white/15 hover:border-white/35 text-zinc-300 group-hover:text-white hover:text-white active:text-white cursor-pointer shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] active:scale-[0.98] focus-visible:ring-2 focus-visible:ring-white/60 group ${dimmedClass}`;
 }
 
 export const ColShiftBar: React.FC<ColShiftControlsProps> = ({

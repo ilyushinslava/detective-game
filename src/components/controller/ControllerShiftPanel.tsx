@@ -52,7 +52,7 @@ export function ControllerShiftPanel({
   if (shiftStep === 'IDLE') return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/85 sm:bg-neo-scrim/75 sm:backdrop-blur-sm select-none">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/85 select-none">
       <motion.div
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
@@ -168,14 +168,17 @@ export function ControllerShiftPanel({
                       onFocus={() => !isDirUndo('LEFT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
                       onMouseLeave={() => updateLinePreview({ type: 'ROW', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('LEFT')}
+                      title={isDirUndo('LEFT') ? 'Anti-Undo: отмена предыдущего хода соперника запрещена' : undefined}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
+                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${isDirUndo('LEFT') ? 'bg-zinc-600/50' : 'bg-blue-600'}`} />
                       <Icons.ArrowLeft />
-                      <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВЛЕВО</div>
-                      <span className="text-[11px] font-mono text-blue-200">
-                        {isDirUndo('LEFT') && 'Anti-Undo'}
-                      </span>
+                      <div className="font-display text-xs font-bold uppercase tracking-wider">ВЛЕВО</div>
+                      {isDirUndo('LEFT') && (
+                        <span className="text-[11px] font-mono text-rose-300/90">
+                          Запрещено · Anti-Undo
+                        </span>
+                      )}
                     </Button>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('RIGHT')}
@@ -183,14 +186,17 @@ export function ControllerShiftPanel({
                       onFocus={() => !isDirUndo('RIGHT') && updateLinePreview({ type: 'ROW', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
                       onMouseLeave={() => updateLinePreview({ type: 'ROW', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('RIGHT')}
+                      title={isDirUndo('RIGHT') ? 'Anti-Undo: отмена предыдущего хода соперника запрещена' : undefined}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
+                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${isDirUndo('RIGHT') ? 'bg-zinc-600/50' : 'bg-blue-600'}`} />
                       <Icons.ArrowRight />
-                      <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВПРАВО</div>
-                      <span className="text-[11px] font-mono text-blue-200">
-                        {isDirUndo('RIGHT') && 'Anti-Undo'}
-                      </span>
+                      <div className="font-display text-xs font-bold uppercase tracking-wider">ВПРАВО</div>
+                      {isDirUndo('RIGHT') && (
+                        <span className="text-[11px] font-mono text-rose-300/90">
+                          Запрещено · Anti-Undo
+                        </span>
+                      )}
                     </Button>
                   </>
                 ) : (
@@ -201,14 +207,17 @@ export function ControllerShiftPanel({
                       onFocus={() => !isDirUndo('UP') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'BACKWARD' }, { silent: true })}
                       onMouseLeave={() => updateLinePreview({ type: 'COL', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('UP')}
+                      title={isDirUndo('UP') ? 'Anti-Undo: отмена предыдущего хода соперника запрещена' : undefined}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
+                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${isDirUndo('UP') ? 'bg-zinc-600/50' : 'bg-blue-600'}`} />
                       <Icons.ArrowUp />
-                      <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВВЕРХ</div>
-                      <span className="text-[11px] font-mono text-blue-200">
-                        {isDirUndo('UP') && 'Anti-Undo'}
-                      </span>
+                      <div className="font-display text-xs font-bold uppercase tracking-wider">ВВЕРХ</div>
+                      {isDirUndo('UP') && (
+                        <span className="text-[11px] font-mono text-rose-300/90">
+                          Запрещено · Anti-Undo
+                        </span>
+                      )}
                     </Button>
                     <Button variant="law"
                       onClick={() => handleExecuteShift('DOWN')}
@@ -216,14 +225,17 @@ export function ControllerShiftPanel({
                       onFocus={() => !isDirUndo('DOWN') && updateLinePreview({ type: 'COL', index: selectedIndex, direction: 'FORWARD' }, { silent: true })}
                       onMouseLeave={() => updateLinePreview({ type: 'COL', index: selectedIndex }, { silent: true })}
                       disabled={isDirUndo('DOWN')}
+                      title={isDirUndo('DOWN') ? 'Anti-Undo: отмена предыдущего хода соперника запрещена' : undefined}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
+                      <span aria-hidden="true" className={`absolute inset-y-0 left-0 w-1.5 ${isDirUndo('DOWN') ? 'bg-zinc-600/50' : 'bg-blue-600'}`} />
                       <Icons.ArrowDown />
-                      <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВНИЗ</div>
-                      <span className="text-[11px] font-mono text-blue-200">
-                        {isDirUndo('DOWN') && 'Anti-Undo'}
-                      </span>
+                      <div className="font-display text-xs font-bold uppercase tracking-wider">ВНИЗ</div>
+                      {isDirUndo('DOWN') && (
+                        <span className="text-[11px] font-mono text-rose-300/90">
+                          Запрещено · Anti-Undo
+                        </span>
+                      )}
                     </Button>
                   </>
                 )}
@@ -305,9 +317,15 @@ export function ControllerShiftPanel({
               <Button variant="law"
                 onClick={handleConfirmShift}
                 disabled={isUndoMove}
-                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation"
+                title={isUndoMove ? 'Anti-Undo: отмена предыдущего хода соперника запрещена' : undefined}
+                className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation flex-col"
               >
-                Подтвердить
+                <span>Подтвердить</span>
+                {isUndoMove && (
+                  <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-rose-300/90 leading-tight">
+                    Anti-Undo
+                  </span>
+                )}
               </Button>
             </div>
           )}

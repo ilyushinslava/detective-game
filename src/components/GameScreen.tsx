@@ -409,6 +409,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
                 cleanupAction={cleanupAction}
                 isCleanupAvailable={isCleanupAvailable}
                 isDetectiveView={isDetectiveView}
+                isHumanTurn={isHumanTurn}
                 selectedCharacter={selectedCharacter}
                 setIsHandSheetOpen={setIsHandSheetOpen}
                 layout="grid"

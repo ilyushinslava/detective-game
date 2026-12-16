@@ -1163,25 +1163,62 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const controllerActions = [
       ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: 'Маневр', isRed: false, requiresTarget: false }]),
       ...getAvailableActionDescriptors(gameState, playerRole),
-    ].map((act) => ({
-      id: act.id,
-      label: act.label,
-      compactPair:
-        (gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC")) ||
-        (gameState.mode === "SECRET_SERVICE" && (act.id === "INTERROGATE" || act.id === "CLEANUP")),
-      disabled:
+    ].map((act) => {
+      const isOfficerSelected = Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId));
+      const duelAccusedList = gameState.accusedTargets?.[playerRole] ?? [];
+      const duelMaxAccusations = gameState.maxAccusations ?? 3;
+      const isAlreadyAccusedInDuel = Boolean(selectedTargetId && duelAccusedList.includes(selectedTargetId));
+      const isDuelAttemptsExhausted = duelAccusedList.length >= duelMaxAccusations;
+
+      const isDisabled =
         activeAIThinking ||
         (act.id === 'DUEL_ACCUSE' ? !canAccuseInDuel :
           act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
         (act.id === 'ACCUSE' &&
           gameState.mode === 'THIEF_HUNT' &&
-          Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId))) ||
+          isOfficerSelected) ||
         (act.id === 'SWEAR_IN_OFFICER' &&
           (!selectedTargetId ||
-            !gameState.uniformedOfficers?.includes(selectedTargetId) ||
-            gameState.evidenceDeck?.length === 0)),
-      onClick: () => handleExecuteAction(act),
-    }));
+            !isOfficerSelected ||
+            gameState.evidenceDeck?.length === 0));
+
+      const disabledReason = !isDisabled
+        ? undefined
+        : activeAIThinking
+          ? 'Ход соперника'
+          : act.id === 'DUEL_ACCUSE'
+            ? (!selectedTargetId || !pendingTargetCharacter
+                ? 'Выберите цель'
+                : isAlreadyAccusedInDuel
+                  ? 'Уже проверен'
+                  : isDuelAttemptsExhausted
+                    ? 'Попытки исчерпаны'
+                    : 'Недоступно')
+            : act.id === 'EXONERATE' && handIds.length === 0
+              ? 'Нет карт алиби'
+              : act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT' && isOfficerSelected
+                ? 'Это офицер'
+                : act.id === 'SWEAR_IN_OFFICER'
+                  ? (!selectedTargetId
+                      ? 'Выберите офицера'
+                      : !isOfficerSelected
+                        ? 'Нужен офицер'
+                        : 'Колода пуста')
+                  : act.requiresTarget && neighbors.length === 0
+                    ? 'Нет целей рядом'
+                    : undefined;
+
+      return {
+        id: act.id,
+        label: act.label,
+        compactPair:
+          (gameState.mode === "MANIAC_VS_OPERATIVE" && (act.id === "CLEANUP" || act.id === "ESCAPE_MANIAC")) ||
+          (gameState.mode === "SECRET_SERVICE" && (act.id === "INTERROGATE" || act.id === "CLEANUP")),
+        disabled: isDisabled,
+        disabledReason,
+        onClick: () => handleExecuteAction(act),
+      };
+    });
 
   return (
     <div
@@ -1697,7 +1734,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Модальное окно подтверждения действия */}
       {pendingAction && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/90 font-sans select-none">
           <div
             style={{ '--neo-vf-color': pendingAction.isRed ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
             className={`neo-modal-dossier ${
@@ -1772,11 +1809,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
             <div className="relative z-10 neo-dossier-perforation pt-4 grid grid-cols-2 gap-3 w-full">
               <button
+                type="button"
                 onClick={() => {
                   triggerHaptic('light');
                   setPendingAction(null);
                 }}
-                className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation"
+                className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation select-none enabled:active:scale-[0.98]"
               >
                 Отмена
               </button>
@@ -1784,7 +1822,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 type="button"
                 disabled={isAwaitingTurnEnd || isSubmittingAction}
                 onClick={handleConfirmAction}
-                className={`relative overflow-hidden min-h-[44px] py-3.5 pl-4 pr-3 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation flex items-center justify-center gap-2 ${
+                className={`relative overflow-hidden min-h-[44px] py-3.5 pl-4 pr-3 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation select-none enabled:active:scale-[0.98] flex items-center justify-center gap-2 ${
                   pendingAction.isRed ? 'neo-button-danger' : 'neo-button-law'
                 }`}
               >

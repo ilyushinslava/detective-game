@@ -6,6 +6,7 @@ export interface ActionButtonItem {
   id: string;
   label: string;
   disabled?: boolean;
+  disabledReason?: string;
   isRed?: boolean;
   compactPair?: boolean;
   onClick: () => void;
@@ -16,12 +17,13 @@ interface ActionButtonsBarProps {
   controllerLayout?: boolean;
   cleanupAction?: {
     disabled?: boolean;
+    disabledReason?: string;
     onClick: () => void;
   } | null;
   className?: string;
 }
 
-const actionButtonClass = "relative overflow-hidden w-full min-h-[44px] !h-auto py-2.5 pl-4 pr-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation";
+const actionButtonClass = "relative overflow-hidden w-full min-h-[44px] !h-auto py-2 pl-4 pr-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation select-none";
 
 export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
   actions,
@@ -71,11 +73,13 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               upperId === 'QUESTION' ||
               upperId === 'DUEL_ASK_QUESTION');
           const variant = isThreat ? "danger" : isLaw ? "law" : isAmber ? "reward" : "secondary";
-          const spineClass = isThreat
-            ? "bg-rose-600"
-            : isAmber
-              ? "bg-accent-warning"
-              : "bg-blue-600";
+          const spineClass = act.disabled
+            ? "bg-zinc-600/50"
+            : isThreat
+              ? "bg-rose-600"
+              : isAmber
+                ? "bg-accent-warning"
+                : "bg-blue-600";
 
           return (
             <Button
@@ -86,13 +90,21 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               data-compact-pair={controllerLayout && act.compactPair ? true : undefined}
               onClick={act.onClick}
               disabled={act.disabled}
+              title={act.disabled ? act.disabledReason : undefined}
               className={actionButtonClass}
             >
               <span
                 aria-hidden="true"
                 className={`absolute inset-y-0 left-0 w-1.5 ${spineClass}`}
               />
-              <span className="whitespace-normal break-words">{act.label}</span>
+              <span className="flex flex-col items-center justify-center min-w-0 leading-tight">
+                <span className="whitespace-normal break-words">{act.label}</span>
+                {act.disabled && act.disabledReason && (
+                  <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 whitespace-normal break-words leading-tight">
+                    {act.disabledReason}
+                  </span>
+                )}
+              </span>
             </Button>
           );
         })}
@@ -104,13 +116,21 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
           icon={renderIcon("CLEANUP")}
           onClick={cleanupAction.onClick}
           disabled={cleanupAction.disabled}
+          title={cleanupAction.disabled ? cleanupAction.disabledReason : undefined}
           className={actionButtonClass}
         >
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-1.5 bg-rose-600"
+            className={`absolute inset-y-0 left-0 w-1.5 ${cleanupAction.disabled ? "bg-zinc-600/50" : "bg-rose-600"}`}
           />
-          <span className="whitespace-normal break-words">Зачистка</span>
+          <span className="flex flex-col items-center justify-center min-w-0 leading-tight">
+            <span className="whitespace-normal break-words">Зачистка</span>
+            {cleanupAction.disabled && cleanupAction.disabledReason && (
+              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 whitespace-normal break-words leading-tight">
+                {cleanupAction.disabledReason}
+              </span>
+            )}
+          </span>
         </Button>
       )}
     </div>

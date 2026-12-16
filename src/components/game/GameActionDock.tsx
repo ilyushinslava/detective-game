@@ -6,6 +6,7 @@ export interface TargetAction {
   id: string;
   label: string;
   disabled?: boolean;
+  disabledReason?: string;
   className?: string;
   onClick: () => void;
 }
@@ -15,6 +16,7 @@ export interface GameActionButtonsProps {
   targetActions: TargetAction[];
   cleanupAction?: {
     disabled?: boolean;
+    disabledReason?: string;
     onClick: () => void;
   } | null;
   isCleanupAvailable: boolean;
@@ -34,6 +36,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
   cleanupAction,
   isCleanupAvailable,
   isDetectiveView,
+  isHumanTurn = true,
   selectedCharacter,
   setIsHandSheetOpen,
   layout = "horizontal",
@@ -81,21 +84,34 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           action.id.includes("escape");
 
         const colorClasses = isRed
-          ? "neo-button-danger active:scale-[0.97]"
+          ? "neo-button-danger"
           : isBlue
-          ? "neo-button-primary active:scale-[0.97]"
+          ? "neo-button-primary"
           : isAmber
-          ? "neo-button-reward text-amber-100 active:scale-[0.97]"
+          ? "neo-button-reward text-amber-100"
           : isDisguise
-          ? "neo-button-secondary active:scale-[0.97]"
-          : "neo-button-primary active:scale-[0.97]";
+          ? "neo-button-secondary"
+          : "neo-button-primary";
+
+        const resolvedDisabledReason = action.disabled
+          ? action.disabledReason ??
+            (gameState.winner
+              ? "Матч завершён"
+              : !isHumanTurn
+                ? "Ход соперника"
+                : !selectedCharacter
+                  ? "Выберите цель"
+                  : undefined)
+          : undefined;
 
         return (
           <button
             key={action.id}
+            type="button"
             onClick={action.onClick}
             disabled={action.disabled}
-            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed rounded-neo-control shadow-md ${colorClasses} ${
+            title={resolvedDisabledReason}
+            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -132,8 +148,15 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
               </svg>
             )}
-            <span className="min-w-0 break-words text-center leading-tight">
-              {selectedCharacter && !action.disabled ? `${action.label}` : action.label}
+            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 break-words text-center leading-tight">
+                {action.label}
+              </span>
+              {resolvedDisabledReason && (
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal break-words">
+                  {resolvedDisabledReason}
+                </span>
+              )}
             </span>
           </button>
         );
@@ -141,11 +164,15 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
 
       {showDossier && (() => {
         const idx = itemIndex++;
+        const isDossierDisabled = Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0);
+        const dossierDisabledReason = isDossierDisabled ? "Выберите роль" : undefined;
         return (
           <button
+            type="button"
             onClick={() => setIsHandSheetOpen(true)}
-            disabled={Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0)}
-            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-primary active:scale-[0.97] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none transition-all disabled:opacity-40 disabled:cursor-not-allowed shadow-md ${
+            disabled={isDossierDisabled}
+            title={dossierDisabledReason}
+            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -153,8 +180,15 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1-2.5-2.5z" />
               <path d="M6 6h10M6 10h10M6 14h6" />
             </svg>
-            <span className="min-w-0 break-words text-center leading-tight">
-              Досье ({gameState.detectiveHand.length})
+            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 break-words text-center leading-tight">
+                Досье ({gameState.detectiveHand.length})
+              </span>
+              {dossierDisabledReason && (
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight">
+                  {dossierDisabledReason}
+                </span>
+              )}
             </span>
           </button>
         );
@@ -162,11 +196,16 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
 
       {showCleanup && cleanupAction && (() => {
         const idx = itemIndex++;
+        const cleanupDisabledReason = cleanupAction.disabled
+          ? cleanupAction.disabledReason ?? (!isHumanTurn ? "Ход соперника" : "Нет выбывших")
+          : undefined;
         return (
           <button
+            type="button"
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
-            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-danger active:scale-[0.97] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1.5 select-none shadow-md ${
+            title={cleanupDisabledReason}
+            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -174,7 +213,14 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               <circle cx="12" cy="12" r="9" />
               <path d="M9 10h.01M15 10h.01M10 15h4" />
             </svg>
-            <span className="min-w-0 break-words text-center leading-tight">Зачистка</span>
+            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 break-words text-center leading-tight">Зачистка</span>
+              {cleanupDisabledReason && (
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight">
+                  {cleanupDisabledReason}
+                </span>
+              )}
+            </span>
           </button>
         );
       })()}
@@ -271,6 +317,15 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
       if (enabledTargetActions.length > 0) {
         return `Цель: ${selectedCharacter.name}`;
       }
+      if (!selectedCharacter.isAlive) {
+        return "Персонаж уже выбыл";
+      }
+      if (selectedCharacter.isExonerated) {
+        return "У персонажа уже есть алиби";
+      }
+      if (selectedCharacter.isRobbed) {
+        return "Персонаж уже ограблен";
+      }
       return gameState.mode === "LINE_UP"
         ? "Выберите подозреваемого"
         : "Выберите соседа или манёвр";
@@ -287,7 +342,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   return (
     <footer
       data-testid="unified-action-console"
-      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t rounded-t-neo-panel bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-md shadow-neo-panel px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors ${
+      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t rounded-t-neo-panel bg-background-surface/95 shadow-neo-panel px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors select-none ${
         isWaiting
           ? "border-border-subtle"
           : isDetectiveView
@@ -334,6 +389,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             cleanupAction={cleanupAction}
             isCleanupAvailable={isCleanupAvailable}
             isDetectiveView={isDetectiveView}
+            isHumanTurn={isHumanTurn}
             selectedCharacter={selectedCharacter}
             setIsHandSheetOpen={setIsHandSheetOpen}
             layout="horizontal"

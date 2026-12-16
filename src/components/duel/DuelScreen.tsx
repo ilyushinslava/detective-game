@@ -143,6 +143,20 @@ export const DuelScreen = ({
   const canAct = !readOnly && !gameState.winner && !isTurnTimerPaused &&
     playerRole === gameState.currentTurn && !timeout;
 
+  const duelActionLockReason = canAct
+    ? undefined
+    : gameState.winner
+      ? "Матч завершён"
+      : readOnly
+        ? "Только просмотр"
+        : isTurnTimerPaused
+          ? "Пауза"
+          : timeout
+            ? "Время вышло"
+            : "Ход соперника";
+
+  const passDisabledReason = duelActionLockReason ?? (isOnline ? "По таймеру" : undefined);
+
   useEffect(() => {
     if (isOnline || gameState.winner || !timeout) return;
     if (timeout === "match") onDispatchAction({ type: "RESOLVE_DUEL_TIE_BREAK" });
@@ -383,16 +397,24 @@ export const DuelScreen = ({
             setIsCatalogOpen(true);
           }}
           disabled={!canAct}
-          className="flex-[1.45] min-w-0 !h-11 min-h-[44px] !px-2.5 sm:!px-3 text-white font-black text-xs lg:!h-14 lg:text-base uppercase tracking-wider gap-1.5"
+          title={duelActionLockReason}
+          className="flex-[1.45] min-w-0 !h-auto min-h-[44px] py-1.5 !px-2.5 sm:!px-3 font-black text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Question />
-          <span className="whitespace-nowrap">Задать вопрос</span>
+          <span className="flex flex-col items-center justify-center leading-tight min-w-0">
+            <span className="whitespace-nowrap">Задать вопрос</span>
+            {duelActionLockReason && (
+              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-nowrap">
+                {duelActionLockReason}
+              </span>
+            )}
+          </span>
         </Button>
 
         <Button
           variant="secondary"
           onClick={() => setIsCandidatesOpen(true)}
-          className="flex-1 min-w-0 !h-11 min-h-[44px] !px-2.5 sm:!px-3 text-white font-bold text-xs lg:!h-14 lg:text-base uppercase tracking-wider gap-1.5"
+          className="flex-1 min-w-0 !h-auto min-h-[44px] py-1.5 !px-2.5 sm:!px-3 text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Folder />
           <span className="whitespace-nowrap">Досье</span>
@@ -402,15 +424,23 @@ export const DuelScreen = ({
           variant="secondary"
           onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
           disabled={!canAct || isOnline}
-          className="flex-1 min-w-0 !h-11 min-h-[44px] !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:!h-14 lg:text-base uppercase tracking-wider"
+          title={passDisabledReason}
+          className="flex-1 min-w-0 !h-auto min-h-[44px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
         >
-          <span className="whitespace-nowrap">Пропуск</span>
+          <span className="flex flex-col items-center justify-center leading-tight min-w-0">
+            <span className="whitespace-nowrap">Пропуск</span>
+            {passDisabledReason && (
+              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-nowrap">
+                {passDisabledReason}
+              </span>
+            )}
+          </span>
         </Button>
       </footer>
 
       {/* Winner Overlay Banner */}
       {state.winner && (
-        <div className="fixed inset-0 h-[100dvh] z-50 bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200">
+        <div className="fixed inset-0 h-[100dvh] z-50 bg-neo-scrim/90 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200">
           <div
             className={`neo-modal-dossier ${
               state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
@@ -455,9 +485,15 @@ export const DuelScreen = ({
                 fullWidth
                 onClick={onRematch}
                 disabled={readOnly || Boolean(gameState.restartRequestedBy)}
-                className="!h-11 min-h-[44px] font-black text-xs uppercase tracking-widest"
+                title={readOnly ? "Только просмотр" : gameState.restartRequestedBy ? "Ожидание ответа соперника" : undefined}
+                className="!h-auto min-h-[44px] py-2 font-black text-xs uppercase tracking-widest flex-col"
               >
-                Реванш
+                <span>Реванш</span>
+                {(readOnly || Boolean(gameState.restartRequestedBy)) && (
+                  <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight">
+                    {readOnly ? "Только просмотр" : "Запрос отправлен"}
+                  </span>
+                )}
               </Button>
               <Button
                 variant="secondary"

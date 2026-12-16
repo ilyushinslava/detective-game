@@ -112,7 +112,8 @@ export function accuseDuelTarget(state: DuelState, targetId: string): DuelState 
   if (currentAccused.length >= maxAcc) return state; // Лимит попыток исчерпан
 
   const targetChar = state.board.find((c) => c.id === targetId);
-  const targetName = targetChar ? targetChar.name : targetId;
+  if (!targetChar) return state;
+  const targetName = targetChar.name;
   const targetSecretId = currentRole === "DETECTIVE" ? state.killerSecretId : state.detectiveSecretId;
   const isHit = targetId === targetSecretId;
 

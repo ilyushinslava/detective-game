@@ -645,6 +645,27 @@ function getOrCreateRoom(roomId) {
   return entry;
 }
 
+export function scheduleRoomCleanup(roomId, entry) {
+  if (entry.cleanupTimer || entry.roomCtx._connectionsMap.size) return;
+  const generation = ++entry.generation;
+  entry.cleanupScheduledAt = Date.now() + EMPTY_ROOM_CLEANUP_DELAY_MS;
+  entry.cleanupTimer = setTimeout(() => {
+    if (rooms.get(roomId) !== entry || entry.generation !== generation) return;
+    entry.cleanupTimer = null;
+    entry.cleanupScheduledAt = null;
+    if (entry.roomCtx._connectionsMap.size) return;
+    // После двойного отключения до очистки остаётся лишь 30 секунд на запись.
+    if (entry.server.hasPendingResult) return scheduleRoomCleanup(roomId, entry);
+    try {
+      entry.server.dispose();
+      rooms.delete(roomId);
+    } catch (err) {
+      console.error('[Standalone Server] Cleanup error:', roomId, err);
+      scheduleRoomCleanup(roomId, entry);
+    }
+  }, EMPTY_ROOM_CLEANUP_DELAY_MS);
+}
+
 async function sendHandlerResponse(res, response) {
   const body = response.body === null ? undefined : Buffer.from(await response.arrayBuffer());
   const headers = Object.fromEntries(response.headers);
@@ -945,38 +966,10 @@ wss.on('connection', (ws, req) => {
     try {
       roomCtx._connectionsMap.delete(connId);
       roomServer.onClose(connProxy);
-      if (roomCtx._connectionsMap.size === 0) {
-        if (!entry.cleanupTimer) {
-          const scheduledGen = ++entry.generation;
-          entry.cleanupScheduledAt = Date.now() + EMPTY_ROOM_CLEANUP_DELAY_MS;
-          entry.cleanupTimer = setTimeout(() => {
-            try {
-              const currentEntry = rooms.get(roomId);
-              if (
-                currentEntry &&
-                currentEntry === entry &&
-                currentEntry.generation === scheduledGen &&
-                currentEntry.roomCtx._connectionsMap.size === 0
-              ) {
-                if (typeof currentEntry.server?.dispose === 'function') {
-                  currentEntry.server.dispose();
-                }
-                rooms.delete(roomId);
-                console.log(`[Standalone Server] Room ${roomId} safely cleaned up after grace period.`);
-              }
-            } catch (err) {
-              console.error(`[Standalone Server] Cleanup error for room ${roomId}:`, err);
-            } finally {
-              if (entry.cleanupTimer) {
-                entry.cleanupTimer = null;
-                entry.cleanupScheduledAt = null;
-              }
-            }
-          }, EMPTY_ROOM_CLEANUP_DELAY_MS);
-        }
-      }
     } catch (err) {
       console.error(`[Standalone Server] onClose error in room ${roomId}:`, err);
+    } finally {
+      scheduleRoomCleanup(roomId, entry);
     }
   });
 

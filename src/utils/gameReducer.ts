@@ -37,7 +37,21 @@ const NON_GAMEPLAY_ACTIONS: ReadonlySet<string> = new Set([
   "CONFIRM_TURN_READY", "SHIFT_BOARD",
 ]);
 
+const DUEL_ONLY = new Set(["ASK_QUESTION", "DUEL_ASK_QUESTION", "DUEL_ACCUSE",
+  "DUEL_TIMEOUT_PASS", "RESOLVE_DUEL_TIE_BREAK", "RESTART_DUEL"]);
+const BOARD_ONLY = new Set(["SHIFT_BOARD", "KILL_CHARACTER", "ROB_NEIGHBOR", "ESCAPE_MANIAC",
+  "FAST_DISGUISE", "DISGUISE", "EXONERATE", "CLEANUP", "SWEAR_IN_OFFICER", "SET_INSPECTOR_ROLE"]);
+const TARGET_REQUIRED = new Set(["KILL_CHARACTER", "ROB_NEIGHBOR", "ACCUSE", "ARREST", "DUEL_ACCUSE",
+  "CAPTURE_SPY", "INTERROGATE", "FAST_DISGUISE", "EXONERATE", "SWEAR_IN_OFFICER"]);
+
 export function gameReducer(state: GameState, action: GameAction): GameState {
+  if ((state.mode === "LINE_UP" ? BOARD_ONLY : DUEL_ONLY).has(action.type)) return state;
+  if (TARGET_REQUIRED.has(action.type)) {
+    const payload = "payload" in action ? action.payload : undefined;
+    const target = payload?.targetId ?? (action.type === "CAPTURE_SPY" ? payload?.targetCardId : undefined);
+    if (typeof target !== "string" || !target) return state;
+  }
+  if (action.expectedTurn !== undefined && action.expectedTurn !== (state.turnCount ?? 0)) return state;
   const RESTART_CONTROL_ACTIONS = [
     "RESTART_GAME",
     "MATCH_STARTED",
@@ -76,6 +90,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "SHIFT_BOARD": {
       // В режиме "Почерк убийцы" первый ход Маньяка обязан быть ликвидацией (сдвиг запрещен для локального игрока)
 
+      if (!action.payload) return state;
       const { shiftType, index, direction } = action.payload;
 
       // Блокируем анти-отмену ТОЛЬКО для локальных ходов. Удаленные ходы применяются безусловно.
@@ -238,7 +253,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
 
       // Фолбэк на стандартный расчет для локального режима / ИИ
-      const result = spyCatch(state, action.payload.targetId);
+      const result = spyCatch(state, targetId);
+      if (result === state) return state;
 
       const explicitNext = (action.payload as any).nextSpyIndex;
       const safeNext =
@@ -263,8 +279,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (state.mode !== "SECRET_SERVICE") {
         return state;
       }
+      const result = spyInterrogate(state, action.payload.targetId);
+      if (result === state) return state;
       return {
-        ...spyInterrogate(state, action.payload.targetId),
+        ...result,
         isHotseatCoverOpen: false,
       };
     }
@@ -326,7 +344,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case "ASK_QUESTION":
     case "DUEL_ASK_QUESTION": {
-      const { questionId } = action.payload;
+      const questionId = action.payload?.questionId;
       const q = DUEL_QUESTIONS.find((item) => item.id === questionId);
       if (!q) return state;
 
@@ -360,7 +378,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
 
     case "DUEL_ACCUSE": {
       if (state.winner) return state;
-      const { targetId } = action.payload;
+      const targetId = action.payload?.targetId;
       const currentRole = state.currentTurn;
       const currentAccused = state.accusedTargets || { DETECTIVE: [], KILLER: [] };
       const roleAccused = currentAccused[currentRole] || [];
@@ -577,6 +595,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   };
 
   let computedState = computeNextState();
+  if (computedState === state && !isRemote) return state;
   // Anti-Undo: запрет обратного сдвига действует ровно один следующий ход.
   if (
     computedState !== state &&
@@ -588,6 +607,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   const isAutomaticPass = action.type === "TURN_TIMEOUT" ||
     action.type === "TIMEOUT_PASS" || action.type === "DUEL_TIMEOUT_PASS";
   const advanced = didAdvanceTurn(state, computedState);
+  if (advanced && state.opponent !== "ONLINE" && action.type !== "RESTART_DUEL" &&
+      (action.type === "SHIFT_BOARD" || !NON_GAMEPLAY_ACTIONS.has(action.type))) {
+    computedState = { ...computedState, turnCount: (state.turnCount ?? 0) + 1 };
+  }
   let nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&
     !isAutomaticPass && advanced
     ? { ...computedState, showLastShiftTrail: false }

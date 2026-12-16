@@ -1,6 +1,6 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../../server/index";
-import { rooms, getOrCreateRoom, EMPTY_ROOM_CLEANUP_DELAY_MS } from "../../../server-standalone.mjs";
+import { rooms, getOrCreateRoom, scheduleRoomCleanup, EMPTY_ROOM_CLEANUP_DELAY_MS } from "../../../server-standalone.mjs";
 
 function createMockConn(id: string) {
   const sent: string[] = [];
@@ -261,6 +261,23 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
   });
 
   describe("3. Standalone Room Cleanup and Generation Invariants", () => {
+    it("ждёт запись результата, затем удаляет пустую комнату и её таймеры один раз", () => {
+      const id = "pending-room";
+      const entry = getOrCreateRoom(id);
+      const pending = vi.spyOn(entry.server, "hasPendingResult", "get").mockReturnValue(true);
+      const dispose = vi.spyOn(entry.server, "dispose");
+      scheduleRoomCleanup(id, entry);
+      scheduleRoomCleanup(id, entry);
+      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS);
+      expect(rooms.get(id)).toBe(entry);
+      expect(dispose).not.toHaveBeenCalled();
+      pending.mockReturnValue(false);
+      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS);
+      expect(rooms.has(id)).toBe(false);
+      expect(dispose).toHaveBeenCalledTimes(1);
+      expect(entry.cleanupTimer).toBeNull();
+    });
+
     it("increments generation on reconnect so stale cleanup callback cannot delete active room", () => {
       const roomId = "test-generation-room";
       const entry = getOrCreateRoom(roomId);
@@ -364,10 +381,16 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       expect(server.state.mode).toBe("MANIAC_VS_OPERATIVE");
 
       // Host changes mode
+      server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guestConn);
       server.onMessage(
         JSON.stringify({ type: "CHANGE_SETTINGS", payload: { mode: "SECRET_SERVICE" } }),
         hostConn
       );
+      expect(server.state.mode).toBe("SECRET_SERVICE");
+      expect(server.state.gameState?.mode).toBe("SECRET_SERVICE");
+      expect(server.state.gameState?.spies).toHaveLength(2);
+      expect(server.state.readyClients.size).toBe(0);
+      server.onMessage(JSON.stringify({ type: "CHANGE_SETTINGS", payload: { mode: "bogus" } }), hostConn);
       expect(server.state.mode).toBe("SECRET_SERVICE");
     });
 

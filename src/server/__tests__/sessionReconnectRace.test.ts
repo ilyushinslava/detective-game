@@ -94,6 +94,70 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     };
   };
 
+  it("F5 в лобби, при раздаче, после обвинения, на итогах и перед реваншем", () => {
+    let host = createMockConn("host");
+    connections.push(host);
+    connect(host, { clientId: "h", isHost: "true", mode: "LINE_UP" });
+    const reload = (status: string) => {
+      const old = host;
+      const authToken = findMsg(old, "AUTH_TOKEN").authToken;
+      host = createMockConn("host-" + connections.length);
+      connections.push(host);
+      connect(host, { clientId: "h", authToken, restoreOnly: "true", isHost: "true" });
+      server.onClose(old);
+      const restored = findMsg(host, "SESSION_RESTORED");
+      expect(restored?.status).toBe(status);
+      expect(restored.authToken).not.toBe(authToken);
+      return restored.state;
+    };
+    reload("WAITING");
+    const guest = createMockConn("guest");
+    connections.push(guest);
+    connect(guest, { clientId: "g", isHost: "false" });
+    expect(reload("READY_TO_START").mode).toBe("LINE_UP");
+    const send = (conn: typeof host, type: string, payload?: object) =>
+      server.onMessage(JSON.stringify({ type, payload }), conn);
+    send(host, "START_MATCH");
+    expect(reload("PLAYING").turnCount).toBe(0);
+    const game = server.state.gameState!;
+    const miss = game.board.flat().find(c => c.id !== game.killerSecretId && c.id !== game.detectiveSecretId)!;
+    const actor = () => server.state.gameState!.currentTurn === server.state.players.h.role ? host : guest;
+    send(actor(), "DUEL_ACCUSE", { targetId: miss.id });
+    const resumed = reload("PLAYING");
+    expect(resumed.turnCount).toBe(1);
+    expect(resumed.duelAccusations).toMatchObject([{ isHit: false }]);
+    send(actor(), "DUEL_ACCUSE", { targetId: server.state.gameState!.currentTurn === "KILLER"
+      ? game.detectiveSecretId : game.killerSecretId });
+    expect(server.state.status).toBe("FINISHED");
+    const late = createMockConn("finished");
+    connect(late, { clientId: "h", restoreOnly: "true", authToken: findMsg(host, "AUTH_TOKEN").authToken });
+    expect(findMsg(late, "ERROR")?.message).toBe("ROOM_NOT_FOUND");
+    send(host, "REQUEST_RESTART");
+    send(guest, "CONFIRM_RESTART");
+    const rematch = reload("READY_TO_START");
+    expect(rematch.winner).toBeFalsy();
+    expect(rematch.duelAccusations ?? []).toEqual([]);
+  });
+
+  it("реванш остаётся за инициатором после смены clientId и не подтверждается им самим", () => {
+    const { hostConn, hostToken, guestConn } = createTwoPlayers();
+    server.state.status = "FINISHED";
+    server.onMessage(JSON.stringify({ type: "REQUEST_RESTART", payload: { rematchMode: "SAME" } }), hostConn);
+    server.onMessage(JSON.stringify({ type: "REQUEST_RESTART" }), guestConn);
+    expect(server.state.pendingRematchMode).toBe("SAME");
+    const next = createMockConn("host2");
+    connections.push(next);
+    connect(next, { clientId: "new_host", isHost: "true", authToken: hostToken });
+    server.onClose(hostConn);
+    expect(server.state.restartRequestedBy).toBe("new_host");
+    server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), next);
+    server.onMessage(JSON.stringify({ type: "START_MATCH" }), next);
+    expect(server.state.status).toBe("FINISHED");
+    server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), guestConn);
+    expect(server.state.status).toBe("READY_TO_START");
+    expect(server.state.pendingRematchMode).toBeUndefined();
+  });
+
   it("(а) повторный onConnect с тем же clientId замещает живой сокет: одна запись, close старого, SESSION_RESTORED новому", () => {
     const { hostConn, hostToken } = createTwoPlayers();
 

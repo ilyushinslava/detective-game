@@ -75,6 +75,41 @@ describe("Server turn timer lifecycle & duration limits", () => {
     return { hostConn, guestConn };
   }
 
+  it("не применяет старый таймер и запоздалый пакет после передачи телефона", () => {
+    const { hostConn } = connectBoth();
+    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), hostConn);
+    const timeout = vi.spyOn(globalThis, "setTimeout");
+    server.startTurnTimer("KILLER");
+    const stale = timeout.mock.calls[0][0] as () => void;
+    timeout.mockRestore();
+    const shift = { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } };
+    server.onMessage(JSON.stringify({ ...shift, expectedTurn: 0 }), hostConn);
+    const next = server.state.gameState;
+    expect(next?.turnCount).toBe(1);
+    stale();
+    for (const packet of [
+      { type: "DISPATCH_ACTION", action: shift, expectedTurn: 0 },
+      { type: "DISPATCH_ACTION", actionType: shift.type, payload: shift.payload, expectedTurn: 0 },
+      { type: "INIT", payload: { mode: "LINE_UP" } },
+      { type: "REQUEST_RESTART" },
+    ]) server.onMessage(JSON.stringify(packet), hostConn);
+    expect(server.state.gameState).toBe(next);
+    expect(server.state.mode).toBe(next?.mode);
+    expect(server.state.restartRequestedBy).toBeFalsy();
+    expect(hostConn.sent.filter(s => s.includes("STALE_TURN"))).toHaveLength(2);
+    vi.advanceTimersByTime(TURN_TIME_LIMIT_MS);
+    expect(server.state.gameState?.turnCount).toBe(2);
+  });
+
+  it("LINE_UP не принимает сдвиги даже с пульта передачи телефона", () => {
+    const { hostConn } = connectBoth();
+    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { mode: "LINE_UP", isPassAndPlay: true } }), hostConn);
+    const state = server.state.gameState;
+    server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } }), hostConn);
+    expect(server.state.gameState).toBe(state);
+    expect(hostConn.sent.some(s => s.includes("INVALID_ACTION_FOR_MODE"))).toBe(true);
+  });
+
   it("теряет три heartbeat посреди хода и восстанавливает остаток без второго таймера", () => {
     mockRoom.watchHeartbeat = true;
     const { hostConn, guestConn } = connectBoth();

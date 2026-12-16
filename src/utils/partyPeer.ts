@@ -775,7 +775,8 @@ class PartyService {
               // Сокет остаётся доступен для реванша, но F5 больше не возвращает на итоги.
               safeSessionStorage.removeItem("mp_session");
             } else if (data.type === "ROOM_STATUS" &&
-                (data.status === "READY_TO_START" || data.status === "PLAYING")) {
+                (data.status === "WAITING" || data.status === "READY_TO_START" || data.status === "PLAYING")) {
+              if (data.mode) this.mode = data.mode;
               this.saveRoomSession();
             }
           }
@@ -1159,7 +1160,7 @@ class PartyService {
   sendAction(action: GameAction): void {
     // Stamp before buffering so a reconnect cannot silently move an action to another turn.
     if (!("actionId" in action || "requestId" in action || "idempotencyKey" in action)) {
-      const expectedTurn = this.lastSyncedState ? this.lastSyncedState.turnCount ?? 0 : undefined;
+      const expectedTurn = action.expectedTurn ?? (this.lastSyncedState ? this.lastSyncedState.turnCount ?? 0 : undefined);
       const body = JSON.stringify([action, expectedTurn]);
       const now = Date.now();
       if (!this.lastCommand || this.lastCommand.body !== body || now - this.lastCommand.at > 250) {

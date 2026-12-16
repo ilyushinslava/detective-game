@@ -22,7 +22,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             onOpenBanner(e, bannerSrc, currentMode.title);
           }
         }}
-        className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-background-main bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-background-surface/70 to-transparent"}`}
+        className={`relative w-full h-[100px] sm:h-[130px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-background-main bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-background-surface/70 to-transparent"}`}
         title="Открыть изображение"
       >
         <span className="neo-vf-corner neo-vf-tl" />
@@ -41,7 +41,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/40 to-transparent pointer-events-none" />
 
         {bannerSrc && (
-          <div className="absolute top-2.5 right-2.5 z-10 flex items-center justify-center p-1.5 rounded-full bg-black/60 backdrop-blur-md border border-white/10 opacity-85 group-hover:opacity-100 transition-opacity pointer-events-none">
+          <div className="absolute top-2.5 right-2.5 z-10 flex items-center justify-center p-1.5 rounded-full bg-black/75 sm:bg-black/60 sm:backdrop-blur-md border border-white/10 opacity-85 group-hover:opacity-100 transition-opacity pointer-events-none">
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -81,7 +81,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="neo-dossier-folder flex-col p-3 space-y-1.5">
               <span
-                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block self-start ${currentMode.role1.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded-neo-badge inline-block self-start ${currentMode.role1.badgeColor}`}
               >
                 {currentMode.role1.name}
               </span>
@@ -91,7 +91,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             </div>
             <div className="neo-dossier-folder flex-col p-3 space-y-1.5">
               <span
-                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded inline-block self-start ${currentMode.role2.badgeColor}`}
+                className={`text-[11px] font-mono font-bold uppercase px-2 py-0.5 rounded-neo-badge inline-block self-start ${currentMode.role2.badgeColor}`}
               >
                 {currentMode.role2.name}
               </span>
@@ -117,7 +117,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
                     {m.name}
                   </span>
                   {m.tag && (
-                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-background-main/85 px-2 py-0.5 rounded border border-white/10 shrink-0">
+                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-background-main/85 px-2 py-0.5 rounded-neo-badge border border-white/10 shrink-0">
                       {m.tag}
                     </span>
                   )}

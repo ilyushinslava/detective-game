@@ -1110,7 +1110,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой и свечением накала) */}
         <div className="w-full h-[min(104vw,47dvh)] shrink-0 sm:w-[66%] lg:w-[68%] sm:h-full sm:shrink flex items-center justify-center min-w-0">
           <div
-            className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100vh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
+            className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
           >
             {/* 10-foot Режиссёрский событийный баннер над полем */}
             <AnimatePresence>
@@ -1236,7 +1236,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
                           transition={{ duration: 0.18, ease: 'easeOut' }}
                           style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute left-1 sm:left-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                          className={`absolute left-1 sm:left-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
                             selectedLineDir === 'BACKWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
                               : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
@@ -1252,7 +1252,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
                           transition={{ duration: 0.18, ease: 'easeOut' }}
                           style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute right-1 sm:right-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                          className={`absolute right-1 sm:right-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
                             selectedLineDir === 'FORWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
                               : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
@@ -1271,7 +1271,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
                           transition={{ duration: 0.18, ease: 'easeOut' }}
                           style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute top-1 sm:top-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                          className={`absolute top-1 sm:top-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
                             selectedLineDir === 'BACKWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
                               : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
@@ -1287,7 +1287,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
                           transition={{ duration: 0.18, ease: 'easeOut' }}
                           style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute bottom-1 sm:bottom-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
+                          className={`absolute bottom-1 sm:bottom-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
                             selectedLineDir === 'FORWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
                               : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'

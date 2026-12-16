@@ -119,20 +119,25 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   type="button"
                   role="switch"
                   aria-checked={isSfxEnabled}
+                  aria-label="Звуки (SFX)"
                   onClick={onToggleSfx}
-                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
-                    isSfxEnabled
-                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-background-main/90 border border-white/15"
-                  }`}
+                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
-                  <div
-                    className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                  <span
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
                       isSfxEnabled
-                        ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                        : "translate-x-0 bg-zinc-500"
+                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                        : "bg-background-main/90 border border-white/15"
                     }`}
-                  />
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                        isSfxEnabled
+                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                          : "translate-x-0 bg-zinc-500"
+                      }`}
+                    />
+                  </span>
                 </button>
               </div>
             )}
@@ -151,20 +156,25 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   type="button"
                   role="switch"
                   aria-checked={isAmbientEnabled}
+                  aria-label="Эмбиент"
                   onClick={onToggleAmbient}
-                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
-                    isAmbientEnabled
-                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-background-main/90 border border-white/15"
-                  }`}
+                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
-                  <div
-                    className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                  <span
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
                       isAmbientEnabled
-                        ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                        : "translate-x-0 bg-zinc-500"
+                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                        : "bg-background-main/90 border border-white/15"
                     }`}
-                  />
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                        isAmbientEnabled
+                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                          : "translate-x-0 bg-zinc-500"
+                      }`}
+                    />
+                  </span>
                 </button>
               </div>
             )}
@@ -183,20 +193,25 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   type="button"
                   role="switch"
                   aria-checked={isHapticsEnabled}
+                  aria-label="Вибрация"
                   onClick={onToggleHaptics}
-                  className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
-                    isHapticsEnabled
-                      ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                      : "bg-background-main/90 border border-white/15"
-                  }`}
+                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
-                  <div
-                    className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                  <span
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
                       isHapticsEnabled
-                        ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                        : "translate-x-0 bg-zinc-500"
+                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                        : "bg-background-main/90 border border-white/15"
                     }`}
-                  />
+                  >
+                    <span
+                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                        isHapticsEnabled
+                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                          : "translate-x-0 bg-zinc-500"
+                      }`}
+                    />
+                  </span>
                 </button>
               </div>
             )}

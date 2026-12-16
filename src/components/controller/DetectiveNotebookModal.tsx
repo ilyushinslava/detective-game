@@ -212,7 +212,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('ALL');
             }}
-            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+            className={`flex-1 min-h-[44px] py-1.5 px-2 rounded-neo-control text-[11px] font-bold uppercase tracking-wider transition cursor-pointer touch-manipulation ${
               filter === 'ALL'
                 ? 'bg-white/15 text-white border border-white/25 shadow-sm'
                 : 'bg-background-surface/85 text-zinc-400 hover:text-zinc-200 border border-white/10'
@@ -226,7 +226,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('SUSPECT');
             }}
-            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+            className={`flex-1 min-h-[44px] py-1.5 px-2 rounded-neo-control text-[11px] font-bold uppercase tracking-wider transition cursor-pointer touch-manipulation ${
               filter === 'SUSPECT'
                 ? 'bg-rose-950/90 text-rose-300 border border-rose-500/60 shadow-sm'
                 : 'bg-background-surface/85 text-zinc-400 hover:text-rose-300 border border-white/10'
@@ -240,7 +240,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               triggerHaptic('light');
               setFilter('CLEARED');
             }}
-            className={`flex-1 min-h-[40px] py-1.5 px-2 rounded-xl text-[11px] font-bold uppercase tracking-wider transition cursor-pointer ${
+            className={`flex-1 min-h-[44px] py-1.5 px-2 rounded-neo-control text-[11px] font-bold uppercase tracking-wider transition cursor-pointer touch-manipulation ${
               filter === 'CLEARED'
                 ? 'bg-blue-950/90 text-blue-300 border border-blue-500/60 shadow-sm'
                 : 'bg-background-surface/85 text-zinc-400 hover:text-blue-300 border border-white/10'

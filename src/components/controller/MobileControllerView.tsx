@@ -1234,13 +1234,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                   onPointerLeave={() => setIsPeekingCharacter(false)}
                   onPointerCancel={() => setIsPeekingCharacter(false)}
                   onContextMenu={(e) => e.preventDefault()}
-                  className="relative w-10 h-10 sm:w-11 sm:h-11 rounded-md bg-background-main/90 border border-white/15 shrink-0 flex items-center justify-center overflow-visible cursor-pointer"
+                  className="relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-badge bg-background-main/90 border border-white/15 shrink-0 flex items-center justify-center overflow-visible cursor-pointer touch-manipulation"
                 >
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-                  <div className="w-full h-full rounded-[5px] overflow-hidden flex items-center justify-center bg-zinc-950">
+                  <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center bg-zinc-950">
                     {isPeekingCharacter && myCharacter ? (
                       <img
                         src={getCharacterPortraitPath(myCharacter.id)}
@@ -1500,7 +1500,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
-                    className={`aspect-square rounded-neo-panel border p-0.5 transition-all duration-150 ease-out touch-manipulation relative overflow-visible ${
+                    className={`aspect-square ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-panel'} border p-0.5 transition-all duration-150 ease-out touch-manipulation relative overflow-visible ${
                       isSelected
                         ? `${targetBorderClass} z-10 cursor-pointer`
                         : isCenter
@@ -1526,7 +1526,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         {isSelfCenter ? 'ВЫ' : 'ПАТРУЛЬ'}
                       </span>
                     )}
-                    <div className="w-full h-full rounded-xl overflow-hidden bg-background-card relative">
+                    <div className={`w-full h-full ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-card'} overflow-hidden bg-background-card relative`}>
                       <CharacterCard
                         mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
                         character={char}
@@ -1534,7 +1534,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         isUniformedOfficer={Boolean(gameState.uniformedOfficers?.includes(char.id))}
                         isError={char.id === errorTargetId}
                         isPVP={true}
-                        stampSize="large"
+                        stampSize={isDuel ? 'compact' : 'large'}
                         onClick={() => {
                           if (activeAIThinking) return;
                           if (!char.isAlive) {
@@ -1700,7 +1700,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             style={{ '--neo-vf-color': pendingAction.isRed ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
             className={`neo-modal-dossier ${
               pendingAction.isRed ? 'neo-modal-dossier--danger' : ''
-            } w-full max-w-sm rounded-t-2xl rounded-b-none sm:rounded-2xl p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col items-center text-center relative`}
+            } w-full max-w-sm rounded-t-neo-panel rounded-b-none sm:rounded-neo-panel p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col items-center text-center relative`}
           >
             <div className="neo-modal-spine" aria-hidden="true" />
             <div className={`relative z-10 w-14 h-14 rounded-xl border flex items-center justify-center mb-3 shadow-lg ${
@@ -1732,7 +1732,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
                     <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
                     <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-                    <div className="w-full h-full rounded-[6px] overflow-hidden relative">
+                    <div className="w-full h-full rounded-md overflow-hidden relative">
                       <CharacterCard
                         mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
                         character={pendingTargetCharacter}

@@ -321,7 +321,7 @@ const CharacterCardComponent = ({
       <div className="character-name-plate absolute bottom-0.5 inset-x-0.5 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/70 sm:bg-black/60 sm:backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-md bg-black/70 sm:bg-black/60 sm:backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
             isDead
               ? isSecretService
                 ? "text-rose-400 line-through"

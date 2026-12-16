@@ -41,11 +41,11 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
       className={`absolute left-0 right-0 ${positionClass} z-30 pointer-events-auto ${className}`}
     >
       <div
-        className={`relative flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-xl bg-background-panel/95 backdrop-blur-md border text-zinc-100 ${borderClass}`}
+        className={`relative flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-neo-control bg-background-panel/95 sm:backdrop-blur-md border text-zinc-100 ${borderClass}`}
       >
         <span
           aria-hidden="true"
-          className={`w-7 h-7 rounded-lg border shrink-0 flex items-center justify-center ${iconWrapClass}`}
+          className={`w-7 h-7 rounded-neo-badge border shrink-0 flex items-center justify-center ${iconWrapClass}`}
         >
           <svg
             viewBox="0 0 24 24"

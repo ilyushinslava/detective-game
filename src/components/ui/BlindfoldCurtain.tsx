@@ -86,7 +86,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
       role="dialog"
       aria-label="Смена игрока"
       onClick={handleDismiss}
-      className={`fixed inset-0 ${zIndexClass} flex flex-col items-center justify-between bg-black/95 backdrop-blur-2xl text-white p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none cursor-pointer font-mono animate-fadeIn`}
+      className={`fixed inset-0 h-[100dvh] ${zIndexClass} flex flex-col items-center justify-between bg-black/95 sm:backdrop-blur-2xl text-white p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none cursor-pointer font-mono animate-fadeIn`}
       style={{ touchAction: "manipulation" }}
       data-testid="blindfold-curtain"
     >
@@ -113,14 +113,14 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
       <div
         className={`flex flex-col items-center text-center max-w-md my-auto px-6 py-8 neo-modal-dossier ${
           isKillerRole ? "neo-modal-dossier--danger" : ""
-        } rounded-2xl`}
+        } rounded-neo-panel`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
 
         {/* Технический видоискатель / иконка передачи */}
         <div
           style={{ "--neo-vf-color": isKillerRole ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-          className={`relative z-10 mb-5 flex h-20 w-20 items-center justify-center rounded-xl border ${defaultBorderColor} ${defaultBgGlow} text-zinc-200 transition-all duration-300`}
+          className={`relative z-10 mb-5 flex h-20 w-20 items-center justify-center rounded-neo-control border ${defaultBorderColor} ${defaultBgGlow} text-zinc-200 transition-all duration-300`}
         >
           <span className="neo-vf-corner neo-vf-tl" />
           <span className="neo-vf-corner neo-vf-tr" />
@@ -170,7 +170,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
             e.stopPropagation();
             handleDismiss();
           }}
-          className={`relative z-10 w-full max-w-xs h-12 rounded-xl ${
+          className={`relative z-10 w-full max-w-xs h-12 rounded-neo-control ${
             isKillerRole ? "neo-button-danger" : "neo-button-primary"
           } uppercase tracking-widest text-xs font-black transition-all active:scale-95 touch-manipulation cursor-pointer shadow-lg flex items-center justify-center`}
         >

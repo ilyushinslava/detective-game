@@ -4,6 +4,7 @@ import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 import type { DuelCategory } from "../../types/duel";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
+import { Button } from "../ui/Button";
 
 interface DuelQuestionCatalogModalProps {
   isOpen: boolean;
@@ -115,8 +116,10 @@ export const DuelQuestionCatalogModal = ({
           />
           {searchQuery && (
             <button
+              type="button"
               onClick={() => setSearchQuery("")}
-              className="absolute inset-y-0 right-3 flex items-center text-zinc-500 hover:text-zinc-300 cursor-pointer"
+              aria-label="Очистить поиск"
+              className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-400 hover:text-zinc-200 cursor-pointer touch-manipulation"
             >
               <Icons.X />
             </button>
@@ -131,7 +134,7 @@ export const DuelQuestionCatalogModal = ({
               <button
                 key={cat}
                 onClick={() => setSelectedCategory(cat)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-lg text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer touch-manipulation ${
                   isActive
                     ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                     : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"
@@ -175,7 +178,7 @@ export const DuelQuestionCatalogModal = ({
                       )}
                     </div>
                     <div className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded border border-white/15">
+                      <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded-neo-badge border border-white/15">
                         {CATEGORY_LABELS[q.category]}
                       </span>
                       {q.tags.map((tag) => (
@@ -202,12 +205,14 @@ export const DuelQuestionCatalogModal = ({
                 {selectedQuestion.text}
               </span>
             </div>
-            <button
+            <Button
+              variant="law"
+              fullWidth
               onClick={handleConfirm}
-              className="w-full py-3.5 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 text-white text-xs font-black tracking-widest uppercase rounded-xl shadow-lg shadow-blue-950/40 border border-blue-400/30 hover:brightness-110 active:scale-[0.98] transition cursor-pointer"
+              className="!h-12 min-h-[44px] text-xs font-black tracking-widest uppercase"
             >
               Подтвердить вопрос
-            </button>
+            </Button>
           </div>
         )}
     </Modal>

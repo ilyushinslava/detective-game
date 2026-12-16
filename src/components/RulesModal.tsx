@@ -117,7 +117,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
       onClose={onClose}
       maxWidth="max-w-2xl"
       zIndexClass="z-popover"
-      className="p-4 sm:p-6 max-h-[90vh] text-left"
+      className="p-4 sm:p-6 max-h-[90dvh] text-left"
     >
       <div
         onTouchStart={handleTouchStart}
@@ -183,7 +183,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-background-surface/95 border border-white/15 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
+            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-background-surface/95 border border-white/15 shadow-2xl animate-dropdownSlideDown flex flex-col gap-1">
               {tabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
                 return (
@@ -195,7 +195,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                       setActiveTab(tab.id);
                       setIsDropdownOpen(false);
                     }}
-                    className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-lg text-xs font-bold uppercase tracking-wider transition-all text-left cursor-pointer touch-manipulation ${
+                    className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-neo-badge text-xs font-bold uppercase tracking-wider transition-all text-left cursor-pointer touch-manipulation ${
                       isSelected
                         ? "bg-blue-600/20 text-white border border-blue-500/40"
                         : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
@@ -235,23 +235,30 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
         </div>
 
         {/* Индикаторы страниц (точки) */}
-        <div className="flex items-center justify-center gap-1.5 mb-3 shrink-0">
+        <div className="flex items-center justify-center gap-0.5 -my-2 mb-1 shrink-0">
           {tabs.map((tab) => {
             const isCurrent = tab.id === activeTab;
             return (
               <button
                 key={tab.id}
+                type="button"
+                aria-label={tab.label}
+                aria-pressed={isCurrent}
                 onClick={() => {
                   triggerHaptic("light");
                   setActiveTab(tab.id);
                 }}
-                className={`h-1 rounded-full transition-all duration-300 cursor-pointer ${
-                  isCurrent
-                    ? "w-6 bg-zinc-200 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
-                    : "w-2 bg-zinc-800 hover:bg-zinc-700"
-                }`}
+                className="min-w-[44px] min-h-[44px] flex items-center justify-center cursor-pointer touch-manipulation group"
                 title={tab.label}
-              />
+              >
+                <span
+                  className={`h-1 rounded-full transition-all duration-300 ${
+                    isCurrent
+                      ? "w-6 bg-zinc-200 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
+                      : "w-2 bg-zinc-700 group-hover:bg-zinc-500"
+                  }`}
+                />
+              </button>
             );
           })}
         </div>

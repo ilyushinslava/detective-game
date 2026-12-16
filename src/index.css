@@ -148,43 +148,17 @@ a,
 
 .tv-root .neo-card,
 .tv-root .neo-panel,
-.tv-root .neo-card-interactive {
+.tv-root .neo-card-interactive,
+.tv-root .backdrop-blur-xl,
+.tv-root .backdrop-blur-lg,
+.tv-root .backdrop-blur-md,
+.tv-root .backdrop-blur-sm {
   backdrop-filter: none;
   -webkit-backdrop-filter: none;
 }
 
 .tv-root .animate-liquid {
   animation: none !important;
-}
-
-/* Облегчённый рендеринг для мобильных экранов и iOS WebKit: без backdrop-filter и тяжёлых анимированных теней/фильтров */
-@media (max-width: 639px), (hover: none) and (pointer: coarse) {
-  .neo-card,
-  .neo-panel,
-  .neo-card-interactive,
-  .neo-stamp-band,
-  .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md,
-  .backdrop-blur-sm,
-  .backdrop-blur-\[1px\],
-  .backdrop-blur-\[2px\] {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .animate-liquid {
-    animation: none !important;
-  }
-
-  .neo-control,
-  .neo-btn,
-  .neo-card-interactive,
-  .neo-dossier-folder,
-  .neo-clearance-tag,
-  .neo-clue-slip {
-    transition-property: transform, opacity, border-color, background-color;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -265,36 +239,6 @@ a,
   animation: dropdownSlideDown var(--neo-motion-dropdown) var(--neo-control-ease) forwards;
   transform-origin: top center;
   will-change: transform, opacity;
-}
-
-/* Облегчённый рендеринг для мобильных экранов и iOS WebKit: без backdrop-filter и тяжёлых анимированных теней/фильтров */
-@media (max-width: 639px), (hover: none) and (pointer: coarse) {
-  .neo-card,
-  .neo-panel,
-  .neo-card-interactive,
-  .neo-stamp-band,
-  .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md,
-  .backdrop-blur-sm,
-  .backdrop-blur-\[1px\],
-  .backdrop-blur-\[2px\] {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .animate-liquid {
-    animation: none !important;
-  }
-
-  .neo-control,
-  .neo-btn,
-  .neo-card-interactive,
-  .neo-dossier-folder,
-  .neo-clearance-tag,
-  .neo-clue-slip {
-    transition-property: transform, opacity, border-color, background-color;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -1162,36 +1106,6 @@ button.neo-card-interactive:active:not(:disabled) {
   );
 }
 
-/* Облегчённый рендеринг для мобильных экранов и iOS WebKit: без backdrop-filter и тяжёлых анимированных теней/фильтров */
-@media (max-width: 639px), (hover: none) and (pointer: coarse) {
-  .neo-card,
-  .neo-panel,
-  .neo-card-interactive,
-  .neo-stamp-band,
-  .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md,
-  .backdrop-blur-sm,
-  .backdrop-blur-\[1px\],
-  .backdrop-blur-\[2px\] {
-    backdrop-filter: none !important;
-    -webkit-backdrop-filter: none !important;
-  }
-
-  .animate-liquid {
-    animation: none !important;
-  }
-
-  .neo-control,
-  .neo-btn,
-  .neo-card-interactive,
-  .neo-dossier-folder,
-  .neo-clearance-tag,
-  .neo-clue-slip {
-    transition-property: transform, opacity, border-color, background-color;
-  }
-}
-
 @media (prefers-reduced-motion: reduce) {
   .neo-control,
   .neo-btn,
@@ -1235,6 +1149,7 @@ button.neo-card-interactive:active:not(:disabled) {
   .neo-panel,
   .neo-card-interactive,
   .neo-stamp-band,
+  .backdrop-blur-2xl,
   .backdrop-blur-xl,
   .backdrop-blur-lg,
   .backdrop-blur-md,

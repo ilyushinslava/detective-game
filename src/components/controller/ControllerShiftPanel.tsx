@@ -52,7 +52,7 @@ export function ControllerShiftPanel({
   if (shiftStep === 'IDLE') return null;
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/75 backdrop-blur-sm select-none">
+    <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/85 sm:bg-neo-scrim/75 sm:backdrop-blur-sm select-none">
       <motion.div
         initial={{ y: '100%' }}
         animate={{ y: 0 }}

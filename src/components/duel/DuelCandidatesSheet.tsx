@@ -49,8 +49,8 @@ export const DuelCandidatesSheet = ({
       onClose={onClose}
       variant="sheet"
       maxWidthClassName="max-w-2xl"
-      overlayClassName="bg-black/85 backdrop-blur-md"
-      className="neo-modal-dossier rounded-t-3xl p-5 max-h-[85vh] flex flex-col text-left"
+      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md"
+      className="neo-modal-dossier rounded-t-neo-panel-large p-5 max-h-[85dvh] flex flex-col text-left"
     >
         {/* Swipe Indicator */}
         <div className="w-12 h-1 bg-zinc-700 rounded-full mx-auto mb-4 shrink-0" />
@@ -107,7 +107,7 @@ export const DuelCandidatesSheet = ({
                         onClose();
                       }
                     }}
-                    className={`relative aspect-[3/4] rounded-xl overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
+                    className={`relative aspect-[3/4] rounded-neo-card overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
                       onSelectCandidate ? "cursor-pointer hover:border-blue-500/60 hover:shadow-[0_0_15px_rgba(37,99,235,0.25)] transition-all" : ""
                     }`}
                   >
@@ -132,7 +132,7 @@ export const DuelCandidatesSheet = ({
                       <span className="text-[11px] font-mono text-blue-300 mb-0.5">
                         #{num}
                       </span>
-                      <span className="text-[11px] font-black text-zinc-100 uppercase tracking-wider leading-tight line-clamp-2">
+                      <span className="text-[11px] font-black text-zinc-100 uppercase tracking-wider leading-tight whitespace-normal break-words">
                         {char.name}
                       </span>
                     </div>

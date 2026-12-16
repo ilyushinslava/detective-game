@@ -8,6 +8,7 @@ import type { DuelCharacter } from "../../types/duel";
 import type { GameState, Character } from "../../types/game";
 import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
+import { Button } from "../ui/Button";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
 import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
@@ -79,13 +80,13 @@ function DuelTimers({ isOnline, turnClock, remainingMs, start }: {
     : Math.max(0, TURN_TIME_LIMIT_SECONDS - (elapsed - start));
   const isTurnUrgent = turnSeconds <= 5;
   return (
-    <div className="flex items-center gap-1.5 shrink-0">
-      <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs lg:text-base font-mono tabular-nums text-zinc-200">
+    <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2 sm:px-2.5 py-1 rounded-neo-control text-xs lg:text-base font-mono tabular-nums text-zinc-200">
         <Icons.Clock />
         <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
       </div>
       <div
-        className={`px-2 py-1 rounded-xl text-xs lg:text-base font-mono font-bold tabular-nums border ${
+        className={`px-2 py-1 rounded-neo-control text-xs lg:text-base font-mono font-bold tabular-nums border ${
           isTurnUrgent
             ? "bg-rose-950/70 border-rose-500 text-rose-300"
             : "bg-background-panel border-white/15 text-zinc-200"
@@ -197,16 +198,17 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] select-none overflow-hidden relative">
+    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
-      <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
-        <button
+      <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 pb-2 border-b border-white/10">
+        <Button
+          variant="secondary"
           onClick={() => setIsPauseOpen(true)}
-          className="h-11 min-h-[44px] min-w-[44px] px-3 flex items-center justify-center gap-1.5 rounded-xl bg-background-panel border border-white/15 text-zinc-200 hover:text-white hover:bg-white/10 active:scale-[0.97] touch-manipulation text-xs lg:text-sm font-semibold uppercase tracking-wider transition cursor-pointer shrink-0"
+          className="!h-11 min-h-[44px] min-w-[44px] !px-2.5 sm:!px-3 gap-1.5 text-xs lg:text-sm font-semibold uppercase tracking-wider shrink-0"
         >
           <Icons.Back />
           <span>Меню</span>
-        </button>
+        </Button>
 
         {/* Turn & Penalty Indicators */}
         <div className="min-w-0 flex flex-col items-center justify-center text-center">
@@ -341,7 +343,7 @@ export const DuelScreen = ({
 
       {/* 5x5 Character Board */}
       <main className="flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
-        <div className="w-full max-w-xl lg:max-w-3xl max-h-[50vh] lg:max-h-[62vh] aspect-square mx-auto flex items-center justify-center">
+        <div className="w-full max-w-xl lg:max-w-3xl max-h-[50dvh] lg:max-h-[62dvh] aspect-square mx-auto flex items-center justify-center">
           <GameBoard
             mode="LINE_UP"
             board={boardMatrix}
@@ -364,7 +366,7 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+      <footer className="relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20">
         {lineUpTip.isVisible && (
           <OnboardingTooltip
             message={ONBOARDING_TIP_COPY.line_up_categories}
@@ -374,42 +376,45 @@ export const DuelScreen = ({
             testId="onboarding-tip-lineup"
           />
         )}
-        <button
+        <Button
+          variant="law"
           onClick={() => {
             if (lineUpTip.isVisible) lineUpTip.dismiss();
             setIsCatalogOpen(true);
           }}
           disabled={!canAct}
-          className="flex-[1.45] min-w-0 h-11 px-2.5 sm:px-3 bg-gradient-to-r from-blue-700 via-blue-600 to-blue-800 hover:from-blue-600 hover:to-blue-500 disabled:bg-background-surface disabled:text-zinc-600 disabled:border-white/10 border border-blue-400/40 text-white rounded-xl font-black text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center gap-1.5 shadow-lg shadow-blue-950/50 transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-[1.45] min-w-0 !h-11 min-h-[44px] !px-2.5 sm:!px-3 text-white font-black text-xs lg:!h-14 lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Question />
           <span className="whitespace-nowrap">Задать вопрос</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="secondary"
           onClick={() => setIsCandidatesOpen(true)}
-          className="flex-1 min-w-0 h-11 px-2.5 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/20 text-white rounded-xl font-bold text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center gap-1.5 transition cursor-pointer active:scale-[0.97]"
+          className="flex-1 min-w-0 !h-11 min-h-[44px] !px-2.5 sm:!px-3 text-white font-bold text-xs lg:!h-14 lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Folder />
           <span className="whitespace-nowrap">Досье</span>
-        </button>
+        </Button>
 
-        <button
+        <Button
+          variant="secondary"
           onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
           disabled={!canAct || isOnline}
-          className="flex-1 min-w-0 h-11 px-2 sm:px-3 bg-background-panel hover:bg-white/10 border border-white/15 disabled:bg-background-surface disabled:text-zinc-700 text-zinc-300 hover:text-white rounded-xl font-bold text-xs lg:h-14 lg:text-base uppercase tracking-wider flex items-center justify-center transition cursor-pointer disabled:cursor-not-allowed active:scale-[0.97]"
+          className="flex-1 min-w-0 !h-11 min-h-[44px] !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:!h-14 lg:text-base uppercase tracking-wider"
         >
           <span className="whitespace-nowrap">Пропуск</span>
-        </button>
+        </Button>
       </footer>
 
       {/* Winner Overlay Banner */}
       {state.winner && (
-        <div className="fixed inset-0 z-50 bg-black/85 backdrop-blur-md flex items-center justify-center p-4 animate-in fade-in duration-200">
+        <div className="fixed inset-0 h-[100dvh] z-50 bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200">
           <div
             className={`neo-modal-dossier ${
               state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
-            } rounded-3xl p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}
+            } rounded-neo-panel p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}
           >
             <div className="neo-modal-spine" />
             <div
@@ -445,19 +450,23 @@ export const DuelScreen = ({
             </p>
 
             <div className="w-full flex flex-col gap-2 neo-dossier-perforation pt-4">
-              <button
+              <Button
+                variant={state.winner === "KILLER" ? "danger" : "law"}
+                fullWidth
                 onClick={onRematch}
                 disabled={readOnly || Boolean(gameState.restartRequestedBy)}
-                className="w-full h-11 bg-zinc-100 hover:bg-white text-zinc-950 font-black text-xs uppercase tracking-widest rounded-xl transition cursor-pointer shadow-lg"
+                className="!h-11 min-h-[44px] font-black text-xs uppercase tracking-widest"
               >
                 Реванш
-              </button>
-              <button
+              </Button>
+              <Button
+                variant="secondary"
+                fullWidth
                 onClick={onBackToMenu}
-                className="w-full h-10 bg-background-panel hover:bg-white/10 border border-white/15 text-zinc-300 hover:text-white font-bold text-xs uppercase tracking-wider rounded-xl transition cursor-pointer"
+                className="!h-11 min-h-[44px] font-bold text-xs uppercase tracking-wider"
               >
                 В меню
-              </button>
+              </Button>
             </div>
           </div>
         </div>

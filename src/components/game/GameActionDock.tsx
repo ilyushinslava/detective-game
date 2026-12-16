@@ -84,7 +84,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           : isBlue
           ? "neo-button-primary active:scale-[0.97]"
           : isAmber
-          ? "bg-gradient-to-b from-amber-700/80 via-amber-900/90 to-zinc-950 text-amber-100 border border-amber-500/40 hover:border-amber-400/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.2),0_4px_16px_rgba(0,0,0,0.6)] active:scale-[0.97]"
+          ? "neo-button-reward text-amber-100 active:scale-[0.97]"
           : isDisguise
           ? "neo-button-secondary active:scale-[0.97]"
           : "neo-button-primary active:scale-[0.97]";

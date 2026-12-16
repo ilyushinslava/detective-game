@@ -278,7 +278,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-                <div className="w-full h-full rounded-[5px] overflow-hidden flex items-center justify-center">
+                <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
                   {isPeeking && myCharacter ? (
                     <CharacterCard
                       mode={gameState?.mode || "MANIAC_VS_OPERATIVE"}
@@ -363,7 +363,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                         setMark(c.id, nextStamp);
                       }}
                       title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
-                      className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-[0.97] touch-manipulation text-left ${
+                      className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-neo-control border text-xs font-mono transition cursor-pointer active:scale-[0.97] touch-manipulation text-left ${
                         stamp === "CLEARED"
                           ? "bg-blue-600/20 border-blue-600 border-dashed text-blue-100"
                           : "bg-zinc-900/90 border-white/15 text-zinc-200 hover:border-white/25"

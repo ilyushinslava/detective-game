@@ -182,7 +182,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                       </div>
                       <div className="relative z-10 flex items-center gap-2.5 my-1.5">
                         {img && (
-                          <div className="w-10 h-12 rounded-[5px] overflow-hidden shrink-0 border border-white/15 bg-background-main">
+                          <div className="w-10 h-12 rounded-md overflow-hidden shrink-0 border border-white/15 bg-background-main">
                             <img
                               src={img}
                               alt={char.name}

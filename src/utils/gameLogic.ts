@@ -411,8 +411,8 @@ export function createInitialState(
     accusedTargets: mode === "LINE_UP" ? { DETECTIVE: [], KILLER: [] } : undefined,
     duelAccusations: mode === "LINE_UP" ? [] : undefined,
     maxAccusations: mode === "LINE_UP" ? 3 : undefined,
-    isHotseatCoverOpen: false,
-    isPrivacyScreenActive: false,
+    isHotseatCoverOpen: opponent === "PVP",
+    isPrivacyScreenActive: opponent === "PVP",
     log: mode === "LINE_UP"
       ? [`Операция началась: ${modeTitle}. Сформировано досье подозреваемых.`]
       : [
@@ -1291,12 +1291,6 @@ export function swearInOfficer(
   };
 }
 
-/**
- * Предикат для проверки триггеров смены роли в оффлайн-режиме Pass & Play.
- * Модалка подтверждения передачи устройства активируется ИСКЛЮЧИТЕЛЬНО
- * при убийстве, аресте или конспирации (смене личности).
- * Базовые маневры (сдвиг) и промахи НЕ должны вызывать лишний клик.
- */
 export function didAdvanceTurn(previous: GameState, next: GameState): boolean {
   return previous.currentTurn !== next.currentTurn ||
     previous.activeSpyIndex !== next.activeSpyIndex ||
@@ -1306,68 +1300,25 @@ export function didAdvanceTurn(previous: GameState, next: GameState): boolean {
 export function isRoleChangeTrigger(
   prev: GameState,
   next: GameState,
-  action: { type: string; payload?: any }
+  action: { type: string; payload?: unknown },
 ): boolean {
-  // 1. Убийство / ликвидация
-  if (
-    action.type === "KILL_CHARACTER" ||
-    action.type === "TARGET_KILL"
-  ) {
-    return true;
-  }
-  if ((next.killCount ?? 0) > (prev.killCount ?? 0)) {
-    return true;
-  }
-  if ((next.victimList?.length ?? 0) > (prev.victimList?.length ?? 0)) {
-    return true;
-  }
+  if (next.opponent !== "PVP" || next.winner) return false;
 
-  // 2. Арест / задержание / обвинение
-  if (action.type === "ARREST" || action.type === "ACCUSE" || action.type === "DUEL_ACCUSE") {
-    return true;
-  }
-  if (action.type === "CAPTURE_SPY") {
-    return true;
-  }
+  // При новой раздаче та же карта может выпасть повторно.
+  const deal = action.type === "START_GAME" ||
+    (action.type === "RESTART_DUEL" && next.mode === "LINE_UP") ||
+    ((action.type === "MATCH_STARTED" || action.type === "RESTART_GAME") && next !== prev);
 
-  // 3. Кража и патрулирование (Оцепление)
-  if (action.type === "ROB_NEIGHBOR" || action.type === "SWEAR_IN_OFFICER") {
-    return true;
+  if (next.mode === "SECRET_SERVICE") {
+    // detectiveSecretId здесь отражает активного агента и меняется даже при пропуске.
+    return next.spies?.some(spy => spy.secretId &&
+      (deal || prev.spies?.find(player => player.id === spy.id)?.secretId !== spy.secretId)
+    ) ?? false;
   }
-
-  // 4. Опрос свидетелей и алиби (Детектив / Директива «Ноль»)
-  if (action.type === "EXONERATE" || action.type === "INTERROGATE" || action.type === "CLEANUP") {
-    return true;
-  }
-
-  // 5. Конспирация / смена личности
-  if (
-    action.type === "ESCAPE_MANIAC" ||
-    action.type === "FAST_DISGUISE" ||
-    action.type === "DISGUISE" ||
-    action.type === "CHANGE_IDENTITY"
-  ) {
-    return true;
-  }
-  if (next.disguisedNotification != null) {
-    return true;
-  }
-  if (
-    prev.killerSecretId &&
-    next.killerSecretId &&
-    prev.killerSecretId !== next.killerSecretId
-  ) {
-    return true;
-  }
-  if (
-    prev.detectiveSecretId &&
-    next.detectiveSecretId &&
-    prev.detectiveSecretId !== next.detectiveSecretId
-  ) {
-    return true;
-  }
-
-  return false;
+  return Boolean(
+    (next.killerSecretId && (deal || next.killerSecretId !== prev.killerSecretId)) ||
+    (next.detectiveSecretId && (deal || next.detectiveSecretId !== prev.detectiveSecretId))
+  );
 }
 
 export interface NextPlayerInfo {

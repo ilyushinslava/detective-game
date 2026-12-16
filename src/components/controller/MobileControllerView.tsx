@@ -1548,7 +1548,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         }}
                       />
                       {!isCenter && renderDossierStampOverlay(char)}
-                      {!isCenter && (
+                      {/* В сетке 5×5 кнопка 44×44 перекрывает центр портрета.
+                          Для выбранной цели остаётся кнопка АЛИБИ над полем. */}
+                      {!isCenter && !isDuel && (
                         <button
                           type="button"
                           data-testid={`dossier-stamp-btn-${char.id}`}

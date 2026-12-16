@@ -1,11 +1,30 @@
 // @vitest-environment jsdom
-import { afterEach, describe, expect, it } from "vitest";
-import { cleanup, render, screen } from "@testing-library/react";
+import { afterEach, describe, expect, it, vi } from "vitest";
+import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { ControllerWaitingView } from "../ControllerWaitingView";
 import { createInitialState } from "../../../utils/gameLogic";
 
 describe("ControllerWaitingView", () => {
   afterEach(cleanup);
+
+  it("показывает последнюю запись и открывает блокнот, скрывает пустую карточку", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    const open = vi.fn();
+    const view = (log: string[]) => <ControllerWaitingView
+      gameState={{ ...state, log }} isKiller roleName="Маньяк" myCharacter={null}
+      neighbors={[]} currentMatchCharacters={state.board.flat()} activeAIThinking={false}
+      isPeeking={false} setIsPeeking={vi.fn()} isNotebookOpen={false} setIsNotebookOpen={open}
+      marks={{}} notes="" cycleMark={vi.fn()} setMark={vi.fn()} setNotesText={vi.fn()}
+      clearNotebook={vi.fn()} renderConnectionLossOverlay={() => null}
+      renderOpponentReconnectingBanner={() => null} />;
+    const { rerender } = render(view(["Предыдущий ход", "Проверка алиби"]));
+    expect(screen.queryByText("Предыдущий ход")).toBeNull();
+    expect(screen.getByText("Проверка алиби")).toBeDefined();
+    fireEvent.click(screen.getByRole("button", { name: "Заметки" }));
+    expect(open).toHaveBeenCalledWith(true);
+    rerender(view([]));
+    expect(screen.queryByText("Последнее событие")).toBeNull();
+  });
 
   it("фиксирует корневой экран без внешней прокрутки и сжимает центральный блок с длинными именами соседей", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");

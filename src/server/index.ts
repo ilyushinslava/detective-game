@@ -1,4 +1,4 @@
-import { createInitialState } from "../utils/gameLogic";
+import { createInitialState, didAdvanceTurn } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
@@ -253,6 +253,13 @@ export default class GameRoomServer {
     this.turnTimerState.remainingMs = 0;
   }
 
+  private applyTurnAction(state: GameState, action: Parameters<typeof gameReducer>[1]): GameState {
+    const next = gameReducer(state, action);
+    if (next === state) return state;
+    if (!didAdvanceTurn(state, next)) return next;
+    return { ...next, turnCount: (state.turnCount ?? 0) + 1 };
+  }
+
   private handleTurnTimeout(): void {
     this.turnTimerState.timer = null;
     this.turnTimerState.isPaused = false;
@@ -262,7 +269,7 @@ export default class GameRoomServer {
       return;
     }
 
-    const nextState = gameReducer(this.state.gameState, { type: "TURN_TIMEOUT" });
+    const nextState = this.applyTurnAction(this.state.gameState, { type: "TURN_TIMEOUT" });
     if (nextState.winner) {
       this.finishMatch(nextState, nextState.winReason ?? "TURN_TIMEOUT", () => {
         this.broadcastStatus();
@@ -469,6 +476,7 @@ export default class GameRoomServer {
   }
 
   private beginMatch(online = false): void {
+    if (this.state.gameState) this.state.gameState.turnCount = 0;
     this.matchStartedAt = Date.now();
     const players = Object.values(this.state.players);
     const ordinaryOnline = online && !this.state.isPassAndPlay && players.length === 2 &&
@@ -2400,7 +2408,7 @@ export default class GameRoomServer {
         };
       }
 
-      const nextState = gameReducer(this.state.gameState, action);
+      const nextState = this.applyTurnAction(this.state.gameState, action);
       if (nextState !== this.state.gameState) {
         if (nextState.winner) {
           this.finishMatch(nextState, nextState.gameEndReason ?? nextState.winReason ?? "GAME_COMPLETED", () => {
@@ -2623,7 +2631,9 @@ export default class GameRoomServer {
     const elapsedSec = (state.winner || isFinished) && this.matchStartedAt
       ? Math.max(0, Math.floor((Date.now() - this.matchStartedAt) / 1000))
       : undefined;
-    return this.withDuelClock(maskStateForTv(state, isFinished, elapsedSec));
+    const masked = this.withDuelClock(maskStateForTv(state, isFinished, elapsedSec));
+    if (this.state.status !== "PLAYING" || state.winner) return masked;
+    return { ...masked, tvClock: { remainingMs: this.remainingTurnMs(), paused: this.turnTimerState.isPaused } };
   }
 
   private maskStateForPlayer(

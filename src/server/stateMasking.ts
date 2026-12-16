@@ -20,7 +20,7 @@ export function maskStateForTv(
       unmasked.elapsedTime = `${mins}:${secs}`;
       unmasked.matchDuration = unmasked.elapsedTime;
     }
-    if (!unmasked.turnCount) {
+    if (unmasked.turnCount == null) {
       unmasked.turnCount =
         unmasked.turnNumber ||
         unmasked.history?.length ||

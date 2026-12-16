@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { summarizeCase } from '../../CaseChronicle';
 import { TvVictoryScreen } from '../TvVictoryScreen';
 import type { Character } from '../../../types/game';
 
@@ -22,6 +23,28 @@ const mockDetective: Character = {
 };
 
 describe('TvVictoryScreen Component (Stage 3)', () => {
+  it('считает живых, отбирает четыре события по порядку и раскрывает хронику с пульта', () => {
+    const summary = summarizeCase({
+      board: [[mockKiller, { ...mockDetective, isAlive: false }]], turnCount: 7,
+      log: ['Раунд 1: Первый ход.', 'Ликвидация', 'Опрос', 'Смена ряда', 'Проверка алиби', 'Точное задержание!'],
+    });
+    expect(summary).toEqual({ turns: 7, survivors: 1,
+      events: ['Ликвидация', 'Смена ряда', 'Проверка алиби', 'Точное задержание!'] });
+    const restart = vi.fn();
+    render(<TvVictoryScreen winner="DETECTIVE" mode="MANIAC_VS_OPERATIVE"
+      chronicle={summary} onRestart={restart} onExitToLobby={vi.fn()} />);
+    const toggle = screen.getByRole('button', { name: 'Хроника дела' });
+    expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    fireEvent.keyDown(window, { key: 'Enter' });
+    expect(screen.getByText('Выжило 1')).toBeDefined();
+    expect(screen.getByText('Ходов 7')).toBeDefined();
+    expect(screen.getAllByRole('listitem')).toHaveLength(4);
+    expect(restart).not.toHaveBeenCalled();
+    fireEvent.click(toggle);
+    expect(screen.queryByText('Выжило 1')).toBeNull();
+  });
+
   beforeEach(() => {
     vi.restoreAllMocks();
   });

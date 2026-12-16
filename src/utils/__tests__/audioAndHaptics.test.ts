@@ -41,6 +41,42 @@ describe("Звуковая система и тактильный отклик (
   });
 
   describe("soundManager", () => {
+    it("фильтрует тихий тик по SFX, громкости и интервалу 85 мс", () => {
+      const start = vi.fn();
+      const ramp = vi.fn();
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const enabled = manager.isSfxEnabled;
+      const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+      manager.ctx = {
+        state: "running", currentTime: 0,
+        createOscillator: () => ({ frequency: { setValueAtTime: vi.fn() }, connect: vi.fn(), start, stop: vi.fn() }),
+        createGain: () => ({ connect: vi.fn(), gain: {
+          setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp, exponentialRampToValueAtTime: vi.fn(),
+        } }),
+      };
+      try {
+        manager.isSfxEnabled = false;
+        soundManager.playTensionTick(5);
+        manager.isSfxEnabled = true;
+        soundManager.playTensionTick(5, 0);
+        expect(start).not.toHaveBeenCalled();
+        soundManager.playTensionTick(5, 0.5);
+        expect(ramp).toHaveBeenCalledWith(0.0225, 0.006);
+        now.mockReturnValue(1084);
+        soundManager.playTensionTick(5);
+        expect(start).toHaveBeenCalledTimes(1);
+        now.mockReturnValue(1085);
+        soundManager.playTensionTick(5);
+        expect(start).toHaveBeenCalledTimes(2);
+      } finally {
+        manager.ctx = previous;
+        manager.isSfxEnabled = enabled;
+        manager.lastPlayTime.delete("tensionTick");
+        now.mockRestore();
+      }
+    });
+
     it("Воспроизводит все 11 ключевых звуковых типов без ошибок", () => {
       const soundTypes = [
         "splash", "slide", "kill", "disguise", "radar",

@@ -5,6 +5,7 @@ import { triggerHaptic } from '../../utils/haptics';
 import { getSpyFinalists } from '../../utils/gameLogic';
 import { Button } from '../ui/Button';
 import type { MobileControllerViewProps } from './MobileControllerView';
+import { CaseChronicle, summarizeCase } from '../CaseChronicle';
 
 interface ControllerMatchResultProps extends Pick<MobileControllerViewProps, 'onDispatchAction' | 'onExit' | 'isHost'> {
   gameState: GameState;
@@ -112,6 +113,7 @@ export function ControllerMatchResult({
       </div>
 
       <div className="w-full shrink-0 pt-2 relative z-10 max-w-md mx-auto">
+        <div className="mb-2"><CaseChronicle summary={summarizeCase(gameState)} /></div>
         {isHost ? (
           <div className="flex flex-col gap-2">
             <div className="grid grid-cols-2 gap-2">

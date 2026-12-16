@@ -373,6 +373,7 @@ export default function App() {
   }, [clientTypeParam, tvRoomCode]);
 
   const isTvPartyActive = tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD";
+  const [tvTurnDeadline, setTvTurnDeadline] = useState<number | null>(null);
   const isLiveTvMatch = tvPartyState === "TV_BOARD" && !gameState.winner;
 
   useEffect(() => {
@@ -425,6 +426,8 @@ export default function App() {
       // При получении синхронизации соединение гарантированно активно
       setIsTvDisconnected(false);
       if (state) {
+        const clock = state.tvClock;
+        setTvTurnDeadline(clock && !clock.paused ? Date.now() + clock.remainingMs : null);
         setGameState(state);
         if (status === "PLAYING" || status === "FINISHED") {
           setTvPartyState((prev) => (prev === "TV_LOBBY" ? "TV_BOARD" : prev));
@@ -441,6 +444,8 @@ export default function App() {
         partyService.disconnect();
         setIsTvDisconnected(true);
         setTvConnectionFailure("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
+      } else if (action?.type === "TURN_TIMER_PAUSED" || action?.type === "TURN_TIMER_RESUMED") {
+        setTvTurnDeadline(action.type === "TURN_TIMER_PAUSED" ? null : Date.now() + action.remainingMs);
       } else if (action?.type === "LINE_PREVIEW") {
         setTvLinePreview(action.payload?.line ?? null);
       } else if (action?.type === "PREVIEW_SHIFT") {
@@ -1493,7 +1498,7 @@ export default function App() {
             <Suspense fallback={<ScreenFallback />}>
               <TvBoardView
                 gameState={gameState}
-                secondsLeft={60}
+                turnDeadline={isTvDisconnected ? null : tvTurnDeadline}
                 selectedLine={tvLinePreview}
                 hideExit={false}
                 isAIThinking={isAIThinking}

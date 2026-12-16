@@ -60,6 +60,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   isLocalSfxEnabled,
   onToggleLocalSfx,
 }) => {
+  const lastEvent = gameState.log?.[gameState.log.length - 1];
   return (
     <div
       data-testid="controller-waiting"
@@ -153,7 +154,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
       {/* Центральный блок: Тактический радар ожидания */}
       <div className="flex-1 min-h-0 overflow-hidden flex flex-col items-center justify-center max-w-sm w-full px-1 py-1 sm:py-2 relative z-10">
-        <div className="relative size-20 sm:size-28 h-compact:size-14 shrink-0 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 h-compact:mb-1.5 sm:mb-3">
+        <div className="relative [@media(max-height:650px)]:hidden size-20 sm:size-28 h-compact:size-14 shrink-0 rounded-full border border-white/10 bg-zinc-950/60 flex items-center justify-center overflow-hidden shadow-[0_0_20px_rgba(0,0,0,0.8)] mb-2 h-compact:mb-1.5 sm:mb-3">
           <div className="absolute inset-1.5 sm:inset-2 rounded-full border border-white/5" />
           <div className="absolute inset-4 sm:inset-6 rounded-full border border-white/5" />
           <div className="absolute inset-0 flex items-center justify-center">
@@ -189,17 +190,24 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <div aria-hidden="true" className="neo-clearance-spine" />
             <div className="relative z-10 px-3.5 py-1.5 flex items-center justify-center">
               <span className="font-display text-xs font-bold text-zinc-100 uppercase tracking-wider">
-                СЕЙЧАС ХОД СОПЕРНИКА
+                Сейчас ход другого игрока
               </span>
             </div>
           </div>
         )}
 
-        <p className="text-[11px] sm:text-xs text-zinc-400 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
-          {activeAIThinking
-            ? "Искусственный интеллект рассчитывает оптимальные векторы маневра и цели."
-            : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
-        </p>
+        {lastEvent && (
+          <section aria-label="Последнее событие" className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2 text-left">
+            <div className="min-w-0 flex-1">
+              <h3 className="text-[11px] font-display uppercase tracking-widest text-zinc-400">Последнее событие</h3>
+              <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto">{lastEvent}</p>
+            </div>
+            <button type="button" onClick={() => { triggerHaptic("light"); setIsNotebookOpen(true); }}
+              className="min-h-[44px] min-w-[44px] rounded-neo-control border border-white/15 px-2 text-xs text-zinc-100 font-bold">
+              Заметки
+            </button>
+          </section>
+        )}
 
         {/* Карточка досье игрока («Тактильное досье») */}
         <div

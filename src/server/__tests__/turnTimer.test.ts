@@ -133,10 +133,13 @@ describe("Server turn timer lifecycle & duration limits", () => {
 
     // До истечения лимита ход не меняется
     vi.advanceTimersByTime(TURN_TIME_LIMIT_MS - 1);
+    expect((server as any).maskStateForTv(server.state.gameState).tvClock)
+      .toEqual({ remainingMs: 1, paused: false });
     expect(server.state.gameState?.currentTurn).toBe("KILLER");
 
     // По истечении лимита ход переходит сопернику
     vi.advanceTimersByTime(1);
+    expect(server.state.gameState?.turnCount).toBe(1);
     expect(server.state.gameState?.currentTurn).toBe("DETECTIVE");
   });
 

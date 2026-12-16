@@ -9,6 +9,7 @@ import {
   type TvDisconnectedPlayer,
   type TvDisconnectedPlayersMap,
 } from '../../utils/tvDisconnectState';
+import { summarizeCase } from '../CaseChronicle';
 import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
 import { ActionIcons } from '../ui/ActionIcons';
 import type { GameState, LastShift } from '../../types/game';
@@ -107,6 +108,7 @@ export interface TvBoardViewProps {
   gameState: GameState;
   selectedLine?: LastShift | { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null;
   secondsLeft?: number;
+  turnDeadline?: number | null;
   onExit?: () => void;
   onRestart?: (roleAction?: TvRematchRoleAction) => void;
   onExitToLobby?: () => void;
@@ -131,7 +133,7 @@ const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label
 export const TvBoardView: React.FC<TvBoardViewProps> = ({
   gameState,
   selectedLine = null,
-  secondsLeft = 60,
+  turnDeadline,
   onExit,
   onRestart,
   onExitToLobby,
@@ -828,6 +830,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     return 0;
   }, [flatCards.length, deadCardsCount, killerScore, killerTarget, roundNumber]);
 
+  const tickEnabled = autoTensionIdx >= 2 && !isFinished && !isPauseOpen && !isDisconnected;
+  useEffect(() => {
+    if (!tickEnabled || !turnDeadline) return;
+    let timer: ReturnType<typeof setTimeout>;
+    const pulse = () => {
+      const ms = turnDeadline - Date.now();
+      if (ms <= 0) return;
+      if (ms <= 10000) soundManager.playTensionTick(Math.ceil(ms / 1000));
+      timer = setTimeout(pulse, ms > 10000 ? ms - 10000 : ms % 1000 || 1000);
+    };
+    pulse();
+    return () => clearTimeout(timer);
+  }, [tickEnabled, turnDeadline]);
+
   const [manualTensionIdx, setManualTensionIdx] = useState<number | null>(null);
 
   useEffect(() => {
@@ -957,12 +973,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     const killerNickname = playerList.find((p) => p.isHost)?.nickname || 'Преступник';
     const detectiveNickname = playerList.find((p) => !p.isHost)?.nickname || 'Детектив';
 
-    const stateWithTurn = gameState as { turnCount?: number; turnNumber?: number; history?: unknown[] };
-    const turnCount =
-      stateWithTurn.turnCount ||
-      stateWithTurn.turnNumber ||
-      stateWithTurn.history?.length ||
-      (gameState.log ? Math.max(1, Math.floor(gameState.log.length / 2)) : 1);
+    const chronicle = summarizeCase(gameState);
     const elapsedTime = (gameState as any).elapsedTime || (gameState as any).matchDuration || '--:--';
 
     return (
@@ -980,7 +991,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           killerNickname={leftSpy?.name ?? killerNickname}
           detectiveNickname={rightSpy?.name ?? detectiveNickname}
           elapsedTime={elapsedTime}
-          turnCount={turnCount}
+          chronicle={chronicle}
+          turnCount={chronicle.turns}
           eliminatedCount={flatCards.filter((c) => !c.isAlive).length}
           onRestart={(roleAction) => {
             clearSuspenseClimax();

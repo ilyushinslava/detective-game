@@ -2,6 +2,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import type { Character, GameModeType, Role } from '../../types/game';
 import { getKillerRoleName, getDetectiveRoleName, getGameModeTitle } from '../../constants/gameMeta';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
+import { CaseChronicle, type CaseSummary } from '../CaseChronicle';
 import { Button } from '../ui/Button';
 import { Icons } from '../ui/Icons';
 import { soundManager } from '../../utils/audio';
@@ -16,6 +17,7 @@ export interface TvVictoryScreenProps {
   killerNickname?: string;
   detectiveNickname?: string;
   elapsedTime?: string;
+  chronicle?: CaseSummary;
   turnCount?: number;
   eliminatedCount?: number;
   onRestart: (roleAction?: TvRematchRoleAction) => void;
@@ -30,6 +32,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   killerNickname,
   detectiveNickname,
   elapsedTime = '--:--',
+  chronicle,
   turnCount = 0,
   eliminatedCount = 0,
   onRestart,
@@ -38,6 +41,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const isKillerWinner = winner === 'KILLER';
   const [rematchRoleAction, setRematchRoleAction] = useState<TvRematchRoleAction>('SWAP');
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
+  const chronicleRef = useRef<HTMLButtonElement>(null);
   const restartRef = useRef<HTMLButtonElement>(null);
   const lobbyRef = useRef<HTMLButtonElement>(null);
 
@@ -54,6 +58,25 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+      if (chronicleRef.current && (e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19)) {
+        e.preventDefault();
+        chronicleRef.current.focus({ preventScroll: true });
+        return;
+      }
+      if (chronicleRef.current && document.activeElement === chronicleRef.current) {
+        if (e.key === 'ArrowDown' || e.keyCode === 40 || e.keyCode === 20) {
+          e.preventDefault();
+          (focusedControl === 'RESTART' ? restartRef : lobbyRef).current?.focus();
+          return;
+        }
+        if (['Enter', ' '].includes(e.key) || [13, 32, 23, 66].includes(e.keyCode)) {
+          e.preventDefault();
+          chronicleRef.current.click();
+          return;
+        }
+        if (e.key === 'ArrowLeft' || e.keyCode === 21) restartRef.current?.focus();
+        if (e.key === 'ArrowRight' || e.keyCode === 22) lobbyRef.current?.focus();
+      }
       if (e.key === 'ArrowLeft' || e.keyCode === 37 || e.keyCode === 21) {
         e.preventDefault();
         soundManager.play('click');
@@ -143,7 +166,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
             </div>
 
-            <div className="relative aspect-[3/4] h-44 sm:h-52 lg:h-60 rounded-neo-panel overflow-hidden border border-rose-500/40 shadow-neo-card bg-background-main my-auto shrink-0">
+            <div className="relative aspect-[3/4] h-44 sm:h-52 lg:h-60 max-h-[26dvh] rounded-neo-panel overflow-hidden border border-rose-500/40 shadow-neo-card bg-background-main my-auto shrink-0">
               {killerPortraitUrl ? (
                 <img
                   src={killerPortraitUrl}
@@ -245,6 +268,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
       {/* Нижняя панель действий (D-Pad TV навигация) */}
       <div className="w-full relative z-10 shrink-0 pt-2 border-t border-border-subtle flex flex-col items-center gap-2">
+        {chronicle && <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />}
         <div className="flex items-center justify-center gap-2 w-full max-w-2xl" role="radiogroup" aria-label="Распределение ролей на реванш">
           {([
             { id: 'SWAP', label: '⇄ Поменяться ролями' },

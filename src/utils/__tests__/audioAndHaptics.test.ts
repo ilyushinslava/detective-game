@@ -50,8 +50,8 @@ describe("Звуковая система и тактильный отклик (
       const now = vi.spyOn(Date, "now").mockReturnValue(1000);
       manager.ctx = {
         state: "running", currentTime: 0,
-        createOscillator: () => ({ frequency: { setValueAtTime: vi.fn() }, connect: vi.fn(), start, stop: vi.fn() }),
-        createGain: () => ({ connect: vi.fn(), gain: {
+        createOscillator: () => ({ frequency: { setValueAtTime: vi.fn() }, connect: vi.fn(), disconnect: vi.fn(), start, stop: vi.fn() }),
+        createGain: () => ({ connect: vi.fn(), disconnect: vi.fn(), gain: {
           setValueAtTime: vi.fn(), linearRampToValueAtTime: ramp, exponentialRampToValueAtTime: vi.fn(),
         } }),
       };
@@ -70,6 +70,7 @@ describe("Звуковая система и тактильный отклик (
         soundManager.playTensionTick(5);
         expect(start).toHaveBeenCalledTimes(2);
       } finally {
+        soundManager.stopAll();
         manager.ctx = previous;
         manager.isSfxEnabled = enabled;
         manager.lastPlayTime.delete("tensionTick");
@@ -77,10 +78,10 @@ describe("Звуковая система и тактильный отклик (
       }
     });
 
-    it("Воспроизводит все 11 ключевых звуковых типов без ошибок", () => {
+    it("воспроизводит все типы эффектов без ошибок", () => {
       const soundTypes = [
         "splash", "slide", "kill", "disguise", "radar",
-        "arrest", "error", "deny", "click", "confirm", "tapMenu", "impact", "gameStart", "win", "lose"
+        "arrest", "error", "deny", "click", "confirm", "tapMenu", "impact", "gameStart", "win", "lose", "patrol", "steal"
       ] as const;
 
       soundTypes.forEach((type) => {
@@ -88,15 +89,24 @@ describe("Звуковая система и тактильный отклик (
       });
     });
 
-    it("Переключение SFX и эмбиента корректно меняет флаги", () => {
-      const initialSfx = soundManager.getSfxEnabled();
-      const toggledSfx = soundManager.toggleSfx();
-      expect(toggledSfx).toBe(!initialSfx);
-      expect(soundManager.getSfxEnabled()).toBe(!initialSfx);
-
-      const initialAmbient = soundManager.getAmbientEnabled();
-      const toggledAmbient = soundManager.toggleAmbient();
-      expect(toggledAmbient).toBe(!initialAmbient);
+    it("сохраняет SFX после перезагрузки и не запускает музыку даже со старой настройкой", async () => {
+      localStorage.setItem("crime_city_ambient", "true");
+      vi.resetModules();
+      const first = (await import("../audio")).soundManager;
+      first.playAmbient();
+      first.startTvAmbient();
+      expect(first.toggleSfx()).toBe(false);
+      expect(localStorage.getItem("crime_city_sfx")).toBe("false");
+      vi.resetModules();
+      const restored = (await import("../audio")).soundManager;
+      expect(restored.getMuted()).toBe(true);
+      restored.play("gameStart");
+      expect(restored.toggleMute()).toBe(false);
+      expect(localStorage.getItem("crime_city_sfx")).toBe("true");
+      restored.toggleAmbient();
+      restored.toggleAmbient();
+      expect(restored.isTvAmbientActive()).toBe(false);
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
     });
 
     it("startMorseTone и stopMorseTone управляют воспроизведением сигнала Морзе", () => {
@@ -122,233 +132,94 @@ describe("Звуковая система и тактильный отклик (
       playSpy.mockRestore();
     });
 
-    it("startTvAmbient и stopTvAmbient управляют воспроизведением нео-нуарного эмбиента через аудиосэмплы", () => {
-      (soundManager as any).isAmbientEnabled = true;
-      const playAmbientSpy = vi.spyOn(soundManager, "playAmbient").mockImplementation(() => {});
-      const stopAmbientSpy = vi.spyOn(soundManager, "stopAmbient").mockImplementation(() => {});
-
-      // 1. Запуск ТВ-эмбиента
-      soundManager.startTvAmbient(0.16);
-      expect(playAmbientSpy).toHaveBeenCalledWith(0.16);
-
-      // 2. Остановка ТВ-эмбиента
-      soundManager.stopTvAmbient();
-      expect(stopAmbientSpy).toHaveBeenCalled();
-
-      // 3. Повторный вызов stopTvAmbient безопасен
-      expect(() => soundManager.stopTvAmbient()).not.toThrow();
-
-      // 4. Не запускается при выключенном эмбиенте
-      (soundManager as any).isAmbientEnabled = false;
-      playAmbientSpy.mockClear();
-      soundManager.startTvAmbient(0.16);
-      expect(playAmbientSpy).not.toHaveBeenCalled();
-      (soundManager as any).isAmbientEnabled = true;
-
-      playAmbientSpy.mockRestore();
-      stopAmbientSpy.mockRestore();
-    });
-
-    it("Singleton BGM: повторный запуск того же эмбиента не плодит второй поток, а смена трека или остановка сбрасывает предыдущий", () => {
+    it("накладывает эффекты, фильтрует повторы до 85 мс и отключает только завершённые узлы", () => {
+      const manager = soundManager as any;
       soundManager.stopAll();
-      (soundManager as any).isAmbientEnabled = true;
-      (soundManager as any).ambientAudio = null;
-      (soundManager as any).currentAmbientSrc = null;
-
-      const createdAudios: Array<{
-        src: string;
-        paused: boolean;
-        currentTime: number;
-        volume: number;
-        loop: boolean;
-        play: ReturnType<typeof vi.fn>;
-        pause: ReturnType<typeof vi.fn>;
-      }> = [];
-
-      const OriginalAudio = globalThis.Audio;
-      class MockTrackAudio {
-        public src: string;
-        public paused = true;
-        public currentTime = 0;
-        public volume = 1;
-        public loop = false;
-        public preload = "none";
-        public play = vi.fn(() => {
-          this.paused = false;
-          return Promise.resolve();
-        });
-        public pause = vi.fn(() => {
-          this.paused = true;
-        });
-        constructor(src = "") {
-          this.src = src;
-          createdAudios.push(this);
-        }
-      }
-      (globalThis as any).Audio = MockTrackAudio;
-
+      manager.lastPlayTime.clear();
+      const node = () => ({
+        connect: vi.fn(), disconnect: vi.fn(), start: vi.fn(), stop: vi.fn(),
+        gain: { value: 0 }, onended: null as null | (() => void),
+      });
+      const sources = [node(), node(), node()];
+      const gains = [node(), node(), node()];
+      let count = 0;
+      const previous = manager.ctx;
+      const now = vi.spyOn(Date, "now").mockReturnValue(1000);
+      const cache = vi.spyOn(manager.bufferCache, "get").mockReturnValue({});
+      manager.ctx = {
+        state: "running",
+        createBufferSource: () => sources[count],
+        createGain: () => gains[count++],
+      };
       try {
-        // 1. Первый старт фонового трека
-        soundManager.playAmbient(0.2, "ambient.mp3");
-        expect(createdAudios).toHaveLength(1);
-        expect(createdAudios[0].play).toHaveBeenCalledTimes(1);
-        expect(createdAudios[0].paused).toBe(false);
-
-        // 2. Повторный вызов того же трека во время проигрывания НЕ вызывает второй play() и НЕ создаёт второй Audio
-        createdAudios[0].currentTime = 14.5;
-        soundManager.playAmbient(0.32, "ambient.mp3");
-        expect(createdAudios).toHaveLength(1);
-        expect(createdAudios[0].play).toHaveBeenCalledTimes(1);
-        expect(createdAudios[0].volume).toBeCloseTo(0.32);
-        expect(createdAudios[0].currentTime).toBe(14.5);
-
-        // 3. Запуск другого фонового трека гарантированно останавливает и сбрасывает первый до старта нового
-        soundManager.playAmbient(0.18, "game-start.mp3");
-        expect(createdAudios).toHaveLength(2);
-        expect(createdAudios[0].pause).toHaveBeenCalledTimes(1);
-        expect(createdAudios[0].currentTime).toBe(0);
-        expect(createdAudios[1].play).toHaveBeenCalledTimes(1);
-
-        // 4. Выход из режима (stopAmbient) глушит и сбрасывает активный трек
-        createdAudios[1].currentTime = 8.2;
-        soundManager.stopAmbient();
-        expect(createdAudios[1].pause).toHaveBeenCalledTimes(1);
-        expect(createdAudios[1].currentTime).toBe(0);
-
-        // 5. toggleAmbient OFF -> ON вне активной сессии лобби НЕ запускает фантомный эмбиент в матче/обучении
-        soundManager.toggleAmbient(); // OFF
-        soundManager.toggleAmbient(); // ON (сессия закрыта через stopAmbient)
-        expect(createdAudios[1].play).toHaveBeenCalledTimes(1);
+        soundManager.play("confirm");
+        soundManager.play("win");
+        now.mockReturnValue(1084);
+        for (let i = 0; i < 100; i++) soundManager.play("confirm");
+        expect(count).toBe(2);
+        now.mockReturnValue(1085);
+        soundManager.play("confirm");
+        expect(count).toBe(3);
+        sources.forEach((source, i) => {
+          expect(source.start).toHaveBeenCalledOnce();
+          expect(source.connect).toHaveBeenCalledWith(gains[i]);
+          expect(source.stop).not.toHaveBeenCalled();
+          expect(source.disconnect).not.toHaveBeenCalled();
+        });
+        sources[0].onended!();
+        expect(sources[0].disconnect).toHaveBeenCalledOnce();
+        expect(gains[0].disconnect).toHaveBeenCalledOnce();
+        soundManager.stopJingles();
+        expect(sources[1].stop).toHaveBeenCalledOnce();
+        expect(sources[2].stop).not.toHaveBeenCalled();
+        soundManager.toggleSfx();
+        expect(sources[2].stop).toHaveBeenCalledOnce();
+        expect(sources[0].stop).not.toHaveBeenCalled();
+        expect(manager.active.size).toBe(0);
       } finally {
+        if (!soundManager.getSfxEnabled()) soundManager.toggleSfx();
         soundManager.stopAll();
-        (soundManager as any).ambientAudio = null;
-        (soundManager as any).currentAmbientSrc = null;
-        (globalThis as any).Audio = OriginalAudio;
+        manager.ctx = previous;
+        cache.mockRestore();
+        now.mockRestore();
       }
     });
 
-    it("Singleton-канал джинглов и анти-дубль SFX: длинные треки (win/lose) не накладываются в 2 потока, а спам SFX дебаунсится", () => {
-      const realDateNow = Date.now;
-      let now = 2_000_000;
-      Date.now = vi.fn(() => now);
-
-      const createdAudios: Array<{
-        src: string;
-        paused: boolean;
-        currentTime: number;
-        volume: number;
-        play: ReturnType<typeof vi.fn>;
-        pause: ReturnType<typeof vi.fn>;
-      }> = [];
-
-      const OriginalAudio = globalThis.Audio;
-      class MockSfxAudio {
-        public src: string;
-        public paused = true;
-        public currentTime = 0;
-        public volume = 1;
-        public preload = "none";
-        public play = vi.fn(() => {
-          this.paused = false;
-          return Promise.resolve();
-        });
-        public pause = vi.fn(() => {
-          this.paused = true;
-        });
-        constructor(src = "") {
-          this.src = src;
-          createdAudios.push(this);
-        }
-      }
-
-      (soundManager as any).isSfxEnabled = true;
-      (soundManager as any).audioPool.clear();
-      (soundManager as any).poolIndex.clear();
-      (soundManager as any).lastPlayTime.clear();
-      (soundManager as any).bufferCache.clear();
-      (globalThis as any).Audio = MockSfxAudio;
-
+    it("не возвращает отложенный эффект после выключения и включения звука", async () => {
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const createBufferSource = vi.fn();
+      manager.ctx = { state: "running", createBufferSource };
+      const decode = vi.spyOn(manager, "fetchAndDecode").mockResolvedValue({});
       try {
-        // 1. Повторный триггер win в пределах 600 мс (например, победа + тост достижения) подавляется
-        soundManager.play("win");
-        const winAudiosAfterFirst = createdAudios.filter((a) => a.src.includes("win.mp3"));
-        expect(winAudiosAfterFirst).toHaveLength(1);
-        expect(winAudiosAfterFirst[0].play).toHaveBeenCalledTimes(1);
-
-        now += 150;
-        soundManager.play("win");
-        expect(createdAudios.filter((a) => a.src.includes("win.mp3"))).toHaveLength(1);
-        expect(winAudiosAfterFirst[0].play).toHaveBeenCalledTimes(1);
-
-        // 2. Даже после истечения окна (например, повторное прохождение урока) пул win.mp3 строго размера 1,
-        //    предыдущий поток останавливается и сбрасывается без второго накладывающегося элемента
-        winAudiosAfterFirst[0].currentTime = 9.4;
-        now += 1000;
-        soundManager.play("win");
-        expect(createdAudios.filter((a) => a.src.includes("win.mp3"))).toHaveLength(1);
-        expect(winAudiosAfterFirst[0].pause).toHaveBeenCalled();
-        expect(winAudiosAfterFirst[0].play).toHaveBeenCalledTimes(2);
-
-        // 3. stopJingles() при выходе из обучения / реванше гарантированно глушит длинный трек
-        winAudiosAfterFirst[0].currentTime = 5.0;
-        soundManager.stopJingles();
-        expect(winAudiosAfterFirst[0].paused).toBe(true);
-        expect(winAudiosAfterFirst[0].currentTime).toBe(0);
-
-        // 4. Анти-дубль одинаковых SFX в коротком окне (80–140 мс) и подавление сетевого эха STATE_SYNC
-        now += 500;
-        soundManager.play("confirm");
-        const confirmAudio = createdAudios.find((a) => a.src.includes("confirm.mp3"))!;
-        expect(confirmAudio.play).toHaveBeenCalledTimes(1);
-
-        now += 60; // Повторный пакет сокета через 60 мс
-        soundManager.play("confirm");
-        expect(confirmAudio.play).toHaveBeenCalledTimes(1);
-
-        now += 300;
-        soundManager.play("slide");
-        soundManager.suppressNextEcho("slide");
-        const slidePlaysBeforeEcho = createdAudios
-          .filter((a) => a.src.includes("slide-"))
-          .reduce((acc, a) => acc + a.play.mock.calls.length, 0);
-        expect(slidePlaysBeforeEcho).toBe(1);
-
-        now += 450; // Пришёл STATE_SYNC от сервера через 450 мс — эхо подавлено
-        soundManager.play("slide");
-        const slidePlaysAfterEcho = createdAudios
-          .filter((a) => a.src.includes("slide-"))
-          .reduce((acc, a) => acc + a.play.mock.calls.length, 0);
-        expect(slidePlaysAfterEcho).toBe(1);
-
-        const playing = () => createdAudios.filter((audio) => !audio.paused);
-        now += 500;
-        soundManager.play("win");
-        soundManager.play("radar");
-        expect(playing().map(a => a.src)).toEqual([expect.stringContaining("radar-")]);
-        now += 150;
-        soundManager.play("click");
-        now += 20;
-        soundManager.play("tapMenu");
-        expect(playing().map(a => a.src)).toEqual([expect.stringContaining("click.mp3")]);
-        for (let i = 0; i < 3; i++) {
-          expect(soundManager.toggleSfx()).toBe(false);
-          soundManager.play("arrest");
-          expect(playing()).toHaveLength(0);
-          expect(soundManager.toggleSfx()).toBe(true);
-          soundManager.play("tapMenu");
-          expect(playing()).toHaveLength(0);
-        }
-        now += 90;
-        soundManager.play("tapMenu");
-        expect(playing()).toHaveLength(1);
+        manager.lastPlayTime.clear();
+        soundManager.play("gameStart");
+        expect(decode).toHaveBeenCalledOnce();
+        soundManager.toggleSfx();
+        soundManager.toggleSfx();
+        await Promise.resolve();
+        expect(createBufferSource).not.toHaveBeenCalled();
+        expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
       } finally {
-        soundManager.stopAll();
-        (soundManager as any).audioPool.clear();
-        (soundManager as any).poolIndex.clear();
-        (soundManager as any).lastPlayTime.clear();
-        Date.now = realDateNow;
-        (globalThis as any).Audio = OriginalAudio;
+        decode.mockRestore();
+        manager.ctx = previous;
       }
+    });
+
+    it("HTMLAudio не обрывает предыдущий эффект и подавляет сетевое эхо один раз", () => {
+      const manager = soundManager as any;
+      manager.lastPlayTime.clear();
+      soundManager.suppressNextEcho("slide");
+      soundManager.play("slide");
+      expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
+      soundManager.play("slide");
+      soundManager.play("radar");
+      expect(HTMLMediaElement.prototype.play).toHaveBeenCalledTimes(2);
+      expect(HTMLMediaElement.prototype.pause).not.toHaveBeenCalled();
+      const [first, second] = vi.mocked(HTMLMediaElement.prototype.play).mock.contexts as HTMLAudioElement[];
+      first.onended!(new Event("ended"));
+      second.onerror!(new Event("error"));
+      expect(manager.active.size).toBe(0);
     });
   });
 

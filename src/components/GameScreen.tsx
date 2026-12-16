@@ -364,51 +364,20 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
           </div>
         </main>
 
-        {/* Мобильная карточка роли (в портретной ориентации) */}
-        <div className="relative w-full landscape:hidden max-w-md shrink-0 flex flex-col justify-center">
-          {roleHoldTip.isVisible && (
-            <OnboardingTooltip
-              message={ONBOARDING_TIP_COPY.role_hold_peek}
-              onDismiss={roleHoldTip.dismiss}
-              placement="top"
-              tone={myRoleColor === "red" ? "threat" : "law"}
-              testId="onboarding-tip-role-hold"
-            />
-          )}
-          <RoleCards
-            gameState={gameState}
-            killerChar={killerChar}
-            detectiveChar={detectiveChar}
-            spyP1Char={spyP1Char}
-            spyP2Char={spyP2Char}
-            role1Name={role1Name}
-            role2Name={role2Name}
-            killerNameText={killerNameText}
-            detectiveNameText={detectiveNameText}
-            showKillerRole={!isCurtainVisible && showKillerRole}
-            setShowKillerRole={setShowKillerRole}
-            showDetectiveRole={!isCurtainVisible && showDetectiveRole}
-            setShowDetectiveRole={setShowDetectiveRole}
-            showSpyP1Role={!isCurtainVisible && showSpyP1Role}
-            setShowSpyP1Role={setShowSpyP1Role}
-            showSpyP2Role={!isCurtainVisible && showSpyP2Role}
-            setShowSpyP2Role={setShowSpyP2Role}
-            canPeekKiller={!isCurtainVisible && canPeekKiller}
-            canPeekDetective={!isCurtainVisible && canPeekDetective}
-            onPeekKillerStart={handleRolePeekStart}
-            onPeekDetectiveStart={handleRolePeekStart}
-            isPVP={isPVP}
-            isHumanTurn={isHumanTurn}
-            isKillerTurn={isKillerTurn}
-            isDetectiveTurn={isDetectiveTurn}
-          />
-        </div>
-
         {/* Правая колонка на ПК (десктоп / landscape): единый сайдбар на всю высоту */}
         <aside className="hidden landscape:flex w-72 lg:w-80 h-full shrink-0 flex-col gap-3 py-0.5 overflow-hidden z-20">
-          {/* 1. Сверху: карточка роли */}
-          <div className="shrink-0 w-full">
+          {/* 1. Объединённый модуль роли и действий */}
+          <div
+            className={`shrink-0 w-full neo-card rounded-neo-panel p-2 flex flex-col gap-2 border ${
+              !isHumanTurn && !gameState.winner
+                ? "border-border-subtle"
+                : isDetectiveView
+                  ? "border-blue-500/45"
+                  : "border-rose-500/45"
+            }`}
+          >
             <RoleCards
+              embedded
               gameState={gameState}
               killerChar={killerChar}
               detectiveChar={detectiveChar}
@@ -433,23 +402,21 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               isKillerTurn={isKillerTurn}
               isDetectiveTurn={isDetectiveTurn}
             />
+            <div className="w-full pt-2 border-t border-white/[0.08]">
+              <GameActionButtons
+                gameState={gameState}
+                targetActions={targetActions}
+                cleanupAction={cleanupAction}
+                isCleanupAvailable={isCleanupAvailable}
+                isDetectiveView={isDetectiveView}
+                selectedCharacter={selectedCharacter}
+                setIsHandSheetOpen={setIsHandSheetOpen}
+                layout="grid"
+              />
+            </div>
           </div>
 
-          {/* 2. Посередине: кнопки действий */}
-          <div className="shrink-0 w-full">
-            <GameActionButtons
-              gameState={gameState}
-              targetActions={targetActions}
-              cleanupAction={cleanupAction}
-              isCleanupAvailable={isCleanupAvailable}
-              isDetectiveView={isDetectiveView}
-              selectedCharacter={selectedCharacter}
-              setIsHandSheetOpen={setIsHandSheetOpen}
-              layout="grid"
-            />
-          </div>
-
-          {/* 3. Снизу: Протокол событий на всю оставшуюся высоту */}
+          {/* 2. Снизу: Протокол событий на всю оставшуюся высоту */}
           <div className="flex-1 min-h-0 w-full flex flex-col">
             <GameProtocolCard
               log={gameState.log}
@@ -459,7 +426,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         </aside>
       </div>
 
-      {/* Нижняя панель действий */}
+      {/* Единая нижняя консоль (подсмотр роли + действия) в портретной ориентации */}
       <GameActionDock
         gameState={gameState}
         targetActions={targetActions}
@@ -470,6 +437,47 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         selectedCharacter={selectedCharacter}
         setIsHandSheetOpen={setIsHandSheetOpen}
         logContainerRef={logContainerRef}
+        roleSection={
+          <>
+            {roleHoldTip.isVisible && (
+              <OnboardingTooltip
+                message={ONBOARDING_TIP_COPY.role_hold_peek}
+                onDismiss={roleHoldTip.dismiss}
+                placement="top"
+                tone={myRoleColor === "red" ? "threat" : "law"}
+                testId="onboarding-tip-role-hold"
+              />
+            )}
+            <RoleCards
+              embedded
+              gameState={gameState}
+              killerChar={killerChar}
+              detectiveChar={detectiveChar}
+              spyP1Char={spyP1Char}
+              spyP2Char={spyP2Char}
+              role1Name={role1Name}
+              role2Name={role2Name}
+              killerNameText={killerNameText}
+              detectiveNameText={detectiveNameText}
+              showKillerRole={!isCurtainVisible && showKillerRole}
+              setShowKillerRole={setShowKillerRole}
+              showDetectiveRole={!isCurtainVisible && showDetectiveRole}
+              setShowDetectiveRole={setShowDetectiveRole}
+              showSpyP1Role={!isCurtainVisible && showSpyP1Role}
+              setShowSpyP1Role={setShowSpyP1Role}
+              showSpyP2Role={!isCurtainVisible && showSpyP2Role}
+              setShowSpyP2Role={setShowSpyP2Role}
+              canPeekKiller={!isCurtainVisible && canPeekKiller}
+              canPeekDetective={!isCurtainVisible && canPeekDetective}
+              onPeekKillerStart={handleRolePeekStart}
+              onPeekDetectiveStart={handleRolePeekStart}
+              isPVP={isPVP}
+              isHumanTurn={isHumanTurn}
+              isKillerTurn={isKillerTurn}
+              isDetectiveTurn={isDetectiveTurn}
+            />
+          </>
+        }
       />
 
       {/* Модальные шторки и досье */}

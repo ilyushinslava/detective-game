@@ -236,6 +236,8 @@ export interface GameActionDockProps {
   selectedCharacter: Character | null;
   setIsHandSheetOpen: (open: boolean) => void;
   logContainerRef: React.RefObject<HTMLDivElement | null>;
+  /** Встроенный блок подсмотра роли (объединённый с консолью действий без разрыва). */
+  roleSection?: React.ReactNode;
 }
 
 export const GameActionDock: React.FC<GameActionDockProps> = ({
@@ -248,6 +250,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   selectedCharacter,
   setIsHandSheetOpen,
   logContainerRef,
+  roleSection,
 }) => {
   void logContainerRef;
 
@@ -278,7 +281,8 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
 
   return (
     <footer
-      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-xl px-2 pt-1.5 sm:pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors ${
+      data-testid="unified-action-console"
+      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t rounded-t-neo-panel bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-md shadow-neo-panel px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors ${
         isWaiting
           ? "border-border-subtle"
           : isDetectiveView
@@ -286,43 +290,50 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             : "border-rose-500/45"
       }`}
     >
-      <div className="flex items-center justify-between gap-2 px-0.5 mb-1 min-h-[18px] text-[11px] leading-tight">
-        <span
-          className={`inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 ${
-            isWaiting
-              ? "text-zinc-400"
-              : isDetectiveView
-                ? "text-blue-200"
-                : "text-rose-200"
-          }`}
-        >
+      <div className="w-full max-w-md mx-auto flex flex-col">
+        {roleSection && (
+          <div className="relative w-full pb-1.5 mb-1.5 border-b border-white/[0.08]">
+            {roleSection}
+          </div>
+        )}
+        <div className="flex items-center justify-between gap-2 px-0.5 mb-1 min-h-[18px] text-[11px] leading-tight">
           <span
-            aria-hidden="true"
-            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+            className={`inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 ${
               isWaiting
-                ? "bg-zinc-500"
+                ? "text-zinc-400"
                 : isDetectiveView
-                  ? "bg-blue-400"
-                  : "bg-rose-400"
+                  ? "text-blue-200"
+                  : "text-rose-200"
             }`}
+          >
+            <span
+              aria-hidden="true"
+              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+                isWaiting
+                  ? "bg-zinc-500"
+                  : isDetectiveView
+                    ? "bg-blue-400"
+                    : "bg-rose-400"
+              }`}
+            />
+            {isWaiting ? "Ожидание" : "Ваш ход"}
+          </span>
+          <span className="font-sans text-zinc-300 text-right whitespace-normal break-words min-w-0">
+            {actionHint}
+          </span>
+        </div>
+        <div className={`flex-1 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
+          <GameActionButtons
+            gameState={gameState}
+            targetActions={targetActions}
+            cleanupAction={cleanupAction}
+            isCleanupAvailable={isCleanupAvailable}
+            isDetectiveView={isDetectiveView}
+            selectedCharacter={selectedCharacter}
+            setIsHandSheetOpen={setIsHandSheetOpen}
+            layout="horizontal"
           />
-          {isWaiting ? "Ожидание" : "Ваш ход"}
-        </span>
-        <span className="font-sans text-zinc-300 text-right whitespace-normal break-words min-w-0">
-          {actionHint}
-        </span>
-      </div>
-      <div className={`flex-1 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
-        <GameActionButtons
-          gameState={gameState}
-          targetActions={targetActions}
-          cleanupAction={cleanupAction}
-          isCleanupAvailable={isCleanupAvailable}
-          isDetectiveView={isDetectiveView}
-          selectedCharacter={selectedCharacter}
-          setIsHandSheetOpen={setIsHandSheetOpen}
-          layout="horizontal"
-        />
+        </div>
       </div>
     </footer>
   );

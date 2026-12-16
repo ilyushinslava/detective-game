@@ -220,7 +220,7 @@ export const RoleRevealModal = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 backdrop-blur-xl p-3 sm:p-4 select-none modal-backdrop touch-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-3 sm:p-4 select-none modal-backdrop touch-none"
       onTouchMove={(e) => e.stopPropagation()}
     >
       <FullscreenCharacterPreview
@@ -229,9 +229,10 @@ export const RoleRevealModal = ({
       />
 
       <div
-        className={`w-full max-w-lg max-h-[92vh] sm:max-h-[86vh] neo-modal-dossier ${
+        data-testid="role-reveal-dialog"
+        className={`w-full max-w-lg h-[min(600px,calc(100dvh-1.5rem))] sm:h-[min(620px,calc(100dvh-2rem))] neo-modal-dossier ${
           isPhaseRed ? "neo-modal-dossier--danger" : ""
-        } rounded-2xl p-4 sm:p-6 flex flex-col justify-between text-center relative`}
+        } rounded-neo-panel p-4 sm:p-6 flex flex-col justify-between text-center relative overflow-hidden`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
 
@@ -277,10 +278,10 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 1 */}
         {phase === "SPY_P1_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
-                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
+                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
                 <span className="neo-vf-corner neo-vf-tr" />
@@ -297,14 +298,14 @@ export const RoleRevealModal = ({
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Агент 1: {role1Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство первому агенту. Держите личность в тайне.
               </p>
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P1_REVEAL")}
-                className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Показать личность</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
@@ -352,10 +353,10 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 2 */}
         {phase === "SPY_P2_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
-                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
+                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
                 <span className="neo-vf-corner neo-vf-tr" />
@@ -372,14 +373,14 @@ export const RoleRevealModal = ({
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Агент 2: {role2Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство Второму агенту. Убедитесь, что Первый агент не смотрит на экран.
               </p>
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P2_REVEAL")}
-                className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Показать личность</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
@@ -519,10 +520,10 @@ export const RoleRevealModal = ({
         {/* PVP Пошаговое раскрытие */}
         {phase === "KILLER_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
-                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
+                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
                 <span className="neo-vf-corner neo-vf-tr" />
@@ -539,14 +540,14 @@ export const RoleRevealModal = ({
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Игрок 1: {role1Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство первому игроку. Убедитесь, что второй игрок не смотрит на экран.
               </p>
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("KILLER_REVEAL")}
-                className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Посмотреть тайную роль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
@@ -594,10 +595,10 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto custom-scrollbar">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
-                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
+                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
                 <span className="neo-vf-corner neo-vf-tr" />
@@ -614,14 +615,14 @@ export const RoleRevealModal = ({
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
                 Игрок 2: {role2Name}
               </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs mb-6 leading-relaxed">
+              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство второму игроку. Убедитесь, что первый игрок не смотрит на экран.
               </p>
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("DETECTIVE_REVEAL")}
-                className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
                 <span>Посмотреть тайную роль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>

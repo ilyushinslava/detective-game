@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { Character, GameState } from "../../types/game";
 import { SPY_COLORS } from "../../types/game";
 import { getGameModeTitle } from "../../constants/gameMeta";
@@ -12,7 +12,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   gameState,
   allChars,
 }) => {
-  const [isMobileDetailCollapsed, setIsMobileDetailCollapsed] = useState(false);
+  const [isDetailCollapsed, setIsDetailCollapsed] = useState(false);
 
   const hasActiveDetail = Boolean(
     !gameState.winner &&
@@ -21,8 +21,36 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
         (gameState.mode === "MANIAC_VS_OPERATIVE" && gameState.victimList.length > 0))
   );
 
+  // Автоматически раскрываем оверлей при новом результате опроса
+  useEffect(() => {
+    if (gameState.lastInterrogation || gameState.lastSpyInterrogation) {
+      setIsDetailCollapsed(false);
+    }
+  }, [gameState.lastInterrogation, gameState.lastSpyInterrogation]);
+
+  const toggleButton = hasActiveDetail ? (
+    <button
+      type="button"
+      onClick={() => setIsDetailCollapsed((prev) => !prev)}
+      aria-expanded={!isDetailCollapsed}
+      aria-label={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
+      title={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
+      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -my-3 -mr-2 px-2 rounded-neo-badge text-zinc-300 hover:text-white touch-manipulation cursor-pointer transition-colors"
+    >
+      <svg
+        viewBox="0 0 24 24"
+        fill="none"
+        stroke="currentColor"
+        strokeWidth="2.2"
+        className={`w-4 h-4 transition-transform ${isDetailCollapsed ? "rotate-180" : ""}`}
+      >
+        <polyline points="18 15 12 9 6 15" />
+      </svg>
+    </button>
+  ) : null;
+
   return (
-    <>
+    <div className="relative w-full shrink-0 z-30">
       {gameState.mode === "SECRET_SERVICE" ? (
         <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 sm:py-1.5 md:py-2 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between w-full">
@@ -39,6 +67,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                   ? "против бота"
                   : "вдвоем"}
               </span>
+              {toggleButton}
             </div>
           </div>
           <div className="flex items-center flex-wrap gap-1.5 sm:gap-2 pt-1 border-t border-white/[0.06]">
@@ -122,128 +151,111 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                 ? "против бота"
                 : "вдвоем"}
             </span>
-            {hasActiveDetail && (
-              <button
-                type="button"
-                onClick={() => setIsMobileDetailCollapsed((prev) => !prev)}
-                aria-expanded={!isMobileDetailCollapsed}
-                aria-label={isMobileDetailCollapsed ? "Развернуть показания" : "Свернуть показания"}
-                title={isMobileDetailCollapsed ? "Развернуть показания" : "Свернуть показания"}
-                className="sm:hidden inline-flex items-center justify-center min-w-[44px] min-h-[44px] -my-3 -mr-2 px-2 rounded-neo-badge text-zinc-300 hover:text-white touch-manipulation cursor-pointer"
-              >
-                <svg
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.2"
-                  className={`w-4 h-4 transition-transform ${isMobileDetailCollapsed ? "rotate-180" : ""}`}
-                >
-                  <polyline points="18 15 12 9 6 15" />
-                </svg>
-              </button>
-            )}
+            {toggleButton}
           </div>
         </div>
       )}
 
-      {/* Окно оперативных показаний / опрос (на мобильных пустой плейсхолдер скрыт, активный баннер сворачивается) */}
-      <div
-        className={`match-status-detail w-full px-2 sm:px-4 md:px-6 py-0.5 sm:py-1 sm:min-h-9 md:min-h-10 shrink-0 items-center justify-center ${
-          !hasActiveDetail || isMobileDetailCollapsed ? "hidden sm:flex" : "flex"
-        }`}
-      >
-        {gameState.lastInterrogation && !gameState.winner ? (
-          <div
-            className={`neo-dossier-folder w-full self-stretch ${
-              gameState.lastInterrogation.isNear
-                ? "neo-dossier-folder--threat"
-                : "neo-dossier-folder--law"
-            }`}
-          >
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 flex items-center justify-between text-[11px] md:text-xs text-zinc-200">
-              <span className="min-w-0 break-words font-semibold mr-2">
-                {gameState.lastInterrogation.interrogator === "DETECTIVE"
-                  ? `Алиби (${gameState.lastInterrogation.targetName}): враг рядом?`
-                  : `Жертва (${gameState.lastInterrogation.targetName}): законник рядом?`}
-              </span>
-              <span
-                className={`shrink-0 px-2 py-0.5 rounded-neo-badge text-[11px] md:text-xs font-mono font-bold uppercase border ${
-                  gameState.lastInterrogation.isNear
-                    ? "bg-rose-950/90 text-rose-100 border-rose-500/70 shadow-sm"
-                    : "bg-blue-950/90 text-blue-200 border-blue-600/70"
-                }`}
-              >
-                {gameState.lastInterrogation.isNear ? "Враг рядом" : "Вне зоны"}
-              </span>
+      {/* Плавающий оверлей показаний / результата опроса (Zero Board Shifting: не сдвигает сетку поля) */}
+      {hasActiveDetail && !isDetailCollapsed && (
+        <div
+          data-testid="interrogation-overlay"
+          className="match-status-detail pointer-events-none absolute inset-x-0 top-full mt-1 px-2 sm:px-4 md:px-6 z-30 flex items-center justify-center"
+        >
+          {gameState.lastInterrogation && !gameState.winner ? (
+            <div
+              className={`neo-dossier-folder pointer-events-auto w-full max-w-xl bg-background-surface/95 shadow-neo-notice ${
+                gameState.lastInterrogation.isNear
+                  ? "neo-dossier-folder--threat"
+                  : "neo-dossier-folder--law"
+              }`}
+            >
+              <div className="neo-dossier-folder-spine" aria-hidden="true" />
+              <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-200">
+                <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <span className="min-w-0 break-words font-bold text-zinc-100">
+                    {gameState.lastInterrogation.targetName}
+                  </span>
+                </div>
+                <span
+                  className={`shrink-0 px-2 py-0.5 rounded-neo-badge text-[11px] md:text-xs font-mono font-bold uppercase border ${
+                    gameState.lastInterrogation.isNear
+                      ? "bg-rose-950/90 text-rose-100 border-rose-500/70 shadow-sm"
+                      : "bg-blue-950/90 text-blue-200 border-blue-600/70"
+                  }`}
+                >
+                  {gameState.lastInterrogation.isNear
+                    ? gameState.lastInterrogation.interrogator === "DETECTIVE"
+                      ? "Враг рядом"
+                      : "Законник рядом"
+                    : "Рядом никого"}
+                </span>
+              </div>
             </div>
-          </div>
-        ) : gameState.lastSpyInterrogation && !gameState.winner ? (
-          <div className="neo-dossier-folder neo-dossier-folder--law w-full self-stretch">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 flex items-center justify-between text-[11px] md:text-xs">
-              <span className="min-w-0 break-words font-bold text-zinc-300 mr-2">
-                Допрос:{" "}
-                <b className="text-zinc-100">
-                  {gameState.lastSpyInterrogation.targetName}
-                </b>
-              </span>
-              <div className="flex flex-wrap justify-end gap-1.5 max-w-[60%]">
-                {gameState.spies?.map((spy) => {
-                  const hasContact =
-                    gameState.lastSpyInterrogation?.raisedHandsPlayerNames.includes(
-                      spy.name
+          ) : gameState.lastSpyInterrogation && !gameState.winner ? (
+            <div className="neo-dossier-folder neo-dossier-folder--law pointer-events-auto w-full max-w-xl bg-background-surface/95 shadow-neo-notice">
+              <div className="neo-dossier-folder-spine" aria-hidden="true" />
+              <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs">
+                <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <b className="text-zinc-100 break-words">
+                    {gameState.lastSpyInterrogation.targetName}
+                  </b>
+                </div>
+                <div className="flex flex-wrap justify-end gap-1 max-w-[65%]">
+                  {gameState.spies?.map((spy) => {
+                    const hasContact =
+                      gameState.lastSpyInterrogation?.raisedHandsPlayerNames.includes(
+                        spy.name
+                      );
+                    return (
+                      <span
+                        key={spy.id}
+                        className={`px-2 py-0.5 rounded-neo-badge text-[11px] font-mono font-bold uppercase border ${
+                          hasContact
+                            ? "bg-rose-950 text-rose-200 border-rose-600/70 shadow-sm"
+                            : "bg-background-main text-zinc-400 border-white/10"
+                        }`}
+                      >
+                        {spy.name.replace("Агент «", "").replace("»", "")}:{" "}
+                        {hasContact ? "РЯДОМ" : "НЕТ"}
+                      </span>
                     );
-                  return (
-                    <span
-                      key={spy.id}
-                      className={`px-2 py-0.5 rounded-neo-badge text-[11px] font-mono font-bold uppercase border ${
-                        hasContact
-                          ? "bg-rose-950 text-rose-200 border-rose-600/70 shadow-sm"
-                          : "bg-background-main text-zinc-400 border-white/10"
-                      }`}
-                    >
-                      {spy.name.replace("Агент «", "").replace("»", "")}:{" "}
-                      {hasContact ? "РЯДОМ" : "НЕТ"}
-                    </span>
-                  );
-                })}
+                  })}
+                </div>
               </div>
             </div>
-          </div>
-        ) : gameState.mode === "MANIAC_VS_OPERATIVE" &&
-          gameState.victimList.length > 0 &&
-          !gameState.winner ? (
-          <div className="neo-dossier-folder neo-dossier-folder--threat w-full self-stretch">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 py-1 px-3 sm:px-4 flex items-center justify-between text-[11px] md:text-xs">
-              <div className="flex items-center gap-2 min-w-0">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
-                <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[11px] md:text-xs">
-                  Цель:
-                </span>
-                <span className="min-w-0 text-zinc-100 font-black">
-                  {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
-                    gameState.victimList[0]}
-                </span>
-                <span className="text-[11px] md:text-xs font-mono font-semibold tracking-normal text-rose-300 shrink-0">
-                  (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
-                </span>
-              </div>
-              <div className="shrink-0 font-medium tracking-normal text-[11px] md:text-xs text-zinc-300 ml-2 flex items-center gap-1.5">
-                <span>В очереди:</span>
-                <b aria-label={`В очереди: ${gameState.victimList.length}`} className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge text-[11px] md:text-xs shadow-inner">
-                  {gameState.victimList.length}
-                </b>
+          ) : gameState.mode === "MANIAC_VS_OPERATIVE" &&
+            gameState.victimList.length > 0 &&
+            !gameState.winner ? (
+            <div className="neo-dossier-folder neo-dossier-folder--threat pointer-events-auto w-full max-w-xl bg-background-surface/95 shadow-neo-notice">
+              <div className="neo-dossier-folder-spine" aria-hidden="true" />
+              <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between text-[11px] md:text-xs">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
+                  <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[11px] md:text-xs">
+                    Цель:
+                  </span>
+                  <span className="min-w-0 text-zinc-100 font-black">
+                    {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
+                      gameState.victimList[0]}
+                  </span>
+                  <span className="text-[11px] md:text-xs font-mono font-semibold tracking-normal text-rose-300 shrink-0">
+                    (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
+                  </span>
+                </div>
+                <div className="shrink-0 font-medium tracking-normal text-[11px] md:text-xs text-zinc-300 ml-2 flex items-center gap-1.5">
+                  <span>В очереди:</span>
+                  <b aria-label={`В очереди: ${gameState.victimList.length}`} className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge text-[11px] md:text-xs shadow-inner">
+                    {gameState.victimList.length}
+                  </b>
+                </div>
               </div>
             </div>
-          </div>
-        ) : (
-          <div className="w-full self-stretch py-1 px-3 rounded-neo-control border border-dashed border-white/15 bg-background-surface/60 flex items-center justify-center text-[11px] md:text-xs text-zinc-400 font-medium">
-            Оперативные показания: ожидание допроса
-          </div>
-        )}
-      </div>
-    </>
+          ) : null}
+        </div>
+      )}
+    </div>
   );
 };

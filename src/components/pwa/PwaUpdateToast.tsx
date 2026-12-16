@@ -110,9 +110,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: 20, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed bottom-4 sm:bottom-6 left-1/2 -translate-x-1/2 z-toast w-[92%] max-w-md pointer-events-auto pb-[max(0.75rem,env(safe-area-inset-bottom))]"
+          className="fixed left-3 right-3 sm:left-4 sm:right-4 bottom-[max(0.75rem,env(safe-area-inset-bottom))] sm:bottom-[max(1.5rem,env(safe-area-inset-bottom))] z-toast mx-auto max-w-[min(28rem,calc(100vw-1.5rem))] max-h-[calc(100dvh-max(1rem,env(safe-area-inset-top))-max(1.5rem,env(safe-area-inset-bottom)))] pointer-events-auto"
         >
-          <div className="neo-card bg-background-surface/95 border border-white/15 border-t-blue-500/60 rounded-2xl p-4 shadow-neo-notice backdrop-blur-xl">
+          <div className="neo-card bg-background-surface/95 border border-white/15 border-t-blue-500/60 rounded-neo-panel p-4 shadow-neo-notice sm:backdrop-blur-md">
             <div className="flex items-start gap-3">
               {/* Монохромная иконка обновления */}
               <div className="w-10 h-10 rounded-xl bg-blue-500/10 border border-blue-500/30 flex items-center justify-center shrink-0 text-blue-400">
@@ -148,7 +148,7 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
                 type="button"
                 onClick={handleDismiss}
                 aria-label="Отложить обновление"
-                className="w-11 h-11 -mr-2 -mt-2 flex items-center justify-center text-zinc-400 hover:text-white transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80"
+                className="min-w-[44px] min-h-[44px] w-11 h-11 shrink-0 -mr-2 -mt-2 flex items-center justify-center rounded-neo-badge text-zinc-400 hover:text-white transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
               >
                 <svg
                   className="w-4 h-4"
@@ -170,14 +170,14 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
               <Button
                 variant="primary"
                 onClick={handleUpdate}
-                className="flex-1 !min-h-[44px] touch-manipulation text-xs font-semibold tracking-wide uppercase"
+                className="flex-1 min-w-[44px] !min-h-[44px] touch-manipulation text-xs font-semibold tracking-wide uppercase"
               >
                 Обновить
               </Button>
               <Button
                 variant="ghost"
                 onClick={handleDismiss}
-                className="!min-h-[44px] px-4 touch-manipulation text-xs text-zinc-400 hover:text-white"
+                className="min-w-[44px] !min-h-[44px] px-4 touch-manipulation text-xs text-zinc-400 hover:text-white"
               >
                 Позже
               </Button>

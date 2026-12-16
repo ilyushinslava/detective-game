@@ -43,39 +43,41 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-popover flex flex-col items-center justify-end sm:justify-center p-4 select-none pointer-events-none overflow-hidden pt-16">
+    <div className="fixed inset-0 z-popover flex flex-col items-center justify-center p-3 sm:p-4 select-none pointer-events-none overflow-hidden">
       {isPVP && !isPassConfirmed ? (
-        <div className="absolute inset-0 bg-neo-scrim/90 backdrop-blur-xl flex items-center justify-center p-4 pointer-events-auto">
-          <div className="w-full max-w-sm neo-modal-dossier rounded-2xl p-6 text-center flex flex-col items-center">
+        <div className="absolute inset-0 bg-neo-scrim/90 sm:backdrop-blur-xl flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
+          <div className="w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 text-center flex flex-col justify-between items-center relative overflow-hidden">
             <div className="neo-modal-spine" aria-hidden="true" />
-            <div
-              style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
-              className="relative z-10 w-16 h-16 rounded-xl bg-blue-950/45 border border-blue-500/45 flex items-center justify-center text-blue-400 mb-5"
-            >
-              <span className="neo-vf-corner neo-vf-tl" />
-              <span className="neo-vf-corner neo-vf-tr" />
-              <span className="neo-vf-corner neo-vf-bl" />
-              <span className="neo-vf-corner neo-vf-br" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              </svg>
+            <div className="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
+                className="relative z-10 w-16 h-16 rounded-xl bg-blue-950/45 border border-blue-500/45 flex items-center justify-center text-blue-400 mb-5 shrink-0"
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                </svg>
+              </div>
+              <div className="relative z-10 neo-clearance-tag neo-clearance-tag--law mb-2.5">
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
+                  Секретные данные
+                </span>
+              </div>
+              <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
+                Передайте экран Оперативнику
+              </h2>
+              <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 uppercase leading-relaxed max-w-xs">
+                Убедитесь, что Маньяк не смотрит на экран перед выбором личности.
+              </p>
             </div>
-            <div className="relative z-10 neo-clearance-tag neo-clearance-tag--law mb-2.5">
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                Секретные данные
-              </span>
-            </div>
-            <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
-              Передайте экран Оперативнику
-            </h2>
-            <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 mb-6 uppercase leading-relaxed">
-              Убедитесь, что Маньяк не смотрит на экран перед выбором личности.
-            </p>
-            <div className="relative z-10 w-full neo-dossier-perforation pt-3">
+            <div className="relative z-10 w-full neo-dossier-perforation pt-3 mt-3 shrink-0">
               <button
                 onClick={() => setIsPassConfirmed(true)}
-                className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
               >
                 <span>Я держу телефон один</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
@@ -122,33 +124,34 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           </div>
 
           <div
-            className={`relative w-full max-w-md neo-modal-dossier rounded-2xl p-5 sm:p-6 flex flex-col text-center transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
+            className={`relative w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 flex flex-col justify-between text-center overflow-hidden transition-all duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
               isMinimized ? "translate-y-[110%] opacity-0" : "translate-y-0 opacity-100"
             }`}
           >
             <div className="neo-modal-spine" aria-hidden="true" />
-            <div className="relative z-10 flex justify-between items-center gap-2 mb-2.5">
-              <span className="text-[11px] font-mono font-bold text-blue-300 uppercase tracking-wider">
-                Оперативное назначение
-              </span>
-              <button
-                onClick={() => setIsMinimized(true)}
-                className="min-h-[36px] text-[11px] font-bold text-zinc-200 hover:text-white uppercase tracking-wider flex items-center gap-1.5 neo-button-secondary px-2.5 py-1.5 rounded-lg transition cursor-pointer"
-              >
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 shrink-0">
-                  <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
-                  <circle cx="12" cy="12" r="3" />
-                </svg>
-                Осмотреть поле
-              </button>
-            </div>
-            <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5">
-              Выберите тайную личность (1 из 4)
-            </h2>
-            <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 mb-5 uppercase">
-              Остальные 3 карты составят ваше досье алиби.
-            </p>
-            <div className="relative z-10 grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full mb-5">
+            <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar pr-0.5">
+              <div className="flex justify-between items-center gap-2 mb-2.5 shrink-0">
+                <span className="text-[11px] font-mono font-bold text-blue-300 uppercase tracking-wider">
+                  Оперативное назначение
+                </span>
+                <button
+                  onClick={() => setIsMinimized(true)}
+                  className="min-h-[44px] text-[11px] font-bold text-zinc-200 hover:text-white uppercase tracking-wider flex items-center gap-1.5 neo-button-secondary px-3 py-1.5 rounded-lg transition cursor-pointer touch-manipulation"
+                >
+                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 shrink-0">
+                    <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
+                    <circle cx="12" cy="12" r="3" />
+                  </svg>
+                  Осмотреть поле
+                </button>
+              </div>
+              <h2 className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5 shrink-0">
+                Выберите тайную личность (1 из 4)
+              </h2>
+              <p className="text-[11px] font-medium tracking-normal text-zinc-300 mb-4 uppercase shrink-0">
+                Остальные 3 карты составят ваше досье алиби.
+              </p>
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full pb-1">
               {inspectorChoices.map((char) => {
                 const isSelected = selectedId === char.id;
                 const charNum = `#${char.id.replace("c", "").padStart(2, "0")}`;
@@ -200,11 +203,12 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                 );
               })}
             </div>
-            <div className="relative z-10 w-full neo-dossier-perforation pt-3">
+            </div>
+            <div className="relative z-10 w-full neo-dossier-perforation pt-3 mt-3 shrink-0">
               <button
                 onClick={handleConfirm}
                 disabled={!selectedId || !inspectorChoices.some((c) => c.id === selectedId)}
-                className="w-full h-12 neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"
+                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"
               >
                 <span>Подтвердить личность</span>
               </button>

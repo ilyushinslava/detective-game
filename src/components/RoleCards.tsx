@@ -31,6 +31,8 @@ export interface RoleCardsProps {
   setShowSpyP1Role?: (val: boolean) => void;
   showSpyP2Role?: boolean;
   setShowSpyP2Role?: (val: boolean) => void;
+  /** Встраиваемый режим внутри единой консоли действий (без внешней рамки/тени). */
+  embedded?: boolean;
 }
 
 export const RoleCards: React.FC<RoleCardsProps> = ({
@@ -56,6 +58,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   gameState,
   killerChar,
   detectiveChar,
+  embedded = false,
 }) => {
   const [localKillerPeeking, setLocalKillerPeeking] = useState(false);
   const [localDetectivePeeking, setLocalDetectivePeeking] = useState(false);
@@ -91,7 +94,9 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   const singleCard = (showKillerCard && !showDetectiveCard) || (!showKillerCard && showDetectiveCard);
   const containerClass = singleCard
     ? "grid grid-cols-1 w-full"
-    : "grid grid-cols-2 landscape:grid-cols-1 gap-2 w-full";
+    : embedded
+      ? "grid grid-cols-2 landscape:grid-cols-1 gap-1.5 w-full"
+      : "grid grid-cols-2 landscape:grid-cols-1 gap-2 w-full";
 
   const displayedKillerName = isKillerActive
     ? (killerNameText !== "••••••••" ? killerNameText : killerChar?.name ?? "Засекречено")
@@ -138,14 +143,28 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
     <div className={containerClass}>
       {showKillerCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
-            isKillerActive
-              ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(225,29,72,0.32)]"
-              : isKillerCardMyTurn
-                ? "border-rose-500/50 border-t-rose-400/65"
-                : isKillerCardWaiting
-                  ? "border-white/10 opacity-80"
-                  : "border-t-white/25"
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-all duration-200 ${
+            embedded
+              ? singleCard
+                ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"
+                : `p-1.5 gap-1.5 rounded-neo-control bg-background-panel/70 border ${
+                    isKillerActive
+                      ? "border-rose-500/60"
+                      : isKillerCardMyTurn
+                        ? "border-rose-500/45"
+                        : isKillerCardWaiting
+                          ? "border-white/10 opacity-80"
+                          : "border-white/15"
+                  }`
+              : `p-2 sm:p-2.5 md:p-3 gap-1.5 sm:gap-2 neo-card rounded-neo-panel ${
+                  isKillerActive
+                    ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(225,29,72,0.32)]"
+                    : isKillerCardMyTurn
+                      ? "border-rose-500/50 border-t-rose-400/65"
+                      : isKillerCardWaiting
+                        ? "border-white/10 opacity-80"
+                        : "border-t-white/25"
+                }`
           }`}
         >
           {/* Диагональная секретная рубашка в закрытом состоянии */}
@@ -235,7 +254,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
-            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
+            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
               !canPeekKiller
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isKillerActive
@@ -266,14 +285,28 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
       {showDetectiveCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
-            isDetectiveActive
-              ? "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(37,99,235,0.32)]"
-              : isDetectiveCardMyTurn
-                ? "border-blue-500/50 border-t-blue-400/65"
-                : isDetectiveCardWaiting
-                  ? "border-white/10 opacity-80"
-                  : "border-t-white/25"
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-all duration-200 ${
+            embedded
+              ? singleCard
+                ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"
+                : `p-1.5 gap-1.5 rounded-neo-control bg-background-panel/70 border ${
+                    isDetectiveActive
+                      ? "border-blue-500/60"
+                      : isDetectiveCardMyTurn
+                        ? "border-blue-500/45"
+                        : isDetectiveCardWaiting
+                          ? "border-white/10 opacity-80"
+                          : "border-white/15"
+                  }`
+              : `p-2 sm:p-2.5 md:p-3 gap-1.5 sm:gap-2 neo-card rounded-neo-panel ${
+                  isDetectiveActive
+                    ? "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(37,99,235,0.32)]"
+                    : isDetectiveCardMyTurn
+                      ? "border-blue-500/50 border-t-blue-400/65"
+                      : isDetectiveCardWaiting
+                        ? "border-white/10 opacity-80"
+                        : "border-t-white/25"
+                }`
           }`}
         >
           {/* Диагональная секретная рубашка Закона в закрытом состоянии */}
@@ -363,7 +396,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
-            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto ${
+            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
               !canPeekDetective
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isDetectiveActive

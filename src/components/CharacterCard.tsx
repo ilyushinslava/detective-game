@@ -17,6 +17,8 @@ export interface CharacterCardProps {
   isTargetVictim?: boolean;
   radarRingColor?: string | null;
   isRadarCenter?: boolean;
+  interrogationRole?: "target" | "nearby" | null;
+  interrogationTone?: "threat" | "law" | null;
   isError?: boolean;
   isMyCharacter?: boolean;
   isOverlapZone?: boolean;
@@ -39,6 +41,8 @@ export const areCharacterCardPropsEqual = (
   if (prev.isTargetVictim !== next.isTargetVictim) return false;
   if (prev.radarRingColor !== next.radarRingColor) return false;
   if (prev.isRadarCenter !== next.isRadarCenter) return false;
+  if (prev.interrogationRole !== next.interrogationRole) return false;
+  if (prev.interrogationTone !== next.interrogationTone) return false;
   if (prev.isError !== next.isError) return false;
   if (prev.isMyCharacter !== next.isMyCharacter) return false;
   if (prev.isOverlapZone !== next.isOverlapZone) return false;
@@ -73,6 +77,8 @@ const CharacterCardComponent = ({
   isTargetVictim,
   onClick,
   isRadarCenter,
+  interrogationRole = null,
+  interrogationTone = null,
   isError = false,
   isMyCharacter = false,
   isPVP = false,
@@ -295,10 +301,27 @@ const CharacterCardComponent = ({
         />
       )}
 
+      {interrogationRole && (
+        <div
+          data-testid={`interrogation-badge-${interrogationRole}`}
+          className={`absolute top-5 sm:top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1.5 py-[1px] rounded-neo-badge border font-mono text-[11px] font-bold uppercase tracking-tight leading-none whitespace-nowrap shadow-sm ${
+            interrogationRole === "target"
+              ? interrogationTone === "threat"
+                ? "bg-rose-950/95 text-rose-100 border-rose-500/80"
+                : "bg-blue-950/95 text-blue-100 border-blue-500/80"
+              : interrogationTone === "threat"
+                ? "bg-rose-950/85 text-rose-200 border-rose-500/55"
+                : "bg-blue-950/85 text-blue-200 border-blue-500/55"
+          }`}
+        >
+          {interrogationRole === "target" ? "Опрошен" : "Рядом"}
+        </div>
+      )}
+
       <div className="character-name-plate absolute bottom-0.5 inset-x-0.5 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/60 backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-sm bg-black/70 sm:bg-black/60 sm:backdrop-blur-[1px] transform-none break-normal whitespace-pre-line hyphens-none ${
             isDead
               ? isSecretService
                 ? "text-rose-400 line-through"

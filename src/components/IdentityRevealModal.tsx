@@ -47,7 +47,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-popover bg-black/95 backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            className="fixed inset-0 z-popover bg-black/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-4 select-none cursor-pointer"
             onClick={() => setIsFullscreen(false)}
           >
             <motion.button
@@ -104,123 +104,131 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
         isOpen={isOpen}
         variant={isRed ? "danger" : "center"}
         maxWidth="max-w-sm"
-        className="items-center"
+        className="items-center justify-between h-[min(520px,calc(100dvh-2rem))] overflow-hidden"
       >
         {isPvpPassPhase ? (
           <>
-            <div
-              style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-              className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
-            >
-              <span className="neo-vf-corner neo-vf-tl" />
-              <span className="neo-vf-corner neo-vf-tr" />
-              <span className="neo-vf-corner neo-vf-bl" />
-              <span className="neo-vf-corner neo-vf-br" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
-                <circle cx="12" cy="12" r="10" />
-                <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
-              </svg>
-            </div>
-            <div
-              className={`neo-clearance-tag ${
-                isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
-              } mb-2`}
-            >
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
-                {badge}
-              </span>
-            </div>
-            <h2 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">
-              Передайте экран: {targetPlayerName}
-            </h2>
-            <p className="text-xs font-medium tracking-normal text-zinc-300 mb-6 leading-relaxed">
-              Убедитесь, что соперник не смотрит на экран.
-            </p>
-            <Button
-              variant={isRed ? "danger" : "primary"}
-              fullWidth
-              onClick={onConfirmPvpPass}
-              className="text-xs font-black uppercase tracking-wider h-12"
-            >
-              Я держу телефон один
-            </Button>
-          </>
-        ) : (
-          <>
-            <div
-              style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-              className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
-            >
-              <span className="neo-vf-corner neo-vf-tl" />
-              <span className="neo-vf-corner neo-vf-tr" />
-              <span className="neo-vf-corner neo-vf-bl" />
-              <span className="neo-vf-corner neo-vf-br" />
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
-                <path d="M2 18h20M4 18c0-2 2-3 4-4l2-6h4l2 6c2 1 4 2 4 4M9 13h6" />
-              </svg>
-            </div>
-            <div
-              className={`neo-clearance-tag ${
-                isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
-              } mb-2`}
-            >
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
-                {badge}
-              </span>
-            </div>
-            <h3 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">{title}</h3>
-
-            {character && (
-              <motion.div
-                layoutId={`identity-card-${character.id}`}
-                transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+              <div
                 style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-                className={`neo-dossier-folder ${
-                  isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-                } relative w-full h-48 my-4 cursor-pointer group`}
-                onClick={() => characterImage && setIsFullscreen(true)}
+                className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
               >
                 <span className="neo-vf-corner neo-vf-tl" />
                 <span className="neo-vf-corner neo-vf-tr" />
                 <span className="neo-vf-corner neo-vf-bl" />
                 <span className="neo-vf-corner neo-vf-br" />
-                {characterImage ? (
-                  <motion.img
-                    layoutId={`identity-img-${character.id}`}
-                    transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-                    src={characterImage}
-                    alt={character.name}
-                    className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
-                  />
-                ) : (
-                  <div className="absolute inset-0 bg-background-surface flex items-center justify-center text-zinc-400 text-xs font-mono">Нет фото</div>
-                )}
-                <div className="relative z-10 mt-auto w-full bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-3 pt-12 flex flex-col items-center">
-                  <span className="text-[11px] font-mono text-zinc-300 mb-1">#{character.id.replace("c", "").padStart(2, "0")}</span>
-                  <span className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight text-center mb-1.5">{character.name}</span>
-                  <div className="flex items-center gap-1.5 bg-background-main/80 backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-300 shrink-0">
-                      <circle cx="11" cy="11" r="8" />
-                      <line x1="21" y1="21" x2="16.65" y2="16.65" />
-                      <line x1="11" y1="8" x2="11" y2="14" />
-                      <line x1="8" y1="11" x2="14" y2="11" />
-                    </svg>
-                    <span className="text-[11px] font-mono font-medium tracking-wide text-zinc-200 uppercase">Тапните для полного фото</span>
-                  </div>
-                </div>
-              </motion.div>
-            )}
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
+                  <circle cx="12" cy="12" r="10" />
+                  <path d="M12 2v4M12 18v4M2 12h4M18 12h4" />
+                </svg>
+              </div>
+              <div
+                className={`neo-clearance-tag ${
+                  isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+                } mb-2`}
+              >
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
+                  {badge}
+                </span>
+              </div>
+              <h2 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">
+                Передайте экран: {targetPlayerName}
+              </h2>
+              <p className="text-xs font-medium tracking-normal text-zinc-300 leading-relaxed">
+                Убедитесь, что соперник не смотрит на экран.
+              </p>
+            </div>
+            <div className="relative z-10 w-full pt-3 mt-3 shrink-0 neo-dossier-perforation">
+              <Button
+                variant={isRed ? "danger" : "primary"}
+                fullWidth
+                onClick={onConfirmPvpPass}
+                className="text-xs font-black uppercase tracking-wider h-12 min-h-[44px] touch-manipulation"
+              >
+                Я держу телефон один
+              </Button>
+            </div>
+          </>
+        ) : (
+          <>
+            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+              <div
+                style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
+                className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-3 shrink-0`}
+              >
+                <span className="neo-vf-corner neo-vf-tl" />
+                <span className="neo-vf-corner neo-vf-tr" />
+                <span className="neo-vf-corner neo-vf-bl" />
+                <span className="neo-vf-corner neo-vf-br" />
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
+                  <path d="M2 18h20M4 18c0-2 2-3 4-4l2-6h4l2 6c2 1 4 2 4 4M9 13h6" />
+                </svg>
+              </div>
+              <div
+                className={`neo-clearance-tag ${
+                  isRed ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
+                } mb-2`}
+              >
+                <div className="neo-clearance-spine" aria-hidden="true" />
+                <span className={`relative z-10 px-3 py-1 text-[11px] font-mono font-bold ${accent} uppercase tracking-wider`}>
+                  {badge}
+                </span>
+              </div>
+              <h3 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">{title}</h3>
 
-            <Button
-              variant={isRed ? "danger" : "primary"}
-              fullWidth
-              onClick={onAcceptIdentity}
-              className="text-xs font-black uppercase tracking-wider h-12"
-            >
-              Принять личность
-            </Button>
+              {character && (
+                <motion.div
+                  layoutId={`identity-card-${character.id}`}
+                  transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+                  style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
+                  className={`neo-dossier-folder ${
+                    isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
+                  } relative w-full h-48 my-2 cursor-pointer group shrink-0`}
+                  onClick={() => characterImage && setIsFullscreen(true)}
+                >
+                  <span className="neo-vf-corner neo-vf-tl" />
+                  <span className="neo-vf-corner neo-vf-tr" />
+                  <span className="neo-vf-corner neo-vf-bl" />
+                  <span className="neo-vf-corner neo-vf-br" />
+                  {characterImage ? (
+                    <motion.img
+                      layoutId={`identity-img-${character.id}`}
+                      transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
+                      src={characterImage}
+                      alt={character.name}
+                      className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
+                    />
+                  ) : (
+                    <div className="absolute inset-0 bg-background-surface flex items-center justify-center text-zinc-400 text-xs font-mono">Нет фото</div>
+                  )}
+                  <div className="relative z-10 mt-auto w-full bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-3 pt-12 flex flex-col items-center">
+                    <span className="text-[11px] font-mono text-zinc-300 mb-1">#{character.id.replace("c", "").padStart(2, "0")}</span>
+                    <span className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight text-center mb-1.5">{character.name}</span>
+                    <div className="flex items-center gap-1.5 bg-background-main/85 sm:backdrop-blur-md px-2.5 py-1 rounded-full border border-white/15">
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-300 shrink-0">
+                        <circle cx="11" cy="11" r="8" />
+                        <line x1="21" y1="21" x2="16.65" y2="16.65" />
+                        <line x1="11" y1="8" x2="11" y2="14" />
+                        <line x1="8" y1="11" x2="14" y2="11" />
+                      </svg>
+                      <span className="text-[11px] font-mono font-medium tracking-wide text-zinc-200 uppercase">Тапните для полного фото</span>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </div>
+
+            <div className="relative z-10 w-full pt-3 mt-3 shrink-0 neo-dossier-perforation">
+              <Button
+                variant={isRed ? "danger" : "primary"}
+                fullWidth
+                onClick={onAcceptIdentity}
+                className="text-xs font-black uppercase tracking-wider h-12 min-h-[44px] touch-manipulation"
+              >
+                Принять личность
+              </Button>
+            </div>
           </>
         )}
       </Modal>

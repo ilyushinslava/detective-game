@@ -424,6 +424,16 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       isLastRobbed={character.id === lastRobbedId}
                       isRadarCenter={isRadarTarget}
                       radarRingColor={isRadarCell ? (radarColorClass || "border-blue-500 ring-2 ring-blue-500/70") : null}
+                      interrogationRole={
+                        isRadarTarget ? "target" : isRadarCell ? "nearby" : null
+                      }
+                      interrogationTone={
+                        isRadarTarget || isRadarCell
+                          ? isRedRadar
+                            ? "threat"
+                            : "law"
+                          : null
+                      }
                       isError={character.id === errorCardId}
                       isMyCharacter={isMyChar}
                       isOverlapZone={false}

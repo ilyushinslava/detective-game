@@ -85,6 +85,12 @@
   --neo-motion-surface: 200ms;
   --neo-motion-dropdown: 220ms;
   --neo-motion-liquid: 24s;
+  /* Плавные GPU-переходы экранов (только transform + opacity, без filter/blur/layout) */
+  --neo-screen-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --neo-screen-duration: 240ms;
+  --neo-screen-duration-tv: 360ms;
+  --neo-screen-shift-y: 8px;
+  --neo-screen-shift-x: 20px;
 
   --neo-radius-control: 0.75rem;
   --neo-control-duration: 180ms;
@@ -134,6 +140,14 @@
   --neo-modal-threat-spine: linear-gradient(90deg, rgb(var(--neo-threat)) 0%, rgb(var(--neo-alert)) 100%);
   --neo-viewfinder-law: #2563eb;
   --neo-viewfinder-threat: #e11d48;
+
+  /* Архивный классификационный маркер (16+) и правовой футер главного меню */
+  --neo-archive-stamp-bg: rgb(var(--neo-background-panel) / 0.88);
+  --neo-archive-stamp-border: var(--neo-border-medium);
+  --neo-archive-stamp-inner: rgb(var(--neo-glass) / 0.1);
+  --neo-archive-stamp-text: rgb(var(--neo-glass) / 0.78);
+  --neo-footer-bg: rgb(var(--neo-background-main) / 0.94);
+  --neo-footer-border: rgb(var(--neo-glass) / 0.08);
 }
 
 .tv-root {
@@ -162,5 +176,9 @@
     --neo-panel-blur: 0px;
     --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.94) 0%, rgba(14, 17, 23, 0.96) 55%, rgba(7, 8, 11, 0.99) 100%);
     --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
+    --neo-screen-duration: 0ms;
+    --neo-screen-duration-tv: 0ms;
+    --neo-screen-shift-y: 0px;
+    --neo-screen-shift-x: 0px;
   }
 }

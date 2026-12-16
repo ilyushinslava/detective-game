@@ -18,6 +18,7 @@ html, body, #root {
   height: 100dvh;
   width: 100%;
   overflow: hidden;
+  background-color: rgb(var(--neo-background-main));
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
@@ -1039,6 +1040,54 @@ button.neo-card-interactive:active:not(:disabled) {
   animation: neoEnterDossier 240ms var(--neo-control-ease) both;
 }
 
+/* Плавные GPU-переходы экранов (только transform + opacity, без blur/filter/layout) */
+@keyframes neoScreenEnter {
+  0% {
+    opacity: 0;
+    transform: translate3d(0, var(--neo-screen-shift-y), 0);
+  }
+  100% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0);
+  }
+}
+
+.neo-screen-enter {
+  animation: neoScreenEnter var(--neo-screen-duration) var(--neo-screen-ease) both;
+  will-change: transform, opacity;
+}
+
+.neo-screen-stage {
+  contain: layout style;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+}
+
+/* Правовой футер и архивный классификационный маркер (16+) в стилистике досье */
+.neo-dossier-footer {
+  background: var(--neo-footer-bg);
+  border-top: 1px solid var(--neo-footer-border);
+}
+
+.neo-archive-stamp {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 0.25rem 0.5rem;
+  border-radius: var(--neo-radius-badge);
+  background: var(--neo-archive-stamp-bg);
+  border: 1px solid var(--neo-archive-stamp-border);
+  box-shadow:
+    inset 0 0 0 2px rgb(var(--neo-background-main) / 0.85),
+    inset 0 1px 0 var(--neo-archive-stamp-inner);
+  color: var(--neo-archive-stamp-text);
+  font-family: var(--neo-font-mono);
+  font-size: var(--neo-font-micro-size);
+  font-weight: 700;
+  letter-spacing: 0.14em;
+  line-height: 1;
+}
+
 .neo-tab {
   @apply cursor-pointer select-none touch-manipulation transition-all duration-150 border;
 }
@@ -1165,8 +1214,10 @@ button.neo-card-interactive:active:not(:disabled) {
   button.neo-card-interactive:active:not(:disabled) {
     transform: none;
   }
-  .neo-enter-dossier {
+  .neo-enter-dossier,
+  .neo-screen-enter {
     animation: none;
+    will-change: auto;
   }
   .envelope-flap,
   .evidence-slip {

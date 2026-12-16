@@ -104,6 +104,8 @@ const ROOM_FILTERS = [
   { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE") },
 ];
 
+const MENU_SCREEN_EASE = [0.22, 1, 0.36, 1] as const;
+
 export type ScreenType = "HOME" | "MODES" | "MODE_DETAIL" | "PROFILE" | "TABLES";
 
 export interface MainMenuProps {
@@ -213,16 +215,16 @@ export const MainMenu = ({
     setIsTutorialOpen(false);
   };
 
-  // Анимационные варианты для смены экранов
+  // Анимационные варианты для смены экранов (только GPU transform + opacity)
   const screenVariants = {
     initial: (direction: "forward" | "backward" | "none") => {
-      if (direction === "none") return { opacity: 1, x: 0 };
-      return { opacity: 0, x: direction === "forward" ? 40 : -40 };
+      if (direction === "none") return { opacity: 0, x: 0, y: 6 };
+      return { opacity: 0, x: direction === "forward" ? 20 : -20, y: 0 };
     },
-    animate: { opacity: 1, x: 0 },
+    animate: { opacity: 1, x: 0, y: 0 },
     exit: (direction: "forward" | "backward" | "none") => {
-      if (direction === "none") return { opacity: 1, x: 0 };
-      return { opacity: 0, x: direction === "forward" ? -40 : 40 };
+      if (direction === "none") return { opacity: 0, x: 0, y: -4 };
+      return { opacity: 0, x: direction === "forward" ? -14 : 14, y: 0 };
     },
   };
 
@@ -352,15 +354,15 @@ export const MainMenu = ({
     <div
       ref={screenContainerRef}
       onPointerDown={handleEdgePointerDown}
-      className={`flex-1 w-full h-[100dvh] min-h-[100dvh] flex flex-col ${screen === "HOME" ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main" : "bg-transparent"} text-zinc-100 select-none overflow-hidden custom-scrollbar relative max-w-full`}
+      className="flex-1 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-background-main bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main text-zinc-100 select-none overflow-hidden relative max-w-full"
     >
       {/* Фоновый слой: Liquid-анимация на всех подэкранах кроме Главного меню (HOME) */}
       {screen !== "HOME" ? (
         <LiquidBackground />
       ) : (
         <>
-          <div className="hidden sm:block absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
-          <div className="hidden sm:block absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
+          <div aria-hidden="true" className="hidden sm:block absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
+          <div aria-hidden="true" className="hidden sm:block absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
         </>
       )}
 
@@ -376,14 +378,14 @@ export const MainMenu = ({
             initial="initial"
             animate="animate"
             exit="exit"
-            transition={{ duration: process.env.NODE_ENV === "test" ? 0 : 0.18, ease: "easeOut" }}
+            transition={{ duration: import.meta.env.MODE === "test" ? 0 : 0.22, ease: MENU_SCREEN_EASE }}
             drag={isChildScreen && isEdgeDragging ? "x" : false}
             dragControls={dragControls}
             dragListener={false}
             dragConstraints={{ left: 0, right: 300 }}
             dragElastic={{ left: 0, right: 0.2 }}
             onDragEnd={handleDragEnd}
-            className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden custom-scrollbar relative"
+            className="w-full h-full flex-1 flex flex-col min-h-0 overflow-hidden relative neo-screen-stage"
           >
             {renderScreenContent()}
           </motion.div>
@@ -391,28 +393,31 @@ export const MainMenu = ({
       </div>
 
       {screen === "HOME" && (
-        <footer className="relative z-10 shrink-0 px-3 py-1.5 flex items-center justify-center gap-2.5 border-t border-white/[0.06] bg-background-main/90 text-xs font-mono text-zinc-400">
-          <span
-            aria-label="Возрастное ограничение 16+"
-            className="px-2 py-0.5 rounded-neo-badge bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold tracking-wider leading-none"
-          >
-            16+
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.play("tapMenu");
-              setIsLegalModalOpen(true);
-            }}
-            className="inline-flex items-center min-h-[44px] -my-1.5 px-2 text-xs text-zinc-400 hover:text-white underline underline-offset-2 transition-colors cursor-pointer"
-          >
-            Правовая информация
-          </button>
+        <footer className="relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+          <div className="max-w-md lg:max-w-5xl mx-auto w-full min-h-[44px] flex items-center justify-center gap-3">
+            <span
+              aria-label="Возрастное ограничение 16+"
+              className="neo-archive-stamp shrink-0 select-none"
+            >
+              16+
+            </span>
+            <span aria-hidden="true" className="h-3.5 w-px bg-white/10 shrink-0" />
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.play("tapMenu");
+                setIsLegalModalOpen(true);
+              }}
+              className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-neo-badge text-xs font-medium tracking-wide text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] active:scale-[0.98] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70"
+            >
+              Правовая информация
+            </button>
+          </div>
         </footer>
       )}
 
       {screen !== "MODE_DETAIL" && (
-        <div className="lg:hidden">
+        <div className="lg:hidden shrink-0">
           <LobbyBottomNav
             currentScreen={screen}
             onNavigate={(nextScreen, nextTab) => {

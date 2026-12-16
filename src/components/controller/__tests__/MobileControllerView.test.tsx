@@ -62,14 +62,17 @@ describe("LINE_UP — граница экрана и матча", () => {
     expect(screen.getByText("Ход: Следователь")).toBeDefined();
   });
 
-  it("при передаче устройства скрывает поле до подтверждения нового игрока", () => {
+  it("скрывает роль при раздаче и передаёт ход после вопроса без повторной шторки", () => {
     render(<OfflineDuel initial={createInitialState("LINE_UP", "PVP", "DETECTIVE")} record={vi.fn()} />);
+    expect(screen.queryByTestId("my-character-highlight")).toBeNull();
+    expect(screen.queryByText("Задать вопрос")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Я взял телефон" }));
     fireEvent.click(screen.getByText("Задать вопрос"));
     fireEvent.click(screen.getByText("Это мужчина?"));
     fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
-    expect(screen.queryByTestId("my-character-highlight")).toBeNull();
-    fireEvent.click(screen.getByRole("button", { name: "Я взял телефон" }));
+    expect(screen.queryByRole("button", { name: "Я взял телефон" })).toBeNull();
     expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
+    expect(screen.getByText("Задать вопрос").closest("button")?.disabled).toBe(false);
   });
 
   it("офлайн-таймаут передаёт ход ровно один раз", () => {

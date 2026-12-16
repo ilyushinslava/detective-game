@@ -19,6 +19,7 @@ import {
   swearInOfficer,
   setInspectorRole,
   createGameBoard,
+  createInitialState,
   isRoleChangeTrigger,
   didAdvanceTurn,
 } from "./gameLogic";
@@ -46,7 +47,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     "REJECT_RESTART"
   ];
 
-  if (state.winner && !RESTART_CONTROL_ACTIONS.includes(action.type)) {
+  const localDuelRestart = action.type === "RESTART_DUEL" &&
+    state.mode === "LINE_UP" && state.opponent === "PVP";
+  if (state.winner && !localDuelRestart && !RESTART_CONTROL_ACTIONS.includes(action.type)) {
     return state;
   }
 
@@ -485,6 +488,14 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "RESTART_DUEL": {
       if (state.mode === "LINE_UP") {
         const nextStarter = action.payload?.nextStarter || "DETECTIVE";
+        if (localDuelRestart) {
+          return {
+            ...createInitialState("LINE_UP", "PVP", state.playerRole),
+            sessionId: state.sessionId,
+            currentTurn: nextStarter,
+            maxAccusations: state.maxAccusations,
+          };
+        }
         return {
           ...state,
           currentTurn: nextStarter,
@@ -576,36 +587,20 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
   }
   const isAutomaticPass = action.type === "TURN_TIMEOUT" ||
     action.type === "TIMEOUT_PASS" || action.type === "DUEL_TIMEOUT_PASS";
-  const nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&
-    !isAutomaticPass && didAdvanceTurn(state, computedState)
+  const advanced = didAdvanceTurn(state, computedState);
+  let nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&
+    !isAutomaticPass && advanced
     ? { ...computedState, showLastShiftTrail: false }
     : computedState;
 
-  // Управление шторкой тайны личности (Privacy Screen / Pass & Play)
-  // СТРОГО для локального PVP режима. В PVE (против ИИ) или при победе шторка ВСЕГДА блокируется (false).
-  if (action.type === "CONFIRM_TURN_READY") {
-    nextState.isPrivacyScreenActive = false;
-    nextState.isHotseatCoverOpen = false;
-  } else if (state.opponent === "PVP" && !nextState.winner) {
-    const turnChanged = nextState.currentTurn !== state.currentTurn;
-    const spyChanged =
-      nextState.mode === "SECRET_SERVICE" &&
-      nextState.activeSpyIndex !== state.activeSpyIndex;
-    const isRoleChange =
-      state.mode === "LINE_UP" ||
-      action.type === "END_TURN" ||
-      isRoleChangeTrigger(state, nextState, action as any);
-
-    if ((turnChanged || spyChanged) && isRoleChange) {
-      nextState.isPrivacyScreenActive = true;
-      nextState.isHotseatCoverOpen = true;
-    } else {
-      nextState.isPrivacyScreenActive = state.isPrivacyScreenActive ?? false;
-      nextState.isHotseatCoverOpen = state.isHotseatCoverOpen ?? false;
-    }
-  } else {
-    nextState.isPrivacyScreenActive = false;
-    nextState.isHotseatCoverOpen = false;
+  // Служебные события не закрывают ещё не подтверждённую раздачу.
+  const coverOpen = nextState.opponent === "PVP" && !nextState.winner &&
+    action.type !== "CONFIRM_TURN_READY" && (
+      isRoleChangeTrigger(state, nextState, action) ||
+      (!advanced && state.isPrivacyScreenActive === true)
+    );
+  if (nextState.isPrivacyScreenActive !== coverOpen || nextState.isHotseatCoverOpen !== coverOpen) {
+    nextState = { ...nextState, isPrivacyScreenActive: coverOpen, isHotseatCoverOpen: coverOpen };
   }
   if (isRemote) {
     if (action.type === "MATCH_STARTED" || action.type === "RESTART_GAME") {

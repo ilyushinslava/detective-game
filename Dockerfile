@@ -1,7 +1,11 @@
-FROM node:20-slim AS dependencies
+FROM node:24.14.1-slim AS dependencies
 WORKDIR /app
-COPY package.json package-lock.json ./
-RUN npm ci --omit=dev
+# Keep the client toolchain and its platform-specific lock entries out of npm resolution.
+COPY package.json project.json
+RUN node -e "const { dependencies } = require('./project.json'); \
+    const names = ['ws', 'jiti', '@supabase/supabase-js']; \
+    console.log(JSON.stringify({ dependencies: Object.fromEntries(names.map(name => [name, dependencies[name]])) }))" > package.json \
+    && npm install --omit=dev --no-audit --no-fund
 
 # Both standalone stores require node:sqlite, unavailable in Node 20.
 FROM node:24.14.1-slim

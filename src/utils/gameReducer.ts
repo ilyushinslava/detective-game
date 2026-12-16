@@ -18,7 +18,6 @@ import {
   cleanupDeadCharacters,
   swearInOfficer,
   setInspectorRole,
-  createGameBoard,
   createInitialState,
   isRoleChangeTrigger,
   didAdvanceTurn,
@@ -62,14 +61,15 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     switch (action.type) {
     case "START_GAME": {
       const mode = action.payload?.mode || state.mode || "MANIAC_VS_OPERATIVE";
-      const board = createGameBoard(5, mode);
+      const fresh = createInitialState(
+        mode, state.opponent, state.playerRole,
+        state.spies?.length, state.spyTargetTrophies, state.maxTurns,
+      );
       return {
-        ...state,
-        board,
-        boardSize: 5,
+        ...fresh,
+        matchBet: state.matchBet,
+        matchPot: state.matchPot,
         showLastShiftTrail: false,
-        winner: null,
-        log: [...state.log, "Матч начался."],
       };
     }
 

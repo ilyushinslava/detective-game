@@ -72,6 +72,36 @@ type ActionDef = ActionDescriptor;
 // Время авто-скрытия инлайн-плашки причины отказа действия (мс).
 const CONTROLLER_REJECT_NOTICE_MS = 4500;
 
+function ReconnectCountdown({ seconds }: { seconds: number }) {
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState(seconds);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setGraceSecondsLeft(prev => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <>
+      <div className="text-4xl font-mono font-black text-white tracking-widest mb-2">
+        00:{graceSecondsLeft.toString().padStart(2, '0')}
+      </div>
+
+      <h3 className="font-display text-base font-black uppercase tracking-wider text-zinc-100 mb-2">
+        ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА
+      </h3>
+
+      <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
+        <div
+          className="h-full bg-blue-500 transition-all duration-1000 ease-linear rounded-full"
+          style={{ width: `${Math.min(100, Math.max(0, (graceSecondsLeft / 60) * 100))}%` }}
+        />
+      </div>
+    </>
+  );
+}
+
 export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   gameState,
   playerRole,
@@ -273,7 +303,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [internalLocalDisconnected, setInternalLocalDisconnected] = useState(false);
   const [internalReconnectAttempt, setInternalReconnectAttempt] = useState(0);
   const [internalDisconnectedOpponent, setInternalDisconnectedOpponent] = useState<{ graceTimeoutSec: number } | null>(null);
-  const [graceSecondsLeft, setGraceSecondsLeft] = useState(TURN_GRACE_PERIOD_SECONDS);
 
   const activeLocalDisconnected = propIsLocalDisconnected ?? internalLocalDisconnected;
 
@@ -295,7 +324,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     };
     const handleDisc = (info: { graceTimeoutSec: number }) => {
       setInternalDisconnectedOpponent(info);
-      setGraceSecondsLeft(info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS);
     };
     const handleRec = () => {
       setInternalDisconnectedOpponent(null);
@@ -389,14 +417,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!activeDisconnectedOpponent) return;
-    const interval = setInterval(() => {
-      setGraceSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeDisconnectedOpponent]);
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isHandSheetOpen, setIsHandSheetOpen] = useState(false);
@@ -968,20 +988,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
             </div>
 
-            <div className="text-4xl font-mono font-black text-white tracking-widest mb-2">
-              00:{graceSecondsLeft.toString().padStart(2, '0')}
-            </div>
-
-            <h3 className="font-display text-base font-black uppercase tracking-wider text-zinc-100 mb-2">
-              ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА
-            </h3>
-
-            <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
-              <div
-                className="h-full bg-blue-500 transition-all duration-1000 ease-linear rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, (graceSecondsLeft / 60) * 100))}%` }}
-              />
-            </div>
+            <ReconnectCountdown
+              key={activeDisconnectedOpponent.graceTimeoutSec}
+              seconds={activeDisconnectedOpponent.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS}
+            />
 
             <p className="text-xs text-zinc-400 leading-relaxed mt-2 mb-1">
               Игрок временно вне сети. Ход матча приостановлен.

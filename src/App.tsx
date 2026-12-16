@@ -555,6 +555,7 @@ export default function App() {
     handleExitToMenu: exitToMenuMultiplayer,
     isTurnTimerPaused,
     turnTimerRemainingMs,
+    turnClock,
     isDualDisconnectPaused,
     dualDisconnectGraceMs,
     isMatchAnnulled,
@@ -1213,7 +1214,7 @@ export default function App() {
                     onBackToMenu={handleExitToMenu}
                     gameState={gameState}
                     readOnly={tvPartyState === "TV_BOARD"}
-                    turnTimerRemainingMs={turnTimerRemainingMs}
+                    turnClock={turnClock}
                     isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
                     onRematch={() => gameState.opponent === "ONLINE"
                       ? requestRematch("SAME")

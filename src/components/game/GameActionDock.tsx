@@ -18,6 +18,7 @@ export interface GameActionButtonsProps {
   } | null;
   isCleanupAvailable: boolean;
   isDetectiveView: boolean;
+  isHumanTurn?: boolean;
   selectedCharacter: Character | null;
   setIsHandSheetOpen: (open: boolean) => void;
   layout?: "horizontal" | "grid";
@@ -231,6 +232,7 @@ export interface GameActionDockProps {
   } | null;
   isCleanupAvailable: boolean;
   isDetectiveView: boolean;
+  isHumanTurn?: boolean;
   selectedCharacter: Character | null;
   setIsHandSheetOpen: (open: boolean) => void;
   logContainerRef: React.RefObject<HTMLDivElement | null>;
@@ -242,14 +244,75 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   cleanupAction,
   isCleanupAvailable,
   isDetectiveView,
+  isHumanTurn = true,
   selectedCharacter,
   setIsHandSheetOpen,
   logContainerRef,
 }) => {
   void logContainerRef;
+
+  const isWaiting = !isHumanTurn && !gameState.winner;
+  const enabledTargetActions = targetActions.filter((action) => !action.disabled);
+  const actionHint = (() => {
+    if (gameState.winner) return "Матч завершён";
+    if (isWaiting) return "Ход соперника";
+    if (gameState.inspectorChoices && gameState.inspectorChoices.length > 0) {
+      return "Выберите роль инспектора";
+    }
+    if (selectedCharacter) {
+      if (enabledTargetActions.length > 0) {
+        return `Цель: ${selectedCharacter.name}`;
+      }
+      return gameState.mode === "LINE_UP"
+        ? "Выберите подозреваемого"
+        : "Выберите соседа или манёвр";
+    }
+    if (gameState.mode === "LINE_UP") {
+      return "Выберите подозреваемого на поле";
+    }
+    if (enabledTargetActions.length > 0) {
+      return "Выберите действие или сдвиг ряда";
+    }
+    return "Сдвиньте ряд или выберите цель";
+  })();
+
   return (
-    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-border-subtle bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-xl px-2 pt-1.5 sm:pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header">
-      <div className="flex-1 flex flex-col justify-center min-w-0">
+    <footer
+      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-xl px-2 pt-1.5 sm:pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors ${
+        isWaiting
+          ? "border-border-subtle"
+          : isDetectiveView
+            ? "border-blue-500/45"
+            : "border-rose-500/45"
+      }`}
+    >
+      <div className="flex items-center justify-between gap-2 px-0.5 mb-1 min-h-[18px] text-[11px] leading-tight">
+        <span
+          className={`inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 ${
+            isWaiting
+              ? "text-zinc-400"
+              : isDetectiveView
+                ? "text-blue-200"
+                : "text-rose-200"
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`h-1.5 w-1.5 rounded-full shrink-0 ${
+              isWaiting
+                ? "bg-zinc-500"
+                : isDetectiveView
+                  ? "bg-blue-400"
+                  : "bg-rose-400"
+            }`}
+          />
+          {isWaiting ? "Ожидание" : "Ваш ход"}
+        </span>
+        <span className="font-sans text-zinc-300 text-right whitespace-normal break-words min-w-0">
+          {actionHint}
+        </span>
+      </div>
+      <div className={`flex-1 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
         <GameActionButtons
           gameState={gameState}
           targetActions={targetActions}

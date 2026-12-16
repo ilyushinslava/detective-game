@@ -30,6 +30,7 @@ interface ControllerWaitingViewProps {
   clearNotebook: () => void;
   renderConnectionLossOverlay: () => React.ReactNode;
   renderOpponentReconnectingBanner: () => React.ReactNode;
+  isReconnecting?: boolean;
   isHost?: boolean;
   onOpenTvRemote?: () => void;
   isLocalSfxEnabled?: boolean;
@@ -57,6 +58,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   clearNotebook,
   renderConnectionLossOverlay,
   renderOpponentReconnectingBanner,
+  isReconnecting = false,
   isHost,
   onOpenTvRemote,
   isLocalSfxEnabled,
@@ -88,13 +90,19 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span
             className={`h-2 w-2 rounded-full shrink-0 ${
-              isKiller
+              isReconnecting
+                ? "bg-amber-400 animate-pulse"
+                : isKiller
                 ? "bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]"
                 : "bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]"
             }`}
           />
-          <span className="text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
-            ПОДКЛЮЧЕНО К&nbsp;ТВ
+          <span
+            className={`text-xs font-display uppercase tracking-wider font-bold leading-tight break-words ${
+              isReconnecting ? "text-amber-200" : "text-zinc-200"
+            }`}
+          >
+            {isReconnecting ? "ВОССТАНОВЛЕНИЕ СВЯЗИ..." : "ПОДКЛЮЧЕНО К\u00A0ТВ"}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">

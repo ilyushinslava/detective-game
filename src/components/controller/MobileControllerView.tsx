@@ -889,84 +889,78 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     <AnimatePresence>
       {activeLocalDisconnected && (
         <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          className="fixed inset-0 z-critical flex flex-col items-center justify-between bg-background-controller/95 p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] backdrop-blur-xl select-none font-sans"
+          initial={{ opacity: 0, y: -12 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -12 }}
+          transition={{ duration: 0.18 }}
+          role="status"
+          aria-live="assertive"
+          className="fixed inset-x-3 top-[calc(max(0.5rem,env(safe-area-inset-top))+4rem)] z-critical pointer-events-none flex justify-center select-none font-sans"
           data-testid="connection-loss-overlay"
         >
-          <div className="w-full flex justify-between items-center border-b border-white/10 pb-3">
-            <span className="text-xs font-mono font-bold tracking-widest text-zinc-400">ПОД ПОДОЗРЕНИЕМ</span>
-            <span className="text-xs font-mono px-2.5 py-0.5 rounded-full bg-rose-950/80 border border-rose-500/40 text-rose-300 font-bold">
-              СОЕДИНЕНИЕ: ОФФЛАЙН
-            </span>
-          </div>
-
-          <div className="my-auto flex flex-col items-center max-w-sm w-full text-center px-4">
-            <div className="w-24 h-24 rounded-full border border-white/10 bg-zinc-950 flex items-center justify-center text-blue-400 mb-6 shadow-[0_0_30px_rgba(0,0,0,0.8)]">
-              <Icons.Radar />
-            </div>
-
-            <h2 className="font-display text-2xl font-black uppercase tracking-wider text-white mb-2">
-              ПОТЕРЯ СОЕДИНЕНИЯ
-            </h2>
-
-            <div className="neo-clearance-tag neo-clearance-tag--law mb-4">
-              <div className="neo-clearance-spine" aria-hidden="true" />
-              <div className="relative z-10 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-mono text-zinc-200">
-                <span className="h-2 w-2 rounded-full bg-amber-400 shrink-0" />
-                <span>
-                  {activeReconnectAttempt > 0
-                    ? `ВОССТАНОВЛЕНИЕ СИГНАЛА (${activeReconnectAttempt}/3)...`
-                    : 'ПОИСК СЕРВЕРА...'}
+          <div className="pointer-events-auto w-full max-w-sm neo-card rounded-neo-panel border border-rose-500/45 bg-background-panel/95 px-3 py-2.5 text-left shadow-2xl">
+            <div className="flex items-center justify-between gap-2">
+              <div className="flex items-center gap-2 min-w-0">
+                <span
+                  aria-hidden="true"
+                  className="h-2 w-2 rounded-full bg-amber-400 animate-pulse shrink-0"
+                />
+                <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-100 leading-tight break-words">
+                  Восстановление связи...
                 </span>
               </div>
+              <span className="text-[11px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-neo-badge bg-rose-950/85 border border-rose-500/45 text-rose-200 shrink-0">
+                ПОТЕРЯ СОЕДИНЕНИЯ
+              </span>
             </div>
 
-            <p className="text-xs text-zinc-400 leading-relaxed mb-6">
-              Резервный канал удерживается 60 секунд. Ваша позиция на поле и текущий статус маневра сохранены.
-            </p>
+            <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-snug">
+              <span className="break-words">
+                {activeReconnectAttempt > 0
+                  ? `ВОССТАНОВЛЕНИЕ СИГНАЛА (${activeReconnectAttempt}/3)...`
+                  : 'ПОИСК СЕРВЕРА...'}
+              </span>
+            </div>
 
-            <button
-              onClick={() => {
-                triggerHaptic('light');
-                if (onForceReconnect) {
-                  onForceReconnect();
-                } else {
-                  partyService.ensureConnection();
-                }
-              }}
-              className="w-full min-h-[44px] py-3.5 neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white"
-            >
-              Повторить подключение сейчас
-            </button>
+            <div className="mt-2 grid grid-cols-2 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  triggerHaptic('light');
+                  if (onForceReconnect) {
+                    onForceReconnect();
+                  } else {
+                    partyService.ensureConnection();
+                  }
+                }}
+                className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white touch-manipulation"
+              >
+                Повторить
+              </button>
 
-            <button
-              type="button"
-              data-testid="connection-loss-cancel-btn"
-              onClick={() => {
-                triggerHaptic('medium');
-                partyService.disconnect();
-                if (typeof window !== 'undefined') {
-                  const url = new URL(window.location.href);
-                  url.search = '';
-                  window.history.replaceState({}, '', url.pathname);
-                }
-                if (onExit) {
-                  onExit();
-                } else if (onLeaveLobby) {
-                  onLeaveLobby();
-                }
-              }}
-              className="w-full min-h-[44px] mt-2.5 py-3 neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-2"
-            >
-              <Icons.Close className="w-3.5 h-3.5" />
-              <span>В ГЛАВНОЕ МЕНЮ</span>
-            </button>
-          </div>
-
-          <div className="text-xs font-mono text-zinc-500 uppercase tracking-wider">
-            СЕССИЯ СОХРАНЕНА • МОЖНО ВЫЙТИ В МЕНЮ
+              <button
+                type="button"
+                data-testid="connection-loss-cancel-btn"
+                onClick={() => {
+                  triggerHaptic('medium');
+                  partyService.disconnect();
+                  if (typeof window !== 'undefined') {
+                    const url = new URL(window.location.href);
+                    url.search = '';
+                    window.history.replaceState({}, '', url.pathname);
+                  }
+                  if (onExit) {
+                    onExit();
+                  } else if (onLeaveLobby) {
+                    onLeaveLobby();
+                  }
+                }}
+                className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation"
+              >
+                <Icons.Close className="w-3.5 h-3.5 shrink-0" />
+                <span>В меню</span>
+              </button>
+            </div>
           </div>
         </motion.div>
       )}
@@ -980,7 +974,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          className="fixed inset-0 z-popover flex items-center justify-center p-4 bg-neo-scrim/80 backdrop-blur-md select-none font-sans"
+          className="fixed inset-0 z-popover flex items-center justify-center p-4 bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-md select-none font-sans"
           data-testid="opponent-reconnecting-banner"
         >
           <div className="w-full max-w-sm neo-card rounded-neo-panel-large p-6 text-center flex flex-col items-center">
@@ -1147,6 +1141,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           clearNotebook={clearNotebook}
           renderConnectionLossOverlay={renderConnectionLossOverlay}
           renderOpponentReconnectingBanner={renderOpponentReconnectingBanner}
+          isReconnecting={activeLocalDisconnected}
           isHost={isHost}
           onOpenTvRemote={() => setIsTvRemoteOpen(true)}
           isLocalSfxEnabled={isLocalSfxEnabled}
@@ -1700,7 +1695,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Модальное окно подтверждения действия */}
       {pendingAction && (
-        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
+        <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans">
           <div
             style={{ '--neo-vf-color': pendingAction.isRed ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
             className={`neo-modal-dossier ${

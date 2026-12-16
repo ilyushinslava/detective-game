@@ -19,6 +19,9 @@ export interface RoleCardsProps {
   showDetectiveRole?: boolean;
   setShowDetectiveRole?: (val: boolean | ((prev: boolean) => boolean)) => void;
   isPVP: boolean;
+  isHumanTurn?: boolean;
+  isKillerTurn?: boolean;
+  isDetectiveTurn?: boolean;
   gameState?: GameState;
   killerChar?: Character;
   detectiveChar?: Character;
@@ -47,6 +50,10 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   showDetectiveRole,
   setShowDetectiveRole,
   isPVP,
+  isHumanTurn,
+  isKillerTurn,
+  isDetectiveTurn,
+  gameState,
   killerChar,
   detectiveChar,
 }) => {
@@ -55,6 +62,29 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
   const isKillerActive = Boolean(showKillerRole || localKillerPeeking);
   const isDetectiveActive = Boolean(showDetectiveRole || localDetectivePeeking);
+
+  const hasTurnInfo = Boolean(
+    gameState ||
+      typeof isHumanTurn === "boolean" ||
+      typeof isKillerTurn === "boolean" ||
+      typeof isDetectiveTurn === "boolean"
+  );
+  const isMatchActive = !gameState?.winner;
+  const killerTurnActive =
+    typeof isKillerTurn === "boolean"
+      ? isKillerTurn
+      : Boolean(gameState && gameState.currentTurn === "KILLER");
+  const detectiveTurnActive =
+    typeof isDetectiveTurn === "boolean"
+      ? isDetectiveTurn
+      : Boolean(gameState && gameState.currentTurn === "DETECTIVE");
+
+  const isKillerCardMyTurn =
+    hasTurnInfo && isMatchActive && killerTurnActive && (isPVP || isHumanTurn !== false);
+  const isDetectiveCardMyTurn =
+    hasTurnInfo && isMatchActive && detectiveTurnActive && (isPVP || isHumanTurn !== false);
+  const isKillerCardWaiting = hasTurnInfo && isMatchActive && !isKillerCardMyTurn;
+  const isDetectiveCardWaiting = hasTurnInfo && isMatchActive && !isDetectiveCardMyTurn;
 
   const showKillerCard = isPVP || canPeekKiller;
   const showDetectiveCard = isPVP || canPeekDetective;
@@ -111,7 +141,11 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
             isKillerActive
               ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(225,29,72,0.32)]"
-              : "border-t-white/25"
+              : isKillerCardMyTurn
+                ? "border-rose-500/50 border-t-rose-400/65"
+                : isKillerCardWaiting
+                  ? "border-white/10 opacity-80"
+                  : "border-t-white/25"
           }`}
         >
           {/* Диагональная секретная рубашка в закрытом состоянии */}
@@ -139,19 +173,28 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                 {role1Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role1Name}
               </span>
               <span
-                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
+                className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
                   isKillerActive
                     ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
-                    : "text-zinc-300 bg-black/60 border-white/10"
+                    : isKillerCardMyTurn
+                      ? "text-rose-100 bg-rose-950/90 border-rose-500/60 font-bold"
+                      : isKillerCardWaiting
+                        ? "text-zinc-400 bg-background-main/80 border-white/10"
+                        : "text-zinc-300 bg-background-main/80 border-white/10"
                 }`}
               >
-                {isKillerActive ? (
-                  "РАСКРЫТО"
-                ) : singleCard ? (
-                  "СОВЕРШЕННО СЕКРЕТНО"
-                ) : (
-                  "СЕКРЕТНО"
+                {!isKillerActive && isKillerCardMyTurn && (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
                 )}
+                {isKillerActive
+                  ? "РАСКРЫТО"
+                  : isKillerCardMyTurn
+                    ? "ВАШ ХОД"
+                    : isKillerCardWaiting
+                      ? "ОЖИДАНИЕ"
+                      : singleCard
+                        ? "СОВЕРШЕННО СЕКРЕТНО"
+                        : "СЕКРЕТНО"}
               </span>
             </div>
 
@@ -226,7 +269,11 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
             isDetectiveActive
               ? "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(37,99,235,0.32)]"
-              : "border-t-white/25"
+              : isDetectiveCardMyTurn
+                ? "border-blue-500/50 border-t-blue-400/65"
+                : isDetectiveCardWaiting
+                  ? "border-white/10 opacity-80"
+                  : "border-t-white/25"
           }`}
         >
           {/* Диагональная секретная рубашка Закона в закрытом состоянии */}
@@ -254,19 +301,28 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                 {role2Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role2Name}
               </span>
               <span
-                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
+                className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
                   isDetectiveActive
                     ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
-                    : "text-zinc-300 bg-black/60 border-white/10"
+                    : isDetectiveCardMyTurn
+                      ? "text-blue-100 bg-blue-950/90 border-blue-500/60 font-bold"
+                      : isDetectiveCardWaiting
+                        ? "text-zinc-400 bg-background-main/80 border-white/10"
+                        : "text-zinc-300 bg-background-main/80 border-white/10"
                 }`}
               >
-                {isDetectiveActive ? (
-                  "РАСКРЫТО"
-                ) : singleCard ? (
-                  "СОВЕРШЕННО СЕКРЕТНО"
-                ) : (
-                  "СЕКРЕТНО"
+                {!isDetectiveActive && isDetectiveCardMyTurn && (
+                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
                 )}
+                {isDetectiveActive
+                  ? "РАСКРЫТО"
+                  : isDetectiveCardMyTurn
+                    ? "ВАШ ХОД"
+                    : isDetectiveCardWaiting
+                      ? "ОЖИДАНИЕ"
+                      : singleCard
+                        ? "СОВЕРШЕННО СЕКРЕТНО"
+                        : "СЕКРЕТНО"}
               </span>
             </div>
 

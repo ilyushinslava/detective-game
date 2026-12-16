@@ -398,6 +398,9 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
             onPeekKillerStart={handleRolePeekStart}
             onPeekDetectiveStart={handleRolePeekStart}
             isPVP={isPVP}
+            isHumanTurn={isHumanTurn}
+            isKillerTurn={isKillerTurn}
+            isDetectiveTurn={isDetectiveTurn}
           />
         </div>
 
@@ -426,6 +429,9 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               canPeekKiller={!isCurtainVisible && canPeekKiller}
               canPeekDetective={!isCurtainVisible && canPeekDetective}
               isPVP={isPVP}
+              isHumanTurn={isHumanTurn}
+              isKillerTurn={isKillerTurn}
+              isDetectiveTurn={isDetectiveTurn}
             />
           </div>
 
@@ -460,6 +466,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         cleanupAction={cleanupAction}
         isCleanupAvailable={isCleanupAvailable}
         isDetectiveView={isDetectiveView}
+        isHumanTurn={isHumanTurn}
         selectedCharacter={selectedCharacter}
         setIsHandSheetOpen={setIsHandSheetOpen}
         logContainerRef={logContainerRef}

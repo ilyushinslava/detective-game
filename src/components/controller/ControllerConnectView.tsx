@@ -299,10 +299,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 
       {/* Верхний статус-бар */}
-      <div className="flex items-center justify-between border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
-        <div className="flex items-center gap-2">
-          <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)]" />
-          <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold">
+      <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
+        <div className="flex items-center gap-2 min-w-0">
+          <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)] shrink-0" />
+          <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold leading-tight [overflow-wrap:anywhere]">
             {targetHostName ? `КОД КОМНАТЫ: ${targetHostName}` : 'ПУЛЬТ УПРАВЛЕНИЯ'}
           </span>
         </div>
@@ -310,7 +310,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <Button
           variant="ghost"
           onClick={onBackToMenu}
-          className={`min-h-[44px] px-3.5 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-xl border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider ${activeBannerText ? 'h-compact:h-11' : ''}`}
+          className={`min-h-[44px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-11' : ''}`}
         >
           {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
@@ -353,19 +353,20 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:p-2 space-y-1.5">
             <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-              <span>ПОЗЫВНОЙ АГЕНТА</span>
-              <span className="text-blue-400 tracking-wider">
+              <label htmlFor="controller-nickname">ПОЗЫВНОЙ АГЕНТА</label>
+              <span className="text-blue-400 tracking-wider text-right">
                 {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
               </span>
             </div>
             <div className="neo-dossier-perforation pt-2">
               <Input
+                id="controller-nickname"
                 type="text"
                 maxLength={18}
                 value={nickname}
                 onChange={(e) => handleNicknameChange(e.target.value)}
                 placeholder="Агент"
-                className="min-h-[44px] py-2 bg-zinc-900/90 text-xs font-sans uppercase font-bold focus:ring-1 focus:ring-blue-500/40 tracking-wider shadow-inner"
+                className="min-h-[44px] py-2 bg-zinc-900/90 text-base font-sans uppercase font-bold tracking-wider shadow-inner"
               />
             </div>
           </div>
@@ -386,7 +387,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               }
               onConnect(recentRoom.roomCode);
             }}
-            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer active:scale-[0.98]"
+            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             <span className="neo-clearance-spine" aria-hidden="true" />
             <span className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 px-3 py-2">
@@ -404,7 +405,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* Навигация по вкладкам (Tabs): только 2 вкладки КАМЕРА и МОРЗЕ */}
       {!targetId && (
         <div className="max-w-sm mx-auto w-full mb-3 [@media(max-height:700px)]:mb-1 h-compact:mb-0 relative z-10 shrink-0">
-          <div className="grid grid-cols-2 p-1 h-compact:py-0.5 rounded-2xl neo-card">
+          <div className="grid grid-cols-2 p-1 h-compact:py-0.5 rounded-neo-panel neo-card">
             <Button
               variant={activeTab === 'CAMERA' ? 'primary' : 'ghost'}
               aria-pressed={activeTab === 'CAMERA'}
@@ -413,9 +414,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 triggerHaptic('light');
                 setActiveTab('CAMERA');
               }}
-              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase"
+              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
@@ -430,9 +431,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 triggerHaptic('light');
                 setActiveTab('MORSE');
               }}
-              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase"
+              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
             >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
+              <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
               </svg>
               <span>МОРЗЕ</span>
@@ -450,7 +451,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
             <Suspense
               fallback={
-                <div className="w-full h-full flex items-center justify-center neo-card rounded-2xl">
+                <div className="w-full h-full flex items-center justify-center neo-card rounded-neo-panel">
                   <div className="w-8 h-8 border-2 border-white/20 border-t-blue-500 rounded-full animate-spin" />
                 </div>
               }
@@ -548,7 +549,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
@@ -630,7 +631,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               fullWidth
               onClick={handleResolveAndConnect}
               disabled={!isReadyMorse || isSearching}
-              className="min-h-[50px] rounded-2xl text-xs font-sans font-bold uppercase tracking-widest"
+              className="min-h-[50px] rounded-neo-control text-xs font-sans font-bold uppercase tracking-widest whitespace-nowrap"
             >
               {targetId
                 ? isSearching

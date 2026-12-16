@@ -37,7 +37,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
             type="button"
             aria-label="Закрыть"
             onClick={onClose}
-            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-lg text-zinc-400 hover:text-white hover:bg-white/10 text-sm font-mono cursor-pointer transition-colors"
+            className="min-w-[44px] min-h-[44px] flex items-center justify-center rounded-neo-control text-zinc-400 hover:text-white hover:bg-white/10 text-sm font-mono cursor-pointer touch-manipulation transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             ✕
           </button>
@@ -51,8 +51,10 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
               <button
                 key={agent.id}
                 type="button"
+                aria-label={`Выбрать аватар #${agent.id.replace('c', '')}`}
+                aria-pressed={isSelected}
                 onClick={() => onSelectAvatar(agent.id)}
-                className={`relative block w-full min-w-0 aspect-square rounded-neo-card overflow-hidden border-2 transition-transform cursor-pointer active:scale-95 touch-manipulation ${
+                className={`relative block w-full min-w-0 aspect-square rounded-neo-card overflow-hidden border-2 transition-transform cursor-pointer active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                   isSelected
                     ? 'border-blue-500 ring-2 ring-blue-500/40 shadow-lg'
                     : 'border-white/10 hover:border-white/30 bg-background-surface'

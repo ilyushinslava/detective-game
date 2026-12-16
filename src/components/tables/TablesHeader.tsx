@@ -114,7 +114,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
   }, [isDropdownOpen]);
 
   return (
-    <header className="w-full shrink-0 bg-background-main/80 backdrop-blur-xl border-b border-border-subtle flex flex-col z-10">
+    <header className="w-full shrink-0 bg-background-main/95 sm:bg-background-main/80 sm:backdrop-blur-xl border-b border-border-subtle flex flex-col z-10">
       {/* Верхний ряд: Навигация, главный переключатель [Столы | Друзья] и под-вкладки */}
       <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between ${gateway ? "[@media(max-width:739px)]:!flex-col [@media(max-width:739px)]:!items-stretch" : ""} px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 gap-2.5 ${showDemoButton ? "sm:flex-wrap" : ""}`}>
         <div className={`flex items-center gap-2 sm:gap-3 min-w-0 justify-between sm:justify-start ${gateway ? "[@media(max-width:859px)]:[&_.neo-tab_svg]:hidden [@media(max-width:859px)]:[&_.neo-tab]:px-1.5" : ""} ${showDemoButton ? "sm:shrink-0" : ""}`}>
@@ -123,7 +123,8 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               <Button
                 variant="ghost"
                 onClick={onBack}
-                className="h-8 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-lg"
+                aria-label="Назад в главное меню"
+                className="h-8 min-h-11 sm:min-h-0 min-w-11 sm:min-w-0 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-neo-card-compact"
                 title="Назад в главное меню"
               >
                 <Icons.ChevronLeft />
@@ -132,7 +133,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             )}
 
             {/* Главный сегмент-контрол раздела: [ Столы | Друзья ] (монохромные иконки, 0 эмодзи) */}
-            <div className="flex items-center p-1 rounded-neo-control bg-background-surface/50 border border-white/5 backdrop-blur-md shrink-0">
+            <div className="flex items-center p-1 rounded-neo-control bg-background-surface/85 sm:bg-background-surface/50 border border-white/5 sm:backdrop-blur-md shrink-0">
               <button
                 type="button"
                 onClick={() => {
@@ -180,7 +181,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
         {/* Стеклянный сегмент-контрол вкладок комнат (только для вкладки TABLES) */}
         {networkTab === "TABLES" && (
-          <div className="flex items-center gap-1.5 bg-background-surface/30 p-1.5 rounded-neo-panel border border-white/5 backdrop-blur-sm self-start sm:self-auto shrink-0 max-w-full">
+          <div className="flex items-center gap-1.5 bg-background-surface/80 sm:bg-background-surface/30 p-1.5 rounded-neo-panel border border-white/5 sm:backdrop-blur-sm self-start sm:self-auto shrink-0 max-w-full">
             <button
               type="button"
               onClick={() => {

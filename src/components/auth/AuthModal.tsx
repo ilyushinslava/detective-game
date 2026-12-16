@@ -278,6 +278,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       }
       maxWidth="max-w-md"
       showCloseButton={true}
+      scrollable={true}
       zIndexClass="z-popover"
       className={`p-5 sm:p-6 text-left ${isRecoveryMode ? "auth-recovery" : ""}`}
     >
@@ -290,7 +291,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       ) : (
         <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 mb-1 mt-1">
           {/* Статичный и элегантный переключатель режима (без мерцаний и пульсаций) */}
-          <div className="flex p-1 rounded-xl bg-background-surface/50 border border-white/5 backdrop-blur-md gap-1 shrink-0">
+          <div className="flex p-1 rounded-neo-control bg-background-surface/85 sm:bg-background-surface/50 border border-white/5 sm:backdrop-blur-md gap-1 shrink-0">
             <button
               type="button"
               onClick={() => {
@@ -299,7 +300,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setError(null);
                 soundManager.play("click");
               }}
-              className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer select-none flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[44px] py-2 px-3 rounded-neo-card-compact text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer touch-manipulation select-none flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                 tab === "CREATE_PROFILE"
                   ? "bg-background-panel text-white border border-white/10 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200 bg-transparent border border-transparent"
@@ -316,7 +317,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 setError(null);
                 soundManager.play("click");
               }}
-              className={`flex-1 py-2 px-3 rounded-lg text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer select-none flex items-center justify-center gap-1.5 ${
+              className={`flex-1 min-h-[44px] py-2 px-3 rounded-neo-card-compact text-xs font-bold uppercase tracking-wider transition-colors duration-200 cursor-pointer touch-manipulation select-none flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                 tab === "SIGN_IN"
                   ? "bg-background-panel text-white border border-white/10 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200 bg-transparent border border-transparent"
@@ -356,17 +357,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     readOnly
                     disabled
                     aria-label="ПОЗЫВНОЙ / ИМЯ"
-                    className="bg-black/40 backdrop-blur-sm border-white/5 text-xs font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
+                    className="bg-black/40 border-white/5 text-base font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
                   />
                 </div>
               )}
 
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
               <div className="auth-field relative pb-9">
-                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                <label htmlFor="auth-login" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {tab === "SIGN_IN" && isRecoveryMode ? "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID" : a.login}
                 </label>
                 <Input
+                  id="auth-login"
                   type="text"
                   value={login}
                   onChange={(e) => {
@@ -377,7 +379,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   autoCapitalize="none"
                   autoCorrect="off"
                   maxLength={64}
-                  className={`bg-black/20 backdrop-blur-sm ${loginBorderClass} text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
+                  hasError={isLoginError}
+                  className={`bg-black/30 ${loginBorderClass} text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   autoFocus
                 />
                 {isLoginError && (
@@ -389,10 +392,11 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
               {tab === "SIGN_IN" && isRecoveryMode && (
                 <div className="relative pb-3">
-                  <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                  <label htmlFor="auth-recovery-key" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                     РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
                   </label>
                   <Input
+                    id="auth-recovery-key"
                     type="text"
                     value={recoveryKeyInput}
                     onChange={(e) => {
@@ -403,18 +407,19 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     autoCapitalize="characters"
                     autoCorrect="off"
                     maxLength={20}
-                    className="bg-black/20 backdrop-blur-sm border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200"
+                    className="bg-black/30 border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200"
                   />
                 </div>
               )}
 
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
               <div className="auth-field relative pb-9">
-                <label className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
+                <label htmlFor="auth-password" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                   {tab === "SIGN_IN" && isRecoveryMode ? "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)" : a.password}
                 </label>
                 <div className="relative">
                   <Input
+                    id="auth-password"
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
@@ -423,12 +428,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     placeholder="••••••••"
                     maxLength={32}
-                    className={`bg-black/20 backdrop-blur-sm ${passwordBorderClass} pr-10 text-xs font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
+                    hasError={isPasswordError}
+                    className={`bg-black/30 ${passwordBorderClass} pr-12 text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    className="absolute right-3 top-1/2 -translate-y-1/2 text-zinc-400 hover:text-white transition-colors cursor-pointer p-1"
+                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                    className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-neo-card-compact text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                     title={showPassword ? "Скрыть пароль" : "Показать пароль"}
                   >
                     {showPassword ? <Icons.EyeOff /> : <Icons.Eye />}
@@ -457,7 +464,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setIsRecoveryMode((prev) => !prev);
                       setError(null);
                     }}
-                    className="text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer py-1"
+                    className="min-h-[44px] inline-flex items-center px-1 rounded-neo-card-compact text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                   >
                     {isRecoveryMode ? "← Войти по паролю" : "Восстановить по резервному ключу"}
                   </button>
@@ -474,7 +481,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   setIsConsentAccepted(e.target.checked);
                   setError(null);
                 }}
-                className="mt-0.5 h-3.5 w-3.5 rounded border-white/20 bg-black/40 text-accent-primary focus:ring-blue-500/40 shrink-0 cursor-pointer"
+                className="mt-0.5 h-4 w-4 rounded border-white/20 bg-black/40 text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 shrink-0 cursor-pointer"
               />
               <span>
                 Я согласен с{" "}
@@ -485,7 +492,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     soundManager.play("tapMenu");
                     setLegalTab("terms");
                   }}
-                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer rounded-neo-card-compact focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                 >
                   Пользовательским соглашением
                 </button>{" "}
@@ -497,7 +504,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     soundManager.play("tapMenu");
                     setLegalTab("privacy");
                   }}
-                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer"
+                  className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer rounded-neo-card-compact focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                 >
                   Политикой конфиденциальности
                 </button>{" "}
@@ -512,7 +519,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 fullWidth
                 type="submit"
                 disabled={isLoading}
-                className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-xl shadow-none"
+                className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer bg-accent-primary hover:bg-blue-600 text-white rounded-neo-control shadow-none"
               >
                 {isLoading
                   ? a.checking
@@ -528,7 +535,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 fullWidth
                 type="button"
                 onClick={onClose}
-                className="w-full min-h-[44px] text-[11px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-xl"
+                className="w-full min-h-[44px] text-[11px] font-black uppercase tracking-widest cursor-pointer bg-background-surface/40 hover:bg-background-surface/70 border border-white/5 text-zinc-400 hover:text-white rounded-neo-control"
               >
                 {a.cancel}
               </Button>

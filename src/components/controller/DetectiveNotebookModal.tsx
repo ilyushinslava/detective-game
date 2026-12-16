@@ -146,7 +146,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           <button
             type="button"
             onClick={onClose}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-background-main/85 border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer active:scale-95"
+            className="min-w-[44px] min-h-[44px] rounded-neo-control bg-background-main/85 border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer touch-manipulation active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             aria-label="Закрыть блокнот"
           >
             <Icons.Close />

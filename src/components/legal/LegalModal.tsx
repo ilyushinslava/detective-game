@@ -47,7 +47,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
     >
       <div className="flex items-center justify-between gap-2.5 pb-3 pr-10 border-b border-white/10 shrink-0">
         <div className="flex items-center gap-2.5 min-w-0">
-          <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+          <div className="w-8 h-8 rounded-neo-control bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
             <Icons.Scale className="w-4 h-4 text-blue-400" />
           </div>
           <div className="min-w-0">
@@ -57,7 +57,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               </h2>
               <span
                 aria-label="Возрастное ограничение 16+"
-                className="px-1.5 py-0.5 rounded-md bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-black tracking-wider shrink-0"
+                className="px-1.5 py-0.5 rounded-neo-badge bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-black tracking-wider shrink-0"
               >
                 16+
               </span>
@@ -73,7 +73,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       <div
         role="tablist"
         aria-label="Разделы правовой информации"
-        className="grid grid-cols-3 gap-1 p-1 mt-3 rounded-xl bg-background-surface/60 border border-white/10 shrink-0"
+        className="grid grid-cols-3 gap-1 p-1 mt-3 rounded-neo-control bg-background-surface/60 border border-white/10 shrink-0"
       >
         {LEGAL_TABS.map((tab) => {
           const isActive = activeTab === tab.id;
@@ -87,7 +87,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 soundManager.play("click");
                 setActiveTab(tab.id);
               }}
-              className={`py-1.5 px-2 rounded-lg text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer select-none ${
+              className={`min-h-[44px] py-2 px-2 rounded-neo-card-compact text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                 isActive
                   ? "bg-background-panel text-white border border-white/15 shadow-sm"
                   : "text-zinc-400 hover:text-zinc-200 border border-transparent"
@@ -99,13 +99,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         })}
       </div>
 
-      <div className="min-h-0 overflow-y-auto modal-content-scrollable custom-scrollbar pr-1 my-3 space-y-3 text-sm font-sans text-zinc-100 leading-relaxed">
+      <div className="min-h-0 overflow-y-auto overscroll-contain modal-content-scrollable custom-scrollbar pr-1 my-3 space-y-3 text-sm font-sans text-zinc-100 leading-relaxed">
         {activeTab === "terms" && (
           <>
             {/* Возрастная маркировка 16+ */}
-            <div className="space-y-1.5 p-3 rounded-xl bg-amber-500/[0.05] border border-amber-500/20">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-amber-500/[0.05] border border-amber-500/20">
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-200 flex items-center gap-2">
-                <span className="px-1.5 py-0.5 rounded bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono">
+                <span className="px-1.5 py-0.5 rounded-neo-badge bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono">
                   16+
                 </span>
                 Пользовательское соглашение (Terms)
@@ -117,7 +117,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             </div>
 
             {/* 1. Вымышленность */}
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 1. Вымышленность событий и персонажей
@@ -131,7 +131,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             </div>
 
             {/* 2. Статус игровой валюты */}
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 2. Внутриигровая валюта и статус проекта
@@ -145,7 +145,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             </div>
 
             {/* 3. Ограничение ответственности */}
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 3. Ограничение ответственности
@@ -159,7 +159,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
 
         {activeTab === "privacy" && (
           <>
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 1. Политика конфиденциальности и минимизация данных
@@ -169,7 +169,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               </p>
             </div>
 
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 2. Локальное хранилище (localStorage и IndexedDB)
@@ -179,7 +179,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               </p>
             </div>
 
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
                 3. Данные при отправке отзыва
@@ -190,7 +190,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               </p>
             </div>
 
-            <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
                 4. Удаление аккаунта и данных
@@ -203,7 +203,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         )}
 
         {activeTab === "licenses" && (
-          <div className="space-y-1.5 p-3 rounded-xl bg-white/[0.02] border border-white/5">
+          <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
             <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
               Лицензии ассетов и шрифтов

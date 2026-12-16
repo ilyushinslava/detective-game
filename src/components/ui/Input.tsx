@@ -9,11 +9,11 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
     return (
       <input
         ref={ref}
-        className={`w-full neo-control bg-background-surface border ${
+        className={`w-full min-h-[44px] neo-control rounded-neo-control bg-background-surface border ${
           hasError
-            ? 'border-accent-danger/60 focus:border-accent-danger'
-            : 'border-border-subtle focus:border-accent-primary/60'
-        } px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition ${className}`}
+            ? 'border-accent-danger/60 focus:border-accent-danger focus-visible:ring-accent-danger/70'
+            : 'border-border-subtle focus:border-accent-primary/60 focus-visible:ring-blue-500/70'
+        } px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus-visible:ring-2 touch-manipulation transition ${className}`}
         {...props}
       />
     );
@@ -31,11 +31,11 @@ export const Textarea = React.forwardRef<HTMLTextAreaElement, TextareaProps>(
     return (
       <textarea
         ref={ref}
-        className={`w-full neo-control bg-background-surface border ${
+        className={`w-full min-h-[44px] neo-control rounded-neo-control bg-background-surface border ${
           hasError
-            ? 'border-accent-danger/60 focus:border-accent-danger'
-            : 'border-border-subtle focus:border-accent-primary/60'
-        } px-3.5 py-2.5 text-sm text-zinc-100 placeholder:text-zinc-500 focus:outline-none transition ${className}`}
+            ? 'border-accent-danger/60 focus:border-accent-danger focus-visible:ring-accent-danger/70'
+            : 'border-border-subtle focus:border-accent-primary/60 focus-visible:ring-blue-500/70'
+        } px-3.5 py-2.5 text-base text-zinc-100 placeholder:text-zinc-500 focus:outline-none focus-visible:ring-2 touch-manipulation transition ${className}`}
         {...props}
       />
     );

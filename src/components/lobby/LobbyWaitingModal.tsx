@@ -119,6 +119,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
       <Modal
         isOpen={isOpen}
         maxWidth="max-w-sm"
+        scrollable={true}
         zIndexClass="z-popover"
         className="items-center p-6 sm:p-8 text-center"
       >
@@ -134,7 +135,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
                 onClick={handleCopyMorse}
                 aria-label="Копировать код Морзе"
                 title="Нажмите, чтобы скопировать код Морзе"
-                className="group flex flex-col items-center gap-2.5 w-full max-w-full cursor-pointer focus:outline-none active:scale-[0.98] transition-transform"
+                className="group flex flex-col items-center gap-2.5 w-full max-w-full min-h-[44px] rounded-neo-card cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 active:scale-[0.98] transition-transform"
               >
                 <div className="neo-dossier-folder neo-dossier-folder--law relative flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-3.5 group-hover:border-blue-400/70 transition-colors max-w-full w-full">
                   <span className="neo-vf-corner neo-vf-tl" />

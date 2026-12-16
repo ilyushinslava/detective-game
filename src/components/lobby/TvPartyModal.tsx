@@ -33,7 +33,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
           variant="ghost"
           onClick={onClose}
           aria-label="Закрыть"
-          className="!h-8 !w-8 !p-0 text-zinc-400 hover:text-white"
+          className="!h-11 !w-11 !min-h-[44px] !min-w-[44px] !p-0 text-zinc-400 hover:text-white"
           title="Закрыть"
         >
           ✕
@@ -46,6 +46,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
 
       <div className="space-y-3 mb-5">
         <button
+          type="button"
           onClick={() => {
             onClose();
             if (onStartTvParty) {
@@ -55,7 +56,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=TV_DISPLAY&room=${code}`;
             }
           }}
-          className="w-full neo-dossier-folder neo-dossier-folder--threat hover:border-rose-500/75 transition-all text-left group cursor-pointer active:scale-[0.99]"
+          className="w-full neo-dossier-folder neo-dossier-folder--threat hover:border-rose-500/75 transition-all text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70"
         >
           <span className="neo-dossier-folder-spine" />
           <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">
@@ -84,6 +85,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
         </button>
 
         <button
+          type="button"
           onClick={() => {
             onClose();
             if (onStartTvParty) {
@@ -92,7 +94,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=CONTROLLER`;
             }
           }}
-          className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-500/75 transition-all text-left group cursor-pointer active:scale-[0.99]"
+          className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-500/75 transition-all text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
         >
           <span className="neo-dossier-folder-spine" />
           <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">

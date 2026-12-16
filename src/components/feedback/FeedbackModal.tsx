@@ -93,12 +93,13 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       isOpen={isOpen}
       onClose={handleClose}
       showCloseButton={true}
+      scrollable={true}
       maxWidth="max-w-md"
       className="text-left"
     >
       {isSubmitted ? (
         <div className="py-6 flex flex-col items-center text-center space-y-4">
-          <div className="w-14 h-14 rounded-2xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
+          <div className="w-14 h-14 rounded-neo-panel bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400">
             <Icons.Check className="w-7 h-7 text-blue-400" />
           </div>
           <div className="space-y-1">
@@ -119,8 +120,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
         </div>
       ) : (
         <form onSubmit={handleSubmit} className="space-y-4 pt-1">
-          <div className="flex items-center gap-2">
-            <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
+          <div className="flex items-center gap-2 pr-10">
+            <div className="w-8 h-8 rounded-neo-control bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
               <Icons.MessageSquare className="w-4 h-4 text-blue-400" />
             </div>
             <div>
@@ -146,8 +147,9 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                   <button
                     key={cat.id}
                     type="button"
+                    aria-pressed={isSelected}
                     onClick={() => handleCategorySelect(cat.id)}
-                    className={`p-2 rounded-xl border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-mono font-bold uppercase tracking-wider cursor-pointer touch-manipulation select-none ${
+                    className={`min-h-[44px] p-2 rounded-neo-control border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-mono font-bold uppercase tracking-wider cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                       isSelected
                         ? "bg-blue-600/20 border-blue-500/50 text-white shadow-sm"
                         : "bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06]"
@@ -164,7 +166,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
           {/* Текстовое поле */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
+              <label htmlFor="feedback-message" className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
                 Текст сообщения
               </label>
               <span className="text-[11px] font-mono text-zinc-500">
@@ -172,6 +174,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               </span>
             </div>
             <Textarea
+              id="feedback-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
               placeholder="Опишите проблему или предложение..."
@@ -183,7 +186,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
 
           {/* Ошибка валидации или отправки (без truncate) */}
           {errorMessage && (
-            <div className="p-2.5 rounded-xl bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono leading-relaxed whitespace-normal break-words">
+            <div className="p-2.5 rounded-neo-control bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono leading-relaxed whitespace-normal break-words">
               {errorMessage}
             </div>
           )}

@@ -76,6 +76,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             </div>
             <div className="relative z-10 w-full neo-dossier-perforation pt-3 mt-3 shrink-0">
               <button
+                type="button"
                 onClick={() => setIsPassConfirmed(true)}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
               >
@@ -102,6 +103,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             }`}
           >
             <button
+              type="button"
               onClick={() => setIsMinimized(false)}
               className="min-h-[44px] px-4 neo-button-secondary rounded-xl shadow-lg flex items-center justify-center gap-2 text-zinc-200 font-bold uppercase tracking-wider text-[11px] transition cursor-pointer"
             >
@@ -112,6 +114,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             </button>
             {selectedId && (
               <button
+                type="button"
                 onClick={handleConfirm}
                 className="min-h-[44px] px-4 neo-button-primary text-white font-black uppercase tracking-wider text-[11px] rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
               >
@@ -135,6 +138,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                   Оперативное назначение
                 </span>
                 <button
+                  type="button"
                   onClick={() => setIsMinimized(true)}
                   className="min-h-[44px] text-[11px] font-bold text-zinc-200 hover:text-white uppercase tracking-wider flex items-center gap-1.5 neo-button-secondary px-3 py-1.5 rounded-lg transition cursor-pointer touch-manipulation"
                 >
@@ -206,6 +210,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             </div>
             <div className="relative z-10 w-full neo-dossier-perforation pt-3 mt-3 shrink-0">
               <button
+                type="button"
                 onClick={handleConfirm}
                 disabled={!selectedId || !inspectorChoices.some((c) => c.id === selectedId)}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"

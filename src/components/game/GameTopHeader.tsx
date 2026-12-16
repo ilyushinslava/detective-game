@@ -20,7 +20,7 @@ export interface GameTopHeaderProps {
   isOpponentConnected?: boolean;
 }
 
-const headerTarget = "flex min-w-11 min-h-[44px] h-11 shrink-0 items-center justify-center touch-manipulation cursor-pointer active:scale-95";
+const headerTarget = "flex min-w-11 min-h-[44px] h-11 shrink-0 items-center justify-center rounded-neo-control touch-manipulation cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70";
 const headerFace = "relative flex items-center justify-center rounded-neo-control neo-card-interactive border-t-white/25 shadow-md text-xs font-bold hover:text-white";
 const iconFace = `${headerFace} w-9 h-9 sm:w-11 sm:h-11 md:text-sm text-zinc-300`;
 
@@ -58,8 +58,10 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
     <header className="match-header relative w-full px-1.5 sm:px-3 md:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-2 md:py-3 border-b border-border-subtle bg-background-surface/95 sm:bg-background-surface/85 sm:backdrop-blur-xl grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
       <div className="flex items-center gap-0 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
+          type="button"
           onClick={() => setIsMenuOpen(true)}
           className={headerTarget}
+          aria-label="Пауза и меню"
           title="Пауза и меню"
         >
           <span className={iconFace}>
@@ -73,6 +75,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           type="button"
           onClick={() => setIsNotebookOpen?.(true)}
           className={headerTarget}
+          aria-label="Блокнот"
           title="Блокнот"
         >
           <span className={iconFace}>
@@ -186,11 +189,13 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
 
       <div className="flex justify-end items-center gap-0 sm:gap-1.5 md:gap-3 min-w-0 z-10">
         <button
+          type="button"
           onClick={() => {
             setIsLogOpen(true);
             setUnreadLogCount(0);
           }}
           className={`${headerTarget} landscape:hidden`}
+          aria-label="Журнал событий"
           title="Журнал событий"
         >
           <span className={iconFace}>
@@ -208,8 +213,10 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           </span>
         </button>
         <button
+          type="button"
           onClick={onReset}
           className={headerTarget}
+          aria-label="Перезапустить партию"
           title="Перезапустить партию"
         >
           <span className={`${headerFace} h-9 min-w-9 sm:h-11 sm:min-w-11 px-2 sm:px-3 text-zinc-200 uppercase tracking-wider gap-1.5`}>

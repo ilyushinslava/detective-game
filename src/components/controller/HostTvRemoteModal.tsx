@@ -81,7 +81,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
               setConfirmState('NONE');
               onClose();
             }}
-            className="min-w-[44px] min-h-[44px] rounded-xl bg-background-surface border border-white/15 text-zinc-400 hover:text-white flex items-center justify-center transition active:scale-95 cursor-pointer"
+            className="min-w-[44px] min-h-[44px] rounded-neo-control bg-background-surface border border-white/15 text-zinc-400 hover:text-white flex items-center justify-center transition touch-manipulation active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             <Icons.Close className="w-4 h-4" />
           </button>

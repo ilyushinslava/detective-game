@@ -52,7 +52,7 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
               e.stopPropagation();
               onClose();
             }}
-            className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors duration-200 cursor-pointer z-10 touch-manipulation"
+            className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition-colors duration-200 cursor-pointer z-10 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             ✕
           </button>

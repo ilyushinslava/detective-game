@@ -96,7 +96,7 @@ export const DuelQuestionCatalogModal = ({
             type="button"
             onClick={handleClose}
             aria-label="Закрыть"
-            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl touch-manipulation"
+            className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-neo-control touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             <Icons.X />
           </button>
@@ -119,7 +119,7 @@ export const DuelQuestionCatalogModal = ({
               type="button"
               onClick={() => setSearchQuery("")}
               aria-label="Очистить поиск"
-              className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center text-zinc-400 hover:text-zinc-200 cursor-pointer touch-manipulation"
+              className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-neo-control text-zinc-400 hover:text-zinc-200 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             >
               <Icons.X />
             </button>
@@ -133,8 +133,10 @@ export const DuelQuestionCatalogModal = ({
             return (
               <button
                 key={cat}
+                type="button"
+                aria-pressed={isActive}
                 onClick={() => setSelectedCategory(cat)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer touch-manipulation ${
+                className={`min-h-[44px] px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                   isActive
                     ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                     : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"

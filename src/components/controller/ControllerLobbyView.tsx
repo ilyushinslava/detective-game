@@ -77,7 +77,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
               triggerHaptic('light');
               onLeaveRoom();
             }}
-            className="shrink-0 text-[11px] !h-11 px-2.5 font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
+            className="shrink-0 whitespace-nowrap text-[11px] !h-11 px-2.5 rounded-neo-control font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
           >
             ПОКИНУТЬ ЛОББИ
           </Button>
@@ -85,14 +85,14 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       </div>
 
       {/* Центральный блок контента */}
-      <div className="flex-1 flex flex-col justify-between gap-2.5 py-2 min-h-0 relative z-10 w-full max-w-md mx-auto">
+      <div className="flex-1 flex flex-col justify-start gap-2.5 sm:gap-3 py-2.5 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar relative z-10 w-full max-w-md mx-auto">
         {/* Карточка пропуска и готовности текущего игрока */}
         <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col gap-2.5">
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0">
-                <div className="relative w-10 h-10 rounded-lg bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
+                <div className="relative w-10 h-10 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
                   <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
@@ -113,11 +113,11 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                 </div>
               </div>
               {isReady ? (
-                <span className="neo-dossier-stamp shrink-0">
+                <span className="neo-dossier-stamp shrink-0 whitespace-nowrap">
                   ГОТОВ К ИГРЕ
                 </span>
               ) : (
-                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0">
+                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0 whitespace-nowrap">
                   НЕ ГОТОВ
                 </span>
               )}
@@ -130,10 +130,10 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                   triggerHaptic('medium');
                   onToggleReady();
                 }}
-                className="w-full h-11 min-h-[44px] rounded-xl font-sans font-bold uppercase tracking-wider text-xs sm:text-sm transition-all"
+                className="w-full h-11 min-h-[44px] px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-nowrap transition-all"
               >
                 <div className="flex items-center justify-center gap-2">
-                  <span className={`w-2 h-2 rounded-full ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
+                  <span className={`w-2 h-2 rounded-full shrink-0 ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
                   <span>{isReady ? 'ОТМЕНИТЬ ГОТОВНОСТЬ' : 'ПОДТВЕРДИТЬ ГОТОВНОСТЬ'}</span>
                 </div>
               </Button>
@@ -146,7 +146,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-2.5 sm:p-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0">
-              <div className="relative w-9 h-9 rounded-lg bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
+              <div className="relative w-9 h-9 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
@@ -163,14 +163,14 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
             <div className="shrink-0">
               {opponent ? (
                 opponentReady ? (
-                  <span className="neo-dossier-stamp">ГОТОВ</span>
+                  <span className="neo-dossier-stamp whitespace-nowrap">ГОТОВ</span>
                 ) : (
-                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider">
+                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider whitespace-nowrap">
                     ОЖИДАНИЕ
                   </span>
                 )
               ) : (
-                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider">ПОИСК...</span>
+                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider whitespace-nowrap">ПОИСК...</span>
               )}
             </div>
           </div>
@@ -192,17 +192,18 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                       <button
                         key={m.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           triggerHaptic('light');
                           onSelectMode?.(m.id);
                         }}
-                        className={`min-h-[44px] py-2 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
+                        className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-all cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                           isSelected
                             ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
                             : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
                         }`}
                       >
-                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight [overflow-wrap:anywhere]">{m.badge}</div>
+                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight whitespace-nowrap">{m.badge}</div>
                       </button>
                     );
                   })}
@@ -224,17 +225,18 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                       <button
                         key={r.id}
                         type="button"
+                        aria-pressed={isSelected}
                         onClick={() => {
                           triggerHaptic('light');
                           onSelectRoleDistribution?.(r.id as any);
                         }}
-                        className={`min-h-[44px] py-1.5 px-1 rounded-xl text-center border transition-all cursor-pointer flex items-center justify-center ${
+                        className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-all cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${
                           isSelected
                             ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
                             : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
                         }`}
                       >
-                        <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight [overflow-wrap:anywhere]">{r.label}</div>
+                        <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight break-words">{r.label}</div>
                       </button>
                     );
                   })}

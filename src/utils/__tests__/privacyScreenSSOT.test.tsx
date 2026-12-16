@@ -111,6 +111,20 @@ describe("Privacy Screen (Шторка тайны личности) SSOT & Blind
       expect(next.currentTurn).toBe("DETECTIVE");
     });
 
+    it("START_GAME раздаёт новое поле без прошлого опроса и уведомления о смене роли", () => {
+      const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "KILLER");
+      state.interrogationRadar = { targetId: "old", interrogatorIndex: 0 };
+      state.disguisedNotification = { roleName: "Маньяк", newSecretId: "old" };
+      state.killerSecretId = "old";
+      state.killCount = 2;
+      const next = gameReducer(state, { type: "START_GAME" });
+      expect(next.interrogationRadar).toBeFalsy();
+      expect(next.disguisedNotification).toBeFalsy();
+      expect(next.killCount).toBe(0);
+      expect(next.board.flat().some(card => card.id === next.killerSecretId)).toBe(true);
+      expectCover(next, true);
+    });
+
     it("деактивирует шторку при экшене CONFIRM_TURN_READY", () => {
       const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "KILLER");
       const turnedState = gameReducer(state, { type: "START_GAME" });

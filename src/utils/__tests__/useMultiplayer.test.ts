@@ -263,10 +263,63 @@ describe("useMultiplayer Hook", () => {
         type: "REJECT_RESTART",
         senderId: "local",
       });
+      expect(mockParams.dispatchAction).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
+    it("принятие на последней секунде отменяет отказ до следующего рендера", () => {
+      mockParams.gameState.restartRequestedBy = "GUEST";
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      act(() => {
+        vi.advanceTimersByTime(14000);
+        result.current.acceptRestart();
+        vi.advanceTimersByTime(1000);
+      });
+      expect(mockParams.dispatchAction.mock.calls).toEqual([[{ type: "CONFIRM_RESTART", senderId: "local" }]]);
+    });
+
+    it("раздача реванша заменяет роль, опрос и старые часы", () => {
+      mockParams.gameState.lastInterrogation = { targetId: "old" };
+      mockParams.gameState.restartRequestedBy = "HOST";
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      act(() => partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 20000 }));
+      act(() => partyService.onSyncState?.(
+        createInitialState("SKHVATKA", "ONLINE", "KILLER"), "DETECTIVE", "READY_TO_START"
+      ));
+      expect(mockParams.gameState.playerRole).toBe("DETECTIVE");
+      expect(mockParams.gameState.lastInterrogation).toBeNull();
+      expect(result.current.turnTimerRemainingMs).toBeNull();
+      expect(vi.getTimerCount()).toBe(0);
     });
   });
 
   describe("handleExitToMenu", () => {
+    it.each(["exit", "EMPTY"])("%s очищает партию, подписки и таймеры", (reason) => {
+      Object.assign(mockParams.gameState, {
+        restartRequestedBy: "HOST", pendingRematchMode: "SWAP",
+        lastInterrogation: {}, lastSpyInterrogation: {}, interrogationRadar: {},
+      });
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      act(() => {
+        partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 30000 });
+        partyService.onAction?.({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
+      });
+      act(() => {
+        if (reason === "exit") result.current.handleExitToMenu();
+        else partyService.onRoomStatus?.({ status: "EMPTY" });
+        vi.advanceTimersByTime(15000);
+      });
+      expect(mockParams.gameState).toMatchObject({
+        opponent: "AI", playerRole: "DETECTIVE", lastInterrogation: null, lastSpyInterrogation: null,
+      });
+      expect(mockParams.gameState.interrogationRadar).toBeFalsy();
+      expect(mockParams.gameState.pendingRematchMode).toBeUndefined();
+      expect(partyService.onAction).toBeNull();
+      expect(partyService.onSyncState).toBeNull();
+      expect(mockParams.dispatchAction).not.toHaveBeenCalled();
+      expect(vi.getTimerCount()).toBe(0);
+    });
+
     it("корректно отключает сокет, очищает сессию и возвращает в режим AI", () => {
       sessionStorage.setItem("mp_session", "session_test");
       const { result } = renderHook(() => useMultiplayer(mockParams));

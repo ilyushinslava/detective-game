@@ -2,6 +2,7 @@ import { useEffect, useState, useRef } from "react";
 import type { GameState, GameModeType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
 import { partyService } from "./partyPeer";
+import { createInitialState } from "./gameLogic";
 import { soundManager } from "./audio";
 import {
   getMatchAnnulledMessage,
@@ -108,7 +109,35 @@ export function useMultiplayer({
     trophiesKiller: number;
   } | null>(null);
 
+  const stopRematchTimer = () => {
+    if (rematchIntervalRef.current !== null) {
+      clearInterval(rematchIntervalRef.current);
+      rematchIntervalRef.current = null;
+    }
+  };
+
+  const resetMatchFeedback = () => {
+    stopRematchTimer();
+    setRematchTimer(15);
+    prevSyncedAudioStateRef.current = null;
+    setIsOpponentConnected(true);
+    setOpponentDisconnectedNotice(false);
+    setIsOpponentPermanentlyLeft(false);
+    setIsTurnTimerPaused(false);
+    turnClock.setRemaining(null);
+    setTurnDeadline(null);
+    setIsDualDisconnectPaused(false);
+    setDualDisconnectGraceMs(null);
+    setSyncErrorMessage(null);
+    clearActionRejected();
+    setErrorCardId?.(null);
+    setSelectedId(null);
+    setSelectedInspectorChoiceId(null);
+    setToastMessage(null);
+  };
+
   useEffect(() => {
+    if (gameState.opponent !== "ONLINE") return;
     const handleResume = () => {
       if (document.visibilityState === "visible" && gameState.opponent === "ONLINE" && partyService.roomCode) {
         partyService.ensureConnection();
@@ -148,6 +177,7 @@ export function useMultiplayer({
     };
 
     const unsubSyncState = subscribeOrAssign("syncState", "onSyncState", (state: any, role?: Role, status?: string) => {
+      if (status === "READY_TO_START") resetMatchFeedback();
       if (state?.mode === "LINE_UP" && state.duelClock) {
         syncTurnClock(state.duelClock.remainingMs, state.duelClock.paused);
       }
@@ -221,10 +251,7 @@ export function useMultiplayer({
           // Гость подключен и ждет старта
         }
       } else if (status === "EMPTY") {
-        prevRoomReadyNotifiedRef.current = false;
-        safeSessionStorage.removeItem("mp_session");
-        setIsLobbyOpen(true);
-        setHasStartedEver(false);
+        resetToMenu();
       } else if (status === "READY_TO_START") {
         if (!prevRoomReadyNotifiedRef.current) {
           prevRoomReadyNotifiedRef.current = true;
@@ -374,6 +401,7 @@ export function useMultiplayer({
       if (action.type === "REQUEST_RESTART") {
         dispatchAction({ ...action, senderId: "remote" });
       } else if (action.type === "REJECT_RESTART") {
+        stopRematchTimer();
         dispatchAction({ ...action, senderId: "remote" });
         setToastMessage("Соперник отклонил предложение о реванше");
       } else if (action.type === "PLAYER_DISCONNECTED") {
@@ -453,37 +481,28 @@ export function useMultiplayer({
   }, [turnDeadline, isDualDisconnectPaused]);
 
   useEffect(() => {
-    if (gameState.restartRequestedBy) {
-      setRematchTimer(15);
-      if (rematchIntervalRef.current) clearInterval(rematchIntervalRef.current);
-      rematchIntervalRef.current = setInterval(() => {
-        setRematchTimer((prev) => {
-          if (prev <= 1) {
-            if (rematchIntervalRef.current) clearInterval(rematchIntervalRef.current);
-            dispatchAction({ type: "REJECT_RESTART", senderId: "local" });
-            setGameState((state) => ({ ...state, restartRequestedBy: undefined }));
-            return 0;
-          }
-          return prev - 1;
-        });
-      }, 1000);
-    } else {
-      if (rematchIntervalRef.current) clearInterval(rematchIntervalRef.current);
-    }
-    return () => {
-      if (rematchIntervalRef.current) clearInterval(rematchIntervalRef.current);
-    };
+    if (!gameState.restartRequestedBy) return;
+    let remaining = 15;
+    setRematchTimer(remaining);
+    rematchIntervalRef.current = setInterval(() => {
+      remaining -= 1;
+      setRematchTimer(remaining);
+      if (remaining === 0) rejectRestart();
+    }, 1000);
+    return stopRematchTimer;
   }, [gameState.restartRequestedBy]);
 
   const acceptRestart = () => {
+    stopRematchTimer();
     dispatchAction({ type: "CONFIRM_RESTART", senderId: "local" });
-    setGameState((prev) => ({ ...prev, restartRequestedBy: undefined }));
+    setGameState((prev) => ({ ...prev, restartRequestedBy: undefined, pendingRematchMode: undefined }));
   };
 
-      const rejectRestart = () => {
-      dispatchAction({ type: "REJECT_RESTART", senderId: "local" });
-      setGameState((prev) => ({ ...prev, restartRequestedBy: undefined }));
-    };
+  const rejectRestart = () => {
+    stopRematchTimer();
+    dispatchAction({ type: "REJECT_RESTART", senderId: "local" });
+    setGameState((prev) => ({ ...prev, restartRequestedBy: undefined, pendingRematchMode: undefined }));
+  };
 
     const requestRematch = (mode: "SWAP" | "SAME" | "RANDOM" = "SWAP") => {
       const requestedBy = partyService.isHost ? "HOST" : "GUEST";
@@ -499,9 +518,13 @@ export function useMultiplayer({
     };
 
   const handleExitToMenu = () => {
-    setOpponentDisconnectedNotice(false);
-    setIsOpponentPermanentlyLeft(false);
     partyService.disconnect();
+    resetToMenu();
+  };
+
+  const resetToMenu = () => {
+    resetMatchFeedback();
+    prevRoomReadyNotifiedRef.current = false;
     safeSessionStorage.removeItem("mp_session");
     setIsLobbyOpen(true);
     setHasStartedEver(false);
@@ -514,31 +537,7 @@ export function useMultiplayer({
     setSessionSupersededMessage(null);
     setIsMatchAnnulled(false);
     setMatchAnnulledMessage(null);
-    setIsTurnTimerPaused(false);
-    turnClock.setRemaining(null);
-    setTurnDeadline(null);
-    setIsDualDisconnectPaused(false);
-    setDualDisconnectGraceMs(null);
-    setSyncErrorMessage(null);
-    if (rejectTimerRef.current !== null) {
-      clearTimeout(rejectTimerRef.current);
-      rejectTimerRef.current = null;
-    }
-    if (errorCardTimerRef.current !== null) {
-      clearTimeout(errorCardTimerRef.current);
-      errorCardTimerRef.current = null;
-    }
-    setActionRejectedMessage(null);
-    setActionRejectedReason(null);
-
-    setGameState((prev) => ({
-      ...prev,
-      opponent: "AI",
-      winner: null,
-      gameEndReason: undefined,
-      gameResult: undefined,
-      restartRequestedBy: undefined,
-    }));
+    setGameState(createInitialState("MANIAC_VS_OPERATIVE", "AI", "DETECTIVE", 3, 3, 16, profile.nickname));
   };
 
   const reconnectToRoom = () => {

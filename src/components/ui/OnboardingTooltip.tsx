@@ -19,14 +19,14 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
 }) => {
   const isThreat = tone === "threat";
   const borderClass = isThreat
-    ? "border-rose-500/50 border-t-rose-300/60 shadow-[0_12px_28px_rgba(0,0,0,0.75),0_0_16px_rgba(225,29,72,0.22)]"
-    : "border-blue-500/50 border-t-blue-300/60 shadow-[0_12px_28px_rgba(0,0,0,0.75),0_0_16px_rgba(37,99,235,0.24)]";
+    ? "border-rose-500/55 border-l-2 border-l-rose-500 border-t-rose-300/60 shadow-neo-notice"
+    : "border-blue-500/55 border-l-2 border-l-blue-500 border-t-blue-300/60 shadow-neo-notice";
   const iconWrapClass = isThreat
-    ? "bg-rose-950/85 border-rose-500/45 text-rose-300"
-    : "bg-blue-950/85 border-blue-500/45 text-blue-300";
+    ? "bg-rose-950/90 border-rose-500/50 text-rose-200"
+    : "bg-blue-950/90 border-blue-500/50 text-blue-200";
   const arrowBorderClass = isThreat
-    ? "border-rose-500/50"
-    : "border-blue-500/50";
+    ? "border-rose-500/55"
+    : "border-blue-500/55";
 
   const positionClass =
     placement === "top"
@@ -41,7 +41,7 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
       className={`absolute left-0 right-0 ${positionClass} z-30 pointer-events-auto ${className}`}
     >
       <div
-        className={`relative flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-neo-control bg-background-panel/95 sm:backdrop-blur-md border text-zinc-100 ${borderClass}`}
+        className={`relative flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-neo-control bg-background-panel border text-zinc-100 ${borderClass}`}
       >
         <span
           aria-hidden="true"
@@ -62,7 +62,7 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
           </svg>
         </span>
 
-        <p className="flex-1 min-w-0 text-xs leading-snug font-sans text-zinc-100 whitespace-normal break-words">
+        <p className="flex-1 min-w-0 text-xs leading-snug font-sans font-medium text-zinc-100 whitespace-normal break-words">
           {message}
         </p>
 

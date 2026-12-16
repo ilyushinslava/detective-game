@@ -4,6 +4,7 @@ import type { Character, GameState } from "../types/game";
 import { DetectiveHand } from "./DetectiveHand";
 import { ThiefHand } from "./ThiefHand";
 import { ArchiveState } from "./ui/ArchiveState";
+import { ChronicleEntryRow } from "./CaseChronicle";
 
 export interface GameSheetsProps {
   gameState: GameState;
@@ -37,6 +38,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   handleFastDisguise,
 }) => {
   const safeChars = allChars || gameState.board?.flat() || [];
+  const characterNames = safeChars.map((c) => c.name).filter(Boolean);
 
   return (
     <>
@@ -163,7 +165,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
 
               <div
                 ref={logContainerRef as any}
-                className="overflow-y-auto custom-scrollbar space-y-2 text-xs font-mono text-zinc-300 pr-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
+                className="overflow-y-auto overscroll-contain custom-scrollbar space-y-2 pr-1 pb-[max(1.5rem,env(safe-area-inset-bottom))]"
               >
                 {gameState.log.length === 0 ? (
                   <ArchiveState
@@ -174,12 +176,13 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                   />
                 ) : (
                   gameState.log.map((entry, idx) => (
-                    <div
+                    <ChronicleEntryRow
                       key={idx}
-                      className="p-2.5 rounded-xl bg-background-main/80 border border-white/5 leading-relaxed"
-                    >
-                      • {entry}
-                    </div>
+                      entry={entry}
+                      stepNumber={idx + 1}
+                      characterNames={characterNames}
+                      compact
+                    />
                   ))
                 )}
               </div>

@@ -352,7 +352,7 @@ export const MainMenu = ({
     <div
       ref={screenContainerRef}
       onPointerDown={handleEdgePointerDown}
-      className="flex-1 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-background-main bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main text-zinc-100 select-none overflow-hidden relative max-w-full"
+      className="main-menu-root flex-1 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-background-main bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main text-zinc-100 select-none overflow-hidden relative max-w-full"
     >
       {/* Фоновый слой: Liquid-анимация на всех подэкранах кроме Главного меню (HOME) */}
       {screen !== "HOME" ? (
@@ -395,7 +395,7 @@ export const MainMenu = ({
       </div>
 
       {screen === "HOME" && (
-        <footer className="relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <footer className="main-menu-footer relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className="max-w-md lg:max-w-5xl mx-auto w-full min-h-[44px] flex items-center justify-center gap-3">
             <span
               aria-label="Возрастное ограничение 16+"

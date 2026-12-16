@@ -93,8 +93,8 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
         </div>
       </main>
 
-      <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-1.5 pb-2.5 overflow-hidden w-full select-none min-h-0 gap-2 sm:gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-1.5 [@media(min-height:621px)_and_(max-height:700px)]:pb-1.5 h-compact:gap-1 h-compact:py-1">
-        <div className="relative flex-1 flex flex-col justify-center items-center py-2 sm:py-6 px-4 text-center select-none min-h-0 my-0.5 overflow-hidden rounded-3xl [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
+      <main className="lobby-mobile-showcase lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-1.5 pb-2.5 overflow-hidden w-full select-none min-h-0 gap-2 sm:gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-1.5 [@media(min-height:621px)_and_(max-height:700px)]:pb-1.5 h-compact:gap-1 h-compact:py-1">
+        <div className="lobby-mobile-hero relative flex-1 flex flex-col justify-center items-center py-2 sm:py-6 px-4 text-center select-none min-h-0 my-0.5 overflow-hidden rounded-3xl [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
           <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(var(--neo-glass)/0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgb(var(--neo-glass)/0.03)_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
           <div className="absolute w-72 h-36 sm:w-96 sm:h-44 rounded-full bg-accent-primary/20 blur-3xl pointer-events-none -z-10" />
           <div className="absolute pointer-events-none -z-10 text-white/[0.03]">
@@ -120,7 +120,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </p>
         </div>
 
-        <div className="w-full flex flex-col gap-3 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
+        <div className="lobby-mobile-controls w-full flex flex-col gap-3 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
           <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
             <Card
               as="button"
@@ -167,7 +167,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </div>
 
           {/* [НАД НИМ] Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
-          <div className="grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
+          <div className="lobby-mobile-modes grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
             {/* Режим 1 (1 колонка): Одиночная (PVE) */}
             <Card
               as="button"
@@ -230,7 +230,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </div>
 
           {/* [САМЫЙ НИЗ] Блок «Быстрая игра» (100% ширины, максимальный приоритет под большим пальцем) */}
-          <div className="w-full flex flex-col gap-2">
+          <div className="lobby-mobile-quickplay w-full flex flex-col gap-2">
             {hasActiveGame && onResumeGame && (
               <button
                 onClick={onResumeGame}

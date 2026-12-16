@@ -24,7 +24,7 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
     theme_color: "#07080B",
     background_color: "#07080B",
     display: "standalone",
-    orientation: "portrait",
+    orientation: "any",
     icons: [
       {
         src: "favicon.png",

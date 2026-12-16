@@ -1346,3 +1346,197 @@ button.neo-card-interactive:active:not(:disabled) {
   .auth-recovery .auth-field { @apply pb-4; }
   .auth-recovery .auth-field > p { position: static; }
 }
+
+/* Защита от поломки вёрстки в альбомной ориентации смартфонов (например iPhone 844×390) */
+@media (orientation: landscape) and (max-height: 450px) {
+  .mobile-match .match-header {
+    padding-top: max(0.25rem, env(safe-area-inset-top));
+    padding-bottom: 0.25rem;
+  }
+
+  .mobile-match .match-status-detail {
+    min-height: 0;
+    padding-block: 0.125rem;
+  }
+
+  .mobile-match .match-body {
+    gap: 0.5rem;
+    padding-block: 0.125rem;
+    padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
+  }
+
+  .mobile-match .match-board {
+    --board-edge: 1.125rem;
+    --board-gap: 0.125rem;
+  }
+
+  .mobile-match .match-sidebar {
+    width: clamp(14.5rem, 36vw, 18.5rem);
+    gap: 0.375rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+  }
+
+  .mobile-match .match-sidebar-protocol {
+    display: none;
+  }
+
+  /* Мобильный контроллер: 2 колонки (слева 3×3 / 5×5 локатор, справа действия) */
+  .controller-match {
+    gap: 0.375rem;
+    padding-top: max(0.25rem, env(safe-area-inset-top));
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .controller-match .controller-header {
+    flex-direction: row;
+    align-items: center;
+    padding-bottom: 0.25rem;
+    gap: 0.5rem;
+  }
+
+  .controller-match .controller-workspace {
+    flex-direction: row;
+    align-items: stretch;
+    gap: 0.75rem;
+  }
+
+  .controller-match .controller-locator-slot {
+    flex: 1 1 0;
+    min-block-size: 0;
+    height: 100%;
+  }
+
+  .controller-match .controller-locator-content {
+    width: min(100cqw, calc(100cqh - 1.5rem));
+  }
+
+  .controller-match .controller-actions {
+    flex: 1 1 0;
+    min-height: 0;
+    height: 100%;
+    --controller-action-rows: 2;
+  }
+
+  /* Очная ставка (Дуэль): 2 колонки (слева поле 5×5 на всю высоту, справа HUD + кнопки) */
+  .duel-screen {
+    display: grid;
+    grid-template-columns: minmax(0, auto) minmax(15rem, 1fr);
+    grid-template-rows: auto minmax(0, 1fr) auto;
+    column-gap: 0.75rem;
+    row-gap: 0.25rem;
+    align-items: stretch;
+    padding-top: max(0.25rem, env(safe-area-inset-top));
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+  }
+
+  .duel-screen .duel-header {
+    grid-column: 1 / -1;
+    grid-row: 1;
+    max-width: none;
+    padding-bottom: 0.25rem;
+  }
+
+  .duel-screen .duel-board-main {
+    grid-column: 1;
+    grid-row: 2 / 4;
+    margin: 0;
+    height: 100%;
+  }
+
+  .duel-screen .duel-board-frame {
+    width: auto;
+    height: 100%;
+    max-height: 100%;
+    max-width: 100%;
+    aspect-ratio: 1 / 1;
+  }
+
+  .duel-screen .duel-hud {
+    grid-column: 2;
+    grid-row: 2;
+    max-width: none;
+    margin: 0;
+    align-self: start;
+    max-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .duel-screen .duel-footer {
+    grid-column: 2;
+    grid-row: 3;
+    max-width: none;
+    padding-top: 0.375rem;
+    flex-wrap: wrap;
+  }
+
+  .duel-screen .duel-footer > button {
+    min-height: 44px;
+    min-width: 44px;
+  }
+
+  /* Главное меню: компактный горизонтальный 2-колоночный макет с сохранёнными зонами >= 44px */
+  .main-menu-root .lobby-mobile-showcase {
+    flex-direction: row;
+    align-items: center;
+    gap: 0.75rem;
+    padding-block: 0.25rem;
+    padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+
+  .main-menu-root .lobby-mobile-hero {
+    flex: 0 1 30%;
+    padding-block: 0.25rem;
+    padding-inline: 0.5rem;
+    margin-block: 0;
+  }
+
+  .main-menu-root .lobby-mobile-hero h1 {
+    font-size: 1.5rem;
+    line-height: 1.05;
+  }
+
+  .main-menu-root .lobby-mobile-controls {
+    flex: 1 1 70%;
+    min-width: 0;
+    gap: 0.375rem;
+  }
+
+  .main-menu-root .lobby-mobile-modes {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 0.375rem;
+  }
+
+  .main-menu-root .lobby-mobile-modes > button {
+    grid-column: auto !important;
+    min-height: 48px !important;
+    padding: 0.5rem !important;
+  }
+
+  .main-menu-root .main-menu-footer {
+    padding-block: 0;
+  }
+
+  .main-menu-root .lobby-bottom-nav {
+    padding-top: 0.25rem;
+    padding-bottom: max(0.25rem, env(safe-area-inset-bottom));
+    padding-inline: max(1rem, env(safe-area-inset-left)) max(1rem, env(safe-area-inset-right));
+  }
+
+  .main-menu-root .lobby-bottom-nav > button {
+    height: 2.75rem;
+    min-height: 44px;
+    min-width: 44px;
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    padding-block: 0;
+    gap: 0.375rem;
+  }
+}

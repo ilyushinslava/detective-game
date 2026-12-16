@@ -212,9 +212,9 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none overflow-hidden relative">
+    <div className="duel-screen h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
-      <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 pb-2 border-b border-white/10">
+      <header className="duel-header w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 pb-2 border-b border-white/10">
         <Button
           variant="secondary"
           onClick={() => setIsPauseOpen(true)}
@@ -254,7 +254,7 @@ export const DuelScreen = ({
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
       <section
-        className={`w-full max-w-xl lg:max-w-3xl mx-auto my-1 neo-dossier-folder ${
+        className={`duel-hud w-full max-w-xl lg:max-w-3xl mx-auto my-1 neo-dossier-folder ${
           state.currentTurn === "DETECTIVE"
             ? "neo-dossier-folder--law"
             : "neo-dossier-folder--threat"
@@ -356,8 +356,8 @@ export const DuelScreen = ({
       </section>
 
       {/* 5x5 Character Board */}
-      <main className="flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
-        <div className="w-full max-w-xl lg:max-w-3xl max-h-[50dvh] lg:max-h-[62dvh] aspect-square mx-auto flex items-center justify-center">
+      <main className="duel-board-main flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
+        <div className="duel-board-frame w-full max-w-xl lg:max-w-3xl max-h-[50dvh] lg:max-h-[62dvh] aspect-square mx-auto flex items-center justify-center">
           <GameBoard
             mode="LINE_UP"
             board={boardMatrix}
@@ -380,7 +380,7 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20">
+      <footer className="duel-footer relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20">
         {lineUpTip.isVisible && (
           <OnboardingTooltip
             message={ONBOARDING_TIP_COPY.line_up_categories}

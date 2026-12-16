@@ -365,7 +365,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         </main>
 
         {/* Правая колонка на ПК (десктоп / landscape): единый сайдбар на всю высоту */}
-        <aside className="hidden landscape:flex w-72 lg:w-80 h-full shrink-0 flex-col gap-3 py-0.5 overflow-hidden z-20">
+        <aside className="match-sidebar hidden landscape:flex w-72 lg:w-80 h-full shrink-0 flex-col gap-3 py-0.5 overflow-hidden z-20">
           {/* 1. Объединённый модуль роли и действий */}
           <div
             className={`shrink-0 w-full neo-card rounded-neo-panel p-2 flex flex-col gap-2 border ${
@@ -418,7 +418,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
           </div>
 
           {/* 2. Снизу: Протокол событий на всю оставшуюся высоту */}
-          <div className="flex-1 min-h-0 w-full flex flex-col">
+          <div className="match-sidebar-protocol flex-1 min-h-0 w-full flex flex-col">
             <GameProtocolCard
               log={gameState.log}
               logContainerRef={logContainerRef}

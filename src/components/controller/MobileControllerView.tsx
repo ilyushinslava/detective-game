@@ -1234,7 +1234,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       />
 
       {/* Верхний статус роли («Тактильное досье») */}
-      <div className="flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-20 shrink-0">
+      <div className="controller-header flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-20 shrink-0">
         <div className="relative flex-1 min-w-0">
           {roleHoldTip.isVisible && (
             <OnboardingTooltip
@@ -1426,6 +1426,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         </div>
       </div>
 
+      {/* Основная рабочая область: на portrait — вертикально, на низком landscape — в 2 колонки */}
+      <div className="controller-workspace relative z-10 flex flex-1 min-h-0 flex-col gap-1.5 sm:gap-2 overflow-hidden">
       {/* Пространственная вырезка 3x3 игрового поля (Соседи + Личный штамп досье) */}
       <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
         <div className="controller-locator-content">
@@ -1705,6 +1707,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           />
 
         </div>
+      </div>
       </div>
 
       {/* Шторка Pass-and-Play */}

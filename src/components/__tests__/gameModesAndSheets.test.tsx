@@ -264,4 +264,40 @@ describe("Интеграционные тесты: Режимы игры, Дос
       expect(screen.getByRole("button", { name: /Зачистка/i })).toBeDefined();
     });
   });
+
+  describe("5. Читаемость журнала событий (GameSheets + ChronicleEntryRow)", () => {
+    it("выделяет номер раунда/хода, тип события (опрос, алиби, устранение, сдвиг) и имя персонажа", () => {
+      const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+      state.log = [
+        "Раунд 2: Ликвидация: персонаж Виктор Блэк устранен.",
+        "Проверка алиби: с подозреваемого Елена Вэнс сняты обвинения.",
+        "Опрос свидетелей: Маньяк находится рядом.",
+        "Сдвиг ряда 3 вправо.",
+      ];
+
+      render(
+        <GameSheets
+          gameState={state}
+          allChars={dummyChars}
+          isHumanTurn={true}
+          isDetectiveTurn={true}
+          isKillerTurn={false}
+          isHandSheetOpen={false}
+          setIsHandSheetOpen={vi.fn()}
+          isLogOpen={true}
+          setIsLogOpen={vi.fn()}
+        />
+      );
+
+      expect(screen.getByText("Раунд 2")).toBeDefined();
+      expect(screen.getByText("УСТРАНЕНИЕ")).toBeDefined();
+      expect(screen.getByText("АЛИБИ")).toBeDefined();
+      expect(screen.getByText("ОПРОС")).toBeDefined();
+      expect(screen.getByText("СДВИГ")).toBeDefined();
+
+      const strongNames = Array.from(document.querySelectorAll("strong")).map((el) => el.textContent);
+      expect(strongNames).toContain("Виктор Блэк");
+      expect(strongNames).toContain("Елена Вэнс");
+    });
+  });
 });

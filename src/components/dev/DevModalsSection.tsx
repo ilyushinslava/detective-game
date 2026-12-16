@@ -20,7 +20,7 @@ export const DevModalsSection: React.FC<DevModalsSectionProps> = ({
   onClose,
 }) => {
   return (
-    <div className="p-3 pt-0 grid grid-cols-2 gap-2 text-[10px]">
+    <div className="p-3 pt-0 grid grid-cols-2 gap-2 text-[11px]">
       {onTriggerIntro && (
         <button
           onClick={() => { onTriggerIntro(); onClose(); }}

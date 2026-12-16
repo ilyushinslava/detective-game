@@ -151,7 +151,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               exit={{ opacity: 0, scale: 0.8 }}
               transition={{ duration: 0.2 }}
               onClick={() => setSelectedPhotoChar(null)}
-              className="absolute top-6 right-6 w-11 h-11 bg-[#0E1117]/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
+              className="absolute top-6 right-6 w-11 h-11 bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
             >
               <Icons.Close className="w-5 h-5 text-zinc-400" />
             </motion.button>
@@ -159,7 +159,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <motion.div
               layoutId={`game-over-photo-${selectedPhotoChar.id}`}
               transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.8 }}
-              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-[#07080B]"
+              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
               onClick={() => setSelectedPhotoChar(null)}
             >
               <span className="neo-vf-corner neo-vf-tl" />
@@ -203,7 +203,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_32px_rgba(225,29,72,0.35)]'
               : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_32px_rgba(37,99,235,0.35)]'
           }`}
-          style={{ '--neo-vf-color': isKillerWinner ? '#E11D48' : '#2563EB' } as React.CSSProperties}
+          style={{ '--neo-vf-color': isKillerWinner ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         >
           <span className="neo-vf-corner neo-vf-tl" />
           <span className="neo-vf-corner neo-vf-tr" />

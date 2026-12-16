@@ -146,7 +146,7 @@ const CharacterCardComponent = ({
       {isMyCharacter && !isDead && (
         <div
           data-testid="my-character-highlight"
-          style={{ "--neo-vf-color": myRoleColor === "red" ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+          style={{ "--neo-vf-color": myRoleColor === "red" ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${
             myRoleColor === "red"
               ? "border-rose-500/45 shadow-[0_0_10px_rgba(225,29,72,0.35)]"
@@ -213,7 +213,7 @@ const CharacterCardComponent = ({
               <span
                 data-testid="my-character-badge"
                 className={`character-self -rotate-3 font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-[3px] tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
-                  isRed ? "bg-[#E11D48]" : "bg-[#2563EB]"
+                  isRed ? "bg-rose-600" : "bg-blue-600"
                 }`}
               >
                 ВЫ

@@ -17,12 +17,12 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
         type="button"
         aria-label="Закрыть"
         onClick={onClose}
-        className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-[#0E1117]/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10 touch-manipulation"
+        className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10 touch-manipulation"
       >
         ✕
       </button>
       <div
-        className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 bg-[#07080B] shadow-[0_0_50px_rgba(0,0,0,0.85)]"
+        className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 bg-background-main shadow-[0_0_50px_rgba(0,0,0,0.85)]"
         onClick={(e) => e.stopPropagation()}
       >
         <span className="neo-vf-corner neo-vf-tl" />

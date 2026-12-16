@@ -85,7 +85,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
             }}
           />
         </picture>
-        <div className="absolute inset-0 bg-gradient-to-t from-[#050608]/90 via-transparent to-[#050608]/60" />
+        <div className="absolute inset-0 bg-gradient-to-t from-background-main/90 via-transparent to-background-main/60" />
       </div>
 
       {/* На ТВ надпись "Коснитесь, чтобы войти" полностью скрыта */}

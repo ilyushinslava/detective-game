@@ -91,7 +91,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
       {/* Стилизованная перфокарта секретного ключа */}
       <div className="relative rounded-2xl bg-gradient-to-b from-zinc-950 via-zinc-900/90 to-background-surface/90 border border-accent-primary/40 p-4 sm:p-5 shadow-[0_0_30px_rgba(59,130,246,0.18)] overflow-hidden">
         {/* Декоративные перфорационные засечки */}
-        <div className="absolute top-0 left-0 right-0 h-1.5 bg-[radial-gradient(#3b82f6_1.5px,transparent_1.5px)] bg-[size:10px_10px] opacity-40 pointer-events-none" />
+        <div className="absolute top-0 left-0 right-0 h-1.5 bg-[radial-gradient(rgb(var(--neo-accent-primary))_1.5px,transparent_1.5px)] bg-[size:10px_10px] opacity-40 pointer-events-none" />
         <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-blue-600/10 blur-2xl pointer-events-none" />
 
         <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2 border-b border-white/[0.08] pb-1.5">

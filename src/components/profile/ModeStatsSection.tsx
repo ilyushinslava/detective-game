@@ -4,6 +4,7 @@
 import React from "react";
 import type { DetailedGameStats, ModeStats } from "../../types/profile";
 import { createDefaultDetailedStats } from "../../utils/achievementEngine";
+import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
 
 export interface ModeStatsSectionProps {
   stats?: DetailedGameStats;
@@ -24,21 +25,21 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
   const modeCards: ModeCardData[] = [
     {
       id: "MANIAC_VS_OPERATIVE",
-      title: "ПОЧЕРК УБИЙЦЫ",
+      title: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE,
       subtitle: "Классическая дуэль на вычисление и блеф",
       modeStats: modes.MANIAC_VS_OPERATIVE,
       themeColor: "ruby",
     },
     {
       id: "THIEF_HUNT",
-      title: "ОЦЕПЛЕНИЕ",
+      title: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT,
       subtitle: "Серия дерзких краж и облава патрулей",
       modeStats: modes.THIEF_HUNT,
       themeColor: "sapphire",
     },
     {
       id: "SECRET_SERVICE",
-      title: "ДИРЕКТИВА «НОЛЬ»",
+      title: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE,
       subtitle: "Перехват компромата и шпионская охота",
       modeStats: modes.SECRET_SERVICE,
       themeColor: "slate",
@@ -64,7 +65,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
             ? "border-rose-500/30 text-rose-400 bg-rose-950/20"
             : isSapphire
             ? "border-blue-500/30 text-blue-400 bg-blue-950/20"
-            : "border-white/15 text-zinc-300 bg-[#0E1117]/80";
+            : "border-white/15 text-zinc-300 bg-background-surface/80";
 
           const barColorClass = isRuby ? "bg-rose-600" : isSapphire ? "bg-blue-600" : "bg-blue-500";
           const folderModifier = isRuby ? "neo-dossier-folder--threat" : "neo-dossier-folder--law";
@@ -94,7 +95,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
 
               <div>
                 {/* Индикатор побед */}
-                <div className="w-full bg-[#07080B]/90 h-1.5 rounded-full overflow-hidden border border-white/10 mb-2.5">
+                <div className="w-full bg-background-main/90 h-1.5 rounded-full overflow-hidden border border-white/10 mb-2.5">
                   <div
                     className={`h-full ${barColorClass} transition-all duration-500`}
                     style={{ width: `${winRate}%` }}

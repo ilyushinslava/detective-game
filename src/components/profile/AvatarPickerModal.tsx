@@ -55,7 +55,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
                 className={`relative aspect-square rounded-xl overflow-hidden border-2 transition-all cursor-pointer active:scale-95 ${
                   isSelected
                     ? 'border-blue-500 ring-2 ring-blue-500/40 shadow-lg'
-                    : 'border-white/10 hover:border-white/30 bg-[#0E1117]'
+                    : 'border-white/10 hover:border-white/30 bg-background-surface'
                 }`}
               >
                 <img src={portrait} alt="" className="w-full h-full object-cover filter contrast-110" />

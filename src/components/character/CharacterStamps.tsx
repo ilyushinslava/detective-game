@@ -105,10 +105,10 @@ export const CoinIndicator: React.FC = () => (
       className="w-3 h-3 sm:w-3.5 sm:h-3.5 md:w-4 md:h-4 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] filter"
       fill="none"
     >
-      <circle cx="12" cy="12" r="9" fill="#EAB308" stroke="#FEF08A" strokeWidth="1.5" />
+      <circle cx="12" cy="12" r="9" fill="var(--neo-coin-fill)" stroke="var(--neo-coin-stroke)" strokeWidth="1.5" />
       <path
         d="M12 7v10M15 9.5a3 3 0 0 0-6 0c0 3 6 2 6 5a3 3 0 0 1-6 0"
-        stroke="#713F12"
+        stroke="var(--neo-coin-glyph)"
         strokeWidth="1.5"
         strokeLinecap="round"
         strokeLinejoin="round"

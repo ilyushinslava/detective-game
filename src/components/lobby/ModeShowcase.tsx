@@ -92,7 +92,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 
       <main className="lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-2 pb-4 overflow-y-auto w-full select-none min-h-0 gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 [@media(min-height:621px)_and_(max-height:700px)]:pb-2 h-compact:gap-1 h-compact:py-1">
         <div className="relative flex-1 flex flex-col justify-center items-center py-3.5 sm:py-8 px-4 text-center select-none min-h-[120px] sm:min-h-[200px] my-0.5 sm:my-1 overflow-hidden rounded-3xl [@media(max-height:700px)]:min-h-min [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:my-0 h-compact:py-0">
-          <div className="absolute inset-0 bg-[linear-gradient(to_right,#ffffff08_1px,transparent_1px),linear-gradient(to_bottom,#ffffff08_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
+          <div className="absolute inset-0 bg-[linear-gradient(to_right,rgb(var(--neo-glass)/0.03)_1px,transparent_1px),linear-gradient(to_bottom,rgb(var(--neo-glass)/0.03)_1px,transparent_1px)] bg-[size:24px_24px] [mask-image:radial-gradient(ellipse_at_center,black_30%,transparent_75%)] pointer-events-none -z-10" />
           <div className="absolute w-72 h-36 sm:w-96 sm:h-44 rounded-full bg-accent-primary/20 blur-3xl pointer-events-none -z-10" />
           <div className="absolute pointer-events-none -z-10 text-white/[0.03]">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1" className="w-56 h-56 sm:w-72 sm:h-72">

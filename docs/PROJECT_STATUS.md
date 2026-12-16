@@ -5,6 +5,14 @@
 > Дата обновления: **2026-12-16**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
+## Аудит UI/UX «Единый источник истины» (`refactor/ui-single-source-of-truth`), 2026-12-16
+
+- Завершён merge `feat/ui-ux-beauty-pass` в `main` (`d0d8542`), конфликты в `ControllerWaitingView.tsx` и `docs/PROJECT_STATUS.md` разрешены с сохранением всех фич обеих веток, ветка `feat/ui-ux-beauty-pass` удалена.
+- В ветке `refactor/ui-single-source-of-truth` от `d0d8542` убраны захардкоженные HEX-цвета, inline `--neo-vf-color`, три захардкоженных `font-family` и микрокегли `< 11px` в `src/styles/neo-noir.css`, `src/index.css` и 44 компонентах `src/components/`: все цвета и шрифты переведены на единые CSS-переменные и семантические токены темы.
+- Названия режимов, лимиты игроков и роли в 10 компонентах (`MainMenu`, `ProfileScreen`, `ModeStatsSection`, `AchievementsSection`, `RulesModal`, `RoleRevealModal`, `GameLifecycleModals`, `DuelScreen`, `BlindfoldCurtain`, `rulesData`) переведены на единые константы `src/constants/gameMeta.ts` (в т.ч. убраны устаревшие названия режимов в `ProfileScreen.tsx`).
+- Инварианты сохранены (`LINE_UP`, F5-реконнект через `sessionStorage`, 4 каноничных персонажа, дебаунс звука 85 мс, Android-смартфоны != TV, тач-таргеты `GameTopHeader.tsx` ≥ 44×44 px, автономный `server-standalone.mjs`).
+- Проверки: все 3 конфигурации TypeScript (`tsconfig.json`, `tsconfig.app.json`, `tsconfig.worker.json`), Vitest (121/121 файлов, 1012/1012 тестов), `npm run build` и локальный Playwright (3/3: `controller-chronicle`, `onboarding-tips` 390×844, `tv-match-readability` 1920×1080) прошли. Push не выполнялся.
+
 ## Полировка UI/UX на ТВ и смартфонах (`feat/ui-ux-beauty-pass`), 2026-12-16
 
 - Ветка `feat/ui-ux-beauty-pass` от `6b0a4d4`. Проведён локальный Playwright-аудит ключевых экранов (ТВ `1920×1080` и смартфоны `390×844` / `375×667`: главное меню, выбор режимов, ТВ-лобби с QR-кодом, раскрытие роли, игровое поле, `LINE_UP`, активный и ожидающий пульт контроллера).

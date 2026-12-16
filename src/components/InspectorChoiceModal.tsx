@@ -49,7 +49,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           <div className="w-full max-w-sm neo-modal-dossier rounded-2xl p-6 text-center flex flex-col items-center">
             <div className="neo-modal-spine" aria-hidden="true" />
             <div
-              style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+              style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
               className="relative z-10 w-16 h-16 rounded-xl bg-blue-950/45 border border-blue-500/45 flex items-center justify-center text-blue-400 mb-5"
             >
               <span className="neo-vf-corner neo-vf-tl" />

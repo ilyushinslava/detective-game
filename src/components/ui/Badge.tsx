@@ -8,7 +8,7 @@ export interface BadgeProps extends React.HTMLAttributes<HTMLSpanElement> {
 }
 
 const variantClasses: Record<BadgeVariant, string> = {
-  neutral: 'bg-[#0E1117]/90 text-zinc-300 border-white/15',
+  neutral: 'bg-background-surface/90 text-zinc-300 border-white/15',
   law: 'bg-blue-500/15 text-blue-200 border-blue-500/30',
   threat: 'bg-rose-500/15 text-rose-200 border-rose-500/30',
   reward: 'bg-amber-500/15 text-amber-200 border-amber-500/30',

@@ -195,7 +195,7 @@ export class TvErrorBoundary extends Component<
             </div>
 
             {/* Полоса прогресса отсчета */}
-            <div className="w-64 sm:w-80 h-1.5 bg-[#07080B]/90 rounded-full overflow-hidden border border-white/10">
+            <div className="w-64 sm:w-80 h-1.5 bg-background-main/90 rounded-full overflow-hidden border border-white/10">
               <div
                 className="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-all duration-1000 ease-linear"
                 style={{ width: `${progressPercent}%` }}

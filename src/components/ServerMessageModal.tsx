@@ -48,17 +48,17 @@ const VARIANT_STYLES: Record<
 > = {
   info: {
     iconWrap: "bg-blue-950/60 border-blue-500/50 text-blue-300",
-    vfColor: "#2563EB",
+    vfColor: "var(--neo-viewfinder-law)",
     icon: <InfoIcon />,
   },
   warning: {
     iconWrap: "bg-rose-950/60 border-rose-500/50 text-rose-300",
-    vfColor: "#E11D48",
+    vfColor: "var(--neo-viewfinder-threat)",
     icon: <WarningIcon />,
   },
   final: {
-    iconWrap: "bg-[#0E1117]/90 border-white/20 text-zinc-300",
-    vfColor: "#2563EB",
+    iconWrap: "bg-background-surface/90 border-white/20 text-zinc-300",
+    vfColor: "var(--neo-viewfinder-law)",
     icon: <FinalIcon />,
   },
 };

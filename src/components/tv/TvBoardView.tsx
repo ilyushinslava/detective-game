@@ -1239,7 +1239,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           className={`absolute left-1 sm:left-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
                             selectedLineDir === 'BACKWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
                           }`}
                         >
                           <Icons.ArrowLeft />
@@ -1255,7 +1255,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           className={`absolute right-1 sm:right-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
                             selectedLineDir === 'FORWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
                           }`}
                         >
                           <Icons.ArrowRight />
@@ -1274,7 +1274,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           className={`absolute top-1 sm:top-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
                             selectedLineDir === 'BACKWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
                           }`}
                         >
                           <Icons.ArrowUp />
@@ -1290,7 +1290,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           className={`absolute bottom-1 sm:bottom-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border backdrop-blur-sm ${
                             selectedLineDir === 'FORWARD'
                               ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-[#0E1117]/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
+                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
                           }`}
                         >
                           <Icons.ArrowDown />
@@ -1460,7 +1460,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               {/* Заголовок блока действий */}
               <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
                 <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
-                  <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-[#E11D48]' : 'bg-[#2563EB]'}`} />
+                  <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
                   ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
                 </span>
               </div>
@@ -1472,7 +1472,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   selectedLine ? 'bg-blue-950/35' : ''
                 }`}>
                   <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
-                    <span aria-hidden="true" className="w-1 rounded-full bg-[#2563EB] shrink-0" />
+                    <span aria-hidden="true" className="w-1 rounded-full bg-blue-600 shrink-0" />
                     <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0 self-center">
                       <ActionIcons.Shift className="w-3.5 h-3.5" />
                     </span>
@@ -1495,14 +1495,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 {/* Специфические действия роли */}
                 {roleSpecificActions.map((act, i) => {
                   const markerColor = act.tone === 'red'
-                    ? 'bg-[#E11D48]'
+                    ? 'bg-rose-600'
                     : act.tone === 'blue'
-                      ? 'bg-[#2563EB]'
+                      ? 'bg-blue-600'
                       : act.tone === 'amber'
-                        ? 'bg-[#F59E0B]'
+                        ? 'bg-accent-warning'
                         : isKillerTurn
-                          ? 'bg-[#E11D48]'
-                          : 'bg-[#2563EB]';
+                          ? 'bg-rose-600'
+                          : 'bg-blue-600';
 
                   return (
                     <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
@@ -1561,7 +1561,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       >
                         <span
                           aria-hidden="true"
-                          className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-[#E11D48]' : 'bg-[#2563EB]'}`}
+                          className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-rose-600' : 'bg-blue-600'}`}
                         />
                         <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
                       </div>

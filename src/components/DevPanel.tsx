@@ -87,7 +87,7 @@ export const DevPanel = ({
             className="w-full p-3 flex justify-between items-center text-left text-xs font-black uppercase tracking-wider text-zinc-300 hover:text-white transition cursor-pointer"
           >
             <span>1. Исходы матчей по режимам</span>
-            <span className="text-[10px] text-zinc-500">{activeSection === 1 ? "▲" : "▼"}</span>
+            <span className="text-[11px] text-zinc-500">{activeSection === 1 ? "▲" : "▼"}</span>
           </button>
           {activeSection === 1 && (
             <DevOutcomesSection
@@ -105,7 +105,7 @@ export const DevPanel = ({
             className="w-full p-3 flex justify-between items-center text-left text-xs font-black uppercase tracking-wider text-zinc-300 hover:text-white transition cursor-pointer"
           >
             <span>2. Управление состоянием и ходом</span>
-            <span className="text-[10px] text-zinc-500">{activeSection === 2 ? "▲" : "▼"}</span>
+            <span className="text-[11px] text-zinc-500">{activeSection === 2 ? "▲" : "▼"}</span>
           </button>
           {activeSection === 2 && (
             <DevStateSection
@@ -125,7 +125,7 @@ export const DevPanel = ({
             className="w-full p-3 flex justify-between items-center text-left text-xs font-black uppercase tracking-wider text-zinc-300 hover:text-white transition cursor-pointer"
           >
             <span>3. Модальные окна и экраны</span>
-            <span className="text-[10px] text-zinc-500">{activeSection === 3 ? "▲" : "▼"}</span>
+            <span className="text-[11px] text-zinc-500">{activeSection === 3 ? "▲" : "▼"}</span>
           </button>
           {activeSection === 3 && (
             <DevModalsSection
@@ -147,7 +147,7 @@ export const DevPanel = ({
             className="w-full p-3 flex justify-between items-center text-left text-xs font-black uppercase tracking-wider text-zinc-300 hover:text-white transition cursor-pointer"
           >
             <span>4. Экономика и отладка</span>
-            <span className="text-[10px] text-zinc-500">{activeSection === 4 ? "▲" : "▼"}</span>
+            <span className="text-[11px] text-zinc-500">{activeSection === 4 ? "▲" : "▼"}</span>
           </button>
           {activeSection === 4 && (
             <DevEconomySection
@@ -160,7 +160,7 @@ export const DevPanel = ({
           )}
         </div>
 
-        <span className="text-[9px] font-mono text-zinc-600 text-center mt-1">
+        <span className="text-[11px] font-mono text-zinc-500 text-center mt-1">
           Нажмите [~] для быстрого закрытия
         </span>
       </div>

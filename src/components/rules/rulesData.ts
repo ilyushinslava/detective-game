@@ -1,4 +1,4 @@
-import { GAME_MODES_META } from "../../constants/gameMeta";
+import { GAME_MODES_META, getDetectiveRoleName, getKillerRoleName } from "../../constants/gameMeta";
 
 export type ModeTab = "BASE" | "MANIAC" | "THIEF" | "SECRET_SERVICE";
 
@@ -82,19 +82,19 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     id: "MANIAC",
     title: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru,
     badge: "Спецоперация",
-    format: "5×5 • 2 игрока",
+    format: `5×5 • ${GAME_MODES_META.MANIAC_VS_OPERATIVE.players?.ru}`,
     desc: "Серийный убийца действует по скрытому заказу из 4 жертв. Оперативник идет по горячим следам, чтобы остановить кровавую цепочку.",
     bannerGradient: "from-rose-950 via-zinc-950/70 to-transparent",
     borderColor: "border-rose-500/40",
     badgeColor: "text-rose-400",
     bannerImage: "/assets/modes/maniac-banner.webp",
     role1: {
-      name: "Маньяк",
+      name: getKillerRoleName("MANIAC_VS_OPERATIVE"),
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
       goal: "Устранить 4 цели из фиксированного списка жертв или ликвидировать Оперативника.",
     },
     role2: {
-      name: "Оперативник",
+      name: getDetectiveRoleName("MANIAC_VS_OPERATIVE"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
       goal: "Вычислить и задержать Маньяка в радиусе 3×3 (дается строго 1 попытка задержания).",
     },
@@ -125,19 +125,19 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     id: "THIEF",
     title: GAME_MODES_META.THIEF_HUNT.title.ru,
     badge: "Ограбление",
-    format: "5×5 • 2 игрока",
+    format: `5×5 • ${GAME_MODES_META.THIEF_HUNT.players?.ru}`,
     desc: "Ночной грабитель опустошает сейфы состоятельных горожан. Полиция разворачивает патрули и блокирует кварталы.",
     bannerGradient: "from-amber-950 via-zinc-950/70 to-transparent",
     borderColor: "border-amber-500/40",
     badgeColor: "text-amber-400",
     bannerImage: "/assets/modes/thief-banner.webp",
     role1: {
-      name: "Грабитель",
+      name: getKillerRoleName("THIEF_HUNT"),
       badgeColor: "bg-amber-950/80 text-amber-300 border border-amber-700/60",
       goal: "Совершить 8 краж у жителей в зоне 3×3 и скрыться до завершения оцепления.",
     },
     role2: {
-      name: "Полиция",
+      name: getDetectiveRoleName("THIEF_HUNT"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
       goal: "Выставить 3 патруля, заблокировать пути отхода и задержать Грабителя.",
     },
@@ -168,19 +168,19 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     id: "SECRET_SERVICE",
     title: GAME_MODES_META.SECRET_SERVICE.title.ru,
     badge: "Контрразведка",
-    format: "5×5 • 2–4 игрока",
+    format: `5×5 • ${GAME_MODES_META.SECRET_SERVICE.players?.ru}`,
     desc: "Закрытая операция разведок: опрашивайте связных в секторе 3×3, вычисляйте тайных резидентов конкурентов и собирайте компромат.",
     bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
     borderColor: "border-blue-500/40",
     badgeColor: "text-blue-400",
     bannerImage: "/assets/modes/secret-service-banner.webp",
     role1: {
-      name: "Фантом",
+      name: getKillerRoleName("SECRET_SERVICE"),
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
       goal: "Первым собрать целевой компромат (3 компромата в дуэли, 4 при 3 игроках, 3 при 4+ игроках).",
     },
     role2: {
-      name: "Призрак",
+      name: getDetectiveRoleName("SECRET_SERVICE"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
       goal: "Первым собрать целевой компромат (3 компромата в дуэли, 4 при 3 игроках, 3 при 4+ игроках).",
     },

@@ -207,7 +207,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         <p className="text-[11px] sm:text-xs text-zinc-300 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
           {activeAIThinking
             ? "Искусственный интеллект рассчитывает оптимальные векторы маневра и цели."
-            : "Сейчас ход другого игрока. Следите за происходящим на телевизоре."}
+            : "Следите за происходящим на телевизоре."}
         </p>
 
         {lastEvent && (
@@ -235,7 +235,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             />
           )}
         <div
-          style={{ '--neo-vf-color': isKiller ? '#e11d48' : '#2563eb' } as React.CSSProperties}
+          style={{ '--neo-vf-color': isKiller ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
           className={`neo-dossier-folder ${
             isKiller ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
           } w-full text-left`}
@@ -357,14 +357,14 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                       title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
                       className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-xl border text-xs font-mono transition cursor-pointer active:scale-[0.97] touch-manipulation text-left ${
                         stamp === "CLEARED"
-                          ? "bg-[#2563EB]/20 border-[#2563EB] border-dashed text-blue-100"
+                          ? "bg-blue-600/20 border-blue-600 border-dashed text-blue-100"
                           : "bg-zinc-900/90 border-white/15 text-zinc-200 hover:border-white/25"
                       }`}
                     >
                       <span className="text-blue-400 font-bold shrink-0">#{c.id.replace("c", "").padStart(2, "0")}</span>
                       <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words leading-tight flex-1 min-w-0">{c.name}</span>
                       {stamp === "CLEARED" && (
-                        <span className="px-1 py-[1px] rounded bg-[#2563EB] text-white text-[11px] font-bold uppercase shrink-0">АЛИБИ</span>
+                        <span className="px-1 py-[1px] rounded bg-blue-600 text-white text-[11px] font-bold uppercase shrink-0">АЛИБИ</span>
                       )}
                     </button>
                   );

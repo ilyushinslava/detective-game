@@ -103,7 +103,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
             {/* Индикатор потери связи */}
             <div className="relative z-10 flex items-center justify-center mb-6">
               <div className="w-16 h-16 rounded-2xl bg-rose-950/75 border border-rose-500/60 flex items-center justify-center shadow-[0_0_32px_rgba(225,29,72,0.45)]">
-                <span className="w-5 h-5 rounded-full bg-[#E11D48] shadow-[0_0_15px_rgba(225,29,72,0.9)]" />
+                <span className="w-5 h-5 rounded-full bg-rose-600 shadow-[0_0_15px_rgba(225,29,72,0.9)]" />
               </div>
             </div>
 

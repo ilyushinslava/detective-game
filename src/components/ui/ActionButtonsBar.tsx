@@ -72,10 +72,10 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               upperId === 'DUEL_ASK_QUESTION');
           const variant = isThreat ? "danger" : isLaw ? "law" : isAmber ? "reward" : "secondary";
           const spineClass = isThreat
-            ? "bg-[#E11D48]"
+            ? "bg-rose-600"
             : isAmber
-              ? "bg-[#F59E0B]"
-              : "bg-[#2563EB]";
+              ? "bg-accent-warning"
+              : "bg-blue-600";
 
           return (
             <Button
@@ -108,7 +108,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
         >
           <span
             aria-hidden="true"
-            className="absolute inset-y-0 left-0 w-1.5 bg-[#E11D48]"
+            className="absolute inset-y-0 left-0 w-1.5 bg-rose-600"
           />
           <span className="whitespace-normal break-words">Зачистка</span>
         </Button>

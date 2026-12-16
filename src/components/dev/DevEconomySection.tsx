@@ -16,7 +16,7 @@ export const DevEconomySection: React.FC<DevEconomySectionProps> = ({
   onClose,
 }) => {
   return (
-    <div className="p-3 pt-0 flex flex-col gap-2 text-[10px]">
+    <div className="p-3 pt-0 flex flex-col gap-2 text-[11px]">
       <div className="grid grid-cols-2 gap-2">
         <button
           onClick={() => onAddCash(1000)}

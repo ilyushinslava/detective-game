@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
+import { getRoleName } from "../../constants/gameMeta";
 import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer";
 import type { GameAction } from "../../types/multiplayer";
 import type { DuelCharacter } from "../../types/duel";
@@ -278,7 +279,7 @@ export const DuelScreen = ({
                         : "bg-rose-950/80 text-rose-200 border border-rose-700/60"
                     }`}
                   >
-                    {lastAccusation.accuserRole === "DETECTIVE" ? "Следователь" : "Подозреваемый"}
+                    {getRoleName(gameState.mode, lastAccusation.accuserRole)}
                   </span>
                 </div>
 

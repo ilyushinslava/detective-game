@@ -38,7 +38,7 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
           <motion.div
             layoutId={`role-card-${character.id}`}
             transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-            style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+            style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
             className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
             onClick={onClose}
           >

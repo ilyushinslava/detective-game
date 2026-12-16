@@ -7,6 +7,7 @@ import { Button } from './ui/Button';
 import { Card } from './ui/Card';
 import { Badge } from './ui/Badge';
 import { getCharacterPortraitPath } from '../constants/characterImages';
+import { CANONICAL_GAME_MODE_NAMES } from '../constants/gameMeta';
 import { validatePlayerName } from '../utils/nameFilter';
 import { useAuthSafe } from '../contexts/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
@@ -86,10 +87,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     protectAccount: 'Защитить аккаунт',
     saving: 'Сохранение...',
     modes: {
-      MANIAC_VS_OPERATIVE: 'Маньяк против Оперативника',
-      THIEF_HUNT: 'Охота на грабителя',
-      SECRET_SERVICE: 'Директива «Ноль»',
-      LINE_UP: 'Очная ставка',
+      MANIAC_VS_OPERATIVE: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE,
+      THIEF_HUNT: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT,
+      SECRET_SERVICE: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE,
+      LINE_UP: CANONICAL_GAME_MODE_NAMES.LINE_UP,
     },
   };
 

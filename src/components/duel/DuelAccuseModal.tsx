@@ -55,10 +55,10 @@ export const DuelAccuseModal = ({
         <Icons.Shield />
       </div>
 
-      <h2 className="text-xl font-black uppercase tracking-widest text-[#f1f5f9] mb-1">
+      <h2 className="text-xl font-black uppercase tracking-widest text-zinc-100 mb-1">
         Официальное обвинение
       </h2>
-      <p className="text-[11px] font-medium tracking-normal text-[#a1a1aa] uppercase mb-5">
+      <p className="text-[11px] font-medium tracking-normal text-zinc-400 uppercase mb-5">
         Подтвердите личность подозреваемого
       </p>
 

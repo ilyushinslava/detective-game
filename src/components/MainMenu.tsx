@@ -5,7 +5,7 @@ import type { UserProfile } from "../types/profile";
 import { triggerHaptic } from "../utils/haptics";
 import { soundManager } from "../utils/audio";
 import { useBannerViewer } from "../contexts/BannerViewerContext";
-import { getGameModesList } from "../constants/gameMeta";
+import { getGameModesList, getGameModeTitle } from "../constants/gameMeta";
 import { useTranslation } from "../i18n/context";
 import { useLobbyNetwork } from "../hooks/useLobbyNetwork";
 import { safeLocalStorage } from "../utils/storage";
@@ -99,9 +99,9 @@ const GAME_MODES = getGameModesList().map((mode) => ({ ...mode, icon: MODE_ICONS
 
 const ROOM_FILTERS = [
   { id: "ALL", label: "Все" },
-  { id: "MANIAC_VS_OPERATIVE", label: "Почерк убийцы" },
-  { id: "THIEF_HUNT", label: "Оцепление" },
-  { id: "SECRET_SERVICE", label: "Директива «Ноль»" },
+  { id: "MANIAC_VS_OPERATIVE", label: getGameModeTitle("MANIAC_VS_OPERATIVE") },
+  { id: "THIEF_HUNT", label: getGameModeTitle("THIEF_HUNT") },
+  { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE") },
 ];
 
 export type ScreenType = "HOME" | "MODES" | "MODE_DETAIL" | "PROFILE" | "TABLES";

@@ -16,7 +16,7 @@ export const DevStateSection: React.FC<DevStateSectionProps> = ({
   onClose,
 }) => {
   return (
-    <div className="p-3 pt-0 flex flex-col gap-2 text-[10px]">
+    <div className="p-3 pt-0 flex flex-col gap-2 text-[11px]">
       {onToggleTurn && (
         <button
           onClick={onToggleTurn}

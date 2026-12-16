@@ -423,7 +423,7 @@ img, svg, button {
   align-items: center;
   justify-content: center;
   gap: 0.25rem;
-  font-family: "Oswald", "Inter", system-ui, sans-serif;
+  font-family: var(--neo-font-display);
   font-weight: 700;
   text-transform: uppercase;
   line-height: 1;
@@ -485,8 +485,8 @@ img, svg, button {
 .neo-stamp-band-sub {
   position: relative;
   z-index: 2;
-  font-family: "IBM Plex Mono", Consolas, ui-monospace, monospace;
-  font-size: 8.5px;
+  font-family: var(--neo-font-mono);
+  font-size: var(--neo-font-micro-size);
   font-weight: 600;
   letter-spacing: 0.14em;
   text-transform: uppercase;
@@ -503,15 +503,15 @@ img, svg, button {
   align-items: center;
   gap: 3px;
   padding: 2px 5px;
-  font-family: "IBM Plex Mono", Consolas, ui-monospace, monospace;
-  font-size: 9px;
+  font-family: var(--neo-font-mono);
+  font-size: var(--neo-font-micro-size);
   font-weight: 700;
   letter-spacing: 0.06em;
   text-transform: uppercase;
   line-height: 1;
-  background: rgba(23, 37, 84, 0.92);
+  background: rgb(var(--neo-law-deep) / 0.92);
   border: 1px dashed rgba(96, 165, 250, 0.85);
-  color: #bfdbfe;
+  color: var(--neo-stamp-alibi-text);
   border-radius: 3px;
   box-shadow: 0 2px 6px rgba(0, 0, 0, 0.65);
 }
@@ -540,7 +540,7 @@ img, svg, button {
   border-radius: 8px;
   overflow: hidden;
   text-align: left;
-  color: #f4f4f5;
+  color: var(--neo-text-primary);
   box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.14), 0 8px 18px rgba(0, 0, 0, 0.65);
   transition: transform 150ms ease, border-color 150ms ease, box-shadow 150ms ease;
 }
@@ -652,14 +652,14 @@ img, svg, button {
 .neo-clearance-tag--law {
   --neo-tag-border: rgba(37, 99, 235, 0.65);
   --neo-tag-inner: rgba(191, 219, 254, 0.2);
-  --neo-tag-text: #bfdbfe;
+  --neo-tag-text: var(--neo-stamp-alibi-text);
   --neo-tag-spine: var(--neo-clearance-law-spine);
 }
 
 .neo-clearance-tag--threat {
   --neo-tag-border: rgba(225, 29, 72, 0.72);
   --neo-tag-inner: rgba(253, 164, 175, 0.22);
-  --neo-tag-text: #fda4af;
+  --neo-tag-text: var(--neo-stamp-dead-text);
   --neo-tag-spine: var(--neo-clearance-threat-spine);
 }
 
@@ -674,7 +674,7 @@ img, svg, button {
   background: rgba(7, 8, 11, 0.68);
   font-family: var(--neo-font-mono);
   font-variant-numeric: tabular-nums;
-  color: var(--neo-tag-text, #bfdbfe);
+  color: var(--neo-tag-text, var(--neo-stamp-alibi-text));
 }
 
 /* Видоискатель 3×3 (L-образные скобки и наклеенная угловая бирка «ВЫ») */
@@ -729,7 +729,7 @@ img, svg, button {
   line-height: 1;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: #ffffff;
+  color: var(--neo-text-white);
   background: var(--neo-vf-color, var(--neo-viewfinder-law));
   border: 1px solid rgba(255, 255, 255, 0.36);
   border-radius: 3px;
@@ -896,13 +896,13 @@ img, svg, button {
   left: 0;
   right: 0;
   height: 4px;
-  background: linear-gradient(90deg, #2563eb 0%, #172554 100%);
+  background: var(--neo-modal-law-spine);
   pointer-events: none;
   z-index: 2;
 }
 
 .neo-modal-dossier--danger .neo-modal-spine {
-  background: linear-gradient(90deg, #e11d48 0%, #4c0519 100%);
+  background: var(--neo-modal-threat-spine);
 }
 
 button.neo-dossier-folder:active:not(:disabled),

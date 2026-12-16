@@ -2,10 +2,10 @@ import React from 'react';
 
 export const DeviceOrientationOverlay: React.FC = () => {
   return (
-    <div className="fixed inset-0 z-curtain hidden [@media(hover:none)_and_(pointer:coarse)]:max-md:landscape:flex flex-col items-center justify-center bg-[#07080B]/95 text-center p-6 select-none">
+    <div className="fixed inset-0 z-curtain hidden [@media(hover:none)_and_(pointer:coarse)]:max-md:landscape:flex flex-col items-center justify-center bg-background-main/95 text-center p-6 select-none">
       <div className="neo-modal-dossier rounded-2xl p-6 max-w-xs w-full flex flex-col items-center">
         <div className="neo-modal-spine" />
-        <div className="relative w-16 h-16 rounded-2xl bg-[#0E1117] border border-blue-500/35 flex items-center justify-center text-blue-300 mb-4 shadow-lg">
+        <div className="relative w-16 h-16 rounded-2xl bg-background-surface border border-blue-500/35 flex items-center justify-center text-blue-300 mb-4 shadow-lg">
           <span className="neo-vf-corner neo-vf-tl" />
           <span className="neo-vf-corner neo-vf-tr" />
           <span className="neo-vf-corner neo-vf-bl" />

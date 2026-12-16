@@ -369,8 +369,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       aria-hidden="true"
                       className={`absolute inset-0 pointer-events-none ${
                         isSelected
-                          ? 'bg-gradient-to-t from-[#07080B]/95 via-[#07080B]/70 to-[#07080B]/35'
-                          : 'bg-gradient-to-t from-[#07080B]/95 via-[#07080B]/82 to-[#07080B]/55'
+                          ? 'bg-gradient-to-t from-background-main/95 via-background-main/70 to-background-main/35'
+                          : 'bg-gradient-to-t from-background-main/95 via-background-main/82 to-background-main/55'
                       }`}
                     />
                     <div

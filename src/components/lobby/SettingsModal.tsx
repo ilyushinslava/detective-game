@@ -62,7 +62,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isSfxEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-[#07080B]/90 border border-white/15"
+                : "bg-background-main/90 border border-white/15"
             }`}
           >
             <div
@@ -92,7 +92,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isAmbientEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-[#07080B]/90 border border-white/15"
+                : "bg-background-main/90 border border-white/15"
             }`}
           >
             <div
@@ -124,7 +124,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             className={`w-12 h-6 shrink-0 rounded-full px-1 flex items-center transition-all duration-200 cursor-pointer ${
               isHapticsEnabled
                 ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                : "bg-[#07080B]/90 border border-white/15"
+                : "bg-background-main/90 border border-white/15"
             }`}
           >
             <div

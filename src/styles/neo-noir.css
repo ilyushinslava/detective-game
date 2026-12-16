@@ -51,6 +51,12 @@
   --neo-font-notice-size: 12px;
   --neo-font-badge-size: 0.75rem;
   --neo-font-caption-size: 0.75rem;
+  --neo-font-micro-size: 0.6875rem;
+  --neo-text-primary: #f4f4f5;
+  --neo-text-white: #ffffff;
+  --neo-coin-fill: #eab308;
+  --neo-coin-stroke: #fef08a;
+  --neo-coin-glyph: #713f12;
   --neo-font-tutorial-name: 0.59375rem;
   --neo-font-tutorial-marker: 0.625rem;
   --neo-radius-panel: 1rem;
@@ -122,6 +128,8 @@
   --neo-clearance-fill: linear-gradient(180deg, #171c26 0%, #0e1117 65%, #07080b 100%);
   --neo-clearance-law-spine: linear-gradient(180deg, #2563eb 0%, #172554 100%);
   --neo-clearance-threat-spine: linear-gradient(180deg, #e11d48 0%, #4c0519 100%);
+  --neo-modal-law-spine: linear-gradient(90deg, rgb(var(--neo-law)) 0%, rgb(var(--neo-law-deep)) 100%);
+  --neo-modal-threat-spine: linear-gradient(90deg, rgb(var(--neo-threat)) 0%, rgb(var(--neo-alert)) 100%);
   --neo-viewfinder-law: #2563eb;
   --neo-viewfinder-threat: #e11d48;
 }

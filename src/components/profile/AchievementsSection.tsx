@@ -3,6 +3,7 @@
 
 import React, { useState, useMemo } from "react";
 import { ACHIEVEMENTS, type Achievement, type AchievementCategory } from "../../data/achievements";
+import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
 import { Icons } from "../ui/Icons";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
@@ -22,8 +23,8 @@ interface CategoryFilterOption {
 const CATEGORY_FILTERS: CategoryFilterOption[] = [
   { id: "ALL", label: "ВСЕ" },
   { id: "MANIAC", label: "УБИЙЦА" },
-  { id: "THIEF_HUNT", label: "ОЦЕПЛЕНИЕ" },
-  { id: "SECRET_SERVICE", label: "ДИРЕКТИВА «НОЛЬ»" },
+  { id: "THIEF_HUNT", label: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT },
+  { id: "SECRET_SERVICE", label: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE },
   { id: "STREAK", label: "СЕРИИ" },
   { id: "MASTERY", label: "МАСТЕРСТВО" },
   { id: "SPECIAL", label: "ОСОБЫЕ" },
@@ -83,7 +84,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
         </div>
 
         {/* Прогресс-бар общий */}
-        <div className="w-full bg-[#07080B]/90 h-2 rounded-full overflow-hidden border border-white/10">
+        <div className="w-full bg-background-main/90 h-2 rounded-full overflow-hidden border border-white/10">
           <div
             className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500"
             style={{ width: `${overallPercentage}%` }}
@@ -107,7 +108,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               className={`min-h-[44px] px-3 rounded-xl text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
                 isActive
                   ? "bg-blue-600/20 border-blue-500/50 text-white shadow-sm"
-                  : "bg-[#0E1117]/90 border-white/10 text-zinc-400 hover:text-white hover:border-white/25"
+                  : "bg-background-surface/90 border-white/10 text-zinc-400 hover:text-white hover:border-white/25"
               }`}
             >
               {cat.label}
@@ -140,7 +141,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 className={`w-10 h-10 sm:w-11 sm:h-11 rounded-xl flex items-center justify-center shrink-0 border ${
                   isUnlocked
                     ? "bg-amber-500/15 border-amber-500/40 text-amber-400"
-                    : "bg-[#07080B]/85 border-white/10 text-zinc-500"
+                    : "bg-background-main/85 border-white/10 text-zinc-500"
                 }`}
               >
                 {isUnlocked ? (
@@ -171,7 +172,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 </p>
 
                 {/* Прогресс-бар карточки */}
-                <div className="w-full bg-[#07080B]/90 h-1.5 rounded-full overflow-hidden border border-white/10 mt-0.5">
+                <div className="w-full bg-background-main/90 h-1.5 rounded-full overflow-hidden border border-white/10 mt-0.5">
                   <div
                     className={`h-full transition-all duration-500 ${
                       isUnlocked ? "bg-amber-400" : "bg-blue-600"
@@ -188,7 +189,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                     ВЫПОЛНЕНО
                   </span>
                 ) : (
-                  <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-400/90 px-2 py-0.5 rounded bg-[#07080B]/85 border border-white/10">
+                  <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-400/90 px-2 py-0.5 rounded bg-background-main/85 border border-white/10">
                     <Icons.Coin className="w-3 h-3 text-amber-400" />
                     <span>+{ach.rewardCoins}</span>
                   </div>

@@ -13,7 +13,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
   onClose,
 }) => {
   return (
-    <div className="p-3 pt-0 grid grid-cols-2 gap-2 text-[10px]">
+    <div className="p-3 pt-0 grid grid-cols-2 gap-2 text-[11px]">
       <button
         onClick={() => { onForceWin("KILLER", "SKHVATKA"); onClose(); }}
         className="py-2 px-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-700/50 rounded-xl text-rose-200 font-bold text-left transition cursor-pointer"

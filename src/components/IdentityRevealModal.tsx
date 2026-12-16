@@ -66,7 +66,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
             <motion.div
               layoutId={`identity-card-${character.id}`}
               transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
               className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
               onClick={() => setIsFullscreen(false)}
             >
@@ -109,7 +109,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
         {isPvpPassPhase ? (
           <>
             <div
-              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
               className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
             >
               <span className="neo-vf-corner neo-vf-tl" />
@@ -149,7 +149,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
         ) : (
           <>
             <div
-              style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+              style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
               className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
             >
               <span className="neo-vf-corner neo-vf-tl" />
@@ -176,7 +176,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
               <motion.div
                 layoutId={`identity-card-${character.id}`}
                 transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
-                style={{ "--neo-vf-color": isRed ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+                style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className={`neo-dossier-folder ${
                   isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
                 } relative w-full h-48 my-4 cursor-pointer group`}

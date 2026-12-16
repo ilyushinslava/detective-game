@@ -6,7 +6,7 @@ import type {
   OpponentType,
   Role,
 } from "../types/game";
-import { GAME_MODES_META } from "../constants/gameMeta";
+import { GAME_MODES_META, getDetectiveRoleName, getKillerRoleName } from "../constants/gameMeta";
 import {
   RoleRevealIcons,
   ActionTilesGrid,
@@ -76,27 +76,21 @@ export const RoleRevealModal = ({
     }
   }, [opponent, onComplete]);
 
-  let role1Name = propRole1Name || "Маньяк";
-  let role2Name = propRole2Name || "Оперативник";
+  let role1Name = propRole1Name || getKillerRoleName(mode);
+  let role2Name = propRole2Name || getDetectiveRoleName(mode);
   let role1Goal = "Ликвидация Оперативника или 4 жертвы";
   let role2Goal = "Вычислить Маньяка через проверку алиби";
 
   if (mode === "MANIAC_VS_OPERATIVE") {
-    role1Name = propRole1Name || "Маньяк";
-    role2Name = propRole2Name || "Оперативник";
     role1Goal = "Устранить 4 цели строго по открытому списку жертв";
     role2Goal = "Вычислить Маньяка до завершения серии из 4 смертей";
   } else if (mode === "THIEF_HUNT") {
-    role1Name = propRole1Name || "Грабитель";
-    role2Name = propRole2Name || "Полиция";
     role1Goal = "Похитить 8 сокровищ у соседей и менять маски";
     role2Goal = "Выставлять патрули на улицы и арестовать Грабителя";
   } else if (mode === "LINE_UP") {
     role1Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
     role2Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
   } else if (mode === "SECRET_SERVICE") {
-    role1Name = propRole1Name || "Фантом";
-    role2Name = propRole2Name || "Призрак";
     role1Goal = "Собрать 3 единицы компромата, разоблачая шпиона";
     role2Goal = "Собрать 3 единицы компромата, разоблачая шпиона";
   }
@@ -285,7 +279,7 @@ export const RoleRevealModal = ({
           <>
             <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
               <div
-                style={{ "--neo-vf-color": "#e11d48" } as React.CSSProperties}
+                style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
@@ -360,7 +354,7 @@ export const RoleRevealModal = ({
           <>
             <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
               <div
-                style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+                style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
@@ -527,7 +521,7 @@ export const RoleRevealModal = ({
           <>
             <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
               <div
-                style={{ "--neo-vf-color": "#e11d48" } as React.CSSProperties}
+                style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4"
               >
                 <span className="neo-vf-corner neo-vf-tl" />
@@ -602,7 +596,7 @@ export const RoleRevealModal = ({
           <>
             <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto min-h-0 overflow-y-auto custom-scrollbar">
               <div
-                style={{ "--neo-vf-color": "#2563eb" } as React.CSSProperties}
+                style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4"
               >
                 <span className="neo-vf-corner neo-vf-tl" />

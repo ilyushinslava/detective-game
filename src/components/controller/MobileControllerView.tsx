@@ -1205,7 +1205,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           )}
           <div
             data-testid="controller-secret-role-card"
-            style={{ '--neo-vf-color': isKiller ? '#e11d48' : '#2563eb' } as React.CSSProperties}
+            style={{ '--neo-vf-color': isKiller ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
             className={`neo-dossier-folder ${
               isKiller ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
             } min-w-0 select-none`}
@@ -1392,7 +1392,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               onClick={(e) => handleCycleDossierStamp(selectedTargetId, e)}
               className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
                 marks[selectedTargetId] === 'CLEARED'
-                  ? 'bg-[#2563EB]/20 border-[#2563EB] text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
+                  ? 'bg-blue-600/20 border-blue-600 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
                   : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
               }`}
             >
@@ -1479,7 +1479,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 const isSelfCenter = isCenter && char.id === mySecretId;
                 const centerToneThreat = isSelfCenter && isKiller;
                 const viewfinderStyle = isCenter
-                  ? ({ '--neo-vf-color': centerToneThreat ? '#e11d48' : '#2563eb' } as React.CSSProperties)
+                  ? ({ '--neo-vf-color': centerToneThreat ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties)
                   : undefined;
 
                 return (
@@ -1551,7 +1551,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                           <span
                             className={`w-6 h-6 sm:w-7 sm:h-7 rounded-md border flex items-center justify-center transition-transform duration-150 group-active/stamp:scale-90 ${
                               currentStamp === 'CLEARED'
-                                ? 'bg-[#2563EB]/90 border-[#93C5FD] border-dashed text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
+                                ? 'bg-blue-600/90 border-blue-300 border-dashed text-white shadow-[0_2px_8px_rgba(37,99,235,0.55)]'
                                 : 'bg-black/80 border-white/25 text-zinc-200 group-hover/stamp:text-white group-hover/stamp:border-white/45'
                             }`}
                           >
@@ -1688,7 +1688,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       {pendingAction && (
         <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/85 backdrop-blur-md font-sans">
           <div
-            style={{ '--neo-vf-color': pendingAction.isRed ? '#e11d48' : '#2563eb' } as React.CSSProperties}
+            style={{ '--neo-vf-color': pendingAction.isRed ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
             className={`neo-modal-dossier ${
               pendingAction.isRed ? 'neo-modal-dossier--danger' : ''
             } w-full max-w-sm rounded-t-2xl rounded-b-none sm:rounded-2xl p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col items-center text-center relative`}
@@ -1779,7 +1779,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               >
                 <span
                   aria-hidden="true"
-                  className={`absolute inset-y-0 left-0 w-1.5 ${pendingAction.isRed ? 'bg-[#E11D48]' : 'bg-[#2563EB]'}`}
+                  className={`absolute inset-y-0 left-0 w-1.5 ${pendingAction.isRed ? 'bg-rose-600' : 'bg-blue-600'}`}
                 />
                 {isAwaitingTurnEnd || isSubmittingAction ? (
                   <>

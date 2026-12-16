@@ -3,6 +3,7 @@ import type { GameState, Role } from "../../types/game";
 import { triggerHaptic } from "../../utils/haptics";
 import { playClickSound } from "../../utils/tvAudio";
 import { resolveNextPlayerInfo } from "../../utils/gameLogic";
+import { getRoleName } from "../../constants/gameMeta";
 
 export interface BlindfoldCurtainProps {
   isOpen?: boolean;
@@ -68,7 +69,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
   // Определение параметров следующего игрока
   const fallbackInfo = gameState ? resolveNextPlayerInfo(gameState) : null;
   const effectiveRole = nextRole ?? fallbackInfo?.nextRole ?? "DETECTIVE";
-  const defaultRoleName = effectiveRole === "KILLER" ? "Маньяк" : "Оперативник";
+  const defaultRoleName = getRoleName(gameState?.mode, effectiveRole);
   const defaultRoleColor = effectiveRole === "KILLER" ? "text-rose-400" : "text-blue-400";
   const defaultBorderColor = effectiveRole === "KILLER" ? "border-rose-500/40" : "border-blue-500/40";
   const defaultBgGlow = effectiveRole === "KILLER"
@@ -118,7 +119,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
 
         {/* Технический видоискатель / иконка передачи */}
         <div
-          style={{ "--neo-vf-color": isKillerRole ? "#e11d48" : "#2563eb" } as React.CSSProperties}
+          style={{ "--neo-vf-color": isKillerRole ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
           className={`relative z-10 mb-5 flex h-20 w-20 items-center justify-center rounded-xl border ${defaultBorderColor} ${defaultBgGlow} text-zinc-200 transition-all duration-300`}
         >
           <span className="neo-vf-corner neo-vf-tl" />

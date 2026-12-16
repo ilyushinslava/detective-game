@@ -63,7 +63,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
           <span className="text-blue-300 font-bold">{winsDet} <span className="text-[11px] text-zinc-500">{p.detective}</span></span>
           <span className="text-rose-300 font-bold">{winsMan} <span className="text-[11px] text-zinc-500">{p.maniac}</span></span>
         </div>
-        <div className="w-full bg-[#07080B]/90 h-1.5 rounded-full mt-2 flex overflow-hidden border border-white/10">
+        <div className="w-full bg-background-main/90 h-1.5 rounded-full mt-2 flex overflow-hidden border border-white/10">
           <div className="bg-blue-600 h-full" style={{ width: `${lawRatio}%` }} />
           <div className="bg-rose-600 h-full" style={{ width: `${100 - lawRatio}%` }} />
         </div>

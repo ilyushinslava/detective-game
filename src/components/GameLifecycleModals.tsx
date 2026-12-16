@@ -93,12 +93,12 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           onCancelMatch={handleExitToMenu}
           role1Name={
             gameState.mode === "SECRET_SERVICE"
-              ? (gameState.opponent === "PVP" ? "Фантом" : (gameState.spies?.[0]?.name || "Фантом"))
+              ? (gameState.opponent === "PVP" ? getKillerRoleName(gameState.mode) : (gameState.spies?.[0]?.name || getKillerRoleName(gameState.mode)))
               : getKillerRoleName(gameState.mode)
           }
           role2Name={
             gameState.mode === "SECRET_SERVICE"
-              ? (gameState.opponent === "PVP" ? "Призрак" : (gameState.spies?.[1]?.name || "Призрак"))
+              ? (gameState.opponent === "PVP" ? getDetectiveRoleName(gameState.mode) : (gameState.spies?.[1]?.name || getDetectiveRoleName(gameState.mode)))
               : getDetectiveRoleName(gameState.mode)
           }
           killer={

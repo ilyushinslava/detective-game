@@ -121,10 +121,10 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
       {/* Оверлей ошибки камеры */}
       {cameraError ? (
-        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-[#07080B]/95 space-y-4">
+        <div className="absolute inset-0 z-20 flex flex-col items-center justify-center p-6 text-center bg-background-main/95 space-y-4">
           <div
             className="relative w-12 h-12 rounded-2xl border border-rose-500/40 bg-rose-950/50 flex items-center justify-center text-rose-400"
-            style={{ "--neo-vf-color": "#E11D48" } as React.CSSProperties}
+            style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
           >
             <span className="neo-vf-corner neo-vf-tl" />
             <span className="neo-vf-corner neo-vf-tr" />

@@ -3,6 +3,7 @@ import { triggerHaptic } from "../utils/haptics";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 import { useBannerViewer } from "../contexts/BannerViewerContext";
+import { CANONICAL_GAME_MODE_NAMES } from "../constants/gameMeta";
 import {
   type ModeTab,
   MODES_DATA,
@@ -64,9 +65,9 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
 
   const tabs: Array<{ id: ModeTab; label: string }> = [
     { id: "BASE", label: "Базовые" },
-    { id: "MANIAC", label: "Почерк убийцы" },
-    { id: "THIEF", label: "Оцепление" },
-    { id: "SECRET_SERVICE", label: "Директива «Ноль»" },
+    { id: "MANIAC", label: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE },
+    { id: "THIEF", label: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT },
+    { id: "SECRET_SERVICE", label: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE },
   ];
 
   const currentMode = MODES_DATA[activeTab];
@@ -182,7 +183,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
           </button>
 
           {isDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-[#0E1117]/95 border border-white/15 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
+            <div className="absolute top-full left-0 right-0 mt-1.5 z-30 p-1.5 rounded-neo-control bg-background-surface/95 border border-white/15 shadow-2xl backdrop-blur-xl animate-dropdownSlideDown flex flex-col gap-1">
               {tabs.map((tab) => {
                 const isSelected = activeTab === tab.id;
                 return (

@@ -100,7 +100,7 @@ export function ControllerShiftPanel({
                   }}
                   className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
                 >
-                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                   <Icons.AxisHorizontal className="w-3.5 h-3.5" />
                   <span>Горизонталь</span>
                 </Button>
@@ -111,7 +111,7 @@ export function ControllerShiftPanel({
                   }}
                   className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation gap-1.5 font-display uppercase tracking-wider"
                 >
-                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                  <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                   <Icons.AxisVertical className="w-3.5 h-3.5" />
                   <span>Вертикаль</span>
                 </Button>
@@ -129,7 +129,7 @@ export function ControllerShiftPanel({
                     }}
                     className="relative overflow-hidden min-h-11 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation w-full !justify-between group"
                   >
-                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                    <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                     <div className="flex items-center gap-2">
                       <span className="w-5 h-5 rounded bg-zinc-950 border border-white/15 flex items-center justify-center font-mono text-[11px] font-bold text-zinc-200 group-hover:border-blue-400 group-hover:text-blue-300">
                         {i + 1}
@@ -170,7 +170,7 @@ export function ControllerShiftPanel({
                       disabled={isDirUndo('LEFT')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                       <Icons.ArrowLeft />
                       <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВЛЕВО</div>
                       <span className="text-[11px] font-mono text-blue-200">
@@ -185,7 +185,7 @@ export function ControllerShiftPanel({
                       disabled={isDirUndo('RIGHT')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                       <Icons.ArrowRight />
                       <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВПРАВО</div>
                       <span className="text-[11px] font-mono text-blue-200">
@@ -203,7 +203,7 @@ export function ControllerShiftPanel({
                       disabled={isDirUndo('UP')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                       <Icons.ArrowUp />
                       <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВВЕРХ</div>
                       <span className="text-[11px] font-mono text-blue-200">
@@ -218,7 +218,7 @@ export function ControllerShiftPanel({
                       disabled={isDirUndo('DOWN')}
                       className="relative overflow-hidden min-h-20 !h-auto pl-4 pr-3 py-2 text-xs touch-manipulation flex-col gap-1.5"
                     >
-                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-[#2563EB]" />
+                      <span aria-hidden="true" className="absolute inset-y-0 left-0 w-1.5 bg-blue-600" />
                       <Icons.ArrowDown />
                       <div className="font-display text-xs font-bold uppercase tracking-wider text-white">ВНИЗ</div>
                       <span className="text-[11px] font-mono text-blue-200">

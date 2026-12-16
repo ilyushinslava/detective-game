@@ -22,7 +22,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
             onOpenBanner(e, bannerSrc, currentMode.title);
           }
         }}
-        className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-[#07080B] bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-[#0E1117]/70 to-transparent"}`}
+        className={`relative w-full h-[100px] sm:h-[130px] rounded-2xl overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-background-main bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-background-surface/70 to-transparent"}`}
         title="Открыть изображение"
       >
         <span className="neo-vf-corner neo-vf-tl" />
@@ -117,7 +117,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
                     {m.name}
                   </span>
                   {m.tag && (
-                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-[#07080B]/85 px-2 py-0.5 rounded border border-white/10 shrink-0">
+                    <span className="text-[11px] font-mono font-bold tracking-wider text-zinc-400 uppercase bg-background-main/85 px-2 py-0.5 rounded border border-white/10 shrink-0">
                       {m.tag}
                     </span>
                   )}

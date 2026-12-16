@@ -57,7 +57,10 @@ export default defineConfig(({ mode }) => {
     react(),
     // SEC-ENV-01: CSP добавляется только в production-сборку (apply: "build"),
     // поэтому dev-сервер и HMR остаются без ограничений.
-    createCspPlugin({ extraConnectSrc: gatewaySources(env.VITE_WS_GATEWAY || env.VITE_PARTYKIT_HOST) }),
+    createCspPlugin({ extraConnectSrc: [
+      env.VITE_WS_GATEWAY || env.VITE_PARTYKIT_HOST,
+      ...(env.VITE_WS_GATEWAYS || "").split(","),
+    ].flatMap(value => gatewaySources(value)) }),
     VitePWA({
       registerType: "prompt",
       // Регистрация SW выполняется централизованно через useRegisterSW в PwaUpdateToast.tsx
@@ -98,7 +101,7 @@ export default defineConfig(({ mode }) => {
   },
   build: {
     modulePreload: {
-      resolveDependencies: (filename, deps, { hostType }) => {
+      resolveDependencies: (_filename, deps) => {
         return deps.filter(
           (dep) =>
             !dep.includes('tv-party') &&

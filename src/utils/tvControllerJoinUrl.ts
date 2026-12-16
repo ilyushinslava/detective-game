@@ -1,3 +1,4 @@
+import { gatewayQuery } from "../config/gatewaySession";
 import { safeLocalStorage } from "./storage";
 
 export function getTvControllerJoinUrl(roomCode?: string, overrideLanHost?: string | null): string {
@@ -19,5 +20,5 @@ export function getTvControllerJoinUrl(roomCode?: string, overrideLanHost?: stri
     }
   }
 
-  return `${controllerOrigin}${pathname}?room=${encodeURIComponent(roomCode || "")}&clientType=CONTROLLER`;
+  return `${controllerOrigin}${pathname}?room=${encodeURIComponent(roomCode || "")}&clientType=CONTROLLER${gatewayQuery()}`;
 }

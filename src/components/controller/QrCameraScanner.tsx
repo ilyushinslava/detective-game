@@ -1,3 +1,4 @@
+import { selectGateway } from "../../config/gatewaySession";
 import React, { useEffect, useRef, useState } from "react";
 import { Html5Qrcode } from "html5-qrcode";
 import { soundManager } from "../../utils/audio";
@@ -78,6 +79,8 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
                   html5QrCode.stop().catch(() => {});
                 }
               } catch {}
+              const params = new URLSearchParams(decodedText.split("?")[1]);
+              selectGateway(params.get("gateway"));
               onScanSuccess(roomCode);
             }
           },

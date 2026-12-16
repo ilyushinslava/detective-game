@@ -188,7 +188,7 @@ describe("MobileControllerView Component", () => {
 
     expect(screen.getByText(/ОЖИДАНИЕ/i)).toBeDefined();
     expect(screen.getByText(/ВАШЕ ДОСЬЕ/i)).toBeDefined();
-    expect(screen.getByText(/Сейчас ход другого игрока/i)).toBeDefined();
+    expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
     expect(screen.getByText(/Дождитесь своего хода/i)).toBeDefined();
     // Action buttons must NOT be present on waiting screen
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
@@ -357,7 +357,7 @@ describe("MobileControllerView Component", () => {
 
     // Controller should instantly show waiting screen
     expect(screen.getByText(/ОЖИДАНИЕ/i)).toBeDefined();
-    expect(screen.getByText(/Сейчас ход другого игрока/i)).toBeDefined();
+    expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
   });
 

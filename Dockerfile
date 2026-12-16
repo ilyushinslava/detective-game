@@ -1,4 +1,4 @@
-FROM node:20-slim AS dependencies
+FROM node:24.14.1-slim AS dependencies
 WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev

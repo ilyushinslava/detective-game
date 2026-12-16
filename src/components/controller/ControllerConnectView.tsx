@@ -1,3 +1,4 @@
+import { GatewayPicker } from "../GatewayPicker";
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '../../utils/audio';
@@ -305,6 +306,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             {targetHostName ? `КОД КОМНАТЫ: ${targetHostName}` : 'ПУЛЬТ УПРАВЛЕНИЯ'}
           </span>
         </div>
+        <GatewayPicker />
         <Button
           variant="ghost"
           onClick={onBackToMenu}

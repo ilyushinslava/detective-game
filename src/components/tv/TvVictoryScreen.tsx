@@ -127,7 +127,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]'
             }`}
           />
-          <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold truncate">
+          <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold whitespace-normal break-words leading-tight">
             ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА • {modeTitle}
           </span>
         </div>
@@ -195,7 +195,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 </div>
                 <h1
                   title={isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
-                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-none truncate max-w-full ${
+                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-tight whitespace-normal break-words [overflow-wrap:anywhere] max-w-full ${
                     isKillerWinner
                       ? 'text-rose-400 drop-shadow-[0_0_32px_rgba(244,63,94,0.45)]'
                       : 'text-blue-400 drop-shadow-[0_0_32px_rgba(59,130,246,0.45)]'
@@ -228,7 +228,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         <div className="neo-enter-dossier grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]">
           {/* Левая карточка: Тайная личность преступника */}
           <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 transition-all ${
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-all ${
               isKillerWinner
                 ? 'border-rose-400/70 border-t-rose-400 ring-1 ring-rose-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(225,29,72,0.22)]'
                 : 'border-white/10 border-t-rose-500/55 bg-background-surface/75'
@@ -283,24 +283,24 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 </div>
               </div>
 
-              <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
+              <div className="min-w-0 flex-1 overflow-hidden flex flex-col justify-center text-left gap-1.5">
                 <span
                   title={killerRoleName}
-                  className="inline-block max-w-full w-fit truncate px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200"
+                  className="inline-block max-w-full w-fit whitespace-normal break-words leading-tight px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200"
                 >
                   {killerRoleName}
                 </span>
                 <div
                   title={killer?.name || 'Неизвестный'}
-                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase truncate leading-tight"
+                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
                 >
                   {killer?.name || 'Неизвестный'}
                 </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
+                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
                   <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
                   <span
                     title={killerNickname || 'Агент Преступника'}
-                    className="font-bold text-white truncate min-w-0 leading-tight"
+                    className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
                   >
                     {killerNickname || 'Агент Преступника'}
                   </span>
@@ -311,7 +311,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
           {/* Правая карточка: Раскрытие роли детектива */}
           <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 transition-all ${
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-all ${
               !isKillerWinner
                 ? 'border-blue-400/70 border-t-blue-400 ring-1 ring-blue-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(37,99,235,0.22)]'
                 : 'border-white/10 border-t-blue-500/55 bg-background-surface/75'
@@ -350,24 +350,24 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
               </div>
 
-              <div className="min-w-0 flex-1 flex flex-col justify-center text-left gap-1.5">
+              <div className="min-w-0 flex-1 overflow-hidden flex flex-col justify-center text-left gap-1.5">
                 <span
                   title={detectiveRoleName}
-                  className="inline-block max-w-full w-fit truncate px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200"
+                  className="inline-block max-w-full w-fit whitespace-normal break-words leading-tight px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200"
                 >
                   {detectiveRoleName}
                 </span>
                 <div
                   title={detective?.name || 'Следственная группа'}
-                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase truncate leading-tight"
+                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
                 >
                   {detective?.name || 'Следственная группа'}
                 </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
+                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
                   <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
                   <span
                     title={detectiveNickname || 'Агент Следствия'}
-                    className="font-bold text-white truncate min-w-0 leading-tight"
+                    className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
                   >
                     {detectiveNickname || 'Агент Следствия'}
                   </span>

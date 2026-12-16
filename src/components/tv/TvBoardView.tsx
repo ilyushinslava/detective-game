@@ -1031,7 +1031,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               return (
                 <div key={spy.id || idx} className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2.5">
                   <span className={`size-2 sm:size-3 shrink-0 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
-                  <span className="min-w-0 text-xs sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words leading-tight">
+                  <span className="min-w-0 overflow-hidden text-xs sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">
                     {spy.name}: <span className={`${color.text} font-mono font-black text-xs sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
                   </span>
                 </div>

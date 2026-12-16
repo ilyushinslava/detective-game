@@ -464,7 +464,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                     <div
                       key={id}
                       data-player-ready={isReady ? 'true' : 'false'}
-                      className={`neo-dossier-folder neo-enter-dossier ${isReady ? 'neo-dossier-folder--law ring-1 ring-blue-500/35' : ''} min-w-0`}
+                      className={`neo-dossier-folder neo-enter-dossier ${isReady ? 'neo-dossier-folder--law ring-1 ring-blue-500/35' : ''} min-w-0 overflow-hidden`}
                     >
                       <div className="neo-dossier-stub w-5 md:w-9 px-1">
                         {player.isHost ? (
@@ -498,8 +498,8 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                           />
                         </div>
                         <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2.5">
-                          <div className="min-w-0 w-full md:flex-1">
-                            <div className="truncate leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
+                          <div className="min-w-0 w-full md:flex-1 overflow-hidden">
+                            <div className="whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
                               {player.nickname}
                             </div>
                           </div>

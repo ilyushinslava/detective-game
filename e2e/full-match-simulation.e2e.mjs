@@ -5,6 +5,9 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 async function device(context, name, errors) {
   await context.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1"
     ? route.continue() : route.abort());
+  // Антивирус может вставить этот скрипт в локальный HTML. Не обращаемся к внешнему хосту.
+  await context.route(/^https?:\/\/gc\.kis\.v2\.scr\.kaspersky-labs\.com\/[^/]+\/main\.js(?:\?.*)?$/,
+    route => route.fulfill({ contentType: "application/javascript", body: "" }));
   const page = await context.newPage();
   const client = { page, name };
   page.on("pageerror", error => errors.push(name + ": " + error.message));
@@ -100,7 +103,22 @@ async function duel(tv, players) {
   const second = players.find(p => p !== first);
   const secret = p => p.connection.state.killerSecretId || p.connection.state.detectiveSecretId;
   const cards = tv.connection.state.board.flat();
-  await target(first.page, cards.find(c => !players.some(p => secret(p) === c.id)), "Обвинение");
+  const portraits = first.page.getByTestId("controller-locator").getByRole("button");
+  await expect(portraits).toHaveCount(cards.length);
+  await expect.poll(() => portraits.evaluateAll(nodes => nodes.filter(node => {
+    const { x, y, width, height } = node.getBoundingClientRect();
+    return width < 44 || height < 44 ||
+      !node.contains(document.elementFromPoint(x + width / 2, y + height / 2));
+  }).map(node => node.ariaLabel))).toEqual([]);
+  const miss = cards.find(c => !players.some(p => secret(p) === c.id));
+  await first.page.getByTestId("controller-locator").getByRole("button", { name: miss.name, exact: true }).tap();
+  const stamp = first.page.getByTestId("selected-target-stamp-btn");
+  const mark = first.page.getByTestId("dossier-stamp-" + miss.id);
+  await stamp.tap();
+  await expect(mark).toBeVisible();
+  await stamp.tap();
+  await expect(mark).toHaveCount(0);
+  await target(first.page, miss, "Обвинение");
   for (const client of [tv, ...players]) {
     await expect.poll(() => client.connection.state.duelAccusations).toMatchObject([{ isHit: false }]);
   }

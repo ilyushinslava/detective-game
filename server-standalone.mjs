@@ -69,7 +69,7 @@ function isSameOrigin(origin, hostHeader) {
 }
 
 const VIRTUAL_ADAPTER_PATTERN =
-  /vethernet|wsl|hyper-v|virtualbox|vbox|vmware|vmnet|docker|tailscale|zerotier|hamachi|radmin|loopback|teredo|isatap|bluetooth/i;
+  /vethernet|wsl|hyper-v|virtualbox|vbox|vmware|vmnet|docker|tailscale|zerotier|hamachi|radmin|loopback|teredo|isatap|bluetooth|wireguard|vpn|^tun\d/i;
 
 function getPrivateLanPriority(ip) {
   if (/^192\.168\./.test(ip)) return 1;
@@ -96,11 +96,13 @@ function getLocalLanAddresses(interfaces = os.networkInterfaces()) {
       if (entry.address.startsWith('169.254.')) continue;
       if (seenIps.has(entry.address)) continue;
       seenIps.add(entry.address);
+      const priority = getPrivateLanPriority(entry.address);
+      const wifi = /wi-?fi|wlan|wireless|беспровод/i.test(name);
       items.push({
         name,
         address: entry.address,
         isVirtual,
-        priority: (isVirtual ? 10 : 0) + getPrivateLanPriority(entry.address),
+        priority: (isVirtual ? 10 : 0) + (wifi && priority < 4 ? 0 : priority),
       });
     }
   }
@@ -114,12 +116,16 @@ function isLoopbackOnlyHost(host) {
   return normalized === '127.0.0.1' || normalized === 'localhost' || normalized === '::1';
 }
 
-function getPreferredLanHosts(port, boundHost) {
+function visibleLanAddresses(boundHost, addresses) {
   if (isLoopbackOnlyHost(boundHost)) return [];
-  const all = getLocalLanAddresses();
-  const physical = all.filter((item) => !item.isVirtual);
-  const source = physical.length > 0 ? physical : all;
-  return source.map((item) => `${item.address}:${port}`);
+  if (boundHost && boundHost !== '0.0.0.0' && boundHost !== '::') {
+    return addresses.filter(item => item.address === boundHost);
+  }
+  return addresses.filter(item => !item.isVirtual);
+}
+
+function getPreferredLanHosts(port, boundHost) {
+  return visibleLanAddresses(boundHost, getLocalLanAddresses()).map(item => `${item.address}:${port}`);
 }
 
 function formatStartupBanner({
@@ -129,6 +135,7 @@ function formatStartupBanner({
   hasDist = existsSync(resolve(DIST_DIR, 'index.html')),
   cloudEnabled = false,
 }) {
+  lanAddresses = visibleLanAddresses(host, lanAddresses);
   const divider = '='.repeat(62);
   const lines = [
     '',
@@ -142,10 +149,10 @@ function formatStartupBanner({
       ? '  Архив досье:     Облако Supabase + локальная очередь SQLite'
       : '  Архив досье:     Локальный серверный архив SQLite (.match-data/)',
     '',
-    '  Адрес для игры на этом ПК / ТВ-экране:',
-    `    -> http://localhost:${port}`,
+    '  На этом ПК:',
+    `    -> http://${host && !['0.0.0.0', '::', '::1'].includes(host) ? host : 'localhost'}:${port}/`,
     '',
-    '  Адреса для подключения смартфонов (в той же сети Wi-Fi / LAN):',
+    '  ТВ и смартфоны-контроллеры в той же сети Wi-Fi / LAN:',
   ];
 
   if (isLoopbackOnlyHost(host)) {
@@ -688,6 +695,7 @@ const server = http.createServer(async (req, res) => {
         : JSON.stringify({
             ok: true,
             status: 'ok',
+            service: 'detective-game-standalone',
             port: activePort,
             lanHosts,
             storageMode,

@@ -55,6 +55,14 @@ export default defineConfig(({ mode }) => {
   return {
   plugins: [
     react(),
+    // Обе сборки пишут в dist. Лаунчер должен отличать LAN от GitHub Pages.
+    mode === "standalone" && {
+      name: "standalone-marker",
+      apply: "build",
+      generateBundle() {
+        this.emitFile({ type: "asset", fileName: "standalone.txt", source: "standalone" });
+      },
+    },
     // SEC-ENV-01: CSP добавляется только в production-сборку (apply: "build"),
     // поэтому dev-сервер и HMR остаются без ограничений.
     createCspPlugin({ extraConnectSrc: [
@@ -71,7 +79,9 @@ export default defineConfig(({ mode }) => {
       workbox: {
         cleanupOutdatedCaches: true,
         clientsClaim: true,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3}"],
+        // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
+        skipWaiting: false,
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,wav,woff,woff2}"],
         globIgnores: ["**/og-image.png", "**/design-preview.html"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией

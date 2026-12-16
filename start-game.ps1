@@ -2,7 +2,7 @@
     [switch]$ForceBuild,
     [switch]$NoBrowser,
     [switch]$CheckOnly,
-    [int]$Port = $(if ($env:PORT) { [int]$env:PORT } else { 1999 })
+    [ValidateRange(1,65535)][int]$Port = $(if ($env:PORT) { [int]$env:PORT } else { 1999 })
 )
 
 $ErrorActionPreference = "Stop"
@@ -26,7 +26,7 @@ Write-Host "==============================================================" -For
 if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
     Write-Host ""
     Write-Host "[ОШИБКА] Node.js не найден в системе (PATH)." -ForegroundColor Red
-    Write-Host "Установите Node.js LTS (20+ / 22+ / 24+) с https://nodejs.org/ и повторите запуск." -ForegroundColor Yellow
+    Write-Host "Установите Node.js 24 LTS с https://nodejs.org/ и повторите запуск." -ForegroundColor Yellow
     exit 1
 }
 
@@ -72,6 +72,9 @@ function Test-DistNeedsRebuild {
     $distIndex    = Join-Path $distDir "index.html"
     $distSw       = Join-Path $distDir "sw.js"
     $distManifest = Join-Path $distDir "manifest.webmanifest"
+    if (-not (Test-Path -LiteralPath (Join-Path $distDir "standalone.txt"))) {
+        return @{ Rebuild = $true; Reason = "нужна локальная сборка для LAN" }
+    }
 
     if (-not (Test-Path -LiteralPath $distIndex) -or
         -not (Test-Path -LiteralPath $distSw) -or
@@ -92,7 +95,7 @@ function Test-DistNeedsRebuild {
         ".env",
         ".env.local",
         ".env.standalone",
-        ".env.production"
+        ".env.standalone.local"
     )
 
     foreach ($relFile in $configFiles) {
@@ -127,29 +130,36 @@ function Test-DistNeedsRebuild {
 }
 
 # 2. Проверка: возможно, игровой сервер уже запущен в другом окне
-if (-not $ForceBuild -and (Test-LocalPortOpen -TargetPort $Port)) {
+if (Test-LocalPortOpen -TargetPort $Port) {
+    $health = $null
     try {
-        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 2
-        if ($null -ne $health -and $health.ok -eq $true) {
-            Write-Host ""
-            Write-Host "[ГОТОВО] Игровой сервер уже запущен на порту $Port!" -ForegroundColor Green
-            Write-Host "  -> ПК / ТВ: http://localhost:$Port" -ForegroundColor White
-            if ($health.lanHosts) {
-                foreach ($lan in $health.lanHosts) {
-                    Write-Host "  -> Смартфоны (Wi-Fi / LAN): http://$lan" -ForegroundColor White
-                }
-            }
-            if (-not $NoBrowser -and -not $CheckOnly) {
-                Write-Host ""
-                Write-Host "Открываем игру в браузере по умолчанию..." -ForegroundColor Cyan
-                $browserHost = if ($health.lanHosts -and $health.lanHosts.Count -gt 0) { $health.lanHosts[0] } else { "localhost:$Port" }
-                Start-Process "http://$browserHost" | Out-Null
-            }
-            exit 0
-        }
+        $health = Invoke-RestMethod -Uri "http://127.0.0.1:$Port/health" -Method Get -TimeoutSec 2 -MaximumRedirection 0
     } catch {
-        # Порт занят сторонним процессом — server-standalone.mjs выведет подробную инструкцию EADDRINUSE
+        # Занятый порт без ответа игры обрабатывается ниже.
     }
+    if ($health.service -eq "detective-game-standalone" -and $health.ok -eq $true -and $health.port -eq $Port) {
+        if ($ForceBuild) {
+            Write-Host "Перед -ForceBuild остановите игру на порту $Port через Ctrl+C." -ForegroundColor Yellow
+            exit 1
+        }
+        Write-Host ""
+        Write-Host "[ГОТОВО] Игровой сервер уже запущен на порту $Port!" -ForegroundColor Green
+        Write-Host "  -> Этот ПК: http://localhost:$Port" -ForegroundColor White
+        if ($health.lanHosts) {
+            foreach ($lan in $health.lanHosts) {
+                Write-Host "  -> ТВ и смартфоны-контроллеры (Wi-Fi / LAN): http://$lan" -ForegroundColor White
+            }
+        }
+        if (-not $NoBrowser -and -not $CheckOnly) {
+            Write-Host ""
+            Write-Host "Открываем игру в браузере по умолчанию..." -ForegroundColor Cyan
+            $browserHost = if ($health.lanHosts -and $health.lanHosts.Count -gt 0) { $health.lanHosts[0] } else { "localhost:$Port" }
+            Start-Process "http://$browserHost" | Out-Null
+        }
+        exit 0
+    }
+    Write-Host "[ОШИБКА] Порт $Port занят. Игра не обнаружена. Выберите свободный порт, например START_GAME.bat -Port 21999." -ForegroundColor Red
+    exit 1
 }
 
 # 3. Проверка наличия и свежести сборки dist/

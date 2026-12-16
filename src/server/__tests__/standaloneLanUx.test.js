@@ -34,6 +34,19 @@ describe("PWA Manifest & Base Path Configuration", () => {
 });
 
 describe("Standalone Server LAN & Startup UX", () => {
+  it("предпочитает частный Wi-Fi, учитывает привязку и не предлагает VPN для ТВ", () => {
+    const lanAddresses = getLocalLanAddresses({
+      Ethernet: [{ family: 4, address: "192.168.0.5" }],
+      "Wi-Fi": [{ family: 4, address: "10.0.0.8" }],
+      OpenVPN: [{ family: 4, address: "192.168.2.1" }],
+    });
+    expect(lanAddresses[0].address).toBe("10.0.0.8");
+    const banner = (host) => formatStartupBanner({ port: 2001, host, lanAddresses });
+    expect(banner("0.0.0.0")).not.toContain("192.168.2.1");
+    expect(banner("192.168.0.5")).not.toContain("10.0.0.8");
+    expect(banner("127.0.0.1")).not.toContain("192.168.0.5");
+  });
+
   it("сортирует реальные Wi-Fi/LAN IPv4 адреса выше виртуальных адаптеров и отсекает loopback/APIPA", () => {
     const fakeInterfaces = {
       "vEthernet (WSL)": [

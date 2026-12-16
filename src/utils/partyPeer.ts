@@ -645,22 +645,16 @@ class PartyService {
     }
 
     this.stopConnectTimer?.();
-    if (!this.reconnectTimeout) this.reconnectAttempts = 0;
     const savedClientType = clientType || this.clientType;
     const saved = !savedClientType && clientId ? readRoomSession() : null;
     const restore = saved && saved.roomCode === roomCode && saved.clientId === clientId ? saved : null;
     const sameSlot = this.roomCode === roomCode && this.myClientId === clientId;
+    if (!sameSlot || this.isSessionSuperseded) this.reconnectAttempts = 0;
     const previousAuthToken = (sameSlot && this.authToken) || restore?.authToken ||
       (savedClientType ? safeSessionStorage.getItem(`crime_city_auth_${roomCode}`) : null);
     const previousHostToken = (sameSlot && this.hostToken) || restore?.hostToken || null;
 
     if (this.socket) {
-      try {
-        this.socket.onclose = null;
-        this.socket.onerror = null;
-        this.socket.onmessage = null;
-        this.socket.onopen = null;
-      } catch (_) {}
       this.closeConnection(!sameSlot);
     }
     this.setupVisibilityListener();
@@ -743,7 +737,7 @@ class PartyService {
           this.lastPongAt = Date.now();
           this.pingInterval = setInterval(() => {
             if (this.socket === ws && ws.readyState === WebSocket.OPEN) {
-              if (Date.now() - this.lastPongAt >= heartbeatIntervalMs * 2) {
+              if (this.heartbeatExpired()) {
                 this.stopHeartbeat();
                 try {
                   ws.close();
@@ -992,20 +986,7 @@ class PartyService {
               baseDelay * Math.pow(1.5, this.reconnectAttempts - 1),
               GAME_CONFIG.NETWORK.RECONNECT.MAX_DELAY_MS || 10000
             );
-            this.reconnectTimeout = setTimeout(() => {
-              if (!this.isExplicitDisconnect && this.roomCode) {
-                this.connect(
-                  this.roomCode,
-                  this.nick,
-                  this.isHost,
-                  this.mode,
-                  this.myClientId,
-                  this.clientType || undefined,
-                  this.isPrivate,
-                  this.morseCode || undefined
-                );
-              }
-            }, delay);
+            this.reconnectTimeout = setTimeout(() => this.reconnectRoom(), delay);
           } else if (this.isSessionSuperseded) {
             // Замещённая сессия: сообщаем «не подключены» без попыток реконнекта.
             this.onConnectionStateChange?.({
@@ -1051,28 +1032,36 @@ class PartyService {
     this.onError?.({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
   }
 
+  private heartbeatExpired(): boolean {
+    return Date.now() - this.lastPongAt >= GAME_CONFIG.NETWORK.RECONNECT.HEARTBEAT_INTERVAL_MS * 2;
+  }
+
+  private reconnectRoom(): void {
+    if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded ||
+        this.socket?.readyState === WebSocket.CONNECTING) return;
+
+    // Меняем только транспорт, сохраняя сессию, очередь и счётчик повторов.
+    this.stopHeartbeat();
+    this.closeSocket();
+    this.reconnectAttempts = Math.max(1, this.reconnectAttempts);
+    this.connect(this.roomCode, this.nick, this.isHost, this.mode, this.myClientId,
+      this.clientType || undefined, this.isPrivate, this.morseCode || undefined);
+  }
+
   ensureConnection(): void {
-    if (!this.roomCode) return;
-    // Замещённую сессию не восстанавливаем автоматически (фокус вкладки, visibility).
-    if (this.isSessionSuperseded) return;
+    if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded) return;
     if ((this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER") &&
         this.reconnectTimeout) return;
 
-    if (
-      !this.socket ||
-      this.socket.readyState === WebSocket.CLOSED ||
-      this.socket.readyState === WebSocket.CLOSING
-    ) {
-      console.log("[PartyService] Reconnecting due to visibility resume...");
-      this.connect(this.roomCode, this.nick, this.isHost, this.mode, this.myClientId, this.clientType || undefined);
-    } else if (this.socket.readyState === WebSocket.OPEN) {
+    if (this.socket?.readyState === WebSocket.OPEN && !this.heartbeatExpired()) {
       try {
         this.socket.send(JSON.stringify({ type: "PING" }));
+        return;
       } catch (err) {
         console.warn("[PartyService] Ping failed on ensureConnection, reconnecting...", err);
-        this.connect(this.roomCode, this.nick, this.isHost, this.mode, this.myClientId, this.clientType || undefined);
       }
     }
+    this.reconnectRoom();
   }
 
   private stopHeartbeat(): void {
@@ -1108,18 +1097,7 @@ class PartyService {
         }
       } catch (_) {}
     }
-    if (this.socket) {
-      try {
-        this.socket.onclose = null;
-        this.socket.onerror = null;
-        this.socket.onmessage = null;
-        this.socket.onopen = null;
-        this.socket.close();
-      } catch (err) {
-        console.warn("[PartyService] Error closing socket:", err);
-      }
-      this.socket = null;
-    }
+    this.closeSocket();
     if (leaveRoom) this.clearRoomSession();
     this.roomCode = "";
     this.morseCode = null;
@@ -1134,6 +1112,18 @@ class PartyService {
       attempt: 0,
       maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
     });
+  }
+
+  private closeSocket(): void {
+    const ws = this.socket;
+    if (!ws) return;
+    this.socket = null;
+    ws.onclose = ws.onerror = ws.onmessage = ws.onopen = null;
+    try {
+      ws.close();
+    } catch (err) {
+      console.warn("[PartyService] Error closing socket:", err);
+    }
   }
 
   private recoveryGuest = false;

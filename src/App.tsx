@@ -555,6 +555,7 @@ export default function App() {
     handleExitToMenu: exitToMenuMultiplayer,
     isTurnTimerPaused,
     turnTimerRemainingMs,
+    turnClock,
     isDualDisconnectPaused,
     dualDisconnectGraceMs,
     isMatchAnnulled,
@@ -905,9 +906,9 @@ export default function App() {
   return (
     <MotionConfig reducedMotion="user">
     <BannerViewerProvider>
-      <div className="fixed inset-0 w-full h-full flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
-        {/* Фоновые сферы не должны расширять прокручиваемую область экрана. */}
-        <div aria-hidden="true" className="absolute inset-0 overflow-clip pointer-events-none">
+      <div className="fixed inset-0 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none relative">
+        {/* Фоновые сферы скрыты на мобильных экранах (< 640px) для лёгкого рендеринга iOS WebKit. */}
+        <div aria-hidden="true" className="hidden sm:block absolute inset-0 overflow-clip pointer-events-none">
           <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
           <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
           <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
@@ -1213,7 +1214,7 @@ export default function App() {
                     onBackToMenu={handleExitToMenu}
                     gameState={gameState}
                     readOnly={tvPartyState === "TV_BOARD"}
-                    turnTimerRemainingMs={turnTimerRemainingMs}
+                    turnClock={turnClock}
                     isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
                     onRematch={() => gameState.opponent === "ONLINE"
                       ? requestRematch("SAME")

@@ -1,7 +1,8 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
 import { getRoleName } from "../../constants/gameMeta";
 import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer";
+import type { TurnClock } from "../../utils/useMultiplayer";
 import type { GameAction } from "../../types/multiplayer";
 import type { DuelCharacter } from "../../types/duel";
 import type { GameState, Character } from "../../types/game";
@@ -20,6 +21,7 @@ interface DuelScreenProps {
   gameState: GameState;
   onDispatchAction: (action: GameAction) => void;
   onRematch: () => void;
+  turnClock?: TurnClock;
   turnTimerRemainingMs?: number | null;
   isTurnTimerPaused?: boolean;
   readOnly?: boolean;
@@ -59,11 +61,48 @@ const Icons = {
   ),
 };
 
+const noSubscription = () => () => {};
+const subscribeGameTime = (listener: () => void) => gameTimerService.subscribe(listener);
+
+function DuelTimers({ isOnline, turnClock, remainingMs, start }: {
+  isOnline: boolean;
+  turnClock?: TurnClock;
+  remainingMs?: number | null;
+  start: number;
+}) {
+  const elapsed = useGameTimerDisplay();
+  const ms = useSyncExternalStore(turnClock?.subscribe ?? noSubscription, () =>
+    turnClock ? turnClock.getSnapshot() : remainingMs
+  );
+  const turnSeconds = isOnline
+    ? Math.ceil((ms ?? TURN_TIME_LIMIT_SECONDS * 1000) / 1000)
+    : Math.max(0, TURN_TIME_LIMIT_SECONDS - (elapsed - start));
+  const isTurnUrgent = turnSeconds <= 5;
+  return (
+    <div className="flex items-center gap-1.5 shrink-0">
+      <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs lg:text-base font-mono tabular-nums text-zinc-200">
+        <Icons.Clock />
+        <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
+      </div>
+      <div
+        className={`px-2 py-1 rounded-xl text-xs lg:text-base font-mono font-bold tabular-nums border ${
+          isTurnUrgent
+            ? "bg-rose-950/70 border-rose-500 text-rose-300"
+            : "bg-background-panel border-white/15 text-zinc-200"
+        }`}
+      >
+        {turnSeconds}s
+      </div>
+    </div>
+  );
+}
+
 export const DuelScreen = ({
   onBackToMenu,
   gameState,
   onDispatchAction,
   onRematch,
+  turnClock,
   turnTimerRemainingMs,
   isTurnTimerPaused = false,
   readOnly = false,
@@ -81,8 +120,7 @@ export const DuelScreen = ({
     !gameState.winner && !isPrivacyCurtainActive
   );
 
-  const elapsed = useGameTimerDisplay();
-  const [turnStart, setTurnStart] = useState({ role: gameState.currentTurn, elapsed });
+  const [turnStart, setTurnStart] = useState(() => ({ role: gameState.currentTurn, elapsed: gameTimerService.getElapsedSeconds() }));
   useEffect(() => {
     setTurnStart({ role: gameState.currentTurn, elapsed: gameTimerService.getElapsedSeconds() });
     setIsCatalogOpen(false);
@@ -90,19 +128,25 @@ export const DuelScreen = ({
     setAccuseTarget(null);
   }, [gameState.currentTurn, gameState.winner]);
 
-  const turnElapsed = turnStart.role === gameState.currentTurn ? elapsed - turnStart.elapsed : 0;
-  const turnSeconds = isOnline
-    ? Math.ceil((turnTimerRemainingMs ?? TURN_TIME_LIMIT_SECONDS * 1000) / 1000)
-    : Math.max(0, TURN_TIME_LIMIT_SECONDS - turnElapsed);
+  const start = turnStart.role === gameState.currentTurn ? turnStart.elapsed : gameTimerService.getElapsedSeconds();
+  // Поле реагирует только на истечение времени. Секунды обновляет DuelTimers.
+  const timeout = useSyncExternalStore(
+    isOnline ? turnClock?.subscribe ?? noSubscription : subscribeGameTime,
+    () => {
+      if (isOnline) return (turnClock ? turnClock.getSnapshot() : turnTimerRemainingMs) === 0 ? "turn" : null;
+      const elapsed = gameTimerService.getElapsedSeconds();
+      if (elapsed >= OFFLINE_MATCH_SECONDS) return "match";
+      return elapsed - start >= TURN_TIME_LIMIT_SECONDS ? "turn" : null;
+    },
+  );
   const canAct = !readOnly && !gameState.winner && !isTurnTimerPaused &&
-    playerRole === gameState.currentTurn && turnSeconds > 0;
+    playerRole === gameState.currentTurn && !timeout;
 
-  // Только офлайн. По сети истечение хода определяет сервер.
   useEffect(() => {
-    if (isOnline || gameState.winner) return;
-    if (elapsed >= OFFLINE_MATCH_SECONDS) onDispatchAction({ type: "RESOLVE_DUEL_TIE_BREAK" });
-    else if (turnSeconds === 0) onDispatchAction({ type: "TURN_TIMEOUT" });
-  }, [elapsed, turnSeconds, isOnline, gameState.winner, onDispatchAction]);
+    if (isOnline || gameState.winner || !timeout) return;
+    if (timeout === "match") onDispatchAction({ type: "RESOLVE_DUEL_TIE_BREAK" });
+    else onDispatchAction({ type: "TURN_TIMEOUT" });
+  }, [timeout, isOnline, gameState.winner, onDispatchAction]);
 
   const board = useMemo(() => gameState.board.flat().flatMap(card => {
     const character = DUEL_CHARACTERS.find(c => c.id === card.id);
@@ -144,7 +188,7 @@ export const DuelScreen = ({
       onDismiss={() => onDispatchAction({ type: "CONFIRM_TURN_READY" })} />;
   }
 
-  const isTurnUrgent = turnSeconds <= 5;
+
   const maxAcc = state.maxAccusations || 3;
   const currentAccusedCount = state.accusedTargets?.[state.currentTurn]?.length || 0;
   const remainingAttempts = Math.max(0, maxAcc - currentAccusedCount);
@@ -153,7 +197,7 @@ export const DuelScreen = ({
     : null;
 
   return (
-    <div className="h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between p-3 pt-[max(0.75rem,env(safe-area-inset-top))] select-none overflow-hidden relative">
+    <div className="h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:p-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
       <header className="w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-2 shrink-0 pb-2 border-b border-white/10">
         <button
@@ -189,22 +233,7 @@ export const DuelScreen = ({
           </div>
         </div>
 
-        {/* Timers */}
-        <div className="flex items-center gap-1.5 shrink-0">
-          <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2.5 py-1 rounded-xl text-xs lg:text-base font-mono tabular-nums text-zinc-200">
-            <Icons.Clock />
-            <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
-          </div>
-          <div
-            className={`px-2 py-1 rounded-xl text-xs lg:text-base font-mono font-bold tabular-nums border ${
-              isTurnUrgent
-                ? "bg-rose-950/70 border-rose-500 text-rose-300"
-                : "bg-background-panel border-white/15 text-zinc-200"
-            }`}
-          >
-            {turnSeconds}s
-          </div>
-        </div>
+        <DuelTimers isOnline={isOnline} turnClock={turnClock} remainingMs={turnTimerRemainingMs} start={start} />
       </header>
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}

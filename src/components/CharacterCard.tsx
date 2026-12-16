@@ -173,7 +173,7 @@ const CharacterCardComponent = ({
               <img
                 src={imageAsset}
                 alt={character.name}
-                className={`w-full h-full object-cover rounded-md pointer-events-none ${
+                className={`w-full h-full object-cover rounded-neo-card-compact pointer-events-none ${
                   isDead
                     ? "opacity-80 grayscale contrast-110 brightness-50"
                     : "opacity-75 grayscale contrast-125"
@@ -212,7 +212,7 @@ const CharacterCardComponent = ({
             return (
               <span
                 data-testid="my-character-badge"
-                className={`character-self -rotate-3 font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-[3px] tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
+                className={`character-self -rotate-3 font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-md tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
                   isRed ? "bg-rose-600" : "bg-blue-600"
                 }`}
               >

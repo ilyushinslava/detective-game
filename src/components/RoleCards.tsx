@@ -108,7 +108,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
     <div className={containerClass}>
       {showKillerCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-2 transition-all duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
             isKillerActive
               ? "border-rose-500/60 border-t-rose-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(225,29,72,0.32)]"
               : "border-t-white/25"
@@ -135,11 +135,11 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             }}
           >
             <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
-              <span className="text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-2 py-0.5 rounded-md shrink-0 tracking-wider whitespace-nowrap shadow-sm">
+              <span className="text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm">
                 {role1Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role1Name}
               </span>
               <span
-                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
                   isKillerActive
                     ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
                     : "text-zinc-300 bg-black/60 border-white/10"
@@ -223,7 +223,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
       {showDetectiveCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-2 transition-all duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 p-2 sm:p-2.5 md:p-3 neo-card rounded-neo-panel flex flex-col justify-between gap-1.5 sm:gap-2 transition-all duration-200 ${
             isDetectiveActive
               ? "border-blue-500/60 border-t-blue-300/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_12px_30px_rgba(37,99,235,0.32)]"
               : "border-t-white/25"
@@ -250,11 +250,11 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             }}
           >
             <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
-              <span className="text-xs font-display font-bold uppercase px-2 py-0.5 rounded-md shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
+              <span className="text-xs font-display font-bold uppercase px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
                 {role2Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role2Name}
               </span>
               <span
-                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded border ${
+                className={`text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
                   isDetectiveActive
                     ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
                     : "text-zinc-300 bg-black/60 border-white/10"

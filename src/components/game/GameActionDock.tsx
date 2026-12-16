@@ -164,7 +164,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           <button
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
-            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-danger active:scale-[0.97] rounded-xl ${ACTION_BTN_TYPOGRAPHY} transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1.5 select-none shadow-md ${
+            className={`min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 neo-button-danger active:scale-[0.97] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} transition-all cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 flex items-center justify-center gap-1.5 select-none shadow-md ${
               layout === "horizontal" ? "flex-1" : "w-full"
             } ${getColSpan(idx)}`}
           >
@@ -248,7 +248,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
 }) => {
   void logContainerRef;
   return (
-    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-border-subtle bg-background-surface/90 backdrop-blur-xl px-2 pt-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header">
+    <footer className="match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t border-border-subtle bg-background-surface/95 sm:bg-background-surface/90 sm:backdrop-blur-xl px-2 pt-1.5 sm:pt-2 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header">
       <div className="flex-1 flex flex-col justify-center min-w-0">
         <GameActionButtons
           gameState={gameState}

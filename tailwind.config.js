@@ -59,7 +59,9 @@ export default {
       borderRadius: {
         'neo-panel': 'var(--neo-radius-panel)',
         'neo-panel-large': 'var(--neo-radius-panel-large)',
+        'neo-card': 'var(--neo-radius-card)',
         'neo-control': 'var(--neo-radius-control)',
+        'neo-badge': 'var(--neo-radius-badge)',
         'neo-card-compact': 'var(--neo-radius-card-compact)',
         'neo-pill': 'var(--neo-radius-pill)',
       },

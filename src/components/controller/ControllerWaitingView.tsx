@@ -72,7 +72,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   return (
     <div
       data-testid="controller-waiting"
-      className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
+      className="flex h-[100dvh] min-h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
       style={{ overscrollBehavior: "none", touchAction: "manipulation" }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -105,10 +105,10 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               onClick={onToggleLocalSfx}
               aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
               title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl border flex items-center justify-center transition active:scale-95 cursor-pointer backdrop-blur-md ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control border flex items-center justify-center transition active:scale-95 cursor-pointer sm:backdrop-blur-md ${
                 isLocalSfxEnabled
-                  ? 'bg-blue-950/80 border-blue-500/60 text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]'
-                  : 'bg-zinc-900/85 border-white/15 text-zinc-300 hover:text-white hover:border-white/25'
+                  ? 'bg-blue-950/90 border-blue-500/60 text-blue-400 shadow-[0_0_12px_rgba(37,99,235,0.3)]'
+                  : 'bg-background-panel/95 border-white/15 text-zinc-300 hover:text-white hover:border-white/25'
               }`}
             >
               {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
@@ -122,7 +122,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               triggerHaptic("light");
               setIsNotebookOpen(true);
             }}
-            className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-xl bg-zinc-900/90 border border-white/15 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md flex items-center justify-center gap-1.5"
+            className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-neo-control bg-background-panel/95 border border-white/15 text-xs font-sans font-bold uppercase tracking-wider text-zinc-200 hover:border-blue-400 hover:text-white transition shadow-sm active:scale-95 cursor-pointer sm:backdrop-blur-md flex items-center justify-center gap-1.5"
           >
             <ControllerIcons.Notebook />
             <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
@@ -138,7 +138,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 onOpenTvRemote();
               }}
               title="ТВ Пульт Хоста"
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-xl bg-blue-950/80 border border-blue-500/60 text-blue-400 hover:text-white hover:border-blue-400 flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer backdrop-blur-md"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-blue-950/90 border border-blue-500/60 text-blue-400 hover:text-white hover:border-blue-400 flex items-center justify-center transition shadow-sm active:scale-95 cursor-pointer sm:backdrop-blur-md"
             >
               <UiIcons.Tv className="w-4 h-4" />
             </button>
@@ -152,7 +152,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 triggerHaptic("light");
                 onExit();
               }}
-              className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition active:scale-95 cursor-pointer flex items-center justify-center rounded-lg hover:bg-zinc-900/60"
+              className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition active:scale-95 cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/60"
             >
               Выход
             </button>

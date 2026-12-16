@@ -17,9 +17,10 @@ export interface GameTopHeaderProps {
   onOpenRules?: () => void;
   setIsMenuOpen: (open: boolean) => void;
   onReset: () => void;
+  isOpponentConnected?: boolean;
 }
 
-const headerTarget = "flex min-w-11 h-11 shrink-0 items-center justify-center touch-manipulation cursor-pointer active:scale-95";
+const headerTarget = "flex min-w-11 min-h-[44px] h-11 shrink-0 items-center justify-center touch-manipulation cursor-pointer active:scale-95";
 const headerFace = "relative flex items-center justify-center rounded-neo-control neo-card-interactive border-t-white/25 shadow-md text-xs font-bold hover:text-white";
 const iconFace = `${headerFace} w-9 h-9 sm:w-11 sm:h-11 md:text-sm text-zinc-300`;
 
@@ -38,11 +39,23 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   onOpenRules,
   setIsMenuOpen,
   onReset,
+  isOpponentConnected,
 }) => {
   const liveSeconds = useGameTimerDisplay();
   const displaySeconds = secondsElapsed !== undefined ? secondsElapsed : liveSeconds;
+  const isOnline = gameState.opponent === "ONLINE";
+  const isConnected = isOpponentConnected !== false;
+  const phaseLabel =
+    gameState.winner === null
+      ? gameState.phase === "SHIFT"
+        ? "Сдвиг"
+        : gameState.phase === "ACTION"
+          ? "Действие"
+          : null
+      : null;
+
   return (
-    <header className="match-header relative w-full px-2 sm:px-3 md:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2 md:py-3 border-b border-border-subtle bg-background-surface/85 backdrop-blur-xl grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
+    <header className="match-header relative w-full px-1.5 sm:px-3 md:px-6 pt-[max(0.5rem,env(safe-area-inset-top))] pb-1.5 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-2 md:py-3 border-b border-border-subtle bg-background-surface/95 sm:bg-background-surface/85 sm:backdrop-blur-xl grid grid-cols-[auto_minmax(0,1fr)_auto] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-1 sm:gap-2">
       <div className="flex items-center gap-0 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           onClick={() => setIsMenuOpen(true)}
@@ -84,7 +97,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
         )}
       </div>
 
-      <div className="col-span-2 row-start-2 sm:col-span-1 sm:row-start-auto flex-1 min-w-0 flex justify-center items-center px-0.5 sm:px-1 z-0">
+      <div className="flex-1 min-w-0 flex justify-center items-center px-0.5 sm:px-1 z-0">
         {(() => {
           const isThreatTone =
             gameState.winner === "KILLER" ||
@@ -110,10 +123,22 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
               }`}
             >
               <div className="neo-clearance-spine" aria-hidden="true" />
-              <div className="relative z-10 flex items-center gap-1.5 sm:gap-2 px-2.5 sm:px-3.5 py-1 sm:py-1.5 min-w-0">
+              <div className="relative z-10 flex items-center gap-1 sm:gap-2 px-1.5 sm:px-3 py-1 sm:py-1.5 min-w-0">
+                {isOnline && (
+                  <span
+                    role="img"
+                    aria-label={isConnected ? "В сети" : "Переподключение"}
+                    title={isConnected ? "В сети" : "Переподключение"}
+                    className={`w-2 h-2 rounded-full shrink-0 ${
+                      isConnected
+                        ? "bg-emerald-400"
+                        : "bg-rose-500 animate-pulse"
+                    }`}
+                  />
+                )}
                 <span
                   aria-hidden="true"
-                  className={`shrink-0 ${isThreatTone ? "text-rose-300" : "text-blue-300"}`}
+                  className={`hidden xs:inline-flex shrink-0 ${isThreatTone ? "text-rose-300" : "text-blue-300"}`}
                 >
                   {isThreatTone ? (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-3.5 h-3.5 sm:w-4 sm:h-4">
@@ -130,22 +155,29 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                     </svg>
                   )}
                 </span>
-                <span className="min-w-0 font-display text-xs sm:text-sm md:text-base font-bold tracking-wider uppercase text-white break-words text-center leading-tight">
-                  {turnTitle}
-                </span>
+                <div className="min-w-0 flex flex-wrap items-center justify-center gap-x-1.5 gap-y-0">
+                  <span className="min-w-0 font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white break-words text-center leading-tight">
+                    {turnTitle}
+                  </span>
+                  {phaseLabel && (
+                    <span className="hidden sm:inline font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
+                      · {phaseLabel}
+                    </span>
+                  )}
+                </div>
+              </div>
+              <div
+                data-testid="game-timer"
+                className="neo-clearance-timer relative z-10 flex items-center justify-center px-1.5 sm:px-2.5 md:px-3 text-[11px] sm:text-xs md:text-sm font-mono font-bold tabular-nums text-zinc-100 tracking-wider shrink-0"
+              >
+                {formatTimer(displaySeconds)}
               </div>
             </div>
           );
         })()}
       </div>
 
-      <div className="col-start-2 row-start-1 sm:col-start-auto sm:row-start-auto flex justify-end items-center gap-0 sm:gap-1.5 md:gap-3 min-w-0 z-10">
-        <div
-          data-testid="game-timer"
-          className="neo-clearance-timer flex items-center justify-center rounded-lg border border-white/15 px-1 sm:px-2.5 py-0.5 md:py-0 md:px-3.5 h-8 md:h-11 text-xs md:text-sm font-mono font-bold tabular-nums text-zinc-100 tracking-wider shadow-md shrink-0"
-        >
-          {formatTimer(displaySeconds)}
-        </div>
+      <div className="flex justify-end items-center gap-0 sm:gap-1.5 md:gap-3 min-w-0 z-10">
         <button
           onClick={() => {
             setIsLogOpen(true);

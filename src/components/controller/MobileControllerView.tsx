@@ -72,6 +72,36 @@ type ActionDef = ActionDescriptor;
 // Время авто-скрытия инлайн-плашки причины отказа действия (мс).
 const CONTROLLER_REJECT_NOTICE_MS = 4500;
 
+function ReconnectCountdown({ seconds }: { seconds: number }) {
+  const [graceSecondsLeft, setGraceSecondsLeft] = useState(seconds);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setGraceSecondsLeft(prev => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, []);
+
+  return (
+    <>
+      <div className="text-4xl font-mono font-black text-white tracking-widest mb-2">
+        00:{graceSecondsLeft.toString().padStart(2, '0')}
+      </div>
+
+      <h3 className="font-display text-base font-black uppercase tracking-wider text-zinc-100 mb-2">
+        ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА
+      </h3>
+
+      <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
+        <div
+          className="h-full bg-blue-500 transition-all duration-1000 ease-linear rounded-full"
+          style={{ width: `${Math.min(100, Math.max(0, (graceSecondsLeft / 60) * 100))}%` }}
+        />
+      </div>
+    </>
+  );
+}
+
 export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   gameState,
   playerRole,
@@ -273,7 +303,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [internalLocalDisconnected, setInternalLocalDisconnected] = useState(false);
   const [internalReconnectAttempt, setInternalReconnectAttempt] = useState(0);
   const [internalDisconnectedOpponent, setInternalDisconnectedOpponent] = useState<{ graceTimeoutSec: number } | null>(null);
-  const [graceSecondsLeft, setGraceSecondsLeft] = useState(TURN_GRACE_PERIOD_SECONDS);
 
   const activeLocalDisconnected = propIsLocalDisconnected ?? internalLocalDisconnected;
 
@@ -295,7 +324,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     };
     const handleDisc = (info: { graceTimeoutSec: number }) => {
       setInternalDisconnectedOpponent(info);
-      setGraceSecondsLeft(info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS);
     };
     const handleRec = () => {
       setInternalDisconnectedOpponent(null);
@@ -389,14 +417,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       }
     };
   }, []);
-
-  useEffect(() => {
-    if (!activeDisconnectedOpponent) return;
-    const interval = setInterval(() => {
-      setGraceSecondsLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeDisconnectedOpponent]);
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
   const [isHandSheetOpen, setIsHandSheetOpen] = useState(false);
@@ -968,20 +988,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
             </div>
 
-            <div className="text-4xl font-mono font-black text-white tracking-widest mb-2">
-              00:{graceSecondsLeft.toString().padStart(2, '0')}
-            </div>
-
-            <h3 className="font-display text-base font-black uppercase tracking-wider text-zinc-100 mb-2">
-              ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА
-            </h3>
-
-            <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
-              <div
-                className="h-full bg-blue-500 transition-all duration-1000 ease-linear rounded-full"
-                style={{ width: `${Math.min(100, Math.max(0, (graceSecondsLeft / 60) * 100))}%` }}
-              />
-            </div>
+            <ReconnectCountdown
+              key={activeDisconnectedOpponent.graceTimeoutSec}
+              seconds={activeDisconnectedOpponent.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS}
+            />
 
             <p className="text-xs text-zinc-400 leading-relaxed mt-2 mb-1">
               Игрок временно вне сети. Ход матча приостановлен.
@@ -1180,7 +1190,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   return (
     <div
-      className="controller-match flex h-[100dvh] w-full max-w-full flex-col gap-1.5 sm:gap-2 bg-background-controller px-3 sm:px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-hidden font-sans relative overscroll-none touch-manipulation"
+      className="controller-match flex h-[100dvh] min-h-[100dvh] w-full max-w-full flex-col gap-1.5 sm:gap-2 bg-background-controller px-3 sm:px-5 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-hidden font-sans relative overscroll-none touch-manipulation"
       style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
@@ -1254,7 +1264,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 <div className="min-w-0 flex-1 flex flex-col gap-0.5">
                   <div className="flex items-center gap-1.5 min-w-0">
                     <span
-                      className={`font-display text-[11px] sm:text-xs font-bold uppercase px-1.5 py-0.5 rounded tracking-wider min-w-0 break-words ${
+                      className={`font-display text-[11px] sm:text-xs font-bold uppercase px-1.5 py-0.5 rounded-neo-badge tracking-wider min-w-0 break-words ${
                         isKiller
                           ? 'bg-rose-950/90 border border-rose-500/60 text-rose-100'
                           : 'bg-blue-950/90 border border-blue-500/60 text-blue-100'
@@ -1282,7 +1292,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     }
                     setIsPeekingCharacter((prev) => !prev);
                   }}
-                  className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-lg border flex items-center justify-center transition cursor-pointer active:scale-95 ${
+                  className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-neo-control border flex items-center justify-center transition cursor-pointer active:scale-95 ${
                     isPeekingCharacter
                       ? isKiller
                         ? 'bg-rose-950/85 border-rose-500/70 text-rose-200'
@@ -1294,8 +1304,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 </button>
               </div>
 
-              {/* Перфорация к условию победы */}
-              <div className="neo-dossier-perforation px-2 py-1 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-none">
+              {/* Перфорация к условию победы (на мобильных раскрывается при просмотре роли для экономии высоты) */}
+              <div
+                className={`neo-dossier-perforation px-2 py-1 items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-none ${
+                  isPeekingCharacter ? 'flex' : 'hidden sm:flex'
+                }`}
+              >
                 <span className="whitespace-normal break-words">{winConditionLabel}</span>
                 <span className={isPeekingCharacter ? (isKiller ? 'text-rose-300' : 'text-blue-300') : 'text-zinc-400'}>
                   {isPeekingCharacter ? 'РАСКРЫТО' : 'СЕКРЕТНО'}
@@ -1372,7 +1386,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 triggerHaptic('light');
                 onExit();
               }}
-              className="h-11 min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center rounded-lg hover:bg-zinc-900/40"
+              className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40"
             >
               Выход
             </button>
@@ -1390,7 +1404,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               type="button"
               data-testid="selected-target-stamp-btn"
               onClick={(e) => handleCycleDossierStamp(selectedTargetId, e)}
-              className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-md border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
+              className={`inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1 -my-2 rounded-neo-badge border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
                 marks[selectedTargetId] === 'CLEARED'
                   ? 'bg-blue-600/20 border-blue-600 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
                   : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
@@ -1417,7 +1431,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 triggerHaptic('light');
                 setActiveLocatorAnchorId(null);
               }}
-              className={`flex-1 min-h-[32px] px-2 py-1 rounded-lg border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+              className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
                 !activeLocatorAnchorId
                   ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
                   : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
@@ -1436,7 +1450,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     triggerHaptic('light');
                     setActiveLocatorAnchorId(officerId);
                   }}
-                  className={`flex-1 min-h-[32px] px-2 py-1 rounded-lg border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+                  className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
                     isActiveAnchor
                       ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
                       : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'

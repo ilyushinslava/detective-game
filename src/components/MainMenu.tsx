@@ -352,15 +352,15 @@ export const MainMenu = ({
     <div
       ref={screenContainerRef}
       onPointerDown={handleEdgePointerDown}
-      className={`flex-1 w-full h-[100dvh] flex flex-col ${screen === "HOME" ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main" : "bg-transparent"} text-zinc-100 select-none overflow-hidden custom-scrollbar relative max-w-full`}
+      className={`flex-1 w-full h-[100dvh] min-h-[100dvh] flex flex-col ${screen === "HOME" ? "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main" : "bg-transparent"} text-zinc-100 select-none overflow-hidden custom-scrollbar relative max-w-full`}
     >
       {/* Фоновый слой: Liquid-анимация на всех подэкранах кроме Главного меню (HOME) */}
       {screen !== "HOME" ? (
         <LiquidBackground />
       ) : (
         <>
-          <div className="absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
-          <div className="absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
+          <div className="hidden sm:block absolute -top-32 -left-32 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
+          <div className="hidden sm:block absolute bottom-0 -right-32 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
         </>
       )}
 
@@ -394,7 +394,7 @@ export const MainMenu = ({
         <footer className="relative z-10 shrink-0 px-3 py-1.5 flex items-center justify-center gap-2.5 border-t border-white/[0.06] bg-background-main/90 text-xs font-mono text-zinc-400">
           <span
             aria-label="Возрастное ограничение 16+"
-            className="px-2 py-0.5 rounded-md bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold tracking-wider leading-none"
+            className="px-2 py-0.5 rounded-neo-badge bg-amber-500/10 border border-amber-500/30 text-amber-300 font-bold tracking-wider leading-none"
           >
             16+
           </span>

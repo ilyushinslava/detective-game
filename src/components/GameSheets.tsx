@@ -47,7 +47,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/85 sm:bg-neo-scrim/80 sm:backdrop-blur-sm flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"
@@ -59,7 +59,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative neo-card border-t border-white/10 rounded-t-3xl p-4 max-h-[70vh] flex flex-col z-10 shadow-2xl"
+              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 max-h-[70vh] flex flex-col z-10 shadow-2xl"
             >
               <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3 shrink-0" />
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2.5 shrink-0">
@@ -72,7 +72,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                   type="button"
                   aria-label="Закрыть шторку"
                   onClick={() => setIsHandSheetOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95 touch-manipulation"
                 >
                   ✕
                 </button>
@@ -125,7 +125,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ duration: 0.2 }}
-            className="fixed inset-0 z-50 bg-neo-scrim/80 backdrop-blur-sm flex flex-col justify-end"
+            className="fixed inset-0 z-50 bg-neo-scrim/85 sm:bg-neo-scrim/80 sm:backdrop-blur-sm flex flex-col justify-end"
           >
             <div
               className="absolute inset-0"
@@ -137,7 +137,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative neo-card border-t border-white/10 rounded-t-3xl p-4 max-h-[75vh] flex flex-col z-10 shadow-2xl"
+              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 max-h-[75vh] flex flex-col z-10 shadow-2xl"
             >
               <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3 shrink-0" />
               <div className="flex items-center justify-between border-b border-white/10 pb-2.5 mb-3 shrink-0">
@@ -154,7 +154,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                   type="button"
                   aria-label="Закрыть журнал событий"
                   onClick={() => setIsLogOpen(false)}
-                  className="w-8 h-8 rounded-xl bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95"
+                  className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95 touch-manipulation"
                 >
                   ✕
                 </button>

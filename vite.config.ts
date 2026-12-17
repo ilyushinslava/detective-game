@@ -81,7 +81,7 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
         skipWaiting: false,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,wav,woff,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,wav,woff2}"],
         globIgnores: ["**/og-image.png", "**/design-preview.html"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией

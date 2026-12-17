@@ -201,7 +201,9 @@ export function openProfileStore(dbPath) {
 
         CREATE INDEX IF NOT EXISTS idx_local_profiles_mmr ON local_profiles(mmr DESC);
         CREATE INDEX IF NOT EXISTS idx_local_profiles_login ON local_profiles(login);
+        CREATE INDEX IF NOT EXISTS idx_local_profiles_login_lower ON local_profiles(lower(login));
         CREATE INDEX IF NOT EXISTS idx_local_profiles_agent_name ON local_profiles(agent_name);
+        CREATE INDEX IF NOT EXISTS idx_local_profiles_agent_lower ON local_profiles(lower(agent_name));
 
         CREATE TABLE IF NOT EXISTS local_sessions (
           token_hash TEXT PRIMARY KEY,
@@ -212,6 +214,7 @@ export function openProfileStore(dbPath) {
         );
 
         CREATE INDEX IF NOT EXISTS idx_local_sessions_profile ON local_sessions(profile_id);
+        CREATE INDEX IF NOT EXISTS idx_local_sessions_expires ON local_sessions(expires_at);
 
         CREATE TABLE IF NOT EXISTS local_matches (
           id TEXT PRIMARY KEY,
@@ -241,8 +244,6 @@ export function openProfileStore(dbPath) {
           UNIQUE(match_id, profile_id)
         );
 
-        CREATE INDEX IF NOT EXISTS idx_local_participants_profile ON local_match_participants(profile_id, created_at DESC);
-
         CREATE TABLE IF NOT EXISTS local_reward_ledger (
           tx_id TEXT PRIMARY KEY,
           profile_id TEXT NOT NULL REFERENCES local_profiles(id) ON DELETE CASCADE,
@@ -251,6 +252,14 @@ export function openProfileStore(dbPath) {
           created_at TEXT NOT NULL
         );
       `);
+
+      const participantIdxCols = db.prepare("PRAGMA index_info('idx_local_participants_profile')").all();
+      if (participantIdxCols.length > 0 && participantIdxCols.length < 3) {
+        db.exec('DROP INDEX IF EXISTS idx_local_participants_profile;');
+      }
+      db.exec(
+        'CREATE INDEX IF NOT EXISTS idx_local_participants_profile ON local_match_participants(profile_id, created_at DESC, id DESC);'
+      );
     });
   } catch (err) {
     db.close();

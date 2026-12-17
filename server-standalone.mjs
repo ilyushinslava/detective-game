@@ -6,6 +6,7 @@ import jiti from 'jiti';
 import { fileURLToPath } from 'node:url';
 import { existsSync, mkdirSync, readFileSync, statSync } from 'node:fs';
 import { dirname, extname, resolve, sep } from 'node:path';
+import { brotliCompressSync, constants as zlibConstants, gzipSync } from 'node:zlib';
 import { openMatchResultStore } from './server-match-results.mjs';
 import { createSupabaseIdentityVerifier } from './server-supabase-identity.mjs';
 import { createMatchResultSender, startMatchResultDelivery } from './server-match-delivery.mjs';
@@ -223,7 +224,53 @@ function openDefaultBrowser(url) {
   }
 }
 
-function sendStaticFile(req, res, filePath) {
+const COMPRESSIBLE_EXTS = new Set([
+  '.html',
+  '.js',
+  '.mjs',
+  '.css',
+  '.json',
+  '.webmanifest',
+  '.svg',
+  '.txt',
+  '.xml',
+  '.map',
+]);
+const staticCompressionCache = new Map();
+const MAX_STATIC_CACHE_ENTRIES = 256;
+
+function negotiateEncoding(req) {
+  const accept = String(req.headers['accept-encoding'] || '').toLowerCase();
+  if (accept.includes('br')) return 'br';
+  if (accept.includes('gzip')) return 'gzip';
+  return null;
+}
+
+function getCompressedPayload(filePath, rawData, encoding, mtimeMs) {
+  if (!encoding) return rawData;
+  const cacheKey = `${filePath}:${encoding}:${mtimeMs}`;
+  const cached = staticCompressionCache.get(cacheKey);
+  if (cached) return cached;
+
+  const compressed =
+    encoding === 'br'
+      ? brotliCompressSync(rawData, {
+          params: {
+            [zlibConstants.BROTLI_PARAM_QUALITY]: 5,
+            [zlibConstants.BROTLI_PARAM_SIZE_HINT]: rawData.length,
+          },
+        })
+      : gzipSync(rawData, { level: 6 });
+
+  if (staticCompressionCache.size >= MAX_STATIC_CACHE_ENTRIES) {
+    const oldestKey = staticCompressionCache.keys().next().value;
+    if (oldestKey) staticCompressionCache.delete(oldestKey);
+  }
+  staticCompressionCache.set(cacheKey, compressed);
+  return compressed;
+}
+
+function sendStaticFile(req, res, filePath, mtimeMs = 0) {
   const ext = extname(filePath).toLowerCase();
   const fileName = filePath.slice(filePath.lastIndexOf(sep) + 1).toLowerCase();
   const contentType = MIME_TYPES[ext] || 'application/octet-stream';
@@ -242,13 +289,25 @@ function sendStaticFile(req, res, filePath) {
       ? 'public, max-age=31536000, immutable'
       : 'public, max-age=3600';
 
-  const data = readFileSync(filePath);
-  res.writeHead(200, {
+  const rawData = readFileSync(filePath);
+  const canCompress = COMPRESSIBLE_EXTS.has(ext) && rawData.length > 512;
+  const encoding = canCompress ? negotiateEncoding(req) : null;
+  const payload = encoding ? getCompressedPayload(filePath, rawData, encoding, mtimeMs) : rawData;
+
+  const headers = {
     'Content-Type': contentType,
-    'Content-Length': data.length,
+    'Content-Length': payload.length,
     'Cache-Control': cacheControl,
-  });
-  res.end(req.method === 'HEAD' ? undefined : data);
+  };
+  if (canCompress) {
+    headers['Vary'] = 'Accept-Encoding';
+  }
+  if (encoding) {
+    headers['Content-Encoding'] = encoding;
+  }
+
+  res.writeHead(200, headers);
+  res.end(req.method === 'HEAD' ? undefined : payload);
 }
 const supabaseConfig = resolveServerSupabaseConfig(process.env);
 const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
@@ -808,16 +867,22 @@ const server = http.createServer(async (req, res) => {
     }
 
     try {
-      if (existsSync(targetPath) && statSync(targetPath).isFile()) {
-        sendStaticFile(req, res, targetPath);
-        return;
+      if (existsSync(targetPath)) {
+        const targetStat = statSync(targetPath);
+        if (targetStat.isFile()) {
+          sendStaticFile(req, res, targetPath, targetStat.mtimeMs);
+          return;
+        }
       }
 
       if (!extname(relativePath)) {
         const indexHtmlPath = resolve(DIST_DIR, 'index.html');
-        if (existsSync(indexHtmlPath) && statSync(indexHtmlPath).isFile()) {
-          sendStaticFile(req, res, indexHtmlPath);
-          return;
+        if (existsSync(indexHtmlPath)) {
+          const indexStat = statSync(indexHtmlPath);
+          if (indexStat.isFile()) {
+            sendStaticFile(req, res, indexHtmlPath, indexStat.mtimeMs);
+            return;
+          }
         }
       }
     } catch (err) {

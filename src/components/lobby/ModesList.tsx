@@ -63,7 +63,7 @@ export const ModesList: React.FC<ModesListProps> = ({
                         WebkitMaskImage: "linear-gradient(to right, transparent 0%, black 45%)",
                       }}
                     >
-                      <img src={bannerSrc} alt="" className="w-full h-full object-cover object-center" />
+                      <img src={bannerSrc} alt="" loading="lazy" decoding="async" className="w-full h-full object-cover object-center" />
                     </div>
                   )}
                   <div className="relative z-10 flex items-center justify-between gap-2 w-full">

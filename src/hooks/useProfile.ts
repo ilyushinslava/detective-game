@@ -159,6 +159,9 @@ export function useProfile() {
   const pending = owner ? pendingProfile(owner) : undefined;
 
   const [isLoading, setIsLoading] = useState(false);
+  const isLoadingRef = useRef(false);
+  isLoadingRef.current = isLoading;
+  const lastFocusSyncAt = useRef(0);
   const [error, setError] = useState<string | null>(null);
   const [latestUnlockedAchievement, setLatestUnlockedAchievement] = useState<Achievement | null>(null);
 
@@ -362,9 +365,15 @@ export function useProfile() {
     if (isCloudConnected) {
       if (!owner) return;
       const sync = () => void syncWithCloud(owner);
+      const syncOnFocus = () => {
+        const now = Date.now();
+        if (now - lastFocusSyncAt.current < 5_000) return;
+        lastFocusSyncAt.current = now;
+        sync();
+      };
       const unsubscribe = subscribeToRecoveredMatches(sync);
       window.addEventListener("online", sync);
-      window.addEventListener("focus", sync);
+      window.addEventListener("focus", syncOnFocus);
       sync();
       return () => {
         syncGeneration.current++;
@@ -372,20 +381,26 @@ export function useProfile() {
         attempts.current = 0;
         unsubscribe();
         window.removeEventListener("online", sync);
-        window.removeEventListener("focus", sync);
+        window.removeEventListener("focus", syncOnFocus);
       };
     }
 
     const syncLocal = () => void syncWithLocalServer();
+    const syncLocalOnFocus = () => {
+      const now = Date.now();
+      if (now - lastFocusSyncAt.current < 5_000) return;
+      lastFocusSyncAt.current = now;
+      syncLocal();
+    };
     const unsubscribe = subscribeToRecoveredMatches(syncLocal);
     window.addEventListener("online", syncLocal);
-    window.addEventListener("focus", syncLocal);
+    window.addEventListener("focus", syncLocalOnFocus);
     syncLocal();
     return () => {
       syncGeneration.current++;
       unsubscribe();
       window.removeEventListener("online", syncLocal);
-      window.removeEventListener("focus", syncLocal);
+      window.removeEventListener("focus", syncLocalOnFocus);
     };
   }, [isCloudConnected, owner, syncWithCloud, syncWithLocalServer, authContext?.session?.access_token]);
 
@@ -395,10 +410,10 @@ export function useProfile() {
   useEffect(() => {
     if (!owner || !awaitingCloud) return;
     const interval = window.setInterval(() => {
-      if (!attempts.current && !isLoading) void syncWithCloud(owner);
+      if (!attempts.current && !isLoadingRef.current) void syncWithCloud(owner);
     }, 15_000);
     return () => window.clearInterval(interval);
-  }, [owner, awaitingCloud, syncWithCloud, isLoading]);
+  }, [owner, awaitingCloud, syncWithCloud]);
 
   // Обновление позывного или аватара
   const updateProfile = useCallback(async (updates: Partial<UserProfile> & { isTutorialReward?: boolean }) => {

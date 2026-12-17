@@ -12,8 +12,9 @@ import { safeLocalStorage } from "../utils/storage";
 import { Icons } from "./ui/Icons";
 import { LiquidBackground } from "./ui/LiquidBackground";
 import { NetworkAlert, TablesScreen } from "./TablesScreen";
-import { ProfileScreen } from "./ProfileScreen";
-import { LegalModal } from "./legal/LegalModal";
+import { ScreenFallback } from "./ui/ScreenFallback";
+const ProfileScreen = lazy(() => import("./ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
+const LegalModal = lazy(() => import("./legal/LegalModal").then((m) => ({ default: m.LegalModal })));
 import {
   CreateRoomModal,
   LobbyWaitingModal,
@@ -333,12 +334,14 @@ export const MainMenu = ({
 
       case "PROFILE":
         return (
-          <ProfileScreen
-            profile={profile}
-            onUpdateProfile={onUpdateProfile || (() => {})}
-            onOpenSettings={() => setIsSettingsOpen(true)}
-            onBack={() => { setNavDirection("none"); setScreen("HOME"); onTabChange("LOBBY"); }}
-          />
+          <Suspense fallback={<ScreenFallback label="Загрузка профиля..." />}>
+            <ProfileScreen
+              profile={profile}
+              onUpdateProfile={onUpdateProfile || (() => {})}
+              onOpenSettings={() => setIsSettingsOpen(true)}
+              onBack={() => { setNavDirection("none"); setScreen("HOME"); onTabChange("LOBBY"); }}
+            />
+          </Suspense>
         );
 
       default:
@@ -474,7 +477,11 @@ export const MainMenu = ({
 
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
 
-      <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
+      {isLegalModalOpen && (
+        <Suspense fallback={null}>
+          <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
+        </Suspense>
+      )}
     </div>
   );
 };

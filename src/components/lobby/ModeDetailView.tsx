@@ -107,6 +107,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               <img
                 src={modeBannerSrc}
                 alt={modeData.title}
+                decoding="async"
                 className="absolute inset-0 w-full h-full object-cover object-center opacity-80 pointer-events-none"
               />
 

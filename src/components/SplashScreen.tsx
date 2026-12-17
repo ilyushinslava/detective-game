@@ -78,6 +78,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <img
             src={splashPcUrl}
             alt="Под подозрением"
+            decoding="async"
+            {...({ fetchpriority: "high" } as Record<string, string>)}
             className="w-full h-full object-cover object-center opacity-95 shadow-[0_0_80px_rgba(0,0,0,0.9)]"
             onError={(e) => {
               const target = e.target as HTMLImageElement;

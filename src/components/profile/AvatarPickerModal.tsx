@@ -60,7 +60,15 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
                     : 'border-white/10 hover:border-white/30 bg-background-surface'
                 }`}
               >
-                <img src={portrait} alt="" className="w-full h-full object-cover filter contrast-110" />
+                <img
+                  src={portrait}
+                  alt=""
+                  width={128}
+                  height={128}
+                  loading="lazy"
+                  decoding="async"
+                  className="w-full h-full object-cover filter contrast-110"
+                />
                 {isSelected && (
                   <>
                     <span className="neo-vf-corner neo-vf-tl" />

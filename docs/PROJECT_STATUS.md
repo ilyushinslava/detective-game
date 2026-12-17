@@ -2,10 +2,19 @@
 
 > Проект: **«Под подозрением» (Prime Suspect)**
 > Целевая локальная ветка: **`main`**
-> Дата обновления: **2026-12-16**
+> Дата обновления: **2026-12-17**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
-## Текущее состояние на 2026-12-16
+## Текущее состояние на 2026-12-17
+
+Раунд 19 — `round19/ag-e2e-acceptance` от актуального `main`.
+
+- **Реестр инвариантов.** В корне проекта создан [INVARIANTS.md](../INVARIANTS.md) с фиксацией всех побеждённых регрессий и архитектурных правил (`LINE_UP`, каноничные персонажи, `sessionStorage` `mp_session`, дебаунс звука 85 мс и `onended`, Android != Android TV, `>= 44×44 px`, `input >= 16px`, `100dvh`, `z-50 < z-toast`, `#07080B`, `allowAnonymousPlayerId: false`, `PASS_AND_PLAY_FORBIDDEN`, reviver против `__proto__`, индексы `dossier.sqlite`, `.woff2` в Workbox).
+- **E2E-приёмка Playwright (`npm run test:e2e:acceptance`).** Добавлен автономный конфиг [playwright.acceptance.config.mjs](../playwright.acceptance.config.mjs) против собранного `dist/` и `server-standalone.mjs` на временном порту (`28799`) и временной папке SQLite в `os.tmpdir()`. В `e2e/acceptance/` реализованы все 9 критических сценариев с обязательной проверкой отсутствия `console.error`, `pageerror` и зависших лоадеров.
+- **Проверки.** `npm run build:standalone` прошёл; `npm run test:e2e:acceptance` — **9/9** за 1,1 мин в Chrome (`127.0.0.1`); `npx tsc --noEmit` и `npx tsc --noEmit -p tsconfig.app.json` прошли; `npx vitest run` — **122/122** файлов, **1062/1062** тестов. Ни один `expect(...)` не ослаблен и не удалён. Реальных багов приложения в ходе приёмки не выявлено.
+- **Следующий шаг.** При необходимости выполнить `git push origin round19/ag-e2e-acceptance` и согласовать слияние в `main`.
+
+### Предыдущие раунды
 
 Раунд 12 — `round12/codex-final-verification` от локального `main` на `0c27561`.
 

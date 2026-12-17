@@ -17,6 +17,7 @@
         "preview": "vite preview",
         "test": "vitest run",
         "test:e2e": "playwright test",
+        "test:e2e:acceptance": "playwright test -c playwright.acceptance.config.mjs",
         "server:standalone": "node server-standalone.mjs",
         "start:full": "npm run build:standalone && node server-standalone.mjs",
         "optimize:assets": "node scripts/optimize-images.mjs",

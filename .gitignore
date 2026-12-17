@@ -48,6 +48,7 @@ vitest_conf.txt
 coverage/
 .vite/
 playwright-report/
+playwright-report-acceptance/
 test-results/
 screenshots/
 tmp-*/

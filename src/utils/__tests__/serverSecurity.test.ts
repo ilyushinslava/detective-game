@@ -1,5 +1,14 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import GameRoomServer, { maskStateForPlayer } from "../../server/index";
+import { SlidingWindowRateLimiter } from "../../server/rateLimit";
+import {
+  morseToRoomRegistry,
+  morseToRoomsRegistry,
+  pruneStaleRooms,
+  publicRoomsRegistry,
+  roomToMorseRegistry,
+  unregisterRoom,
+} from "../../server/lobby";
 
 function createMockConn(id: string) {
   const sent: string[] = [];
@@ -516,6 +525,128 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
 
       const maskedPlayer1 = maskStateForPlayer(state, "DETECTIVE", false, false, 1);
       expect(maskedPlayer1.spies?.map((s: any) => s.secretId)).toEqual([null, "char_secret_1", null]);
+    });
+  });
+
+  describe("SEC-06: Round 18 Hardening (isPassAndPlay, previews, rateLimit, lobby TTL)", () => {
+    it("запрещает isPassAndPlay: true в обычной онлайн-комнате (без ТВ)", () => {
+      const hostConn = createMockConn("conn_host_pnp");
+      connections.push(hostConn);
+      server.onConnect(hostConn, {
+        request: new Request("http://localhost:1999/party/security-test-room?clientId=host_pnp&isHost=true"),
+      });
+
+      const guestConn = createMockConn("conn_guest_pnp");
+      connections.push(guestConn);
+      server.onConnect(guestConn, {
+        request: new Request("http://localhost:1999/party/security-test-room?clientId=guest_pnp&isHost=false"),
+      });
+
+      server.onMessage(
+        JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }),
+        hostConn
+      );
+
+      expect(server.state.isPassAndPlay).toBe(false);
+      expect(server.state.status).not.toBe("PLAYING");
+      const rejected = hostConn.sent
+        .map((s) => JSON.parse(s))
+        .find((m) => m.type === "ACTION_REJECTED");
+      expect(rejected?.reason).toBe("PASS_AND_PLAY_FORBIDDEN");
+    });
+
+    it("проверяет CLEAR_DISGUISE_NOTIFICATION через validateAction и валидирует LINE_PREVIEW/PREVIEW_SHIFT", () => {
+      const hostConn = createMockConn("conn_host_val");
+      connections.push(hostConn);
+      server.onConnect(hostConn, {
+        request: new Request("http://localhost:1999/party/security-test-room?clientId=host_val&isHost=true"),
+      });
+      const guestConn = createMockConn("conn_guest_val");
+      connections.push(guestConn);
+      server.onConnect(guestConn, {
+        request: new Request("http://localhost:1999/party/security-test-room?clientId=guest_val&isHost=false"),
+      });
+
+      server.state.status = "PLAYING";
+      const currentTurn = server.state.gameState!.currentTurn;
+      const wrongConn = server.state.players["host_val"].role === currentTurn ? guestConn : hostConn;
+      const activeConn = wrongConn === guestConn ? hostConn : guestConn;
+
+      // Игрок не в свой ход не может сбросить уведомление о маскировке
+      wrongConn.sent.length = 0;
+      server.onMessage(JSON.stringify({ type: "CLEAR_DISGUISE_NOTIFICATION" }), wrongConn);
+      const rejectDisguise = wrongConn.sent
+        .map((s) => JSON.parse(s))
+        .find((m) => m.type === "ACTION_REJECTED");
+      expect(rejectDisguise?.reason).toBe("NOT_YOUR_TURN");
+
+      // Некорректный PREVIEW_SHIFT отклоняется
+      activeConn.sent.length = 0;
+      server.onMessage(
+        JSON.stringify({ type: "PREVIEW_SHIFT", payload: { type: "DIAG", index: 99 } }),
+        activeConn
+      );
+      const rejectPreview = activeConn.sent
+        .map((s) => JSON.parse(s))
+        .find((m) => m.type === "ACTION_REJECTED");
+      expect(rejectPreview?.reason).toBe("INVALID_PREVIEW_PAYLOAD");
+    });
+
+    it("SlidingWindowRateLimiter очищает просроченные записи и соблюдает жёсткий предел maxBuckets", () => {
+      const limiter = new SlidingWindowRateLimiter(2, 1000, 3);
+      expect(limiter.allow("ip1", 100)).toBe(true);
+      expect(limiter.allow("ip2", 200)).toBe(true);
+      expect(limiter.allow("ip3", 300)).toBe(true);
+      expect(limiter.size).toBe(3);
+
+      // Превышение maxBuckets вытесняет старейший ключ (ip1)
+      expect(limiter.allow("ip4", 400)).toBe(true);
+      expect(limiter.size).toBe(3);
+
+      // После истечения окна старые ключи очищаются через prune
+      expect(limiter.allow("ip5", 2000)).toBe(true);
+      expect(limiter.size).toBe(1);
+    });
+
+    it("pruneStaleRooms удаляет устаревшие комнаты и их коды Морзе из глобального реестра", () => {
+      const staleCode = "stale_room_test_r18";
+      const freshCode = "fresh_room_test_r18";
+      const now = Date.now();
+      try {
+        publicRoomsRegistry.set(staleCode, {
+          roomCode: staleCode,
+          morseCode: ".......",
+          mode: "MANIAC_VS_OPERATIVE",
+          hostName: "Stale",
+          status: "WAITING",
+          playersCount: 1,
+          maxPlayers: 2,
+          updatedAt: now - 10_000,
+        });
+        morseToRoomRegistry.set(".......", staleCode);
+        morseToRoomsRegistry.set(".......", new Set([staleCode]));
+        roomToMorseRegistry.set(staleCode, ".......");
+
+        publicRoomsRegistry.set(freshCode, {
+          roomCode: freshCode,
+          morseCode: "-------",
+          mode: "MANIAC_VS_OPERATIVE",
+          hostName: "Fresh",
+          status: "WAITING",
+          playersCount: 1,
+          maxPlayers: 2,
+          updatedAt: now,
+        });
+
+        const removed = pruneStaleRooms(now, 5_000);
+        expect(removed).toBeGreaterThanOrEqual(1);
+        expect(publicRoomsRegistry.has(staleCode)).toBe(false);
+        expect(morseToRoomRegistry.has(".......")).toBe(false);
+        expect(publicRoomsRegistry.has(freshCode)).toBe(true);
+      } finally {
+        unregisterRoom(staleCode);
+        unregisterRoom(freshCode);
+      }
     });
   });
 });

@@ -1,4 +1,4 @@
-import type { GameModeType, Role } from "../types/game";
+import type { GameModeType, GameState, Role } from "../types/game";
 import type { GameAction, MorseCandidate, ServerEvent } from "../types/multiplayer";
 import { isLocalOrLanHostname, parseGateway, RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../config/gateway";
 import { activeGateway, bindRoomGateway, forgetRoomGateway } from "../config/gatewaySession";
@@ -27,6 +27,27 @@ interface RoomSession {
   hostToken?: string;
   mode: GameModeType;
   isPrivate: boolean;
+}
+
+export function isValidRoomCode(value: unknown): value is string {
+  return typeof value === "string" && /^[\w-]{1,128}$/.test(value.trim());
+}
+
+export function isValidGameState(candidate: unknown): candidate is GameState {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return false;
+  }
+  const s = candidate as Record<string, unknown>;
+  if (s.board !== undefined && (!Array.isArray(s.board) || !s.board.every((row) => Array.isArray(row)))) {
+    return false;
+  }
+  if (s.mode !== undefined && typeof s.mode !== "string") {
+    return false;
+  }
+  if (s.currentTurn !== undefined && typeof s.currentTurn !== "string") {
+    return false;
+  }
+  return true;
 }
 
 export function readRoomSession(): RoomSession | null {
@@ -639,6 +660,11 @@ class PartyService {
       console.warn("[PartyService] Attempted to connect with empty roomCode, aborting.");
       return;
     }
+    if (!isValidRoomCode(roomCode)) {
+      console.warn("[PartyService] Attempted to connect with invalid roomCode, aborting.");
+      return;
+    }
+    roomCode = roomCode.trim();
 
     if (this.socket && this.socket.readyState === WebSocket.CONNECTING && this.roomCode === roomCode) {
       return;
@@ -693,14 +719,26 @@ class PartyService {
     bindRoomGateway(roomCode);
     const { wsProtocol, host } = this.resolveEndpoints();
 
-    const encodedNick = encodeURIComponent(this.nick);
-    let authParam = this.authToken ? `&authToken=${encodeURIComponent(this.authToken)}` : "";
-    if (this.authToken && !this.clientType) authParam += "&restoreOnly=true";
-    if (this.hostToken) authParam += `&hostToken=${encodeURIComponent(this.hostToken)}`;
-    const privateParam = this.isPrivate ? `&isPrivate=true` : "";
-    const morseParam = this.morseCode ? `&morse=${encodeURIComponent(this.morseCode)}` : "";
-    const betParam = this.bet ? `&bet=${this.bet}` : "";
-    const url = `${wsProtocol}//${host}/parties/main/${encodeURIComponent(roomCode)}?clientId=${this.myClientId}&nickname=${encodedNick}&isHost=${this.isHost}&mode=${this.mode}&randomRoles=true${this.clientType ? `&clientType=${this.clientType}` : ""}${privateParam}${morseParam}${betParam}${authParam}`;
+    const wsUrl = new URL(`${wsProtocol}//${host}`);
+    wsUrl.pathname = `/parties/main/${encodeURIComponent(roomCode)}`;
+    const params = new URLSearchParams({
+      clientId: this.myClientId,
+      nickname: this.nick,
+      isHost: String(this.isHost),
+      mode: this.mode,
+      randomRoles: "true",
+    });
+    if (this.clientType) params.set("clientType", this.clientType);
+    if (this.isPrivate) params.set("isPrivate", "true");
+    if (this.morseCode) params.set("morse", this.morseCode);
+    if (this.bet) params.set("bet", String(this.bet));
+    if (this.authToken) {
+      params.set("authToken", this.authToken);
+      if (!this.clientType) params.set("restoreOnly", "true");
+    }
+    if (this.hostToken) params.set("hostToken", this.hostToken);
+    wsUrl.search = params.toString();
+    const url = wsUrl.toString();
 
     try {
       const ws = new WebSocket(url);
@@ -881,7 +919,7 @@ class PartyService {
               this.myRole = data.role;
             }
             this.onSessionRestored?.(data);
-            if (data.gameState) {
+            if (data.gameState && isValidGameState(data.gameState)) {
               this.onSyncState?.(data.gameState, data.role, data.status);
             }
             this.onAction?.(data);
@@ -893,6 +931,10 @@ class PartyService {
               this.myRole = data.role;
             }
             const nextState = data.state || data.gameState;
+            if (nextState !== undefined && !isValidGameState(nextState)) {
+              console.warn("[PartyService] Ignored malformed GameState payload");
+              return;
+            }
             this.lastSyncedState = nextState;
             this.lastSyncedStatus = data.status;
             if (data.status === "FINISHED" || nextState?.winner) {
@@ -1274,7 +1316,9 @@ class PartyService {
     }
 
     const { wsProtocol, host } = this.resolveEndpoints();
-    const url = `${wsProtocol}//${host}/parties/matchmaker/default`;
+    const wsUrl = new URL(`${wsProtocol}//${host}`);
+    wsUrl.pathname = "/parties/matchmaker/default";
+    const url = wsUrl.toString();
 
     let ws: WebSocket;
     try {

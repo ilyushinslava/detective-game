@@ -282,9 +282,54 @@ function writeOfflineAccounts(accounts: Record<string, OfflineAccountRecord>): v
 
 function generateOfflineRecoveryKey(): string {
   const chars = "23456789ABCDEFGHJKMNPQRSTUVWXYZ";
-  const pick = () => chars[Math.floor(Math.random() * chars.length)];
-  const chunk = () => `${pick()}${pick()}${pick()}${pick()}`;
-  return `NOIR-${chunk()}-${chunk()}`;
+  const nextChar = () => {
+    if (typeof crypto !== "undefined" && typeof crypto.getRandomValues === "function") {
+      const maxValid = Math.floor(256 / chars.length) * chars.length;
+      const buf = new Uint8Array(1);
+      while (true) {
+        crypto.getRandomValues(buf);
+        if (buf[0] < maxValid) return chars[buf[0] % chars.length];
+      }
+    }
+    return chars[Math.floor(Math.random() * chars.length)];
+  };
+  const chunk = () => `${nextChar()}${nextChar()}${nextChar()}${nextChar()}`;
+  return `NOIR-${chunk()}-${chunk()}-${chunk()}-${chunk()}`;
+}
+
+async function hashOfflinePassword(password: string, existingSalt?: string): Promise<string> {
+  if (
+    typeof crypto !== "undefined" &&
+    crypto.subtle &&
+    typeof crypto.subtle.digest === "function" &&
+    typeof TextEncoder !== "undefined"
+  ) {
+    let salt = existingSalt;
+    if (!salt) {
+      if (typeof crypto.getRandomValues === "function") {
+        const bytes = new Uint8Array(12);
+        crypto.getRandomValues(bytes);
+        salt = Array.from(bytes, (b) => b.toString(16).padStart(2, "0")).join("");
+      } else {
+        salt = Math.random().toString(36).slice(2, 14);
+      }
+    }
+    const data = new TextEncoder().encode(`${salt}:${password}`);
+    const digest = await crypto.subtle.digest("SHA-256", data);
+    const hex = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+    return `sha256:${salt}:${hex}`;
+  }
+  return password;
+}
+
+async function verifyOfflinePassword(password: string, stored: string): Promise<boolean> {
+  if (stored.startsWith("sha256:")) {
+    const parts = stored.split(":");
+    if (parts.length !== 3) return false;
+    const computed = await hashOfflinePassword(password, parts[1]);
+    return computed === stored;
+  }
+  return stored === password;
 }
 
 export const localProfileApi = {
@@ -353,10 +398,11 @@ export const localProfileApi = {
     }
     const recoveryKey = generateOfflineRecoveryKey();
     const agentName = params.agentName || safeLocalStorage.getItem("crime_city_callsign") || params.login.trim();
+    const hashedPassword = await hashOfflinePassword(params.password);
     const record: OfflineAccountRecord = {
       id: playerId,
       login: normalized,
-      password: params.password,
+      password: hashedPassword,
       recoveryKey,
       agentName,
     };
@@ -400,14 +446,14 @@ export const localProfileApi = {
     const normalized = params.login.trim().toLowerCase();
     const accounts = readOfflineAccounts();
     const found = accounts[normalized];
-    if (found && found.password !== params.password) {
+    if (!found || !(await verifyOfflinePassword(params.password, found.password))) {
       return {
         reachable: false,
         data: { ok: false, status: 401, error: "Неверный логин или пароль" },
       };
     }
 
-    const userId = found?.id || `user_${normalized}`;
+    const userId = found.id;
     setStoredLocalPlayerId(userId);
     return {
       reachable: false,
@@ -419,7 +465,7 @@ export const localProfileApi = {
           id: userId,
           is_anonymous: false,
           email: `${normalized}@noir.local`,
-          user_metadata: { login: params.login.trim(), agent_name: found?.agentName || params.login.trim() },
+          user_metadata: { login: params.login.trim(), agent_name: found.agentName || params.login.trim() },
         },
       },
     };
@@ -460,7 +506,7 @@ export const localProfileApi = {
     }
 
     if (params.newPassword && params.newPassword.length >= 6) {
-      match.password = params.newPassword;
+      match.password = await hashOfflinePassword(params.newPassword);
       accounts[match.login] = match;
       writeOfflineAccounts(accounts);
     }
@@ -482,6 +528,14 @@ export const localProfileApi = {
     };
   },
 
+  async logoutAccount() {
+    const res = await requestLocalApi<LocalProfileResponse>("/api/profile/logout", {
+      method: "POST",
+    });
+    setStoredLocalSessionToken(null);
+    return res;
+  },
+
   async deleteAccount(playerId?: string) {
     const resolvedId = playerId || safeLocalStorage.getItem(PLAYER_ID_STORAGE_KEY) || undefined;
     const res = await requestLocalApi<LocalProfileResponse>("/api/profile", {
@@ -498,6 +552,9 @@ export const localProfileApi = {
     action: "TUTORIAL_REWARD" | "RESERVE_BET" | "REFUND_BET" | "AWARD_POT";
     amount?: number;
     txId: string;
+    matchId?: string;
+    seatNo?: number;
+    recoveryKey?: string;
   }) {
     return requestLocalApi<LocalProfileResponse>("/api/profile/economy", {
       method: "POST",
@@ -506,6 +563,9 @@ export const localProfileApi = {
         action: params.action,
         amount: params.amount,
         txId: params.txId,
+        ...(params.matchId !== undefined ? { matchId: params.matchId } : {}),
+        ...(params.seatNo !== undefined ? { seatNo: params.seatNo } : {}),
+        ...(params.recoveryKey !== undefined ? { recoveryKey: params.recoveryKey } : {}),
       },
     });
   },

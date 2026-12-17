@@ -32,6 +32,25 @@ const MatchmakerServer = MatchmakerServerModule.default || MatchmakerServerModul
 const CorsModule = _load('./src/server/cors.ts');
 const { isOriginAllowed, resolveAllowedOrigins } = CorsModule;
 
+const RateLimitModule = _load('./src/server/rateLimit.ts');
+const { SlidingWindowRateLimiter } = RateLimitModule;
+
+const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
+const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
+
+function getNodeClientIp(req) {
+  const forwarded = req.headers?.['x-forwarded-for'];
+  if (typeof forwarded === 'string' && forwarded.trim()) {
+    const first = forwarded.split(',')[0]?.trim();
+    if (first) return first;
+  }
+  const cfIp = req.headers?.['cf-connecting-ip'];
+  if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
+  const realIp = req.headers?.['x-real-ip'];
+  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
+  return req.socket?.remoteAddress || 'anonymous';
+}
+
 const PORT = process.env.PORT || 1999;
 const DIST_DIR = resolve(__dirname, 'dist');
 const MIME_TYPES = {
@@ -361,6 +380,7 @@ const roomResultStore = {
         const recovered = matchResults.recover(matchId, seatNo, key);
         if (recovered && recovered.winnerRole && recovered.seat.outcome !== 'annulled') {
           profileStore.recordMatchResult({
+            internalServerCall: true,
             resultSource: 'server',
             playerId: profileId,
             matchId,
@@ -551,6 +571,11 @@ async function handleLocalApiRequest(req, res, reqUrl) {
     }
 
     if (req.method === 'POST' && apiPath === '/api/profile/login') {
+      const clientIp = getNodeClientIp(req);
+      if (!authLoginRateLimiter.allow(clientIp)) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много попыток входа. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const result = profileStore.loginAccount({
         login: body.login,
@@ -561,6 +586,11 @@ async function handleLocalApiRequest(req, res, reqUrl) {
     }
 
     if (req.method === 'POST' && apiPath === '/api/profile/recover') {
+      const clientIp = getNodeClientIp(req);
+      if (!authRecoverRateLimiter.allow(clientIp)) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много попыток восстановления. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const result = profileStore.recoverAccount({
         identifier: body.identifier ?? body.login ?? body.agentName ?? body.playerId,
@@ -571,14 +601,82 @@ async function handleLocalApiRequest(req, res, reqUrl) {
       return;
     }
 
+    if (req.method === 'POST' && apiPath === '/api/profile/logout') {
+      const result = profileStore.logoutAccount({ sessionToken });
+      sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
+      return;
+    }
+
     if (req.method === 'POST' && apiPath === '/api/profile/economy') {
       const body = await readJsonBody(req);
+      let verifiedServerReceipt = false;
+      let resolvedAmount = body.amount;
+      let resolvedTxId = body.txId;
+
+      if (body.action === 'AWARD_POT' || body.action === 'REFUND_BET') {
+        if (
+          typeof body.recoveryKey !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) ||
+          !Number.isInteger(body.seatNo) ||
+          typeof body.matchId !== 'string'
+        ) {
+          sendJson(
+            res,
+            403,
+            { ok: false, error: 'Требуется подтверждённая серверная квитанция recoveryKey для начисления', storageMode },
+            corsHeaders
+          );
+          return;
+        }
+        const recovered = matchResults.recover(body.matchId, body.seatNo, body.recoveryKey);
+        if (!recovered) {
+          sendJson(
+            res,
+            403,
+            { ok: false, error: 'Серверная квитанция матча не найдена или недействительна', storageMode },
+            corsHeaders
+          );
+          return;
+        }
+        if (body.action === 'AWARD_POT') {
+          if (recovered.seat?.outcome !== 'win' || !(recovered.matchPot > 0)) {
+            sendJson(
+              res,
+              403,
+              { ok: false, error: 'Выплата банка разрешена только победителю подтверждённого матча', storageMode },
+              corsHeaders
+            );
+            return;
+          }
+          resolvedAmount = recovered.matchPot;
+          resolvedTxId = `pot_${recovered.matchId}_${recovered.seat.seatNo}`;
+          verifiedServerReceipt = true;
+        } else {
+          const isRefundable = recovered.seat?.outcome === 'annulled' || recovered.seat?.outcome === 'draw';
+          const seatsCount = Array.isArray(recovered.seats) && recovered.seats.length > 0 ? recovered.seats.length : 1;
+          const maxRefund = Math.floor((Number(recovered.matchPot) || 0) / seatsCount);
+          if (!isRefundable || maxRefund <= 0) {
+            sendJson(
+              res,
+              403,
+              { ok: false, error: 'Возврат ставки разрешён только для отменённого или ничейного серверного матча', storageMode },
+              corsHeaders
+            );
+            return;
+          }
+          resolvedAmount = maxRefund;
+          resolvedTxId = `refund_${recovered.matchId}_${recovered.seat.seatNo}`;
+          verifiedServerReceipt = true;
+        }
+      }
+
       const result = profileStore.applyEconomyAction({
         sessionToken,
         playerId: body.playerId,
         action: body.action,
-        amount: body.amount,
-        txId: body.txId,
+        amount: resolvedAmount,
+        txId: resolvedTxId,
+        verifiedServerReceipt,
       });
       sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
       return;
@@ -600,19 +698,23 @@ async function handleLocalApiRequest(req, res, reqUrl) {
 
       // Если клиент передаёт криптографический ключ места (MATCH_RECOVERY с ТВ или мультиплеера),
       // сверяем итог матча напрямую с серверным журналом match_results в SQLite.
-      if (
-        typeof body.recoveryKey === 'string' &&
-        /^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) &&
-        Number.isInteger(body.seatNo) &&
-        typeof body.matchId === 'string'
-      ) {
+      if (body.recoveryKey !== undefined) {
+        if (
+          typeof body.recoveryKey !== 'string' ||
+          !/^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) ||
+          !Number.isInteger(body.seatNo) ||
+          typeof body.matchId !== 'string'
+        ) {
+          sendJson(res, 403, { ok: false, error: 'Некорректная серверная квитанция матча', storageMode }, corsHeaders);
+          return;
+        }
         const recovered = matchResults.recover(body.matchId, body.seatNo, body.recoveryKey);
         if (!recovered) {
-          sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден' }, corsHeaders);
+          sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден', storageMode }, corsHeaders);
           return;
         }
         if (!recovered.winnerRole || recovered.seat.outcome === 'annulled') {
-          sendJson(res, 200, { ok: true, annulled: true }, corsHeaders);
+          sendJson(res, 200, { ok: true, annulled: true, storageMode }, corsHeaders);
           return;
         }
         const result = profileStore.recordMatchResult({
@@ -634,11 +736,23 @@ async function handleLocalApiRequest(req, res, reqUrl) {
           isOnline: !body.isTvParty,
           isTvParty: Boolean(body.isTvParty),
           resultSource: 'server',
+          competitive: true,
         });
         sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
         return;
       }
 
+      if (body.isOnline || body.isTvParty) {
+        sendJson(
+          res,
+          403,
+          { ok: false, error: 'Для сетевого матча требуется валидная серверная квитанция recoveryKey', storageMode },
+          corsHeaders
+        );
+        return;
+      }
+
+      // Офлайн-матч с ИИ: сохраняем в историю, но не начисляем сетевую валюту и MMR.
       const result = profileStore.recordMatchResult({
         sessionToken,
         playerId: body.playerId,
@@ -649,10 +763,12 @@ async function handleLocalApiRequest(req, res, reqUrl) {
         winnerRole: body.winnerRole,
         isWinner: body.isWinner,
         durationSeconds: body.durationSeconds,
-        isOnline: Boolean(body.isOnline),
-        isTvParty: Boolean(body.isTvParty),
+        isOnline: false,
+        isTvParty: false,
         isFlawless: Boolean(body.isFlawless),
         shiftsCount: body.shiftsCount,
+        resultSource: 'local_offline',
+        competitive: false,
       });
       sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
       return;

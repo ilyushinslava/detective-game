@@ -18,7 +18,12 @@ export interface PublicRoomMeta {
   isPrivate?: boolean;
   isTvParty?: boolean;
   privateJoinId?: string;
+  updatedAt?: number;
 }
+
+export const STALE_ROOM_TTL_MS = 2 * 60 * 60 * 1000;
+const PRUNE_INTERVAL_MS = 60_000;
+let lastLobbyPruneAt = 0;
 
 // Global shared registries for in-memory and standalone fallback
 const g = globalThis as any;
@@ -39,7 +44,33 @@ export function maskPrivateRoomMeta(room: PublicRoomMeta): Partial<PublicRoomMet
   return rest;
 }
 
+export function pruneStaleRooms(
+  now: number = Date.now(),
+  ttlMs: number = STALE_ROOM_TTL_MS
+): number {
+  let removed = 0;
+  for (const [roomCode, meta] of Array.from(publicRoomsRegistry.entries())) {
+    if (typeof meta.updatedAt !== "number") {
+      meta.updatedAt = now;
+      continue;
+    }
+    if (now - meta.updatedAt > ttlMs) {
+      unregisterRoom(roomCode);
+      removed++;
+    }
+  }
+  lastLobbyPruneAt = now;
+  return removed;
+}
+
+function maybePruneStaleRooms(now: number = Date.now()): void {
+  if (now - lastLobbyPruneAt >= PRUNE_INTERVAL_MS) {
+    pruneStaleRooms(now);
+  }
+}
+
 export function listNetworkRooms(waitingOnly = false): Partial<PublicRoomMeta>[] {
+  maybePruneStaleRooms();
   return Array.from(publicRoomsRegistry.values())
     .filter((room) => !room.isTvParty && (!waitingOnly || room.status === "WAITING"))
     .map(maskPrivateRoomMeta);
@@ -80,6 +111,7 @@ export function generateUniqueMorseCode(
 }
 
 export function resolveRoomsByMorse(morse: string): MorseCandidate[] {
+  maybePruneStaleRooms();
   const norm = normalizeMorse(morse);
   if (!norm) return [];
 
@@ -129,6 +161,7 @@ export function resolveRoomByMorse(morse: string): string | null {
 }
 
 export function resolveRoomByPin(pin: string): string | null {
+  maybePruneStaleRooms();
   const clean = String(pin || "").trim();
   if (!clean) return null;
   if (publicRoomsRegistry.has(clean)) return clean;

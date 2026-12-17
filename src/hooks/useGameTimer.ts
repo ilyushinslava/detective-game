@@ -107,9 +107,7 @@ export function useGameTimerController({
     }
 
     return () => {
-      if (winner) {
-        gameTimerService.stop();
-      }
+      gameTimerService.stop();
     };
   }, [hasStartedEver, isIntroPhase, winner, isPaused]);
 

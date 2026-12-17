@@ -59,6 +59,7 @@ class SoundController {
   private ctx: AudioContext | null = null;
   private resumePending = false;
   private warmedUp = false;
+  private unlockHandler: (() => void) | null = null;
   private bufferCache: Map<string, AudioBuffer> = new Map();
   private isDecodingMap: Map<string, Promise<AudioBuffer | null>> = new Map();
 
@@ -74,10 +75,19 @@ class SoundController {
       if (savedSfx !== null) this.isSfxEnabled = savedSfx === 'true';
 
       // Глобальный триггер разблокировки AudioContext при первом касании/клике
-      const unlock = () => this.unlockAudioContext();
+      this.unlockHandler = () => this.unlockAudioContext();
       for (const event of ['touchstart', 'pointerdown', 'keydown']) {
-        window.addEventListener(event, unlock, { passive: true, capture: true });
+        window.addEventListener(event, this.unlockHandler, { passive: true, capture: true });
       }
+    }
+  }
+
+  private removeUnlockListeners(): void {
+    if (!this.unlockHandler || typeof window === 'undefined') return;
+    const handler = this.unlockHandler;
+    this.unlockHandler = null;
+    for (const event of ['touchstart', 'pointerdown', 'keydown']) {
+      window.removeEventListener(event, handler, { capture: true });
     }
   }
 
@@ -94,17 +104,28 @@ class SoundController {
   }
 
   private resumeContext(): void {
-    if (!this.ctx || this.ctx.state === 'running' || this.resumePending) return;
+    if (!this.ctx || this.ctx.state === 'running' || this.resumePending) {
+      if (this.ctx?.state === 'running') {
+        this.removeUnlockListeners();
+      }
+      return;
+    }
     this.resumePending = true;
     void this.ctx.resume().catch(() => {}).finally(() => {
       this.resumePending = false;
+      if (this.ctx?.state === 'running') {
+        this.removeUnlockListeners();
+      }
     });
   }
 
   public unlockAudioContext(): void {
     this.initAudioContext();
     if (!this.ctx || this.resumePending) return;
-    if (this.warmedUp && this.ctx.state === 'running') return;
+    if (this.ctx.state === 'running') {
+      this.removeUnlockListeners();
+      if (this.warmedUp) return;
+    }
     this.resumeContext();
     try {
       const source = this.ctx.createBufferSource();

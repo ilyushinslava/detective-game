@@ -5,11 +5,17 @@
 export class SlidingWindowRateLimiter {
   private readonly maxRequests: number;
   private readonly windowMs: number;
+  private readonly maxBuckets: number;
   private buckets = new Map<string, number[]>();
 
-  constructor(maxRequests: number, windowMs: number) {
+  constructor(maxRequests: number, windowMs: number, maxBuckets: number = 1000) {
     this.maxRequests = maxRequests;
     this.windowMs = windowMs;
+    this.maxBuckets = Math.max(1, maxBuckets);
+  }
+
+  get size(): number {
+    return this.buckets.size;
   }
 
   /** Возвращает `true`, если запрос укладывается в лимит, иначе `false`. */
@@ -17,9 +23,17 @@ export class SlidingWindowRateLimiter {
     const cutoff = now - this.windowMs;
     const timestamps = this.buckets.get(key);
     if (!timestamps) {
+      if (this.buckets.size >= this.maxBuckets) {
+        this.prune(cutoff);
+        this.evictOldest(this.maxBuckets - 1);
+      }
       this.buckets.set(key, [now]);
       return true;
     }
+
+    // Обновляем порядок ключа для LRU-вытеснения
+    this.buckets.delete(key);
+    this.buckets.set(key, timestamps);
 
     let firstValid = 0;
     while (firstValid < timestamps.length && timestamps[firstValid] <= cutoff) {
@@ -30,12 +44,17 @@ export class SlidingWindowRateLimiter {
     }
 
     if (timestamps.length >= this.maxRequests) {
+      if (this.buckets.size > this.maxBuckets) {
+        this.prune(cutoff);
+        this.evictOldest(this.maxBuckets);
+      }
       return false;
     }
 
     timestamps.push(now);
-    if (this.buckets.size > 1000) {
+    if (this.buckets.size > this.maxBuckets) {
       this.prune(cutoff);
+      this.evictOldest(this.maxBuckets);
     }
     return true;
   }
@@ -50,6 +69,14 @@ export class SlidingWindowRateLimiter {
       if (timestamps.length === 0 || timestamps[timestamps.length - 1] <= cutoff) {
         this.buckets.delete(key);
       }
+    }
+  }
+
+  private evictOldest(limit: number): void {
+    while (this.buckets.size > limit) {
+      const oldestKey = this.buckets.keys().next().value;
+      if (oldestKey === undefined) break;
+      this.buckets.delete(oldestKey);
     }
   }
 }

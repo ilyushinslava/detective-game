@@ -89,9 +89,23 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           }
         )
         .then(() => {
+          if (isStoppedRef.current) {
+            try {
+              html5QrCode
+                ?.stop()
+                .catch(() => {})
+                .finally(() => {
+                  try {
+                    html5QrCode?.clear();
+                  } catch {}
+                });
+            } catch {}
+            return;
+          }
           setIsInitializing(false);
         })
         .catch((err) => {
+          if (isStoppedRef.current) return;
           console.warn("[QrCameraScanner] Camera start error:", err);
           setIsInitializing(false);
           setCameraError("Камера недоступна или нет разрешения");

@@ -127,10 +127,11 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(speedhack.status).toBe(400);
     expect(speedhack.code).toBe("P0001");
 
-    // 2. Честная победа за Оперативника в режиме MANIAC_VS_OPERATIVE (45 сек, безупречная)
+    // 2. Честная победа за Оперативника в режиме MANIAC_VS_OPERATIVE (45 сек, безупречная, подтверждена сервером)
     const matchId = "22222222-2222-4222-8222-222222222222";
     const winRes = store.recordMatchResult({
       sessionToken,
+      resultSource: "server",
       matchId,
       mode: "MANIAC_VS_OPERATIVE",
       role: "DETECTIVE",
@@ -213,7 +214,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
     expect(reg.ok).toBe(true);
     expect(reg.isAnonymous).toBe(false);
-    expect(reg.recoveryKey).toMatch(/^NOIR-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+    expect(reg.recoveryKey).toMatch(/^NOIR-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     expect(reg.profile.id).toBe("guest_upgrade_01");
     expect(reg.profile.cash).toBe(2000);
 
@@ -297,6 +298,119 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     // 1500 база + 100 награда за победу + 250 matchPot + награды за достижения
     expect(afterP3.cash).toBeGreaterThanOrEqual(1850);
   });
+
+  it("закрывает IDOR: без sessionToken запрещает чтение, обновление, экономику, матчи и удаление существующего профиля по playerId", () => {
+    const victim = store.initOrLoadProfile({
+      playerId: "victim_anon_01",
+      agentName: "Агент Жертва",
+    });
+    expect(victim.ok).toBe(true);
+    expect(victim.profile.id).toBe("victim_anon_01");
+
+    // Повторный init без токена с чужим playerId создаёт новый профиль, не выдавая токен жертвы
+    const hijackedInit = store.initOrLoadProfile({
+      playerId: "victim_anon_01",
+      agentName: "Взломщик",
+    });
+    expect(hijackedInit.ok).toBe(true);
+    expect(hijackedInit.profile.id).not.toBe("victim_anon_01");
+    expect(hijackedInit.sessionToken).not.toBe(victim.sessionToken);
+
+    expect(store.getProfile({ playerId: "victim_anon_01" }).status).toBe(401);
+    expect(store.updateProfile({ playerId: "victim_anon_01", updates: { agentName: "Хакер" } }).status).toBe(401);
+    expect(
+      store.applyEconomyAction({ playerId: "victim_anon_01", action: "TUTORIAL_REWARD", txId: "idor_tx_1" }).status
+    ).toBe(401);
+    expect(store.deleteAccount({ playerId: "victim_anon_01" }).status).toBe(401);
+    expect(
+      store.recordMatchResult({
+        playerId: "victim_anon_01",
+        matchId: "55555555-5555-4555-8555-555555555555",
+        mode: "MANIAC_VS_OPERATIVE",
+        role: "DETECTIVE",
+        winnerRole: "DETECTIVE",
+        isWinner: true,
+        durationSeconds: 60,
+      }).status
+    ).toBe(401);
+
+    // Профиль жертвы не изменён
+    const stillIntact = store.getProfile({ sessionToken: victim.sessionToken });
+    expect(stillIntact.ok).toBe(true);
+    expect(stillIntact.profile.agentName).toBe("Агент Жертва");
+  });
+
+  it("блокирует произвольное начисление AWARD_POT/REFUND_BET без серверной квитанции и не начисляет MMR/монеты за офлайн-матч", () => {
+    const { sessionToken, profile } = store.initOrLoadProfile({
+      playerId: "econ_guard_01",
+      agentName: "Агент Контроль",
+    });
+    expect(profile.cash).toBe(1500);
+    expect(profile.mmr).toBe(1000);
+
+    const fakePot = store.applyEconomyAction({
+      sessionToken,
+      action: "AWARD_POT",
+      amount: 10000,
+      txId: "fake_pot_1",
+    });
+    expect(fakePot.ok).toBe(false);
+    expect(fakePot.status).toBe(403);
+
+    const fakeRefund = store.applyEconomyAction({
+      sessionToken,
+      action: "REFUND_BET",
+      amount: 500,
+      txId: "fake_refund_1",
+    });
+    expect(fakeRefund.ok).toBe(false);
+    expect(fakeRefund.status).toBe(403);
+
+    // Офлайн-матч без resultSource: 'server' не должен начислять MMR и монеты
+    const offlineMatch = store.recordMatchResult({
+      sessionToken,
+      matchId: "66666666-6666-4666-8666-666666666666",
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      isWinner: true,
+      durationSeconds: 90,
+      resultSource: "local_offline",
+    });
+    expect(offlineMatch.ok).toBe(true);
+    expect(offlineMatch.mmrDelta).toBe(0);
+    expect(offlineMatch.cashAwarded).toBe(0);
+    expect(offlineMatch.newMmr).toBe(1000);
+    expect(offlineMatch.newCash).toBe(1500);
+  });
+
+  it("отзывает токен при logoutAccount и инвалидирует все старые сессии при recoverAccount", () => {
+    const guest = store.initOrLoadProfile({ playerId: "session_rev_01", agentName: "Агент Сессия" });
+    const reg = store.registerAccount({
+      sessionToken: guest.sessionToken,
+      login: "session_agent",
+      password: "Password123",
+    });
+    const login2 = store.loginAccount({ login: "session_agent", password: "Password123" });
+    expect(login2.ok).toBe(true);
+
+    // Выход отзывает конкретную сессию
+    expect(store.logoutAccount({ sessionToken: login2.sessionToken }).ok).toBe(true);
+    expect(store.getProfile({ sessionToken: login2.sessionToken }).status).toBe(401);
+
+    // Сессия reg ещё жива до recoverAccount
+    expect(store.getProfile({ sessionToken: reg.sessionToken }).ok).toBe(true);
+
+    // recoverAccount инвалидирует все старые сессии и выдаёт новую
+    const recovered = store.recoverAccount({
+      identifier: "session_agent",
+      recoveryKey: reg.recoveryKey,
+      newPassword: "NewPassword456",
+    });
+    expect(recovered.ok).toBe(true);
+    expect(store.getProfile({ sessionToken: reg.sessionToken }).status).toBe(401);
+    expect(store.getProfile({ sessionToken: recovered.sessionToken }).ok).toBe(true);
+  });
 });
 
 describe("Клиентский адаптер localProfileApi + HTTP API + fallback на localStorage", () => {
@@ -338,7 +452,7 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
         } else if (req.method === "POST" && url.pathname === "/api/profile/recover") {
           out = store.recoverAccount(body);
         } else if (req.method === "POST" && url.pathname === "/api/match-result") {
-          out = store.recordMatchResult({ ...body, sessionToken: token });
+          out = store.recordMatchResult({ ...body, sessionToken: token, resultSource: "server" });
         } else if (req.method === "GET" && url.pathname === "/api/profile") {
           out = store.getProfile({ playerId: url.searchParams.get("playerId"), sessionToken: token });
         }
@@ -403,5 +517,26 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     expect(offlineReg.reachable).toBe(false);
     expect(offlineReg.data.ok).toBe(true);
     expect(offlineReg.data.recoveryKey).toMatch(/^NOIR-/);
+
+    // В offline-fallback неизвестный логин обязан возвращать 401 (не ok: true)
+    const unknownLogin = await localProfileApi.loginAccount({
+      login: "ghost_never_registered",
+      password: "anyPassword123",
+    });
+    expect(unknownLogin.reachable).toBe(false);
+    expect(unknownLogin.data.ok).toBe(false);
+    expect(unknownLogin.data.status).toBe(401);
+
+    // Пароль сохранён не в открытом виде (хэш sha256:...), но вход с верным паролем работает
+    const rawStored = safeLocalStorage.getJSON("noir_local_offline_accounts", {});
+    expect(rawStored.static_agent?.password).not.toBe("offlinePass123");
+    expect(rawStored.static_agent?.password).toMatch(/^sha256:/);
+
+    const validOfflineLogin = await localProfileApi.loginAccount({
+      login: "static_agent",
+      password: "offlinePass123",
+    });
+    expect(validOfflineLogin.data.ok).toBe(true);
+    expect(validOfflineLogin.data.user?.id).toBe(offlineReg.data.user?.id);
   });
 });

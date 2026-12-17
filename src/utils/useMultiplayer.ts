@@ -2,6 +2,23 @@ import { useEffect, useState, useRef } from "react";
 import type { GameState, GameModeType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
 import { partyService } from "./partyPeer";
+
+function isValidSyncedGameState(candidate: unknown): candidate is GameState {
+  if (!candidate || typeof candidate !== "object" || Array.isArray(candidate)) {
+    return false;
+  }
+  const s = candidate as Record<string, unknown>;
+  if (!Array.isArray(s.board) || !s.board.every((row) => Array.isArray(row))) {
+    return false;
+  }
+  if (s.mode !== undefined && typeof s.mode !== "string") {
+    return false;
+  }
+  if (s.currentTurn !== undefined && typeof s.currentTurn !== "string") {
+    return false;
+  }
+  return true;
+}
 import { createInitialState } from "./gameLogic";
 import { soundManager } from "./audio";
 import {
@@ -183,7 +200,7 @@ export function useMultiplayer({
       }
       // ВАЖНО: снапшот НЕ должен перетирать уведомление об отказе действия —
       // оно снимается только таймером, новым отказом или выходом в меню.
-      if (state) {
+      if (isValidSyncedGameState(state)) {
         if (state.mode) {
           setActiveMode(state.mode);
         }

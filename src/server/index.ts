@@ -16,6 +16,12 @@ import { maskStateForPlayer, maskStateForTv } from "./stateMasking";
 export { PROHIBITED_ACTIONS, isActionAllowedForMode } from "./actionValidation";
 export { maskStateForPlayer } from "./stateMasking";
 
+const DANGEROUS_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
+
+function safeJsonParse(raw: string): any {
+  return JSON.parse(raw, (key, value) => (DANGEROUS_JSON_KEYS.has(key) ? undefined : value));
+}
+
 /**
  * Пространственные действия, которые обязаны изменить состояние игры.
  * Если gameReducer вернул тот же объект состояния — действие фактически не применилось
@@ -430,6 +436,7 @@ export default class GameRoomServer {
           playersCount: 1,
           maxPlayers: 2,
           bet: 250,
+          updatedAt: Date.now(),
         });
       }
       this.broadcastStatus();
@@ -1076,6 +1083,7 @@ export default class GameRoomServer {
         bet: roomBet,
         isPrivate: true,
         isTvParty: true,
+        updatedAt: Date.now(),
       });
 
       defer(() => {
@@ -1180,6 +1188,7 @@ export default class GameRoomServer {
             status: this.state.status, playersCount: players.length, maxPlayers: 2,
             bet: this.state.bet, isPrivate: Boolean(this.state.isPrivate),
             privateJoinId: this.state.isPrivate ? generateToken() : undefined,
+            updatedAt: Date.now(),
           });
         }
       }
@@ -1442,6 +1451,7 @@ export default class GameRoomServer {
         bet: incomingBet,
         isPrivate,
         privateJoinId: isPrivate ? (publicRoomsRegistry.get(roomCode)?.privateJoinId ?? generateToken()) : undefined,
+        updatedAt: Date.now(),
       });
       defer(() => {
         this.broadcastStatus();
@@ -1501,6 +1511,7 @@ export default class GameRoomServer {
       if (existingRoom) {
         existingRoom.status = this.state.status;
         existingRoom.playersCount = 2;
+        existingRoom.updatedAt = Date.now();
       } else {
         publicRoomsRegistry.set(roomCode, {
           roomCode,
@@ -1512,6 +1523,7 @@ export default class GameRoomServer {
           maxPlayers: 2,
           bet: roomBet,
           isPrivate: this.state.isPrivate || false,
+          updatedAt: Date.now(),
         });
       }
 
@@ -1685,7 +1697,7 @@ export default class GameRoomServer {
       if (typeof message !== "string" || message.length > 512 * 1024) {
         return;
       }
-      let action = JSON.parse(message);
+      let action = safeJsonParse(message);
       if (!action || typeof action !== "object" || Array.isArray(action)) return;
       const envelopeId = action.actionId ?? action.requestId ?? action.idempotencyKey;
       if (action.type === "DISPATCH_ACTION") {
@@ -2039,6 +2051,7 @@ export default class GameRoomServer {
                 playersCount: 1,
                 maxPlayers: 2,
                 bet: 250,
+                updatedAt: Date.now(),
               });
             }
             this.broadcastStatus();
@@ -2317,7 +2330,17 @@ export default class GameRoomServer {
           return;
         }
         if (this.state.status !== "WAITING" && this.state.status !== "READY_TO_START") return;
-        const isPassAndPlay = Boolean(action.payload?.isPassAndPlay);
+        const requestedPassAndPlay = Boolean(action.payload?.isPassAndPlay);
+        if (requestedPassAndPlay && !(this.isTvParty && isTvSender)) {
+          try {
+            sender.send(JSON.stringify({
+              type: "ACTION_REJECTED",
+              reason: "PASS_AND_PLAY_FORBIDDEN",
+            }));
+          } catch (_err) {}
+          return;
+        }
+        const isPassAndPlay = requestedPassAndPlay && this.isTvParty && isTvSender;
         if (isTvSender) {
           const connectedPlayers = Object.entries(this.state.players)
             .filter(([, participant]) => !participant.isDisconnected);
@@ -2405,15 +2428,6 @@ export default class GameRoomServer {
         return;
       }
 
-      if (action.type === "CLEAR_DISGUISE_NOTIFICATION") {
-        const nextState = gameReducer(this.state.gameState, action);
-        if (nextState !== this.state.gameState) {
-          this.state.gameState = nextState;
-          this.broadcastState();
-        }
-        return;
-      }
-
       const target = action.payload?.targetId || action.payload?.targetCardId;
       const missingTarget = ["CAPTURE_SPY", "INTERROGATE", "DUEL_ACCUSE"].includes(action.type) &&
         (typeof target !== "string" || !target);
@@ -2442,8 +2456,62 @@ export default class GameRoomServer {
         return;
       }
 
+      if (action.type === "CLEAR_DISGUISE_NOTIFICATION") {
+        const nextState = gameReducer(this.state.gameState, action);
+        if (nextState !== this.state.gameState) {
+          this.state.gameState = nextState;
+          this.broadcastState();
+        }
+        return;
+      }
+
       if (action.type === "LINE_PREVIEW" || action.type === "PREVIEW_SHIFT") {
-        this.broadcastRaw(JSON.stringify({ type: action.type, payload: action.payload }));
+        if (action.payload === null || action.payload === undefined) {
+          this.broadcastRaw(JSON.stringify({ type: action.type, payload: null }));
+          return;
+        }
+        if (typeof action.payload !== "object" || Array.isArray(action.payload)) {
+          try {
+            sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PREVIEW_PAYLOAD" }));
+          } catch (_err) {}
+          return;
+        }
+        const rawPayload = action.payload as Record<string, unknown>;
+        const hasLineWrapper = "line" in rawPayload;
+        if (hasLineWrapper && rawPayload.line === null) {
+          this.broadcastRaw(JSON.stringify({ type: action.type, payload: { line: null } }));
+          return;
+        }
+        const rawPreview = (hasLineWrapper ? rawPayload.line : rawPayload) as Record<string, unknown> | null;
+        if (!rawPreview || typeof rawPreview !== "object" || Array.isArray(rawPreview)) {
+          try {
+            sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PREVIEW_PAYLOAD" }));
+          } catch (_err) {}
+          return;
+        }
+        const axis = rawPreview.type ?? rawPreview.shiftType;
+        const index = rawPreview.index;
+        const direction = rawPreview.direction;
+        const boardSize = this.state.gameState.board?.length || 5;
+        const axisValid = axis === "ROW" || axis === "COL";
+        const indexValid =
+          typeof index === "number" && Number.isInteger(index) && index >= 0 && index < boardSize;
+        const directionValid =
+          direction === undefined || direction === "FORWARD" || direction === "BACKWARD";
+        if (!axisValid || !indexValid || !directionValid) {
+          try {
+            sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PREVIEW_PAYLOAD" }));
+          } catch (_err) {}
+          return;
+        }
+        const sanitizedLine: Record<string, unknown> = {
+          type: axis,
+          index,
+          ...(rawPreview.shiftType !== undefined ? { shiftType: axis } : {}),
+          ...(direction !== undefined ? { direction } : {}),
+        };
+        const sanitizedPayload = hasLineWrapper ? { line: sanitizedLine } : sanitizedLine;
+        this.broadcastRaw(JSON.stringify({ type: action.type, payload: sanitizedPayload }));
         return;
       }
 

@@ -94,7 +94,7 @@ export function generateServerRecoveryKey() {
     }
   };
   const chunk = (len) => Array.from({ length: len }, nextChar).join('');
-  return `NOIR-${chunk(4)}-${chunk(4)}`;
+  return `NOIR-${chunk(4)}-${chunk(4)}-${chunk(4)}-${chunk(4)}`;
 }
 
 function generateDefaultCallsign() {
@@ -324,6 +324,8 @@ export function openProfileStore(dbPath) {
       WHERE s.token_hash = ?
     `),
     deleteExpiredSessions: db.prepare('DELETE FROM local_sessions WHERE expires_at <= ?'),
+    deleteSessionByHash: db.prepare('DELETE FROM local_sessions WHERE token_hash = ?'),
+    deleteSessionsByProfile: db.prepare('DELETE FROM local_sessions WHERE profile_id = ?'),
     upgradeProfileSessions: db.prepare('UPDATE local_sessions SET is_anonymous = 0 WHERE profile_id = ?'),
     selectHistory: db.prepare(`
       SELECT
@@ -385,7 +387,7 @@ export function openProfileStore(dbPath) {
     return { token: rawToken, expiresAt };
   }
 
-  function resolveAuthenticatedRow({ sessionToken, playerId, allowAnonymousPlayerId = true }) {
+  function resolveAuthenticatedRow({ sessionToken, playerId, allowAnonymousPlayerId = false }) {
     if (typeof sessionToken === 'string' && sessionToken.startsWith('local_tok_')) {
       const session = stmts.findSession.get(sha256Hex(sessionToken));
       if (session && session.expires_at > Date.now()) {
@@ -484,7 +486,8 @@ export function openProfileStore(dbPath) {
         : clampMatchDuration(mode, params.durationSeconds);
 
     const isDraw = params.outcome === 'draw' || winnerRole === 'DRAW';
-    const isSelfPlay = params.competitive === false;
+    const isServerVerified = params.resultSource === 'server';
+    const isNonCompetitive = params.competitive === false || !isServerVerified;
     const isWinner = isDraw
       ? false
       : params.outcome === 'win'
@@ -499,18 +502,21 @@ export function openProfileStore(dbPath) {
             });
 
     const resolvedOutcome = isDraw ? 'draw' : isWinner ? 'win' : 'loss';
-    const mmrDelta = isDraw || isSelfPlay ? 0 : calculateMmrDelta(isWinner);
-    const potBonus = isWinner ? Math.max(0, Math.min(10_000, Math.round(Number(params.matchPot) || 0))) : 0;
-    const baseCashReward = isDraw || isSelfPlay ? 0 : calculateMatchCashReward(isWinner);
-    const xpAwarded = isSelfPlay ? 0 : isDraw ? 15 : isWinner ? 50 : 15;
+    const mmrDelta = isDraw || isNonCompetitive ? 0 : calculateMmrDelta(isWinner);
+    const potBonus =
+      !isNonCompetitive && isWinner
+        ? Math.max(0, Math.min(10_000, Math.round(Number(params.matchPot) || 0)))
+        : 0;
+    const baseCashReward = isDraw || isNonCompetitive ? 0 : calculateMatchCashReward(isWinner);
+    const xpAwarded = isNonCompetitive ? 0 : isDraw ? 15 : isWinner ? 50 : 15;
 
     const currentProfile = rowToUserProfile(row);
     const newMmr = Math.max(100, currentProfile.mmr + mmrDelta);
     const newXp = currentProfile.xp + xpAwarded;
     const newLevel = Math.floor(newXp / 100) + 1;
     const newRank = getLocalMatchRank(newMmr);
-    const winsDetInc = !isSelfPlay && isWinner && (role === 'DETECTIVE' || role === 'SPY') ? 1 : 0;
-    const winsManInc = !isSelfPlay && isWinner && role === 'KILLER' ? 1 : 0;
+    const winsDetInc = !isNonCompetitive && isWinner && (role === 'DETECTIVE' || role === 'SPY') ? 1 : 0;
+    const winsManInc = !isNonCompetitive && isWinner && role === 'KILLER' ? 1 : 0;
 
     const preEvalProfile = {
       ...currentProfile,
@@ -526,7 +532,7 @@ export function openProfileStore(dbPath) {
 
     let evaluatedProfile = preEvalProfile;
     let newlyUnlocked = [];
-    if (!isDraw && !isSelfPlay) {
+    if (!isDraw && !isNonCompetitive) {
       const evalRes = evaluateAchievements(preEvalProfile, {
         mode,
         role,
@@ -624,25 +630,25 @@ export function openProfileStore(dbPath) {
         const resolved = resolveAuthenticatedRow({
           sessionToken,
           playerId,
-          allowAnonymousPlayerId: true,
+          allowAnonymousPlayerId: false,
         });
 
         if (resolved.row) {
-          const activeToken = resolved.viaToken
-            ? sessionToken
-            : issueSession(resolved.row.id, Boolean(resolved.row.is_anonymous)).token;
           return {
             ok: true,
             status: 200,
             profile: rowToUserProfile(resolved.row),
             user: buildAuthUser(resolved.row),
             isAnonymous: Boolean(resolved.row.is_anonymous),
-            sessionToken: activeToken,
+            sessionToken,
           };
         }
 
-        // Если переданный playerId принадлежит защищённому аккаунту без токена — выдаём новый гостевой ID
-        const targetId = resolved.protectedConflict ? randomUUID() : sanitizePlayerId(playerId);
+        // Токен выдаётся только при первичном создании нового профиля на сервере.
+        // Если переданный playerId уже занят существующим профилем — выдаём новый гостевой ID.
+        const candidateId = sanitizePlayerId(playerId);
+        const existingById = stmts.findProfileById.get(candidateId);
+        const targetId = existingById ? randomUUID() : candidateId;
         const nowIso = new Date().toISOString();
         const callsign = sanitizeCallsign(agentName, generateDefaultCallsign());
         const avatar = sanitizeAvatarId(avatarId);
@@ -677,13 +683,10 @@ export function openProfileStore(dbPath) {
       const resolved = resolveAuthenticatedRow({
         sessionToken,
         playerId,
-        allowAnonymousPlayerId: true,
+        allowAnonymousPlayerId: false,
       });
-      if (resolved.protectedConflict) {
-        return { ok: false, status: 401, error: 'Требуется авторизация для доступа к защищённому досье' };
-      }
-      if (!resolved.row) {
-        return { ok: false, status: 404, error: 'Профиль агента не найден' };
+      if (resolved.protectedConflict || !resolved.row) {
+        return { ok: false, status: 401, error: 'Требуется авторизация для доступа к досье' };
       }
       return {
         ok: true,
@@ -713,7 +716,7 @@ export function openProfileStore(dbPath) {
         const resolved = resolveAuthenticatedRow({
           sessionToken,
           playerId,
-          allowAnonymousPlayerId: true,
+          allowAnonymousPlayerId: false,
         });
         if (resolved.protectedConflict || !resolved.row) {
           return { ok: false, status: 401, error: 'Профиль не авторизован' };
@@ -761,7 +764,7 @@ export function openProfileStore(dbPath) {
         const resolved = resolveAuthenticatedRow({
           sessionToken,
           playerId,
-          allowAnonymousPlayerId: true,
+          allowAnonymousPlayerId: false,
         });
 
         if (existingByLogin && (!resolved.row || existingByLogin.id !== resolved.row.id)) {
@@ -863,6 +866,9 @@ export function openProfileStore(dbPath) {
           stmts.updatePasswordHash.run(hashSecret(newPassword), new Date().toISOString(), row.id);
         }
 
+        // Инвалидируем все предыдущие сессии аккаунта при восстановлении доступа
+        stmts.deleteSessionsByProfile.run(row.id);
+
         const refreshed = stmts.findProfileById.get(row.id);
         const session = issueSession(refreshed.id, false);
         return {
@@ -876,12 +882,19 @@ export function openProfileStore(dbPath) {
       });
     },
 
+    logoutAccount({ sessionToken } = {}) {
+      if (typeof sessionToken === 'string' && sessionToken.startsWith('local_tok_')) {
+        stmts.deleteSessionByHash.run(sha256Hex(sessionToken));
+      }
+      return { ok: true, status: 200 };
+    },
+
     deleteAccount({ sessionToken, playerId } = {}) {
       return transaction(() => {
         const resolved = resolveAuthenticatedRow({
           sessionToken,
           playerId,
-          allowAnonymousPlayerId: true,
+          allowAnonymousPlayerId: false,
         });
         if (resolved.protectedConflict || !resolved.row) {
           return { ok: false, status: 401, error: 'Недостаточно прав для удаления профиля' };
@@ -891,7 +904,7 @@ export function openProfileStore(dbPath) {
       });
     },
 
-    applyEconomyAction({ sessionToken, playerId, action, amount, txId } = {}) {
+    applyEconomyAction({ sessionToken, playerId, action, amount, txId, verifiedServerReceipt = false } = {}) {
       const cleanTxId = String(txId || '').trim();
       if (!cleanTxId || cleanTxId.length > 128) {
         return { ok: false, status: 400, error: 'txId обязателен для идемпотентности транзакции' };
@@ -901,7 +914,7 @@ export function openProfileStore(dbPath) {
         const resolved = resolveAuthenticatedRow({
           sessionToken,
           playerId,
-          allowAnonymousPlayerId: true,
+          allowAnonymousPlayerId: false,
         });
         if (resolved.protectedConflict || !resolved.row) {
           return { ok: false, status: 401, error: 'Профиль не авторизован' };
@@ -946,6 +959,13 @@ export function openProfileStore(dbPath) {
           ledgerDelta = -bet;
           nextCash = row.cash - bet;
         } else if (action === 'REFUND_BET' || action === 'AWARD_POT') {
+          if (!verifiedServerReceipt) {
+            return {
+              ok: false,
+              status: 403,
+              error: 'Начисление без подтверждённой серверной квитанции запрещено',
+            };
+          }
           const val = Math.round(Number(amount) || 0);
           if (val <= 0 || val > 10_000) {
             return { ok: false, status: 400, error: 'Некорректная сумма начисления' };
@@ -1014,35 +1034,19 @@ export function openProfileStore(dbPath) {
       }
 
       return transaction(() => {
-        let resolved = resolveAuthenticatedRow({
-          sessionToken: params.sessionToken,
-          playerId: params.playerId,
-          allowAnonymousPlayerId: true,
-        });
-
-        if (resolved.protectedConflict) {
-          return { ok: false, status: 401, error: 'Требуется токен сессии для записи матча в защищённый профиль' };
-        }
-
-        let targetRow = resolved.row;
-        if (!targetRow && params.playerId) {
-          // Автоматическая инициализация гостевого досье, если устройство впервые отправляет завершённый матч
-          const targetId = sanitizePlayerId(params.playerId);
-          const nowIso = new Date().toISOString();
-          const callsign = sanitizeCallsign(params.agentName, generateDefaultCallsign());
-          stmts.insertProfile.run(
-            targetId,
-            null,
-            null,
-            null,
-            1,
-            callsign,
-            'c1',
-            JSON.stringify(createDefaultDetailedStats()),
-            nowIso,
-            nowIso
-          );
-          targetRow = stmts.findProfileById.get(targetId);
+        let targetRow = null;
+        if (params.internalServerCall === true && params.resultSource === 'server' && params.playerId) {
+          targetRow = stmts.findProfileById.get(String(params.playerId).trim());
+        } else {
+          const resolved = resolveAuthenticatedRow({
+            sessionToken: params.sessionToken,
+            playerId: params.playerId,
+            allowAnonymousPlayerId: false,
+          });
+          if (resolved.protectedConflict || !resolved.row) {
+            return { ok: false, status: 401, error: 'Требуется токен сессии для записи результата матча' };
+          }
+          targetRow = resolved.row;
         }
 
         if (!targetRow) {

@@ -76,8 +76,19 @@ describe("Server turn timer lifecycle & duration limits", () => {
   }
 
   it("не применяет старый таймер и запоздалый пакет после передачи телефона", () => {
-    const { hostConn } = connectBoth();
-    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), hostConn);
+    const tvConn = createMockConn("conn_tv_pnp");
+    connections.push(tvConn);
+    server.onConnect(tvConn, {
+      request: new Request("http://localhost:1999/party/turn-timer-room?clientId=tv_1&clientType=TV_DISPLAY"),
+    });
+    const hostConn = createMockConn("conn_host");
+    connections.push(hostConn);
+    server.onConnect(hostConn, {
+      request: new Request(
+        `http://localhost:1999/party/turn-timer-room?clientId=c_host&clientType=CONTROLLER&isHost=true&nickname=Host`
+      ),
+    });
+    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), tvConn);
     const timeout = vi.spyOn(globalThis, "setTimeout");
     server.startTurnTimer("KILLER");
     const stale = timeout.mock.calls[0][0] as () => void;
@@ -102,8 +113,19 @@ describe("Server turn timer lifecycle & duration limits", () => {
   });
 
   it("LINE_UP не принимает сдвиги даже с пульта передачи телефона", () => {
-    const { hostConn } = connectBoth();
-    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { mode: "LINE_UP", isPassAndPlay: true } }), hostConn);
+    const tvConn = createMockConn("conn_tv_pnp_duel");
+    connections.push(tvConn);
+    server.onConnect(tvConn, {
+      request: new Request("http://localhost:1999/party/turn-timer-room?clientId=tv_2&clientType=TV_DISPLAY"),
+    });
+    const hostConn = createMockConn("conn_host");
+    connections.push(hostConn);
+    server.onConnect(hostConn, {
+      request: new Request(
+        `http://localhost:1999/party/turn-timer-room?clientId=c_host&clientType=CONTROLLER&isHost=true&nickname=Host`
+      ),
+    });
+    server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { mode: "LINE_UP", isPassAndPlay: true } }), tvConn);
     const state = server.state.gameState;
     server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } }), hostConn);
     expect(server.state.gameState).toBe(state);

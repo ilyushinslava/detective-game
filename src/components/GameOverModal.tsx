@@ -213,7 +213,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 
           {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
           <div
-            className={`relative game-over-decoration w-16 h-16 sm:w-20 sm:h-20 rounded-neo-panel flex items-center justify-center mb-3 border transition-all duration-500 ${
+            className={`relative game-over-decoration w-16 h-16 sm:w-20 sm:h-20 rounded-neo-panel flex items-center justify-center mb-3 border transition-colors duration-500 ${
               isKillerWinner
                 ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_28px_rgba(225,29,72,0.35)]'
                 : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_28px_rgba(37,99,235,0.35)]'

@@ -149,12 +149,10 @@ a,
 .tv-root .neo-card,
 .tv-root .neo-panel,
 .tv-root .neo-card-interactive,
-.tv-root .backdrop-blur-xl,
-.tv-root .backdrop-blur-lg,
-.tv-root .backdrop-blur-md,
-.tv-root .backdrop-blur-sm {
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
+.tv-root .neo-stamp-band,
+.tv-root [class*="backdrop-blur"] {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 }
 
 .tv-root .animate-liquid {
@@ -164,9 +162,11 @@ a,
 @media (prefers-reduced-motion: reduce) {
   .neo-card,
   .neo-panel,
-  .neo-card-interactive {
-    backdrop-filter: none;
-    -webkit-backdrop-filter: none;
+  .neo-card-interactive,
+  .neo-stamp-band,
+  [class*="backdrop-blur"] {
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   .animate-liquid {
@@ -871,17 +871,6 @@ a,
   pointer-events: none;
 }
 
-.neo-dossier-stamp--threat {
-  border-color: var(--neo-stamp-dead-border);
-  background: var(--neo-stamp-dead-bg);
-  color: var(--neo-stamp-dead-text);
-  box-shadow: 0 5px 14px rgba(0, 0, 0, 0.76), 0 0 12px var(--neo-stamp-dead-glow);
-}
-
-.neo-dossier-stamp--threat::before {
-  border-color: var(--neo-stamp-dead-inner);
-}
-
 .neo-modal-dossier {
   position: relative;
   background: var(--neo-clue-fill);
@@ -1025,7 +1014,7 @@ button.neo-card-interactive:active:not(:disabled) {
 }
 
 .neo-tab {
-  @apply cursor-pointer select-none touch-manipulation transition-all duration-150 border;
+  @apply cursor-pointer select-none touch-manipulation transition-colors duration-150 border;
 }
 
 .neo-tab[aria-pressed="true"]:not(:disabled) {
@@ -1166,13 +1155,7 @@ button.neo-card-interactive:active:not(:disabled) {
   .neo-panel,
   .neo-card-interactive,
   .neo-stamp-band,
-  .backdrop-blur-2xl,
-  .backdrop-blur-xl,
-  .backdrop-blur-lg,
-  .backdrop-blur-md,
-  .backdrop-blur-sm,
-  .backdrop-blur-\[1px\],
-  .backdrop-blur-\[2px\] {
+  [class*="backdrop-blur"] {
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
@@ -1332,9 +1315,7 @@ button.neo-card-interactive:active:not(:disabled) {
   .controller-match .character-name { text-transform: none; }
   .controller-actions { --controller-action-rows: 3; }
   .controller-action-grid > [data-compact-pair] { grid-column: auto; }
-}
 
-@media (max-height: 42rem) {
   /* На пульте дуэли всего две команды. Одна строка оставляет место именам на поле 5×5. */
   .controller-actions[data-duel] { --controller-action-rows: 1; }
   .controller-actions[data-duel] .controller-action-grid > button { grid-column: auto; }

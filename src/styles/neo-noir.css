@@ -89,8 +89,6 @@
   --neo-screen-ease: cubic-bezier(0.22, 1, 0.36, 1);
   --neo-screen-duration: 200ms;
   --neo-screen-duration-tv: 320ms;
-  --neo-screen-shift-y: 0px;
-  --neo-screen-shift-x: 0px;
   --neo-screen-scale-from: 0.99;
 
   --neo-radius-control: 0.75rem;
@@ -182,8 +180,6 @@
     --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
     --neo-screen-duration: 0ms;
     --neo-screen-duration-tv: 0ms;
-    --neo-screen-shift-y: 0px;
-    --neo-screen-shift-x: 0px;
     --neo-screen-scale-from: 1;
   }
 }

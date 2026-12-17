@@ -108,7 +108,7 @@ export const DuelCandidatesSheet = ({
                       }
                     }}
                     className={`relative aspect-[3/4] rounded-neo-card overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
-                      onSelectCandidate ? "cursor-pointer hover:border-blue-500/60 hover:shadow-[0_0_15px_rgba(37,99,235,0.25)] transition-all" : ""
+                      onSelectCandidate ? "cursor-pointer hover:border-blue-500/60 hover:shadow-[0_0_15px_rgba(37,99,235,0.25)] transition-[border-color,box-shadow]" : ""
                     }`}
                   >
                     <span className="neo-vf-corner neo-vf-tl opacity-60 group-hover:opacity-100 transition-opacity" />

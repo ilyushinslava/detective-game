@@ -41,7 +41,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
         <div className="relative z-10 pb-3 mb-3 shrink-0">
           <button
             onClick={onResumeGame}
-            className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-all cursor-pointer group text-left"
+            className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-[transform,border-color] cursor-pointer group text-left"
           >
             <span className="neo-dossier-folder-spine" />
             <div className="flex-1 p-2.5 flex items-center justify-between gap-2">
@@ -59,7 +59,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                   </span>
                 </div>
               </div>
-              <Icons.ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-1 transition-all" />
+              <Icons.ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-1 transition-[transform,color]" />
             </div>
           </button>
         </div>
@@ -106,7 +106,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
 
         <button
           onClick={onOpenOnline}
-          className="w-full h-10 xl:h-11 px-4 rounded-xl xl:rounded-2xl neo-button-primary font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-all active:scale-[0.99] cursor-pointer mt-2"
+          className="w-full h-10 xl:h-11 px-4 rounded-xl xl:rounded-2xl neo-button-primary font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-[transform,background-color,border-color] active:scale-[0.99] cursor-pointer mt-2"
         >
           <span>ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ</span>
           <Icons.ArrowRight className="w-3.5 h-3.5" />

@@ -175,7 +175,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               onClick={onSelectSolo}
               className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-16 h-compact:p-2"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-colors shrink-0 shadow-inner">
                 <Icons.Cards className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="flex flex-col mt-1.5 min-w-0 flex-1 justify-center">
@@ -192,7 +192,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               onClick={onSelectLocalDuel}
               className="min-h-[92px] sm:min-h-[105px] p-3 sm:p-3.5 flex flex-col justify-between hover:scale-[1.02] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-16 h-compact:p-2"
             >
-              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-all shrink-0 shadow-inner">
+              <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-neo-control bg-zinc-950/80 text-zinc-300 border border-white/10 flex items-center justify-center group-hover:text-white transition-colors shrink-0 shadow-inner">
                 <Icons.Users className="w-4 h-4 sm:w-5 sm:h-5" />
               </div>
               <div className="flex flex-col mt-1.5 min-w-0 flex-1 justify-center">
@@ -210,7 +210,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               className="col-span-2 min-h-[85px] sm:min-h-[95px] p-3 sm:p-3.5 flex items-center justify-between hover:scale-[1.01] cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 h-compact:min-h-14 h-compact:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-neo-control bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-all shrink-0 shadow-inner">
+                <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-neo-control bg-zinc-950/80 text-rose-400 border border-rose-500/30 flex items-center justify-center group-hover:text-rose-300 transition-colors shrink-0 shadow-inner">
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 sm:w-5 sm:h-5">
                     <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
                     <polyline points="17 2 12 7 7 2" />
@@ -225,7 +225,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                   </span>
                 </div>
               </div>
-              <Icons.ArrowRight className="w-4 h-4 text-zinc-300 group-hover:text-white group-hover:translate-x-1 transition-all shrink-0 mr-1" />
+              <Icons.ArrowRight className="w-4 h-4 text-zinc-300 group-hover:text-white group-hover:translate-x-1 transition-[transform,color] shrink-0 mr-1" />
             </Card>
           </div>
 
@@ -234,7 +234,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {hasActiveGame && onResumeGame && (
               <button
                 onClick={onResumeGame}
-                className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-all cursor-pointer group text-left"
+                className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-400/75 hover:scale-[1.01] transition-[transform,border-color] cursor-pointer group text-left"
               >
                 <span className="neo-dossier-folder-spine" />
                 <div className="flex-1 p-3 sm:p-3.5 flex items-center justify-between gap-2">
@@ -257,8 +257,8 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               </button>
             )}
 
-            <Card variant="accent" className="w-full flex flex-col hover:border-blue-400/60 p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-all relative overflow-hidden group h-compact:p-2">
-              <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-all duration-500" />
+            <Card variant="accent" className="w-full flex flex-col hover:border-blue-400/60 p-3 sm:p-3.5 shadow-[0_0_35px_rgba(37,99,235,0.12)] transition-colors relative overflow-hidden group h-compact:p-2">
+              <div className="absolute -top-16 -right-16 w-44 h-44 bg-blue-500/10 rounded-full blur-3xl pointer-events-none group-hover:bg-blue-500/20 transition-colors duration-500" />
 
               <p className="relative z-10 text-xs text-zinc-300 leading-tight mb-2 h-compact:hidden">
                 Подбор соперника для сетевой дуэли 5×5

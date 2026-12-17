@@ -93,6 +93,9 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       {isOpen && (
         <motion.div
           key="tv-network-disconnect"
+          role="alertdialog"
+          aria-modal="true"
+          aria-label="Потеря связи с сервером"
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -136,7 +139,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                     onCancel();
                   }
                 }}
-                className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-all duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
+                className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
               >
                 <Icons.Close className="w-4 h-4 text-rose-300" />
                 <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>

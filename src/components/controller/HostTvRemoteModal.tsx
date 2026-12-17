@@ -21,6 +21,11 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
 }) => {
   const [confirmState, setConfirmState] = useState<'NONE' | 'RESTART' | 'LOBBY'>('NONE');
 
+  const handleClose = () => {
+    setConfirmState('NONE');
+    onClose();
+  };
+
 
   const handleTogglePause = () => {
     triggerHaptic('medium');
@@ -49,7 +54,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleClose}
       closeOnBackdrop={false}
       maxWidthClassName="max-w-sm"
       overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md font-sans"
@@ -78,8 +83,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
             aria-label="Закрыть"
             onClick={() => {
               triggerHaptic('light');
-              setConfirmState('NONE');
-              onClose();
+              handleClose();
             }}
             className="min-w-[44px] min-h-[44px] rounded-neo-control bg-background-surface border border-white/15 text-zinc-400 hover:text-white flex items-center justify-center transition touch-manipulation active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >

@@ -92,7 +92,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       {!isTv && (
         <div className="relative z-10 w-full h-full flex flex-col justify-end items-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] mb-2 pointer-events-none">
           <div className="pointer-events-auto flex flex-col items-center">
-            <div className="text-[11px] sm:text-xs md:text-sm font-black tracking-widest uppercase text-white/90 border border-white/15 bg-black/70 backdrop-blur-md px-8 py-3.5 rounded-full hover:bg-white/10 hover:border-white/30 transition-all shadow-[0_0_25px_rgba(0,0,0,0.8)] active:scale-95">
+            <div className="text-[11px] sm:text-xs md:text-sm font-black tracking-widest uppercase text-white/90 border border-white/15 bg-black/85 sm:bg-black/70 sm:backdrop-blur-md px-8 py-3.5 rounded-full hover:bg-white/10 hover:border-white/30 transition-[transform,background-color,border-color] shadow-[0_0_25px_rgba(0,0,0,0.8)] active:scale-95">
               <span className="block lg:hidden">Коснитесь, чтобы войти</span>
               <span className="hidden lg:block">Нажмите в любом месте</span>
             </div>

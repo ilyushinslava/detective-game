@@ -32,7 +32,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
         : "neo-dossier-folder--law";
 
   return (
-    <div className={`neo-dossier-folder ${folderToneClass} hover:scale-[1.01] transition-all duration-200 group`}>
+    <div className={`neo-dossier-folder ${folderToneClass} hover:scale-[1.01] transition-[transform,border-color] duration-200 group`}>
       <span className="neo-dossier-folder-spine" />
       <div className="flex-1 p-4 flex flex-col gap-3.5 min-w-0">
         <div className="flex items-start justify-between gap-2">
@@ -87,7 +87,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               variant={isFull || isInGame ? "secondary" : "primary"}
               disabled={isFull || isInGame}
               onClick={() => onSelectPrivateRoom(room)}
-              className={`px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-all duration-150 ${
+              className={`px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-[transform,background-color,border-color,color] duration-150 ${
                 isFull || isInGame
                   ? "text-zinc-500 border border-white/10 bg-zinc-950/60 cursor-not-allowed"
                   : "cursor-pointer active:scale-95"
@@ -116,7 +116,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             <Button
               variant="primary"
               onClick={() => onJoinRoom(room.roomCode, room.mode)}
-              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-all duration-150 active:scale-95"
+              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
             >
               Войти ➔
             </Button>

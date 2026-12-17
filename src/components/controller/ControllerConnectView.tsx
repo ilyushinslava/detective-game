@@ -488,13 +488,13 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   return (
                     <div key={idx} className="flex items-center justify-center">
                       {sym === '.' ? (
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-colors" />
                       ) : sym === '-' ? (
-                        <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-all" />
+                        <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-colors" />
                       ) : idx === morseBuffer.length ? (
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-all" />
+                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-colors" />
                       ) : (
-                        <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-all" />
+                        <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-colors" />
                       )}
                     </div>
                   );

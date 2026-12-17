@@ -56,7 +56,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=TV_DISPLAY&room=${code}`;
             }
           }}
-          className="w-full neo-dossier-folder neo-dossier-folder--threat hover:border-rose-500/75 transition-all text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70"
+          className="w-full neo-dossier-folder neo-dossier-folder--threat hover:border-rose-500/75 transition-[transform,border-color] text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70"
         >
           <span className="neo-dossier-folder-spine" />
           <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">
@@ -94,7 +94,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
               window.location.href = `${window.location.pathname}?clientType=CONTROLLER`;
             }
           }}
-          className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-500/75 transition-all text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          className="w-full neo-dossier-folder neo-dossier-folder--law hover:border-blue-500/75 transition-[transform,border-color] text-left group cursor-pointer touch-manipulation active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
         >
           <span className="neo-dossier-folder-spine" />
           <div className="flex-1 p-4 flex items-center gap-3.5 min-w-0">

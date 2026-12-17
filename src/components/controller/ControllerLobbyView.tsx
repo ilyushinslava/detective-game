@@ -130,7 +130,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                   triggerHaptic('medium');
                   onToggleReady();
                 }}
-                className="w-full h-11 min-h-[44px] px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-nowrap transition-all"
+                className="w-full h-11 min-h-[44px] px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-nowrap transition-colors"
               >
                 <div className="flex items-center justify-center gap-2">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
@@ -200,7 +200,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                           triggerHaptic('light');
                           onSelectMode?.(m.id);
                         }}
-                        className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-all cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
+                        className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                           isSelected
                             ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
                             : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
@@ -233,7 +233,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                           triggerHaptic('light');
                           onSelectRoleDistribution?.(r.id as any);
                         }}
-                        className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-all cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${
+                        className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${
                           isSelected
                             ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
                             : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'

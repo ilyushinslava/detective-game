@@ -48,7 +48,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
           onSelectPhoto(char);
         }
       }}
-      className={`game-over-participant group relative min-h-44 sm:min-h-48 min-w-0 overflow-hidden rounded-2xl flex flex-col justify-between p-3 select-none transition-all duration-200 ${winnerCardClass} ${
+      className={`game-over-participant group relative min-h-44 sm:min-h-48 min-w-0 overflow-hidden rounded-2xl flex flex-col justify-between p-3 select-none transition-[transform,border-color,box-shadow] duration-200 ${winnerCardClass} ${
         char && imgUrl ? 'cursor-pointer active:scale-[0.98]' : ''
       }`}
     >

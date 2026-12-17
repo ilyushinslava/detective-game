@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { triggerHaptic } from "../utils/haptics";
 import { Icons } from "../components/ui/Icons";
@@ -87,10 +87,23 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
     });
   };
 
-  const closeBanner = () => {
+  const closeBanner = useCallback(() => {
     triggerHaptic("light");
     setBannerViewer((prev) => ({ ...prev, isOpen: false }));
-  };
+  }, []);
+
+  useEffect(() => {
+    if (!bannerViewer.isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        closeBanner();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [bannerViewer.isOpen, closeBanner]);
 
   return (
     <BannerViewerContext.Provider value={{ openBanner, closeBanner, state: bannerViewer }}>
@@ -103,7 +116,7 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             transition={{ type: "tween", ease: "easeInOut", duration: 0.3 }}
-            className="fixed inset-0 z-popover bg-black/70 backdrop-blur-md cursor-pointer"
+            className="fixed inset-0 z-popover bg-black/85 sm:bg-black/70 sm:backdrop-blur-md cursor-pointer"
             onClick={closeBanner}
           />
         )}
@@ -116,7 +129,8 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
         <button
           type="button"
           onClick={closeBanner}
-          className={`absolute top-6 right-6 w-10 h-10 bg-zinc-900/80 border border-white/10 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-20 ${
+          aria-label="Закрыть"
+          className={`absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-zinc-900/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-opacity cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 z-20 ${
             bannerViewer.isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
           }`}
           title="Закрыть"

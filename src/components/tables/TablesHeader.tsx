@@ -239,7 +239,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
           {/* Выпадающий список режимов */}
           {isDropdownOpen && (
-            <div className="absolute left-4 right-4 top-full mt-1.5 z-50 rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
+            <div className="absolute left-4 right-4 top-full mt-1.5 z-50 rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 sm:backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
               {roomFilters.map((filter) => {
                 const isSelected = roomFilter === filter.id;
                 return (
@@ -251,7 +251,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                       onFilterChange(filter.id);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-all duration-100 cursor-pointer touch-manipulation text-left ${
+                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-colors duration-100 cursor-pointer touch-manipulation text-left ${
                       isSelected
                         ? "bg-white/15 text-white border border-white/20 shadow-xs"
                         : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] border border-transparent"

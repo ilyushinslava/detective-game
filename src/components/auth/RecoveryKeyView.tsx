@@ -99,7 +99,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
             РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
           </span>
-          <span className="text-zinc-500 font-bold">128-BIT NOIR</span>
+          <span className="text-zinc-400 font-bold">128-BIT NOIR</span>
         </div>
 
         {/* Вывод ключа на формуляре */}
@@ -107,7 +107,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           <div className="font-mono text-lg sm:text-2xl font-black tracking-[0.2em] text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.4)] select-all">
             {recoveryKey}
           </div>
-          <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-500 mt-1">
+          <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mt-1">
             Секретный код восстановления
           </div>
         </div>
@@ -124,7 +124,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           fullWidth
           type="button"
           onClick={handleCopy}
-          className={`min-h-[44px] text-xs font-bold uppercase tracking-wider transition-all cursor-pointer flex items-center justify-center gap-2 ${
+          className={`min-h-[44px] text-xs font-bold uppercase tracking-wider transition-colors cursor-pointer flex items-center justify-center gap-2 ${
             copied
               ? "bg-blue-950/70 border-blue-500 text-blue-300"
               : "bg-background-surface/60 border-white/10 hover:border-blue-500/50 text-white"

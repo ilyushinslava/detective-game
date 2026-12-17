@@ -268,7 +268,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={step === "RECOVERY_KEY" ? handleRecoveryKeyComplete : onClose}
       title={
         step === "RECOVERY_KEY"
           ? "СЕКРЕТНЫЙ ФОРМУЛЯР"
@@ -380,7 +380,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   autoCorrect="off"
                   maxLength={64}
                   hasError={isLoginError}
-                  className={`bg-black/30 ${loginBorderClass} text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
+                  className={`bg-black/30 ${loginBorderClass} text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200`}
                   autoFocus
                 />
                 {isLoginError && (
@@ -407,7 +407,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     autoCapitalize="characters"
                     autoCorrect="off"
                     maxLength={20}
-                    className="bg-black/30 border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200"
+                    className="bg-black/30 border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200"
                   />
                 </div>
               )}
@@ -429,7 +429,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="••••••••"
                     maxLength={32}
                     hasError={isPasswordError}
-                    className={`bg-black/30 ${passwordBorderClass} pr-12 text-base font-mono text-white placeholder:text-zinc-600 transition-all duration-200`}
+                    className={`bg-black/30 ${passwordBorderClass} pr-12 text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200`}
                   />
                   <button
                     type="button"

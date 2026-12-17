@@ -545,7 +545,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-curtain pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] h-[100dvh] w-full bg-background-main ${
+      className={`fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] h-[100dvh] w-full bg-background-main ${
         isThreatStep
           ? "neo-controller-atmosphere-threat"
           : "neo-controller-atmosphere-law"

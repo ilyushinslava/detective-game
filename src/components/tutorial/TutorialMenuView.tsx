@@ -35,7 +35,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
       transition={{ duration: 0.2 }}
-      className="fixed inset-0 z-curtain h-[100dvh] w-full bg-background-main neo-controller-atmosphere-law flex justify-center overflow-hidden font-sans select-none text-zinc-100"
+      className="fixed inset-0 z-50 h-[100dvh] w-full bg-background-main neo-controller-atmosphere-law flex justify-center overflow-hidden font-sans select-none text-zinc-100"
     >
       <div className="w-full max-w-lg md:max-w-3xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-background-surface/95 md:border-x md:border-border-subtle shadow-neo-tv-panel">
         {/* Шапка Академии */}

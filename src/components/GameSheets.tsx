@@ -1,4 +1,4 @@
-import React, { memo } from "react";
+import React, { memo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Character, GameState } from "../types/game";
 import { DetectiveHand } from "./DetectiveHand";
@@ -40,6 +40,20 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   const safeChars = allChars || gameState.board?.flat() || [];
   const characterNames = safeChars.map((c) => c.name).filter(Boolean);
 
+  useEffect(() => {
+    if (!isHandSheetOpen && !isLogOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        if (isHandSheetOpen) setIsHandSheetOpen(false);
+        if (isLogOpen) setIsLogOpen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isHandSheetOpen, isLogOpen, setIsHandSheetOpen, setIsLogOpen]);
+
   return (
     <>
       <AnimatePresence>
@@ -57,6 +71,8 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               onClick={() => setIsHandSheetOpen(false)}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
               data-testid="hand-sheet-content"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}
@@ -135,6 +151,8 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               onClick={() => setIsLogOpen(false)}
             />
             <motion.div
+              role="dialog"
+              aria-modal="true"
               data-testid="log-sheet-content"
               initial={{ y: "100%" }}
               animate={{ y: 0 }}

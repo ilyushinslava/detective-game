@@ -98,7 +98,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       data-tv-cell-id={char.id}
       data-tv-suspense-spotlight={isSuspenseSpotlight ? 'true' : undefined}
       data-tv-suspense-dimmed={isSuspenseDimmed ? 'true' : undefined}
-      className={`tv-board-cell relative w-full h-full sm:h-auto sm:aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-all duration-300 flex flex-col justify-between select-none shadow-md ${
+      className={`tv-board-cell relative w-full h-full sm:h-auto sm:aspect-square rounded-neo-control sm:rounded-neo-panel overflow-hidden bg-zinc-950/90 border transition-[transform,border-color,box-shadow] duration-300 flex flex-col justify-between select-none shadow-md ${
         isSuspenseSpotlight
           ? suspenseTone === 'threat'
             ? 'border-rose-300 border-t-2 border-t-white bg-gradient-to-b from-rose-950/80 via-rose-900/35 to-black shadow-[0_0_48px_rgba(225,29,72,0.88),0_0_90px_rgba(255,255,255,0.22)] scale-[1.07] z-40 ring-2 ring-rose-400/95'

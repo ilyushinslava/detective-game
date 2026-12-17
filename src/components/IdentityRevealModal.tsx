@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from "./ui/Modal";
 import { Button } from "./ui/Button";
@@ -32,6 +32,19 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
 }) => {
   const [isFullscreen, setIsFullscreen] = useState(false);
 
+  useEffect(() => {
+    if (!isFullscreen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        setIsFullscreen(false);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isFullscreen]);
+
   const isRed = badgeColor === "red";
   const accent = isRed ? "text-rose-400" : "text-blue-400";
   const accentBg = isRed
@@ -43,6 +56,9 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
       <AnimatePresence>
         {isFullscreen && character && characterImage && (
           <motion.div
+            role="dialog"
+            aria-modal="true"
+            aria-label={character.name}
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}

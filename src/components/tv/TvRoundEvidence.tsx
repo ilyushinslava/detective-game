@@ -63,7 +63,7 @@ export function TvRoundEvidence({
         soundManager.play('click');
         setIsOpen((open) => !open);
       }}
-      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-all hover:brightness-105 ${
+      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-[filter,border-color] hover:brightness-105 ${
         isOpen ? 'envelope-open' : ''
       }`}
     >

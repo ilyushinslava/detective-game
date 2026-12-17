@@ -161,7 +161,7 @@ export const DuelQuestionCatalogModal = ({
                 <div
                   key={q.id}
                   onClick={() => setPendingQuestionId(q.id)}
-                  className={`neo-dossier-folder cursor-pointer transition-all ${
+                  className={`neo-dossier-folder cursor-pointer transition-[transform,border-color,box-shadow] ${
                     isSelected
                       ? "neo-dossier-folder--law shadow-[0_0_15px_rgba(37,99,235,0.2)]"
                       : "hover:border-white/25"

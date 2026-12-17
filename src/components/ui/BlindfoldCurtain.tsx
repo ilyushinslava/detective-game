@@ -120,7 +120,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
         {/* Технический видоискатель / иконка передачи */}
         <div
           style={{ "--neo-vf-color": isKillerRole ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-          className={`relative z-10 mb-5 flex h-20 w-20 items-center justify-center rounded-neo-control border ${defaultBorderColor} ${defaultBgGlow} text-zinc-200 transition-all duration-300`}
+          className={`relative z-10 mb-5 flex h-20 w-20 items-center justify-center rounded-neo-control border ${defaultBorderColor} ${defaultBgGlow} text-zinc-200 transition-colors duration-300`}
         >
           <span className="neo-vf-corner neo-vf-tl" />
           <span className="neo-vf-corner neo-vf-tr" />
@@ -172,7 +172,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
           }}
           className={`relative z-10 w-full max-w-xs h-12 rounded-neo-control ${
             isKillerRole ? "neo-button-danger" : "neo-button-primary"
-          } uppercase tracking-widest text-xs font-black transition-all active:scale-95 touch-manipulation cursor-pointer shadow-lg flex items-center justify-center`}
+          } uppercase tracking-widest text-xs font-black transition-[transform,background-color,border-color,color] active:scale-95 touch-manipulation cursor-pointer shadow-lg flex items-center justify-center`}
         >
           [ Я ГОТОВ • ПРИНЯТЬ ХОД ]
         </button>

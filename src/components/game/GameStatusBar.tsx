@@ -55,11 +55,11 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
         <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 sm:py-1.5 md:py-2 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between w-full">
             <span className="text-zinc-400 font-medium">Компромат агентов:</span>
-            <div className="flex items-center gap-1.5 text-zinc-500 font-medium">
+            <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
               <span className="font-bold text-zinc-300">
                 {getGameModeTitle(gameState.mode, "ru")}
               </span>
-              <span className="text-zinc-600">•</span>
+              <span className="text-zinc-500">•</span>
               <span>
                 {gameState.opponent === "ONLINE"
                   ? "онлайн"
@@ -138,12 +138,12 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 text-zinc-500 font-medium">
+          <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
             <span className="hidden md:inline">Режим:</span>
             <span className="font-bold text-zinc-300">
               {getGameModeTitle(gameState.mode, "ru")}
             </span>
-            <span className="text-zinc-600">•</span>
+            <span className="text-zinc-500">•</span>
             <span>
               {gameState.opponent === "ONLINE"
                 ? "онлайн"

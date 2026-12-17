@@ -1,3 +1,4 @@
+import { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { Button } from '../ui/Button';
 import { ControllerIcons as Icons } from './controllerIcons';
@@ -49,6 +50,19 @@ export function ControllerShiftPanel({
   handleExecuteShift,
   isDirUndo,
 }: ControllerShiftPanelProps) {
+  useEffect(() => {
+    if (shiftStep === 'IDLE') return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        handleResetShift();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [shiftStep, handleResetShift]);
+
   if (shiftStep === 'IDLE') return null;
 
   return (

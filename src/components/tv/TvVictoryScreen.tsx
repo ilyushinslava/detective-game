@@ -228,7 +228,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         <div className="neo-enter-dossier grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]">
           {/* Левая карточка: Тайная личность преступника */}
           <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-all ${
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-colors ${
               isKillerWinner
                 ? 'border-rose-400/70 border-t-rose-400 ring-1 ring-rose-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(225,29,72,0.22)]'
                 : 'border-white/10 border-t-rose-500/55 bg-background-surface/75'
@@ -311,7 +311,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
           {/* Правая карточка: Раскрытие роли детектива */}
           <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-all ${
+            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-colors ${
               !isKillerWinner
                 ? 'border-blue-400/70 border-t-blue-400 ring-1 ring-blue-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(37,99,235,0.22)]'
                 : 'border-white/10 border-t-blue-500/55 bg-background-surface/75'

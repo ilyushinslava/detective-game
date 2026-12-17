@@ -94,7 +94,7 @@ function ReconnectCountdown({ seconds }: { seconds: number }) {
 
       <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
         <div
-          className="h-full bg-blue-500 transition-all duration-1000 ease-linear rounded-full"
+          className="h-full bg-blue-500 transition-[width] duration-1000 ease-linear rounded-full"
           style={{ width: `${Math.min(100, Math.max(0, (graceSecondsLeft / 60) * 100))}%` }}
         />
       </div>
@@ -1539,7 +1539,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
-                    className={`aspect-square ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-panel'} border p-0.5 transition-all duration-150 ease-out touch-manipulation relative overflow-visible ${
+                    className={`aspect-square ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-panel'} border p-0.5 transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out touch-manipulation relative overflow-visible ${
                       isSelected
                         ? `${targetBorderClass} z-10 cursor-pointer`
                         : isCenter

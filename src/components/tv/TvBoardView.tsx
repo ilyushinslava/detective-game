@@ -1017,7 +1017,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
       <div
         aria-hidden="true"
-        className="absolute inset-0 pointer-events-none transition-all duration-500"
+        className="absolute inset-0 pointer-events-none transition-opacity duration-500"
         style={{ background: activeTension.atmosphereGlow }}
       />
 
@@ -1086,7 +1086,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
             </div>
             <div className="hidden sm:block w-24 h-2.5 rounded-full bg-background-main border border-white/10 overflow-hidden p-0.5 shrink-0">
               <div
-                className={`h-full rounded-full transition-all duration-500 ${activeTension.barClass}`}
+                className={`h-full rounded-full transition-[width,background-color] duration-500 ${activeTension.barClass}`}
                 style={{ width: `${activeTension.percent}%` }}
               />
             </div>
@@ -1387,7 +1387,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           <div
             key={`tv-turn-${activeTurnName}`}
             data-testid="tv-active-turn-card"
-            className={`neo-clearance-tag neo-enter-dossier shrink-0 transition-all duration-300 ${
+            className={`neo-clearance-tag neo-enter-dossier shrink-0 transition-colors duration-300 ${
               isKillerTurn
                 ? 'neo-clearance-tag--threat shadow-[0_0_24px_rgba(225,29,72,0.22)]'
                 : 'neo-clearance-tag--law shadow-[0_0_24px_rgba(37,99,235,0.22)]'
@@ -1468,7 +1468,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               {/* Список действий со скроллом */}
               <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
                 {/* Маневр поля */}
-                <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-all rounded-lg ${
+                <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
                   selectedLine ? 'bg-blue-950/35' : ''
                 }`}>
                   <div className="flex items-stretch gap-2.5 flex-1 min-w-0">

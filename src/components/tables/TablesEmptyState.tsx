@@ -55,7 +55,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
         <Button
           variant="primary"
           onClick={onCreateRoom}
-          className="px-6 h-10 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-all active:scale-95"
+          className="px-6 h-10 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color] active:scale-95"
         >
           + Создать первый стол
         </Button>

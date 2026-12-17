@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from "../ui/Modal";
@@ -13,10 +13,30 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
   onClose,
 }) => {
   const shouldReduceMotion = useReducedMotion();
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalTransition = {
     duration: shouldReduceMotion ? 0 : NEO_MODAL_DURATION,
     ease: NEO_MODAL_EASE,
   };
+
+  useEffect(() => {
+    if (!character) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [character, onClose]);
 
   useEffect(() => {
     if (character) return;
@@ -41,6 +61,9 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
     <AnimatePresence>
       {character && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={character.name}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

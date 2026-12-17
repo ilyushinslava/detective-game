@@ -149,7 +149,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
                     type="button"
                     aria-pressed={isSelected}
                     onClick={() => handleCategorySelect(cat.id)}
-                    className={`min-h-[44px] p-2 rounded-neo-control border flex flex-col items-center justify-center gap-1.5 transition-all text-xs font-mono font-bold uppercase tracking-wider cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
+                    className={`min-h-[44px] p-2 rounded-neo-control border flex flex-col items-center justify-center gap-1.5 transition-colors text-xs font-mono font-bold uppercase tracking-wider cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                       isSelected
                         ? "bg-blue-600/20 border-blue-500/50 text-white shadow-sm"
                         : "bg-white/[0.03] border-white/10 text-zinc-400 hover:text-zinc-200 hover:bg-white/[0.06]"
@@ -169,7 +169,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               <label htmlFor="feedback-message" className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
                 Текст сообщения
               </label>
-              <span className="text-[11px] font-mono text-zinc-500">
+              <span className="text-[11px] font-mono text-zinc-400">
                 {message.length} / 1000
               </span>
             </div>
@@ -180,7 +180,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
               placeholder="Опишите проблему или предложение..."
               maxLength={1000}
               rows={4}
-              className="p-3 placeholder:text-zinc-600 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
+              className="p-3 placeholder:text-zinc-500 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
             />
           </div>
 

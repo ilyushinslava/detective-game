@@ -334,7 +334,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   data-tv-format-default
                   aria-pressed={!isPassAndPlay}
                   onClick={() => setIsPassAndPlay(false)}
-                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-colors duration-200 cursor-pointer ${
                     !isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
                       : 'text-zinc-300 hover:text-white'
@@ -347,7 +347,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                   tabIndex={0}
                   aria-pressed={isPassAndPlay}
                   onClick={() => setIsPassAndPlay(true)}
-                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-all duration-200 cursor-pointer ${
+                  className={`min-h-[44px] px-2.5 md:px-3.5 py-1 rounded-neo-control transition-colors duration-200 cursor-pointer ${
                     isPassAndPlay
                       ? 'neo-btn-danger text-rose-50 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
                       : 'text-zinc-300 hover:text-white'
@@ -375,7 +375,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       setSelectedMode(m.id);
                       onSelectMode?.(m.id);
                     }}
-                    className={`group relative overflow-hidden p-1.5 md:p-3 lg:p-3.5 rounded-neo-panel bg-background-card border text-left transition-all duration-300 cursor-pointer grid min-w-0 grid-rows-[minmax(2.5em,auto)_auto_auto] justify-items-start gap-1 md:gap-1.5 text-xs md:text-sm tv-lobby-wide:text-base ${
+                    className={`group relative overflow-hidden p-1.5 md:p-3 lg:p-3.5 rounded-neo-panel bg-background-card border text-left transition-[transform,border-color,box-shadow] duration-300 cursor-pointer grid min-w-0 grid-rows-[minmax(2.5em,auto)_auto_auto] justify-items-start gap-1 md:gap-1.5 text-xs md:text-sm tv-lobby-wide:text-base ${
                       isSelected ? theme.selected : theme.normal
                     } ${remoteFocus}`}
                   >

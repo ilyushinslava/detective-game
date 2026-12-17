@@ -164,7 +164,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
               triggerHaptic("light");
               setIsDropdownOpen(!isDropdownOpen);
             }}
-            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-neo-control bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-all active:scale-[0.99] cursor-pointer touch-manipulation"
+            className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-neo-control bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-[transform,background-color,border-color] active:scale-[0.99] cursor-pointer touch-manipulation"
           >
             <div className="flex items-center gap-2">
               <span className="text-zinc-500 font-mono text-[11px]">РАЗДЕЛ:</span>
@@ -195,7 +195,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                       setActiveTab(tab.id);
                       setIsDropdownOpen(false);
                     }}
-                    className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-neo-badge text-xs font-bold uppercase tracking-wider transition-all text-left cursor-pointer touch-manipulation ${
+                    className={`flex items-center justify-between px-3 py-2.5 min-h-[44px] rounded-neo-badge text-xs font-bold uppercase tracking-wider transition-colors text-left cursor-pointer touch-manipulation ${
                       isSelected
                         ? "bg-blue-600/20 text-white border border-blue-500/40"
                         : "text-zinc-400 hover:bg-white/5 hover:text-zinc-200"
@@ -252,7 +252,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
                 title={tab.label}
               >
                 <span
-                  className={`h-1 rounded-full transition-all duration-300 ${
+                  className={`h-1 rounded-full transition-[width,background-color] duration-300 ${
                     isCurrent
                       ? "w-6 bg-zinc-200 shadow-[0_0_6px_rgba(255,255,255,0.4)]"
                       : "w-2 bg-zinc-700 group-hover:bg-zinc-500"

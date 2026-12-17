@@ -1,4 +1,4 @@
-import React, { useEffect } from "react";
+import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from "./ui/Modal";
@@ -10,10 +10,30 @@ interface FullscreenCardModalProps {
 
 export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, onClose }) => {
   const shouldReduceMotion = useReducedMotion();
+  const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalTransition = {
     duration: shouldReduceMotion ? 0 : NEO_MODAL_DURATION,
     ease: NEO_MODAL_EASE,
   };
+
+  useEffect(() => {
+    if (!card) return;
+    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        e.stopPropagation();
+        onClose();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      window.removeEventListener("keydown", handleKeyDown);
+      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
+        previousFocusRef.current.focus();
+      }
+    };
+  }, [card, onClose]);
 
   useEffect(() => {
     if (card) return;
@@ -38,6 +58,9 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
     <AnimatePresence>
       {card && (
         <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={card.name}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}

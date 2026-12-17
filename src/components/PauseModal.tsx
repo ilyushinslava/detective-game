@@ -111,7 +111,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Звуки (SFX)
                   </span>
-                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
                     Звуковые эффекты игры
                   </span>
                 </div>
@@ -124,7 +124,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
                   <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
                       isSfxEnabled
                         ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                         : "bg-background-main/90 border border-white/15"
@@ -148,7 +148,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Эмбиент
                   </span>
-                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
                     Фоновая музыка матча
                   </span>
                 </div>
@@ -161,7 +161,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
                   <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
                       isAmbientEnabled
                         ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                         : "bg-background-main/90 border border-white/15"
@@ -185,7 +185,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
                     Вибрация
                   </span>
-                  <span className="text-[11px] text-zinc-500 font-mono mt-0.5">
+                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
                     Тактильный отклик
                   </span>
                 </div>
@@ -198,7 +198,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                   className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
                   <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-all duration-200 ${
+                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
                       isHapticsEnabled
                         ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
                         : "bg-background-main/90 border border-white/15"

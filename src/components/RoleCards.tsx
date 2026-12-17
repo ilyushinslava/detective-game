@@ -143,7 +143,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
     <div className={containerClass}>
       {showKillerCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-all duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-colors duration-200 ${
             embedded
               ? singleCard
                 ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"
@@ -285,7 +285,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
       {showDetectiveCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-all duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-colors duration-200 ${
             embedded
               ? singleCard
                 ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"

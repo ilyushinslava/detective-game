@@ -109,10 +109,13 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
     return (
       <div
         ref={pauseRef}
+        role="dialog"
+        aria-modal="true"
+        aria-label="Ожидание возвращения игрока"
         data-testid="tv-player-disconnected-banner"
         className="fixed inset-0 h-[100dvh] z-popover flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md p-6 select-none font-sans"
       >
-        <div className={`neo-modal-dossier ${isTimeExpired ? 'neo-modal-dossier--danger' : ''} w-full max-w-4xl rounded-neo-panel p-8 relative transition-all duration-300`}>
+        <div className={`neo-modal-dossier ${isTimeExpired ? 'neo-modal-dossier--danger' : ''} w-full max-w-4xl rounded-neo-panel p-8 relative transition-colors duration-300`}>
           <div className="neo-modal-spine" aria-hidden="true" />
           <div className="relative z-10 flex items-center justify-between pb-6 border-b border-white/10 gap-4">
             <div className="flex flex-col gap-2">
@@ -168,7 +171,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                     </div>
                     <div className="w-full bg-zinc-800 h-1.5 rounded-full overflow-hidden mt-2">
                       <div
-                        className={`h-full transition-all duration-1000 ${
+                        className={`h-full transition-[width] duration-1000 ${
                           isTimeExpired ? 'bg-rose-600' : 'bg-amber-500'
                         }`}
                         style={{
@@ -275,7 +278,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       {effectiveMorse.replace(/\s+/g, '').split('').map((sym, idx) => (
                         <div
                           key={idx}
-                          className={`flex items-center justify-center transition-all shrink-0 border border-white/40 ${
+                          className={`flex items-center justify-center transition-colors shrink-0 border border-white/40 ${
                             sym === '.'
                               ? 'w-5 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
                               : 'w-11 h-5 rounded-full bg-white shadow-[0_0_14px_rgba(255,255,255,0.95)]'
@@ -305,6 +308,9 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   return (
     <div
       ref={pauseRef}
+      role={isOpen ? 'dialog' : undefined}
+      aria-modal={isOpen ? true : undefined}
+      aria-label={isOpen ? 'Пауза матча' : undefined}
       aria-hidden={!isOpen}
       className={`fixed inset-0 h-[100dvh] z-50 flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-md p-6 select-none transition-opacity duration-[var(--neo-screen-duration)] ease-[var(--neo-screen-ease)] ${
         isOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'

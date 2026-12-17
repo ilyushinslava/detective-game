@@ -11,7 +11,7 @@ export const WaitingOpponentOverlay: React.FC<WaitingOpponentOverlayProps> = ({
 }) => {
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 backdrop-blur-xl p-4 select-none modal-backdrop touch-none"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-4 select-none modal-backdrop touch-none"
       onTouchMove={(e) => e.stopPropagation()}
     >
       <div className="w-full max-w-md h-[90dvh] max-h-[760px] neo-modal-dossier rounded-2xl p-5 sm:p-6 flex flex-col justify-between text-center overflow-y-auto custom-scrollbar touch-pan-y">

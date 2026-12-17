@@ -87,7 +87,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
         {/* Прогресс-бар общий */}
         <div className="w-full bg-background-main/90 h-2 rounded-full overflow-hidden border border-white/10">
           <div
-            className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-all duration-500"
+            className="h-full bg-gradient-to-r from-amber-500 to-amber-300 transition-[width] duration-500"
             style={{ width: `${overallPercentage}%` }}
           />
         </div>
@@ -106,7 +106,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 triggerHaptic("light");
                 setActiveCategory(cat.id);
               }}
-              className={`min-h-[44px] px-3 rounded-xl text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-all cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
+              className={`min-h-[44px] px-3 rounded-xl text-[11px] sm:text-xs font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer whitespace-nowrap shrink-0 touch-manipulation border ${
                 isActive
                   ? "bg-blue-600/20 border-blue-500/50 text-white shadow-sm"
                   : "bg-background-surface/90 border-white/10 text-zinc-400 hover:text-white hover:border-white/25"
@@ -183,7 +183,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 {/* Прогресс-бар карточки */}
                 <div className="w-full bg-background-main/90 h-1.5 rounded-full overflow-hidden border border-white/10 mt-0.5">
                   <div
-                    className={`h-full transition-all duration-500 ${
+                    className={`h-full transition-[width] duration-500 ${
                       isUnlocked ? "bg-amber-400" : "bg-blue-600"
                     }`}
                     style={{ width: `${progressPercent}%` }}

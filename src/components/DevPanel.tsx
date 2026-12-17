@@ -58,11 +58,11 @@ export const DevPanel = ({
 
   return (
     <div
-      className="fixed inset-0 z-curtain bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 select-none"
+      className="fixed inset-0 z-curtain bg-black/90 sm:bg-black/80 sm:backdrop-blur-sm flex items-center justify-center p-3 select-none"
       onClick={onClose}
     >
       <div
-        className="w-full max-w-lg bg-zinc-950 border border-zinc-700 rounded-3xl p-5 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col gap-3 font-sans max-h-[88vh] overflow-y-auto custom-scrollbar"
+        className="w-full max-w-lg bg-zinc-950 border border-zinc-700 rounded-3xl p-5 shadow-[0_0_50px_rgba(0,0,0,0.8)] flex flex-col gap-3 font-sans max-h-[88dvh] overflow-y-auto custom-scrollbar"
         onClick={(e) => e.stopPropagation()}
       >
         <div className="flex items-center justify-between pb-2 border-b border-white/10">

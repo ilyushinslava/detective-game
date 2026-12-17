@@ -197,7 +197,7 @@ export class TvErrorBoundary extends Component<
             {/* Полоса прогресса отсчета */}
             <div className="w-64 sm:w-80 h-1.5 bg-background-main/90 rounded-full overflow-hidden border border-white/10">
               <div
-                className="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-all duration-1000 ease-linear"
+                className="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-[width] duration-1000 ease-linear"
                 style={{ width: `${progressPercent}%` }}
               />
             </div>
@@ -208,7 +208,7 @@ export class TvErrorBoundary extends Component<
             <button
               type="button"
               onClick={this.handleManualReset}
-              className="min-h-[44px] px-6 py-2.5 rounded-lg border border-rose-500/50 bg-rose-950/50 hover:bg-rose-900/60 active:scale-95 text-rose-200 font-mono text-xs uppercase tracking-widest transition-all duration-200 focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
+              className="min-h-[44px] px-6 py-2.5 rounded-lg border border-rose-500/50 bg-rose-950/50 hover:bg-rose-900/60 active:scale-95 text-rose-200 font-mono text-xs uppercase tracking-widest transition-[transform,background-color,border-color,color] duration-200 focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
             >
               ПЕРЕЗАГРУЗИТЬ СЕЙЧАС
             </button>

@@ -161,7 +161,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         /* Нео-нуар прицельная рамка (Reticle) */
         <div className="absolute inset-0 pointer-events-none flex flex-col items-center justify-center z-10 p-4">
           {/* Полупрозрачное затенение краев */}
-          <div className="absolute inset-0 bg-black/40 backdrop-blur-[1px]" />
+          <div className="absolute inset-0 bg-black/50 sm:bg-black/40 sm:backdrop-blur-[1px]" />
 
           {/* Прицельный квадрат 240x240 с угловыми скобками видоискателя */}
           <div className="relative w-56 h-56 sm:w-60 sm:h-60 rounded-xl flex items-center justify-center overflow-hidden">

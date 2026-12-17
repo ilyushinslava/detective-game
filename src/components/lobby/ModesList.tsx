@@ -74,7 +74,7 @@ export const ModesList: React.FC<ModesListProps> = ({
                     ) : (
                       <span />
                     )}
-                    <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-all flex items-center gap-1.5 shrink-0">
+                    <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-colors flex items-center gap-1.5 shrink-0">
                       <span>ВЫБРАТЬ</span>
                       <span className="text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform">➔</span>
                     </span>

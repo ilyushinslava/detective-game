@@ -110,7 +110,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
                 {/* Индикатор побед */}
                 <div className="w-full bg-background-main/90 h-1.5 rounded-full overflow-hidden border border-white/10 mb-2.5">
                   <div
-                    className={`h-full ${barColorClass} transition-all duration-500`}
+                    className={`h-full ${barColorClass} transition-[width] duration-500`}
                     style={{ width: `${winRate}%` }}
                   />
                 </div>

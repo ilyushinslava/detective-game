@@ -250,7 +250,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               aria-label={p.back || "Назад"}
               title={p.back || "Назад"}
-              className="hidden md:inline-flex w-10 h-10 sm:w-11 sm:h-11 min-w-[40px] min-h-[40px] sm:min-w-[44px] sm:min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
+              className="hidden md:inline-flex w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 items-center justify-center text-zinc-300 hover:text-white transition-[transform,background-color,border-color,color] cursor-pointer touch-manipulation"
             >
               <ProfileIcons.ChevronLeft />
             </button>
@@ -270,7 +270,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               aria-label="Settings"
               title="Settings"
-              className="w-10 h-10 min-w-[40px] min-h-[40px] sm:w-11 sm:h-11 sm:min-w-[44px] sm:min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-zinc-300 hover:text-white transition-all cursor-pointer touch-manipulation"
+              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-zinc-300 hover:text-white transition-[transform,background-color,border-color,color] cursor-pointer touch-manipulation"
             >
               <ProfileIcons.Settings className="w-5 h-5" />
             </button>
@@ -340,13 +340,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         setNicknameError(null);
                       }}
                       maxLength={20}
-                      className={`flex-1 min-w-0 bg-background-surface border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1.5 text-sm font-black font-mono text-white focus:outline-none`}
+                      className={`flex-1 min-w-0 min-h-[44px] bg-background-surface border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1.5 text-base sm:text-sm font-black font-mono text-white focus:outline-none`}
                       autoFocus
                     />
                     <Button
                       variant="primary"
                       onClick={handleSaveNickname}
-                      className="min-h-[36px] px-3 text-xs font-bold uppercase tracking-wider !rounded-lg shrink-0"
+                      className="min-h-[44px] px-3 text-xs font-bold uppercase tracking-wider !rounded-lg shrink-0"
                     >
                       {p.save}
                     </Button>
@@ -609,7 +609,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         title={p.recentMatches || "ПОСЛЕДНИЕ МАТЧИ"}
         maxWidth="max-w-2xl"
       >
-        <div className="max-h-[68vh] flex flex-col min-h-0">
+        <div className="max-h-[68dvh] flex flex-col min-h-0">
           <MatchHistorySection
             recentMatches={profile.recentMatches}
             getModeLabel={getModeLabel}

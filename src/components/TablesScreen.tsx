@@ -253,7 +253,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                   <Button
                     variant="secondary"
                     onClick={() => handleCopyId(effectiveUserId)}
-                    className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-all"
+                    className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-[transform,background-color,border-color,color]"
                     title="Скопировать ID"
                   >
                     {isCopied ? (

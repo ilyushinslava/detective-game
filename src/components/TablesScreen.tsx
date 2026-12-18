@@ -6,7 +6,6 @@ import type { NetworkTab } from './tables/TablesHeader';
 import { Icons } from './ui/Icons';
 import { Toast } from './Toast';
 import { triggerHaptic } from '../utils/haptics';
-import { useAuthSafe } from '../contexts/AuthContext';
 import type { RoomListStatus } from '../hooks/useLobbyNetwork';
 
 const ControllerConnectView = lazy(() =>
@@ -14,6 +13,7 @@ const ControllerConnectView = lazy(() =>
 );
 
 interface TablesScreenProps {
+  profileId: string;
   roomFilter: string;
   setRoomFilter: (filter: string) => void;
   filteredRooms: any[];
@@ -58,6 +58,7 @@ export function NetworkAlert({ networkError, clearNetworkError }: Pick<TablesScr
 }
 
 export const TablesScreen: React.FC<TablesScreenProps> = ({
+  profileId,
   roomFilter,
   setRoomFilter,
   filteredRooms,
@@ -76,7 +77,6 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   useMockRooms,
   toggleMockRooms,
 }) => {
-  const { user } = useAuthSafe();
   const [networkTab, setNetworkTab] = useState<NetworkTab>('TABLES');
   const [lobbyTab, setLobbyTab] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [selectedPrivateRoom, setSelectedPrivateRoom] = useState<any | null>(null);
@@ -84,8 +84,6 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
-
-  const effectiveUserId = user?.id || 'agent_guest';
 
   const handleCopyId = async (idToCopy: string) => {
     if (!idToCopy) return;
@@ -245,14 +243,15 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5">
                   <div
                     className="flex-1 min-w-0 font-mono text-xs sm:text-sm font-bold text-zinc-200 select-all break-all px-2 py-1"
-                    title={effectiveUserId}
+                    title={profileId}
                   >
-                    {effectiveUserId || "—"}
+                    {profileId || "—"}
                   </div>
 
                   <Button
                     variant="secondary"
-                    onClick={() => handleCopyId(effectiveUserId)}
+                    disabled={!profileId}
+                    onClick={() => handleCopyId(profileId)}
                     className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-[transform,background-color,border-color,color]"
                     title="Скопировать ID"
                   >

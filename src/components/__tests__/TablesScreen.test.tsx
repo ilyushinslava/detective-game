@@ -19,6 +19,7 @@ describe("TablesScreen", () => {
   const mockSetIsCreateRoomOpen = vi.fn();
 
   const defaultProps = {
+    profileId: "uuid-1234-5678-90ab-cdef12345678",
     roomFilter: "ALL",
     setRoomFilter: mockSetRoomFilter,
     filteredRooms: [],
@@ -230,6 +231,8 @@ describe("TablesScreen", () => {
 
     // Должна появиться карточка «Ваш ID агента» и заглушка
     expect(screen.getByText("Ваш ID агента")).toBeDefined();
+    expect(screen.getByText(defaultProps.profileId)).toBeDefined();
+    expect(screen.queryByText("test_agent_id_777")).toBeNull();
     expect(screen.getByText("Список друзей и приглашения")).toBeDefined();
 
     // Нижняя кнопка «+ Создать партию» должна исчезнуть
@@ -238,6 +241,7 @@ describe("TablesScreen", () => {
     // Кликаем по кнопке «Скопировать»
     const copyBtn = screen.getByRole("button", { name: /Скопировать/i });
     fireEvent.click(copyBtn);
+    expect(writeTextMock).toHaveBeenCalledWith(defaultProps.profileId);
 
     expect(await screen.findByText("ID скопирован в буфер обмена")).toBeDefined();
   });

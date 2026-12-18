@@ -13,6 +13,7 @@ import {
   exonerateFromHand,
   getPoliceReachableNeighborIds,
   isPoliceAccuseTargetInRange,
+  EMPTY_INTERROGATION,
   shiftBoard,
   spyCatch,
   spyInterrogate,
@@ -306,7 +307,7 @@ export function getKillerAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "DETECTIVE",
       lastShift: bestShift,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         `Бот сдвинул ${bestShift.type === "ROW" ? `ряд ${bestShift.index + 1}` : `колонку ${bestShift.index + 1}`}.`,
@@ -318,7 +319,7 @@ export function getKillerAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "DETECTIVE",
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [...state.log, "Бот-преступник пропустил ход."],
   };
 }
@@ -460,7 +461,7 @@ export function getDetectiveAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "KILLER",
       lastShift: bestShift,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         `Бот сдвинул ${bestShift.type === "ROW" ? `ряд ${bestShift.index + 1}` : `колонку ${bestShift.index + 1}`}.`,
@@ -471,7 +472,7 @@ export function getDetectiveAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "KILLER",
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [...state.log, "Бот-оперативник пропустил ход."],
   };
 }
@@ -574,7 +575,7 @@ export function getThiefAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "DETECTIVE",
       lastShift: bestShift,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         `Вор сдвинул ${bestShift.type === "ROW" ? `ряд ${bestShift.index + 1}` : `колонку ${bestShift.index + 1}`}.`,
@@ -585,7 +586,7 @@ export function getThiefAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "DETECTIVE",
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [...state.log, "Вор затаился и пропустил ход."],
   };
 }
@@ -698,7 +699,7 @@ export function getPoliceAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "KILLER",
       lastShift: bestShift,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         `Полиция сдвинула ${bestShift.type === "ROW" ? `ряд ${bestShift.index + 1}` : `колонку ${bestShift.index + 1}`}.`,
@@ -709,7 +710,7 @@ export function getPoliceAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "KILLER",
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [...state.log, "Полиция пропустила ход."],
   };
 }
@@ -823,8 +824,7 @@ export function getSecretServiceAIMove(state: GameState): GameState {
       activeSpyIndex: nextIndex,
       detectiveSecretId: state.spies[nextIndex].secretId,
       lastShift: bestShift,
-      lastSpyInterrogation: null,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         `${activeSpy.name} сдвинул ${bestShift.type === "ROW" ? `ряд ${bestShift.index + 1}` : `колонку ${bestShift.index + 1}`}.`,
@@ -840,8 +840,7 @@ export function getSecretServiceAIMove(state: GameState): GameState {
     detectiveSecretId: state.spies[nextIndex].secretId,
     lastShift: null,
     blockedShift: null,
-    lastSpyInterrogation: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [...state.log, `${activeSpy.name} пропустил ход.`],
   };
 }

@@ -68,7 +68,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
                     alt={`Аватар ${agent.id.replace('c', '')}`}
                     width={128}
                     height={128}
-                    loading="eager"
+                    loading="lazy"
                     decoding="async"
                     className="absolute inset-0 w-full h-full object-cover filter contrast-110"
                   />

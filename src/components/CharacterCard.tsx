@@ -204,7 +204,7 @@ const CharacterCardComponent = ({
               isMyCharacter && active ? "hidden lg:inline" : "inline"
             } ${
               isDead
-                ? "text-zinc-600 line-through"
+                ? "text-zinc-400 line-through"
                 : isExonerated
                   ? "text-blue-400"
                   : "text-zinc-300"

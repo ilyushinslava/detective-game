@@ -313,6 +313,8 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                             <img
                               src={imgAsset}
                               alt={char.name}
+                              loading="lazy"
+                              decoding="async"
                               className={`w-full h-full object-cover ${
                                 isCleared ? 'grayscale opacity-60' : ''
                               }`}

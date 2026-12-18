@@ -109,6 +109,8 @@ export const DuelCandidatesSheet = ({
                       <img
                         src={imageAsset}
                         alt={char.name}
+                        loading="lazy"
+                        decoding="async"
                         className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                       />
                     ) : (

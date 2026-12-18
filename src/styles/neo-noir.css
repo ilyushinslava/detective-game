@@ -23,6 +23,12 @@
     radial-gradient(circle at top right, rgb(var(--neo-law) / 10%), transparent 50%),
     radial-gradient(circle at bottom left, rgb(var(--neo-threat) / 12%), transparent 60%),
     radial-gradient(ellipse 120% 80% at 50% -10%, #2a0813 0%, #0e1117 48%, rgb(var(--neo-background-main)) 100%);
+  --neo-tv-victory-threat-top: #3b0816;
+  --neo-tv-victory-threat-mid: #14080e;
+  --neo-tv-victory-law-top: #0b1e42;
+  --neo-tv-victory-law-mid: #09101d;
+  --neo-tv-victory-threat-bg: radial-gradient(ellipse 120% 80% at 50% -10%, var(--neo-tv-victory-threat-top) 0%, var(--neo-tv-victory-threat-mid) 45%, rgb(var(--neo-background-main)) 100%);
+  --neo-tv-victory-law-bg: radial-gradient(ellipse 120% 80% at 50% -10%, var(--neo-tv-victory-law-top) 0%, var(--neo-tv-victory-law-mid) 45%, rgb(var(--neo-background-main)) 100%);
   --neo-status-depth: inset 0 1px 0 rgb(var(--neo-glass) / 12%);
   --neo-motion-ui: 150ms;
   --neo-motion-pulse: 2s;

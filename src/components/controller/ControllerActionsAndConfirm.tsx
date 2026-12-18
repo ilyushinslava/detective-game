@@ -124,7 +124,6 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
   return (
     <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-0 sm:p-4 bg-neo-scrim/90 font-sans select-none">
       <div
-        style={{ '--neo-vf-color': pendingAction.isRed ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         className={`neo-modal-dossier ${
           pendingAction.isRed ? 'neo-modal-dossier--danger' : ''
         } w-full max-w-sm rounded-t-neo-panel rounded-b-none sm:rounded-neo-panel p-6 pb-[calc(1rem+env(safe-area-inset-bottom))] sm:pb-6 flex flex-col items-center text-center relative`}

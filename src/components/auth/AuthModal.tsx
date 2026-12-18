@@ -406,7 +406,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     placeholder="NOIR-XXXX-XXXX"
                     autoCapitalize="characters"
                     autoCorrect="off"
-                    maxLength={20}
+                    maxLength={24}
                     className="bg-black/30 border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200"
                   />
                 </div>

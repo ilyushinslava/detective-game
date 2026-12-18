@@ -613,22 +613,38 @@ async function handleLocalApiRequest(req, res, reqUrl) {
       let resolvedAmount = body.amount;
       let resolvedTxId = body.txId;
 
-      if (body.action === 'AWARD_POT' || body.action === 'REFUND_BET') {
+      if (body.action === 'AWARD_POT') {
+        sendJson(
+          res,
+          403,
+          { ok: false, error: 'Выплата банка выполняется только атомарно при фиксации результата матча', storageMode },
+          corsHeaders
+        );
+        return;
+      }
+
+      if (body.action === 'REFUND_BET') {
+        const headerKey = req.headers['x-match-recovery-key'];
+        const recoveryKey = typeof headerKey === 'string' ? headerKey.trim() : '';
         if (
-          typeof body.recoveryKey !== 'string' ||
-          !/^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) ||
+          !/^[A-Za-z0-9_-]{43}$/.test(recoveryKey) ||
           !Number.isInteger(body.seatNo) ||
           typeof body.matchId !== 'string'
         ) {
           sendJson(
             res,
             403,
-            { ok: false, error: 'Требуется подтверждённая серверная квитанция recoveryKey для начисления', storageMode },
+            { ok: false, error: 'Требуется подтверждённая серверная квитанция recoveryKey в заголовке для возврата ставки', storageMode },
             corsHeaders
           );
           return;
         }
-        const recovered = matchResults.recover(body.matchId, body.seatNo, body.recoveryKey);
+        const authCheck = profileStore.getProfile({ sessionToken, playerId: body.playerId });
+        if (!authCheck.ok || !authCheck.profile) {
+          sendJson(res, authCheck.status || 401, { ok: false, error: authCheck.error || 'Требуется авторизация', storageMode }, corsHeaders);
+          return;
+        }
+        const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey);
         if (!recovered) {
           sendJson(
             res,
@@ -638,36 +654,30 @@ async function handleLocalApiRequest(req, res, reqUrl) {
           );
           return;
         }
-        if (body.action === 'AWARD_POT') {
-          if (recovered.seat?.outcome !== 'win' || !(recovered.matchPot > 0)) {
-            sendJson(
-              res,
-              403,
-              { ok: false, error: 'Выплата банка разрешена только победителю подтверждённого матча', storageMode },
-              corsHeaders
-            );
-            return;
-          }
-          resolvedAmount = recovered.matchPot;
-          resolvedTxId = `pot_${recovered.matchId}_${recovered.seat.seatNo}`;
-          verifiedServerReceipt = true;
-        } else {
-          const isRefundable = recovered.seat?.outcome === 'annulled' || recovered.seat?.outcome === 'draw';
-          const seatsCount = Array.isArray(recovered.seats) && recovered.seats.length > 0 ? recovered.seats.length : 1;
-          const maxRefund = Math.floor((Number(recovered.matchPot) || 0) / seatsCount);
-          if (!isRefundable || maxRefund <= 0) {
-            sendJson(
-              res,
-              403,
-              { ok: false, error: 'Возврат ставки разрешён только для отменённого или ничейного серверного матча', storageMode },
-              corsHeaders
-            );
-            return;
-          }
-          resolvedAmount = maxRefund;
-          resolvedTxId = `refund_${recovered.matchId}_${recovered.seat.seatNo}`;
-          verifiedServerReceipt = true;
+        if (recovered.seat?.profileId && recovered.seat.profileId !== authCheck.profile.id) {
+          sendJson(
+            res,
+            403,
+            { ok: false, error: 'Чужое место матча не может быть использовано для возврата ставки', storageMode },
+            corsHeaders
+          );
+          return;
         }
+        const isRefundable = recovered.seat?.outcome === 'annulled' || recovered.seat?.outcome === 'draw';
+        const seatsCount = Array.isArray(recovered.seats) && recovered.seats.length > 0 ? recovered.seats.length : 1;
+        const maxRefund = Math.floor((Number(recovered.matchPot) || 0) / seatsCount);
+        if (!isRefundable || maxRefund <= 0) {
+          sendJson(
+            res,
+            403,
+            { ok: false, error: 'Возврат ставки разрешён только для отменённого или ничейного серверного матча', storageMode },
+            corsHeaders
+          );
+          return;
+        }
+        resolvedAmount = maxRefund;
+        resolvedTxId = `refund_${recovered.matchId}_${recovered.seat.seatNo}`;
+        verifiedServerReceipt = true;
       }
 
       const result = profileStore.applyEconomyAction({
@@ -695,20 +705,21 @@ async function handleLocalApiRequest(req, res, reqUrl) {
 
     if (req.method === 'POST' && apiPath === '/api/match-result') {
       const body = await readJsonBody(req);
+      const headerRecoveryKey = req.headers['x-match-recovery-key'];
+      const recoveryKey = typeof headerRecoveryKey === 'string' ? headerRecoveryKey.trim() : undefined;
 
-      // Если клиент передаёт криптографический ключ места (MATCH_RECOVERY с ТВ или мультиплеера),
+      // Если клиент передаёт криптографический ключ места в заголовке X-Match-Recovery-Key,
       // сверяем итог матча напрямую с серверным журналом match_results в SQLite.
-      if (body.recoveryKey !== undefined) {
+      if (recoveryKey !== undefined) {
         if (
-          typeof body.recoveryKey !== 'string' ||
-          !/^[A-Za-z0-9_-]{43}$/.test(body.recoveryKey) ||
+          !/^[A-Za-z0-9_-]{43}$/.test(recoveryKey) ||
           !Number.isInteger(body.seatNo) ||
           typeof body.matchId !== 'string'
         ) {
           sendJson(res, 403, { ok: false, error: 'Некорректная серверная квитанция матча', storageMode }, corsHeaders);
           return;
         }
-        const recovered = matchResults.recover(body.matchId, body.seatNo, body.recoveryKey);
+        const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey);
         if (!recovered) {
           sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден', storageMode }, corsHeaders);
           return;
@@ -723,6 +734,8 @@ async function handleLocalApiRequest(req, res, reqUrl) {
           agentName: body.agentName,
           matchId: recovered.matchId,
           seatNo: recovered.seat.seatNo,
+          seatProfileId: recovered.seat.profileId ?? null,
+          requireSeatProfileMatch: true,
           mode: recovered.mode,
           role: recovered.seat.role,
           winnerRole: recovered.winnerRole,

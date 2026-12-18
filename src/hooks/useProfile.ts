@@ -328,9 +328,9 @@ export function useProfile() {
 
       let serverProfile = migrateProfileStats(initRes.data.profile);
 
-      // Если на устройстве есть восстановленные ТВ/онлайн-места (MATCH_RECOVERY), которых ещё нет в SQLite-профиле,
+      // Если на устройстве есть восстановленные ТВ/онлайн-места (MATCH_RECOVERY), принадлежащие текущему профилю,
       // синхронизируем их криптографические квитанции на сервер.
-      const seats = await listRecoveredSeatsForLocalSync().catch(() => []);
+      const seats = owner ? await listRecoveredSeatsForLocalSync(owner).catch(() => []) : [];
       const recordedIds = new Set((serverProfile.recentMatches ?? []).map((m) => m.matchId));
       for (const seat of seats) {
         if (recordedIds.has(seat.matchId)) continue;
@@ -339,6 +339,7 @@ export function useProfile() {
           agentName: serverProfile.agentName || serverProfile.nickname,
           matchId: seat.matchId,
           seatNo: seat.seatNo,
+          endpoint: seat.endpoint,
           recoveryKey: seat.key,
           mode: seat.result.mode,
           role: seat.result.seat.role,

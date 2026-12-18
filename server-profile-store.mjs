@@ -260,6 +260,9 @@ export function openProfileStore(dbPath) {
       db.exec(
         'CREATE INDEX IF NOT EXISTS idx_local_participants_profile ON local_match_participants(profile_id, created_at DESC, id DESC);'
       );
+      db.exec(
+        'CREATE UNIQUE INDEX IF NOT EXISTS idx_local_participants_match_seat ON local_match_participants(match_id, seat_no) WHERE seat_no IS NOT NULL;'
+      );
     });
   } catch (err) {
     db.close();
@@ -351,6 +354,13 @@ export function openProfileStore(dbPath) {
       FROM local_match_participants mp
       JOIN local_matches m ON m.id = mp.match_id
       WHERE mp.match_id = ? AND mp.profile_id = ?
+      LIMIT 1
+    `),
+    findParticipantBySeat: db.prepare(`
+      SELECT mp.profile_id, mp.is_winner, mp.mmr_delta, mp.cash_awarded, m.duration_seconds
+      FROM local_match_participants mp
+      JOIN local_matches m ON m.id = mp.match_id
+      WHERE mp.match_id = ? AND mp.seat_no = ?
       LIMIT 1
     `),
     insertMatch: db.prepare(`
@@ -463,6 +473,36 @@ export function openProfileStore(dbPath) {
     const winnerRole = normalizeRole(params.winnerRole) || (params.isWinner ? role : 'DRAW');
     const matchId = String(params.matchId || '').trim();
 
+    const hasSeatNo = params.seatNo !== undefined && params.seatNo !== null && Number.isInteger(Number(params.seatNo));
+    const seatNoInt = hasSeatNo ? Number(params.seatNo) : null;
+
+    if (hasSeatNo) {
+      const existingSeat = stmts.findParticipantBySeat.get(matchId, seatNoInt);
+      if (existingSeat) {
+        if (existingSeat.profile_id !== row.id) {
+          return {
+            ok: false,
+            status: 409,
+            code: '23505',
+            error: 'Место матча уже использовано другим профилем',
+          };
+        }
+        return {
+          ok: true,
+          idempotent: true,
+          matchId,
+          isWinner: Boolean(existingSeat.is_winner),
+          mmrDelta: 0,
+          cashAwarded: 0,
+          newMmr: row.mmr,
+          newCash: row.cash,
+          durationSeconds: existingSeat.duration_seconds,
+          newlyUnlocked: [],
+          profile: rowToUserProfile(row),
+        };
+      }
+    }
+
     const existing = stmts.findParticipant.get(matchId, row.id);
     if (existing) {
       return {
@@ -503,10 +543,12 @@ export function openProfileStore(dbPath) {
 
     const resolvedOutcome = isDraw ? 'draw' : isWinner ? 'win' : 'loss';
     const mmrDelta = isDraw || isNonCompetitive ? 0 : calculateMmrDelta(isWinner);
-    const potBonus =
+    const potTxId = hasSeatNo ? `pot_${matchId}_${seatNoInt}` : `pot_${matchId}`;
+    const rawPotBonus =
       !isNonCompetitive && isWinner
         ? Math.max(0, Math.min(10_000, Math.round(Number(params.matchPot) || 0)))
         : 0;
+    const potBonus = rawPotBonus > 0 && !stmts.findLedgerTx.get(potTxId) ? rawPotBonus : 0;
     const baseCashReward = isDraw || isNonCompetitive ? 0 : calculateMatchCashReward(isWinner);
     const xpAwarded = isNonCompetitive ? 0 : isDraw ? 15 : isWinner ? 50 : 15;
 
@@ -589,6 +631,10 @@ export function openProfileStore(dbPath) {
         newlyUnlocked: [],
         profile: rowToUserProfile(fresh),
       };
+    }
+
+    if (potBonus > 0) {
+      stmts.insertLedgerTx.run(potTxId, row.id, 'AWARD_POT', potBonus, nowIso);
     }
 
     stmts.updateStatsAfterMatch.run(
@@ -958,7 +1004,13 @@ export function openProfileStore(dbPath) {
           }
           ledgerDelta = -bet;
           nextCash = row.cash - bet;
-        } else if (action === 'REFUND_BET' || action === 'AWARD_POT') {
+        } else if (action === 'AWARD_POT') {
+          return {
+            ok: false,
+            status: 403,
+            error: 'Выплата банка выполняется только атомарно при фиксации результата матча',
+          };
+        } else if (action === 'REFUND_BET') {
           if (!verifiedServerReceipt) {
             return {
               ok: false,
@@ -1053,8 +1105,17 @@ export function openProfileStore(dbPath) {
           return { ok: false, status: 404, code: 'P0002', error: 'Профиль агента не найден' };
         }
 
+        if (params.requireSeatProfileMatch) {
+          if (!params.seatProfileId) {
+            return { ok: false, status: 403, error: 'Гостевое место не привязано к профилю' };
+          }
+          if (params.seatProfileId !== targetRow.id) {
+            return { ok: false, status: 403, error: 'Чужое место матча не может быть записано в этот профиль' };
+          }
+        }
+
         const applied = applyMatchToProfileRow(targetRow, params);
-        return { ...applied, status: 200 };
+        return { ...applied, status: applied.status || 200 };
       });
     },
 

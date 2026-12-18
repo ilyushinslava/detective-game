@@ -142,14 +142,15 @@ export async function listClaimableMatches() {
   return listRecoveredMatches(null);
 }
 
-export async function listRecoveredSeatsForLocalSync(): Promise<
-  Array<{ matchId: string; seatNo: number; key: string; result: RecoveredMatch }>
-> {
-  if (typeof indexedDB === "undefined") return [];
+export async function listRecoveredSeatsForLocalSync(
+  profileId: string | null
+): Promise<Array<{ matchId: string; seatNo: number; key: string; endpoint: string; result: RecoveredMatch }>> {
+  if (typeof indexedDB === "undefined" || !profileId) return [];
   const seats = await readSeats();
   return seats.flatMap((seat) => {
     if (!seat.result || seat.result.seat.outcome === "annulled" || !seat.key) return [];
-    return [{ matchId: seat.matchId, seatNo: seat.seatNo, key: seat.key, result: seat.result }];
+    if (seat.result.seat.profileId !== profileId) return [];
+    return [{ matchId: seat.matchId, seatNo: seat.seatNo, key: seat.key, endpoint: seat.endpoint, result: seat.result }];
   });
 }
 

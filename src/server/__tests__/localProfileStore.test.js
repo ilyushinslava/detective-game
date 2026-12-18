@@ -539,4 +539,203 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     expect(validOfflineLogin.data.ok).toBe(true);
     expect(validOfflineLogin.data.user?.id).toBe(offlineReg.data.user?.id);
   });
+
+  it("запрещает повторную выплату банка (AWARD_POT), чужой seat.profileId и повторное использование места другим профилем", () => {
+    const dir = mkdtempSync(resolve(baseTempDir, "seat-guard-"));
+    store = openProfileStore(resolve(dir, "dossier.sqlite"));
+    const ownerA = store.initOrLoadProfile({ playerId: "seat_owner_a", agentName: "Агент Альфа" });
+    const ownerB = store.initOrLoadProfile({ playerId: "seat_owner_b", agentName: "Агент Бета" });
+    const matchId = "88888888-8888-4888-8888-888888888888";
+
+    // Запрет отдельного AWARD_POT даже при флаге verifiedServerReceipt
+    const blockedAwardPot = store.applyEconomyAction({
+      sessionToken: ownerA.sessionToken,
+      action: "AWARD_POT",
+      amount: 300,
+      txId: `pot_${matchId}_0`,
+      verifiedServerReceipt: true,
+    });
+    expect(blockedAwardPot.ok).toBe(false);
+    expect(blockedAwardPot.status).toBe(403);
+
+    // Запрет записи чужого seatProfileId и гостевого seatProfileId: null при requireSeatProfileMatch
+    const foreignSeat = store.recordMatchResult({
+      sessionToken: ownerB.sessionToken,
+      matchId,
+      seatNo: 0,
+      seatProfileId: ownerA.profile.id,
+      requireSeatProfileMatch: true,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      outcome: "win",
+      isWinner: true,
+      durationSeconds: 120,
+      matchPot: 300,
+      resultSource: "server",
+      competitive: true,
+    });
+    expect(foreignSeat.ok).toBe(false);
+    expect(foreignSeat.status).toBe(403);
+
+    const guestSeat = store.recordMatchResult({
+      sessionToken: ownerB.sessionToken,
+      matchId,
+      seatNo: 0,
+      seatProfileId: null,
+      requireSeatProfileMatch: true,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      outcome: "win",
+      isWinner: true,
+      durationSeconds: 120,
+      matchPot: 300,
+      resultSource: "server",
+      competitive: true,
+    });
+    expect(guestSeat.ok).toBe(false);
+    expect(guestSeat.status).toBe(403);
+
+    // Владелец A фиксирует место 0 с банком 300 один раз
+    const firstRecord = store.recordMatchResult({
+      sessionToken: ownerA.sessionToken,
+      matchId,
+      seatNo: 0,
+      seatProfileId: ownerA.profile.id,
+      requireSeatProfileMatch: true,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      outcome: "win",
+      isWinner: true,
+      durationSeconds: 120,
+      matchPot: 300,
+      resultSource: "server",
+      competitive: true,
+    });
+    expect(firstRecord.ok).toBe(true);
+    expect(firstRecord.idempotent).toBe(false);
+    const cashAfterFirst = firstRecord.profile.cash;
+    expect(cashAfterFirst).toBeGreaterThanOrEqual(1500 + 100 + 300);
+
+    // Повторная запись того же места тем же владельцем идемпотентна
+    const repeatOwnerA = store.recordMatchResult({
+      sessionToken: ownerA.sessionToken,
+      matchId,
+      seatNo: 0,
+      seatProfileId: ownerA.profile.id,
+      requireSeatProfileMatch: true,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      outcome: "win",
+      isWinner: true,
+      durationSeconds: 120,
+      matchPot: 300,
+      resultSource: "server",
+      competitive: true,
+    });
+    expect(repeatOwnerA.ok).toBe(true);
+    expect(repeatOwnerA.idempotent).toBe(true);
+    expect(repeatOwnerA.profile.cash).toBe(cashAfterFirst);
+
+    // Уникальность места (matchId, seatNo) независимо от профиля:
+    // профиль B не может повторно использовать seatNo: 0
+    const duplicateSeatOtherProfile = store.recordMatchResult({
+      sessionToken: ownerB.sessionToken,
+      matchId,
+      seatNo: 0,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      outcome: "win",
+      isWinner: true,
+      durationSeconds: 120,
+      matchPot: 300,
+      resultSource: "server",
+      competitive: true,
+    });
+    expect(duplicateSeatOtherProfile.ok).toBe(false);
+    expect(duplicateSeatOtherProfile.status).toBe(409);
+  });
+
+  it("localProfileApi передаёт recoveryKey только в заголовке на исходный endpoint и хэширует пароль без Web Crypto", async () => {
+    const calls = [];
+    configureLocalProfileApi({
+      enabled: true,
+      baseUrl: "http://127.0.0.1:1999",
+      fetchImpl: async (url, init) => {
+        calls.push({ url, init });
+        return {
+          status: 200,
+          json: async () => ({ ok: true }),
+        };
+      },
+    });
+
+    const key = "a".repeat(43);
+    // Совпадающий endpoint — ключ идёт в X-Match-Recovery-Key и отсутствует в JSON-теле
+    const okRes = await localProfileApi.recordMatch({
+      playerId: "p1",
+      matchId: "99999999-9999-4999-8999-999999999999",
+      seatNo: 0,
+      endpoint: "http://127.0.0.1:1999",
+      recoveryKey: key,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      isWinner: true,
+      durationSeconds: 45,
+    });
+    expect(okRes.reachable).toBe(true);
+    expect(calls).toHaveLength(1);
+    expect(calls[0].init.headers["X-Match-Recovery-Key"]).toBe(key);
+    const parsedBody = JSON.parse(calls[0].init.body);
+    expect(parsedBody.recoveryKey).toBeUndefined();
+    expect(parsedBody.endpoint).toBeUndefined();
+
+    // Чужой endpoint — запрос не отправляется
+    const foreignRes = await localProfileApi.recordMatch({
+      playerId: "p1",
+      matchId: "99999999-9999-4999-8999-999999999999",
+      seatNo: 0,
+      endpoint: "http://evil.example:1999",
+      recoveryKey: key,
+      mode: "MANIAC_VS_OPERATIVE",
+      role: "DETECTIVE",
+      winnerRole: "DETECTIVE",
+      isWinner: true,
+      durationSeconds: 45,
+    });
+    expect(foreignRes.reachable).toBe(false);
+    expect(calls).toHaveLength(1);
+
+    // Offline fallback без crypto.subtle всё равно сохраняет salted sha256, а не открытый пароль
+    configureLocalProfileApi({ enabled: false, baseUrl: null, fetchImpl: null });
+    const origCrypto = globalThis.crypto;
+    Object.defineProperty(globalThis, "crypto", {
+      configurable: true,
+      value: { getRandomValues: origCrypto?.getRandomValues?.bind(origCrypto) },
+    });
+    try {
+      const reg = await localProfileApi.registerAccount({
+        playerId: "no_subtle_01",
+        login: "no_subtle_user",
+        password: "secretPassword99",
+      });
+      expect(reg.data.ok).toBe(true);
+      const stored = safeLocalStorage.getJSON("noir_local_offline_accounts", {});
+      expect(stored.no_subtle_user?.password).toMatch(/^sha256:[a-z0-9]+:[0-9a-f]{64}$/);
+      expect(stored.no_subtle_user?.password).not.toContain("secretPassword99");
+
+      const loginOk = await localProfileApi.loginAccount({
+        login: "no_subtle_user",
+        password: "secretPassword99",
+      });
+      expect(loginOk.data.ok).toBe(true);
+    } finally {
+      Object.defineProperty(globalThis, "crypto", { configurable: true, value: origCrypto });
+    }
+  });
 });

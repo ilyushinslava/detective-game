@@ -178,4 +178,24 @@ describe("AuthModal", () => {
     expect(mockLinkAccount).not.toHaveBeenCalled();
     expect(screen.getByText(/Примите Пользовательское соглашение/i)).toBeDefined();
   });
+
+  it("в режиме восстановления по ключу разрешает ввод 24-символьного ключа NOIR-XXXX-XXXX-XXXX-XXXX", () => {
+    render(
+      <AuthModal
+        isOpen={true}
+        initialTab="SIGN_IN"
+        onClose={mockOnClose}
+        onSuccess={mockOnSuccess}
+      />
+    );
+
+    fireEvent.click(screen.getByRole("button", { name: "Восстановить по резервному ключу" }));
+    const keyInput = screen.getByLabelText(/РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА/i) as HTMLInputElement;
+    expect(keyInput.maxLength).toBe(24);
+
+    const fullKey = "NOIR-2345-ABCD-EFGH-JKLM";
+    fireEvent.change(keyInput, { target: { value: fullKey } });
+    expect(keyInput.value).toBe(fullKey);
+    expect(keyInput.value.length).toBe(24);
+  });
 });

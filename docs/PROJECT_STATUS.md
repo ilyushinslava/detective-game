@@ -7,6 +7,10 @@
 
 ## Текущее состояние на 2026-12-18
 
+**Раунд 29b завершён локально** в `round29b/codex-split-standalone` от `main` (`30a6c84`). Точка входа `server-standalone.mjs` сокращена с 1 274 до 270 строк. Четыре модуля в `server/standalone/` подключены к Dockerfile. Команда запуска, переменные окружения и контракты API сохранены.
+
+Прошли TypeScript, Vitest (122 файла, 1 101 тест), сборка standalone и Playwright acceptance (10/10 на порту 28929). В 37 запросах к обеим версиям совпали статусы, тела и заголовки без учёта Date. Открытых вопросов нет. Следующий шаг — ревью перед отдельным согласованием слияния.
+
 Раунд 25c влит в `main` (`37c7812`). Исправлены подтверждённые нарушения UI-требований из аудита Раунда 24 и синхронизирована документация (`docs/GAME_RULES.md`, `docs/GAME_MODES.md`, `docs/PROJECT_OVERVIEW.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`):
 - **Тач-таргеты (`>= 44×44 px`) и шрифт (`>= 16px` на тач-экранах):** обновлены `BiometricSlider.tsx`, `ProfileScreen.tsx`, `RoomItemCard.tsx`, `TablesEmptyState.tsx`, `LobbyGrid.tsx`, `DetectiveNotebookModal.tsx`, `CreateRoomModal.tsx`.
 - **Перенос текста, модалки и порталы:** убран `truncate` в `ProfileScreen.tsx`, `ControllerMatchResult.tsx`, `RoomItemCard.tsx`; полноэкранное фото в `GameOverModal.tsx` вынесено в `createPortal(..., document.body)` с `safe-area-inset-top/right`, `role="dialog" aria-modal="true"` и `Escape`; добавлены `role="dialog" aria-modal="true"` и обработка `Escape` в `RoleRevealModal.tsx`, `DuelScreen.tsx`, `ControllerShiftPanel.tsx`.

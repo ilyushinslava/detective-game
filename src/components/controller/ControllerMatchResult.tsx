@@ -108,8 +108,8 @@ export function ControllerMatchResult({
                 <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
               )}
             </div>
-            <div className="text-xs font-bold text-white leading-tight w-full truncate" title={myCharacter?.name || 'Персонаж'}>{myCharacter?.name || 'Персонаж'}</div>
-            <div className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full truncate" title={roleName}>{roleName}</div>
+            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={myCharacter?.name || 'Персонаж'}>{myCharacter?.name || 'Персонаж'}</div>
+            <div className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full whitespace-normal break-words" title={roleName}>{roleName}</div>
           </div>
 
           <div
@@ -132,9 +132,9 @@ export function ControllerMatchResult({
                 <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
               )}
             </div>
-            <div className="text-xs font-bold text-white leading-tight w-full truncate" title={opponentCharacter?.name || 'Секретная роль'}>{opponentCharacter?.name || 'Секретная роль'}</div>
+            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={opponentCharacter?.name || 'Секретная роль'}>{opponentCharacter?.name || 'Секретная роль'}</div>
             <div
-              className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full truncate"
+              className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full whitespace-normal break-words"
               title={opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode))}
             >
               {opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode))}

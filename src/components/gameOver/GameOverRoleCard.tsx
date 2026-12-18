@@ -71,11 +71,11 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
 
       <div className="relative z-10 flex items-center justify-between gap-1.5 min-w-0 w-full">
         {isCharWinner ? (
-          <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge truncate min-w-0 ${winnerPillClass}`}>
+          <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge whitespace-normal break-words min-w-0 ${winnerPillClass}`}>
             {winnerLabel}
           </span>
         ) : (
-          <span className="bg-background-main/90 text-zinc-300 border border-white/10 font-display font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge truncate min-w-0">
+          <span className="bg-background-main/90 text-zinc-300 border border-white/10 font-display font-bold text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge whitespace-normal break-words min-w-0">
             {defeatLabel}
           </span>
         )}
@@ -102,13 +102,13 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
       <div className="game-over-participant-name relative z-30 mt-auto pr-6 min-w-0 w-full">
         <span
           title={roleName}
-          className={`inline-block max-w-full truncate text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
+          className={`inline-block max-w-full whitespace-normal break-words leading-tight text-[11px] font-black tracking-widest uppercase px-2 py-0.5 rounded-md mb-1.5 drop-shadow-sm ${roleBadgeClass}`}
         >
           {roleName}
         </span>
         <span
           title={char ? char.name : unrevealedLabel}
-          className="text-xs sm:text-sm font-bold uppercase leading-tight drop-shadow-md text-white block truncate"
+          className="text-xs sm:text-sm font-bold uppercase leading-tight drop-shadow-md text-white block whitespace-normal break-words"
         >
           {char ? char.name : unrevealedLabel}
         </span>

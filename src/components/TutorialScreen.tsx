@@ -534,10 +534,19 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   const totalSteps = TUTORIAL_STEPS_CONFIG[currentModule].length;
   const neighborRole = currentStepConfig?.neighborRole || "blue";
   const isThreatStep = neighborRole === "red";
-  // У стрелок общего поля узкие дорожки. В уроках резервируем место только для сдвигов.
-  const boardLayout = currentStepConfig?.actionType === "SHIFT"
-    ? "[&_.match-board]:!grid-cols-[44px_minmax(0,1fr)_44px] [&_.match-board]:!grid-rows-[44px_minmax(0,1fr)_44px]"
-    : "[&_.match-board]:!grid-cols-[0_minmax(0,1fr)_0] [&_.match-board]:!grid-rows-[0_minmax(0,1fr)_0] [&_button[data-testid^=col-]]:hidden [&_button[data-testid^=row-]]:hidden";
+  // Жёсткая фиксация геометрии: дорожки под стрелки сдвига всегда зарезервированы одинаково,
+  // чтобы поле никогда не сжималось и не прыгало между шагами SHIFT и CARD_ACTION.
+  const isShiftStep = !isModuleFinished && currentStepConfig?.actionType === "SHIFT";
+  const boardLayout = [
+    "[&_.match-board]:!aspect-square",
+    "[&_.match-board]:!grid-cols-[36px_minmax(0,1fr)_36px] [&_.match-board]:!grid-rows-[36px_minmax(0,1fr)_36px]",
+    "sm:[&_.match-board]:!grid-cols-[44px_minmax(0,1fr)_44px] sm:[&_.match-board]:!grid-rows-[44px_minmax(0,1fr)_44px]",
+    isShiftStep
+      ? ""
+      : "[&_button[data-testid^=col-]]:opacity-20 [&_button[data-testid^=col-]]:pointer-events-none [&_button[data-testid^=row-]]:opacity-20 [&_button[data-testid^=row-]]:pointer-events-none",
+  ]
+    .filter(Boolean)
+    .join(" ");
   const shouldDimUnreachable =
     !isModuleFinished &&
     (currentStepConfig?.actionType === "CARD_ACTION" ||
@@ -549,10 +558,10 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         isThreatStep
           ? "neo-controller-atmosphere-threat"
           : "neo-controller-atmosphere-law"
-      } flex flex-col overflow-hidden [@media(max-height:500px)_and_(orientation:landscape)]:grid [@media(max-height:500px)_and_(orientation:landscape)]:grid-cols-[minmax(0,1fr)_min(100dvh,60vw)] [@media(max-height:500px)_and_(orientation:landscape)]:grid-rows-[auto_1fr_auto] select-none font-sans text-zinc-100`}
+      } flex flex-col overflow-hidden [@media(max-height:500px)_and_(orientation:landscape)]:grid [@media(max-height:500px)_and_(orientation:landscape)]:grid-cols-[minmax(0,1fr)_min(100dvh,60vw)] [@media(max-height:500px)_and_(orientation:landscape)]:grid-rows-[auto_auto_1fr_auto] select-none font-sans text-zinc-100`}
     >
-      {/* Слот 1: Компактная шапка урока с номером дела, номером шага и выходом */}
-      <header className="shrink-0 flex items-center justify-between gap-2.5 px-3 sm:px-4 pt-[env(safe-area-inset-top)] border-b border-border-subtle bg-background-panel/90 shadow-neo-status z-header">
+      {/* Слот 1: Компактная шапка урока фиксированной высоты */}
+      <header className="shrink-0 min-h-[56px] flex items-center justify-between gap-2.5 px-3 sm:px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 border-b border-border-subtle bg-background-panel/90 shadow-neo-status z-header">
         <Button
           ref={lessonBackRef}
           variant="secondary"
@@ -601,7 +610,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       )}
 
       {/* Слот 3: Игровое поле по центру (единая сетка 5×5 с основным матчем) */}
-      <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-3 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden`}>
+      <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-4 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden p-1 sm:p-2`}>
         <GameBoard
           mode={gameState.mode}
           board={gameState.board}

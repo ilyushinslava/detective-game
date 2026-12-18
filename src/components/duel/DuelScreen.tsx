@@ -380,7 +380,7 @@ export const DuelScreen = ({
       </main>
 
       {/* Bottom Action Bar Slot */}
-      <footer className="duel-footer relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-center gap-1.5 sm:gap-2 shrink-0 pt-2.5 neo-dossier-perforation z-20">
+      <footer className="duel-footer relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-stretch gap-1.5 sm:gap-2 shrink-0 pt-2.5 border-t border-white/10 z-20">
         {lineUpTip.isVisible && (
           <OnboardingTooltip
             message={ONBOARDING_TIP_COPY.line_up_categories}
@@ -398,13 +398,13 @@ export const DuelScreen = ({
           }}
           disabled={!canAct}
           title={duelActionLockReason}
-          className="flex-[1.45] min-w-0 !h-auto min-h-[44px] py-1.5 !px-2.5 sm:!px-3 font-black text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
+          className="flex-[1.35] min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 font-black text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Question />
           <span className="flex flex-col items-center justify-center leading-tight min-w-0">
-            <span className="whitespace-nowrap">Задать вопрос</span>
+            <span className="whitespace-normal break-words text-center">Задать вопрос</span>
             {duelActionLockReason && (
-              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-nowrap">
+              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-normal break-words text-center">
                 {duelActionLockReason}
               </span>
             )}
@@ -414,10 +414,10 @@ export const DuelScreen = ({
         <Button
           variant="secondary"
           onClick={() => setIsCandidatesOpen(true)}
-          className="flex-1 min-w-0 !h-auto min-h-[44px] py-1.5 !px-2.5 sm:!px-3 text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
+          className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Folder />
-          <span className="whitespace-nowrap">Досье</span>
+          <span className="whitespace-normal break-words text-center">Досье</span>
         </Button>
 
         <Button
@@ -425,7 +425,7 @@ export const DuelScreen = ({
           onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
           disabled={!canAct || isOnline}
           title={passDisabledReason}
-          className="flex-1 min-w-0 !h-auto min-h-[44px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
+          className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
         >
           <span className="flex flex-col items-center justify-center leading-tight min-w-0">
             <span className="whitespace-nowrap">Пропуск</span>

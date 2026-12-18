@@ -23,7 +23,7 @@ interface ActionButtonsBarProps {
   className?: string;
 }
 
-const actionButtonClass = "relative overflow-hidden w-full min-h-[44px] !h-auto py-2 pl-4 pr-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation select-none";
+const actionButtonClass = "relative overflow-hidden w-full h-full min-h-[52px] !h-auto py-2 pl-4 pr-3 text-xs sm:text-sm !font-black uppercase tracking-wider touch-manipulation select-none";
 
 export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
   actions,
@@ -49,8 +49,9 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
 
   return (
     <div className={`w-full flex flex-col gap-2 ${className}`}>
-      <div className={controllerLayout ? "controller-action-grid w-full grid grid-cols-2 gap-2" : "w-full grid grid-cols-1 sm:grid-cols-2 gap-2"}>
-        {actions.map((act) => {
+      <div className={controllerLayout ? "controller-action-grid w-full grid grid-cols-2 auto-rows-fr items-stretch gap-2" : "w-full grid grid-cols-1 sm:grid-cols-2 auto-rows-fr items-stretch gap-2"}>
+        {actions.map((act, idx) => {
+          const isOddLast = !controllerLayout && actions.length > 2 && actions.length % 2 === 1 && idx === actions.length - 1;
           const upperId = act.id.toUpperCase();
           const isThreat =
             act.isRed ||
@@ -91,7 +92,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
               onClick={act.onClick}
               disabled={act.disabled}
               title={act.disabled ? act.disabledReason : undefined}
-              className={actionButtonClass}
+              className={`${actionButtonClass} ${isOddLast ? "sm:col-span-2" : ""}`}
             >
               <span
                 aria-hidden="true"

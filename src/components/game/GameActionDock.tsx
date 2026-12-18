@@ -49,15 +49,22 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
 
   const containerClass =
     layout === "grid"
-      ? totalButtons === 1
-        ? "grid grid-cols-1 gap-2 w-full"
-        : "grid grid-cols-2 gap-2 w-full"
-      : "flex items-center gap-1.5 sm:gap-2 w-full";
+      ? totalButtons <= 1
+        ? "grid grid-cols-1 gap-2 w-full auto-rows-fr items-stretch"
+        : "grid grid-cols-2 gap-2 w-full auto-rows-fr items-stretch"
+      : totalButtons <= 1
+        ? "grid grid-cols-1 gap-2 w-full auto-rows-fr items-stretch"
+        : totalButtons === 2
+          ? "grid grid-cols-2 gap-2 w-full auto-rows-fr items-stretch"
+          : "grid grid-cols-2 sm:grid-cols-3 gap-2 w-full auto-rows-fr items-stretch";
 
   const getColSpan = (index: number) => {
-    if (layout !== "grid" || totalButtons <= 2) return "";
+    if (totalButtons <= 2) return "";
+    if (layout === "grid") {
+      return totalButtons % 2 === 1 && index === totalButtons - 1 ? "col-span-2" : "";
+    }
     if (totalButtons % 2 === 1 && index === totalButtons - 1) {
-      return "col-span-2";
+      return "col-span-2 sm:col-span-1";
     }
     return "";
   };
@@ -111,9 +118,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={action.onClick}
             disabled={action.disabled}
             title={resolvedDisabledReason}
-            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${
-              layout === "horizontal" ? "flex-1" : "w-full"
-            } ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
           >
             {(action.id === "kill_basic" || action.id === "capture_spy") && (
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 shrink-0">
@@ -124,9 +129,14 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
                 <line x1="12" y1="22" x2="12" y2="18" />
               </svg>
             )}
-            {(action.id === "accuse_basic" || action.id === "patrol_call") && (
+            {action.id === "accuse_basic" && (
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 shrink-0">
                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              </svg>
+            )}
+            {action.id === "patrol_call" && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 shrink-0">
+                <path d="M12 2l3 5 6 1-4 4 1 6-6-3-6 3 1-6-4-4 6-1 3-5z" />
               </svg>
             )}
             {action.id === "interrogate_spy" && (
@@ -172,9 +182,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={() => setIsHandSheetOpen(true)}
             disabled={isDossierDisabled}
             title={dossierDisabledReason}
-            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${
-              layout === "horizontal" ? "flex-1" : "w-full"
-            } ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-blue-200 shrink-0">
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1-2.5-2.5z" />
@@ -205,9 +213,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
             title={cleanupDisabledReason}
-            className={`neo-control min-w-0 min-h-11 sm:min-h-11 md:min-h-12 px-2 py-1 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${
-              layout === "horizontal" ? "flex-1" : "w-full"
-            } ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 select-none touch-manipulation ${getColSpan(idx)}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-rose-200 shrink-0">
               <circle cx="12" cy="12" r="9" />

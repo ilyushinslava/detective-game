@@ -299,6 +299,7 @@ export const MainMenu = ({
             setPlayerCount={setPlayerCount}
             onBack={() => navigateBack("MODES")}
             onOpenBanner={openBanner}
+            onOpenRules={onOpenRules}
             onStartOnline={() => {
               network.setCreateRoomMode(selectedMode);
               network.setIsCreateRoomOpen(true);

@@ -4,12 +4,31 @@
  * Заменяет тяжеловесную блокирующую eager-загрузку в App.tsx на отложенный маппинг по требованию.
  */
 
+const portraitModules = import.meta.glob<string>('../assets/characters/*.webp', {
+  eager: true,
+  import: 'default',
+});
+
+const portraitById: Record<string, string> = {};
+for (const [path, url] of Object.entries(portraitModules)) {
+  const match = path.match(/\/([^/]+)\.webp$/);
+  if (match && typeof url === 'string') {
+    portraitById[match[1]] = url;
+  }
+}
+
 /**
  * Получить URL портрета персонажа по его идентификатору (например, 'c1', 'c15').
+ * Статический glob гарантирует корректную упаковку и префикс base (/detective-game/ и /)
+ * во всех сборках (dev, GitHub Pages, standalone).
  */
 export const getCharacterPortraitPath = (id: string): string => {
+  const normalized = id.replace(/^.*\/|\.webp$/g, '');
+  if (portraitById[normalized]) {
+    return portraitById[normalized];
+  }
   try {
-    return new URL(`../assets/characters/${id}.webp`, import.meta.url).href;
+    return new URL(`../assets/characters/${normalized}.webp`, import.meta.url).href;
   } catch {
     return '';
   }

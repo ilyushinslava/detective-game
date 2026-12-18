@@ -33,16 +33,15 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
   const isThreatRole = stepConfig.neighborRole === "red";
   const showHandStrip =
     !isModuleFinished && !isActionEnabled && handCards.length > 0 && Boolean(stepConfig.handSource);
-
-  if (!isModuleFinished && !showHandStrip && !isActionEnabled) return null;
+  const showIdleHint = !isModuleFinished && !showHandStrip && !isActionEnabled;
 
   return (
-    <div className="shrink-0 w-full flex flex-col items-center justify-center px-2 py-1 bg-background-panel/95 border-t border-border-subtle shadow-neo-status z-dock">
+    <div className="shrink-0 w-full h-[64px] sm:h-[68px] flex items-center justify-center px-3 bg-background-panel/95 border-t border-border-subtle shadow-neo-status z-dock">
       {/* Компактная плашка карт руки в стиле Neo-Noir */}
       {showHandStrip && (
         <div
           data-testid="tutorial-hand-strip"
-          className="w-full max-w-xl flex gap-1"
+          className="w-full max-w-xl flex gap-1.5"
         >
           {handCards.map((card) => {
             const isAllowed = Boolean(
@@ -55,7 +54,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
                 type="button"
                 data-testid={`tutorial-hand-card-${card.id}`}
                 onClick={() => onSelectHandCard?.(card.id)}
-                className={`flex-1 min-w-[44px] min-h-[44px] px-1 py-1 rounded-neo-control border flex items-center gap-2 text-left transition-colors touch-manipulation cursor-pointer ${
+                className={`flex-1 min-w-[44px] min-h-[44px] max-h-[52px] px-2 py-1 rounded-neo-control border flex items-center gap-2 text-left transition-colors touch-manipulation cursor-pointer ${
                   isAllowed
                     ? isThreatRole
                       ? "bg-background-surface/95 border-rose-500/50 hover:border-rose-400 text-zinc-100"
@@ -80,7 +79,15 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
         </div>
       )}
 
-      {!showHandStrip && (
+      {showIdleHint && (
+        <p className="text-xs text-zinc-400 font-medium text-center px-2">
+          {stepConfig.actionType === "SHIFT"
+            ? "Нажмите подсвеченную стрелку сдвига на краю поля"
+            : "Выберите нужного персонажа на поле"}
+        </p>
+      )}
+
+      {!showHandStrip && !showIdleHint && (
         <div className="w-full max-w-md">
           {isModuleFinished ? (
             <Button

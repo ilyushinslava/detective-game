@@ -128,12 +128,6 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
               }`}
             >
               <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 min-w-0 flex-1">
-                <span
-                  aria-hidden="true"
-                  className={`w-1 h-4 sm:h-5 rounded-full shrink-0 ${
-                    isThreatTone ? "bg-rose-500" : "bg-blue-500"
-                  }`}
-                />
                 {isOnline && (
                   <span
                     role="img"
@@ -148,7 +142,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                 )}
                 <span
                   aria-hidden="true"
-                  className={`hidden xs:inline-flex shrink-0 ${isThreatTone ? "text-rose-300" : "text-blue-300"}`}
+                  className={`hidden sm:inline-flex shrink-0 ${isThreatTone ? "text-rose-300" : "text-blue-300"}`}
                 >
                   {isThreatTone ? (
                     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-3.5 h-3.5 sm:w-4 sm:h-4">
@@ -167,7 +161,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                 </span>
                 <div className="min-w-0 flex items-center justify-center gap-x-1.5">
                   <span
-                    className="min-w-0 truncate font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white leading-tight"
+                    className="min-w-0 whitespace-normal break-words text-center font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white leading-tight"
                     title={turnTitle}
                   >
                     {turnTitle}

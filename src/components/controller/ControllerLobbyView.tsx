@@ -109,7 +109,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                   <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
                     {isHost ? 'ХОСТ КОМНАТЫ' : 'ИГРОК'}
                   </div>
-                  <div className="text-sm sm:text-base font-display font-black text-white leading-tight truncate" title={myNickname}>{myNickname}</div>
+                  <div className="text-sm sm:text-base font-display font-black text-white leading-tight whitespace-normal break-words" title={myNickname}>{myNickname}</div>
                 </div>
               </div>
               {isReady ? (
@@ -146,17 +146,13 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-2.5 sm:p-3 flex items-center justify-between gap-2">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="relative w-9 h-9 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
+              <div className="w-9 h-9 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
                 {opponent ? '2' : '?'}
               </div>
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">ОППОНЕНТ</div>
                 <div
-                  className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight truncate"
+                  className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight whitespace-normal break-words"
                   title={opponent ? opponent.nickname : undefined}
                 >
                   {opponent ? opponent.nickname : 'Ожидание подключения...'}

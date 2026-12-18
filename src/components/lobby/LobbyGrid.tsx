@@ -35,7 +35,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           onClick={onOpenTutorial}
           data-testid="open-tutorial-btn"
           onPointerEnter={() => import("../TutorialScreen")}
-          className="h-8 xl:h-9 px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
+          className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
           title="Интерактивный обучающий курс"
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0">
@@ -48,7 +48,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         {onOpenRules && (
           <button
             onClick={onOpenRules}
-            className="h-8 xl:h-9 px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
+            className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
             title="Справочник правил"
           >
             <Icons.Shield className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0" />

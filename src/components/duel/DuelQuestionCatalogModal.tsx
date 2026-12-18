@@ -5,6 +5,7 @@ import type { DuelCategory } from "../../types/duel";
 import { Input } from "../ui/Input";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { ArchiveState } from "../ui/ArchiveState";
 
 interface DuelQuestionCatalogModalProps {
   isOpen: boolean;
@@ -151,9 +152,13 @@ export const DuelQuestionCatalogModal = ({
         {/* Question List */}
         <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1 min-h-0">
           {filteredQuestions.length === 0 ? (
-            <div className="text-center py-8 text-zinc-500 text-xs font-mono uppercase tracking-widest">
-              Вопросы не найдены
-            </div>
+            <ArchiveState
+              compact
+              variant="empty"
+              tone="neutral"
+              title="Вопросы не найдены"
+              description="Попробуйте изменить поисковый запрос или выбрать другую категорию."
+            />
           ) : (
             filteredQuestions.map((q) => {
               const isSelected = pendingQuestionId === q.id;

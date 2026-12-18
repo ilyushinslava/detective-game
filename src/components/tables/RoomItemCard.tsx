@@ -43,14 +43,14 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               </div>
               <span
                 title={room.hostName || "Игрок"}
-                className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest truncate min-w-0 leading-snug"
+                className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest whitespace-normal break-words [overflow-wrap:anywhere] leading-tight min-w-0"
               >
                 {room.hostName || "Игрок"}
               </span>
             </div>
             <span
               title={modeTitle}
-              className="text-xs sm:text-sm font-black text-zinc-100 uppercase tracking-wider truncate leading-snug group-hover:text-white transition-colors"
+              className="text-xs sm:text-sm font-black text-zinc-100 uppercase tracking-wider whitespace-normal break-words [overflow-wrap:anywhere] leading-tight group-hover:text-white transition-colors"
             >
               {modeTitle}
             </span>
@@ -87,7 +87,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               variant={isFull || isInGame ? "secondary" : "primary"}
               disabled={isFull || isInGame}
               onClick={() => onSelectPrivateRoom(room)}
-              className={`px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-[transform,background-color,border-color,color] duration-150 ${
+              className={`px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl transition-[transform,background-color,border-color,color] duration-150 ${
                 isFull || isInGame
                   ? "text-zinc-500 border border-white/10 bg-zinc-950/60 cursor-not-allowed"
                   : "cursor-pointer active:scale-95"
@@ -99,7 +99,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             <Button
               variant="secondary"
               disabled
-              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl bg-background-surface text-zinc-400 border border-white/10 flex items-center gap-2 cursor-wait shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
+              className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl bg-background-surface text-zinc-400 border border-white/10 flex items-center gap-2 cursor-wait shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
             >
               <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/70 rounded-full animate-spin shrink-0" />
               ВХОД...
@@ -108,7 +108,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             <Button
               variant="secondary"
               disabled
-              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl border border-white/10 text-zinc-500 bg-zinc-950/60 cursor-not-allowed"
+              className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl border border-white/10 text-zinc-500 bg-zinc-950/60 cursor-not-allowed"
             >
               {isInGame ? "ИДЁТ МАТЧ" : "ЗАПОЛНЕНО"}
             </Button>
@@ -116,7 +116,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             <Button
               variant="primary"
               onClick={() => onJoinRoom(room.roomCode, room.mode)}
-              className="px-5 h-10 text-xs font-sans font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
+              className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
             >
               Войти ➔
             </Button>

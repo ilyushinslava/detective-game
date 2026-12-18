@@ -52,7 +52,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
       </button>
       <button
         onClick={() => { onForceWin("KILLER", "SECRET_SERVICE"); onClose(); }}
-        className="py-2 px-2.5 bg-purple-950/60 hover:bg-purple-900/80 border border-purple-700/50 rounded-xl text-purple-200 font-bold text-left transition cursor-pointer"
+        className="py-2 px-2.5 bg-zinc-900/80 hover:bg-zinc-800 border border-zinc-600/50 rounded-xl text-zinc-200 font-bold text-left transition cursor-pointer"
       >
         🕶️ Служба: Зенит (Восток)
       </button>

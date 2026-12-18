@@ -45,7 +45,7 @@ export function ControllerMatchResult({
               isWinner ? 'bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]' : 'bg-rose-400 shadow-[0_0_8px_rgba(251,113,133,0.8)]'
             }`}
           />
-          <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold truncate">
+          <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">
             {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
           </span>
         </div>
@@ -94,7 +94,7 @@ export function ControllerMatchResult({
             } ${isWinner ? (isKiller ? 'ring-1 ring-rose-400/45' : 'ring-1 ring-blue-400/45') : ''}`}
           >
             <div className="w-full flex items-center justify-between gap-1 mb-1.5 min-w-0">
-              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold truncate">ВЫ</span>
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">ВЫ</span>
               {isWinner && (
                 <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase shrink-0 whitespace-nowrap ${isKiller ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white'}`}>
                   ПОБЕДА
@@ -118,7 +118,7 @@ export function ControllerMatchResult({
             } ${!isWinner ? (isKiller ? 'ring-1 ring-blue-400/45' : 'ring-1 ring-rose-400/45') : ''}`}
           >
             <div className="w-full flex items-center justify-between gap-1 mb-1.5 min-w-0">
-              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold truncate">ОППОНЕНТ</span>
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">ОППОНЕНТ</span>
               {!isWinner && (
                 <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase shrink-0 whitespace-nowrap ${isKiller ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
                   ПОБЕДА

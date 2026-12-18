@@ -5,6 +5,7 @@ import type { Role } from "../../types/game";
 import { filterCandidates } from "../../utils/duelLogic";
 import { characterImages } from "../../constants/characterImages";
 import { Modal } from "../ui/Modal";
+import { ArchiveState } from "../ui/ArchiveState";
 
 interface DuelCandidatesSheetProps {
   isOpen: boolean;
@@ -20,13 +21,6 @@ const Icons = {
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5">
       <line x1="18" y1="6" x2="6" y2="18" />
       <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  ),
-  Alert: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6">
-      <path d="M10.29 3.86L1.82 18a2 2 0 0 0 1.71 3h16.94a2 2 0 0 0 1.71-3L13.71 3.86a2 2 0 0 0-3.42 0z" />
-      <line x1="12" y1="9" x2="12" y2="13" />
-      <line x1="12" y1="17" x2="12.01" y2="17" />
     </svg>
   ),
 };
@@ -81,17 +75,13 @@ export const DuelCandidatesSheet = ({
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 min-h-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {candidates.length === 0 ? (
-            <div className="neo-dossier-folder neo-dossier-folder--threat flex-col items-center justify-center py-12 px-6 text-center mt-4">
-              <div className="text-rose-500 mb-3">
-                <Icons.Alert />
-              </div>
-              <h3 className="text-sm font-black text-rose-400 uppercase tracking-widest mb-2">
-                Противоречие данных
-              </h3>
-              <p className="text-xs text-zinc-300 leading-relaxed font-medium tracking-normal">
-                Список кандидатов пуст. Проверьте историю ответов соперника — возможно, он допустил ошибку или намеренно солгал.
-              </p>
-            </div>
+            <ArchiveState
+              variant="empty"
+              tone="threat"
+              title="Противоречие данных"
+              description="Список кандидатов пуст. Проверьте историю ответов соперника — возможно, он допустил ошибку или намеренно солгал."
+              className="mt-4"
+            />
           ) : (
             <div className="grid grid-cols-3 sm:grid-cols-4 md:grid-cols-5 gap-2.5">
               {candidates.map((char) => {

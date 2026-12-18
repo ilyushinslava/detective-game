@@ -1,11 +1,20 @@
 # Сводный статус проекта: что сделано / что впереди
 
 > Проект: **«Под подозрением» (Prime Suspect)**
-> Целевая локальная ветка: **`round22/codex-gameplay-and-rules`**
+> Целевая локальная ветка: **`round25c/ag-ui-and-docs`**
 > Дата обновления: **2026-12-18**
 > Полная история предыдущих этапов (до 2026-12-08): [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md)
 
 ## Текущее состояние на 2026-12-18
+
+Раунд 25c завершён в ветке `round25c/ag-ui-and-docs` от актуального `main`. Исправлены подтверждённые нарушения UI-требований из аудита Раунда 24 и синхронизирована документация (`docs/GAME_RULES.md`, `docs/GAME_MODES.md`, `docs/PROJECT_OVERVIEW.md`, `docs/ARCHITECTURE.md`, `docs/PROJECT_STATUS.md`):
+- **Тач-таргеты (`>= 44×44 px`) и шрифт (`>= 16px` на тач-экранах):** обновлены `BiometricSlider.tsx`, `ProfileScreen.tsx`, `RoomItemCard.tsx`, `TablesEmptyState.tsx`, `LobbyGrid.tsx`, `DetectiveNotebookModal.tsx`, `CreateRoomModal.tsx`.
+- **Перенос текста, модалки и порталы:** убран `truncate` в `ProfileScreen.tsx`, `ControllerMatchResult.tsx`, `RoomItemCard.tsx`; полноэкранное фото в `GameOverModal.tsx` вынесено в `createPortal(..., document.body)` с `safe-area-inset-top/right`, `role="dialog" aria-modal="true"` и `Escape`; добавлены `role="dialog" aria-modal="true"` и обработка `Escape` в `RoleRevealModal.tsx`, `DuelScreen.tsx`, `ControllerShiftPanel.tsx`.
+- **Дизайн-токены и пустые состояния:** `<ArchiveState />` подключён в `DuelCandidatesSheet.tsx` и `DuelQuestionCatalogModal.tsx`; убран устаревший переключатель «Фоновая музыка матча» в `PauseModal.tsx`; заменены `rgba(15,23,42,0.40)` на токен темы в `LiquidBackground.tsx`, `purple-*` в `DevOutcomesSection.tsx`, `rounded-[5px]` в `DetectiveChoiceStep.tsx`; иконки `LobbyBottomNav.tsx` приведены к `w-6 h-6`; поднят контраст подписей в `ProfileStatsGrid.tsx` и `ModeDetailView.tsx` до `text-zinc-400`.
+- **Проверки:** `npx tsc --noEmit` — OK; `npx vitest run` — **122/122** файлов, **1100/1100** тестов; `npm run build` и `npm run build:standalone` — OK.
+- **Следующий шаг:** выполнить `git push origin round25c/ag-ui-and-docs` и согласовать слияние в `main`.
+
+## Предыдущая задача: Раунд 22
 
 Раунд 22 завершён в `round22/codex-gameplay-and-rules` от `331b92a`. Исправлены раздача личностей и отметки в «Очной ставке», порядок агентов, проверка целей, условия победы, итоги на ТВ, правила и хроника. Награду Академии подтверждает локальный сервер отдельно для каждого профиля. При отсутствии подтверждения доступна повторная попытка. Для облачных профилей подтверждающего метода в текущем API нет.
 

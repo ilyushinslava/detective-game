@@ -339,7 +339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                         setNicknameError(null);
                       }}
                       maxLength={20}
-                      className={`flex-1 min-w-0 min-h-[44px] bg-background-surface border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1.5 text-base sm:text-sm font-black font-mono text-white focus:outline-none`}
+                      className={`flex-1 min-w-0 min-h-[44px] bg-background-surface border ${nicknameError ? 'border-accent-danger' : 'border-white/20'} rounded-lg px-2.5 py-1.5 text-base [@media(hover:hover)_and_(pointer:fine)]:text-sm font-black font-mono text-white focus:outline-none`}
                       autoFocus
                     />
                     <Button
@@ -361,7 +361,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   <h2 className="min-w-0 flex-1 max-w-xs sm:max-w-md text-lg sm:text-2xl font-display font-black uppercase tracking-wider text-white">
                     <button
                       type="button"
-                      className="block w-full min-h-[36px] leading-tight truncate rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary text-left"
+                      className="block w-full min-h-[44px] min-w-[44px] py-1.5 whitespace-normal break-words [overflow-wrap:anywhere] leading-tight rounded-lg underline decoration-dotted decoration-zinc-500 underline-offset-4 cursor-pointer touch-manipulation focus-visible:ring-2 focus-visible:ring-accent-primary text-left"
                       title={p.viewCallsign}
                       onClick={() => setIsCallsignOpen(true)}
                     >
@@ -375,7 +375,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       triggerHaptic('light');
                       setIsEditing(true);
                     }}
-                    className="w-11 h-11 shrink-0 grid place-items-center rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation"
+                    className="w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 grid place-items-center rounded-lg hover:bg-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation"
                     title={p.editCallsign}
                     aria-label={p.editCallsign}
                   >
@@ -458,7 +458,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 setActiveTab(id);
               }}
-              className="neo-tab min-h-[44px] py-2 flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider touch-manipulation cursor-pointer"
+              className="neo-tab min-h-[44px] min-w-[44px] py-2 flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider touch-manipulation cursor-pointer"
             >
               <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{label}</span>

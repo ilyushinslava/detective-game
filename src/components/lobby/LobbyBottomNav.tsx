@@ -33,7 +33,7 @@ export const LobbyBottomNav: React.FC<LobbyBottomNavProps> = ({
           isHqActive ? "text-accent-primary font-bold" : "text-zinc-400 hover:text-zinc-200"
         }`}
       >
-        <Icons.Home className="w-5 h-5 shrink-0" />
+        <Icons.Home className="w-6 h-6 shrink-0" />
         <span className="text-xs font-sans font-bold tracking-wide uppercase leading-none">{labels.hq}</span>
         {isHqActive && (
           <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-accent-primary shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
@@ -50,7 +50,7 @@ export const LobbyBottomNav: React.FC<LobbyBottomNavProps> = ({
           isTablesActive ? "text-accent-primary font-bold" : "text-zinc-400 hover:text-zinc-200"
         }`}
       >
-        <Icons.Radar className="w-5 h-5 shrink-0" />
+        <Icons.Radar className="w-6 h-6 shrink-0" />
         <span className="text-xs font-sans font-bold tracking-wide uppercase leading-none">{labels.tables}</span>
         {isTablesActive && (
           <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-accent-primary shadow-[0_0_8px_rgba(59,130,246,0.9)]" />
@@ -67,7 +67,7 @@ export const LobbyBottomNav: React.FC<LobbyBottomNavProps> = ({
           isProfileActive ? "text-accent-primary font-bold" : "text-zinc-400 hover:text-zinc-200"
         }`}
       >
-        <Icons.User className="w-5 h-5 shrink-0" />
+        <Icons.User className="w-6 h-6 shrink-0" />
         <span className="text-xs font-sans font-bold tracking-wide uppercase leading-none">{labels.profile}</span>
         {isProfileActive && (
           <span className="absolute bottom-1 w-1.5 h-1.5 rounded-full bg-accent-primary shadow-[0_0_8px_rgba(59,130,246,0.9)]" />

@@ -27,10 +27,8 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onLeaveGame,
   onOpenDevPanel,
   isSfxEnabled = true,
-  isAmbientEnabled = true,
   isHapticsEnabled = true,
   onToggleSfx,
-  onToggleAmbient,
   onToggleHaptics,
 }) => {
   return (
@@ -98,7 +96,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         Покинуть игру
       </Button>
 
-      {(onToggleSfx || onToggleAmbient || onToggleHaptics) && (
+      {(onToggleSfx || onToggleHaptics) && (
         <div className="neo-dossier-perforation w-full pt-3 mt-1 flex flex-col gap-2">
           <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
             Параметры связи
@@ -133,43 +131,6 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                     <span
                       className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
                         isSfxEnabled
-                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                          : "translate-x-0 bg-zinc-500"
-                      }`}
-                    />
-                  </span>
-                </button>
-              </div>
-            )}
-
-            {onToggleAmbient && (
-              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
-                <div className="flex flex-col text-left">
-                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
-                    Эмбиент
-                  </span>
-                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
-                    Фоновая музыка матча
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isAmbientEnabled}
-                  aria-label="Эмбиент"
-                  onClick={onToggleAmbient}
-                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
-                >
-                  <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
-                      isAmbientEnabled
-                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                        : "bg-background-main/90 border border-white/15"
-                    }`}
-                  >
-                    <span
-                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
-                        isAmbientEnabled
                           ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
                           : "translate-x-0 bg-zinc-500"
                       }`}

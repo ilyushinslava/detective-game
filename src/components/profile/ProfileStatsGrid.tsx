@@ -44,7 +44,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
         </div>
         <div className="border-t border-white/10 flex items-center gap-1.5 text-[11px] font-mono mt-2 pt-1.5">
           <span className="text-zinc-300 font-bold">{p.wins} <span>{totalWins}</span></span>
-          <span className="text-zinc-600">•</span>
+          <span className="text-zinc-400">•</span>
           <span className="text-zinc-400 font-bold">{p.losses} <span>{Math.max(0, totalGames - totalWins)}</span></span>
         </div>
       </div>

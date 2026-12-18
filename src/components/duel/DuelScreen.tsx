@@ -117,6 +117,20 @@ export const DuelScreen = ({
   const [accuseTarget, setAccuseTarget] = useState<DuelCharacter | null>(null);
   const isPrivacyCurtainActive =
     gameState.opponent === "PVP" && Boolean(gameState.isPrivacyScreenActive) && !gameState.winner;
+
+  useEffect(() => {
+    if (isCatalogOpen || isCandidatesOpen || accuseTarget || isPauseOpen || gameState.winner || isPrivacyCurtainActive) {
+      return;
+    }
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        e.preventDefault();
+        setIsPauseOpen(true);
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isCatalogOpen, isCandidatesOpen, accuseTarget, isPauseOpen, gameState.winner, isPrivacyCurtainActive]);
   const lineUpTip = useOnboardingTip(
     "line_up_categories",
     !gameState.winner && !isPrivacyCurtainActive
@@ -431,6 +445,9 @@ export const DuelScreen = ({
       {state.winner && (
         <div className="fixed inset-0 h-[100dvh] z-50 bg-neo-scrim/90 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200">
           <div
+            role="dialog"
+            aria-modal="true"
+            aria-label="Итоги раунда"
             className={`neo-modal-dossier ${
               state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
             } rounded-neo-panel p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}

@@ -1,4 +1,5 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../types/game';
 import { getKillerRoleName, getDetectiveRoleName } from '../constants/gameMeta';
@@ -117,6 +118,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   };
   const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
 
+  useEffect(() => {
+    if (!selectedPhotoChar) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        e.preventDefault();
+        e.stopPropagation();
+        setSelectedPhotoChar(null);
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown, true);
+    return () => window.removeEventListener('keydown', handleKeyDown, true);
+  }, [selectedPhotoChar]);
+
   const isVictory = playerRole ? winner === playerRole : true;
   const isKillerWinner = winner === 'KILLER';
 
@@ -131,58 +145,68 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     ? getCharacterImageUrl(selectedPhotoChar.id, characterImages)
     : undefined;
 
-  return (
-    <>
-      <AnimatePresence>
-        {selectedPhotoChar && selectedImgUrl && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
+  const photoLightbox = (
+    <AnimatePresence>
+      {selectedPhotoChar && selectedImgUrl && (
+        <motion.div
+          role="dialog"
+          aria-modal="true"
+          aria-label={selectedPhotoChar.name}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
+          className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 flex flex-col items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pr-[max(1rem,env(safe-area-inset-right))] pb-[max(1rem,env(safe-area-inset-bottom))] pl-[max(1rem,env(safe-area-inset-left))] select-none cursor-pointer"
+          onClick={() => setSelectedPhotoChar(null)}
+        >
+          <motion.button
+            type="button"
+            aria-label="Закрыть"
+            initial={{ opacity: 0, scale: 0.8 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.8 }}
             transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
-            className="fixed inset-0 h-[100dvh] z-popover bg-neo-scrim/95 flex flex-col items-center justify-center p-4 select-none cursor-pointer"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedPhotoChar(null);
+            }}
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
+          >
+            <Icons.Close className="w-5 h-5 text-zinc-400" />
+          </motion.button>
+
+          <motion.div
+            layoutId={`game-over-photo-${selectedPhotoChar.id}`}
+            transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.8 }}
+            className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
             onClick={() => setSelectedPhotoChar(null)}
           >
-            <motion.button
-              type="button"
-              aria-label="Закрыть"
-              initial={{ opacity: 0, scale: 0.8 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.8 }}
-              transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
-              onClick={() => setSelectedPhotoChar(null)}
-              className="absolute top-6 right-6 w-11 h-11 bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
-            >
-              <Icons.Close className="w-5 h-5 text-zinc-400" />
-            </motion.button>
-
-            <motion.div
-              layoutId={`game-over-photo-${selectedPhotoChar.id}`}
-              transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.8 }}
-              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
-              onClick={() => setSelectedPhotoChar(null)}
-            >
-              <span className="neo-vf-corner neo-vf-tl" />
-              <span className="neo-vf-corner neo-vf-tr" />
-              <span className="neo-vf-corner neo-vf-bl" />
-              <span className="neo-vf-corner neo-vf-br" />
-              <img
-                src={selectedImgUrl}
-                alt={selectedPhotoChar.name}
-                className="w-full h-full object-cover grayscale contrast-125"
-              />
-              <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent p-6 pt-20 flex flex-col items-center text-center">
-                <span className="text-xs font-mono text-zinc-400 mb-2">
-                  #{selectedPhotoChar.id.replace('c', '').padStart(2, '0')}
-                </span>
-                <h2 className="text-2xl sm:text-3xl font-black text-zinc-100 uppercase tracking-wider leading-tight">
-                  {selectedPhotoChar.name}
-                </h2>
-              </div>
-            </motion.div>
+            <span className="neo-vf-corner neo-vf-tl" />
+            <span className="neo-vf-corner neo-vf-tr" />
+            <span className="neo-vf-corner neo-vf-bl" />
+            <span className="neo-vf-corner neo-vf-br" />
+            <img
+              src={selectedImgUrl}
+              alt={selectedPhotoChar.name}
+              className="w-full h-full object-cover grayscale contrast-125"
+            />
+            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent p-6 pt-20 flex flex-col items-center text-center">
+              <span className="text-xs font-mono text-zinc-400 mb-2">
+                #{selectedPhotoChar.id.replace('c', '').padStart(2, '0')}
+              </span>
+              <h2 className="text-2xl sm:text-3xl font-black text-zinc-100 uppercase tracking-wider leading-tight">
+                {selectedPhotoChar.name}
+              </h2>
+            </div>
           </motion.div>
-        )}
-      </AnimatePresence>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+
+  return (
+    <>
+      {typeof document !== 'undefined' ? createPortal(photoLightbox, document.body) : photoLightbox}
 
       <Modal
         isOpen={true}

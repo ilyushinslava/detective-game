@@ -115,6 +115,25 @@ export const RoleRevealModal = ({
   const [fullscreenImage, setFullscreenImage] = useState<{ url: string; name: string; id: string } | null>(null);
   const modalRootRef = useRef<HTMLDivElement>(null);
 
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape") return;
+      if (fullscreenImage) {
+        e.preventDefault();
+        e.stopPropagation();
+        setFullscreenImage(null);
+        return;
+      }
+      if (onCancelMatch) {
+        e.preventDefault();
+        e.stopPropagation();
+        onCancelMatch();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [fullscreenImage, onCancelMatch]);
+
   // Фикс сдвига вьюпорта на iOS после закрытия полноэкранного фото персонажа
   useEffect(() => {
     if (fullscreenImage !== null || typeof window === "undefined") return;
@@ -246,6 +265,9 @@ export const RoleRevealModal = ({
 
       <div
         data-testid="role-reveal-dialog"
+        role="dialog"
+        aria-modal="true"
+        aria-label="Раскрытие роли"
         className={`w-full max-w-lg h-[min(600px,calc(100dvh-1.5rem))] sm:h-[min(620px,calc(100dvh-2rem))] neo-modal-dossier ${
           isPhaseRed ? "neo-modal-dossier--danger" : ""
         } rounded-neo-panel p-4 sm:p-6 flex flex-col justify-between text-center relative overflow-hidden`}

@@ -120,7 +120,7 @@ export const BiometricSlider = ({
               type="button"
               onClick={handleCancel}
               aria-label="Отменить поиск"
-              className="absolute right-1.5 min-w-[36px] min-h-[36px] px-2 rounded-full bg-black/35 border border-white/25 text-white text-[11px] font-mono font-bold hover:bg-black/50 active:scale-95 transition-transform cursor-pointer touch-manipulation"
+              className="absolute right-1.5 min-w-[44px] min-h-[44px] px-2 rounded-full bg-black/35 border border-white/25 text-white text-[11px] font-mono font-bold hover:bg-black/50 active:scale-95 transition-transform cursor-pointer touch-manipulation"
             >
               ✕
             </button>

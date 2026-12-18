@@ -203,7 +203,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                         isSelected
                           ? "bg-blue-950/70 border-blue-500/60 text-white cursor-pointer"
                           : isPvpDisabled
-                            ? "bg-zinc-950/40 border-white/5 text-zinc-600 cursor-not-allowed opacity-50"
+                            ? "bg-zinc-950/40 border-white/5 text-zinc-400 cursor-not-allowed opacity-50"
                             : "bg-background-surface border-white/10 text-zinc-400 hover:text-zinc-200 cursor-pointer"
                       }`}
                     >

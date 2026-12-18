@@ -28,7 +28,7 @@ export const LiquidBackground: React.FC<LiquidBackgroundProps> = ({ className = 
 
       {/* 2. Первый медленный слой: благородный глубокий сапфир и приглушенный темный бордо */}
       <div
-        className="absolute -inset-[8%] opacity-55 animate-liquid motion-reduce:animate-none bg-[radial-gradient(circle_at_25%_30%,_rgba(30,58,138,0.28),_transparent_60%),radial-gradient(circle_at_75%_70%,_rgba(76,5,25,0.26),_transparent_60%),radial-gradient(circle_at_50%_50%,_rgba(15,23,42,0.40),_transparent_70%)] will-change-transform"
+        className="absolute -inset-[8%] opacity-55 animate-liquid motion-reduce:animate-none bg-[radial-gradient(circle_at_25%_30%,_rgba(30,58,138,0.28),_transparent_60%),radial-gradient(circle_at_75%_70%,_rgba(76,5,25,0.26),_transparent_60%),radial-gradient(circle_at_50%_50%,_rgb(var(--neo-background-panel)/0.40),_transparent_70%)] will-change-transform"
       />
 
       {/* 3. Второй медленный слой (противоход): глубокий полуночный индиго и сдержанный винный оттенок */}

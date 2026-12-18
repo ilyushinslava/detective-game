@@ -55,7 +55,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
         <Button
           variant="primary"
           onClick={onCreateRoom}
-          className="px-6 h-10 text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color] active:scale-95"
+          className="px-6 min-h-[44px] min-w-[44px] text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color] active:scale-95"
         >
           + Создать первый стол
         </Button>
@@ -64,7 +64,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
         <button
           type="button"
           onClick={onToggleMockRooms}
-          className="text-[11px] font-sans text-zinc-400 hover:text-blue-400 underline underline-offset-4 cursor-pointer transition"
+          className="min-h-[44px] min-w-[44px] px-3 text-[11px] font-sans text-zinc-400 hover:text-blue-400 underline underline-offset-4 cursor-pointer transition"
         >
           [DEV] Заполнить тестовыми столами (12 шт)
         </button>

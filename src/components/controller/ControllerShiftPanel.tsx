@@ -68,6 +68,9 @@ export function ControllerShiftPanel({
   return (
     <div className="fixed inset-0 z-50 flex flex-col justify-end bg-neo-scrim/85 select-none">
       <motion.div
+        role="dialog"
+        aria-modal="true"
+        aria-label="Маневр поля"
         initial={{ y: '100%' }}
         animate={{ y: 0 }}
         exit={{ y: '100%' }}

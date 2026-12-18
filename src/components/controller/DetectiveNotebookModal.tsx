@@ -372,7 +372,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
               onChange={(e) => handleSetNotesText(e.target.value)}
               placeholder="Записывайте подозрения, исключенные ряды, алиби или версии..."
               rows={3}
-              className="p-3 rounded-xl bg-background-surface/90 text-base sm:text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
+              className="p-3 rounded-xl bg-background-surface/90 text-base [@media(hover:hover)_and_(pointer:fine)]:text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
             />
           </div>
         </div>

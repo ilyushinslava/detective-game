@@ -4,6 +4,7 @@ import type { Character, LastShift, GameModeType } from "../types/game";
 import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
 import { isOppositeShift, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
+import { isActiveCharacter } from "../constants/gameMeta";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
 import {
   ColShiftBar,
@@ -37,6 +38,7 @@ interface GameBoardProps {
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
   uniformedOfficerIds?: string[];
   targetVictimId?: string | null;
+  showInterrogationBadges?: boolean;
   radarTargetId?: string | null;
   radarCellIds?: string[];
   radarColorClass?: string | null;
@@ -325,8 +327,9 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
             {board.flatMap((row, rIdx) =>
               row.map((character, cIdx) => {
                 const isSelected = selectedCharacterId === character.id;
-                const isRadarCell = radarSet.has(character.id);
-                const isRadarTarget = character.id === radarTargetId;
+                const active = isActiveCharacter(character);
+                const isRadarCell = active && radarSet.has(character.id);
+                const isRadarTarget = active && character.id === radarTargetId;
 
                 const isWrappingCell = Boolean(
                   lastShift &&
@@ -425,7 +428,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       isRadarCenter={isRadarTarget}
                       radarRingColor={isRadarCell ? (radarColorClass || "border-blue-500 ring-2 ring-blue-500/70") : null}
                       interrogationRole={
-                        isRadarTarget ? "target" : isRadarCell ? "nearby" : null
+                        props.showInterrogationBadges === false ? null : isRadarTarget ? "target" : isRadarCell ? "nearby" : null
                       }
                       interrogationTone={
                         isRadarTarget || isRadarCell

@@ -1,7 +1,7 @@
 import { memo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Character, type GameModeType } from "../types/game";
-import { characterHasCoin, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
+import { characterHasCoin, characterStatus, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
 import { renderSilhouette, CharacterStamps, CoinIndicator, type StampSize } from "./character";
 import { characterImages } from "../constants/characterImages";
 
@@ -72,9 +72,9 @@ const CharacterCardComponent = ({
   character,
   isSelected,
   neighborRole,
-  neighborHighlightColor,
+  neighborHighlightColor: neighborColor,
   isUniformedOfficer,
-  isTargetVictim,
+  isTargetVictim: targetVictim,
   onClick,
   isRadarCenter,
   interrogationRole = null,
@@ -86,11 +86,11 @@ const CharacterCardComponent = ({
   stampSize = "compact",
 }: CharacterCardProps) => {
   const [imgError, setImgError] = useState(false);
-  const isDead = !character.isAlive;
-  const isExonerated = character.isExonerated && !isDead;
+  const { active, isDead, isArrested, isExonerated } = characterStatus(character);
   const isSecretService = isSecretServiceMode(mode);
+  const isTargetVictim = active && targetVictim;
+  const neighborHighlightColor = active && neighborColor;
   const hasCoin = characterHasCoin(character, mode);
-  const isArrested = Boolean(character.isArrested);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -133,7 +133,7 @@ const CharacterCardComponent = ({
       <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-base" />
 
       {/* Подсветка зоны 3x3: соседи персонажа (тонкий пунктир без жирного свечения, не перекрывает центр) */}
-      {neighborRole && !isMyCharacter && (
+      {active && neighborRole && !isMyCharacter && (
         <div
           data-testid="neighbor-highlight"
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border-2 border-dashed ${
@@ -149,7 +149,7 @@ const CharacterCardComponent = ({
       )}
 
       {/* Подсветка центра зоны 3x3: тактическая рамка-видоискатель секретного персонажа игрока */}
-      {isMyCharacter && !isDead && (
+      {isMyCharacter && active && (
         <div
           data-testid="my-character-highlight"
           style={{ "--neo-vf-color": myRoleColor === "red" ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
@@ -201,7 +201,7 @@ const CharacterCardComponent = ({
         <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 min-w-0">
           <span
             className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
-              isMyCharacter && !isDead ? "hidden sm:inline" : "inline"
+              isMyCharacter && active ? "hidden sm:inline" : "inline"
             } ${
               isDead
                 ? "text-zinc-600 line-through"
@@ -212,7 +212,7 @@ const CharacterCardComponent = ({
           >
             {`#${character.id.replace("c", "").padStart(2, "0")}`}
           </span>
-          {isMyCharacter && !isDead && (() => {
+          {isMyCharacter && active && (() => {
             const isRed = myRoleColor
               ? myRoleColor === "red"
               : mode === "MANIAC_VS_OPERATIVE" || mode === "THIEF_HUNT";
@@ -246,13 +246,13 @@ const CharacterCardComponent = ({
               <line x1="12" y1="22" x2="12" y2="18" />
             </svg>
           )}
-          {isUniformedOfficer && !isDead && (
+          {isUniformedOfficer && active && (
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-blue-400">
               <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
               <path d="M8 11l4 3 4-3" />
             </svg>
           )}
-          {isRadarCenter && !isDead && (
+          {isRadarCenter && active && (
             <svg
               viewBox="0 0 24 24"
               fill="none"
@@ -279,7 +279,7 @@ const CharacterCardComponent = ({
       />
 
       <AnimatePresence>
-        {isThiefHuntMode(mode) && character.isAlive && !character.isRobbed && (
+        {isThiefHuntMode(mode) && hasCoin && (
           <motion.div
             key="active-coin-edge"
             style={{ willChange: "transform, opacity", transform: "translateZ(0)" }}
@@ -295,14 +295,14 @@ const CharacterCardComponent = ({
         )}
       </AnimatePresence>
 
-      {character.isRobbed && (
+      {active && character.isRobbed && (
         <div
           title="Ограблен"
           className="absolute bottom-0 inset-x-0 h-[2px] z-20 pointer-events-none bg-gradient-to-r from-transparent via-zinc-600/40 to-transparent"
         />
       )}
 
-      {interrogationRole && (
+      {active && interrogationRole && (
         <div
           data-testid={`interrogation-badge-${interrogationRole}`}
           className={`absolute top-5 sm:top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1.5 py-[1px] rounded-neo-badge border font-mono text-[11px] font-bold uppercase tracking-tight leading-none whitespace-nowrap shadow-sm ${

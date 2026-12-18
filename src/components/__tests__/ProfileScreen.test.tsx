@@ -232,7 +232,7 @@ describe("ProfileScreen", () => {
     render(<ProfileScreen profile={testProfile} onUpdateProfile={vi.fn()} />);
 
     const copyIdBtn = screen.getByTitle("Скопировать ID в буфер обмена");
-    expect(copyIdBtn).toBeDefined();
+    expect(copyIdBtn.textContent).toContain(testProfile.id);
 
     fireEvent.click(copyIdBtn);
 

@@ -393,13 +393,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 )}
                 <button
                   type="button"
+                  disabled={!profile.id}
                   onClick={() => handleCopyUserId(profile.id)}
                   title="Скопировать ID в буфер обмена"
                   className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-neo-glass/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
                 >
                   <span className="text-zinc-500 text-[11px] font-mono">ID:</span>
-                  <span className="text-zinc-300 text-[11px] font-mono font-medium">
-                    {profile.id ? `${profile.id.slice(0, 8)}...` : "—"}
+                  <span className="text-zinc-300 text-[11px] font-mono font-medium break-all">
+                    {profile.id || "—"}
                   </span>
                   <ProfileIcons.Copy className="w-3 h-3 text-zinc-500" />
                 </button>

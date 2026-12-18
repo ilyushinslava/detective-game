@@ -4,6 +4,17 @@ import { gameReducer } from "../gameReducer";
 import type { GameAction } from "../../types/multiplayer";
 
 describe("Сетевой редьюсер и синхронизация (gameReducer)", () => {
+  it.each(["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"] as const)("тайм-аут сбрасывает опрос и радар в %s", mode => {
+    const state = createInitialState(mode, "ONLINE", "DETECTIVE");
+    state.interrogationRadar = { targetId: state.board[0][0].id, interrogatorIndex: 0 };
+    state.lastInterrogation = { targetName: "А", interrogator: "KILLER", isNear: true };
+    state.lastSpyInterrogation = { targetName: "А", interrogatorName: "Б", raisedHandsPlayerNames: [] };
+    const next = gameReducer(state, { type: "TURN_TIMEOUT" });
+    expect(next.interrogationRadar).toBeNull();
+    expect(next.lastInterrogation).toBeNull();
+    expect(next.lastSpyInterrogation).toBeNull();
+  });
+
   it("Жесткая синхронизация currentTurn: удаленный экшен с nextTurn переопределяет стейт", () => {
     const state = createInitialState("SKHVATKA", "ONLINE", "DETECTIVE");
     state.currentTurn = "KILLER";

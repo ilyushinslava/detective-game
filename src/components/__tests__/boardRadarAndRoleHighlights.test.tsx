@@ -6,6 +6,7 @@ import { GameBoard } from "../GameBoard";
 import { soundManager } from "../../utils/audio";
 import {
   createInitialState,
+  killCharacter,
   getAdjacentCharacters,
   getCharacterCoords,
   shiftBoard,
@@ -23,6 +24,32 @@ describe("Защита от регрессий: Радар, подсветка �
 
   afterEach(() => {
     cleanup();
+  });
+
+  it("после убийства радар отмечает живых свидетелей, но не жертву", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "KILLER");
+    const id = state.victimList[0];
+    const neighbors = getAdjacentCharacters(state.board, id);
+    state.killerSecretId = neighbors[0].id;
+    state.detectiveSecretId = neighbors[1].id;
+    const next = killCharacter(state, id);
+    expect(next.interrogationRadar?.targetId).toBe(id);
+    expect(next.lastInterrogation?.isNear).toBe(true);
+    render(<GameBoard lastShift={null} board={next.board} mode={next.mode} onShift={vi.fn()}
+      radarTargetId={next.interrogationRadar?.targetId}
+      radarCellIds={[id, ...neighbors.map(c => c.id)]} />);
+    expect(screen.getByText("УБИТ")).toBeDefined();
+    expect(screen.queryByText("Опрошен")).toBeNull();
+    expect(screen.queryByTestId("radar-target-marker")).toBeNull();
+    expect(screen.getAllByText("Рядом")).toHaveLength(neighbors.length);
+  });
+
+  it("выбор личности подсвечивает карточку без опроса", () => {
+    const { board } = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+    render(<GameBoard lastShift={null} board={board} onShift={vi.fn()} radarTargetId={board[0][0].id}
+      showInterrogationBadges={false} />);
+    expect(screen.getByTestId("radar-target-marker")).toBeDefined();
+    expect(screen.queryByText("Опрошен")).toBeNull();
   });
 
   it("Тест 1 (Подсветка роли Детектива 3x3): при показе роли детектив получает контур 'ВЫ', а его соседи — синий контур", () => {
@@ -150,6 +177,7 @@ describe("Защита от регрессий: Радар, подсветка �
 
     const radarOverlays = container.querySelectorAll(".radar-marching-stroke");
     expect(radarOverlays.length).toBe(9);
+    expect(screen.getByText("Опрошен")).toBeDefined();
 
     const targetMarker = screen.getByTestId("radar-target-marker");
     expect(targetMarker).not.toBeNull();

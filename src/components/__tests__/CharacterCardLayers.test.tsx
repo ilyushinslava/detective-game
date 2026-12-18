@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { CharacterCard, areCharacterCardPropsEqual } from "../CharacterCard";
+import { TvCell } from "../tv/TvCell";
+import { characterHasCoin } from "../../constants/gameMeta";
 import type { Character } from "../../types/game";
 
 const mockCharacter: Character = {
@@ -17,6 +19,29 @@ const mockCharacter: Character = {
 describe("CharacterCard: Визуальные слои границы и элементов метаданных", () => {
   afterEach(() => {
     cleanup();
+  });
+
+  it.each([
+    [{ isAlive: false }, "УБИТ", "ЖЕРТВА"],
+    [{ isArrested: true }, "АРЕСТОВАН", "АРЕСТОВАН"],
+    [{ isAlive: false, isArrested: true }, "АРЕСТОВАН", "АРЕСТОВАН"],
+    [{ isAlive: false, unmaskedSpyIndex: 0 }, "РАСКРЫТ", "РАСКРЫТ"],
+  ] as const)("на поле и ТВ итоговый статус %o вытесняет временные метки", (flags, local, tv) => {
+    const char = { ...mockCharacter, ...flags, isExonerated: true, isRobbed: true, hasCoin: true };
+    const props = { mode: "MANIAC_VS_OPERATIVE" as const, isTargetVictim: true, isUniformedOfficer: true };
+    const { container, rerender } = render(<CharacterCard {...props} character={char}
+      isSelected={false} onClick={vi.fn()} interrogationRole="target" isRadarCenter isMyCharacter />);
+    expect(container.textContent).toContain(local);
+    expect(container.textContent).not.toMatch(/Опрошен|Рядом|АЛИБИ|ВЫ/);
+    expect(container.querySelector('[title="Ограблен"]')).toBeNull();
+    rerender(<TvCell {...props} char={char} index={0} row={0} col={0} boardSize={5}
+      isLineActive={false} inRadarArea inRadarCenter shiftTrail={null} />);
+    expect(container.textContent).toContain(tv);
+    expect(container.textContent).not.toContain("АЛИБИ");
+  });
+
+  it("ограбление исключает монету даже при устаревшем hasCoin", () => {
+    expect(characterHasCoin({ ...mockCharacter, hasCoin: true, isRobbed: true }, "THIEF_HUNT")).toBe(false);
   });
 
   it("1. Если isSelected=true и neighborHighlightColor='border-rose-500', в className присутствуют И border-rose-500, И ring-white", () => {

@@ -42,6 +42,7 @@ import { characterImages, getCharacterPortraitPath } from '../../constants/chara
 import { Button } from '../ui/Button';
 import { BOARD_GRID_SIZE, TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import {
+  isActiveCharacter,
   getRoleName,
   isThiefHuntMode,
   isManiacMode,
@@ -446,7 +447,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   const renderDossierStampOverlay = (char: Character) => {
     const status = marks[char.id];
-    if (status === 'CLEARED' && char.isAlive && !char.isExonerated) {
+    if (status === 'CLEARED' && isActiveCharacter(char) && !char.isExonerated) {
       return (
         <div
           key="stamp-alibi"
@@ -1433,7 +1434,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         <div className="controller-locator-content">
         <div className="flex items-center justify-between gap-2 font-display text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1 sm:mb-2">
           <span className="whitespace-nowrap">СОСЕДИ 3×3</span>
-          {selectedTargetId && selectedTargetId !== mySecretId ? (
+          {selectedTargetId && selectedTargetId !== mySecretId && gameState.board.flat().some(c => c.id === selectedTargetId && isActiveCharacter(c)) ? (
             <button
               type="button"
               data-testid="selected-target-stamp-btn"
@@ -1517,7 +1518,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                 const char = cell.char;
                 if (!char) return <div key={`empty_${idx}`} className="aspect-square rounded-neo-panel bg-background-surface/25 border border-white/5" />;
                 const isSelected = selectedTargetId === char.id;
-                const isCenter = cell.isCenter;
+                const active = isActiveCharacter(char);
+                const isCenter = active && cell.isCenter;
                 const currentStamp = marks[char.id] || 'NEUTRAL';
                 const stampAriaLabel =
                   currentStamp === 'CLEARED'
@@ -1536,6 +1538,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     data-selected={isSelected ? true : undefined}
                     style={viewfinderStyle}
                     onClick={() => {
+                      if (!active) return;
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
@@ -1576,7 +1579,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         stampSize={isDuel ? 'compact' : 'large'}
                         onClick={() => {
                           if (activeAIThinking) return;
-                          if (!char.isAlive) {
+                          if (!active) {
                             playLocalSound('deny');
                             triggerHaptic('error');
                             flashErrorTarget(char.id);
@@ -1589,7 +1592,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       {!isCenter && renderDossierStampOverlay(char)}
                       {/* В сетке 5×5 кнопка 44×44 перекрывает центр портрета.
                           Для выбранной цели остаётся кнопка АЛИБИ над полем. */}
-                      {!isCenter && !isDuel && (
+                      {active && !isCenter && !isDuel && (
                         <button
                           type="button"
                           data-testid={`dossier-stamp-btn-${char.id}`}

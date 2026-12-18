@@ -15,6 +15,7 @@ import { ActionIcons } from '../ui/ActionIcons';
 import type { GameState, LastShift } from '../../types/game';
 import { SPY_COLORS } from '../../types/game';
 import {
+  isActiveCharacter,
   isSecretServiceMode,
   isManiacMode,
   getKillerRoleName,
@@ -1314,8 +1315,9 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
                 const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
                 const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
-                const inRadarArea = isRadarCell(row, col);
-                const inRadarCenter = isRadarCenter(row, col);
+                const active = isActiveCharacter(char);
+                const inRadarArea = active && isRadarCell(row, col);
+                const inRadarCenter = active && isRadarCenter(row, col);
                 const isWrappingCell = Boolean(
                   gameState?.lastShift &&
                     ((gameState.lastShift.type === "ROW" &&

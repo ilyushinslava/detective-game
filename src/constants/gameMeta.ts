@@ -23,10 +23,24 @@ export function isLineUpMode(mode?: GameModeType | string | null): boolean {
   return mode === GAME_MODES.LINE_UP;
 }
 
+export function isActiveCharacter(char: Character): boolean {
+  return char.isAlive && !char.isArrested && char.unmaskedSpyIndex === undefined;
+}
+
+export function characterStatus(char: Character) {
+  const active = isActiveCharacter(char);
+  return {
+    active,
+    isDead: !char.isAlive || char.unmaskedSpyIndex !== undefined,
+    isArrested: Boolean(char.isArrested),
+    isExonerated: active && char.isExonerated,
+  };
+}
+
 export function characterHasCoin(char?: Character | null, mode?: GameModeType | string | null): boolean {
-  if (!char) return false;
+  if (!char || !isActiveCharacter(char) || char.isRobbed) return false;
   if (char.hasCoin !== undefined) return char.hasCoin;
-  return isThiefHuntMode(mode) && char.isAlive && !char.isRobbed;
+  return isThiefHuntMode(mode);
 }
 
 export interface GameModeMeta {

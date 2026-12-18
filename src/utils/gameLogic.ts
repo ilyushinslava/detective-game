@@ -10,7 +10,13 @@ import type {
 import { SPY_COLORS } from "../types/game";
 import { ALL_CHARACTERS } from "../constants/characters";
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
-import { getCanonicalGameModeName } from "../constants/gameMeta";
+import { getCanonicalGameModeName, isActiveCharacter } from "../constants/gameMeta";
+
+export const EMPTY_INTERROGATION = {
+  lastInterrogation: null,
+  lastSpyInterrogation: null,
+  interrogationRadar: null,
+} as const;
 
 export const CHARACTERS_DATA = ALL_CHARACTERS;
 
@@ -540,7 +546,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
   if (state.winner) return state;
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
-  if (!targetChar || !targetChar.isAlive) return state;
+  if (!targetChar || !isActiveCharacter(targetChar)) return state;
 
   let currentVictimList = state.victimList;
   if (state.mode === "MANIAC_VS_OPERATIVE") {
@@ -689,7 +695,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
   if (!isSelf && !isAdjacent) return state;
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
-  if (!targetChar || targetChar.isRobbed) return state;
+  if (!targetChar || !isActiveCharacter(targetChar) || targetChar.isRobbed) return state;
 
   const newTrophies = (state.trophiesKiller ?? 0) + 1;
   const isWin = newTrophies >= 8;
@@ -706,7 +712,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
     winner: isWin ? "KILLER" : null,
     currentTurn: "DETECTIVE",
     blockedShift: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     disguisedNotification: null,
     log: [
       ...state.log,
@@ -741,7 +747,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
   }
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
-  if (!targetChar || !targetChar.isAlive || targetChar.isExonerated) return state;
+  if (!targetChar || !isActiveCharacter(targetChar) || targetChar.isExonerated) return state;
 
   const targetName = targetChar.name;
 
@@ -754,7 +760,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
       board: arrestBoard,
       winner: "DETECTIVE",
       blockedShift: null,
-      lastInterrogation: null,
+      ...EMPTY_INTERROGATION,
       disguisedNotification: null,
       log: [
         ...state.log,
@@ -791,8 +797,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
     currentTurn: "KILLER",
     blockedShift: null,
     lastShift: null,
-    lastInterrogation: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     disguisedNotification: null,
     log: [...state.log, logMsg],
   };
@@ -801,7 +806,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
 export function exonerateFromHand(state: GameState, id: string): GameState {
   if (!state.detectiveHand.includes(id)) return state;
   const exTarget = state.board.flat().find((c) => c.id === id);
-  if (!exTarget || !exTarget.isAlive || exTarget.isExonerated) return state;
+  if (!exTarget || !isActiveCharacter(exTarget) || exTarget.isExonerated) return state;
 
   let name = "";
   const newBoard = state.board.map((row) =>
@@ -888,8 +893,7 @@ export function disguiseKiller(state: GameState): GameState {
       evidenceDeck: nextDeck,
       currentTurn: "DETECTIVE",
       blockedShift: null,
-      lastInterrogation: null,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       disguisedNotification: { roleName: "Маньяк", newSecretId: drawnId },
       log: [...state.log, "Преступник успешно сменил облик и ушел в тень."],
     };
@@ -901,7 +905,7 @@ export function disguiseKiller(state: GameState): GameState {
     evidenceDeck: nextDeck,
     currentTurn: "DETECTIVE",
     blockedShift: null,
-    lastInterrogation: null,
+    ...EMPTY_INTERROGATION,
     log: [
       ...state.log,
       "Провал конспирации: персонаж выбыл или недоступен для маскировки.",
@@ -966,9 +970,7 @@ export function cleanupDeadCharacters(state: GameState): GameState {
     activeSpyIndex: nextSpyIndex,
     blockedShift: null,
     lastShift: null,
-    lastInterrogation: null,
-    lastSpyInterrogation: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [
       ...state.log,
       `Зачистка поля: ликвидированные (${dead.length}) перемещены в конец сетки.`,
@@ -1004,7 +1006,8 @@ export function spyCatch(state: GameState, targetId: string): GameState {
   }
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
-  const targetName = targetChar?.name ?? targetId;
+  if (!targetChar || !isActiveCharacter(targetChar)) return state;
+  const targetName = targetChar.name;
 
   const caughtSpyIndex = state.spies.findIndex(
     (s) => s.id !== activeSpy.id && s.secretId === targetId,
@@ -1084,8 +1087,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
     activeSpyIndex: nextIndex,
     detectiveSecretId: newSpies[nextIndex].secretId,
     blockedShift: null,
-    lastSpyInterrogation: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     justCaughtSpyId,
     log: [...state.log, logMsg],
   };
@@ -1119,7 +1121,8 @@ export function spyInterrogate(state: GameState, targetId: string): GameState {
   }
 
   const targetChar = state.board.flat().find((c) => c.id === targetId);
-  const targetName = targetChar?.name ?? targetId;
+  if (!targetChar || !isActiveCharacter(targetChar)) return state;
+  const targetName = targetChar.name;
 
   const raisedHands: string[] = [];
   for (const spy of state.spies) {
@@ -1208,8 +1211,7 @@ export function escapeManiac(state: GameState): GameState {
       victimList: [...state.victimList, newVictimId],
       currentTurn: "DETECTIVE",
       blockedShift: null,
-      lastInterrogation: null,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       disguisedNotification: { roleName: "Маньяк", newSecretId: drawnId },
       log: [
         ...state.log,
@@ -1222,8 +1224,7 @@ export function escapeManiac(state: GameState): GameState {
       evidenceDeck: nextDeck,
       currentTurn: "DETECTIVE",
       blockedShift: null,
-      lastInterrogation: null,
-      interrogationRadar: null,
+      ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
         "Провал побега: в резерве колоды не найдено доступных живых прикрытий.",
@@ -1237,7 +1238,7 @@ export function fastDisguise(state: GameState, handCardId: string): GameState {
   if (!state.killerHand?.includes(handCardId)) return state;
 
   const targetChar = state.board.flat().find((c) => c.id === handCardId);
-  if (!targetChar || !targetChar.isAlive || handCardId === state.detectiveSecretId) {
+  if (!targetChar || !isActiveCharacter(targetChar) || handCardId === state.detectiveSecretId) {
     return {
       ...state,
       currentTurn: "DETECTIVE",
@@ -1255,7 +1256,7 @@ export function fastDisguise(state: GameState, handCardId: string): GameState {
     killerHand: newHand,
     currentTurn: "DETECTIVE",
     blockedShift: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     disguisedNotification: { roleName: "Грабитель", newSecretId: handCardId },
     log: [...state.log, "Грабитель-виртуоз применил быструю маскировку."],
   };
@@ -1287,7 +1288,7 @@ export function swearInOfficer(
     winner: isWin ? "KILLER" : null,
     currentTurn: "KILLER",
     blockedShift: null,
-    interrogationRadar: null,
+    ...EMPTY_INTERROGATION,
     log: [
       ...state.log,
       `Полиция призвала к присяге нового офицера. Пользуясь суматохой, Грабитель украл сокровище! Добыча: ${newTrophies}/8.`,

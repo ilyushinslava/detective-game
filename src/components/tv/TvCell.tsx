@@ -3,7 +3,7 @@ import { AnimatePresence, motion } from 'framer-motion';
 import { ShiftTrailCell } from '../board/ShiftTrailCell';
 import { renderSilhouette } from '../CharacterCard';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
-import { characterHasCoin, isManiacMode, isSecretServiceMode } from '../../constants/gameMeta';
+import { characterHasCoin, characterStatus, isManiacMode, isSecretServiceMode } from '../../constants/gameMeta';
 import { SPY_COLORS, type Character, type GameModeType } from '../../types/game';
 import { TvBoardIcons as Icons } from './TvBoardIcons';
 
@@ -83,8 +83,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   suspenseTone = 'law',
 }) => {
   const [imgError, setImgError] = useState(false);
-  const isDead = !char.isAlive;
-  const isExonerated = char.isExonerated && !isDead;
+  const { active, isDead, isExonerated } = characterStatus(char);
   const isSecretService = isSecretServiceMode(mode);
   const hasCoin = characterHasCoin(char, mode);
   const spyMeta =
@@ -109,9 +108,9 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
               ? 'border-rose-500 border-t-2 border-t-rose-400 bg-gradient-to-b from-rose-950/90 via-rose-900/40 to-black shadow-[0_0_30px_rgba(244,63,94,0.8)] z-30 ring-2 ring-rose-500/80'
               : isLineActive
                 ? 'border-blue-400 border-t-2 border-t-white bg-gradient-to-b from-blue-950/70 via-blue-900/90 to-black shadow-[0_0_35px_rgba(37,99,235,0.7)] scale-[1.03] z-30 ring-2 ring-blue-300/80'
-                : inRadarCenter
+                : active && inRadarCenter
                   ? 'border-rose-500 border-t-2 border-t-rose-300 shadow-[0_0_25px_rgba(244,63,94,0.65)] bg-gradient-to-b from-rose-950/70 to-black z-20'
-                  : inRadarArea
+                  : active && inRadarArea
                     ? 'border-blue-400/80 border-t-2 border-t-blue-300 shadow-[0_0_20px_rgba(59,130,246,0.45)] bg-gradient-to-b from-blue-950/50 to-black z-10'
                     : 'border-[color:var(--neo-card-edge)] bg-[image:var(--neo-card-tv-fill)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card'
       }`}
@@ -172,17 +171,17 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         </span>
 
         <div className="flex items-center gap-1">
-          {isTargetVictim && !isDead && (
+          {isTargetVictim && active && (
             <span className="p-0.5 sm:p-1 rounded bg-rose-950/90 border border-rose-500/70 text-rose-400 shadow-[0_0_8px_rgba(244,63,94,0.7)]">
               <Icons.Crosshair />
             </span>
           )}
-          {isUniformedOfficer && !isDead && (
+          {isUniformedOfficer && active && (
             <span className="p-0.5 sm:p-1 rounded bg-blue-950/90 border border-blue-500/70 text-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.6)]">
               <Icons.Shield />
             </span>
           )}
-          {inRadarCenter && !isDead && (
+          {inRadarCenter && active && (
             <span className="p-0.5 sm:p-1 rounded bg-blue-950/90 border border-blue-500/70 text-blue-300 shadow-[0_0_8px_rgba(59,130,246,0.8)]">
               <Icons.Radar />
             </span>
@@ -245,7 +244,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           </div>
         )}
 
-        {isExonerated && !isDead && !char.isArrested && (
+        {isExonerated && !(isSuspenseSpotlight && suspenseStampText) && (
           <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_alibi_${char.id}`}

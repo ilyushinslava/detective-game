@@ -312,6 +312,7 @@ export const MainMenu = ({
       case "TABLES":
         return (
           <TablesScreen
+            profileId={profile.id}
             roomFilter={network.roomFilter}
             setRoomFilter={network.setRoomFilter}
             filteredRooms={network.filteredRooms}

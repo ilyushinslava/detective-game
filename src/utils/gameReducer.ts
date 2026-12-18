@@ -4,6 +4,7 @@ import { DUEL_QUESTIONS } from "../constants/duelQuestions";
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
 import { filterCandidates } from "./duelLogic";
 import {
+  EMPTY_INTERROGATION,
   shiftBoard,
   accuseCharacter,
   spyCatch,
@@ -135,9 +136,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         activeSpyIndex: nextSpyIndex,
         lastShift: { type: shiftType, index, direction },
         showLastShiftTrail: true,
-        lastInterrogation: null,
-        lastSpyInterrogation: null,
-        interrogationRadar: null,
+        ...EMPTY_INTERROGATION,
         isHotseatCoverOpen: false,
         disguisedNotification: null,
         log: [...state.log, actionText],
@@ -219,7 +218,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           activeSpyIndex: safeNext,
           detectiveSecretId: nextSpies[safeNext]?.secretId ?? state.detectiveSecretId,
           winner,
-          interrogationRadar: null,
+          ...EMPTY_INTERROGATION,
           isHotseatCoverOpen: false,
           justCaughtSpyId: targetSpyId || (caughtIndex !== -1 ? nextSpies[caughtIndex]?.id : undefined),
           log: [
@@ -243,7 +242,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...state,
           activeSpyIndex: safeNext,
           detectiveSecretId: state.spies?.[safeNext]?.secretId ?? state.detectiveSecretId,
-          interrogationRadar: null,
+          ...EMPTY_INTERROGATION,
           isHotseatCoverOpen: false,
           log: [
             ...state.log,
@@ -270,7 +269,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         activeSpyIndex: safeNext,
         detectiveSecretId:
           nextSpies?.[safeNext]?.secretId ?? result.detectiveSecretId,
-        interrogationRadar: null,
+        ...EMPTY_INTERROGATION,
         isHotseatCoverOpen: false,
       };
     }
@@ -333,9 +332,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           state.mode === "SECRET_SERVICE" && state.spies && nextSpyIndex !== undefined
             ? state.spies[nextSpyIndex]?.secretId ?? state.detectiveSecretId
             : state.detectiveSecretId,
-        lastInterrogation: null,
-        lastSpyInterrogation: null,
-        interrogationRadar: null,
+        ...EMPTY_INTERROGATION,
         disguisedNotification: null,
         isHotseatCoverOpen: false,
         log: [...state.log, `${currentRoleName} завершил ход.`],
@@ -474,7 +471,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           activeSpyIndex: nextSpyIndex,
           detectiveSecretId: nextSpy?.secretId || state.detectiveSecretId,
           blockedShift: null,
-          lastSpyInterrogation: null,
+          ...EMPTY_INTERROGATION,
           log: [
             ...state.log,
             `Время хода истекло. Ход переходит к агенту: ${nextSpy?.name || `Агент ${nextSpyIndex + 1}`}.`,
@@ -496,6 +493,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...state,
         currentTurn: nextTurn,
         blockedShift: null,
+        ...EMPTY_INTERROGATION,
         log: [
           ...state.log,
           `Время хода истекло. Ход переходит к роли: ${roleName}.`,

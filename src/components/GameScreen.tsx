@@ -351,6 +351,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
                   ? myCharacterId
                   : undefined
               }
+              showInterrogationBadges={!isInspectorChoosing && effectiveRadarTargetId === gameState.interrogationRadar?.targetId}
               radarTargetId={effectiveRadarTargetId}
               radarCellIds={effectiveRadarCellIds}
               radarPingIds={effectiveRadarCellIds}

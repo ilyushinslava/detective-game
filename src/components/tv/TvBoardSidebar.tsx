@@ -1,5 +1,5 @@
 import React from 'react';
-import type { GameMode, LastShift } from '../../types/game';
+import type { GameModeType, LastShift } from '../../types/game';
 import { ActionIcons } from '../ui/ActionIcons';
 import { TvBoardIcons as Icons } from './TvBoardIcons';
 import { TvRoundEvidence } from './TvRoundEvidence';
@@ -31,7 +31,7 @@ interface TvBoardSidebarProps {
   selectedLineIdx: number;
   selectedLineDir: 'FORWARD' | 'BACKWARD' | null;
   roleSpecificActions: RoleSpecificActionItem[];
-  mode: GameMode | undefined;
+  mode: GameModeType | undefined;
   roundNumber: number;
   log: string[] | undefined;
 }

@@ -1,0 +1,485 @@
+import { useEffect, useMemo, useRef, useState } from "react";
+import { TIMINGS } from "../constants/gameRules";
+import type { GameModeType, GameState, Role, ShiftPayload } from "../types/game";
+import { partyService } from "../utils/partyPeer";
+import { safeLocalStorage, safeSessionStorage } from "../utils/storage";
+import {
+  addDisconnectedPlayer,
+  getPrimaryDisconnectedPlayer,
+  removeReconnectedPlayer,
+  syncDisconnectedPlayersFromRoomStatus,
+  type TvDisconnectedPlayersMap,
+} from "../utils/tvDisconnectState";
+import { useIdleTimer } from "./useIdleTimer";
+
+export type TvPartyState = "NONE" | "TV_HOME" | "TV_LOBBY" | "TV_BOARD" | "CONTROLLER";
+
+interface UseTvPartySessionParams {
+  isAndroidTv: boolean;
+  clientTypeParam: string | undefined;
+  roomParam: string | null;
+  targetRoomParam: string | null;
+  profileNickname: string;
+  gameWinner: GameState["winner"];
+  setGameState: React.Dispatch<React.SetStateAction<GameState>>;
+  setIsIntroPhase: React.Dispatch<React.SetStateAction<boolean>>;
+  setIsLobbyOpen: React.Dispatch<React.SetStateAction<boolean>>;
+  clearLatestUnlockedAchievement: () => void;
+  onCleanupMultiplayerRef: React.MutableRefObject<() => void>;
+}
+
+export function useTvPartySession({
+  isAndroidTv,
+  clientTypeParam,
+  roomParam,
+  targetRoomParam,
+  profileNickname,
+  gameWinner,
+  setGameState,
+  setIsIntroPhase,
+  setIsLobbyOpen,
+  clearLatestUnlockedAchievement,
+  onCleanupMultiplayerRef,
+}: UseTvPartySessionParams) {
+  const [tvRoomCode, setTvRoomCode] = useState<string>(() => {
+    if (roomParam || targetRoomParam) return roomParam || targetRoomParam || "";
+    if (typeof window !== "undefined") {
+      try {
+        const savedRoom = safeLocalStorage.getItem("tv_session_room_code");
+        const savedState = safeLocalStorage.getItem("tv_session_party_state");
+        if (savedRoom && (isAndroidTv || savedState === "CONTROLLER" || clientTypeParam === "TV_DISPLAY")) {
+          return savedRoom;
+        }
+      } catch {}
+    }
+    return "";
+  });
+
+  const [tvMorseCode, setTvMorseCode] = useState<string>("");
+  const [tvPartyState, setTvPartyState] = useState<TvPartyState>(() => {
+    if (clientTypeParam === "CONTROLLER" || targetRoomParam) return "CONTROLLER";
+    if (clientTypeParam === "TV_DISPLAY") return "TV_LOBBY";
+    if (typeof window !== "undefined") {
+      try {
+        const savedState = safeLocalStorage.getItem("tv_session_party_state") as any;
+        const savedRoom = safeLocalStorage.getItem("tv_session_room_code") || roomParam || targetRoomParam;
+        if (savedState && savedRoom) {
+          if (savedState === "CONTROLLER") return "CONTROLLER";
+          if (["TV_LOBBY", "TV_BOARD"].includes(savedState) && (isAndroidTv || clientTypeParam === "TV_DISPLAY")) {
+            return "TV_LOBBY";
+          }
+        }
+      } catch {}
+    }
+    if (isAndroidTv) return "TV_LOBBY";
+    return "NONE";
+  });
+
+  const [tvLinePreview, setTvLinePreview] = useState<ShiftPayload | null>(null);
+  const [tvLobbyRound, setTvLobbyRound] = useState(0);
+  const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; role?: string; isHost?: boolean; isDisconnected?: boolean }>>({});
+  const [tvReadyClients, setTvReadyClients] = useState<Set<string>>(new Set());
+  const [tvSelectedMode, setTvSelectedMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
+  const [tvRoleDistribution, setTvRoleDistribution] = useState<"RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE">("RANDOM");
+  const [controllerRoomStatus, setControllerRoomStatus] = useState<string>("WAITING");
+  const controllerRoomStatusRef = useRef(controllerRoomStatus);
+  useEffect(() => {
+    controllerRoomStatusRef.current = controllerRoomStatus;
+  }, [controllerRoomStatus]);
+
+  const [controllerRole, setControllerRole] = useState<Role>(() => {
+    if (typeof window !== "undefined") {
+      const saved = safeSessionStorage.getItem("tv_controller_role") as Role;
+      if (saved === "KILLER" || saved === "DETECTIVE") return saved;
+    }
+    return "KILLER";
+  });
+
+  const [isTvPassAndPlay, setIsTvPassAndPlay] = useState<boolean>(false);
+  const [controllerConnectNotice, setControllerConnectNotice] = useState<string | null>(null);
+  const [isTvHostReconnecting, setIsTvHostReconnecting] = useState(false);
+  const [isControllerReconnecting, setIsControllerReconnecting] = useState(false);
+  const [tvDisconnectedPlayers, setTvDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
+  const tvDisconnectedPlayer = useMemo(
+    () => getPrimaryDisconnectedPlayer(tvDisconnectedPlayers),
+    [tvDisconnectedPlayers]
+  );
+
+  // Отслеживание разрыва сетевого соединения (PartyKit)
+  const [isTvDisconnected, setIsTvDisconnected] = useState(false);
+  const [tvReconnectAttempt, setTvReconnectAttempt] = useState(1);
+  const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
+
+  const handleLeaveControllerLobby = (notice?: string) => {
+    try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profileNickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
+    } catch {}
+    try {
+      safeLocalStorage.removeItem("tv_session_party_state");
+      safeLocalStorage.removeItem("tv_session_room_code");
+      safeLocalStorage.removeItem("tv_controller_client_id");
+    } catch {}
+    try {
+      safeSessionStorage.removeItem("tv_controller_client_id");
+      safeSessionStorage.removeItem("tv_controller_role");
+      safeSessionStorage.removeItem("tv_controller_room");
+      if (tvRoomCode) {
+        safeSessionStorage.removeItem(`crime_city_auth_${tvRoomCode}`);
+      }
+    } catch {}
+    try {
+      partyService.disconnect();
+    } catch {}
+    try {
+      if (typeof window !== "undefined") {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("room");
+        cleanUrl.searchParams.delete("targetRoom");
+        cleanUrl.searchParams.delete("clientType");
+        window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.hash);
+      }
+    } catch {}
+    setTvRoomCode("");
+    setTvPartyState("CONTROLLER");
+    setControllerRoomStatus("WAITING");
+    setIsTvHostReconnecting(false);
+    setIsControllerReconnecting(false);
+    if (notice) {
+      setControllerConnectNotice(notice);
+    }
+  };
+
+  // Авто-восстановление сессии (Auto-Recovery): синхронизация tvRoomCode и tvPartyState с localStorage
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    try {
+      if (tvPartyState === "NONE" || !tvRoomCode) {
+        safeLocalStorage.removeItem("tv_session_party_state");
+        safeLocalStorage.removeItem("tv_session_room_code");
+      } else {
+        safeLocalStorage.setItem("tv_session_party_state", tvPartyState);
+        safeLocalStorage.setItem("tv_session_room_code", tvRoomCode);
+      }
+    } catch {}
+  }, [tvPartyState, tvRoomCode]);
+
+  // Защита OLED-экранов от выгорания (таймер простоя 5 минут)
+  const { isIdle: isOledIdle, resetTimer: resetOledTimer } = useIdleTimer({
+    timeoutMs: TIMINGS.OLED_IDLE_TIMEOUT_MS,
+    enabled: isAndroidTv || tvPartyState !== "NONE",
+  });
+
+  useEffect(() => {
+    if ((clientTypeParam === "CONTROLLER" || tvPartyState === "CONTROLLER") && tvRoomCode) {
+      let controllerClientId = typeof window !== "undefined" ? safeLocalStorage.getItem("tv_controller_client_id") : null;
+      if (!controllerClientId && typeof window !== "undefined") {
+        controllerClientId = `client_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+        safeLocalStorage.setItem("tv_controller_client_id", controllerClientId);
+      }
+      if (typeof window !== "undefined") {
+        safeSessionStorage.setItem("tv_controller_room", tvRoomCode);
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profileNickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
+      partyService.connect(tvRoomCode, profileNickname || "Агент", false, "MANIAC_VS_OPERATIVE", controllerClientId || undefined, "CONTROLLER");
+
+      const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
+        if (data?.status) {
+          setControllerRoomStatus(data.status);
+          if (data.status === "PLAYING") {
+            setIsIntroPhase(true);
+          }
+        }
+        if (data?.players) {
+          setTvPlayers(data.players);
+        }
+        if (data?.readyClients) {
+          setTvReadyClients(new Set(data.readyClients));
+        }
+        if (data?.mode) {
+          setTvSelectedMode(data.mode);
+        }
+        if (data?.roleDistribution) {
+          setTvRoleDistribution(data.roleDistribution);
+        }
+        setIsControllerReconnecting(false);
+        setIsTvHostReconnecting(data?.tvReconnecting === true);
+        if (data?.hasTvDisplay === false && !data.tvReconnecting &&
+            (data.status ?? controllerRoomStatusRef.current) !== "PLAYING") {
+          handleLeaveControllerLobby("ТВ-хост отключился");
+        }
+      });
+
+      const unsubAction = partyService.subscribe("action", (action: any) => {
+        if (action?.type === "TV_DISCONNECTED") {
+          if (controllerRoomStatusRef.current !== "PLAYING") {
+            console.warn("[Controller] TV host disconnected event received");
+            handleLeaveControllerLobby("ТВ-хост отключился");
+          }
+        } else if (action?.type === "ERROR") {
+          const notices: Record<string, string> = {
+            ROOM_NOT_FOUND: "Комната не найдена. Проверьте код приглашения на ТВ.",
+            ROOM_FULL: "Комната заполнена. Повторите вход, когда освободится место.",
+            ROOM_IN_PROGRESS: "Матч уже начался. Дождитесь возврата в лобби.",
+            TV_LOBBY_UNAVAILABLE: "ТВ восстанавливает связь. Повторите вход, когда он подключится.",
+            TV_LOBBY_CLOSED: "ТВ-хост отключился. Подключитесь по новому приглашению.",
+            UNAUTHORIZED_SESSION: "Сессия истекла. Подключитесь заново по приглашению с ТВ.",
+            SESSION_CONFLICT: "Подключитесь заново по приглашению с ТВ.",
+          };
+          const notice = notices[action.message ?? action.error];
+          if (typeof notice === "string") handleLeaveControllerLobby(notice);
+        }
+      });
+
+      const unsubConn = partyService.subscribe("connectionStateChange", (state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number }) => {
+        if (controllerRoomStatusRef.current === "PLAYING" || controllerRoomStatusRef.current === "FINISHED") return;
+        if (state.isReconnecting) {
+          setIsControllerReconnecting(true);
+          setTvReconnectAttempt(state.attempt);
+        } else if (!state.isConnected && state.attempt >= state.maxAttempts) {
+          handleLeaveControllerLobby("Сервер недоступен. Проверьте связь и попробуйте подключиться снова.");
+        }
+      });
+
+      const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
+        if (role && (role as any) !== "SPECTATOR") {
+          (partyService as any).role = role;
+          setControllerRole(role);
+          if (typeof window !== "undefined") {
+            safeSessionStorage.setItem("tv_controller_role", role);
+          }
+        }
+        if (state) {
+          setGameState(state);
+          if (!role || role === "KILLER") {
+            if (state.detectiveSecretId && !state.killerSecretId) {
+              setControllerRole("DETECTIVE");
+              if (typeof window !== "undefined") {
+                safeSessionStorage.setItem("tv_controller_role", "DETECTIVE");
+              }
+            } else if (state.killerSecretId && !state.detectiveSecretId) {
+              setControllerRole("KILLER");
+              if (typeof window !== "undefined") {
+                safeSessionStorage.setItem("tv_controller_role", "KILLER");
+              }
+            }
+          }
+        }
+        if (status) {
+          setControllerRoomStatus(status);
+          if (status === "PLAYING") {
+            setIsIntroPhase(true);
+          }
+        }
+      });
+
+      return () => {
+        unsubRoomStatus();
+        unsubAction();
+        unsubSyncState();
+        unsubConn();
+      };
+    }
+  }, [clientTypeParam, tvRoomCode]);
+
+  const isTvPartyActive = tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD";
+  const [tvTurnDeadline, setTvTurnDeadline] = useState<number | null>(null);
+  const isLiveTvMatch = tvPartyState === "TV_BOARD" && !gameWinner;
+
+  useEffect(() => {
+    if (isLiveTvMatch) clearLatestUnlockedAchievement();
+  }, [isLiveTvMatch, clearLatestUnlockedAchievement]);
+
+  useEffect(() => {
+    if (!isTvPartyActive || !tvRoomCode) return;
+
+    partyService.connect(tvRoomCode, "TV_HOST", true, "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
+
+    const unsubConn = partyService.subscribe("connectionStateChange", (st: any) => {
+      if (st.isReconnecting) {
+        setIsTvDisconnected(true);
+        setTvReconnectAttempt(st.attempt || 1);
+      } else if (!st.isConnected && st.attempt >= st.maxAttempts) {
+        partyService.disconnect();
+        setIsTvDisconnected(true);
+        setTvConnectionFailure("Сервер недоступен. Проверьте связь и создайте комнату заново.");
+      }
+    });
+
+    const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
+      setIsTvDisconnected(false);
+      if (data?.players) {
+        setTvPlayers(data.players);
+        setTvDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
+      }
+      if (data?.morseCode) {
+        setTvMorseCode(data.morseCode);
+      }
+      if (data?.readyClients) {
+        setTvReadyClients(new Set(data.readyClients));
+      }
+      if (data?.mode) {
+        setTvSelectedMode(data.mode);
+      }
+      if (data?.roleDistribution) {
+        setTvRoleDistribution(data.roleDistribution);
+      }
+      if (data?.status === "PLAYING" || data?.status === "FINISHED") {
+        setControllerRoomStatus(data.status);
+      } else if (data?.status === "WAITING" || data?.status === "READY_TO_START") {
+        setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
+        setControllerRoomStatus(data.status);
+      }
+    });
+
+    const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
+      // При получении синхронизации соединение гарантированно активно
+      setIsTvDisconnected(false);
+      if (state) {
+        const clock = state.tvClock;
+        setTvTurnDeadline(clock && !clock.paused ? Date.now() + clock.remainingMs : null);
+        setGameState(state);
+        if (status === "PLAYING" || status === "FINISHED") {
+          setTvPartyState((prev) => (prev === "TV_LOBBY" ? "TV_BOARD" : prev));
+          setControllerRoomStatus(status);
+        }
+      }
+      if (role && (role as any) !== "SPECTATOR") {
+        setControllerRole(role);
+      }
+    });
+
+    const unsubAction = partyService.subscribe("action", (action: any) => {
+      if (action?.type === "ERROR") {
+        partyService.disconnect();
+        setIsTvDisconnected(true);
+        setTvConnectionFailure("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
+      } else if (action?.type === "TURN_TIMER_PAUSED" || action?.type === "TURN_TIMER_RESUMED") {
+        setTvTurnDeadline(action.type === "TURN_TIMER_PAUSED" ? null : Date.now() + action.remainingMs);
+      } else if (action?.type === "LINE_PREVIEW") {
+        setTvLinePreview(action.payload?.line ?? null);
+      } else if (action?.type === "PREVIEW_SHIFT") {
+        setTvLinePreview(action.payload ?? null);
+      } else if (action?.type === "PLAYER_DISCONNECTED") {
+        setTvDisconnectedPlayers((prev) =>
+          addDisconnectedPlayer(prev, {
+            nickname: action.nickname,
+            clientId: action.clientId,
+            graceTimeoutSec: action.graceTimeoutSec || 60,
+          })
+        );
+      } else if (action?.type === "PLAYER_RECONNECTED") {
+        setTvDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, action));
+      } else if (action?.type === "TV_EXIT_TO_LOBBY") {
+        setTvLobbyRound((round) => round + 1);
+        setTvLinePreview(null);
+        setTvDisconnectedPlayers({});
+        setTvPartyState((prev) => (prev === "TV_BOARD" ? "TV_LOBBY" : prev));
+        setControllerRoomStatus("WAITING");
+      }
+    });
+
+    return () => {
+      unsubConn();
+      unsubRoomStatus();
+      unsubSyncState();
+      unsubAction();
+    };
+  }, [isTvPartyActive, tvRoomCode]);
+
+  const handleEmergencyDisconnectCancel = () => {
+    onCleanupMultiplayerRef.current();
+    setIsTvDisconnected(false);
+    setTvConnectionFailure(null);
+    partyService.disconnect();
+    try {
+      if (tvRoomCode) {
+        safeSessionStorage.setItem(
+          "crime_city_last_room",
+          JSON.stringify({
+            roomCode: tvRoomCode,
+            playerName: profileNickname || "Агент",
+            savedAt: Date.now(),
+          })
+        );
+      }
+      safeSessionStorage.removeItem("mp_session");
+      safeSessionStorage.removeItem("tv_party_room");
+      safeSessionStorage.removeItem("tv_controller_room");
+      safeSessionStorage.removeItem("tv_controller_role");
+      safeSessionStorage.removeItem("tv_controller_client_id");
+      safeLocalStorage.removeItem("tv_session_party_state");
+      safeLocalStorage.removeItem("tv_session_room_code");
+      safeLocalStorage.removeItem("tv_controller_client_id");
+    } catch {}
+    setTvRoomCode("");
+    setTvMorseCode("");
+    setTvPlayers({});
+    if (typeof window !== "undefined") {
+      try {
+        const url = new URL(window.location.href);
+        url.search = "";
+        window.history.replaceState({}, "", url.pathname || "/");
+      } catch {}
+    }
+    if (isAndroidTv) {
+      setTvPartyState("TV_HOME");
+      setIsLobbyOpen(false);
+      return;
+    }
+    setTvPartyState("NONE");
+    setIsLobbyOpen(true);
+  };
+
+  return {
+    tvRoomCode,
+    setTvRoomCode,
+    tvMorseCode,
+    setTvMorseCode,
+    tvPartyState,
+    setTvPartyState,
+    tvLinePreview,
+    setTvLinePreview,
+    tvLobbyRound,
+    tvPlayers,
+    setTvPlayers,
+    tvReadyClients,
+    tvSelectedMode,
+    setTvSelectedMode,
+    tvRoleDistribution,
+    controllerRoomStatus,
+    controllerRole,
+    isTvPassAndPlay,
+    setIsTvPassAndPlay,
+    controllerConnectNotice,
+    setControllerConnectNotice,
+    isTvHostReconnecting,
+    isControllerReconnecting,
+    tvDisconnectedPlayer,
+    isTvDisconnected,
+    tvReconnectAttempt,
+    tvConnectionFailure,
+    isTvPartyActive,
+    tvTurnDeadline,
+    isLiveTvMatch,
+    isOledIdle,
+    resetOledTimer,
+    handleLeaveControllerLobby,
+    handleEmergencyDisconnectCancel,
+  };
+}

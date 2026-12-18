@@ -1,11 +1,11 @@
 import React from 'react';
-import { SPY_COLORS, type GameMode, type SpyPlayer } from '../../types/game';
+import { SPY_COLORS, type GameModeType, type SpyPlayer } from '../../types/game';
 import { Button } from '../ui/Button';
 import { TvBoardIcons as Icons } from './TvBoardIcons';
 import type { TvCityTensionLevel } from './useTvBoardDerivedState';
 
 interface TvBoardHeaderProps {
-  mode: GameMode | undefined;
+  mode: GameModeType | undefined;
   isSecretService: boolean;
   spies: SpyPlayer[];
   killerRoleName: string;

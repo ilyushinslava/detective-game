@@ -1,9 +1,9 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import type { Character, GameMode } from '../../types/game';
+import type { Character, GameModeType } from '../../types/game';
 import type { ActionDescriptor } from '../../hooks/useGameActions';
 import { triggerHaptic } from '../../utils/haptics';
-import { ActionButtonsBar, type ActionButtonDescriptor } from '../ui/ActionButtonsBar';
+import { ActionButtonsBar, type ActionButtonItem } from '../ui/ActionButtonsBar';
 import { ThinkingBanner } from '../ui/ThinkingBanner';
 import { Button } from '../ui/Button';
 import { Icons as UiIcons } from '../ui/Icons';
@@ -18,7 +18,7 @@ interface ControllerActionsPanelProps {
   activeAIThinking: boolean;
   actionsScrollRef: React.RefObject<HTMLDivElement>;
   rejectMessage: string | null;
-  controllerActions: ActionButtonDescriptor[];
+  controllerActions: ActionButtonItem[];
 }
 
 export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
@@ -97,7 +97,7 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
 interface ControllerActionConfirmModalProps {
   pendingAction: ActionDescriptor | null;
   pendingTargetCharacter: Character | null;
-  mode: GameMode | undefined;
+  mode: GameModeType | undefined;
   errorTargetId: string | null;
   marks: Record<string, string>;
   isAwaitingTurnEnd: boolean;

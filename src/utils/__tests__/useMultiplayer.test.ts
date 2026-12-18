@@ -12,20 +12,18 @@ vi.mock("../audio", () => ({
   },
 }));
 
-vi.mock("../partyPeer", () => ({
-  partyService: {
-    roomCode: "TEST_ROOM",
-    isHost: true,
-    ensureConnection: vi.fn(),
-    disconnect: vi.fn(),
-    sendAction: vi.fn(),
-    onSyncState: null,
-    onRoomStatus: null,
-    onAllPlayersReady: null,
-    onPresenceChanged: null,
-    onAction: null,
-  },
-}));
+vi.mock("../partyPeer", async () => {
+  const { PartyEvents } = await import("../partyPeer/events");
+  return {
+    partyService: Object.assign(new PartyEvents(), {
+      roomCode: "TEST_ROOM",
+      isHost: true,
+      ensureConnection: vi.fn(),
+      disconnect: vi.fn(),
+      sendAction: vi.fn(),
+    }),
+  };
+});
 
 describe("useMultiplayer Hook", () => {
   let mockParams: any;
@@ -35,7 +33,7 @@ describe("useMultiplayer Hook", () => {
     vi.clearAllMocks();
     sessionStorage.clear();
 
-    const baseState = createInitialState("SKHVATKA", "ONLINE", "KILLER");
+    const baseState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
 
     mockParams = {
       gameState: baseState,
@@ -63,6 +61,7 @@ describe("useMultiplayer Hook", () => {
   });
 
   afterEach(() => {
+    partyService.clearAllListeners();
     vi.clearAllTimers();
     vi.useRealTimers();
   });
@@ -111,7 +110,7 @@ describe("useMultiplayer Hook", () => {
           {
             ...mockParams.gameState,
             killCount: 1,
-            mode: "SKHVATKA",
+            mode: "MANIAC_VS_OPERATIVE",
           },
           "KILLER",
           "PLAYING"
@@ -284,7 +283,7 @@ describe("useMultiplayer Hook", () => {
       const { result } = renderHook(() => useMultiplayer(mockParams));
       act(() => partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 20000 }));
       act(() => partyService.onSyncState?.(
-        createInitialState("SKHVATKA", "ONLINE", "KILLER"), "DETECTIVE", "READY_TO_START"
+        createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER"), "DETECTIVE", "READY_TO_START"
       ));
       expect(mockParams.gameState.playerRole).toBe("DETECTIVE");
       expect(mockParams.gameState.lastInterrogation).toBeNull();
@@ -300,6 +299,7 @@ describe("useMultiplayer Hook", () => {
         lastInterrogation: {}, lastSpyInterrogation: {}, interrogationRadar: {},
       });
       const { result } = renderHook(() => useMultiplayer(mockParams));
+      expect(partyService.getListenerCount("action")).toBe(1);
       act(() => {
         partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 30000 });
         partyService.onAction?.({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
@@ -314,8 +314,7 @@ describe("useMultiplayer Hook", () => {
       });
       expect(mockParams.gameState.interrogationRadar).toBeFalsy();
       expect(mockParams.gameState.pendingRematchMode).toBeUndefined();
-      expect(partyService.onAction).toBeNull();
-      expect(partyService.onSyncState).toBeNull();
+      expect(partyService.getListenerCount()).toBe(0);
       expect(mockParams.dispatchAction).not.toHaveBeenCalled();
       expect(vi.getTimerCount()).toBe(0);
     });

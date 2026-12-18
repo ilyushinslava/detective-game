@@ -1,17 +1,15 @@
-import { describe, it, expect } from 'vitest';
-import { createInitialState, isOppositeShift, areAdjacent } from '../gameLogic';
+import { describe, it, expect, vi } from 'vitest';
+import { createInitialState, isOppositeShift } from '../gameLogic';
 import {
   calculateNextAIMove,
   getKillerAIMove,
   getDetectiveAIMove,
   getThiefAIMove,
-  getPoliceAIMove,
-  getSecretServiceAIMove,
   getManiacCandidates,
   getThiefCandidates,
   getAllValidShifts,
 } from '../aiLogic';
-import type { GameState, GameModeType } from '../../types/game';
+import type { GameModeType } from '../../types/game';
 
 describe('Solo AI v2 — Умный бот одиночного режима', () => {
   describe('1. Модуль дедукции и кандидатные пулы', () => {
@@ -234,13 +232,18 @@ describe('Solo AI v2 — Умный бот одиночного режима', (
       };
     }
 
-    it('Симуляция 20 матчей MANIAC_VS_OPERATIVE: 0 падений, 0 нелегальных сдвигов', () => {
-      const results = [];
+    it('Симуляция 20 матчей MANIAC_VS_OPERATIVE: 0 падений, 0 нелегальных сдвигов', ({ onTestFinished }) => {
+      // Повторяем однажды выбранную серию раскладов при каждом запуске.
+      let seed = 33;
+      const random = vi.spyOn(Math, 'random').mockImplementation(() => {
+        seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0;
+        return seed / 2 ** 32;
+      });
+      onTestFinished(() => random.mockRestore());
       const stats = { DETECTIVE: 0, KILLER: 0, UNFINISHED: 0 };
 
       for (let i = 1; i <= 20; i++) {
         const res = runSimulationMatch('MANIAC_VS_OPERATIVE', i, 250);
-        results.push(res);
         if (res.winner === 'DETECTIVE') stats.DETECTIVE++;
         else if (res.winner === 'KILLER') stats.KILLER++;
         else stats.UNFINISHED++;
@@ -252,16 +255,15 @@ describe('Solo AI v2 — Умный бот одиночного режима', (
       // Все матчи обязаны завершаться победой одной из сторон без зависаний
       expect(stats.UNFINISHED).toBe(0);
       // Обе стороны способны побеждать (живой баланс)
-      expect(stats.DETECTIVE + stats.KILLER).toBe(20);
+      expect(stats.DETECTIVE).toBeGreaterThan(0);
+      expect(stats.KILLER).toBeGreaterThan(0);
     });
 
     it('Симуляция 20 матчей THIEF_HUNT: 0 падений, 0 нелегальных сдвигов', () => {
-      const results = [];
       const stats = { DETECTIVE: 0, KILLER: 0, UNFINISHED: 0 };
 
       for (let i = 1; i <= 20; i++) {
         const res = runSimulationMatch('THIEF_HUNT', i, 120);
-        results.push(res);
         if (res.winner === 'DETECTIVE') stats.DETECTIVE++;
         else if (res.winner === 'KILLER') stats.KILLER++;
         else stats.UNFINISHED++;
@@ -275,12 +277,10 @@ describe('Solo AI v2 — Умный бот одиночного режима', (
     });
 
     it('Симуляция 20 матчей SECRET_SERVICE: 0 падений, 0 нелегальных сдвигов', () => {
-      const results = [];
       let totalCompleted = 0;
 
       for (let i = 1; i <= 20; i++) {
         const res = runSimulationMatch('SECRET_SERVICE', i, 200);
-        results.push(res);
 
         expect(res.hadErrors).toBe(false);
         expect(res.illegalShiftsCount).toBe(0);

@@ -1,4 +1,5 @@
 import { expect, test } from "@playwright/test";
+import { DUEL_CHARACTERS } from "../../src/constants/duelCharacters.ts";
 import { assertNoStuckLoaders, attachRedFlagGuards, enterLobby, routeLocalOnly } from "./_helpers.mjs";
 
 test.use({ reducedMotion: "reduce" });
@@ -37,7 +38,15 @@ test("5. Дуэль и локальный док: disabledReason, каталог
   await catalogDialog.getByRole("button", { name: /Задать|Подтвердить/i }).click();
   await expect(catalogDialog).toHaveCount(0);
 
-  // После вопроса должна появиться запись в логе/хронике дуэли
+  // Досье фильтрует кандидатов по истории ответов на вопросы игрока.
+  await page.getByRole("button", { name: "Досье", exact: true }).click();
+  const dossier = page.getByRole("dialog");
+  await expect(dossier.getByText(/Кандидаты:/)).toHaveText(/Кандидаты: (12|13) из 25/);
+  const names = await dossier.getByRole("img").evaluateAll((images) => images.map((img) => img.alt).sort());
+  const byGender = (gender) => DUEL_CHARACTERS.filter((c) => c.attributes.gender === gender).map((c) => c.name).sort();
+  expect([byGender("FEMALE"), byGender("MALE")]).toContainEqual(names);
+  await dossier.getByRole("button", { name: "Закрыть" }).click();
+  await expect(dossier).toHaveCount(0);
   await assertNoStuckLoaders(page, "duel-after-question");
 
   // Выходим обратно в главное меню (кнопка «Меню» открывает PauseModal -> «Выйти в главное меню»)
@@ -60,16 +69,11 @@ test("5. Дуэль и локальный док: disabledReason, каталог
   await expect(notebookBtn).toBeVisible({ timeout: 10_000 });
   await expect(page.getByText(/Протокол \(\d+\)/)).toBeVisible();
 
-  await expect
-    .poll(() =>
-      page.evaluate(() =>
-        [...document.querySelectorAll("button[disabled]")]
-          .filter((b) => b.getClientRects().length > 0 && (b.getAttribute("title") || "").length > 0)
-          .map((b) => ({ text: b.textContent?.trim() || "", title: b.getAttribute("title") || "" }))
-          .length
-      )
-    )
-    .toBeGreaterThan(0);
+  const targetAction = page.getByRole("button", { name: /Задержание|Ликвидация/i });
+  await expect(targetAction).toBeVisible();
+  await expect(targetAction).toBeDisabled();
+  await expect(targetAction).toHaveAttribute("title", "Выберите цель");
+  await expect(targetAction).toContainText("Выберите цель");
 
   // Открываем Блокнот (DetectiveNotebookModal) и тестируем фильтры
   await notebookBtn.click();
@@ -89,10 +93,16 @@ test("5. Дуэль и локальный док: disabledReason, каталог
   await allFilter.click();
   const firstCharBtn = notebookDialog.locator("button").filter({ hasText: /[А-ЯЁ][а-яё]+\s+[А-ЯЁ][а-яё]+/ }).first();
   await expect(firstCharBtn).toBeVisible();
-  await firstCharBtn.click(); // NEUTRAL -> SUSPECT (или CLEARED)
-  const afterFirstClick = await suspectFilter.innerText();
-  const afterClearedClick = await clearedFilter.innerText();
-  expect(afterFirstClick + " " + afterClearedClick).toMatch(/1/);
+  await expect(suspectFilter).toHaveText("Подозрения (0)");
+  await expect(clearedFilter).toHaveText("Невиновные (0)");
+  await firstCharBtn.click();
+  await expect(clearedFilter).toHaveText("Невиновные (1)");
+  await expect(suspectFilter).toHaveText("Подозрения (0)");
+  await firstCharBtn.click();
+  await expect(clearedFilter).toHaveText("Невиновные (0)");
+  await expect(suspectFilter).toHaveText("Подозрения (1)");
+  await suspectFilter.click();
+  await expect(firstCharBtn).toBeVisible();
 
   // Закрываем блокнот по Escape (PauseModal при этом не должен открываться)
   await page.keyboard.press("Escape");

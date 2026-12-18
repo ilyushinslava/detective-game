@@ -16,7 +16,7 @@ describe("Сетевой редьюсер и синхронизация (gameRed
   });
 
   it("Жесткая синхронизация currentTurn: удаленный экшен с nextTurn переопределяет стейт", () => {
-    const state = createInitialState("SKHVATKA", "ONLINE", "DETECTIVE");
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "DETECTIVE");
     state.currentTurn = "KILLER";
 
     const remoteAction: GameAction = {
@@ -31,7 +31,7 @@ describe("Сетевой редьюсер и синхронизация (gameRed
   });
 
   it("Анти-отмена сдвига: блокирует локальный обратный сдвиг, но применяет удаленный", () => {
-    const state = createInitialState("SKHVATKA", "ONLINE", "DETECTIVE");
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "DETECTIVE");
     state.lastShift = { type: "ROW", index: 2, direction: "FORWARD" };
 
     // Локальная попытка отмены (должна быть проигнорирована)
@@ -54,7 +54,7 @@ describe("Сетевой редьюсер и синхронизация (gameRed
   });
 
   it("Игнорирование игровых действий после победы (winner !== null)", () => {
-    const state = createInitialState("SKHVATKA", "PVP", "DETECTIVE");
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
     state.winner = "KILLER";
 
     const action: GameAction = {

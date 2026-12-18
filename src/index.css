@@ -903,6 +903,7 @@ a,
 .neo-modal-dossier--danger {
   --neo-modal-border: rgba(225, 29, 72, 0.58);
   --neo-modal-inner: rgba(253, 164, 175, 0.14);
+  --neo-vf-color: var(--neo-viewfinder-threat);
 }
 
 .neo-modal-spine {

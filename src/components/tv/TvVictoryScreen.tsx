@@ -108,9 +108,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
     <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
       {/* Драматический нео-нуар градиент победы на угольной базе #07080B */}
       <div
-        className={`absolute inset-0 bg-[radial-gradient(ellipse_120%_80%_at_50%_-10%,${
-          isKillerWinner ? '#3b0816_0%,#14080e_45%' : '#0b1e42_0%,#09101d_45%'
-        },rgb(var(--neo-background-main))_100%)] pointer-events-none`}
+        className={`absolute inset-0 pointer-events-none ${
+          isKillerWinner
+            ? 'bg-[image:var(--neo-tv-victory-threat-bg)]'
+            : 'bg-[image:var(--neo-tv-victory-law-bg)]'
+        }`}
       />
       <div
         className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${

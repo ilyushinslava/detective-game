@@ -58,6 +58,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
           <img
             src={imgUrl}
             alt={char?.name || roleName}
+            decoding="async"
             className={`absolute inset-0 w-full h-full object-cover contrast-125 transition-transform duration-300 group-hover:scale-105 ${
               isCharWinner ? 'grayscale opacity-100' : 'grayscale opacity-60'
             }`}
@@ -65,7 +66,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
           <div className="absolute inset-0 bg-gradient-to-t from-zinc-950 via-zinc-950/50 to-zinc-950/70" />
         </>
       ) : (
-        <div className="absolute inset-0 bg-zinc-900/60 flex items-center justify-center">
+        <div className="absolute inset-0 bg-zinc-900/60 flex items-center justify-center" aria-hidden="true">
           <span className="font-mono font-bold text-2xl text-zinc-700">{charNumber}</span>
         </div>
       )}

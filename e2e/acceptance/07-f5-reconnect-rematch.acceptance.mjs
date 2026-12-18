@@ -240,6 +240,11 @@ test("7b. TV_CONFIRM_RESTART из состояния паузы сбрасыва
       .toBe(true);
 
     // Перезапускаем матч через TV_CONFIRM_RESTART из состояния паузы -> pausedByTv сбрасывается и матч продолжается
+    const snapshotCount = (client) =>
+      client.packets.filter((p) => p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE").length;
+    const p1SnapshotsBeforeRestart = snapshotCount(p1);
+    const p2SnapshotsBeforeRestart = snapshotCount(p2);
+
     await sendOverRoomSocket(tv.page, { type: "TV_CONFIRM_RESTART", payload: { roleAction: "SAME" } });
     await expect
       .poll(() => tv.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
@@ -247,6 +252,8 @@ test("7b. TV_CONFIRM_RESTART из состояния паузы сбрасыва
     await expect
       .poll(() => p1.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
       .toBe(false);
+    await expect.poll(() => snapshotCount(p1)).toBeGreaterThan(p1SnapshotsBeforeRestart);
+    await expect.poll(() => snapshotCount(p2)).toBeGreaterThan(p2SnapshotsBeforeRestart);
     await expect.poll(() => latestStatus(tv)).toBe("PLAYING");
 
     const activeAfterRestart = [p1, p2].find((p) => latestSnapshot(p).role === latestSnapshot(p).state.currentTurn);

@@ -31,7 +31,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
       style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
       className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-      } relative w-full border ${border} h-[196px] sm:h-[224px] md:h-[248px] flex-col justify-between p-3.5 sm:p-5 mb-2 sm:mb-3 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
+      } relative w-full border ${border} h-[168px] sm:h-[196px] md:h-[208px] flex-col justify-between p-3.5 sm:p-4 mb-2 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
       onClick={() =>
         imageAsset &&
         character &&

@@ -313,7 +313,7 @@ export const DuelScreen = ({
           </div>
 
           {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
-          <div className="pt-1.5 neo-dossier-perforation flex items-center justify-between text-[11px] lg:text-sm">
+          <div className="mt-0.5 pt-2 neo-dossier-perforation flex items-center justify-between text-[11px] lg:text-sm">
             {lastAccusation ? (
               <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
@@ -357,8 +357,8 @@ export const DuelScreen = ({
       </section>
 
       {/* 5x5 Character Board */}
-      <main className="duel-board-main flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
-        <div className="duel-board-frame w-full max-w-xl lg:max-w-3xl max-h-[50dvh] lg:max-h-[62dvh] aspect-square mx-auto flex items-center justify-center">
+      <main className="duel-board-main flex-1 min-h-0 flex items-center justify-center my-1 sm:my-1.5 overflow-hidden">
+        <div className="duel-board-frame h-full max-h-[min(100%,52dvh)] lg:max-h-[min(100%,64dvh)] max-w-[min(100%,36rem)] lg:max-w-[min(100%,48rem)] aspect-square mx-auto flex items-center justify-center">
           <ExcludedCharacters.Provider value={excluded}>
           <GameBoard
             mode="LINE_UP"
@@ -382,17 +382,19 @@ export const DuelScreen = ({
         </div>
       </main>
 
+      {lineUpTip.isVisible && (
+        <OnboardingTooltip
+          message={ONBOARDING_TIP_COPY.line_up_categories}
+          onDismiss={lineUpTip.dismiss}
+          placement="inline"
+          tone="law"
+          testId="onboarding-tip-lineup"
+          className="duel-tip w-full max-w-xl lg:max-w-3xl mx-auto !mb-1.5 shrink-0"
+        />
+      )}
+
       {/* Bottom Action Bar Slot */}
       <footer className="duel-footer relative w-full max-w-xl lg:max-w-3xl mx-auto flex items-stretch gap-1.5 sm:gap-2 shrink-0 pt-2.5 border-t border-white/10 z-20">
-        {lineUpTip.isVisible && (
-          <OnboardingTooltip
-            message={ONBOARDING_TIP_COPY.line_up_categories}
-            onDismiss={lineUpTip.dismiss}
-            placement="top"
-            tone="law"
-            testId="onboarding-tip-lineup"
-          />
-        )}
         <Button
           variant="law"
           onClick={() => {

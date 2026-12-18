@@ -70,7 +70,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
           tabIndex={0}
           data-dpad-primary="true"
           onClick={onRestart}
-          className="rounded-xl !h-12 font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_10px_28px_rgba(225,29,72,0.35)] transition-[transform,background-color,border-color,box-shadow] focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:shadow-[0_0_25px_rgba(255,255,255,0.45)] cursor-pointer"
+          className="rounded-xl !h-12 font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_10px_28px_rgba(225,29,72,0.35)] transition-[transform,background-color,border-color,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:ring-offset-2 focus-visible:ring-offset-background-panel cursor-pointer"
         >
           <span>{go.restart}</span>
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
@@ -85,7 +85,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
         fullWidth
         tabIndex={0}
         onClick={onExitToMenu}
-        className="game-over-exit min-h-[44px] text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-bold uppercase tracking-wider py-3 mt-2.5 transition-[transform,background-color,border-color,color,box-shadow] rounded-xl focus:outline-none focus:scale-105 focus:border-white focus:bg-white/20 focus:text-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)] cursor-pointer"
+        className="game-over-exit min-h-[44px] text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-bold uppercase tracking-wider py-3 mt-2.5 transition-[transform,background-color,border-color,color,box-shadow] rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background-panel focus-visible:text-white cursor-pointer"
       >
         <span>{go.exitToMenu}</span>
       </Button>

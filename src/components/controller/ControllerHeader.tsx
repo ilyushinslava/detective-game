@@ -43,19 +43,11 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
   onOpenTvRemote,
   onExit,
 }) => (
-  <div className="controller-header flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2 relative z-20 shrink-0">
-    <div className="relative flex-1 min-w-0">
-      {roleHoldTip.isVisible && (
-        <OnboardingTooltip
-          message={ONBOARDING_TIP_COPY.role_hold_peek}
-          onDismiss={roleHoldTip.dismiss}
-          placement="bottom"
-          tone={isKiller ? 'threat' : 'law'}
-          testId="onboarding-tip-role-hold"
-        />
-      )}
-      <div
-        data-testid="controller-secret-role-card"
+  <div className="flex flex-col gap-1.5 relative z-20 shrink-0">
+    <div className="controller-header flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2">
+      <div className="relative flex-1 min-w-0">
+        <div
+          data-testid="controller-secret-role-card"
         style={{ '--neo-vf-color': isKiller ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         className={`neo-dossier-folder ${
           isKiller ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
@@ -147,7 +139,8 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
 
           {/* Перфорация к условию победы (на мобильных раскрывается при просмотре роли для экономии высоты) */}
           <div
-            className={`neo-dossier-perforation px-2 py-1 items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-none ${
+            data-peeking={isPeekingCharacter ? 'true' : 'false'}
+            className={`controller-header-subrow neo-dossier-perforation px-2 py-1 items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-none ${
               isPeekingCharacter ? 'flex' : 'hidden sm:flex'
             }`}
           >
@@ -233,5 +226,16 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
         </button>
       )}
     </div>
+    </div>
+    {roleHoldTip.isVisible && (
+      <OnboardingTooltip
+        message={ONBOARDING_TIP_COPY.role_hold_peek}
+        onDismiss={roleHoldTip.dismiss}
+        placement="inline"
+        tone={isKiller ? 'threat' : 'law'}
+        testId="onboarding-tip-role-hold"
+        className="!mb-0"
+      />
+    )}
   </div>
 );

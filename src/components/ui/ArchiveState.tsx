@@ -113,7 +113,7 @@ export const ArchiveState: React.FC<ArchiveStateProps> = ({
           {title}
         </span>
         {description && (
-          <p className="text-[11px] font-sans text-zinc-400 max-w-xs leading-relaxed">
+          <p className="text-[11px] font-sans text-zinc-400 max-w-xs mx-auto leading-relaxed">
             {description}
           </p>
         )}
@@ -131,7 +131,7 @@ export const ArchiveState: React.FC<ArchiveStateProps> = ({
 
   return (
     <div
-      className={`neo-dossier-folder ${folderModifier} flex-col items-center justify-center py-10 [@media(min-height:621px)_and_(max-height:700px)]:py-4 h-compact:py-2.5 px-6 text-center max-w-lg mx-auto w-full ${className}`}
+      className={`neo-dossier-folder ${folderModifier} flex-col !items-center justify-center py-10 [@media(min-height:621px)_and_(max-height:700px)]:py-4 h-compact:py-2.5 px-6 text-center max-w-lg mx-auto w-full ${className}`}
     >
       <div className="neo-modal-spine" aria-hidden="true" />
 
@@ -158,7 +158,7 @@ export const ArchiveState: React.FC<ArchiveStateProps> = ({
       </span>
 
       {description && (
-        <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs leading-relaxed font-sans">
+        <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs mx-auto leading-relaxed font-sans">
           {description}
         </p>
       )}

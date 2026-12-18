@@ -35,7 +35,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       aria-expanded={!isDetailCollapsed}
       aria-label={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
       title={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
-      className="inline-flex items-center justify-center min-w-[44px] min-h-[44px] -my-3 -mr-2 px-2 rounded-neo-badge text-zinc-300 hover:text-white touch-manipulation cursor-pointer transition-colors"
+      className="inline-flex landscape:hidden items-center justify-center min-w-[44px] min-h-[44px] -my-3 -mr-2 px-2 rounded-neo-badge text-zinc-300 hover:text-white touch-manipulation cursor-pointer transition-colors"
     >
       <svg
         viewBox="0 0 24 24"
@@ -53,9 +53,32 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
     <div className="relative w-full shrink-0 z-30">
       {gameState.mode === "SECRET_SERVICE" ? (
         <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 sm:py-1.5 md:py-2 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
-          <div className="flex items-center justify-between w-full">
-            <span className="text-zinc-400 font-medium">Компромат агентов:</span>
-            <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
+          <div className="flex items-center justify-between gap-3 w-full">
+            <span className="text-zinc-400 font-medium shrink-0">Компромат агентов:</span>
+            {gameState.lastSpyInterrogation && !gameState.winner && (
+              <div className="hidden landscape:flex items-center gap-1.5 min-w-0 px-2.5 py-0.5 rounded-neo-badge bg-background-panel/90 border border-blue-500/40 text-zinc-200">
+                <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                <b className="text-zinc-100 break-words">{gameState.lastSpyInterrogation.targetName}</b>
+                <div className="flex items-center gap-1">
+                  {gameState.spies?.map((spy) => {
+                    const hasContact = gameState.lastSpyInterrogation?.raisedHandsPlayerNames.includes(spy.name);
+                    return (
+                      <span
+                        key={`inline_${spy.id}`}
+                        className={`px-1.5 py-0.5 rounded-neo-badge text-[11px] font-mono font-bold uppercase border ${
+                          hasContact
+                            ? "bg-rose-950 text-rose-200 border-rose-600/70"
+                            : "bg-background-main text-zinc-400 border-white/10"
+                        }`}
+                      >
+                        {spy.name.replace("Агент «", "").replace("»", "")}: {hasContact ? "РЯДОМ" : "НЕТ"}
+                      </span>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <div className="flex items-center gap-1.5 text-zinc-400 font-medium shrink-0">
               <span className="font-bold text-zinc-300">
                 {getGameModeTitle(gameState.mode, "ru")}
               </span>
@@ -130,7 +153,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
             </div>
           ) : (
-            <div className="flex items-center flex-wrap gap-x-1">
+            <div className="flex items-center flex-wrap gap-x-1 shrink-0">
               <span>Жертвы:</span>
               <b className="text-rose-400">
                 {gameState.killCount}/{gameState.mode === "MANIAC_VS_OPERATIVE" ? 4 : 14}
@@ -138,7 +161,55 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
             </div>
           )}
-          <div className="flex items-center gap-1.5 text-zinc-400 font-medium">
+
+          {/* Встроенный блок цели / итога опроса в центре статус-бара на landscape (без перекрытия верхних стрелок сдвига) */}
+          {hasActiveDetail && (
+            <div className="hidden landscape:flex items-center justify-center min-w-0 flex-1 px-2">
+              {gameState.lastInterrogation && !gameState.winner ? (
+                <div
+                  className={`inline-flex items-center gap-2 max-w-full px-2.5 py-0.5 rounded-neo-badge border bg-background-panel/95 text-[11px] md:text-xs ${
+                    gameState.lastInterrogation.isNear
+                      ? "border-rose-500/55 text-rose-100"
+                      : "border-blue-500/50 text-blue-100"
+                  }`}
+                >
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <span className="font-bold text-zinc-100 break-words">{gameState.lastInterrogation.targetName}</span>
+                  <span
+                    className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-mono font-bold uppercase border ${
+                      gameState.lastInterrogation.isNear
+                        ? "bg-rose-950/90 text-rose-100 border-rose-500/70"
+                        : "bg-blue-950/90 text-blue-200 border-blue-600/70"
+                    }`}
+                  >
+                    {gameState.lastInterrogation.isNear
+                      ? gameState.lastInterrogation.interrogator === "DETECTIVE"
+                        ? "Враг рядом"
+                        : "Законник рядом"
+                      : "Рядом никого"}
+                  </span>
+                </div>
+              ) : gameState.mode === "MANIAC_VS_OPERATIVE" && gameState.victimList.length > 0 && !gameState.winner ? (
+                <div className="inline-flex items-center gap-2 max-w-full px-2.5 py-0.5 rounded-neo-badge border border-rose-500/45 bg-background-panel/95 text-[11px] md:text-xs">
+                  <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
+                  <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0">Цель:</span>
+                  <span className="text-zinc-100 font-black break-words">
+                    {allChars.find((c) => c.id === gameState.victimList[0])?.name ?? gameState.victimList[0]}
+                  </span>
+                  <span className="font-mono font-semibold text-rose-300 shrink-0">
+                    (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
+                  </span>
+                  <span className="text-zinc-500 shrink-0">•</span>
+                  <span className="text-zinc-300 shrink-0">В очереди:</span>
+                  <b className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge leading-none">
+                    {gameState.victimList.length}
+                  </b>
+                </div>
+              ) : null}
+            </div>
+          )}
+
+          <div className="flex items-center gap-1.5 text-zinc-400 font-medium shrink-0">
             <span className="hidden md:inline">Режим:</span>
             <span className="font-bold text-zinc-300">
               {getGameModeTitle(gameState.mode, "ru")}
@@ -156,11 +227,11 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
         </div>
       )}
 
-      {/* Плавающий оверлей показаний / результата опроса (Zero Board Shifting: не сдвигает сетку поля) */}
+      {/* Плавающий оверлей показаний / результата опроса на портретных экранах (в landscape отображается встроенно в центр статус-бара без перекрытия стрелок сдвига) */}
       {hasActiveDetail && !isDetailCollapsed && (
         <div
           data-testid="interrogation-overlay"
-          className="match-status-detail pointer-events-none absolute inset-x-0 top-full mt-1 px-2 sm:px-4 md:px-6 z-30 flex items-center justify-center"
+          className="match-status-detail pointer-events-none absolute inset-x-0 top-full mt-1 px-2 sm:px-4 md:px-6 z-30 flex landscape:hidden items-center justify-center"
         >
           {gameState.lastInterrogation && !gameState.winner ? (
             <div

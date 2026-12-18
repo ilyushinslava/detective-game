@@ -268,9 +268,9 @@ export const RoleRevealModal = ({
         role="dialog"
         aria-modal="true"
         aria-label="Раскрытие роли"
-        className={`w-full max-w-lg h-[min(600px,calc(100dvh-1.5rem))] sm:h-[min(620px,calc(100dvh-2rem))] neo-modal-dossier ${
+        className={`w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(740px,calc(100dvh-2rem))] neo-modal-dossier ${
           isPhaseRed ? "neo-modal-dossier--danger" : ""
-        } rounded-neo-panel p-4 sm:p-6 flex flex-col justify-between text-center relative overflow-hidden`}
+        } rounded-neo-panel p-4 sm:p-5 flex flex-col justify-between text-center relative overflow-hidden`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
 
@@ -301,7 +301,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button
                 disabled={false}
                 onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
@@ -377,7 +377,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button
                 onClick={() => setPhase("SPY_P2_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -452,7 +452,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>Начать шпионскую дуэль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
@@ -495,7 +495,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button
                 data-testid="ready-button"
                 disabled={false}
@@ -542,7 +542,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button
                 data-testid="ready-button"
                 disabled={false}
@@ -620,7 +620,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="KILLER" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button
                 onClick={() => setPhase("DETECTIVE_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -695,7 +695,7 @@ export const RoleRevealModal = ({
               </div>
               <ActionTilesGrid mode={mode} role="DETECTIVE" />
             </div>
-            <div className="relative z-10 pt-3 w-full shrink-0 neo-dossier-perforation mt-3">
+            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
                 <span>Начать партию</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>

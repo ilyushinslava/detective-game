@@ -68,8 +68,9 @@ export function TvRoundEvidence({
       }`}
     >
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="font-mono text-xs font-bold uppercase tracking-wider text-zinc-100">
-          Улика раунда №{roundNumber}
+        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-100">
+          <span className="font-display">Улика раунда</span>
+          <span className="font-mono text-zinc-300">#{roundNumber}</span>
         </span>
         <span className="font-mono text-xs px-2 py-0.5 rounded-neo-card-compact border border-blue-500/50 bg-blue-950/80 text-blue-200 font-bold">
           {isOpen ? 'Свернуть' : 'Вскрыть'}

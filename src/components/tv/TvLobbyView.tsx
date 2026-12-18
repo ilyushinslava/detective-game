@@ -247,45 +247,45 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         
         {/* ЛЕВАЯ КОЛОНКА: QR + Код комнаты + Морзе в стиле Тактильного досье */}
         <div className="neo-dossier-folder neo-dossier-folder--threat md:flex-col justify-between p-0 text-center shrink-0 md:h-full min-h-0">
-          <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-4 lg:p-5 2xl:p-6">
-            <div className="text-rose-200/90 tracking-wide md:tracking-[0.28em] font-display font-bold text-xs md:text-sm lg:text-base tv-lobby-wide:text-lg uppercase mb-1.5 md:mb-3">
+          <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-3 lg:p-3.5 xl:p-5 2xl:p-6">
+            <div className="text-rose-200/90 tracking-wide md:tracking-[0.28em] font-display font-bold text-xs md:text-sm lg:text-sm xl:text-base tv-lobby-wide:text-lg uppercase mb-1.5 md:mb-2 xl:mb-3">
               ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
             </div>
 
             {/* QR-код в рамке видоискателя — крупный и контрастный для 2–3 м с дивана */}
             <div
-              className="relative p-1.5 md:p-2.5 lg:p-3.5 rounded-neo-panel bg-background-main border border-white/20 mb-2 md:mb-3 shadow-[0_12px_36px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-102"
+              className="relative p-1.5 md:p-2 lg:p-2.5 xl:p-3.5 rounded-neo-panel bg-background-main border border-white/20 mb-1.5 md:mb-2 xl:mb-3 shadow-[0_12px_36px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-102"
               style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-threat)' }}
             >
               <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-              <div className="p-2 md:p-3 lg:p-3.5 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
+              <div className="p-2 md:p-2.5 xl:p-3.5 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
                 <QRCodeSVG
                   value={joinUrl}
                   size={320}
                   level="M"
-                  className="size-24 md:size-48 lg:size-[min(264px,34dvh)] xl:size-[min(288px,36dvh)] 2xl:size-[min(320px,40dvh)]"
+                  className="size-24 md:size-44 lg:size-[min(212px,29dvh)] xl:size-[min(264px,34dvh)] 2xl:size-[min(320px,38dvh)]"
                 />
               </div>
             </div>
 
-            <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 max-w-md mx-auto leading-tight tv-lobby-wide:text-lg">
+            <div className="text-[11px] md:text-xs lg:text-sm xl:text-base font-sans text-zinc-200 max-w-md mx-auto leading-tight tv-lobby-wide:text-lg">
               Наведите камеру смартфона для быстрого входа
             </div>
           </div>
 
           {/* Блок кода комнаты и Морзе за пунктирной перфорацией */}
-          <div className="neo-dossier-perforation relative z-10 w-1/2 md:w-full min-w-0 bg-background-main/80 p-2 md:p-4 lg:px-5 lg:py-4 2xl:px-6 2xl:py-5 flex flex-col justify-center items-center gap-2 lg:gap-2.5 shrink-0">
+          <div className="neo-dossier-perforation relative z-10 w-1/2 md:w-full min-w-0 bg-background-main/80 p-2 md:p-3 lg:px-4 lg:py-3 xl:px-5 xl:py-4 2xl:px-6 2xl:py-5 flex flex-col justify-center items-center gap-1.5 xl:gap-2.5 shrink-0">
             {cleanRoomCode && (
-              <div className="w-full max-w-md rounded-neo-control border border-white/15 bg-background-surface/90 px-3 py-1.5 lg:px-4 lg:py-2 flex flex-wrap items-center justify-between gap-2 shadow-inner">
-                <span className="text-[11px] md:text-xs lg:text-sm font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
+              <div className="w-full max-w-md rounded-neo-control border border-white/15 bg-background-surface/90 px-3 py-1.5 xl:px-4 xl:py-2 flex flex-wrap items-center justify-between gap-2 shadow-inner">
+                <span className="text-[11px] md:text-xs xl:text-sm font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
                   КОД КОМНАТЫ
                 </span>
                 <span
                   data-testid="tv-lobby-room-code"
-                  className="font-mono text-sm md:text-xl lg:text-2xl 2xl:text-3xl font-black uppercase tracking-[0.18em] text-white whitespace-normal [overflow-wrap:anywhere] drop-shadow-[0_0_14px_rgba(255,255,255,0.25)]"
+                  className="font-mono text-sm md:text-lg lg:text-xl xl:text-2xl 2xl:text-3xl font-black uppercase tracking-[0.18em] text-white whitespace-normal [overflow-wrap:anywhere] drop-shadow-[0_0_14px_rgba(255,255,255,0.25)]"
                 >
                   {cleanRoomCode}
                 </span>
@@ -293,25 +293,25 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             )}
 
             <div className="flex flex-col items-center w-full">
-              <div className="text-xs md:text-sm lg:text-base font-display font-black uppercase tracking-[0.28em] text-rose-300 mb-1.5 tv-lobby-wide:text-lg">
+              <div className="text-xs md:text-sm xl:text-base font-display font-black uppercase tracking-[0.28em] text-rose-300 mb-1 xl:mb-1.5 tv-lobby-wide:text-lg">
                 КОД МОРЗЕ
               </div>
 
               {/* Крупные визуальные пилюли точек и тире со свечением */}
-              <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3.5 py-1 md:py-1.5 w-full md:min-h-10" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
+              <div className="flex items-center justify-center gap-1.5 md:gap-2.5 lg:gap-3 py-0.5 md:py-1 xl:py-1.5 w-full md:min-h-8 xl:min-h-10" role={hasMorseCode ? 'img' : 'status'} aria-label={hasMorseCode ? displayMorse : undefined}>
                 {hasMorseCode ? displayMorse.split('').map((sym, idx) => (
                   <div
                     key={idx}
                     className={`flex items-center justify-center min-w-0 border border-white/50 ${
                       sym === '.'
-                        ? 'size-2.5 md:size-6 lg:size-7 2xl:size-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
-                        : 'w-5 h-2.5 md:w-14 md:h-6 lg:w-16 lg:h-7 2xl:w-20 2xl:h-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                        ? 'size-2.5 md:size-5 lg:size-6 xl:size-7 2xl:size-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
+                        : 'w-5 h-2.5 md:w-12 md:h-5 lg:w-14 lg:h-6 xl:w-16 xl:h-7 2xl:w-20 2xl:h-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
                     }`}
                   />
                 )) : <span className="text-sm lg:text-base text-white/75">Ожидание кода от сервера</span>}
               </div>
 
-              <div className="text-[11px] md:text-sm lg:text-base font-sans text-zinc-200 mt-1.5 font-medium leading-tight">
+              <div className="text-[11px] md:text-xs xl:text-sm 2xl:text-base font-sans text-zinc-200 mt-1 xl:mt-1.5 font-medium leading-snug">
                 Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
               </div>
             </div>
@@ -497,19 +497,19 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                             className="w-full h-full object-cover"
                           />
                         </div>
-                        <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 md:flex-row md:items-center md:justify-between md:gap-2.5">
-                          <div className="min-w-0 w-full md:flex-1 overflow-hidden">
-                            <div className="whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight font-display text-sm md:text-lg xl:text-2xl font-bold text-white 2xl:text-3xl" title={player.nickname}>
+                        <div className="min-w-0 flex-1 flex flex-col items-start gap-1.5 2xl:flex-row 2xl:items-center 2xl:justify-between 2xl:gap-2.5">
+                          <div className="min-w-0 w-full 2xl:flex-1 overflow-hidden">
+                            <div className="whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight font-display text-sm md:text-base lg:text-lg xl:text-xl font-bold text-white 2xl:text-2xl" title={player.nickname}>
                               {player.nickname}
                             </div>
                           </div>
                           {isReady ? (
-                            <span className="neo-dossier-stamp shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 lg:text-sm 2xl:text-base">
+                            <span className="neo-dossier-stamp shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] lg:text-xs 2xl:text-sm">
                               <span aria-hidden="true" className="size-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.95)]" />
                               Готов
                             </span>
                           ) : (
-                            <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2.5 py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] md:text-xs lg:text-sm font-bold uppercase tracking-wider text-zinc-200">
+                            <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] lg:text-xs 2xl:text-sm font-bold uppercase tracking-wider text-zinc-200">
                               <span aria-hidden="true" className="size-2 rounded-full border border-zinc-400 bg-zinc-800" />
                               Не готов
                             </span>

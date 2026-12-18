@@ -213,7 +213,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                   {isCenter && (
                     <span
                       data-testid="locator-self-sticker"
-                      className="neo-agent-sticker absolute left-1.5 top-8 z-30"
+                      className="neo-agent-sticker absolute right-1.5 top-1.5 z-30"
                     >
                       {isSelfCenter ? 'ВЫ' : 'ПАТРУЛЬ'}
                     </span>

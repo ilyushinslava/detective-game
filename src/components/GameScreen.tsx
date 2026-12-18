@@ -99,6 +99,7 @@ export interface GameScreenProps {
   isOpponentConnected?: boolean;
   opponentDisconnectedNotice?: boolean | string | null;
   isInspectorPending?: boolean;
+  isMenuOpen?: boolean;
   setIsMenuOpen: (val: boolean) => void;
   onOpenRules?: () => void;
 }
@@ -178,6 +179,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   opponentDisconnectedNotice,
   isInspectorPending: _isInspectorPending,
   onConfirmTurnReady,
+  isMenuOpen,
   setIsMenuOpen,
   onOpenRules,
 }) => {
@@ -265,8 +267,13 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         isLogOpen ||
         isNotebookOpen ||
         isHelpOpen ||
+        isMenuOpen ||
+        isEvidenceSheetOpen ||
+        isDeckSheetOpen ||
+        isVictimsSheetOpen ||
         isCurtainVisible ||
-        gameState.winner !== null
+        gameState.winner !== null ||
+        document.querySelector('[role="dialog"][aria-modal="true"]')
       ) {
         return;
       }
@@ -276,7 +283,19 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [isHandSheetOpen, isLogOpen, isNotebookOpen, isHelpOpen, isCurtainVisible, gameState.winner, setIsMenuOpen]);
+  }, [
+    isHandSheetOpen,
+    isLogOpen,
+    isNotebookOpen,
+    isHelpOpen,
+    isMenuOpen,
+    isEvidenceSheetOpen,
+    isDeckSheetOpen,
+    isVictimsSheetOpen,
+    isCurtainVisible,
+    gameState.winner,
+    setIsMenuOpen,
+  ]);
 
   return (
     <div className="mobile-match relative w-full h-[100dvh] min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">

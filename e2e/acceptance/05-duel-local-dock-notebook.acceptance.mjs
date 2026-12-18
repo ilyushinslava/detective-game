@@ -94,9 +94,10 @@ test("5. Дуэль и локальный док: disabledReason, каталог
   const afterClearedClick = await clearedFilter.innerText();
   expect(afterFirstClick + " " + afterClearedClick).toMatch(/1/);
 
-  // Закрываем блокнот по Escape
+  // Закрываем блокнот по Escape (PauseModal при этом не должен открываться)
   await page.keyboard.press("Escape");
   await expect(notebookDialog).toHaveCount(0);
+  await expect(page.getByRole("dialog")).toHaveCount(0);
   await assertNoStuckLoaders(page, "local-match-final");
 
   expect(errors).toEqual([]);

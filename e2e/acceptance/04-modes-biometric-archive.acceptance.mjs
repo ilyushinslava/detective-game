@@ -25,11 +25,16 @@ test("4. Описание режимов, BiometricSlider (отмена при �
 
   // Открываем описание режима «Очная ставка»
   await page.getByRole("button", { name: /Очная ставка/i }).first().click();
-  await expect(page.getByText(/СВОДКА РАССЛЕДОВАНИЯ/i)).toBeVisible();
+  await expect(page.getByRole("button", { name: /Полные правила/i })).toBeVisible();
   await expect(page.getByText(/ОЧНАЯ СТАВКА/i).first()).toBeVisible();
+  await expect(page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Назад", exact: true }).last()).toBeVisible();
   // Возвращаемся в главное меню к BiometricSlider (Назад -> список режимов -> Назад -> главное меню)
   await page.getByRole("button", { name: "Назад", exact: true }).last().click();
+  await expect(page.getByRole("button", { name: /Полные правила/i })).toHaveCount(0);
+  await expect(page.getByRole("heading", { name: "Выбор игры" })).toBeVisible();
   await page.getByRole("button", { name: "Назад", exact: true }).last().click();
+  await expect(page.getByRole("heading", { name: "Выбор игры" })).toHaveCount(0);
 
   // 2) BiometricSlider: свайп вправо запускает поиск, затем отмена или автосброс при отсутствии матчей / смене вкладки
   const slider = page.getByTestId("quick-play-slider").filter({ visible: true }).first();

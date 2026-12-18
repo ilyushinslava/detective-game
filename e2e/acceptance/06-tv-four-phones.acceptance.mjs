@@ -200,7 +200,7 @@ async function runSpies(tv, players) {
   await startMatch(tv, players, "SECRET_SERVICE");
   const agents = players.map((p) => p.connection.state.spies.findIndex((s) => s.secretId));
   expect(agents).toEqual([0, 1, 2, 3]);
-  expect(tv.connection.state.spyTargetTrophies).toBe(2);
+  expect(tv.connection.state.spyTargetTrophies).toBe(3);
 
   for (let turn = 0; turn < 32; turn++) {
     const { board, activeSpyIndex, spies } = tv.connection.state;
@@ -237,7 +237,7 @@ async function runSpies(tv, players) {
     }
     if (tv.connection.state.winner) break;
   }
-  expect(tv.connection.state.spies.map((s) => s.trophies)).toEqual([0, 0, 0, 2]);
+  expect(tv.connection.state.spies.map((s) => s.trophies)).toEqual([0, 0, 0, 3]);
   await checkResult(tv, players, players[3]);
   await expect(tv.page.getByRole("heading", { name: /ПОБЕДА/ })).toContainText(tv.connection.state.spies[3].name);
   for (const [index, player] of players.entries()) {

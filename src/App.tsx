@@ -1305,7 +1305,9 @@ export default function App() {
                   handleShift={handleShift}
                   handleExonerateFromHand={handleExonerateFromHand}
                   handleFastDisguise={handleFastDisguise}
+                  isMenuOpen={isPauseOpen}
                   setIsMenuOpen={setIsPauseOpen}
+                  isNotebookOpen={isNotebookOpen}
                   setIsNotebookOpen={setIsNotebookOpen}
                   onOpenRules={() => openRules(gameState.mode)}
                   isOpponentConnected={isOpponentConnected}

@@ -1,3 +1,4 @@
+import { spyGoal, TROPHIES_REQUIRED } from "../../constants/gameRules";
 import { ShiftTrailCell } from "../board/ShiftTrailCell";
 import React, { useState, useMemo, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -514,12 +515,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const winConditionLabel = useMemo(() => {
     if (isSecretService) {
       const trophies = mySpy?.trophies ?? 0;
-      const target = gameState.spyTargetTrophies ?? 3;
+      const target = gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length);
       return `Компромат: ${trophies}/${target}`;
     }
     if (isThiefHuntMode(gameState.mode)) {
       return isKiller
-        ? `Украдено: ${gameState.trophiesKiller ?? 0}/10`
+        ? `Украдено: ${gameState.trophiesKiller ?? 0}/${TROPHIES_REQUIRED}`
         : 'Задержать вора';
     }
     if (gameState.mode === 'LINE_UP') {
@@ -532,6 +533,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     isSecretService,
     mySpy?.trophies,
     gameState.spyTargetTrophies,
+    gameState.spies?.length,
     gameState.mode,
     isKiller,
     gameState.trophiesKiller,
@@ -549,8 +551,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     const map = new Map<string, Character>();
 
     if (mySecretId) {
-      const selfChar = all.find((c) => c.id === mySecretId);
-      if (selfChar) map.set(selfChar.id, selfChar);
       const adj = getAdjacentCharacters(gameState.board, mySecretId);
       adj.forEach((c) => map.set(c.id, c));
     }
@@ -564,7 +564,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       });
     }
 
-    return Array.from(map.values());
+    return Array.from(map.values()).filter(c => c.id !== mySecretId && isActiveCharacter(c));
   }, [gameState.board, gameState.mode, mySecretId, isKiller, gameState.uniformedOfficers]);
 
   // Секторы локатора 3×3: в «Оцеплении» у Полиции доступны тайный Шеф и все открытые патрульные
@@ -656,10 +656,19 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [isInspectorPending, gameState.inspectorChoices, gameState.board]);
 
   const pendingTargetCharacter = useMemo(() => {
-    const targetId = selectedTargetId ?? (isDuel ? null : neighbors[0]?.id);
+    const targetId = selectedTargetId;
     if (!targetId || !gameState.board) return null;
     return gameState.board.flat().find((c) => c.id === targetId) || null;
-  }, [selectedTargetId, neighbors, gameState.board, isDuel]);
+  }, [selectedTargetId, gameState.board]);
+
+  const selectedNeighbor = neighbors.find(c => c.id === selectedTargetId);
+  const targetError = (id: string) => {
+    if (id === "FAST_DISGUISE" && !handIds.length) return "Нет масок";
+    if (id === "KILL_CHARACTER" || id === "ROB_NEIGHBOR" || id === "CAPTURE_SPY" || id === "ACCUSE") {
+      if (!selectedNeighbor) return "Выберите цель";
+      if (id === "ROB_NEIGHBOR" && selectedNeighbor.isRobbed) return "Уже ограблен";
+    }
+  };
 
   const canAccuseInDuel = Boolean(pendingTargetCharacter && selectedTargetId &&
     !gameState.accusedTargets?.[playerRole]?.includes(selectedTargetId) &&
@@ -800,23 +809,19 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       return;
     }
     if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
-    if (!isDuel && act.requiresTarget && !selectedTargetId && neighbors.length > 0) {
-      const preferredTarget =
-        act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT'
-          ? neighbors.find((c) => !gameState.uniformedOfficers?.includes(c.id))
-          : neighbors[0];
-      if (preferredTarget) {
-        setSelectedTargetId(preferredTarget.id);
-      }
+    if (targetError(act.id)) return;
+    if (act.id === "INTERROGATE" && !selectedTargetId && neighbors.length) {
+      setSelectedTargetId(neighbors[0].id);
     }
     setPendingAction(act);
   };
 
   const handleConfirmAction = () => {
     if (activeAIThinking || !pendingAction || isAwaitingTurnEnd || isSubmittingAction) return;
+    if (!isTurnActuallyMine || gameState.winner || targetError(pendingAction.id)) return;
     if (pendingAction.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
     setIsSubmittingAction(true);
-    const targetId = selectedTargetId ?? (isDuel ? '' : neighbors[0]?.id ?? '');
+    const targetId = selectedTargetId ?? '';
 
     if (pendingAction.id === 'KILL_CHARACTER') {
       playLocalSound('kill');
@@ -1171,8 +1176,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       const isAlreadyAccusedInDuel = Boolean(selectedTargetId && duelAccusedList.includes(selectedTargetId));
       const isDuelAttemptsExhausted = duelAccusedList.length >= duelMaxAccusations;
 
+      const error = targetError(act.id);
       const isDisabled =
-        activeAIThinking ||
+        activeAIThinking || Boolean(error) ||
         (act.id === 'DUEL_ACCUSE' ? !canAccuseInDuel :
           act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
         (act.id === 'ACCUSE' &&
@@ -1187,7 +1193,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         ? undefined
         : activeAIThinking
           ? 'Ход соперника'
-          : act.id === 'DUEL_ACCUSE'
+          : error ?? (act.id === 'DUEL_ACCUSE'
             ? (!selectedTargetId || !pendingTargetCharacter
                 ? 'Выберите цель'
                 : isAlreadyAccusedInDuel
@@ -1207,7 +1213,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         : 'Колода пуста')
                   : act.requiresTarget && neighbors.length === 0
                     ? 'Нет целей рядом'
-                    : undefined;
+                    : undefined);
 
       return {
         id: act.id,
@@ -1538,7 +1544,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     data-selected={isSelected ? true : undefined}
                     style={viewfinderStyle}
                     onClick={() => {
-                      if (!active) return;
+                      if (!active || char.id === mySecretId) return;
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
@@ -1578,7 +1584,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         isPVP={true}
                         stampSize={isDuel ? 'compact' : 'large'}
                         onClick={() => {
-                          if (activeAIThinking) return;
+                          if (activeAIThinking || char.id === mySecretId) return;
                           if (!active) {
                             playLocalSound('deny');
                             triggerHaptic('error');
@@ -1592,7 +1598,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                       {!isCenter && renderDossierStampOverlay(char)}
                       {/* В сетке 5×5 кнопка 44×44 перекрывает центр портрета.
                           Для выбранной цели остаётся кнопка АЛИБИ над полем. */}
-                      {active && !isCenter && !isDuel && (
+                      {active && char.id !== mySecretId && !isCenter && !isDuel && (
                         <button
                           type="button"
                           data-testid={`dossier-stamp-btn-${char.id}`}
@@ -1826,7 +1832,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
               </button>
               <button
                 type="button"
-                disabled={isAwaitingTurnEnd || isSubmittingAction}
+                disabled={isAwaitingTurnEnd || isSubmittingAction || Boolean(targetError(pendingAction.id))}
                 onClick={handleConfirmAction}
                 className={`relative overflow-hidden min-h-[44px] py-3.5 pl-4 pr-3 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation select-none enabled:active:scale-[0.98] flex items-center justify-center gap-2 ${
                   pendingAction.isRed ? 'neo-button-danger' : 'neo-button-law'

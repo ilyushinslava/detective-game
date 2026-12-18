@@ -2,6 +2,8 @@ import React from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { SPY_COLORS } from "../../types/game";
 
+export const ExcludedCharacters = React.createContext<ReadonlySet<string>>(new Set());
+
 export type StampSize = "compact" | "large";
 
 interface CharacterStampsProps {
@@ -23,6 +25,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
   isSecretService,
   size = "compact",
 }) => {
+  const excluded = React.useContext(ExcludedCharacters).has(characterId);
   const spyMeta =
     unmaskedSpyIndex !== undefined
       ? SPY_COLORS[unmaskedSpyIndex % SPY_COLORS.length]
@@ -82,7 +85,8 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
               ? renderBand(`dead_stamp_${characterId}`, "alibi", "АРЕСТОВАН")
               : renderBand(`dead_stamp_${characterId}`, "dead", "УБИТ"))}
 
-      {isExonerated &&
+      {excluded && renderBand(`excluded_${characterId}`, "alibi", "ИСКЛЮЧЁН")}
+      {!excluded && isExonerated &&
         !isDead &&
         !isArrested &&
         renderBand(`alibi_stamp_${characterId}`, "alibi", "АЛИБИ", "ПОДТВЕРЖДЕНО")}

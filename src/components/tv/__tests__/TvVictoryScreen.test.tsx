@@ -58,7 +58,7 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
       <TvVictoryScreen
         winner="DETECTIVE"
         mode="MANIAC_VS_OPERATIVE"
-        killer={mockKiller}
+        killer={{ ...mockKiller, isArrested: true }}
         detective={mockDetective}
         killerNickname="ShadowAgent"
         detectiveNickname="InspectorSherlock"

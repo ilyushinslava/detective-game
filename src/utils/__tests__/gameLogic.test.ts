@@ -1,5 +1,6 @@
-import { describe, it, expect } from "vitest";
+import { describe, it, expect, vi } from "vitest";
 import {
+  robNeighbor, killCharacter,
   isOppositeShift,
   getAdjacentCharacters,
   createInitialState,
@@ -10,6 +11,7 @@ import {
 import type { Character, GameState } from "../../types/game";
 import { gameReducer } from "../gameReducer";
 import { createInitialDuelState, duelReducer } from "../duelLogic";
+import { TROPHIES_REQUIRED } from "../../constants/gameRules";
 import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 
 const createMockChar = (id: string, name: string, isAlive = true): Character => ({
@@ -184,5 +186,47 @@ describe("Ядро правил игры (gameLogic)", () => {
       expect(shiftedCol[1][1].id).toBe("c2");
       expect(shiftedCol[2][1].id).toBe("c5");
     });
+  });
+});
+
+describe("Цели и тайные личности", () => {
+  it("каждая из 25 позиций доступна обеим ролям LINE_UP без совпадений", () => {
+    let seed = 22;
+    const random = vi.spyOn(Math, "random").mockImplementation(() =>
+      (seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 2 ** 32);
+    try {
+      const first = new Set<number>(), second = new Set<number>();
+      for (let i = 0; i < 400; i++) {
+        const state = createInitialState("LINE_UP", "PVP");
+        const ids = state.board.flat().map(c => c.id);
+        expect(state.killerSecretId).not.toBe(state.detectiveSecretId);
+        first.add(ids.indexOf(state.killerSecretId));
+        second.add(ids.indexOf(state.detectiveSecretId));
+      }
+      const cells = new Set(Array.from({ length: 25 }, (_, i) => i));
+      expect(first).toEqual(cells);
+      expect(second).toEqual(cells);
+    } finally { random.mockRestore(); }
+  });
+
+  it.each([[2, 3], [3, 4], [4, 3]])("цель для %i агентов равна %i", (count, goal) => {
+    expect(createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", count).spyTargetTrophies).toBe(goal);
+  });
+
+  it("восьмое сокровище завершает охоту", () => {
+    expect(TROPHIES_REQUIRED).toBe(8);
+    const state = createInitialState("THIEF_HUNT", "PVP");
+    const id = getAdjacentCharacters(state.board, state.killerSecretId)[0].id;
+    expect(robNeighbor({ ...state, trophiesKiller: TROPHIES_REQUIRED - 2 }, id).winner).toBeNull();
+    expect(robNeighbor({ ...state, trophiesKiller: TROPHIES_REQUIRED - 1 }, id).winner).toBe("KILLER");
+  });
+
+  it("нельзя ликвидировать себя или повторно убить соседа", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP");
+    expect(killCharacter(state, state.killerSecretId)).toBe(state);
+    const id = getAdjacentCharacters(state.board, state.killerSecretId).find(c => c.id !== state.detectiveSecretId)!.id;
+    const next = killCharacter(state, id);
+    expect(next).not.toBe(state);
+    expect(killCharacter(next, id)).toBe(next);
   });
 });

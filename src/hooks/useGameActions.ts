@@ -1,3 +1,5 @@
+import { spyGoal } from "../constants/gameRules";
+import { isActiveCharacter } from "../constants/gameMeta";
 import { useRef, useMemo, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { GameState, Role, Character, GameModeType } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
@@ -214,8 +216,12 @@ export function useGameActions({
     setSelectedId(null);
   };
 
+  const canKill = Boolean(selectedId && !gameState.winner && isHumanTurn && gameState.currentTurn === "KILLER" &&
+    selectedId !== gameState.killerSecretId && killerAdjacentIds.includes(selectedId) &&
+    gameState.board.flat().some(c => c.id === selectedId && isActiveCharacter(c)));
+
   const handleKill = () => {
-    if (!selectedId || gameState.currentTurn !== "KILLER" || !isHumanTurn)
+    if (!selectedId || !canKill)
       return;
     if (Date.now() - lastKillSoundTimeRef.current > 300) {
       soundManager.play("kill");
@@ -442,7 +448,7 @@ export function useGameActions({
         gameState.opponent,
         gameState.playerRole,
         gameState.spies?.length ?? 3,
-        gameState.spyTargetTrophies ?? 3,
+        gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length),
         gameState.maxTurns ?? 16
       );
     }
@@ -607,16 +613,14 @@ export function useGameActions({
             id: "kill_basic",
             label: "Ликвидация",
             onClick: handleKill,
-            disabled:
-              !isHumanTurn ||
-              !selectedId ||
-              !killerAdjacentIds.includes(selectedId) ||
-              isGameOver,
+            disabled: !canKill,
             disabledReason:
               baseLockReason ??
               (!selectedId
                 ? "Выберите цель"
-                : !killerAdjacentIds.includes(selectedId)
+                : selectedCharacter && !isActiveCharacter(selectedCharacter)
+                  ? "Персонаж выбыл"
+                  : !killerAdjacentIds.includes(selectedId)
                   ? "Нужен сосед"
                   : undefined),
             className:

@@ -31,6 +31,7 @@ import {
   TUTORIAL_MODULES_LIST,
   loadAndMigrateTutorialProgress,
   saveTutorialProgress,
+  TutorialRewardContext,
   isTutorialRewardClaimed,
   markTutorialRewardClaimed,
   TutorialMenuView,
@@ -76,13 +77,13 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   const [errorHint, setErrorHint] = useState<string | null>(null);
   const [isModuleFinished, setIsModuleFinished] = useState<boolean>(false);
 
+  const reward = React.useContext(TutorialRewardContext);
+  const [claimState, setClaimState] = useState<"idle" | "pending" | "failed">("idle");
   const [completedModules, setCompletedModules] = useState<
     CanonicalTutorialModule[]
-  >(() => loadAndMigrateTutorialProgress());
+  >(() => loadAndMigrateTutorialProgress(reward?.profileId));
 
-  const [rewardClaimed, setRewardClaimed] = useState<boolean>(() =>
-    isTutorialRewardClaimed()
-  );
+  const rewardClaimed = isTutorialRewardClaimed(reward?.profileId);
 
   const currentStepConfig: TutorialStepConfig | null = useMemo(() => {
     if (currentModule === "MENU") return null;
@@ -181,11 +182,21 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     });
   };
 
-  const handleClaimCourseReward = () => {
+  const handleClaimCourseReward = async () => {
+    if (claimState === "pending" || rewardClaimed) return;
     soundManager.stopJingles?.();
-    markTutorialRewardClaimed();
-    setRewardClaimed(true);
-    onFinish();
+    if (!reward) return onFinish();
+    setClaimState("pending");
+    try {
+      if (await reward.claim()) {
+        markTutorialRewardClaimed(reward.profileId);
+        onExit();
+        return;
+      }
+    } catch {
+      // Повторный запрос с тем же ID транзакции безопасен.
+    }
+    setClaimState("failed");
   };
 
   const startModule = (mod: CanonicalTutorialModule) => {
@@ -521,6 +532,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       <TutorialMenuView
         completedModules={completedModules}
         isRewardClaimed={rewardClaimed}
+        claimState={claimState}
         onStartModule={startModule}
         onExit={onExit}
         onFinish={handleClaimCourseReward}

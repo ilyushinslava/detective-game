@@ -290,6 +290,9 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         </span>
       </div>
 
+      {char.isRobbed && active && (
+        <span className="absolute top-1 right-1 z-20 rounded-neo-badge bg-background-main px-1 text-[11px] font-display text-zinc-100">ОГРАБЛЕН</span>
+      )}
       {/* 7. Элегантный минималистичный индикатор монеты */}
       {hasCoin && !isDead && (
         <div

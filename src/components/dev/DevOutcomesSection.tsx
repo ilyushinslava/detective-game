@@ -54,13 +54,13 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
         onClick={() => { onForceWin("KILLER", "SECRET_SERVICE"); onClose(); }}
         className="py-2 px-2.5 bg-purple-950/60 hover:bg-purple-900/80 border border-purple-700/50 rounded-xl text-purple-200 font-bold text-left transition cursor-pointer"
       >
-        🕶️ Служба: Фантом (Восток)
+        🕶️ Служба: Зенит (Восток)
       </button>
       <button
         onClick={() => { onForceWin("DETECTIVE", "SECRET_SERVICE"); onClose(); }}
         className="py-2 px-2.5 bg-blue-950/60 hover:bg-blue-900/80 border border-blue-700/50 rounded-xl text-blue-200 font-bold text-left transition cursor-pointer"
       >
-        👤 Служба: Призрак (Запад)
+        👤 Служба: Дамаск (Запад)
       </button>
       {onTriggerCluesWin && (
         <button

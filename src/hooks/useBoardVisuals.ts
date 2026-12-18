@@ -1,3 +1,4 @@
+import { isActiveCharacter } from "../constants/gameMeta";
 import { useMemo } from "react";
 import type { Character, GameState, Role, OpponentType } from "../types/game";
 import { SPY_COLORS } from "../types/game";
@@ -91,7 +92,7 @@ export function useBoardVisuals({
         gameState.mode === "SECRET_SERVICE"
           ? (spy1Id ?? gameState.killerSecretId)
           : (spy2Id ?? gameState.killerSecretId)
-      ).map((c) => c.id),
+      ).filter(isActiveCharacter).map((c) => c.id),
     [gameState.board, gameState.mode, gameState.killerSecretId, spy1Id, spy2Id]
   );
 
@@ -180,7 +181,7 @@ export function useBoardVisuals({
 
   const role1Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")
-      return gameState.spies?.[0]?.name ?? "Агент 1";
+      return gameState.spies?.[0]?.name ?? SPY_COLORS[0].name;
     if (gameState.mode === "THIEF_HUNT") return "ГРАБИТЕЛЬ";
     if (gameState.mode === "LINE_UP") return "ПОДОЗРЕВАЕМЫЙ";
     return "МАНЬЯК";
@@ -188,7 +189,7 @@ export function useBoardVisuals({
 
   const role2Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")
-      return gameState.spies?.[1]?.name ?? "Агент 2";
+      return gameState.spies?.[1]?.name ?? SPY_COLORS[1].name;
     if (gameState.mode === "THIEF_HUNT") return "ПОЛИЦИЯ";
     if (gameState.mode === "LINE_UP") return "СЛЕДОВАТЕЛЬ";
     return "ОПЕРАТИВНИК";

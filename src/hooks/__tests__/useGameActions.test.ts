@@ -2,7 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useGameActions, type UseGameActionsParams } from "../useGameActions";
-import { createInitialState } from "../../utils/gameLogic";
+import { soundManager } from "../../utils/audio";
+import { createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
 
 vi.mock("../../utils/audio", () => ({
   soundManager: {
@@ -59,7 +60,7 @@ describe("useGameActions Hook", () => {
       const { result } = renderHook(() => useGameActions(mockParams));
 
       act(() => {
-        result.current.handleKill("c2");
+        result.current.handleKill();
       });
 
       expect(mockParams.dispatchAction).not.toHaveBeenCalled();
@@ -78,18 +79,35 @@ describe("useGameActions Hook", () => {
   });
 
   describe("Отправка игровых действий через dispatchAction", () => {
+    it("выбывший сосед и сам Маньяк не вызывают звук или отправку", () => {
+      const state = mockParams.gameState;
+      const neighbor = getAdjacentCharacters(state.board, state.killerSecretId)[0];
+      neighbor.isAlive = false;
+      mockParams.killerAdjacentIds = [neighbor.id, state.killerSecretId];
+      for (const id of mockParams.killerAdjacentIds) {
+        mockParams.selectedId = id;
+        const { result } = renderHook(() => useGameActions(mockParams));
+        act(() => result.current.handleKill());
+      }
+      expect(soundManager.play).not.toHaveBeenCalledWith("kill");
+      expect(mockParams.dispatchAction).not.toHaveBeenCalled();
+    });
+
     it("handleKill отправляет экшен KILL_CHARACTER при корректных параметрах", () => {
-      mockParams.selectedId = "c2";
+      const state = mockParams.gameState;
+      const id = getAdjacentCharacters(state.board, state.killerSecretId)[0].id;
+      mockParams.killerAdjacentIds = [id];
+      mockParams.selectedId = id;
       const { result } = renderHook(() => useGameActions(mockParams));
 
       act(() => {
-        result.current.handleKill("c2");
+        result.current.handleKill();
       });
 
       expect(mockParams.dispatchAction).toHaveBeenCalledWith(
         expect.objectContaining({
           type: "KILL_CHARACTER",
-          payload: { targetId: "c2" },
+          payload: { targetId: id },
         })
       );
       expect(mockParams.setSelectedId).toHaveBeenCalledWith(null);

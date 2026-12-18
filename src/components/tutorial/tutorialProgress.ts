@@ -1,3 +1,4 @@
+import { createContext } from "react";
 import { safeLocalStorage } from "../../utils/storage";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 
@@ -43,17 +44,15 @@ export const TUTORIAL_MODULES_LIST: {
 const isCanonicalModule = (value: string): value is CanonicalTutorialModule =>
   ALL_CANONICAL_TUTORIAL_MODULES.includes(value as CanonicalTutorialModule);
 
-export const isTutorialRewardClaimed = (): boolean => {
-  try {
-    return (
-      safeLocalStorage.getItem("requiem_tutorial_reward_claimed") === "true" ||
-      safeLocalStorage.getItem("prime_suspect_tutorial_reward_claimed") === "true" ||
-      safeLocalStorage.getItem("crime_city_tutorial_reward_claimed") === "true"
-    );
-  } catch {
-    return false;
-  }
-};
+export const TutorialRewardContext = createContext<{
+  profileId: string;
+  claim: () => Promise<boolean>;
+} | null>(null);
+
+const rewardKey = (id: string) => `requiem_tutorial_reward_claimed:${id}`;
+
+export const isTutorialRewardClaimed = (id?: string) =>
+  Boolean(id && safeLocalStorage.getItem(rewardKey(id)) === "true");
 
 export const saveTutorialProgress = (completed: CanonicalTutorialModule[]) => {
   try {
@@ -71,10 +70,10 @@ export const saveTutorialProgress = (completed: CanonicalTutorialModule[]) => {
   } catch {}
 };
 
-export const loadAndMigrateTutorialProgress = (): CanonicalTutorialModule[] => {
+export const loadAndMigrateTutorialProgress = (profileId?: string): CanonicalTutorialModule[] => {
   try {
     // Если награда уже получена ранее — все 4 модуля автоматически помечаются «ПРОЙДЕНО»
-    if (isTutorialRewardClaimed()) {
+    if (isTutorialRewardClaimed(profileId)) {
       const fullProgress = [...ALL_CANONICAL_TUTORIAL_MODULES];
       saveTutorialProgress(fullProgress);
       return fullProgress;
@@ -139,10 +138,6 @@ export const loadAndMigrateTutorialProgress = (): CanonicalTutorialModule[] => {
   }
 };
 
-export const markTutorialRewardClaimed = () => {
-  try {
-    safeLocalStorage.setItem("requiem_tutorial_reward_claimed", "true");
-    safeLocalStorage.setItem("prime_suspect_tutorial_reward_claimed", "true");
-    saveTutorialProgress(ALL_CANONICAL_TUTORIAL_MODULES);
-  } catch {}
+export const markTutorialRewardClaimed = (id: string) => {
+  if (id) safeLocalStorage.setItem(rewardKey(id), "true");
 };

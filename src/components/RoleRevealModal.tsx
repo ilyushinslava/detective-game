@@ -1,3 +1,4 @@
+import { spyGoal, TROPHIES_REQUIRED } from "../constants/gameRules";
 import { useState, useEffect, useRef } from "react";
 import { partyService } from "../utils/partyPeer";
 import type {
@@ -24,6 +25,7 @@ export interface RoleRevealModalProps {
   killer: Character | undefined;
   detective: Character | undefined;
   inspectorChoices: Character[];
+  spyTargetTrophies?: number;
   role1Name?: string;
   role2Name?: string;
   isOpponentConnected?: boolean;
@@ -40,6 +42,7 @@ export const RoleRevealModal = ({
   killer,
   detective,
   inspectorChoices,
+  spyTargetTrophies = spyGoal(),
   role1Name: propRole1Name,
   role2Name: propRole2Name,
   onSelectDetectiveRole,
@@ -82,27 +85,17 @@ export const RoleRevealModal = ({
   let role2Goal = "Вычислить Маньяка через проверку алиби";
 
   if (mode === "MANIAC_VS_OPERATIVE") {
-    role1Goal = "Устранить 4 цели строго по открытому списку жертв";
-    role2Goal = "Вычислить Маньяка до завершения серии из 4 смертей";
+    role1Goal = "Устранить 4 цели по порядку или Оперативника без запасной личности";
+    role2Goal = "Вычислить Маньяка до четвёртой зачётной жертвы";
   } else if (mode === "THIEF_HUNT") {
-    role1Goal = "Похитить 8 сокровищ у соседей и менять маски";
+    role1Goal = `Похитить ${TROPHIES_REQUIRED} сокровищ у соседей и менять маски`;
     role2Goal = "Выставлять патрули на улицы и арестовать Грабителя";
   } else if (mode === "LINE_UP") {
     role1Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
     role2Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
-  } else if (mode === "SECRET_SERVICE") {
-    role1Goal = "Собрать 3 единицы компромата, разоблачая шпиона";
-    role2Goal = "Собрать 3 единицы компромата, разоблачая шпиона";
   }
 
   const isSoloOrOnline = opponent === "AI" || opponent === "ONLINE";
-  if (mode === "THIEF_HUNT") {
-    role1Goal = "Похитить 8 сокровищ у соседей и менять маски";
-  }
-  if (mode === "SECRET_SERVICE") {
-    role1Goal = "Собрать целевой компромат (3 в дуэли, 4 при 3 игроках, 3 при 4+)";
-    role2Goal = "Собрать целевой компромат (3 в дуэли, 4 при 3 игроках, 3 при 4+)";
-  }
 
   const [phase, setPhase] = useState<string>(() => {
     if (mode === "SECRET_SERVICE") {
@@ -116,8 +109,7 @@ export const RoleRevealModal = ({
     return "KILLER_PROMPT";
   });
 
-  const spyTargetTrophiesCount = (opponent === "PVP" || opponent === "ONLINE") ? 3 : 4;
-  const spyGoalDescription = `Собрать ${spyTargetTrophiesCount} компромата для победы`;
+  const spyGoalDescription = `Собрать ${spyTargetTrophies} компромата для победы`;
 
   const [selectedInspectorId, setSelectedInspectorId] = useState<string | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<{ url: string; name: string; id: string } | null>(null);
@@ -271,7 +263,7 @@ export const RoleRevealModal = ({
                 </span>
               </div>
               <CharacterRevealCard
-                character={detective}
+                character={killer}
                 titleLabel={role1Name}
                 isRed={true}
                 onOpenFullscreen={setFullscreenImage}

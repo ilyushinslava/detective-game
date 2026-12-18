@@ -1,3 +1,4 @@
+import { getDefeatLabel } from "../../constants/gameMeta";
 import React from 'react';
 import type { Character } from '../../types/game';
 
@@ -93,7 +94,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
             }`}
           >
             <span className="neo-stamp-band-text">
-              {isKillerSide ? 'АРЕСТОВАН' : char.isAlive === false ? 'УБИТ' : 'РАСКРЫТ'}
+              {getDefeatLabel(char)}
             </span>
           </div>
         </div>

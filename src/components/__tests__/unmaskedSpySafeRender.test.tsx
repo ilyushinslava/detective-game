@@ -62,7 +62,7 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
         unmaskedSpyIndex={0}
       />
     );
-    expect(container.textContent).toContain("ФАНТОМ");
+    expect(container.textContent).toContain("ЗЕНИТ");
   });
 
   it("4. CharacterCard рендерит и монету, и бейдж ВЫ без ошибок и в разных контейнерах", () => {

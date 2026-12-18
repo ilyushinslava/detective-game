@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { TutorialRewardContext, isTutorialRewardClaimed, markTutorialRewardClaimed } from "../tutorial/tutorialProgress";
 import { TutorialScreen } from "../TutorialScreen";
 import { OUT_OF_RANGE_3X3_HINT } from "../tutorial/tutorialTypes";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
@@ -232,7 +233,7 @@ describe("Интерактивное обучение Академии — 4 к�
     expect(saved).toContain("SPECIAL_MODES");
   });
 
-  it("6. Прогресс 4/4, кнопка «Завершить курс (+500 монет)» и начисление награды", () => {
+  it("6. Прогресс 4/4, кнопка «Завершить курс (+500 монет)» и начисление награды", async () => {
     safeLocalStorage.setItem(
       "prime_suspect_completed_tutorial_modules",
       JSON.stringify(["BASICS", "DEDUCTION", "MANIAC", "SPECIAL_MODES"])
@@ -240,7 +241,10 @@ describe("Интерактивное обучение Академии — 4 к�
 
     const onFinish = vi.fn();
     const onExit = vi.fn();
-    render(<TutorialScreen onExit={onExit} onFinish={onFinish} />);
+    const claim = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    render(<TutorialRewardContext.Provider value={{ profileId: "a", claim }}>
+      <TutorialScreen onExit={onExit} onFinish={onFinish} />
+    </TutorialRewardContext.Provider>);
 
     expect(screen.getByText(/Пройдено:/i)).toBeDefined();
     expect(screen.getByText("4")).toBeDefined();
@@ -250,10 +254,13 @@ describe("Интерактивное обучение Академии — 4 к�
     expect(actionBtn.textContent).toContain("Завершить курс (+500 монет)");
 
     fireEvent.click(actionBtn);
-    expect(onFinish).toHaveBeenCalledTimes(1);
-    expect(onExit).not.toHaveBeenCalled();
-
-    expect(safeLocalStorage.getItem("requiem_tutorial_reward_claimed")).toBe("true");
+    await screen.findByText(/Начисление не подтверждено/);
+    expect(isTutorialRewardClaimed("a")).toBe(false);
+    fireEvent.click(actionBtn);
+    await waitFor(() => expect(onExit).toHaveBeenCalledTimes(1));
+    expect(isTutorialRewardClaimed("a")).toBe(true);
+    expect(isTutorialRewardClaimed("b")).toBe(false);
+    expect(onFinish).not.toHaveBeenCalled();
   });
 
   it("7. Миграция старого хранилища (7 модулей -> 4 модуля и 3 модуля -> 4 модуля)", () => {
@@ -304,11 +311,14 @@ describe("Интерактивное обучение Академии — 4 к�
   });
 
   it("8. Если награда уже забрана ранее, все 4 модуля «ПРОЙДЕНО» и отображается кнопка «Курс пройден (В меню)»", () => {
-    safeLocalStorage.setItem("requiem_tutorial_reward_claimed", "true");
+    markTutorialRewardClaimed("a");
 
     const onFinish = vi.fn();
     const onExit = vi.fn();
-    render(<TutorialScreen onExit={onExit} onFinish={onFinish} />);
+    const claim = vi.fn().mockResolvedValueOnce(false).mockResolvedValue(true);
+    render(<TutorialRewardContext.Provider value={{ profileId: "a", claim }}>
+      <TutorialScreen onExit={onExit} onFinish={onFinish} />
+    </TutorialRewardContext.Provider>);
 
     expect(screen.getByText("4")).toBeDefined();
     expect(screen.getByText(/\/4/i)).toBeDefined();

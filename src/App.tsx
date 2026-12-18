@@ -1,3 +1,4 @@
+import { TutorialRewardContext } from "./components/tutorial/tutorialProgress";
 import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
@@ -106,6 +107,7 @@ export default function App() {
   const {
     profile,
     updateProfile,
+    claimTutorialReward,
     awardPrize,
     recordMatchResult,
     latestUnlockedAchievement,
@@ -164,7 +166,7 @@ export default function App() {
   });
   const [tvLinePreview, setTvLinePreview] = useState<ShiftPayload | null>(null);
   const [tvLobbyRound, setTvLobbyRound] = useState(0);
-  const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }>>({});
+  const [tvPlayers, setTvPlayers] = useState<Record<string, { nickname: string; role?: string; isHost?: boolean; isDisconnected?: boolean }>>({});
   const [tvReadyClients, setTvReadyClients] = useState<Set<string>>(new Set());
   const [tvSelectedMode, setTvSelectedMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [tvRoleDistribution, setTvRoleDistribution] = useState<"RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE">("RANDOM");
@@ -1181,6 +1183,7 @@ export default function App() {
             transition={SCREEN_TRANSITION}
             className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
           >
+            <TutorialRewardContext.Provider value={{ profileId: profile.id, claim: claimTutorialReward }}>
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
               onStartTvParty={(role = "TV_DISPLAY") => {
@@ -1220,6 +1223,7 @@ export default function App() {
               onOpenRules={() => openRules()}
               onOpenDevPanel={import.meta.env.DEV ? () => setIsDevPanelOpen(true) : undefined}
             />
+            </TutorialRewardContext.Provider>
           </motion.div>
         ) : !isIntroPhase && hasStartedEver && gameState.opponent !== undefined ? (
           <motion.div

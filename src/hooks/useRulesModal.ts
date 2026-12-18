@@ -22,8 +22,8 @@ export function useRulesModal(initialTab: RulesModeTab = "BASE"): UseRulesModalR
         setActiveRulesTab("MANIAC");
       } else if (tab === "THIEF_HUNT" || tab === "THIEF") {
         setActiveRulesTab("THIEF");
-      } else if (tab === "SECRET_SERVICE") {
-        setActiveRulesTab("SECRET_SERVICE");
+      } else if (tab === "SECRET_SERVICE" || tab === "LINE_UP") {
+        setActiveRulesTab(tab);
       } else if (tab === "BASE") {
         setActiveRulesTab("BASE");
       } else {

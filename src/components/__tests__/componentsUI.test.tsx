@@ -1,17 +1,21 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { GameLifecycleModals } from "../GameLifecycleModals";
+import { createInitialState } from "../../utils/gameLogic";
+import { parseChronicleEntry } from "../CaseChronicle";
 import { RoleRevealModal } from "../RoleRevealModal";
 import { RoleCards } from "../RoleCards";
 import { GameOverModal } from "../GameOverModal";
 import { Modal } from "../ui/Modal";
 
 describe("UI Компоненты и Тексты", () => {
-  it("RoleRevealModal: В SECRET_SERVICE в дуэли фигурирует 3 трофея, в AI 4", () => {
+  it("RoleRevealModal: В SECRET_SERVICE учитывается цель матча", () => {
     const { unmount } = render(
       <RoleRevealModal
         mode="SECRET_SERVICE"
         opponent="AI"
+        spyTargetTrophies={4}
         playerRole="DETECTIVE"
         killer={undefined}
         detective={undefined}
@@ -97,7 +101,7 @@ describe("UI Компоненты и Тексты", () => {
     cleanup();
   });
 
-  it("GameOverModal: Нейтральные позывные Фантом / Призрак вместо Восток/Запад", () => {
+  it("GameOverModal: Нейтральные позывные Зенит / Дамаск вместо Восток/Запад", () => {
     render(
       <GameOverModal
         winner="KILLER"
@@ -107,8 +111,8 @@ describe("UI Компоненты и Тексты", () => {
       />
     );
 
-    expect(screen.getByText("Фантом")).toBeDefined();
-    expect(screen.getByText("Призрак")).toBeDefined();
+    expect(screen.getByText("Зенит")).toBeDefined();
+    expect(screen.getByText("Дамаск")).toBeDefined();
     cleanup();
   });
 
@@ -142,3 +146,29 @@ describe("UI Компоненты и Тексты", () => {
     cleanup();
   });
 });
+it("локальная Директива показывает Зениту и Дамаску только их личности по порядку", () => {
+  const state = createInitialState("SECRET_SERVICE", "PVP", "KILLER", 2);
+  const allChars = state.board.flat();
+  const names = state.spies!.map(spy => allChars.find(c => c.id === spy.secretId)!.name);
+  const { unmount } = render(<GameLifecycleModals gameState={state} isIntroPhase allChars={allChars}
+    setGameState={vi.fn()} setIsIntroPhase={vi.fn()} isLobbyOpen={false} hasStartedEver
+    isOpponentConnected={false} isDetectiveView={false} isDetectiveTurn={false} inspectorChoices={[]}
+    selectedInspectorChoiceId={null} setSelectedInspectorChoiceId={vi.fn()} isRevealConfirmed={false}
+    setIsRevealConfirmed={vi.fn()} characterImages={{}} secondsElapsed={0} formatTimer={String}
+    handleExitToMenu={vi.fn()} handleReset={vi.fn()} handleSelectInspectorRole={vi.fn()}
+    requestRematch={vi.fn()} setFullscreenImage={vi.fn()} />);
+  expect(screen.getByText(/Агент 1: Зенит/)).toBeDefined();
+  fireEvent.click(screen.getByText("Показать личность"));
+  expect(screen.getByText(names[0])).toBeDefined();
+  expect(screen.queryByText(names[1])).toBeNull();
+  fireEvent.click(screen.getByText(/Скрыть и передать/));
+  expect(screen.getByText(/Агент 2: Дамаск/)).toBeDefined();
+  fireEvent.click(screen.getByText("Показать личность"));
+  expect(screen.getByText(names[1])).toBeDefined();
+  expect(screen.queryByText(names[0])).toBeNull();
+  unmount();
+});
+
+it.each([["Разоблачение!", "exposure"], ["Ложное обвинение!", "accusation"], ["Точное задержание!", "arrest"]])(
+  "хроника различает событие %s", (text, kind) => expect(parseChronicleEntry(text).kind).toBe(kind)
+);

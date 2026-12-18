@@ -1,3 +1,4 @@
+import { spyGoal, TROPHIES_REQUIRED } from "../constants/gameRules";
 import type {
   Character,
   GameModeType,
@@ -23,7 +24,7 @@ export const CHARACTERS_DATA = ALL_CHARACTERS;
 /** Две сетевые роли не определяют победителя матча на три или четыре места. */
 export function getWinningSpy(state: GameState): SpyPlayer | undefined {
   if (state.mode !== "SECRET_SERVICE" || !state.winner || state.winner === "DRAW") return;
-  return state.spies?.find(spy => spy.trophies >= (state.spyTargetTrophies ?? 3))
+  return state.spies?.find(spy => spy.trophies >= (state.spyTargetTrophies ?? spyGoal(state.spies?.length)))
     ?? state.spies?.find(spy => spy.id === state.winner)
     ?? state.spies?.[state.winner === "KILLER" ? 0 : 1];
 }
@@ -330,7 +331,7 @@ export function createInitialState(
     const DEFAULT_SPY_CALLSIGNS = ["Зенит", "Дамаск", "Филин", "Вектор", "Агат", "Норд"];
     const count = Math.min(Math.max(playerCount || 2, 2), 6);
     const cleanPlayerName = typeof playerName === "string" ? playerName.trim() : "";
-    const hostName = cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : DEFAULT_SPY_CALLSIGNS[0];
+    const hostName = opponent !== "PVP" && cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : DEFAULT_SPY_CALLSIGNS[0];
 
     spies = Array.from({ length: count }, (_, i) => {
       const name = i === 0 ? hostName : (DEFAULT_SPY_CALLSIGNS[i] || "Агент " + (i + 1));
@@ -345,14 +346,13 @@ export function createInitialState(
       };
     });
 
-    const defaultTrophies = count === 3 || count === 9 ? 4 : 3;
+    const defaultTrophies = spyGoal(count);
     spyTargetTrophies = (targetTrophies && targetTrophies !== 3) ? targetTrophies : defaultTrophies;
     activeSpyIndex = 0;
     detectiveSecretId = spies[0].secretId;
     killerSecretId = spies[1].secretId;
   } else if (mode === "LINE_UP") {
-    killerSecretId = boardCharacters[0].id;
-    detectiveSecretId = boardCharacters[1].id;
+    [killerSecretId, detectiveSecretId] = deck;
   } else {
     const chosenDet =
       validDetectiveCandidates[
@@ -377,7 +377,7 @@ export function createInitialState(
 
   let formatDesc = "";
   if (mode === "SECRET_SERVICE") {
-    if (opponent === "PVP") formatDesc = "Дуэль разведок (Локально: Фантом против Призрака, поле 5x5)";
+    if (opponent === "PVP") formatDesc = "Дуэль разведок (Локально: Зенит против Дамаска, поле 5x5)";
     else if (opponent === "ONLINE") formatDesc = `Сетевая игра (${spies?.length ?? 2} игрока, поле ${boardSize}×${boardSize})`;
     else formatDesc = "Дуэльное шпионское противостояние (2 игрока, поле 5x5)";
   } else {
@@ -698,7 +698,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
   if (!targetChar || !isActiveCharacter(targetChar) || targetChar.isRobbed) return state;
 
   const newTrophies = (state.trophiesKiller ?? 0) + 1;
-  const isWin = newTrophies >= 8;
+  const isWin = newTrophies >= TROPHIES_REQUIRED;
 
   const newBoard = state.board.map((row) =>
     row.map((c) => (c.id === targetId ? { ...c, isRobbed: true } : c)),
@@ -716,7 +716,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
     disguisedNotification: null,
     log: [
       ...state.log,
-      `Грабитель похитил сокровище у ${targetChar.name}! Добыча: ${newTrophies}/8.${
+      `Грабитель похитил сокровище у ${targetChar.name}! Добыча: ${newTrophies}/${TROPHIES_REQUIRED}.${
         isWin ? " Грабитель украл всё и победил!" : ""
       }`,
     ],
@@ -1031,7 +1031,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
       ),
     );
 
-    const targetTrophies = state.spyTargetTrophies ?? 4;
+    const targetTrophies = state.spyTargetTrophies ?? spyGoal(state.spies?.length);
     const newTrophies = Math.min(targetTrophies, activeSpy.trophies + 1);
 
     newSpies[state.activeSpyIndex] = {
@@ -1278,7 +1278,7 @@ export function swearInOfficer(
   );
 
   const newTrophies = (state.trophiesKiller ?? 0) + 1;
-  const isWin = newTrophies >= 8;
+  const isWin = newTrophies >= TROPHIES_REQUIRED;
 
   return {
     ...state,
@@ -1291,7 +1291,7 @@ export function swearInOfficer(
     ...EMPTY_INTERROGATION,
     log: [
       ...state.log,
-      `Полиция призвала к присяге нового офицера. Пользуясь суматохой, Грабитель украл сокровище! Добыча: ${newTrophies}/8.`,
+      `Полиция призвала к присяге нового офицера. Пользуясь суматохой, Грабитель украл сокровище! Добыча: ${newTrophies}/${TROPHIES_REQUIRED}.`,
     ],
   };
 }

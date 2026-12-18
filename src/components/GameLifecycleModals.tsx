@@ -69,6 +69,10 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
   rating,
   ratingDelta,
 }) => {
+  const firstSpy = gameState.opponent === "ONLINE"
+    ? gameState.spies?.[gameState.mySpyIndex ?? gameState.spies.findIndex(spy => spy.secretId)]
+    : gameState.spies?.[0];
+  const secondSpy = gameState.opponent === "PVP" ? gameState.spies?.[1] : undefined;
   const [showGameOverModal, setShowGameOverModal] = React.useState(false);
 
   React.useEffect(() => {
@@ -91,25 +95,12 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           playerRole={gameState.playerRole}
           isOpponentConnected={isOpponentConnected}
           onCancelMatch={handleExitToMenu}
-          role1Name={
-            gameState.mode === "SECRET_SERVICE"
-              ? (gameState.opponent === "PVP" ? getKillerRoleName(gameState.mode) : (gameState.spies?.[0]?.name || getKillerRoleName(gameState.mode)))
-              : getKillerRoleName(gameState.mode)
-          }
-          role2Name={
-            gameState.mode === "SECRET_SERVICE"
-              ? (gameState.opponent === "PVP" ? getDetectiveRoleName(gameState.mode) : (gameState.spies?.[1]?.name || getDetectiveRoleName(gameState.mode)))
-              : getDetectiveRoleName(gameState.mode)
-          }
+          spyTargetTrophies={gameState.spyTargetTrophies}
+          role1Name={gameState.mode === "SECRET_SERVICE" ? firstSpy?.name : getKillerRoleName(gameState.mode)}
+          role2Name={gameState.mode === "SECRET_SERVICE" ? secondSpy?.name : getDetectiveRoleName(gameState.mode)}
           killer={
             gameState.mode === "SECRET_SERVICE"
-              ? gameState.spies && gameState.spies.length > 1
-                ? gameState.opponent === "ONLINE"
-                  ? partyService.isHost
-                    ? allChars.find((c) => c.id === gameState.spies![0].secretId)
-                    : allChars.find((c) => c.id === gameState.spies![1].secretId)
-                  : allChars.find((c) => c.id === gameState.spies![1].secretId)
-                : undefined
+              ? allChars.find(c => c.id === firstSpy?.secretId)
               : (gameState.opponent === "AI" || gameState.opponent === "ONLINE") &&
                   gameState.playerRole === "DETECTIVE"
                 ? undefined
@@ -117,13 +108,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           }
           detective={
             gameState.mode === "SECRET_SERVICE"
-              ? gameState.spies && gameState.spies.length > 0
-                ? gameState.opponent === "ONLINE"
-                  ? partyService.isHost
-                    ? allChars.find((c) => c.id === gameState.spies![0].secretId)
-                    : allChars.find((c) => c.id === gameState.spies![1].secretId)
-                  : allChars.find((c) => c.id === gameState.spies![0].secretId)
-                : undefined
+              ? allChars.find(c => c.id === secondSpy?.secretId)
               : (gameState.opponent === "AI" || gameState.opponent === "ONLINE") &&
                   gameState.playerRole === "KILLER"
                 ? undefined
@@ -154,10 +139,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
         !gameState.winner &&
         !isLobbyOpen &&
         gameState.spies?.find((s) => s.id === gameState.justCaughtSpyId)?.isAI === false &&
-        (gameState.opponent !== "ONLINE" ||
-          (partyService.isHost
-            ? gameState.justCaughtSpyId === gameState.spies?.[0]?.id
-            : gameState.justCaughtSpyId === gameState.spies?.[1]?.id)) && (
+        (gameState.opponent !== "ONLINE" || gameState.justCaughtSpyId === firstSpy?.id) && (
           <IdentityRevealModal
             isOpen={true}
             badge="Агент разоблачен!"

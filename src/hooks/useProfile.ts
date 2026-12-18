@@ -415,9 +415,26 @@ export function useProfile() {
     return () => window.clearInterval(interval);
   }, [owner, awaitingCloud, syncWithCloud]);
 
+  const claimTutorialReward = useCallback(async () => {
+    if (isCloudConnected || !profile.id || currentKey.current !== profileKey) return false;
+    const res = await localProfileApi.applyEconomy({
+      playerId: profile.id,
+      action: "TUTORIAL_REWARD",
+      txId: `tutorial:${profile.id}`,
+    });
+    const updated = res.data?.profile;
+    if (!res.reachable || !res.data?.ok || !updated || updated.id !== profile.id || currentKey.current !== profileKey) return false;
+    setProfile(() => migrateProfileStats(updated));
+    return true;
+  }, [profile.id, profileKey, isCloudConnected, setProfile]);
+
   // Обновление позывного или аватара
   const updateProfile = useCallback(async (updates: Partial<UserProfile> & { isTutorialReward?: boolean }) => {
     const { isTutorialReward, ...profilePatch } = updates;
+    if (isTutorialReward) {
+      await claimTutorialReward();
+      return;
+    }
     const rawName = profilePatch.agentName || profilePatch.nickname;
     const sanitizedName = rawName ? sanitizePlayerName(rawName, guestRegistry.generateCallsign()) : undefined;
     const safeUpdates: Partial<UserProfile> = {
@@ -437,17 +454,6 @@ export function useProfile() {
     });
 
     if (!isCloudConnected) {
-      if (isTutorialReward) {
-        const res = await localProfileApi.applyEconomy({
-          playerId: currentProfileId,
-          action: "TUTORIAL_REWARD",
-          txId: `tutorial:${currentProfileId}`,
-        });
-        if (res.reachable && res.data?.ok && res.data.profile) {
-          setProfile(() => migrateProfileStats(res.data!.profile!));
-        }
-      }
-
       if (sanitizedName || profilePatch.avatarId || profilePatch.avatar) {
         const res = await localProfileApi.updatePublicProfile({
           playerId: currentProfileId,
@@ -475,7 +481,7 @@ export function useProfile() {
 
       if (queueProfile(user.id, dbUpdates)) void syncWithCloud(user.id);
     }
-  }, [user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud]);
+  }, [user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud, claimTutorialReward]);
 
   // Офлайн-матчи обновляют только локальный профиль.
   const processedMatchesRef = useRef<
@@ -731,6 +737,7 @@ export function useProfile() {
     latestUnlockedAchievement,
     clearLatestUnlockedAchievement,
     updateProfile,
+    claimTutorialReward,
     recordMatchResult,
     awardPrize,
     reserveBet,

@@ -1,6 +1,6 @@
 import { GAME_MODES_META, getDetectiveRoleName, getKillerRoleName } from "../../constants/gameMeta";
 
-export type ModeTab = "BASE" | "MANIAC" | "THIEF" | "SECRET_SERVICE";
+export type ModeTab = "BASE" | "MANIAC" | "THIEF" | "SECRET_SERVICE" | "LINE_UP";
 
 export interface ModeInfo {
   id: ModeTab;
@@ -62,9 +62,8 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
         tag: "Маневр",
       },
       {
-        name: "Правило Anti-Undo",
-        desc: "Строгий инвариант: запрещено делать маневр, который в точности возвращает линию в состояние предыдущего хода соперника. Заблокированные направления неактивны.",
-        tag: "Инвариант",
+        name: "Обратный сдвиг",
+        desc: "Нельзя сразу сдвинуть ту же линию обратно после хода соперника.",
       },
       {
         name: "Колода улик и Алиби",
@@ -91,7 +90,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("MANIAC_VS_OPERATIVE"),
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
-      goal: "Устранить 4 цели из фиксированного списка жертв или ликвидировать Оперативника.",
+      goal: "Устранить 4 цели по порядку или ликвидировать Оперативника без запасной личности.",
     },
     role2: {
       name: getDetectiveRoleName("MANIAC_VS_OPERATIVE"),
@@ -101,7 +100,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     mechanics: [
       {
         name: "Список 4 жертв",
-        desc: "Убийца получает картотеку из 4 конкретных целей. Нападать можно только на персонажей из этого списка в зоне 3×3 вокруг себя.",
+        desc: "Маньяк может убить любого активного соседа, в том числе по диагонали. В зачёт серии идёт только первая цель списка. Обычная жертва выбывает без очка. Если у Оперативника нет запасной личности в руке, его ликвидация приносит победу.",
         tag: "Охота",
       },
       {
@@ -116,7 +115,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Сектор задержания",
-        desc: "Сыщик задерживает Убийцу в зоне 3×3 вокруг своей тайной личности. Ошибка карается поражением.",
+        desc: "Сыщик задерживает Убийцу в зоне 3×3 вокруг своей тайной личности. При ошибке вы теряете ход, а невиновный получает алиби.",
         tag: "Финал",
       },
     ],
@@ -126,7 +125,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     title: GAME_MODES_META.THIEF_HUNT.title.ru,
     badge: "Ограбление",
     format: `5×5 • ${GAME_MODES_META.THIEF_HUNT.players?.ru}`,
-    desc: "Ночной грабитель опустошает сейфы состоятельных горожан. Полиция разворачивает патрули и блокирует кварталы.",
+    desc: "Ночной грабитель опустошает сейфы состоятельных горожан. Полиция ищет его с помощью патрульных.",
     bannerGradient: "from-amber-950 via-zinc-950/70 to-transparent",
     borderColor: "border-amber-500/40",
     badgeColor: "text-amber-400",
@@ -134,17 +133,17 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("THIEF_HUNT"),
       badgeColor: "bg-amber-950/80 text-amber-300 border border-amber-700/60",
-      goal: "Совершить 8 краж у жителей в зоне 3×3 и скрыться до завершения оцепления.",
+      goal: "Собрать 8 сокровищ до задержания.",
     },
     role2: {
       name: getDetectiveRoleName("THIEF_HUNT"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Выставить 3 патруля, заблокировать пути отхода и задержать Грабителя.",
+      goal: "Задержать Грабителя, пока он не собрал 8 сокровищ.",
     },
     mechanics: [
       {
         name: "Взлом сейфов",
-        desc: "Каждый персонаж хранит сокровище. Грабитель обчищает соседние клетки, помечая ограбленных маркером взлома. Цель — 8 краж.",
+        desc: "Каждый персонаж хранит сокровище. Грабитель обчищает соседние клетки, помечая ограбленных маркером взлома. Повторно ограбить того же жителя нельзя.",
         tag: "Добыча",
       },
       {
@@ -158,10 +157,27 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
         tag: "Оцепление",
       },
       {
-        name: "Блокировка улиц",
-        desc: "Линия сетки, на которой дежурит офицер патруля, блокируется для маневров грабителя на следующий раунд.",
+        name: "Вызов патруля",
+        desc: "Заменить патрульного. Грабитель получит 1 сокровище.",
         tag: "Контроль",
       },
+    ],
+  },
+  LINE_UP: {
+    id: "LINE_UP",
+    title: GAME_MODES_META.LINE_UP.title.ru,
+    badge: "Дуэль",
+    format: "5×5 • 2 игрока",
+    desc: "У каждого игрока своя тайная личность среди 25 персонажей. Задавайте вопросы по очереди и сравнивайте ответы с приметами на карточках.",
+    bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-blue-500/40",
+    badgeColor: "text-blue-400",
+    role1: { name: getKillerRoleName("LINE_UP"), badgeColor: "text-rose-400", goal: "Вычислить личность соперника и верно назвать её." },
+    role2: { name: getDetectiveRoleName("LINE_UP"), badgeColor: "text-blue-400", goal: "Вычислить личность соперника и верно назвать её." },
+    mechanics: [
+      { name: "Вопрос", desc: "Выберите вопрос о примете. Ответ поможет исключить неподходящих персонажей." },
+      { name: "Личное алиби", desc: "Выберите карточку и нажмите «Алиби», чтобы поставить или снять свою отметку." },
+      { name: "Обвинение", desc: "Точное обвинение приносит победу. При ошибке персонаж остаётся жив, вы получаете штраф и передаёте ход. Третья ошибка означает поражение." },
     ],
   },
   SECRET_SERVICE: {

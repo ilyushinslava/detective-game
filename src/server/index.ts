@@ -1,3 +1,4 @@
+import { spyGoal } from "../constants/gameRules";
 import { createInitialState, didAdvanceTurn } from "../utils/gameLogic";
 import { GAME_MODES } from "../constants/gameMeta";
 import { gameReducer } from "../utils/gameReducer";
@@ -624,10 +625,10 @@ export default class GameRoomServer {
       seats: Array.from(this.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
         const hasTrophyWinner = nextState?.mode === "SECRET_SERVICE" &&
           Array.isArray(nextState.spies) &&
-          nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? 3));
+          nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length)));
         const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
           ? (hasTrophyWinner
-              ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? 3)
+              ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length))
               : seatNo === (winnerRole === "KILLER" ? 0 : 1))
           : role === winnerRole;
         return {
@@ -1065,7 +1066,7 @@ export default class GameRoomServer {
           "ONLINE",
           "KILLER",
           2,
-          this.state.mode === "SECRET_SERVICE" ? 2 : 3,
+          undefined,
           16
         );
         this.state.gameState.matchBet = roomBet;
@@ -1498,7 +1499,7 @@ export default class GameRoomServer {
         "ONLINE",
         "KILLER",
         2,
-        this.state.mode === "SECRET_SERVICE" ? 2 : 3,
+        undefined,
         16,
         nickname
       );
@@ -1963,7 +1964,7 @@ export default class GameRoomServer {
             "ONLINE",
             "KILLER",
             2,
-            mode === "SECRET_SERVICE" ? 2 : 3,
+            undefined,
             16
           );
           const currentBet = this.state.bet || 250;
@@ -2104,7 +2105,7 @@ export default class GameRoomServer {
             this.state.readyClients.clear();
             const { matchBet, matchPot } = this.state.gameState;
             this.state.gameState = {
-              ...createInitialState(this.state.mode, "ONLINE", "KILLER", 2, this.state.mode === "SECRET_SERVICE" ? 2 : 3, 16),
+              ...createInitialState(this.state.mode, "ONLINE", "KILLER", 2, undefined, 16),
               matchBet, matchPot,
             };
           }
@@ -2197,7 +2198,7 @@ export default class GameRoomServer {
           "ONLINE",
           "KILLER",
           2,
-          this.state.mode === "SECRET_SERVICE" ? 2 : 3,
+          undefined,
           16
         );
         const currentBet = this.state.bet || 250;
@@ -2278,7 +2279,7 @@ export default class GameRoomServer {
           "ONLINE",
           "KILLER",
           playersCount,
-          mode === "SECRET_SERVICE" ? 2 : 3,
+          undefined,
           16,
           this.state.players[playerIds[1]]?.nickname
         );
@@ -2367,7 +2368,7 @@ export default class GameRoomServer {
           "ONLINE",
           "KILLER",
           Math.max(2, playerKeys.length),
-          mode === "SECRET_SERVICE" ? 2 : 3,
+          undefined,
           16,
           p2Name
         );
@@ -2786,6 +2787,10 @@ export default class GameRoomServer {
       ? Math.max(0, Math.floor((Date.now() - this.matchStartedAt) / 1000))
       : undefined;
     const masked = this.withDuelClock(maskStateForTv(state, isFinished, elapsedSec));
+    if (state.winner && state.mode !== "SECRET_SERVICE" && !this.state.isPassAndPlay) {
+      const tvFinalNames = Object.fromEntries(Object.values(this.state.players).map(p => [p.role, p.nickname]));
+      return { ...masked, tvFinalNames };
+    }
     if (this.state.status !== "PLAYING" || state.winner) return masked;
     return { ...masked, tvClock: { remainingMs: this.remainingTurnMs(), paused: this.turnTimerState.isPaused } };
   }

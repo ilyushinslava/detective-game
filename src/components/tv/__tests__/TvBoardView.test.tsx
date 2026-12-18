@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { afterEach, describe, it, expect, vi } from "vitest";
 import { cleanup, render, screen, fireEvent, act } from "@testing-library/react";
+import { TROPHIES_REQUIRED } from "../../../constants/gameRules";
 import { TvBoardView } from "../TvBoardView";
 import { Modal } from "../../ui/Modal";
 import { createInitialState } from "../../../utils/gameLogic";
@@ -8,6 +9,15 @@ import { partyService } from "../../../utils/partyPeer";
 
 describe("TvBoardView Component", () => {
   afterEach(cleanup);
+
+  it("показывает цель краж, ограбленного и не выдумывает число патрулей", () => {
+    const state = createInitialState("THIEF_HUNT", "ONLINE", "KILLER");
+    state.board[0][0].isRobbed = true;
+    render(<TvBoardView gameState={state} />);
+    expect(screen.getByText("/ " + TROPHIES_REQUIRED + " УКРАДЕНО")).toBeDefined();
+    expect(screen.getByText("ОГРАБЛЕН")).toBeDefined();
+    expect(screen.queryByText(/ПАТРУЛЕЙ/)).toBeNull();
+  });
 
   it("отрисовывает 25 персонажей доски и статус текущего хода", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");

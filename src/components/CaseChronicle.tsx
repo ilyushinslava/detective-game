@@ -5,6 +5,8 @@ import { ArchiveState } from './ui/ArchiveState';
 export type ChronicleEventKind =
   | 'elimination'
   | 'arrest'
+  | 'exposure'
+  | 'accusation'
   | 'alibi'
   | 'interrogation'
   | 'shift'
@@ -47,7 +49,13 @@ export function parseChronicleEntry(raw: string): ParsedChronicleEntry {
   let kind: ChronicleEventKind = 'system';
   let kindLabel = 'ХОД';
 
-  if (/ликвидац|устран|убит|похит|краж|добыч|конспирац|сменил облик|провал/i.test(trimmed)) {
+  if (/разоблач/i.test(body)) {
+    kind = 'exposure';
+    kindLabel = 'РАЗОБЛАЧЕНИЕ';
+  } else if (/обвин/i.test(body) && !/сняты обвинения/i.test(body)) {
+    kind = 'accusation';
+    kindLabel = 'ОБВИНЕНИЕ';
+  } else if (/ликвидац|устран|убит|похит|краж|добыч|конспирац|сменил облик|провал/i.test(trimmed)) {
     kind = 'elimination';
     kindLabel = /похит|краж|добыч/i.test(trimmed)
       ? 'КРАЖА'
@@ -60,9 +68,11 @@ export function parseChronicleEntry(raw: string): ParsedChronicleEntry {
   } else if (/опрос|свидетел|радар/i.test(trimmed)) {
     kind = 'interrogation';
     kindLabel = 'ОПРОС';
-  } else if (/задерж|арест|разоблач|обвин|пойман|побед/i.test(trimmed)) {
+  } else if (/задерж|арест|пойман/i.test(trimmed)) {
     kind = 'arrest';
-    kindLabel = 'ЗАДЕРЖАНИЕ';
+    kindLabel = 'АРЕСТ';
+  } else if (/побед/i.test(body)) {
+    kindLabel = 'ПОБЕДА';
   } else if (/сдвиг|сдвинул|смена ряда|смена колонки|манёвр|маневр/i.test(trimmed)) {
     kind = 'shift';
     kindLabel = 'СДВИГ';
@@ -71,7 +81,7 @@ export function parseChronicleEntry(raw: string): ParsedChronicleEntry {
   return { kind, kindLabel, roundTag, body };
 }
 
-const KIND_STYLES: Record<ChronicleEventKind, { badge: string; border: string; name: string }> = {
+const KIND_STYLES: Record<Exclude<ChronicleEventKind, "exposure" | "accusation">, { badge: string; border: string; name: string }> = {
   elimination: {
     badge: 'bg-rose-950/85 text-rose-200 border-rose-500/55',
     border: 'border-l-rose-500',
@@ -151,7 +161,7 @@ export function ChronicleEntryRow({
   compact?: boolean;
 }) {
   const parsed = parseChronicleEntry(entry);
-  const style = KIND_STYLES[parsed.kind];
+  const style = KIND_STYLES[parsed.kind === "exposure" || parsed.kind === "accusation" ? "arrest" : parsed.kind];
   const turnBadge = parsed.roundTag ?? (stepNumber !== undefined ? `#${String(stepNumber).padStart(2, '0')}` : null);
 
   return (

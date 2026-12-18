@@ -17,8 +17,14 @@ describe("GameOverModal", () => {
     cleanup();
   });
 
+  it.each([[true, "АРЕСТОВАН"], [false, "ПОРАЖЕНИЕ"]] as const)("итог при isArrested=%s", (isArrested, label) => {
+    render(<GameOverModal winner="DETECTIVE" mode="THIEF_HUNT" elapsedTime="01:00"
+      killer={{ id: "c1", name: "Иван", isAlive: true, isExonerated: false, isArrested }} />);
+    expect(screen.getByTestId("gameover-stamp-band").textContent).toBe(label);
+  });
+
   it("отображает победу игрока и время операции", () => {
-    const { container } = render(
+    render(
       <GameOverModal
         winner="DETECTIVE"
         playerRole="DETECTIVE"
@@ -30,17 +36,12 @@ describe("GameOverModal", () => {
 
     expect(screen.getByText(/04:15/)).toBeDefined();
 
-    // Находим кнопку рестарта по уникальным классам или data-атрибуту
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const restartBtn = buttons.find(b => (b.className.includes("rounded-xl") || b.getAttribute("data-dpad-primary") === "true") && !b.className.includes("mt-2.5"));
-    
-    expect(restartBtn).toBeDefined();
-    fireEvent.click(restartBtn!);
+    fireEvent.click(screen.getByRole("button", { name: /Новое расследование/i }));
     expect(mockOnRestart).toHaveBeenCalled();
   });
 
   it("отображает поражение игрока при победе оппонента", () => {
-    const { container } = render(
+    render(
       <GameOverModal
         winner="KILLER"
         playerRole="DETECTIVE"
@@ -51,12 +52,7 @@ describe("GameOverModal", () => {
       />
     );
 
-    // Кнопка выхода в меню имеет отступ mt-2.5
-    const buttons = Array.from(container.querySelectorAll("button"));
-    const exitBtn = buttons.find(b => b.className.includes("mt-2.5"));
-    
-    expect(exitBtn).toBeDefined();
-    fireEvent.click(exitBtn!);
+    fireEvent.click(screen.getByRole("button", { name: /В главное меню/i }));
     expect(mockOnExitToMenu).toHaveBeenCalled();
   });
 

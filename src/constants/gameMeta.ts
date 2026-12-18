@@ -172,8 +172,8 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     players: { ru: '2–4 игрока', en: '2–4 players' },
     time: { ru: '30 мин', en: '30 min' },
     difficulty: { ru: 'Средняя', en: 'Medium' },
-    killerRoleName: { ru: 'Фантом', en: 'Phantom' },
-    detectiveRoleName: { ru: 'Призрак', en: 'Ghost' },
+    killerRoleName: { ru: 'Зенит', en: 'Zenith' },
+    detectiveRoleName: { ru: 'Дамаск', en: 'Damascus' },
     banner: {
       gradient: 'from-blue-950/60 via-zinc-950 to-zinc-950',
       borderColor: 'border-blue-900/40',
@@ -281,4 +281,10 @@ export function getDetectiveRoleName(mode?: GameModeType | string | null, lang: 
 
 export function getRoleName(mode: GameModeType | string | undefined | null, role: Role, lang: 'ru' | 'en' = 'ru'): string {
   return role === 'KILLER' ? getKillerRoleName(mode, lang) : getDetectiveRoleName(mode, lang);
+}
+
+export function getDefeatLabel(char?: Character) {
+  if (char?.isArrested) return "АРЕСТОВАН";
+  if (char?.unmaskedSpyIndex !== undefined) return "РАСКРЫТ";
+  return char?.isAlive === false ? "УБИТ" : "ПОРАЖЕНИЕ";
 }

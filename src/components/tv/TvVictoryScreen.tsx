@@ -1,3 +1,4 @@
+import { getDefeatLabel } from "../../constants/gameMeta";
 import React, { useState, useEffect, useRef } from 'react';
 import type { Character, GameModeType, Role } from '../../types/game';
 import { getKillerRoleName, getDetectiveRoleName, getGameModeTitle } from '../../constants/gameMeta';
@@ -273,11 +274,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     }`}
                   >
                     <span className="neo-stamp-band-text">
-                      {!isKillerWinner
-                        ? mode === 'SECRET_SERVICE'
-                          ? 'РАСКРЫТ'
-                          : 'АРЕСТОВАН'
-                        : 'РАСКРЫТ'}
+                      {isKillerWinner ? 'ПОБЕДА' : getDefeatLabel(killer)}
                     </span>
                   </div>
                 </div>
@@ -328,7 +325,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     : 'bg-zinc-900 border border-white/10 text-zinc-300'
                 }`}
               >
-                {!isKillerWinner ? 'ПОБЕДИТЕЛЬ' : 'ПОРАЖЕНИЕ'}
+                {!isKillerWinner ? 'ПОБЕДИТЕЛЬ' : getDefeatLabel(detective)}
               </span>
             </div>
 

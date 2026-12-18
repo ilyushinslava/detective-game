@@ -1,3 +1,4 @@
+import { ExcludedCharacters } from "../character/CharacterStamps";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
 import { getRoleName } from "../../constants/gameMeta";
@@ -5,7 +6,7 @@ import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer"
 import type { TurnClock } from "../../utils/useMultiplayer";
 import type { GameAction } from "../../types/multiplayer";
 import type { DuelCharacter } from "../../types/duel";
-import type { GameState, Character } from "../../types/game";
+import type { GameState } from "../../types/game";
 import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { Button } from "../ui/Button";
@@ -181,22 +182,8 @@ export const DuelScreen = ({
     ? state.accusedTargets[state.currentTurn].includes(accuseTarget.id)
     : false;
 
-  const boardMatrix = useMemo<Character[][]>(() => {
-    const flat = state.board || [];
-    const accused = state.accusedTargets?.[state.currentTurn] || [];
-    const matrix: Character[][] = [];
-    for (let r = 0; r < 5; r++) {
-      matrix.push(
-        flat.slice(r * 5, r * 5 + 5).map((c) => ({
-          id: c.id,
-          name: c.name,
-          isAlive: !accused.includes(c.id),
-          isExonerated: accused.includes(c.id),
-        }))
-      );
-    }
-    return matrix;
-  }, [state.board, state.accusedTargets, state.currentTurn]);
+  const excluded = useMemo(() => new Set(gameState.duelAccusations?.filter(a => !a.isHit).map(a => a.targetId)
+    ?? Object.values(gameState.accusedTargets ?? {}).flat()), [gameState.duelAccusations, gameState.accusedTargets]);
 
   if (gameState.opponent === "PVP" && gameState.isPrivacyScreenActive && !gameState.winner) {
     return <BlindfoldCurtain isOpen gameState={gameState} nextRole={gameState.currentTurn}
@@ -358,9 +345,10 @@ export const DuelScreen = ({
       {/* 5x5 Character Board */}
       <main className="duel-board-main flex-1 min-h-0 flex items-center justify-center my-1 sm:my-2 overflow-hidden">
         <div className="duel-board-frame w-full max-w-xl lg:max-w-3xl max-h-[50dvh] lg:max-h-[62dvh] aspect-square mx-auto flex items-center justify-center">
+          <ExcludedCharacters.Provider value={excluded}>
           <GameBoard
             mode="LINE_UP"
-            board={boardMatrix}
+            board={gameState.board}
             selectedCharacterId={accuseTarget?.id || null}
             onSelectCharacter={(id) => {
               if (!canAct) return;
@@ -376,6 +364,7 @@ export const DuelScreen = ({
             showDetectiveHints={false}
             lastShift={null}
           />
+          </ExcludedCharacters.Provider>
         </div>
       </main>
 

@@ -14,7 +14,7 @@ it.each(["BASICS", "DEDUCTION", "MANIAC", "SPECIAL_MODES"] as const)(
     render(<MobileControllerView gameState={state} playerRole={state.currentTurn} onDispatchAction={vi.fn()} />);
     for (const step of TUTORIAL_STEPS_CONFIG[moduleId]) {
       if (step.buttonLabel && step.activeTurn === state.currentTurn && step.gameMode === state.mode) {
-        expect(screen.getByRole("button", { name: step.buttonLabel })).toBeDefined();
+        expect(screen.getByText(step.buttonLabel).closest("button")).not.toBeNull();
       }
     }
   }

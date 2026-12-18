@@ -1,3 +1,4 @@
+import { TROPHIES_REQUIRED, spyGoal } from "../../constants/gameRules";
 import React, { useState, useEffect, useMemo, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { App as CapApp } from '@capacitor/app';
@@ -118,7 +119,7 @@ export interface TvBoardViewProps {
   isAIThinking?: boolean;
   roomCode?: string;
   morseCode?: string;
-  players?: Record<string, { nickname: string; isHost?: boolean }>;
+  players?: Record<string, { nickname: string; role?: string; isHost?: boolean }>;
 }
 
 const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label, className = "" }) => (
@@ -782,7 +783,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   let detectiveTarget = 1;
 
   if (isSecretService) {
-    killerTarget = gameState?.spyTargetTrophies ?? 3;
+    killerTarget = gameState?.spyTargetTrophies ?? spyGoal(spies.length);
     detectiveTarget = killerTarget;
   } else if (gameState?.mode === 'LINE_UP') {
     killerScore = gameState?.duelPenalties?.KILLER ?? 0;
@@ -791,14 +792,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     detectiveTarget = 3;
   } else if (gameState?.mode === 'THIEF_HUNT') {
     killerScore = gameState?.trophiesKiller ?? 0;
-    killerTarget = 10;
-    detectiveScore = gameState?.winner === 'DETECTIVE' ? 1 : 0;
-    detectiveTarget = 1;
+    killerTarget = TROPHIES_REQUIRED;
   } else if (gameState?.mode === 'MANIAC_VS_OPERATIVE') {
     killerScore = gameState?.killCount ?? 0;
     killerTarget = 4;
-    detectiveScore = gameState?.winner === 'DETECTIVE' ? 1 : 0;
-    detectiveTarget = 1;
   }
 
   const activeTurnName = useMemo(() => {
@@ -922,8 +919,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         ];
       }
       return [
-        { name: 'ВЫЗОВ ПАТРУЛЯ', desc: 'Оцепление сектора и допрос жителей', badge: 'ДОСТУПНО', icon: <ActionIcons.Patrol className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ЗАДЕРЖАНИЕ', desc: 'Поимка грабителя с поличным', badge: '1 ПОПЫТКА', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: 'ВЫЗОВ ПАТРУЛЯ', desc: 'Заменить патрульного. Грабитель получит 1 сокровище', badge: 'ДОСТУПНО', icon: <ActionIcons.Patrol className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: 'ЗАДЕРЖАНИЕ', desc: 'Поимка грабителя с поличным', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
       ];
     }
     if (gameState?.mode === 'SECRET_SERVICE') {
@@ -936,7 +933,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     if (gameState?.mode === 'LINE_UP') {
       return [
         { name: 'ВОПРОС', desc: 'Выяснение примет подозреваемого', badge: 'ДОСТУПНО', icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ОБВИНЕНИЕ', desc: 'Окончательное задержание на очной ставке', badge: '1 ПОПЫТКА', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: 'ОБВИНЕНИЕ', desc: 'Назвать тайную личность соперника', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
       ];
     }
     if (isKillerTurn) {
@@ -948,31 +945,21 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     }
     return [
       { name: 'ПРОВЕРКА АЛИБИ', desc: 'Опрос свидетеля в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Exonerate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-      { name: 'ЗАДЕРЖАНИЕ', desc: 'Задержание подозреваемого маньяка', badge: '1 ПОПЫТКА', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+      { name: 'ЗАДЕРЖАНИЕ', desc: 'Задержание подозреваемого маньяка', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
     ];
   }, [gameState?.mode, isKillerTurn]);
 
   if (isVictoryScreenVisible) {
     const { winningSpy, opponentSpy } = getSpyFinalists(gameState);
-    const isKillerWinner = gameState.winner === 'KILLER' || Boolean(winningSpy && spies[0]?.id === winningSpy.id);
+    const isKillerWinner = winningSpy ? spies[0]?.id === winningSpy.id : gameState.winner === 'KILLER';
     const leftSpy = isKillerWinner ? winningSpy : opponentSpy;
     const rightSpy = isKillerWinner ? opponentSpy : winningSpy;
-    const killerTargetId =
-      leftSpy?.secretId ||
-      gameState.killerSecretId ||
-      (gameState as any).killerId ||
-      (gameState as any).criminalId;
-    let finalKillerChar = flatCards.find((c) => c.id === killerTargetId);
-    if (!finalKillerChar && flatCards.length > 0) {
-      finalKillerChar = flatCards.find((c) => c.isAlive) || flatCards[0];
-    }
-    const finalDetectiveChar =
-      flatCards.find((c) => c.id === (rightSpy?.secretId ?? gameState.detectiveSecretId)) ||
-      flatCards.find((c) => c.id !== finalKillerChar?.id);
+    const finalKillerChar = flatCards.find(c => c.id === (leftSpy?.secretId ?? gameState.killerSecretId));
+    const finalDetectiveChar = flatCards.find(c => c.id === (rightSpy?.secretId ?? gameState.detectiveSecretId));
 
     const playerList = Object.values(players || {});
-    const killerNickname = playerList.find((p) => p.isHost)?.nickname || 'Преступник';
-    const detectiveNickname = playerList.find((p) => !p.isHost)?.nickname || 'Детектив';
+    const killerNickname = gameState.tvFinalNames?.KILLER || playerList.find(p => p.role === 'KILLER')?.nickname || 'Преступник';
+    const detectiveNickname = gameState.tvFinalNames?.DETECTIVE || playerList.find(p => p.role === 'DETECTIVE')?.nickname || 'Детектив';
 
     const chronicle = summarizeCase(gameState);
     const elapsedTime = (gameState as any).elapsedTime || (gameState as any).matchDuration || '--:--';
@@ -1045,7 +1032,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 <div className="leading-tight">
                   <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{killerRoleName}</span>
                   <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-rose-400">
-                    {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : isSecretService ? 'КОМПРОМАТА' : 'ЖЕРТВ'}</span>
+                    {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : gameState?.mode === 'LINE_UP' ? 'ШТРАФОВ' : 'ЖЕРТВ'}</span>
                   </span>
                 </div>
               </div>
@@ -1054,9 +1041,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                 <span className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
                 <div className="leading-tight">
                   <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{detectiveRoleName}</span>
-                  <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-blue-400">
-                    {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} {gameState?.mode === 'THIEF_HUNT' ? 'ПАТРУЛЕЙ' : isSecretService ? 'КОМПРОМАТА' : 'ОПРАВДАНО'}</span>
-                  </span>
+                  {gameState?.mode === 'LINE_UP' && (
+                    <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-blue-400">
+                      {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} ШТРАФОВ</span>
+                    </span>
+                  )}
                 </div>
               </div>
             </>

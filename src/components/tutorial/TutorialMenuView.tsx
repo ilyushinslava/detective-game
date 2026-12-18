@@ -7,6 +7,7 @@ import { TUTORIAL_MODULES_LIST } from "./tutorialProgress";
 export interface TutorialMenuViewProps {
   completedModules: CanonicalTutorialModule[];
   isRewardClaimed: boolean;
+  claimState?: "idle" | "pending" | "failed";
   onStartModule: (module: CanonicalTutorialModule) => void;
   onExit: () => void;
   onFinish: () => void;
@@ -15,6 +16,7 @@ export interface TutorialMenuViewProps {
 export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
   completedModules,
   isRewardClaimed,
+  claimState,
   onStartModule,
   onExit,
   onFinish,
@@ -158,12 +160,14 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               <Button
                 variant="law"
                 fullWidth
+                disabled={claimState === "pending"}
                 onClick={onFinish}
                 data-testid="tutorial-main-action-btn"
                 icon={<Icons.Coin className="w-4 h-4 text-amber-300" />}
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
-                Завершить курс (+500 монет)
+                {claimState === "pending" ? "Проверяем начисление…" : claimState === "failed"
+                  ? "Начисление не подтверждено. Повторить" : "Завершить курс (+500 монет)"}
               </Button>
             )
           ) : (

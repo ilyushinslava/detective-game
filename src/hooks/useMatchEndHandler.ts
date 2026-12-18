@@ -1,3 +1,4 @@
+import { spyGoal } from "../constants/gameRules";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
@@ -73,7 +74,7 @@ export function useMatchEndHandler({
             : (gameState.activeSpyIndex ?? 0);
         const mySpy = gameState.spies?.[mySpyIndex];
         isLocalWin =
-          (mySpy?.trophies ?? 0) >= (gameState.spyTargetTrophies ?? 3);
+          (mySpy?.trophies ?? 0) >= (gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length));
         localRole = "DETECTIVE";
       } else {
         isLocalWin =

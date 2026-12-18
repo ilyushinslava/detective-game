@@ -1,3 +1,4 @@
+import { spyGoal } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
@@ -173,7 +174,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ? state.spies.findIndex((s) => targetSpyId ? s.id === targetSpyId : s.id !== state.spies?.[attackerIndex]?.id)
           : -1;
 
-        const targetTrophies = state.spyTargetTrophies ?? 4;
+        const targetTrophies = state.spyTargetTrophies ?? spyGoal(state.spies?.length);
         let nextSpies = state.spies ? [...state.spies] : [];
 
         if (nextSpies[attackerIndex]) {

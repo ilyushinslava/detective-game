@@ -10,9 +10,9 @@ import type { GameState } from "../../../types/game";
 import { useMatchEndHandler } from "../../../hooks/useMatchEndHandler";
 import { DUEL_QUESTIONS } from "../../../constants/duelQuestions";
 import { DUEL_CHARACTERS } from "../../../constants/duelCharacters";
-import { TURN_TIME_LIMIT_MS } from "../../../constants/gameRules";
+import { TROPHIES_REQUIRED, TURN_TIME_LIMIT_MS } from "../../../constants/gameRules";
 import { MobileControllerView } from "../MobileControllerView";
-import { createInitialState } from "../../../utils/gameLogic";
+import { createInitialState, getAdjacentCharacters } from "../../../utils/gameLogic";
 import { Capacitor } from "@capacitor/core";
 
 const noop = () => {};
@@ -36,6 +36,17 @@ describe("LINE_UP — граница экрана и матча", () => {
     gameTimerService.reset();
     vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("после смены хода ошибочно обвинённый жив и исключён", () => {
+    const state = createInitialState("LINE_UP", "PVP", "DETECTIVE");
+    const id = state.board.flat().find(c => c.id !== state.killerSecretId && c.id !== state.detectiveSecretId)!.id;
+    const next = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: id } });
+    expect(next.currentTurn).toBe("KILLER");
+    expect(next.board.flat().find(c => c.id === id)?.isAlive).toBe(true);
+    render(<DuelScreen gameState={next} onBackToMenu={noop} onRematch={noop} onDispatchAction={noop} />);
+    expect(screen.getByText("ИСКЛЮЧЁН")).toBeDefined();
+    expect(screen.queryByText("УБИТ")).toBeNull();
   });
 
   it("каждый ID каталога даёт ответ по признакам секрета и передаёт ход", () => {
@@ -211,7 +222,21 @@ describe("MobileControllerView Component", () => {
 
     expect(screen.getByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeDefined();
     expect(screen.getByRole("button", { name: /Маневр/i })).toBeDefined();
-    expect(screen.getByText(/Ликвидация/i)).toBeDefined();
+    expect(screen.getByText(/Ликвидация/i).closest("button")?.disabled).toBe(true);
+  });
+
+  it("пульт показывает цель Грабителя и блокирует пустую руку", () => {
+    const state = createInitialState("THIEF_HUNT", "ONLINE", "KILLER");
+    state.killerHand = [];
+    const robbed = getAdjacentCharacters(state.board, state.killerSecretId)[0];
+    robbed.isRobbed = true;
+    render(<MobileControllerView gameState={state} playerRole="KILLER" onDispatchAction={vi.fn()} />);
+    expect(screen.getByText("Украдено: 0/" + TROPHIES_REQUIRED)).toBeDefined();
+    expect(screen.getByText(/Конспирация/i).closest("button")?.disabled).toBe(true);
+    fireEvent.click(screen.getByRole("button", { name: robbed.name }));
+    const steal = screen.getByText("Кража").closest("button");
+    expect(steal?.disabled).toBe(true);
+    expect(steal?.title).toBe("Уже ограблен");
   });
 
   it("dispatches canonical SHIFT_BOARD with BACKWARD direction when shifting left", () => {
@@ -364,7 +389,7 @@ describe("MobileControllerView Component", () => {
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
   });
 
-  it("allows selecting player's own card in 3x3 radar grid", () => {
+  it("своя карта видна, но не выбирается для ликвидации", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
 
@@ -383,9 +408,9 @@ describe("MobileControllerView Component", () => {
     const centerCardContainer = youBadge.closest(".cursor-pointer");
     expect(centerCardContainer).toBeDefined();
 
-    // Clicking center card is enabled and marks it as target
     fireEvent.click(centerCardContainer!);
-    expect(centerCardContainer?.getAttribute("data-selected")).toBe("true");
+    expect(centerCardContainer?.getAttribute("data-selected")).toBeNull();
+    expect(screen.getByText(/Ликвидация/i).closest("button")?.disabled).toBe(true);
   });
 
   it("opens DetectiveNotebookModal when clicking БЛОКНОТ button both on turn and waiting screen", () => {

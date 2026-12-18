@@ -67,6 +67,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
     { id: "BASE", label: "Базовые" },
     { id: "MANIAC", label: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE },
     { id: "THIEF", label: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT },
+    { id: "LINE_UP", label: CANONICAL_GAME_MODE_NAMES.LINE_UP },
     { id: "SECRET_SERVICE", label: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE },
   ];
 

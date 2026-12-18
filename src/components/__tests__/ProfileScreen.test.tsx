@@ -106,7 +106,7 @@ describe("ProfileScreen", () => {
   it("вызывает открытие настроек", () => {
     const mockOnOpenSettings = vi.fn();
     render(<ProfileScreen profile={defaultProfile} onUpdateProfile={vi.fn()} onOpenSettings={mockOnOpenSettings} />);
-    const settingsBtn = screen.getAllByRole("button", { name: /Settings/i })[0];
+    const settingsBtn = screen.getAllByRole("button", { name: /Настройки|Settings/i })[0];
     fireEvent.click(settingsBtn);
     expect(mockOnOpenSettings).toHaveBeenCalled();
   });

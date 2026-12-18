@@ -56,6 +56,28 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     signInBtn: "Войти",
     checking: "Проверка...",
     cancel: "Отмена",
+    createProfileTitle: "СОЗДАНИЕ ПРОФИЛЯ",
+    recoveryFormTitle: "СЕКРЕТНЫЙ ФОРМУЛЯР",
+    createProfileTab: "Создать профиль",
+    signInTab: "Вход",
+    createProfileDescAnon: "Привяжите логин и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь.",
+    createProfileDescAuth: "Задайте логин и пароль для доступа к профилю на любых устройствах.",
+    callsignLabel: "ПОЗЫВНОЙ / ИМЯ",
+    currentIdentity: "Текущая личность",
+    recoveryLoginLabel: "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID",
+    recoveryKeyLabel: "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА",
+    newPasswordOptional: "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)",
+    hidePassword: "Скрыть пароль",
+    showPassword: "Показать пароль",
+    backToPasswordLogin: "← Войти по паролю",
+    recoverByKey: "Восстановить по резервному ключу",
+    consentPrefix: "Я согласен с",
+    termsOfUse: "Пользовательским соглашением",
+    and: "и",
+    privacyPolicy: "Политикой конфиденциальности",
+    saveAndActivate: "СОХРАНИТЬ И АКТИВИРОВАТЬ",
+    restoreAccess: "ВОССТАНОВИТЬ ДОСТУП",
+    defaultAgent: "Агент",
     errors: {
       enterLogin: "Введите логин",
       cyrillic: "Логин не должен содержать кириллицу (только латиница и цифры)",
@@ -65,6 +87,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       passwordLength: "Пароль должен содержать не менее 6 символов",
       invalidCredentials: "Неверный логин или пароль",
       networkError: "Ошибка подключения",
+      enterRecoveryIdentifier: "Укажите логин, позывной или ID агента",
+      enterRecoveryKey: "Введите резервный ключ доступа (NOIR-XXXX-XXXX)",
+      recoveryUnavailable: "Функция восстановления недоступна",
+      invalidRecoveryKey: "Неверный идентификатор или резервный ключ доступа",
+      acceptConsent: "Примите Пользовательское соглашение и Политику конфиденциальности",
+      linkAccountError: "Ошибка привязки аккаунта",
     },
   };
 
@@ -93,8 +121,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         return user.user_metadata.agent_name || user.user_metadata.login;
       }
     } catch {}
-    return "Агент";
-  }, [currentCallsign, user]);
+    return a.defaultAgent || "Агент";
+  }, [currentCallsign, user, a.defaultAgent]);
 
   useEffect(() => {
     if (isOpen) {
@@ -117,13 +145,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (tab === "SIGN_IN" && isRecoveryMode) {
       if (!login.trim()) {
-        setError("Укажите логин, позывной или ID агента");
+        setError(a.errors.enterRecoveryIdentifier || "Укажите логин, позывной или ID агента");
         soundManager.play("error");
         triggerHaptic("error");
         return;
       }
       if (!recoveryKeyInput.trim()) {
-        setError("Введите резервный ключ доступа (NOIR-XXXX-XXXX)");
+        setError(a.errors.enterRecoveryKey || "Введите резервный ключ доступа (NOIR-XXXX-XXXX)");
         soundManager.play("error");
         triggerHaptic("error");
         return;
@@ -139,14 +167,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       try {
         const res = recoverAccount
           ? await recoverAccount(login.trim(), recoveryKeyInput.trim(), password || undefined)
-          : { success: false, error: "Функция восстановления недоступна" };
+          : { success: false, error: a.errors.recoveryUnavailable || "Функция восстановления недоступна" };
         if (res.success) {
           soundManager.play("confirm");
           triggerHaptic("success");
           onSuccess?.();
           onClose();
         } else {
-          setError(res.error || "Неверный идентификатор или резервный ключ доступа");
+          setError(res.error || a.errors.invalidRecoveryKey || "Неверный идентификатор или резервный ключ доступа");
           soundManager.play("error");
           triggerHaptic("error");
         }
@@ -185,7 +213,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     }
 
     if (!isConsentAccepted) {
-      setError("Примите Пользовательское соглашение и Политику конфиденциальности");
+      setError(a.errors.acceptConsent || "Примите Пользовательское соглашение и Политику конфиденциальности");
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -207,7 +235,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           triggerHaptic("success");
           setStep("RECOVERY_KEY");
         } else {
-          setError(res.error || "Ошибка привязки аккаунта");
+          setError(res.error || a.errors.linkAccountError || "Ошибка привязки аккаунта");
           soundManager.play("error");
           triggerHaptic("error");
         }
@@ -271,9 +299,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       onClose={step === "RECOVERY_KEY" ? handleRecoveryKeyComplete : onClose}
       title={
         step === "RECOVERY_KEY"
-          ? "СЕКРЕТНЫЙ ФОРМУЛЯР"
+          ? (a.recoveryFormTitle || "СЕКРЕТНЫЙ ФОРМУЛЯР")
           : tab === "CREATE_PROFILE"
-          ? "СОЗДАНИЕ ПРОФИЛЯ"
+          ? (a.createProfileTitle || "СОЗДАНИЕ ПРОФИЛЯ")
           : a.signInTitle
       }
       maxWidth="max-w-md"
@@ -307,7 +335,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               }`}
             >
               <Icons.Shield />
-              <span>Создать профиль</span>
+              <span>{a.createProfileTab || "Создать профиль"}</span>
             </button>
 
             <button
@@ -323,7 +351,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   : "text-zinc-400 hover:text-zinc-200 bg-transparent border border-transparent"
               }`}
             >
-              <span>Вход</span>
+              <span>{a.signInTab || "Вход"}</span>
             </button>
           </div>
 
@@ -334,8 +362,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <p className="text-[11px] font-sans text-zinc-400 leading-relaxed">
                 {tab === "CREATE_PROFILE"
                   ? isAnonymous
-                    ? "Привяжите логин и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь."
-                    : "Задайте логин и пароль для доступа к профилю на любых устройствах."
+                    ? (a.createProfileDescAnon || "Привяжите логин и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь.")
+                    : (a.createProfileDescAuth || "Задайте логин и пароль для доступа к профилю на любых устройствах.")
                   : a.signInDesc}
               </p>
 
@@ -344,10 +372,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div>
                   <div className="flex items-center justify-between mb-1">
                     <label htmlFor="auth-callsign" className="text-[11px] font-sans font-bold uppercase text-zinc-400">
-                      ПОЗЫВНОЙ / ИМЯ
+                      {a.callsignLabel || "ПОЗЫВНОЙ / ИМЯ"}
                     </label>
                     <span className="text-[11px] font-sans text-blue-400 uppercase tracking-wider">
-                      Текущая личность
+                      {a.currentIdentity || "Текущая личность"}
                     </span>
                   </div>
                   <Input
@@ -356,7 +384,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     value={callsign}
                     readOnly
                     disabled
-                    aria-label="ПОЗЫВНОЙ / ИМЯ"
+                    aria-label={a.callsignLabel || "ПОЗЫВНОЙ / ИМЯ"}
                     className="bg-black/40 border-white/5 text-base font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
                   />
                 </div>
@@ -365,7 +393,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
               <div className="auth-field relative pb-9">
                 <label htmlFor="auth-login" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {tab === "SIGN_IN" && isRecoveryMode ? "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID" : a.login}
+                  {tab === "SIGN_IN" && isRecoveryMode ? (a.recoveryLoginLabel || "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID") : a.login}
                 </label>
                 <Input
                   id="auth-login"
@@ -393,7 +421,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {tab === "SIGN_IN" && isRecoveryMode && (
                 <div className="relative pb-3">
                   <label htmlFor="auth-recovery-key" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                    РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
+                    {a.recoveryKeyLabel || "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
                   </label>
                   <Input
                     id="auth-recovery-key"
@@ -415,7 +443,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {/* Стеклянное поле ввода Пароля с кнопкой-глазом и резервированием места под ошибку */}
               <div className="auth-field relative pb-9">
                 <label htmlFor="auth-password" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {tab === "SIGN_IN" && isRecoveryMode ? "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)" : a.password}
+                  {tab === "SIGN_IN" && isRecoveryMode ? (a.newPasswordOptional || "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)") : a.password}
                 </label>
                 <div className="relative">
                   <Input
@@ -434,9 +462,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   <button
                     type="button"
                     onClick={() => setShowPassword(!showPassword)}
-                    aria-label={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                    aria-label={showPassword ? (a.hidePassword || "Скрыть пароль") : (a.showPassword || "Показать пароль")}
                     className="absolute right-0.5 top-1/2 -translate-y-1/2 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-neo-card-compact text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-                    title={showPassword ? "Скрыть пароль" : "Показать пароль"}
+                    title={showPassword ? (a.hidePassword || "Скрыть пароль") : (a.showPassword || "Показать пароль")}
                   >
                     {showPassword ? <Icons.EyeOff /> : <Icons.Eye />}
                   </button>
@@ -466,7 +494,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     }}
                     className="min-h-[44px] inline-flex items-center px-1 rounded-neo-card-compact text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                   >
-                    {isRecoveryMode ? "← Войти по паролю" : "Восстановить по резервному ключу"}
+                    {isRecoveryMode ? (a.backToPasswordLogin || "← Войти по паролю") : (a.recoverByKey || "Восстановить по резервному ключу")}
                   </button>
                 </div>
               )}
@@ -484,7 +512,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 className="mt-0.5 h-4 w-4 rounded border-white/20 bg-black/40 text-accent-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 shrink-0 cursor-pointer"
               />
               <span>
-                Я согласен с{" "}
+                {a.consentPrefix || "Я согласен с"}{" "}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -494,9 +522,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                   className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer rounded-neo-card-compact focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                 >
-                  Пользовательским соглашением
+                  {a.termsOfUse || "Пользовательским соглашением"}
                 </button>{" "}
-                и{" "}
+                {a.and || "и"}{" "}
                 <button
                   type="button"
                   onClick={(e) => {
@@ -506,7 +534,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   }}
                   className="text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer rounded-neo-card-compact focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                 >
-                  Политикой конфиденциальности
+                  {a.privacyPolicy || "Политикой конфиденциальности"}
                 </button>{" "}
                 (16+)
               </span>
@@ -524,9 +552,9 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 {isLoading
                   ? a.checking
                   : tab === "CREATE_PROFILE"
-                  ? "СОХРАНИТЬ И АКТИВИРОВАТЬ"
+                  ? (a.saveAndActivate || "СОХРАНИТЬ И АКТИВИРОВАТЬ")
                   : isRecoveryMode
-                  ? "ВОССТАНОВИТЬ ДОСТУП"
+                  ? (a.restoreAccess || "ВОССТАНОВИТЬ ДОСТУП")
                   : a.signInBtn}
               </Button>
 

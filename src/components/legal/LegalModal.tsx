@@ -224,7 +224,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <li className="flex items-start gap-1.5">
                 <span className="text-blue-400 font-bold">•</span>
                 <span>
-                  <strong className="text-zinc-200">Шрифты:</strong> В проекте используются шрифты Inter, Oswald, Rajdhani и JetBrains Mono, распространяемые по открытой лицензии SIL Open Font License, Version 1.1, без обращения к внешним CDN-серверам шрифтов.
+                  <strong className="text-zinc-200">Шрифты:</strong> В проекте используются шрифты Inter, Oswald и JetBrains Mono, распространяемые по открытой лицензии SIL Open Font License, Version 1.1, без обращения к внешним CDN-серверам шрифтов.
                 </span>
               </li>
             </ul>

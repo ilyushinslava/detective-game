@@ -34,10 +34,10 @@ export interface ProfileScreenProps {
   onBack?: () => void;
 }
 
-const profileTabs = [
-  { id: "overview", label: "Сводка", Icon: ProfileIcons.User },
-  { id: "modes", label: "Режимы", Icon: ProfileIcons.Activity },
-  { id: "achievements", label: "Награды", Icon: ProfileIcons.Award },
+const PROFILE_TABS_META = [
+  { id: "overview", defaultLabel: "Сводка", Icon: ProfileIcons.User },
+  { id: "modes", defaultLabel: "Режимы", Icon: ProfileIcons.Activity },
+  { id: "achievements", defaultLabel: "Награды", Icon: ProfileIcons.Award },
 ] as const;
 
 export const ProfileScreen: React.FC<ProfileScreenProps> = ({
@@ -85,6 +85,28 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     password: 'Пароль',
     protectAccount: 'Защитить аккаунт',
     saving: 'Сохранение...',
+    tabs: {
+      overview: 'Сводка',
+      modes: 'Режимы',
+      achievements: 'Награды',
+    },
+    defaultCallsign: 'Агент',
+    idCopied: 'ID скопирован в буфер обмена',
+    invalidCallsign: 'Недопустимый позывной',
+    levelShort: 'УР.',
+    cloudProfile: 'Облачный профиль',
+    localProfile: 'Локальный профиль',
+    copyIdTitle: 'Скопировать ID в буфер обмена',
+    copy: 'Копировать',
+    coins: 'МОНЕТЫ',
+    deleteData: 'Удалить данные',
+    deleteAccountTitle: 'Удаление аккаунта',
+    deleteAccountConfirm: 'Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.',
+    cancel: 'Отмена',
+    deleting: 'Удаление...',
+    delete: 'Удалить',
+    accountDeleted: 'Аккаунт и локальные данные удалены',
+    deleteAccountError: 'Не удалось удалить аккаунт',
     modes: {
       MANIAC_VS_OPERATIVE: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE,
       THIEF_HUNT: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT,
@@ -92,10 +114,14 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       LINE_UP: CANONICAL_GAME_MODE_NAMES.LINE_UP,
     },
   };
+  const profileTabs = PROFILE_TABS_META.map((tab) => ({
+    ...tab,
+    label: p.tabs?.[tab.id] || tab.defaultLabel,
+  }));
 
   const [isEditing, setIsEditing] = useState(false);
   const [isCallsignOpen, setIsCallsignOpen] = useState(false);
-  const callsign = profile.agentName || profile.nickname || 'Агент';
+  const callsign = profile.agentName || profile.nickname || p.defaultCallsign || 'Агент';
   const [nicknameInput, setNicknameInput] = useState(profile.agentName || profile.nickname || '');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
@@ -161,7 +187,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       }
       soundManager.play("click");
       triggerHaptic("success");
-      setToastMessage("ID скопирован в буфер обмена");
+      setToastMessage(p.idCopied || "ID скопирован в буфер обмена");
     } catch (err) {
       console.error("Ошибка при копировании ID:", err);
     }
@@ -187,7 +213,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     if (!validation.isValid) {
       soundManager.play('deny');
       triggerHaptic('error');
-      setNicknameError(validation.error || 'Недопустимый позывной');
+      setNicknameError(validation.error || p.invalidCallsign || 'Недопустимый позывной');
       return;
     }
     setNicknameError(null);
@@ -268,8 +294,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 onOpenSettings();
               }}
-              aria-label="Settings"
-              title="Settings"
+              aria-label={t.settings?.title || "Настройки"}
+              title={t.settings?.title || "Настройки"}
               className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-neo-glass/[0.04] border border-white/10 hover:border-white/20 hover:bg-white/[0.08] active:scale-95 flex items-center justify-center text-zinc-300 hover:text-white transition-[transform,background-color,border-color,color] cursor-pointer touch-manipulation"
             >
               <ProfileIcons.Settings className="w-5 h-5" />
@@ -309,7 +335,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </button>
               </div>
               <span className="neo-agent-sticker absolute -bottom-1.5 -right-1.5 z-20">
-                УР. {profile.level || 1}
+                {p.levelShort || 'УР.'} {profile.level || 1}
               </span>
             </div>
 
@@ -324,7 +350,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   data-testid="profile-storage-mode-badge"
                   className="inline-flex items-center gap-1 font-bold uppercase text-blue-300"
                 >
-                  {isSupabaseConfigured ? 'Облачный профиль' : 'Локальный профиль'}
+                  {isSupabaseConfigured ? (p.cloudProfile || 'Облачный профиль') : (p.localProfile || 'Локальный профиль')}
                 </span>
               </div>
 
@@ -400,18 +426,18 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               type="button"
               disabled={!profile.id}
               onClick={() => handleCopyUserId(profile.id)}
-              title="Скопировать ID в буфер обмена"
+              title={p.copyIdTitle || "Скопировать ID в буфер обмена"}
               className="w-full min-h-[44px] inline-flex items-center justify-between gap-2 px-2 py-1.5 rounded-neo-control hover:bg-white/[0.06] active:scale-[0.99] text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
             >
               <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
-                <span className="text-zinc-500 text-[11px] font-mono shrink-0">ID:</span>
+                <span className="text-zinc-400 text-[11px] font-mono shrink-0">ID:</span>
                 <span className="text-zinc-200 text-[11px] sm:text-xs font-mono font-medium whitespace-nowrap overflow-x-auto custom-scrollbar">
                   {profile.id || "—"}
                 </span>
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-300 shrink-0">
                 <ProfileIcons.Copy className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span className="hidden xs:inline">Копировать</span>
+                <span className="hidden xs:inline">{p.copy || 'Копировать'}</span>
               </span>
             </button>
           </div>
@@ -419,7 +445,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
           {/* Полоса ключевых метрик */}
           <div className="border-t border-white/10 grid grid-cols-3 bg-background-main/50">
             <div className="px-2.5 py-2 sm:px-4 border-r border-white/10">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
                 {p.rating}
               </div>
               <div className="text-base sm:text-xl font-display font-black text-blue-200 leading-tight mt-0.5 tabular-nums">
@@ -427,8 +453,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </div>
             <div className="px-2.5 py-2 sm:px-4 border-r border-white/10">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
-                МОНЕТЫ
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
+                {p.coins || 'МОНЕТЫ'}
               </div>
               <div className="text-base sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1 tabular-nums">
                 <ProfileIcons.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -436,7 +462,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
             </div>
             <div className="px-2.5 py-2 sm:px-4">
-              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-500">
+              <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
                 {p.winrate}
               </div>
               <div className="text-base sm:text-xl font-display font-black text-white leading-tight mt-0.5 tabular-nums">
@@ -526,7 +552,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 }}
                 className="min-h-[44px] px-3 text-[11px] font-bold uppercase tracking-wider text-rose-400 border border-rose-500/25 bg-rose-950/15 hover:bg-rose-950/30 shrink-0"
               >
-                Удалить данные
+                {p.deleteData || 'Удалить данные'}
               </Button>
             </div>
           </div>
@@ -558,13 +584,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             setDeleteError(null);
           }
         }}
-        title="Удаление аккаунта"
+        title={p.deleteAccountTitle || "Удаление аккаунта"}
         variant="danger"
         maxWidth="max-w-sm"
       >
         <div className="flex flex-col gap-3 text-left">
           <p className="text-xs font-sans text-rose-200 leading-relaxed">
-            Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены.
+            {p.deleteAccountConfirm || "Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены."}
           </p>
           {deleteError && (
             <p className="text-xs font-mono text-rose-400">{deleteError}</p>
@@ -581,7 +607,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
             >
-              Отмена
+              {p.cancel || 'Отмена'}
             </Button>
             <Button
               variant="danger"
@@ -596,16 +622,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   soundManager.play('confirm');
                   triggerHaptic('success');
                   setIsDeleteConfirmOpen(false);
-                  setToastMessage("Аккаунт и локальные данные удалены");
+                  setToastMessage(p.accountDeleted || "Аккаунт и локальные данные удалены");
                 } else {
                   soundManager.play('error');
                   triggerHaptic('error');
-                  setDeleteError(res.error || "Не удалось удалить аккаунт");
+                  setDeleteError(res.error || p.deleteAccountError || "Не удалось удалить аккаунт");
                 }
               }}
               className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
             >
-              {isDeletingAccount ? "Удаление..." : "Удалить"}
+              {isDeletingAccount ? (p.deleting || "Удаление...") : (p.delete || "Удалить")}
             </Button>
           </div>
         </div>

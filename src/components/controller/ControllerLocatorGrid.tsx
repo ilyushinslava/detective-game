@@ -89,7 +89,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
               type="button"
               data-testid="selected-target-stamp-btn"
               onClick={(e) => onCycleDossierStamp(selectedTargetId, e)}
-              className={`inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1 -my-2 rounded-neo-badge border text-xs font-mono font-bold uppercase tracking-wider transition cursor-pointer active:scale-95 ${
+              className={`inline-flex items-center justify-center gap-1 min-h-[44px] min-w-[44px] px-2.5 py-1 -my-2 rounded-neo-badge border text-xs font-mono font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer active:scale-95 motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                 marks[selectedTargetId] === 'CLEARED'
                   ? 'bg-blue-600/20 border-blue-600 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.3)]'
                   : 'bg-background-surface border-white/15 text-zinc-300 hover:text-white'
@@ -116,7 +116,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                 triggerHaptic('light');
                 setActiveLocatorAnchorId(null);
               }}
-              className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+              className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                 !activeLocatorAnchorId
                   ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
                   : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
@@ -135,7 +135,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                     triggerHaptic('light');
                     setActiveLocatorAnchorId(officerId);
                   }}
-                  className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition cursor-pointer ${
+                  className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                     isActiveAnchor
                       ? 'bg-blue-950/90 border-blue-400 text-blue-100 shadow-[0_0_10px_rgba(37,99,235,0.35)]'
                       : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'

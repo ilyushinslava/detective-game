@@ -1126,6 +1126,7 @@ button.neo-card-interactive:active:not(:disabled) {
 @media (prefers-reduced-motion: reduce) {
   .neo-control,
   .neo-btn,
+  .neo-tab,
   .neo-clearance-tag,
   .neo-dossier-folder,
   .neo-card-interactive {

@@ -201,7 +201,7 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
               triggerHaptic('light');
               onCancel();
             }}
-            className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation select-none enabled:active:scale-[0.98]"
+            className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation select-none enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
           >
             Отмена
           </button>
@@ -209,7 +209,7 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
             type="button"
             disabled={isAwaitingTurnEnd || isSubmittingAction || isConfirmDisabled}
             onClick={onConfirm}
-            className={`relative overflow-hidden min-h-[44px] py-3.5 pl-4 pr-3 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation select-none enabled:active:scale-[0.98] flex items-center justify-center gap-2 ${
+            className={`relative overflow-hidden min-h-[44px] py-3.5 pl-4 pr-3 neo-btn text-xs font-display font-bold uppercase tracking-wider text-white touch-manipulation select-none enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 flex items-center justify-center gap-2 ${
               pendingAction.isRed ? 'neo-button-danger' : 'neo-button-law'
             }`}
           >

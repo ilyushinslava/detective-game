@@ -170,7 +170,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               e.stopPropagation();
               setSelectedPhotoChar(null);
             }}
-            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer z-10"
+            className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 hover:border-white/30 rounded-full flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 transition-[transform,border-color,color] duration-150 cursor-pointer z-10"
           >
             <Icons.Close className="w-5 h-5 text-zinc-400" />
           </motion.button>

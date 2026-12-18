@@ -263,7 +263,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     }`}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
+                  <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
                     НЕТ ФОТО
                   </div>
                 )}
@@ -342,7 +342,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     }`}
                   />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-500 font-sans text-xs">
+                  <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
                     СЫЩИК
                   </div>
                 )}
@@ -401,7 +401,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   soundManager.play('click');
                   setRematchRoleAction(opt.id);
                 }}
-                className={`neo-btn min-h-[44px] px-3.5 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer ${
+                className={`neo-btn min-h-[44px] px-3.5 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                   isSelected
                     ? 'neo-btn-law text-blue-50 shadow-[0_0_15px_rgba(37,99,235,0.35)]'
                     : 'neo-btn-secondary text-zinc-300 hover:text-white'

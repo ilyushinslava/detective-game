@@ -1,0 +1,344 @@
+import { isActiveCharacter } from "../../constants/gameMeta";
+import type { Character, GameState, Role } from "../../types/game";
+import { areAdjacent, EMPTY_INTERROGATION } from "./boardCore";
+
+/** Карта пригодна как личность Оперативника: жива и без алиби. */
+function isValidIdentityCard(board: Character[][], id: string): boolean {
+  const ch = board.flat().find((c) => c.id === id);
+  return Boolean(ch && ch.isAlive && !ch.isExonerated);
+}
+
+/**
+ * Обрабатывает выстрел или ликвидацию цели преступником/маньяком.
+ * Управляет проверкой попадания в инспектора, набором 4 карт прикрытия,
+ * списком жертв и условиями досрочной победы сторон.
+ * @param state Текущее состояние матча
+ * @param targetId Идентификатор устраняемого персонажа
+ * @returns Обновленное состояние GameState с учетом потерь и проверки финала
+ */
+export function killCharacter(state: GameState, targetId: string): GameState {
+  if (state.winner) return state;
+
+  const targetChar = state.board.flat().find((c) => c.id === targetId);
+  if (!targetChar || !isActiveCharacter(targetChar)) return state;
+
+  let currentVictimList = state.victimList;
+  if (state.mode === "MANIAC_VS_OPERATIVE") {
+    const cleaned = [...state.victimList];
+    while (cleaned.length > 0) {
+      const firstVictimChar = state.board.flat().find((c) => c.id === cleaned[0]);
+      if (firstVictimChar && !firstVictimChar.isAlive) {
+        cleaned.shift();
+      } else {
+        break;
+      }
+    }
+    currentVictimList = cleaned;
+  }
+
+  const isAdjacent = areAdjacent(state.board, state.killerSecretId, targetId);
+  if (!isAdjacent) return state;
+
+  let killedName = "";
+  const newBoard = state.board.map((row) =>
+    row.map((c) => {
+      if (c.id === targetId) {
+        killedName = c.name;
+        return { ...c, isAlive: false };
+      }
+      return c;
+    }),
+  );
+
+  let newVictimList = [...currentVictimList];
+  let newEvidenceDeck = state.evidenceDeck.filter((id) => id !== targetId);
+  let newInspectorChoices = state.inspectorChoices ? [...state.inspectorChoices] : [];
+  const isTargetVictim = state.mode === "MANIAC_VS_OPERATIVE" && currentVictimList.length > 0 && targetId === currentVictimList[0];
+  const newKillCount = state.mode === "MANIAC_VS_OPERATIVE" ? (isTargetVictim ? state.killCount + 1 : state.killCount) : state.killCount + 1;
+
+  if (newInspectorChoices.includes(targetId)) {
+    newInspectorChoices = newInspectorChoices.filter((id) => id !== targetId);
+    while (newInspectorChoices.length < 4 && newEvidenceDeck.length > 0) {
+      const drawnId = newEvidenceDeck.shift()!;
+      const drawnChar = newBoard.flat().find((c) => c.id === drawnId);
+      if (
+        drawnChar &&
+        drawnChar.isAlive &&
+        drawnId !== state.killerSecretId &&
+        !newInspectorChoices.includes(drawnId)
+      ) {
+        newInspectorChoices.push(drawnId);
+      }
+    }
+  }
+
+  if (state.mode === "MANIAC_VS_OPERATIVE" && targetId === newVictimList[0]) {
+    newVictimList.shift();
+
+    while (newVictimList.length > 0) {
+      const nextId = newVictimList[0];
+      const nextChar = newBoard.flat().find((c) => c.id === nextId);
+      if (nextChar && !nextChar.isAlive) {
+        newVictimList.shift();
+      } else {
+        break;
+      }
+    }
+  }
+
+  let newDetectiveHand = [...state.detectiveHand];
+  let newDetectiveSecretId = state.detectiveSecretId;
+  let winner: Role | null = null;
+
+  if (state.mode === "MANIAC_VS_OPERATIVE") {
+    if (newDetectiveHand.includes(targetId)) {
+      newDetectiveHand = newDetectiveHand.filter((id) => id !== targetId);
+    }
+    if (targetId === state.detectiveSecretId) {
+      const validIndex = newDetectiveHand.findIndex((id) => isValidIdentityCard(newBoard, id));
+      if (validIndex !== -1) {
+        newDetectiveSecretId = newDetectiveHand.splice(validIndex, 1)[0];
+      } else {
+        winner = "KILLER";
+      }
+    }
+  } else {
+    if (targetId === state.detectiveSecretId) {
+      winner = "KILLER";
+    }
+  }
+
+  if (!winner) {
+    if (state.mode === "MANIAC_VS_OPERATIVE") {
+      if (newKillCount >= 4) {
+        winner = "KILLER";
+      }
+    }
+  }
+
+  let lastInterrogation = null;
+  let interrogationLog = "";
+
+  if (state.mode === "MANIAC_VS_OPERATIVE" && !winner) {
+    const isNear = areAdjacent(state.board, newDetectiveSecretId, targetId);
+    lastInterrogation = {
+      interrogator: "KILLER" as Role,
+      targetName: killedName,
+      isNear,
+    };
+    interrogationLog = ` Опрос свидетелей: Оперативник ${isNear ? "находился" : "НЕ находился"} рядом с убитым.`;
+  }
+
+  const interrogationRadar = (state.mode === "MANIAC_VS_OPERATIVE" && !winner)
+    ? { targetId, interrogatorIndex: 0 }
+    : null;
+
+  return {
+    ...state,
+    board: newBoard,
+    victimList: newVictimList,
+    evidenceDeck: newEvidenceDeck,
+    detectiveHand: newDetectiveHand,
+    inspectorChoices: newInspectorChoices,
+    detectiveSecretId: newDetectiveSecretId,
+    killCount: newKillCount,
+    winner,
+    currentTurn: "DETECTIVE",
+    blockedShift: null,
+    lastInterrogation,
+    interrogationRadar,
+    disguisedNotification: null,
+    log: [
+      ...state.log,
+      `Ликвидация: персонаж ${killedName} устранен.${
+        newDetectiveHand.length < state.detectiveHand.length
+          ? " Улика уничтожена!"
+          : ""
+      }${winner ? " Победа преступного мира!" : ""}${interrogationLog}`,
+    ],
+  };
+}
+
+export function exonerateFromHand(state: GameState, id: string): GameState {
+  if (!state.detectiveHand.includes(id)) return state;
+  const exTarget = state.board.flat().find((c) => c.id === id);
+  if (!exTarget || !isActiveCharacter(exTarget) || exTarget.isExonerated) return state;
+
+  let name = "";
+  const newBoard = state.board.map((row) =>
+    row.map((c) => {
+      if (c.id === id) {
+        name = c.name;
+        return { ...c, isExonerated: true };
+      }
+      return c;
+    }),
+  );
+
+  const nextHand = state.detectiveHand.filter(
+    (cardId) => cardId !== id && isValidIdentityCard(newBoard, cardId),
+  );
+  const nextDeck = state.evidenceDeck.filter((cardId) => cardId !== id);
+  const drawIndex = nextDeck.findIndex(
+    (cardId) => cardId !== state.killerSecretId && isValidIdentityCard(newBoard, cardId),
+  );
+  if (drawIndex !== -1) nextHand.push(nextDeck.splice(drawIndex, 1)[0]);
+  const noCardsLeft =
+    state.mode === "MANIAC_VS_OPERATIVE" &&
+    nextHand.length === 0 &&
+    !isValidIdentityCard(newBoard, state.detectiveSecretId);
+
+  const isNear = areAdjacent(state.board, state.killerSecretId, id);
+
+  return {
+    ...state,
+    board: newBoard,
+    detectiveHand: nextHand,
+    evidenceDeck: nextDeck,
+    winner: noCardsLeft ? "KILLER" : state.winner,
+    currentTurn: "KILLER",
+    blockedShift: null,
+    lastShift: null,
+    interrogationRadar: {
+      targetId: id,
+      interrogatorIndex: 0,
+    },
+    lastInterrogation: {
+      interrogator: "DETECTIVE",
+      targetName: name,
+      isNear,
+    },
+    log: [
+      ...state.log,
+      `Проверка алиби: с подозреваемого ${name} сняты обвинения.`,
+      `Опрос свидетелей: Маньяк ${isNear ? "находится" : "НЕ находится"} рядом.`,
+    ],
+  };
+}
+
+/**
+ * Выполняет смену тайной личности преступника (конспирацию).
+ * Извлекает верхнюю карту из колоды улик в качестве новой маскировки;
+ * при пустой колоде или в режиме маньяка действие блокируется.
+ * @param state Текущее состояние матча
+ * @returns Обновленное состояние GameState с новой личностью и пересчитанной колодой
+ */
+export function disguiseKiller(state: GameState): GameState {
+  if (
+    state.winner ||
+    state.mode === "MANIAC_VS_OPERATIVE" ||
+    state.evidenceDeck.length === 0
+  ) {
+    return state;
+  }
+
+  const nextDeck = [...state.evidenceDeck];
+  const drawnId = nextDeck.shift();
+
+  if (!drawnId) return state;
+
+  const drawnChar = state.board.flat().find((c) => c.id === drawnId);
+  const isAvailable =
+    Boolean(drawnChar && drawnChar.isAlive && !drawnChar.isExonerated && drawnId !== state.detectiveSecretId);
+
+  if (isAvailable) {
+    nextDeck.push(state.killerSecretId);
+    return {
+      ...state,
+      killerSecretId: drawnId,
+      evidenceDeck: nextDeck,
+      currentTurn: "DETECTIVE",
+      blockedShift: null,
+      ...EMPTY_INTERROGATION,
+      disguisedNotification: { roleName: "Маньяк", newSecretId: drawnId },
+      log: [...state.log, "Преступник успешно сменил облик и ушел в тень."],
+    };
+  }
+
+  nextDeck.push(drawnId);
+  return {
+    ...state,
+    evidenceDeck: nextDeck,
+    currentTurn: "DETECTIVE",
+    blockedShift: null,
+    ...EMPTY_INTERROGATION,
+    log: [
+      ...state.log,
+      "Провал конспирации: персонаж выбыл или недоступен для маскировки.",
+    ],
+  };
+}
+
+export function escapeManiac(state: GameState): GameState {
+  if (
+    state.winner ||
+    state.mode !== "MANIAC_VS_OPERATIVE" ||
+    state.evidenceDeck.length < 2
+  ) {
+    return state;
+  }
+
+  const nextDeck = [...state.evidenceDeck];
+  const validIndex = nextDeck.findIndex((id) => {
+    const ch = state.board.flat().find((c) => c.id === id);
+    return Boolean(
+      ch &&
+        ch.isAlive &&
+        !ch.isExonerated &&
+        id !== state.killerSecretId &&
+        id !== state.detectiveSecretId,
+    );
+  });
+
+  const drawnCandidateId = validIndex !== -1 ? nextDeck[validIndex] : null;
+  const victimCandidateId =
+    drawnCandidateId === null
+      ? undefined
+      : nextDeck.find((id) => {
+          const ch = state.board.flat().find((c) => c.id === id);
+          return Boolean(
+            ch &&
+              ch.isAlive &&
+              !ch.isExonerated &&
+              id !== drawnCandidateId &&
+              id !== state.killerSecretId &&
+              id !== state.detectiveSecretId &&
+              !state.victimList.includes(id),
+          );
+        });
+
+  if (drawnCandidateId !== null && victimCandidateId !== undefined) {
+    const drawnId = drawnCandidateId;
+    const newVictimId = victimCandidateId;
+    nextDeck.splice(nextDeck.indexOf(drawnId), 1);
+    nextDeck.splice(nextDeck.indexOf(newVictimId), 1);
+    nextDeck.push(state.killerSecretId);
+
+    return {
+      ...state,
+      killerSecretId: drawnId,
+      evidenceDeck: nextDeck,
+      victimList: [...state.victimList, newVictimId],
+      currentTurn: "DETECTIVE",
+      blockedShift: null,
+      ...EMPTY_INTERROGATION,
+      disguisedNotification: { roleName: "Маньяк", newSecretId: drawnId },
+      log: [
+        ...state.log,
+        "Маньяк успешно сбежал, сменил личность и добавил новую цель в список смертников!",
+      ],
+    };
+  } else {
+    return {
+      ...state,
+      evidenceDeck: nextDeck,
+      currentTurn: "DETECTIVE",
+      blockedShift: null,
+      ...EMPTY_INTERROGATION,
+      log: [
+        ...state.log,
+        "Провал побега: в резерве колоды не найдено доступных живых прикрытий.",
+      ],
+    };
+  }
+}

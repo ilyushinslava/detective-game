@@ -3,7 +3,6 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MainMenu } from "../MainMenu";
 import { PauseModal } from "../PauseModal";
-import { GameOverModal } from "../GameOverModal";
 import { I18nProvider } from "../../i18n/context";
 
 describe("Интерактивное взаимодействие с экранами (screensInteraction)", () => {
@@ -155,6 +154,7 @@ describe("Интерактивное взаимодействие с экран�
 
   describe("PauseModal", () => {
     it("Корректно обрабатывает кнопки возобновления, правил, DEV и выхода", () => {
+      const onClose = vi.fn();
       const onResume = vi.fn();
       const onOpenRules = vi.fn();
       const onOpenDevPanel = vi.fn();
@@ -163,16 +163,14 @@ describe("Интерактивное взаимодействие с экран�
       render(
         <PauseModal
           isOpen={true}
-          onClose={onResume}
+          onClose={onClose}
           onResume={onResume}
           onOpenRules={onOpenRules}
           onLeaveGame={onLeaveGame}
           onOpenDevPanel={onOpenDevPanel}
           isSfxEnabled={true}
-          isAmbientEnabled={true}
           isHapticsEnabled={true}
           onToggleSfx={vi.fn()}
-          onToggleAmbient={vi.fn()}
           onToggleHaptics={vi.fn()}
         />
       );
@@ -183,37 +181,12 @@ describe("Интерактивное взаимодействие с экран�
       fireEvent.click(screen.getByText(/Справочник правил/i));
       expect(onOpenRules).toHaveBeenCalledTimes(1);
 
+      fireEvent.click(screen.getByText(/Панель разработчика \(DEV\)/i));
+      expect(onClose).toHaveBeenCalledTimes(1);
+      expect(onOpenDevPanel).toHaveBeenCalledTimes(1);
+
       fireEvent.click(screen.getByText(/Покинуть игру/i));
       expect(onLeaveGame).toHaveBeenCalledTimes(1);
-    });
-  });
-
-  describe("GameOverModal", () => {
-    it("Отображает титулы ролей и вызывает onRestart и onExitToMenu", () => {
-      const onRestart = vi.fn();
-      const onExitToMenu = vi.fn();
-
-      render(
-        <GameOverModal
-          winner="KILLER"
-          mode="MANIAC_VS_OPERATIVE"
-          killer={{ id: "c1", name: "Руслан Громов", isAlive: true, isExonerated: false }}
-          detective={{ id: "c2", name: "Марк Воронов", isAlive: true, isExonerated: false }}
-          elapsedTime="02:15"
-          onRestart={onRestart}
-          onExitToMenu={onExitToMenu}
-        />
-      );
-
-      expect(screen.getByText(/Руслан Громов/i)).toBeDefined();
-      expect(screen.getByText(/Марк Воронов/i)).toBeDefined();
-      expect(screen.getByText(/02:15/i)).toBeDefined();
-
-      fireEvent.click(screen.getByText(/Новое расследование/i));
-      expect(onRestart).toHaveBeenCalledTimes(1);
-
-      fireEvent.click(screen.getByText(/В главное меню/i));
-      expect(onExitToMenu).toHaveBeenCalledTimes(1);
     });
   });
 });

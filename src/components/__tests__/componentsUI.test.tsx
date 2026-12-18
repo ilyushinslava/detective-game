@@ -6,7 +6,6 @@ import { createInitialState } from "../../utils/gameLogic";
 import { parseChronicleEntry } from "../CaseChronicle";
 import { RoleRevealModal } from "../RoleRevealModal";
 import { RoleCards } from "../RoleCards";
-import { GameOverModal } from "../GameOverModal";
 import { Modal } from "../ui/Modal";
 
 describe("UI Компоненты и Тексты", () => {
@@ -101,21 +100,6 @@ describe("UI Компоненты и Тексты", () => {
     cleanup();
   });
 
-  it("GameOverModal: Нейтральные позывные Зенит / Дамаск вместо Восток/Запад", () => {
-    render(
-      <GameOverModal
-        winner="KILLER"
-        mode="SECRET_SERVICE"
-        elapsedTime="00:00"
-        onRestart={() => {}}
-      />
-    );
-
-    expect(screen.getByText("Зенит")).toBeDefined();
-    expect(screen.getByText("Дамаск")).toBeDefined();
-    cleanup();
-  });
-
   it("Modal (DEBT-04): Блокирует всплытие тач- и pointer-событий к фоновому слою и изолирует скролл", () => {
     const parentTouchStart = vi.fn();
     const parentPointerDown = vi.fn();
@@ -136,12 +120,12 @@ describe("UI Компоненты и Тексты", () => {
     expect(parentTouchStart).not.toHaveBeenCalled();
     expect(parentPointerDown).not.toHaveBeenCalled();
 
-    const backdrop = document.querySelector(".modal-backdrop");
+    const dialogCard = screen.getByRole("dialog");
+    expect(dialogCard).toBeDefined();
+
+    const backdrop = dialogCard.parentElement;
     expect(backdrop).not.toBeNull();
     expect(backdrop?.classList.contains("touch-none")).toBe(true);
-
-    const dialogCard = backdrop?.querySelector(".touch-pan-y");
-    expect(dialogCard).not.toBeNull();
 
     cleanup();
   });

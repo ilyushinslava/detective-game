@@ -109,21 +109,17 @@ describe("InspectorChoiceModal", () => {
   });
 
   it("позволяет сворачивать модалку для осмотра поля", () => {
-    const { container } = render(<InspectorChoiceModal {...defaultProps} />);
+    render(<InspectorChoiceModal {...defaultProps} />);
     
-    const modalContainer = container.querySelector(".max-w-md");
-    expect(modalContainer?.className).not.toContain("translate-y-[110%]");
+    expect(screen.queryByRole("button", { name: /Выбор личности/i })).toBeNull();
 
-    const minimizeBtn = screen.getByText("Осмотреть поле").closest("button");
-    expect(minimizeBtn).toBeDefined();
+    const minimizeBtn = screen.getByRole("button", { name: /Осмотреть поле/i });
+    fireEvent.click(minimizeBtn);
 
-    fireEvent.click(minimizeBtn!);
-    expect(modalContainer?.className).toContain("translate-y-[110%]");
-
-    const restoreBtn = screen.getByText("Выбор личности").closest("button");
+    const restoreBtn = screen.getByRole("button", { name: /Выбор личности/i });
     expect(restoreBtn).toBeDefined();
 
-    fireEvent.click(restoreBtn!);
-    expect(modalContainer?.className).toContain("translate-y-0");
+    fireEvent.click(restoreBtn);
+    expect(screen.queryByRole("button", { name: /Выбор личности/i })).toBeNull();
   });
 });

@@ -159,4 +159,25 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
     expect(startBtnEnabled).toBeDefined();
     expect(startBtnEnabled.hasAttribute("disabled")).toBe(false);
   });
+
+  it("рендерит реальные баннеры режимов в TvLobbyView и позывные игроков без truncate", () => {
+    const { container } = render(
+      <TvLobbyView
+        roomCode="NOIR1"
+        morseCode="..-.-.."
+        players={{
+          p1: { nickname: "Инспектор Константин Громов", isHost: true },
+        }}
+        readyClients={new Set(["p1"])}
+      />
+    );
+
+    const imgs = Array.from(container.querySelectorAll("img")).map((el) => el.getAttribute("src") || "");
+    expect(imgs.some((src) => src.includes("/assets/modes/maniac-banner.webp"))).toBe(true);
+    expect(imgs.some((src) => src.includes("/assets/modes/thief-banner.webp"))).toBe(true);
+    expect(imgs.some((src) => src.includes("/assets/modes/secret-service-banner.webp"))).toBe(true);
+
+    const nickEl = screen.getByText("Инспектор Константин Громов");
+    expect(nickEl.className).not.toContain("truncate");
+  });
 });

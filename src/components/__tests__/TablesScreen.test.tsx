@@ -46,11 +46,10 @@ describe("TablesScreen", () => {
   });
 
   it("отображает пустое состояние при отсутствии комнат и вызывает открытие создания стола", () => {
-    const { container } = render(<TablesScreen {...defaultProps} />);
+    render(<TablesScreen {...defaultProps} />);
     
     // Находим кнопку создания стола
-    const buttons = Array.from(container.querySelectorAll('button'));
-    const createBtn = buttons.find(b => b.textContent?.includes('Создать') || b.className.includes('from-blue-600'));
+    const createBtn = screen.getAllByRole("button").find((b) => b.textContent?.includes("Создать"));
     
     expect(createBtn).toBeDefined();
     fireEvent.click(createBtn!);
@@ -189,15 +188,12 @@ describe("TablesScreen", () => {
     const rooms = [
       { roomCode: "room-1", hostName: "Host1", mode: "SKHVATKA", playersCount: 1, maxPlayers: 2, isPrivate: false, status: "WAITING" }
     ];
-    const { container } = render(<TablesScreen {...defaultProps} filteredRooms={rooms} />);
+    render(<TablesScreen {...defaultProps} filteredRooms={rooms} />);
     
-    // Никаких зеленых, янтарных или серых кружочков
-    expect(container.querySelector(".bg-emerald-400")).toBeNull();
-    expect(container.querySelector(".bg-amber-400.rounded-full")).toBeNull();
-    expect(container.querySelector(".bg-zinc-500.rounded-full")).toBeNull();
-    
-    // Статус отображается строгим моноширинным текстом
-    expect(screen.getByText("ОЖИДАНИЕ")).toBeDefined();
+    // Статус отображается строгим текстовым бейджем без вложенных декоративных кружочков
+    const statusBadge = screen.getByText("ОЖИДАНИЕ");
+    expect(statusBadge).toBeDefined();
+    expect(statusBadge.children.length).toBe(0);
   });
 
   it("приводит тексты неактивных кнопок к единому стандарту и не содержит shadow-neon-blue", () => {

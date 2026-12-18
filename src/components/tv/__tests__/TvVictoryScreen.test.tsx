@@ -121,4 +121,24 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
     fireEvent.keyDown(window, { key: 'Enter', keyCode: 13 });
     expect(onExitToLobby).toHaveBeenCalledTimes(1);
   });
+
+  it('отображает экран победы ТВ без truncate на именах, ролях и позывных', () => {
+    render(
+      <TvVictoryScreen
+        winner="DETECTIVE"
+        mode="MANIAC_VS_OPERATIVE"
+        killer={{ id: 'c1', name: 'Александр Вениаминович Воронов', isAlive: false, isExonerated: false }}
+        detective={{ id: 'c2', name: 'Екатерина Станиславовна Морозова', isAlive: true, isExonerated: true }}
+        killerNickname="ДлинныйПозывнойПреступника"
+        detectiveNickname="ДлинныйПозывнойДетектива"
+        onRestart={vi.fn()}
+        onExitToLobby={vi.fn()}
+      />
+    );
+
+    expect(screen.getByText('Александр Вениаминович Воронов').className).not.toContain('truncate');
+    expect(screen.getByText('ДлинныйПозывнойПреступника').className).not.toContain('truncate');
+    expect(screen.getByText('Екатерина Станиславовна Морозова').className).not.toContain('truncate');
+    expect(screen.getByText(/ДлинныйПозывнойДетектива/).className).not.toContain('truncate');
+  });
 });

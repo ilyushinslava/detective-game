@@ -145,4 +145,18 @@ describe("GameOverModal", () => {
     expect(screen.getByText("(-20)")).toBeDefined();
     expect(screen.getByText("(-20)").className).toContain("text-rose-400");
   });
+
+  it("использует нейтральные позывные Зенит / Дамаск вместо Восток/Запад в SECRET_SERVICE", () => {
+    render(
+      <GameOverModal
+        winner="KILLER"
+        mode="SECRET_SERVICE"
+        elapsedTime="00:00"
+        onRestart={mockOnRestart}
+      />
+    );
+
+    expect(screen.getByText("Зенит")).toBeDefined();
+    expect(screen.getByText("Дамаск")).toBeDefined();
+  });
 });

@@ -98,6 +98,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           />
 
           <div
+            aria-hidden={!isMinimized}
             className={`absolute bottom-8 transition-[transform,opacity] duration-500 ease-out transform pointer-events-auto flex items-center gap-2 ${
               isMinimized ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
             }`}
@@ -127,6 +128,8 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
           </div>
 
           <div
+            role="dialog"
+            aria-hidden={isMinimized}
             className={`relative w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 flex flex-col justify-between text-center overflow-hidden transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
               isMinimized ? "translate-y-[110%] opacity-0" : "translate-y-0 opacity-100"
             }`}

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, act, cleanup, fireEvent } from "@testing-library/react";
+import { render, screen, act, cleanup, fireEvent, within } from "@testing-library/react";
 import { MobileControllerView } from "../MobileControllerView";
 import { createInitialState } from "../../../utils/gameLogic";
 import { partyService } from "../../../utils/partyPeer";
@@ -195,11 +195,11 @@ describe("MobileControllerView: инлайн-плашка причины отк�
     const { container } = renderController(state);
 
     const locator = screen.getByTestId("controller-locator");
-    const targetCard = locator.querySelector(".rounded-neo-panel.cursor-pointer");
-    expect(targetCard).not.toBeNull();
+    const targetCard = within(locator).getAllByRole("img")[0];
+    expect(targetCard).toBeDefined();
 
     act(() => {
-      fireEvent.click(targetCard!);
+      fireEvent.click(targetCard);
     });
 
     expect(container.querySelector('[data-selected="true"]')).not.toBeNull();

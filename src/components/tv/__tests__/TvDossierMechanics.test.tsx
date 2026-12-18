@@ -3,9 +3,7 @@ import React from 'react';
 import { describe, it, expect, vi } from 'vitest';
 import { soundManager } from '../../../utils/audio';
 import { act, render, screen, fireEvent } from '@testing-library/react';
-import { TvLobbyView } from '../TvLobbyView';
 import { TvBoardView } from '../TvBoardView';
-import { TvVictoryScreen } from '../TvVictoryScreen';
 import type { Character, GameState } from '../../../types/game';
 
 const createBoard = (deadCount = 0): Character[][] => {
@@ -70,27 +68,6 @@ describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
     }
   });
 
-  it('рендерит реальные баннеры режимов в TvLobbyView и позывные игроков без truncate', () => {
-    const { container } = render(
-      <TvLobbyView
-        roomCode="NOIR1"
-        morseCode="..-.-.."
-        players={{
-          p1: { nickname: 'Инспектор Константин Громов', isHost: true },
-        }}
-        readyClients={new Set(['p1'])}
-      />
-    );
-
-    const imgs = Array.from(container.querySelectorAll('img')).map((el) => el.getAttribute('src') || '');
-    expect(imgs.some((src) => src.includes('/assets/modes/maniac-banner.webp'))).toBe(true);
-    expect(imgs.some((src) => src.includes('/assets/modes/thief-banner.webp'))).toBe(true);
-    expect(imgs.some((src) => src.includes('/assets/modes/secret-service-banner.webp'))).toBe(true);
-
-    const nickEl = screen.getByText('Инспектор Константин Громов');
-    expect(nickEl.className).not.toContain('truncate');
-  });
-
   it('показывает сургучный штамп ЖЕРТВА / ВЫБЫЛ, вскрывает конверт улики и переключает Накал в городе', () => {
     const initialState = createState({ board: createBoard(1), killCount: 0, log: [] });
     const { rerender } = render(<TvBoardView gameState={initialState} />);
@@ -139,25 +116,5 @@ describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
     expect(seenLabels.has('ТРЕВОГА')).toBe(true);
     expect(seenLabels.has('ПАРАНОЙЯ')).toBe(true);
     expect(seenLabels.has('ПАНИКА')).toBe(true);
-  });
-
-  it('отображает экран победы ТВ без truncate на именах, ролях и позывных', () => {
-    render(
-      <TvVictoryScreen
-        winner="DETECTIVE"
-        mode="MANIAC_VS_OPERATIVE"
-        killer={{ id: 'c1', name: 'Александр Вениаминович Воронов', isAlive: false, isExonerated: false }}
-        detective={{ id: 'c2', name: 'Екатерина Станиславовна Морозова', isAlive: true, isExonerated: true }}
-        killerNickname="ДлинныйПозывнойПреступника"
-        detectiveNickname="ДлинныйПозывнойДетектива"
-        onRestart={vi.fn()}
-        onExitToLobby={vi.fn()}
-      />
-    );
-
-    expect(screen.getByText('Александр Вениаминович Воронов').className).not.toContain('truncate');
-    expect(screen.getByText('ДлинныйПозывнойПреступника').className).not.toContain('truncate');
-    expect(screen.getByText('Екатерина Станиславовна Морозова').className).not.toContain('truncate');
-    expect(screen.getByText(/ДлинныйПозывнойДетектива/).className).not.toContain('truncate');
   });
 });

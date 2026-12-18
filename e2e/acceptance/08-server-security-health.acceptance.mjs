@@ -98,6 +98,88 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
   });
   expect(forgedOnlineResult.status()).toBe(403);
 
+  // 4b) Реальный завершённый матч -> /api/match-result (200) -> повторная выплата банка AWARD_POT отклоняется (403)
+  const potRoomId = `room_pot_${Date.now().toString(36)}`;
+  const wsBase = origin.replace(/^http/, "ws");
+  const potHost = await openRawWs(
+    `${wsBase}/parties/main/${potRoomId}?clientId=host_pot_1&nickname=HostPot&isHost=true`,
+    origin
+  );
+  const potGuest = await openRawWs(
+    `${wsBase}/parties/main/${potRoomId}?clientId=guest_pot_2&nickname=GuestPot`,
+    origin
+  );
+  try {
+    await expect.poll(() => potHost.packets.some((p) => p.type === "ROOM_STATUS")).toBe(true);
+    await expect
+      .poll(() => Object.keys(potHost.packets.findLast((p) => p.type === "ROOM_STATUS")?.players || {}).length)
+      .toBe(2);
+
+    await expect.poll(() => potHost.packets.some((p) => p.type === "MATCH_IDENTITY_REQUEST")).toBe(true);
+    const idReq = potHost.packets.findLast((p) => p.type === "MATCH_IDENTITY_REQUEST");
+    potHost.ws.send(JSON.stringify({ type: "MATCH_IDENTITY", round: idReq.round, token: sessionToken }));
+    await expect
+      .poll(() => potHost.packets.some((p) => p.type === "MATCH_IDENTITY_STATUS" && p.status === "verified"))
+      .toBe(true);
+
+    potHost.ws.send(JSON.stringify({ type: "CHANGE_SETTINGS", payload: { mode: "LINE_UP" } }));
+    await expect
+      .poll(() => potHost.packets.some((p) => p.type === "ROOM_STATUS" && p.mode === "LINE_UP"))
+      .toBe(true);
+
+    potHost.ws.send(JSON.stringify({ type: "START_MATCH" }));
+    await expect
+      .poll(() => potHost.packets.some((p) => (p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE") && p.status === "PLAYING"))
+      .toBe(true);
+    await expect
+      .poll(() => potGuest.packets.some((p) => (p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE") && p.status === "PLAYING"))
+      .toBe(true);
+
+    const hostSnap = potHost.packets.findLast((p) => p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE");
+    const guestSnap = potGuest.packets.findLast((p) => p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE");
+    const activeClient = hostSnap.role === hostSnap.state.currentTurn ? potHost : potGuest;
+    const otherSnap = activeClient === potHost ? guestSnap : hostSnap;
+    const targetSecretId = otherSnap.state.killerSecretId || otherSnap.state.detectiveSecretId;
+    expect(targetSecretId).toBeTruthy();
+
+    activeClient.ws.send(JSON.stringify({ type: "DUEL_ACCUSE", payload: { targetId: targetSecretId } }));
+    await expect
+      .poll(() => potHost.packets.some((p) => p.type === "MATCH_RECOVERY" && p.matchId && p.key))
+      .toBe(true);
+
+    const hostRecovery = potHost.packets.find((p) => p.type === "MATCH_RECOVERY");
+    const claimMatchResultRes = await request.post(`${origin}/api/match-result`, {
+      headers: {
+        Authorization: `Bearer ${sessionToken}`,
+        "X-Match-Recovery-Key": hostRecovery.key,
+      },
+      data: {
+        matchId: hostRecovery.matchId,
+        seatNo: hostRecovery.seatNo,
+      },
+    });
+    expect(claimMatchResultRes.status()).toBe(200);
+    const claimJson = await claimMatchResultRes.json();
+    expect(claimJson.ok).toBe(true);
+
+    const doubleAwardRes = await request.post(`${origin}/api/profile/economy`, {
+      headers: {
+        Authorization: `Bearer ${sessionToken}`,
+        "X-Match-Recovery-Key": hostRecovery.key,
+      },
+      data: {
+        action: "AWARD_POT",
+        amount: 500,
+        matchId: hostRecovery.matchId,
+        seatNo: hostRecovery.seatNo,
+      },
+    });
+    expect(doubleAwardRes.status()).toBe(403);
+  } finally {
+    potHost.ws.close();
+    potGuest.ws.close();
+  }
+
   // 5) PASS_AND_PLAY_FORBIDDEN в обычном 2-player онлайне (не TV Party)
   const roomId = `room_sec_${Date.now().toString(36)}`;
   const wsUrl =

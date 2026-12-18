@@ -98,6 +98,9 @@ test("2. Авторизация, профиль, F5-персистентност
   expect(afterLogoutRes.status()).toBe(401);
 
   // 5) recoverAccount по recoveryKey -> 200 + новый рабочий токен
+  expect(recoveryKey).toMatch(/^NOIR-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  expect(recoveryKey).toHaveLength(24);
+
   const recoverRes = await request.post(`${origin}/api/profile/recover`, {
     data: { identifier: login, recoveryKey, newPassword },
   });
@@ -111,6 +114,37 @@ test("2. Авторизация, профиль, F5-персистентност
     headers: { Authorization: `Bearer ${recoverJson.sessionToken}` },
   });
   expect(afterRecoverProfile.status()).toBe(200);
+
+  // 5b) Реальный UI-ввод 24-символьного recoveryKey (NOIR-XXXX-XXXX-XXXX-XXXX) через AuthModal
+  await page.evaluate(() => {
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+  await page.reload({ waitUntil: "domcontentloaded" });
+  await enterLobby(page);
+  await assertNoStuckLoaders(page, "before-ui-recover");
+
+  await page.getByRole("button", { name: /Профиль/i }).first().click();
+  await page.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ|Войти в аккаунт/i }).click();
+  await page.getByRole("button", { name: "Вход", exact: true }).click();
+  await page.getByRole("button", { name: /Восстановить по резервному ключу/i }).click();
+
+  const recoveryKeyInput = page.locator("#auth-recovery-key");
+  await expect(recoveryKeyInput).toBeVisible();
+  await page.locator("#auth-login").fill(login);
+  await recoveryKeyInput.fill(recoveryKey);
+  await expect(recoveryKeyInput).toHaveValue(recoveryKey);
+  await page.locator("#auth-password").fill(newPassword);
+
+  const [uiRecoverRes] = await Promise.all([
+    page.waitForResponse((res) => res.url().includes("/api/profile/recover") && res.request().method() === "POST"),
+    page.getByRole("button", { name: "ВОССТАНОВИТЬ ДОСТУП", exact: true }).click(),
+  ]);
+  expect(uiRecoverRes.status()).toBe(200);
+  const uiRecoverJson = await uiRecoverRes.json();
+  expect(uiRecoverJson.ok).toBe(true);
+  expect(uiRecoverJson.sessionToken).toBeTruthy();
+  await expect(page.getByText(customNickname)).toBeVisible({ timeout: 10_000 });
 
   // 6) Rate-limit на POST /api/profile/login -> 429 после 10 попыток за минуту
   let got429 = false;

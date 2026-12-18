@@ -27,9 +27,11 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       closeOnBackdrop={false}
+      zIndexClass="z-popover"
+      portal={true}
       maxWidthClassName="max-w-lg"
       overlayClassName="sm:backdrop-blur-md"
-      className="p-5 flex flex-col gap-4 max-h-[85dvh] overflow-hidden text-left"
+      className="p-4 sm:p-5 flex flex-col gap-3 max-h-[90dvh] overflow-hidden text-left"
     >
         <div className="flex items-center justify-between pb-2 shrink-0">
           <h3 className="text-base font-black uppercase tracking-wider text-white">{title}</h3>

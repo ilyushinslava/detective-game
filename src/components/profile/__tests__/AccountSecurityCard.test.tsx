@@ -42,7 +42,7 @@ describe("AccountSecurityCard", () => {
     ).toBeDefined();
   });
 
-  it("показывает бейдж 'Облако Supabase' при isSupabaseConfigured === true", () => {
+  it("не выводит разработческий жаргон Supabase/SQLite при isSupabaseConfigured === true", () => {
     vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
     render(
       <AccountSecurityCard
@@ -53,10 +53,11 @@ describe("AccountSecurityCard", () => {
       />
     );
 
-    expect(screen.getByText("Облако Supabase")).toBeDefined();
+    expect(screen.queryByText(/Supabase/i)).toBeNull();
+    expect(screen.queryByText(/SQLite/i)).toBeNull();
   });
 
-  it("показывает статус 'Локальный серверный архив' без пугающих ошибок и сохраняет кнопку создания профиля при isSupabaseConfigured === false", () => {
+  it("показывает понятное описание локального сохранения без жаргона и сохраняет кнопку создания профиля при isSupabaseConfigured === false", () => {
     vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(false);
     const mockOpen = vi.fn();
     render(
@@ -68,8 +69,8 @@ describe("AccountSecurityCard", () => {
       />
     );
 
-    expect(screen.getByText("Локальный серверный архив")).toBeDefined();
-    expect(screen.getByText(/Автономный архив: прогресс, достижения и история матчей хранятся в локальной базе SQLite/i)).toBeDefined();
+    expect(screen.queryByText(/SQLite/i)).toBeNull();
+    expect(screen.getByText(/Прогресс, достижения и история матчей сохраняются на игровом сервере/i)).toBeDefined();
     const btn = screen.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ/i });
     expect(btn).toBeDefined();
     fireEvent.click(btn);

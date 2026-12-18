@@ -216,33 +216,33 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
           </div>
         </>
       ) : (
-        /* Вкладка «Друзья»: карточка «Ваш ID» + заглушка списка друзей */
-        <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-6 custom-scrollbar flex flex-col items-center">
-          <div className="w-full max-w-lg space-y-4">
+        /* Вкладка «Друзья»: карточка «Ваш ID» + честный статус списка друзей */
+        <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden px-3.5 sm:px-6 pt-4 pb-[max(2rem,env(safe-area-inset-bottom))] custom-scrollbar flex flex-col items-center">
+          <div className="w-full max-w-lg space-y-3.5 min-w-0">
             {/* Карточка 1: Ваш ID агента */}
-            <div className="neo-dossier-folder neo-dossier-folder--law relative overflow-hidden">
+            <div className="neo-dossier-folder neo-dossier-folder--law relative overflow-hidden w-full min-w-0">
               <span className="neo-dossier-folder-spine" />
-              <div className="flex-1 p-4 sm:p-5 flex flex-col gap-3.5 relative">
+              <div className="flex-1 min-w-0 w-full p-4 sm:p-5 flex flex-col gap-3 relative">
                 <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
 
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">
                     <Icons.Key className="w-4 h-4 text-blue-400" />
                   </div>
-                  <div>
+                  <div className="min-w-0 flex-1">
                     <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
                       Ваш ID агента
                     </h2>
-                    <p className="text-[11px] font-mono text-zinc-400">
-                      Уникальный идентификатор для связи и добавления в отряд
+                    <p className="text-xs font-sans text-zinc-400 leading-snug break-words">
+                      Постоянный идентификатор вашего профиля
                     </p>
                   </div>
                 </div>
 
                 {/* Поле с ID и кнопка копирования */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5 min-w-0">
                   <div
-                    className="flex-1 min-w-0 font-mono text-xs sm:text-sm font-bold text-zinc-200 select-all break-all px-2 py-1"
+                    className="flex-1 min-w-0 font-mono text-[11px] sm:text-xs font-bold text-zinc-200 select-all whitespace-nowrap overflow-x-auto custom-scrollbar px-2 py-1"
                     title={profileId}
                   >
                     {profileId || "—"}
@@ -252,7 +252,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                     variant="secondary"
                     disabled={!profileId}
                     onClick={() => handleCopyId(profileId)}
-                    className="h-9 px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-[transform,background-color,border-color,color]"
+                    className="min-h-[44px] px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-[transform,background-color,border-color,color]"
                     title="Скопировать ID"
                   >
                     {isCopied ? (
@@ -269,32 +269,24 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                   </Button>
                 </div>
 
-                <p className="text-[11px] font-mono text-zinc-400 leading-relaxed neo-dossier-perforation pt-3">
-                  Поделитесь этим ID с напарником. В будущем по этому коду можно будет отправлять прямые приглашения на приватные столы.
+                <p className="text-xs font-sans text-zinc-400 leading-relaxed whitespace-normal break-words neo-dossier-perforation pt-3">
+                  Этот же ID отображается в вашем профиле. Сохраните его, если нужно перенести или подтвердить аккаунт.
                 </p>
               </div>
             </div>
 
-            {/* Карточка 2: Информационная плашка «Скоро в обновлении» */}
-            <div className="neo-dossier-folder neo-dossier-folder--law flex-col p-6 sm:p-8 items-center text-center relative overflow-hidden">
-              <div className="relative w-14 h-14 rounded-2xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400 mb-3 shadow-inner">
-                <span className="neo-vf-corner neo-vf-tl" />
-                <span className="neo-vf-corner neo-vf-tr" />
-                <span className="neo-vf-corner neo-vf-bl" />
-                <span className="neo-vf-corner neo-vf-br" />
-                <Icons.Users className="w-7 h-7 text-blue-400/80" />
+            {/* Карточка 2: Честный статус списка друзей и приглашений */}
+            <div className="neo-dossier-folder neo-dossier-folder--law flex-col p-4 sm:p-5 items-center text-center relative overflow-hidden w-full min-w-0">
+              <div className="relative w-11 h-11 rounded-xl bg-white/[0.04] border border-white/10 flex items-center justify-center text-zinc-400 mb-2.5 shadow-inner shrink-0">
+                <Icons.Users className="w-5 h-5 text-blue-400/80" />
               </div>
 
-              <span className="text-[11px] font-mono uppercase tracking-widest px-2.5 py-0.5 rounded-full bg-blue-500/15 border border-blue-500/30 text-blue-300 font-bold mb-2">
-                СКОРО В ОБНОВЛЕНИИ
-              </span>
-
-              <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white mb-2">
+              <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white mb-1.5">
                 Список друзей и приглашения
               </h3>
 
-              <p className="text-xs font-mono text-zinc-400 leading-relaxed max-w-sm">
-                Список друзей и приглашения появятся в ближайшем обновлении. Вы сможете быстро находить напарников, отслеживать их статус в сети и вызывать на дуэль в один клик.
+              <p className="text-xs font-sans text-zinc-400 leading-relaxed max-w-sm whitespace-normal break-words">
+                Прямые приглашения по ID пока недоступны. Чтобы сыграть с другом, создайте приватную комнату во вкладке «Столы» и передайте ему код комнаты.
               </p>
             </div>
           </div>

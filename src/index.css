@@ -1226,8 +1226,8 @@ button.neo-card-interactive:active:not(:disabled) {
 
 @media (orientation: portrait) {
   .match-board {
-    --board-edge-side: 1rem;
-    --board-edge-cap: 1rem;
+    --board-edge-side: 1.5rem;
+    --board-edge-cap: 1.5rem;
     --board-gap: 0.125rem;
     --board-edge-delta: calc(2 * (var(--board-edge-cap) - var(--board-edge-side)));
     --board-frame-width: min(100cqw, calc(100cqh - var(--board-edge-delta)));
@@ -1249,16 +1249,23 @@ button.neo-card-interactive:active:not(:disabled) {
     inset: 0;
   }
 
-  .match-board-above button::after { top: -0.25rem; }
-  .match-board-below button::after { bottom: -0.25rem; }
-  .match-board-left button::after { left: -0.25rem; }
-  .match-board-right button::after { right: -0.25rem; }
+  .match-board-above button::after { top: -0.625rem; }
+  .match-board-below button::after { bottom: -0.625rem; }
+  .match-board-left button::after { left: -0.625rem; }
+  .match-board-right button::after { right: -0.625rem; }
 
   .match-board .character-name-plate { inset-inline: 0; }
 
   .match-board .character-name {
     display: block;
     padding-inline: 0;
+  }
+}
+
+@media (orientation: portrait) and (max-width: 359px) {
+  .match-board {
+    --board-edge-side: 1.25rem;
+    --board-edge-cap: 1.25rem;
   }
 }
 
@@ -1359,6 +1366,20 @@ button.neo-card-interactive:active:not(:disabled) {
   .mobile-match .match-board {
     --board-edge: 1.125rem;
     --board-gap: 0.125rem;
+  }
+
+  .mobile-match .match-board .character-name-plate {
+    inset-inline: 0;
+    bottom: 0;
+  }
+
+  .mobile-match .match-board .character-name {
+    @apply font-display normal-case tracking-tight;
+    display: block;
+    padding-inline: 1px;
+    padding-block: 1px;
+    line-height: 1.02;
+    overflow-wrap: anywhere;
   }
 
   .mobile-match .match-sidebar {
@@ -1486,11 +1507,12 @@ button.neo-card-interactive:active:not(:disabled) {
     padding-block: 0.25rem;
     padding-inline: 0.5rem;
     margin-block: 0;
+    overflow: visible;
   }
 
   .main-menu-root .lobby-mobile-hero h1 {
     font-size: 1.5rem;
-    line-height: 1.05;
+    line-height: 1.1;
   }
 
   .main-menu-root .lobby-mobile-controls {

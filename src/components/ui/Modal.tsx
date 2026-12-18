@@ -1,4 +1,5 @@
 import React, { useEffect, useId, useRef } from 'react';
+import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 
 export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
@@ -19,6 +20,7 @@ export interface ModalProps {
   closeOnBackdrop?: boolean;
   zIndexClass?: string;
   scrollable?: boolean;
+  portal?: boolean;
 }
 
 export const Modal: React.FC<ModalProps> = ({
@@ -36,6 +38,7 @@ export const Modal: React.FC<ModalProps> = ({
   closeOnBackdrop = true,
   zIndexClass = 'z-50',
   scrollable = false,
+  portal = false,
 }) => {
   const resolvedMaxWidth = maxWidthClassName ?? maxWidth;
   const isSheet = variant === 'sheet';
@@ -69,7 +72,7 @@ export const Modal: React.FC<ModalProps> = ({
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [isOpen, onClose]);
 
-  return (
+  const content = (
     <AnimatePresence>
       {isOpen && (
         <motion.div
@@ -80,7 +83,7 @@ export const Modal: React.FC<ModalProps> = ({
           className={`fixed inset-0 h-[100dvh] ${zIndexClass} flex ${
             isSheet
               ? 'items-end sm:items-center justify-center p-0 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4'
-              : 'items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))]'
+              : 'items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]'
           } bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-sm select-none ${
             scrollable ? 'touch-pan-y overscroll-contain' : 'modal-backdrop touch-none'
           } ${overlayClassName}`}
@@ -117,7 +120,7 @@ export const Modal: React.FC<ModalProps> = ({
             } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
             } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
-              scrollable ? 'max-h-full overflow-y-auto overflow-x-hidden modal-content-scrollable custom-scrollbar [&>*]:shrink-0' : 'overflow-hidden'
+              scrollable ? 'max-h-full overflow-hidden' : 'overflow-hidden'
             } ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
@@ -140,18 +143,22 @@ export const Modal: React.FC<ModalProps> = ({
             {title && (
               <div
                 id={titleId}
-                className={`relative z-10 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15 ${
+                className={`relative z-10 shrink-0 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15 ${
                   showCloseButton && onClose ? 'px-10' : ''
                 }`}
               >
                 {title}
               </div>
             )}
-            <div className="relative z-10 flex flex-col flex-1 min-h-0">
+            <div
+              className={`relative z-10 flex flex-col flex-1 min-h-0 ${
+                scrollable ? 'overflow-y-auto overflow-x-hidden modal-content-scrollable custom-scrollbar' : ''
+              }`}
+            >
               {children}
             </div>
             {footer && (
-              <div className="neo-dossier-perforation relative z-10 mt-4 pt-3.5 flex items-center gap-2">
+              <div className="neo-dossier-perforation relative z-10 shrink-0 mt-3 pt-3 flex items-center gap-2">
                 {footer}
               </div>
             )}
@@ -160,5 +167,8 @@ export const Modal: React.FC<ModalProps> = ({
       )}
     </AnimatePresence>
   );
+
+  if (!portal || typeof document === 'undefined') return content;
+  return createPortal(content, document.body);
 };
 

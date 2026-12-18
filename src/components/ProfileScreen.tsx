@@ -315,17 +315,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
             {/* Позывной, ранг и статусы */}
             <div className="flex flex-col items-start gap-1 sm:gap-1.5 min-w-0 flex-1 text-left">
-              <div className="flex items-center gap-2 flex-wrap text-[11px] font-mono">
-                <span className="inline-flex items-center gap-1 text-zinc-300">
+              <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11px] font-mono">
+                <span className="inline-flex items-center gap-1.5 text-zinc-300">
                   <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
                 </span>
-                <span aria-hidden="true" className="text-zinc-600">•</span>
                 <span
                   data-testid="profile-storage-mode-badge"
                   className="inline-flex items-center gap-1 font-bold uppercase text-blue-300"
                 >
-                  {isSupabaseConfigured ? 'Облако Supabase' : 'Локальный серверный архив'}
+                  {isSupabaseConfigured ? 'Облачный профиль' : 'Локальный профиль'}
                 </span>
               </div>
 
@@ -385,27 +384,36 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </div>
               )}
 
-              <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 flex-wrap">
-                {profile.rank && (
+              {profile.rank && (
+                <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 flex-wrap">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
                     {profile.rank}
                   </span>
-                )}
-                <button
-                  type="button"
-                  disabled={!profile.id}
-                  onClick={() => handleCopyUserId(profile.id)}
-                  title="Скопировать ID в буфер обмена"
-                  className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md bg-neo-glass/[0.04] hover:bg-white/[0.08] active:scale-95 border border-white/10 text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
-                >
-                  <span className="text-zinc-500 text-[11px] font-mono">ID:</span>
-                  <span className="text-zinc-300 text-[11px] font-mono font-medium break-all">
-                    {profile.id || "—"}
-                  </span>
-                  <ProfileIcons.Copy className="w-3 h-3 text-zinc-500" />
-                </button>
-              </div>
+                </div>
+              )}
             </div>
+          </div>
+
+          {/* Строка полного ID игрока на всю ширину без разрыва UUID */}
+          <div className="border-t border-white/10 px-2.5 sm:px-4 py-1 bg-background-main/30">
+            <button
+              type="button"
+              disabled={!profile.id}
+              onClick={() => handleCopyUserId(profile.id)}
+              title="Скопировать ID в буфер обмена"
+              className="w-full min-h-[44px] inline-flex items-center justify-between gap-2 px-2 py-1.5 rounded-neo-control hover:bg-white/[0.06] active:scale-[0.99] text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
+            >
+              <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
+                <span className="text-zinc-500 text-[11px] font-mono shrink-0">ID:</span>
+                <span className="text-zinc-200 text-[11px] sm:text-xs font-mono font-medium whitespace-nowrap overflow-x-auto custom-scrollbar">
+                  {profile.id || "—"}
+                </span>
+              </span>
+              <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-300 shrink-0">
+                <ProfileIcons.Copy className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span className="hidden xs:inline">Копировать</span>
+              </span>
+            </button>
           </div>
 
           {/* Полоса ключевых метрик */}
@@ -439,7 +447,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {/* Переключатель разделов профиля */}
-        <div className="bg-background-surface border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0 h-11 min-h-[44px]">
+        <div className="bg-background-surface border border-border-subtle rounded-neo-panel p-1 grid grid-cols-3 gap-1 shrink-0">
           {profileTabs.map(({ id, label, Icon }) => (
             <button
               key={id}
@@ -450,9 +458,9 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 triggerHaptic('light');
                 setActiveTab(id);
               }}
-              className="neo-tab flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider"
+              className="neo-tab min-h-[44px] py-2 flex items-center justify-center gap-1.5 rounded-neo-control text-xs font-mono font-black uppercase tracking-wider touch-manipulation cursor-pointer"
             >
-              <Icon className="w-3.5 h-3.5" />
+              <Icon className="w-3.5 h-3.5 shrink-0" />
               <span>{label}</span>
             </button>
           ))}

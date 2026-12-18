@@ -256,6 +256,28 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
     }
   }, [roleHoldTip]);
 
+  // Горячая клавиша Escape открывает меню паузы во время активного матча
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented) return;
+      if (
+        isHandSheetOpen ||
+        isLogOpen ||
+        isNotebookOpen ||
+        isHelpOpen ||
+        isCurtainVisible ||
+        gameState.winner !== null
+      ) {
+        return;
+      }
+      e.preventDefault();
+      soundManager.play("tapMenu");
+      setIsMenuOpen(true);
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [isHandSheetOpen, isLogOpen, isNotebookOpen, isHelpOpen, isCurtainVisible, gameState.winner, setIsMenuOpen]);
+
   return (
     <div className="mobile-match relative w-full h-[100dvh] min-h-[100dvh] flex flex-col justify-between overflow-hidden bg-background-main text-zinc-100 select-none">
       {/* Шапка экрана */}
@@ -445,7 +467,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               <OnboardingTooltip
                 message={ONBOARDING_TIP_COPY.role_hold_peek}
                 onDismiss={roleHoldTip.dismiss}
-                placement="top"
+                placement="inline"
                 tone={myRoleColor === "red" ? "threat" : "law"}
                 testId="onboarding-tip-role-hold"
               />

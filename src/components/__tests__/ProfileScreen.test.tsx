@@ -146,7 +146,7 @@ describe("ProfileScreen", () => {
 
     expect(screen.getByText("СОХРАНЕНИЕ ПРОГРЕССА")).toBeDefined();
     expect(screen.getByTestId("profile-storage-mode-badge").textContent).toMatch(
-      /Локальный серверный архив|Облако Supabase/
+      /Локальный профиль|Облачный профиль/
     );
     expect(
       screen.getByText(/Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты/i)

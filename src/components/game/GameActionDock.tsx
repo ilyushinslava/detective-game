@@ -28,7 +28,7 @@ export interface GameActionButtonsProps {
 }
 
 const ACTION_BTN_TYPOGRAPHY =
-  "font-sans font-black text-[11px] sm:text-xs uppercase tracking-tight sm:tracking-wider";
+  "font-sans font-extrabold text-[11px] sm:text-xs uppercase tracking-tight";
 
 export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
   gameState,
@@ -49,9 +49,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
 
   const containerClass =
     layout === "grid"
-      ? totalButtons <= 1
-        ? "grid grid-cols-1 gap-2 w-full auto-rows-fr items-stretch"
-        : "grid grid-cols-2 gap-2 w-full auto-rows-fr items-stretch"
+      ? "grid grid-cols-1 gap-1.5 w-full auto-rows-fr items-stretch"
       : totalButtons <= 1
         ? "grid grid-cols-1 gap-2 w-full auto-rows-fr items-stretch"
         : totalButtons === 2
@@ -59,10 +57,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
           : "grid grid-cols-2 sm:grid-cols-3 gap-2 w-full auto-rows-fr items-stretch";
 
   const getColSpan = (index: number) => {
-    if (totalButtons <= 2) return "";
-    if (layout === "grid") {
-      return totalButtons % 2 === 1 && index === totalButtons - 1 ? "col-span-2" : "";
-    }
+    if (totalButtons <= 2 || layout === "grid") return "";
     if (totalButtons % 2 === 1 && index === totalButtons - 1) {
       return "col-span-2 sm:col-span-1";
     }
@@ -118,7 +113,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={action.onClick}
             disabled={action.disabled}
             title={resolvedDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
           >
             {(action.id === "kill_basic" || action.id === "capture_spy") && (
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 shrink-0">
@@ -158,12 +153,12 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
                 <path d="M16 21V5a2 2 0 0 0-2-2h-4a2 2 0 0 0-2 2v16" />
               </svg>
             )}
-            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
-              <span className="min-w-0 break-words text-center leading-tight">
+            <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">
                 {action.label}
               </span>
               {resolvedDisabledReason && (
-                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal break-words">
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal [overflow-wrap:anywhere] mt-0.5">
                   {resolvedDisabledReason}
                 </span>
               )}
@@ -182,18 +177,18 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={() => setIsHandSheetOpen(true)}
             disabled={isDossierDisabled}
             title={dossierDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-2 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-blue-200 shrink-0">
               <path d="M4 19.5v-15A2.5 2.5 0 0 1 6.5 2H19a1 1 0 0 1 1 1v18a1 1 0 0 1-1 1H6.5a2.5 2.5 0 0 1-2.5-2.5z" />
               <path d="M6 6h10M6 10h10M6 14h6" />
             </svg>
-            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
-              <span className="min-w-0 break-words text-center leading-tight">
+            <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">
                 Досье ({gameState.detectiveHand.length})
               </span>
               {dossierDisabledReason && (
-                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight">
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal [overflow-wrap:anywhere] mt-0.5">
                   {dossierDisabledReason}
                 </span>
               )}
@@ -213,16 +208,16 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
             title={cleanupDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[52px] px-2.5 py-1.5 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 select-none touch-manipulation ${getColSpan(idx)}`}
+            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${getColSpan(idx)}`}
           >
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 md:w-5 md:h-5 text-rose-200 shrink-0">
               <circle cx="12" cy="12" r="9" />
               <path d="M9 10h.01M15 10h.01M10 15h4" />
             </svg>
-            <span className="min-w-0 flex flex-col items-center justify-center leading-tight">
-              <span className="min-w-0 break-words text-center leading-tight">Зачистка</span>
+            <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
+              <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">Зачистка</span>
               {cleanupDisabledReason && (
-                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight">
+                <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal [overflow-wrap:anywhere] mt-0.5">
                   {cleanupDisabledReason}
                 </span>
               )}
@@ -363,28 +358,13 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           </div>
         )}
         <div className="flex items-center justify-between gap-2 px-0.5 mb-1 min-h-[18px] text-[11px] leading-tight">
-          <span
-            className={`inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 ${
-              isWaiting
-                ? "text-zinc-400"
-                : isDetectiveView
-                  ? "text-blue-200"
-                  : "text-rose-200"
-            }`}
-          >
-            <span
-              aria-hidden="true"
-              className={`h-1.5 w-1.5 rounded-full shrink-0 ${
-                isWaiting
-                  ? "bg-zinc-500"
-                  : isDetectiveView
-                    ? "bg-blue-400"
-                    : "bg-rose-400"
-              }`}
-            />
-            {isWaiting ? "Ожидание" : "Ваш ход"}
-          </span>
-          <span className="font-sans text-zinc-300 text-right whitespace-normal break-words min-w-0">
+          {isWaiting && (
+            <span className="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 text-zinc-400">
+              <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full shrink-0 bg-zinc-500" />
+              Ожидание
+            </span>
+          )}
+          <span className={`font-sans text-zinc-300 whitespace-normal break-words min-w-0 ${isWaiting ? "text-right" : "w-full text-center"}`}>
             {actionHint}
           </span>
         </div>

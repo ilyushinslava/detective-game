@@ -154,3 +154,117 @@ test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING)
     await Promise.all(players.map((p) => p.context.close()));
   }
 });
+
+test("7b. TV_CONFIRM_RESTART из состояния паузы сбрасывает pausedByTv и продолжает матч", async ({
+  browser,
+  baseURL,
+}) => {
+  test.setTimeout(90_000);
+  const errors = [];
+  const contexts = [];
+  const clients = [];
+
+  const openTvDevice = async (url, mobile, label) => {
+    const context = await browser.newContext({
+      baseURL,
+      viewport: mobile ? { width: 390, height: 844 } : { width: 1920, height: 1080 },
+      hasTouch: mobile,
+      reducedMotion: "reduce",
+    });
+    contexts.push(context);
+    await routeLocalOnly(context);
+    await installSocketHook(context);
+    const page = await context.newPage();
+    attachRedFlagGuards(page, errors, label);
+
+    const client = { context, page, packets: [], room: null };
+    page.on("websocket", (socket) => {
+      const urlPath = new URL(socket.url()).pathname;
+      if (!urlPath.startsWith("/parties/main/")) return;
+      client.room = urlPath.split("/").at(-1);
+      socket.on("framereceived", ({ payload }) => {
+        if (typeof payload !== "string") return;
+        try {
+          client.packets.push(JSON.parse(payload));
+        } catch {}
+      });
+    });
+
+    await page.goto(url, { waitUntil: "domcontentloaded" });
+    clients.push(client);
+    return client;
+  };
+
+  try {
+    const tv = await openTvDevice("./?clientType=TV_DISPLAY&lanHost=127.0.0.1", false, "tv-pause");
+    await expect(tv.page).toHaveURL(/room=\d{5}/);
+    const roomCode = new URL(tv.page.url()).searchParams.get("room");
+
+    const p1 = await openTvDevice(`./?clientType=CONTROLLER&room=${roomCode}`, true, "p1-pause");
+    const p2 = await openTvDevice(`./?clientType=CONTROLLER&room=${roomCode}`, true, "p2-pause");
+
+    await expect(p1.page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ", exact: true })).toBeVisible();
+    await expect(p2.page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ", exact: true })).toBeVisible();
+
+    await sendOverRoomSocket(tv.page, { type: "CHANGE_SETTINGS", payload: { mode: "LINE_UP" } });
+    await expect.poll(() => latestStatus(tv)).toBe("WAITING");
+    await expect
+      .poll(() => tv.packets.findLast((p) => p.type === "ROOM_STATUS")?.mode)
+      .toBe("LINE_UP");
+
+    await p1.page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ", exact: true }).tap();
+    await p2.page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ", exact: true }).tap();
+    await tv.page.getByRole("button", { name: /НАЧАТЬ МАТЧ/ }).click();
+
+    await expect.poll(() => latestStatus(tv)).toBe("PLAYING");
+    await expect.poll(() => latestStatus(p1)).toBe("PLAYING");
+    await expect.poll(() => latestStatus(p2)).toBe("PLAYING");
+
+    // Ставим матч на паузу с ТВ -> pausedByTv = true
+    await sendOverRoomSocket(tv.page, { type: "TV_TOGGLE_PAUSE" });
+    await expect
+      .poll(() => tv.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(true);
+    await expect
+      .poll(() => p1.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(true);
+
+    // Пока матч на паузе, игровое действие отклоняется с GAME_PAUSED
+    const pausedActive = [p1, p2].find((p) => latestSnapshot(p).role === latestSnapshot(p).state.currentTurn);
+    const pausedOther = pausedActive === p1 ? p2 : p1;
+    const pausedSecret =
+      latestSnapshot(pausedOther).state.killerSecretId || latestSnapshot(pausedOther).state.detectiveSecretId;
+    await sendOverRoomSocket(pausedActive.page, { type: "DUEL_ACCUSE", payload: { targetId: pausedSecret } });
+    await expect
+      .poll(() => pausedActive.packets.some((p) => p.type === "ACTION_REJECTED" && p.reason === "GAME_PAUSED"))
+      .toBe(true);
+
+    // Перезапускаем матч через TV_CONFIRM_RESTART из состояния паузы -> pausedByTv сбрасывается и матч продолжается
+    await sendOverRoomSocket(tv.page, { type: "TV_CONFIRM_RESTART", payload: { roleAction: "SAME" } });
+    await expect
+      .poll(() => tv.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(false);
+    await expect
+      .poll(() => p1.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(false);
+    await expect.poll(() => latestStatus(tv)).toBe("PLAYING");
+
+    const activeAfterRestart = [p1, p2].find((p) => latestSnapshot(p).role === latestSnapshot(p).state.currentTurn);
+    const otherAfterRestart = activeAfterRestart === p1 ? p2 : p1;
+    const secretAfterRestart =
+      latestSnapshot(otherAfterRestart).state.killerSecretId ||
+      latestSnapshot(otherAfterRestart).state.detectiveSecretId;
+    expect(secretAfterRestart).toBeTruthy();
+
+    await sendOverRoomSocket(activeAfterRestart.page, {
+      type: "DUEL_ACCUSE",
+      payload: { targetId: secretAfterRestart },
+    });
+    await expect.poll(() => latestStatus(tv)).toBe("FINISHED");
+
+    await assertNoStuckLoaders(tv.page, "tv-pause-final");
+    expect(errors).toEqual([]);
+  } finally {
+    await Promise.all(contexts.map((c) => c.close()));
+  }
+});

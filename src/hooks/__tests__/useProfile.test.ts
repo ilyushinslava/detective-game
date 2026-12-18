@@ -5,8 +5,14 @@ import { flushProfile, pendingProfile, queueProfile } from "../../lib/profileQue
 import { useProfile } from "../useProfile";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
 
+const mockUseAuth = vi.fn<() => { user: { id: string; is_anonymous?: boolean } | null; session: null; isCloudConnected: boolean } | null>(() => null);
+vi.mock("../../contexts/AuthContext", () => ({
+  useAuth: () => mockUseAuth(),
+}));
+
 describe("useProfile Hook (Supabase & Offline-First)", () => {
   beforeEach(() => {
+    mockUseAuth.mockReturnValue(null);
     safeLocalStorage.clear();
     safeSessionStorage.clear();
     localStorage.clear();
@@ -87,5 +93,50 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     });
 
     expect(result.current.profile.cash).toBe(1500);
+  });
+
+  it("изолирует два разных профиля на одном устройстве по ключу владельца", async () => {
+    let currentOwner: string | null = "user_alpha";
+    mockUseAuth.mockImplementation(() =>
+      currentOwner
+        ? { user: { id: currentOwner, is_anonymous: false }, session: null, isCloudConnected: false }
+        : null
+    );
+
+    const { result, rerender } = renderHook(() => useProfile());
+
+    await act(async () => {
+      await result.current.updateProfile({ nickname: "Агент Альфа", agentName: "Агент Альфа" });
+      await result.current.recordMatchResult(true, {
+        mode: "MANIAC_VS_OPERATIVE",
+        role: "DETECTIVE",
+        winnerRole: "DETECTIVE",
+        durationSeconds: 90,
+      });
+    });
+
+    expect(result.current.profile.nickname).toBe("Агент Альфа");
+    expect(result.current.profile.mmr).toBe(1025);
+    expect(result.current.profile.cash).toBe(1750);
+
+    // Переключаемся на второго пользователя на том же устройстве
+    currentOwner = "user_beta";
+    rerender();
+
+    expect(result.current.profile.mmr).toBe(1000);
+    expect(result.current.profile.cash).toBe(1500);
+    expect(result.current.profile.nickname).not.toBe("Агент Альфа");
+
+    await act(async () => {
+      await result.current.updateProfile({ nickname: "Агент Бета", agentName: "Агент Бета" });
+    });
+    expect(result.current.profile.nickname).toBe("Агент Бета");
+
+    // Возвращаемся к первому профилю — его данные не затёрты
+    currentOwner = "user_alpha";
+    rerender();
+    expect(result.current.profile.nickname).toBe("Агент Альфа");
+    expect(result.current.profile.mmr).toBe(1025);
+    expect(result.current.profile.cash).toBe(1750);
   });
 });

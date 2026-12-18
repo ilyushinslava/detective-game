@@ -1,15 +1,8 @@
 import { useState, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { GameState } from "../types/game";
-import { didAdvanceTurn } from "../utils/gameLogic";
 import { partyService } from "../utils/partyPeer";
 import { soundManager } from "../utils/audio";
-import {
-  calculateNextAIMove,
-  getSecretServiceAIMove,
-  getThiefAIMove,
-  getPoliceAIMove,
-  getDuelAIMove,
-} from "../utils/aiLogic";
+import { calculateNextAIMove } from "../utils/aiLogic";
 
 interface UseAiTurnParams {
   gameState: GameState;
@@ -81,9 +74,6 @@ export function useAiTurn({
           }
 
           if (shifted) return { ...nextState, showLastShiftTrail: true };
-          if (prev.showLastShiftTrail && didAdvanceTurn(prev, nextState)) {
-            return { ...nextState, showLastShiftTrail: false };
-          }
           return nextState;
         });
         setIsAIThinking(false);

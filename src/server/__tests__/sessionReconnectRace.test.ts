@@ -117,6 +117,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(reload("READY_TO_START").mode).toBe("LINE_UP");
     const send = (conn: typeof host, type: string, payload?: object) =>
       server.onMessage(JSON.stringify({ type, payload }), conn);
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     send(host, "START_MATCH");
     expect(reload("PLAYING").turnCount).toBe(0);
     const game = server.state.gameState!;
@@ -181,6 +182,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
 
   it("(б) onClose старого сокета после реконнекта с новым clientId не меняет состояние и не шлёт PRESENCE_CHANGED{connected:false}", () => {
     const { hostConn, guestConn, guestToken } = createTwoPlayers();
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
     expect(server.state.status).toBe("PLAYING");
 
@@ -263,6 +265,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
 
   it("(д) граница dual-disconnect: реконнект одного игрока на 59.9с не аннулирует матч", () => {
     const { hostConn, guestConn, guestToken } = createTwoPlayers();
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
     expect(server.state.status).toBe("PLAYING");
 
@@ -289,6 +292,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
 
   it("(е) граница индивидуального грейса: реконнект на 59.9с сохраняет игрока", () => {
     const { hostConn, guestConn, guestToken } = createTwoPlayers();
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
     expect(server.state.status).toBe("PLAYING");
 

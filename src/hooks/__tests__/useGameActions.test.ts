@@ -93,6 +93,23 @@ describe("useGameActions Hook", () => {
       expect(mockParams.dispatchAction).not.toHaveBeenCalled();
     });
 
+    it("ONLINE ждёт подтверждения убийства и разоблачения", () => {
+      const state = mockParams.gameState;
+      state.opponent = "ONLINE";
+      const id = getAdjacentCharacters(state.board, state.killerSecretId)[0].id;
+      mockParams.selectedId = id;
+      mockParams.killerAdjacentIds = [id];
+      const { result } = renderHook(() => useGameActions(mockParams));
+      act(() => result.current.handleKill());
+      expect(mockParams.dispatchAction).toHaveBeenCalledOnce();
+      state.mode = "SECRET_SERVICE";
+      act(() => result.current.handleCaptureSpy());
+      expect(mockParams.dispatchAction).toHaveBeenLastCalledWith(expect.objectContaining({
+        type: "CAPTURE_SPY", payload: { targetId: id },
+      }));
+      expect(soundManager.play).not.toHaveBeenCalled();
+    });
+
     it("handleKill отправляет экшен KILL_CHARACTER при корректных параметрах", () => {
       const state = mockParams.gameState;
       const id = getAdjacentCharacters(state.board, state.killerSecretId)[0].id;

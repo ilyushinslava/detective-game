@@ -128,11 +128,15 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
       .toBe(true);
 
     potHost.ws.send(JSON.stringify({ type: "START_MATCH" }));
+    await expect.poll(() => potHost.packets.some(p =>
+      p.type === "ACTION_REJECTED" && p.reason === "INVALID_PHASE")).toBe(true);
+    potHost.ws.send(JSON.stringify({ type: "PLAYER_READY" }));
+    potGuest.ws.send(JSON.stringify({ type: "PLAYER_READY" }));
     await expect
-      .poll(() => potHost.packets.some((p) => (p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE") && p.status === "PLAYING"))
+      .poll(() => potHost.packets.some((p) => p.type === "ROOM_STATUS" && p.status === "PLAYING"))
       .toBe(true);
     await expect
-      .poll(() => potGuest.packets.some((p) => (p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE") && p.status === "PLAYING"))
+      .poll(() => potGuest.packets.some((p) => p.type === "ROOM_STATUS" && p.status === "PLAYING"))
       .toBe(true);
 
     const hostSnap = potHost.packets.findLast((p) => p.type === "STATE_SNAPSHOT" || p.type === "STATE_UPDATE");

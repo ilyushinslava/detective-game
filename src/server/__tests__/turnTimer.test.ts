@@ -125,6 +125,7 @@ describe("Server turn timer lifecycle & duration limits", () => {
         `http://localhost:1999/party/turn-timer-room?clientId=c_host&clientType=CONTROLLER&isHost=true&nickname=Host`
       ),
     });
+    server.onMessage(JSON.stringify({ type: "CHANGE_SETTINGS", payload: { mode: "LINE_UP" } }), tvConn);
     server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { mode: "LINE_UP", isPassAndPlay: true } }), tvConn);
     const state = server.state.gameState;
     server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } }), hostConn);
@@ -205,6 +206,7 @@ describe("Server turn timer lifecycle & duration limits", () => {
   it("запускает таймер хода на START_MATCH и переключает ход по истечении", () => {
     const { hostConn } = connectBoth();
 
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(
       JSON.stringify({ type: "START_MATCH", senderClientId: "c_host" }),
       hostConn
@@ -247,6 +249,7 @@ describe("Server turn timer lifecycle & duration limits", () => {
   it("по таймауту перезапускает таймер и рассылает одно уведомление за ход", () => {
     const { hostConn, guestConn } = connectBoth();
 
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(
       JSON.stringify({ type: "START_MATCH", senderClientId: "c_host" }),
       hostConn
@@ -272,6 +275,7 @@ describe("Server turn timer lifecycle & duration limits", () => {
   it("транслирует TURN_TIMEOUT игрокам при истечении хода", () => {
     const { hostConn, guestConn } = connectBoth();
 
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(
       JSON.stringify({ type: "START_MATCH", senderClientId: "c_host" }),
       hostConn

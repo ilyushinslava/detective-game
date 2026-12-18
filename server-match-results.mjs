@@ -156,7 +156,7 @@ export function openMatchResultStore(path) {
     const seat = seats.find((entry) => entry.seatNo === seatNo);
     if (!seat || !timingSafeEqual(Buffer.from(seat.keyHash), Buffer.from(hash(key)))) return null;
     const { keyHash, ...publicSeat } = seat;
-    return { ...result, seat: publicSeat };
+    return { ...result, seatCount: seats.length, seat: publicSeat };
   }
   return {
     createMatchId: randomUUID,

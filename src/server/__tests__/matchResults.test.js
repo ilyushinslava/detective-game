@@ -26,6 +26,7 @@ describe("Standalone match results", () => {
     return conn;
   };
   const start = (host) => {
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), host);
     return players.slice(0, 2).map((p) => p.packets.findLast((m) => m.type === "MATCH_RECOVERY"));
   };
@@ -136,6 +137,7 @@ describe("Standalone match results", () => {
     await prepareIdentity(reconnected, "second", 0);
     expect(reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY")).toEqual(seats[0]);
     finish();
+    expect(store.recover(seats[0].matchId, 0, seats[0].key).seatCount).toBe(2);
     expect((await (await recover(seats[0])).json()).seat.profileId).toBe(firstProfile);
     expect(results.mock.calls[0][0]).toMatchObject({ format: "standalone_online", startedAt: expect.any(String) });
 
@@ -163,6 +165,7 @@ describe("Standalone match results", () => {
     await prepareIdentity(reconnected, "second");
     resolveOld({ status: "verified", profileId: firstProfile, expiresAt: Date.now() + 30_000 });
     await Promise.resolve();
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), reconnected);
     const seat = reconnected.packets.findLast((m) => m.type === "MATCH_RECOVERY");
     resolveLate({ status: "verified", profileId: secondProfile, expiresAt: Date.now() + 30_000 });

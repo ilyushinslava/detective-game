@@ -98,6 +98,7 @@ describe("Authoritative PartyKit Server & Strict State Sync", () => {
       server.onConnect(guestConn, { request: guestReq });
 
       // Start match
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(
         JSON.stringify({
           type: "START_MATCH",
@@ -354,6 +355,7 @@ describe("Authoritative PartyKit Server & Strict State Sync", () => {
       server.onConnect(guestConn, { request: guestReq });
 
       // Start match
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(
         JSON.stringify({
           type: "START_MATCH",
@@ -475,6 +477,7 @@ describe("Authoritative PartyKit Server & Strict State Sync", () => {
       expect(customServer.state.gameState!.matchBet).toBe(500);
       expect(customServer.state.gameState!.matchPot).toBe(1000);
 
+      customServer.state.readyClients = new Set(Object.keys(customServer.state.players));
       customServer.onMessage(
         JSON.stringify({
           type: "START_MATCH",

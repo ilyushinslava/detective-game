@@ -72,6 +72,7 @@ describe("TV Session Flow E2E Suite", () => {
     it("updates spy trophies and switches activeSpyIndex on CAPTURE_SPY", () => {
       expect(state.activeSpyIndex).toBe(0);
       const targetSpy = state.spies![1];
+      state.spies!.forEach((spy, i) => { spy.secretId = state.board[0][i].id; });
 
       const captureAction = {
         type: "CAPTURE_SPY" as const,

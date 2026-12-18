@@ -281,11 +281,13 @@ describe("Сквозное тестирование мультиплеерных
     const captureNeighbors = getAdjacentCharacters(server.state.gameState!.board, rawGuestSecretId);
     expect(captureNeighbors.length).toBeGreaterThan(0);
     server.state.gameState!.spies![0].secretId = captureNeighbors[0].id;
+    const reserve = server.state.gameState!.evidenceDeck.find(id => id !== captureNeighbors[0].id)!;
+    server.state.gameState!.evidenceDeck = [reserve];
 
     server.onMessage(
       JSON.stringify({
         type: "CAPTURE_SPY",
-        payload: { targetId: rawGuestSecretId },
+        payload: { targetId: rawGuestSecretId, nextSecretId: captureNeighbors[0].id, isHit: false },
         senderClientId: "host_ss",
       }),
       hostConn
@@ -293,6 +295,8 @@ describe("Сквозное тестирование мультиплеерных
 
     expect(server.state.gameState!.spies![0].trophies).toBe(1);
     expect(server.state.gameState!.activeSpyIndex).toBe(1);
+    expect(server.state.gameState!.spies![1].secretId).toBe(reserve);
+    expect(server.state.gameState!.evidenceDeck).toEqual([]);
     expect(server.state.gameState!.justCaughtSpyId).toBe(server.state.gameState!.spies![1].id);
 
     const consoleWarnSpy = vi.spyOn(console, "warn");

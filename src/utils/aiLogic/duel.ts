@@ -13,8 +13,8 @@ export function getDuelAIMove(state: GameState): GameState {
   const ownSecretId = botRole === "DETECTIVE" ? state.detectiveSecretId : state.killerSecretId;
   const alreadyAccused = state.accusedTargets?.[botRole] ?? [];
   const boardIds = new Set(state.board.flat().map((c) => c.id));
-  const candidates = filterCandidates(DUEL_CHARACTERS, history, botRole)
-    .filter((c) => c.id !== ownSecretId && boardIds.has(c.id) && !alreadyAccused.includes(c.id));
+  const candidates = filterCandidates(DUEL_CHARACTERS, history, botRole, alreadyAccused)
+    .filter((c) => c.id !== ownSecretId && boardIds.has(c.id));
   const askedQuestionIds = new Set(
     history.filter((entry) => entry.askerRole === botRole).map((entry) => entry.questionId),
   );

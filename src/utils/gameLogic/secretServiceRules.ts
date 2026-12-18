@@ -133,6 +133,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
     blockedShift: null,
     ...EMPTY_INTERROGATION,
     justCaughtSpyId,
+    lastSpyCapture: { logLength: state.log.length + 1, hit: caughtSpyIndex !== -1 },
     log: [...state.log, logMsg],
   };
 }

@@ -47,6 +47,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.status).toBe("PLAYING");
 
@@ -237,6 +238,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.status).toBe("PLAYING");
 
@@ -406,6 +408,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.status).toBe("PLAYING");
 
@@ -441,6 +444,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.status).toBe("PLAYING");
 
@@ -470,6 +474,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
 
       // Both players drop
@@ -498,6 +503,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       });
 
       const hostToken = server.state.players["c_host"].authToken;
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
 
       // Both disconnect
@@ -541,6 +547,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       // Current turn is KILLER (Host)
       server.startTurnTimer("KILLER", 30000);
@@ -575,6 +582,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       });
 
       const hostToken = server.state.players["c_host"].authToken;
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       server.startTurnTimer("KILLER", 30000);
 
@@ -622,6 +630,7 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
         request: new Request("http://localhost:1999/party/lifecycle-test-room?clientId=c_guest_timer&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.gameState.currentTurn).toBe("KILLER");
 

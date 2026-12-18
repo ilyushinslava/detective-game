@@ -143,6 +143,7 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
     const guestConn = createMockConn("conn_guest_regular");
     connections.push(guestConn);
     connect(guestConn, { clientId: "c_guest_reg", isHost: "false" });
+    server.state.readyClients = new Set(Object.keys(server.state.players));
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
     expect((server as any).isTvParty).toBe(false);
 

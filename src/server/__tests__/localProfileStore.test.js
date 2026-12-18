@@ -1,4 +1,7 @@
 // @vitest-environment node
+import { createProfileHandler } from "../../../server/standalone/profileRoutes.mjs";
+import { createHttpHelpers } from "../../../server/standalone/httpHelpers.mjs";
+import { Readable } from "node:stream";
 import http from "node:http";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
@@ -64,6 +67,32 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
   afterEach(() => {
     store?.close();
+  });
+
+  it("повтор txId требует того же владельца, действия и суммы", () => {
+    const first = store.initOrLoadProfile({ playerId: "agent_first_001", agentName: "Первый" });
+    const second = store.initOrLoadProfile({ playerId: "agent_second_002", agentName: "Второй" });
+    const tx = { sessionToken: first.sessionToken, action: "RESERVE_BET", amount: 250, txId: "bet-1" };
+    expect(store.applyEconomyAction(tx).ok).toBe(true);
+    expect(store.applyEconomyAction(tx).idempotent).toBe(true);
+    for (const change of [{ sessionToken: second.sessionToken }, { action: "REFUND_BET" }, { amount: 500 }]) {
+      expect(store.applyEconomyAction({ ...tx, ...change }).status).toBe(409);
+    }
+    expect(store.getProfile({ sessionToken: first.sessionToken }).profile.cash).toBe(first.profile.cash - 250);
+  });
+
+  it.each([2, 4, undefined])("возврат за одно место при числе участников %s", async seatCount => {
+    const { sessionToken, profile } = store.initOrLoadProfile({ playerId: "refund_agent_01", agentName: "Первый" });
+    const handler = createProfileHandler({
+      profileStore: store, SlidingWindowRateLimiter: class {},
+      readJsonBody: async () => ({ action: "REFUND_BET", matchId: "m", seatNo: 0, amount: 9999 }),
+      matchResults: { recover: () => ({ matchId: "m", seatCount, matchPot: 1000, seat: { seatNo: 0, outcome: "draw", profileId: profile.id } }) },
+    });
+    const req = { method: "POST", headers: { "x-match-recovery-key": "a".repeat(43) } };
+    const res = { writeHead(status) { this.status = status; }, end() {} };
+    for (let i = 0; i < 2; i++) await handler(req, res, { apiPath: "/api/profile/economy", sessionToken });
+    expect(res.status).toBe(seatCount ? 200 : 403);
+    expect(store.getProfile({ sessionToken }).profile.cash).toBe(profile.cash + (seatCount ? 1000 / seatCount : 0));
   });
 
   it("создаёт профиль агента по playerId и позывному, обновляет публичные поля и блокирует накрутку монет/MMR (403)", () => {
@@ -738,4 +767,17 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
       Object.defineProperty(globalThis, "crypto", { configurable: true, value: origCrypto });
     }
   });
+});
+
+it("HTTP ограничивает размер в байтах, отклоняет битый JSON и чужой Origin", async () => {
+  const { readJsonBody, buildApiCorsHeaders } = createHttpHelpers({
+    safeJsonParse: JSON.parse, resolveAllowedOrigins: () => [], isOriginAllowed: () => false,
+  });
+  const body = text => readJsonBody(Readable.from([Buffer.from(text)]), 4);
+  await expect(body('"я"')).resolves.toBe("я");
+  await expect(body('"яа"')).rejects.toMatchObject({ statusCode: 413 });
+  await expect(body("{")).rejects.toMatchObject({ statusCode: 400 });
+  const cors = origin => buildApiCorsHeaders({ headers: { origin, host: "localhost:1999" } });
+  expect(cors("http://localhost:1999")["Access-Control-Allow-Origin"]).toBe("http://localhost:1999");
+  expect(cors("https://other.invalid")["Access-Control-Allow-Origin"]).toBeUndefined();
 });

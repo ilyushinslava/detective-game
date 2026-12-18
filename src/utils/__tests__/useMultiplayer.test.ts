@@ -102,6 +102,19 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Обработка сетевых событий partyService", () => {
+    it.each([true, false])("озвучивает подтверждённое разоблачение один раз (попадание %s)", hit => {
+      renderHook(() => useMultiplayer(mockParams));
+      const log = [...(mockParams.gameState.log ?? []), "Ход"];
+      const state = { ...mockParams.gameState, mode: "SECRET_SERVICE" as const, log,
+        lastSpyCapture: { hit, logLength: log.length } };
+      act(() => {
+        partyService.onSyncState?.(state, "KILLER", "PLAYING");
+        partyService.onSyncState?.(state, "KILLER", "PLAYING");
+      });
+      expect(soundManager.play).toHaveBeenCalledWith(hit ? "arrest" : "deny");
+      expect(soundManager.play).toHaveBeenCalledTimes(1);
+    });
+
     it("onSyncState обновляет стейт и играет звук kill при увеличении числа жертв", () => {
       renderHook(() => useMultiplayer(mockParams));
 

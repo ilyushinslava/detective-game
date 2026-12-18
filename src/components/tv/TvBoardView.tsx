@@ -1,30 +1,16 @@
-import { TROPHIES_REQUIRED, spyGoal } from "../../constants/gameRules";
-import React, { useState, useEffect, useMemo, useRef } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { App as CapApp } from '@capacitor/app';
-import {
-  addDisconnectedPlayer,
-  getPrimaryDisconnectedPlayer,
-  removeReconnectedPlayer,
-  syncDisconnectedPlayersFromRoomStatus,
-  type TvDisconnectedPlayer,
-  type TvDisconnectedPlayersMap,
-} from '../../utils/tvDisconnectState';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion } from 'framer-motion';
 import { summarizeCase } from '../CaseChronicle';
 import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
-import { ActionIcons } from '../ui/ActionIcons';
 import type { GameState, LastShift } from '../../types/game';
-import { SPY_COLORS } from '../../types/game';
 import {
   isActiveCharacter,
   isSecretServiceMode,
   isManiacMode,
-  getKillerRoleName,
-  getDetectiveRoleName,
   GAME_MODES,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
-import { getSpyFinalists, isOppositeShift } from '../../utils/gameLogic';
+import { getSpyFinalists } from '../../utils/gameLogic';
 import {
   TV_SUSPENSE_CLIMAX_MS,
   collectArrestedIds,
@@ -38,73 +24,21 @@ import { playShiftSound, playEliminateSound, playRadarPing, playArrestSound, pla
 import { soundManager } from '../../utils/audio';
 import { isActionRejectReason } from '../../utils/serverEvents';
 import { useWakeLock } from '../../hooks/useWakeLock';
-import { Button } from '../ui/Button';
 import { TvPauseModal } from './TvPauseModal';
-import { TvBoardIcons as Icons } from './TvBoardIcons';
 import { TvCell } from './TvCell';
-import { TvRoundEvidence } from './TvRoundEvidence';
+import { useTvBoardDerivedState } from './useTvBoardDerivedState';
+import { useTvBoardControls } from './useTvBoardControls';
+import { TvBoardHeader } from './TvBoardHeader';
+import {
+  TvBoardStageBanners,
+  TvBoardGridOverlays,
+  type TvBannerState,
+} from './TvBoardStageOverlays';
+import { TvBoardSidebar } from './TvBoardSidebar';
 
 // Длительность показа причины отказа действия на ТВ (10-foot UI).
 // Чуть больше, чем на мобильном (5000 мс), чтобы текст успели прочитать с дивана.
 const TV_REJECT_NOTICE_MS = 5500;
-
-type TvCityTensionLevel = 'ROUTINE' | 'ALERT' | 'PARANOIA' | 'PANIC';
-
-const TV_TENSION_STAGES: Array<{
-  id: TvCityTensionLevel;
-  label: string;
-  percent: number;
-  labelClass: string;
-  barClass: string;
-  dotClass: string;
-  boardAccentClass: string;
-  atmosphereGlow: string;
-}> = [
-  {
-    id: 'ROUTINE',
-    label: 'ШТАТНЫЙ РЕЖИМ',
-    percent: 24,
-    labelClass: 'text-blue-300',
-    barClass: 'bg-gradient-to-r from-blue-600 to-blue-400',
-    dotClass: 'bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.85)]',
-    boardAccentClass:
-      'border-t-blue-500/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(37,99,235,0.2)]',
-    atmosphereGlow: 'radial-gradient(ellipse 95% 55% at 50% -8%, rgba(37, 99, 235, 0.24), transparent 65%)',
-  },
-  {
-    id: 'ALERT',
-    label: 'ТРЕВОГА',
-    percent: 52,
-    labelClass: 'text-amber-300',
-    barClass: 'bg-gradient-to-r from-amber-600 to-amber-400',
-    dotClass: 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.85)]',
-    boardAccentClass:
-      'border-t-amber-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_44px_rgba(245,158,11,0.22)]',
-    atmosphereGlow: 'radial-gradient(ellipse 98% 58% at 50% -8%, rgba(217, 119, 6, 0.24), transparent 66%)',
-  },
-  {
-    id: 'PARANOIA',
-    label: 'ПАРАНОЙЯ',
-    percent: 78,
-    labelClass: 'text-rose-300',
-    barClass: 'bg-gradient-to-r from-amber-500 to-rose-500',
-    dotClass: 'bg-rose-400 shadow-[0_0_9px_rgba(244,63,94,0.85)]',
-    boardAccentClass:
-      'border-t-rose-500/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_60px_rgba(0,0,0,0.92),0_0_52px_rgba(225,29,72,0.28)]',
-    atmosphereGlow: 'radial-gradient(ellipse 100% 62% at 50% -8%, rgba(225, 29, 72, 0.28), transparent 68%)',
-  },
-  {
-    id: 'PANIC',
-    label: 'ПАНИКА',
-    percent: 96,
-    labelClass: 'text-rose-400',
-    barClass: 'bg-gradient-to-r from-rose-600 to-rose-400',
-    dotClass: 'bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.95)]',
-    boardAccentClass:
-      'border-t-rose-400/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_22px_65px_rgba(0,0,0,0.94),0_0_65px_rgba(225,29,72,0.42)]',
-    atmosphereGlow: 'radial-gradient(ellipse 105% 68% at 50% -8%, rgba(225, 29, 72, 0.4), transparent 70%)',
-  },
-];
 
 export interface TvBoardViewProps {
   gameState: GameState;
@@ -122,16 +56,6 @@ export interface TvBoardViewProps {
   players?: Record<string, { nickname: string; role?: string; isHost?: boolean }>;
 }
 
-const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label, className = "" }) => (
-  <div className={`neo-clearance-tag neo-clearance-tag--law w-full ${className}`}>
-    <div className="neo-clearance-spine" aria-hidden="true" />
-    <div className="relative z-10 flex-1 flex items-center justify-center gap-2 py-1.5 px-3 text-blue-200 font-display text-xs font-bold uppercase tracking-wider">
-      <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
-      <span>{label}</span>
-    </div>
-  </div>
-);
-
 export const TvBoardView: React.FC<TvBoardViewProps> = ({
   gameState,
   selectedLine = null,
@@ -148,8 +72,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 }) => {
   useWakeLock({ enabled: true });
 
-  const [focusedControl, setFocusedControl] = useState<'NONE' | 'CONTINUE' | 'RESTART' | 'EXIT'>('NONE');
-  const isPauseOpen = focusedControl !== 'NONE';
   const [suspenseClimax, setSuspenseClimax] = useState<SuspenseClimaxState | null>(null);
   const suspenseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevArrestedIdsRef = useRef<Set<string>>(collectArrestedIds(gameState));
@@ -181,13 +103,23 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const isVictoryScreenVisible = isFinished && !activeSuspenseClimax;
   const boardRef = useRef<HTMLDivElement>(null);
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
-  const [internalDisconnectedPlayers, setInternalDisconnectedPlayers] = useState<TvDisconnectedPlayersMap>({});
-  const internalDisconnected: TvDisconnectedPlayer | null = useMemo(
-    () => getPrimaryDisconnectedPlayer(internalDisconnectedPlayers),
-    [internalDisconnectedPlayers]
-  );
-  const activeDisconnected = disconnectedPlayer ?? internalDisconnected;
-  const isDisconnected = Boolean(activeDisconnected);
+
+  const {
+    focusedControl,
+    setFocusedControl,
+    isPauseOpen,
+    activeDisconnected,
+    isDisconnected,
+    tvGraceLeft,
+  } = useTvBoardControls({
+    boardRef,
+    disconnectedPlayer,
+    isFinished,
+    hideExit,
+    onRestart,
+    onExit,
+    clearSuspenseClimax,
+  });
 
   useSpatialNavigation({
     containerRef: boardRef,
@@ -195,35 +127,17 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     preventInitialScroll: true,
     enabled: !isFinished && !isPauseOpen && !isDisconnected,
   });
-  const [tvGraceLeft, setTvGraceLeft] = useState(60);
 
   const [showRejectNotice, setShowRejectNotice] = useState(false);
   const rejectTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const errorCardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   // 10-foot Режиссёрская система событийных баннеров над полем
-  const [currentBanner, setCurrentBanner] = useState<{
-    id: string;
-    priority: 1 | 2 | 3;
-    title: string;
-    subtitle?: string;
-    tone: 'danger' | 'primary' | 'warning' | 'neutral';
-    shiftDir?: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN';
-  } | null>(null);
+  const [currentBanner, setCurrentBanner] = useState<TvBannerState | null>(null);
   const bannerTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const currentBannerPriorityRef = useRef<number>(99);
 
-  const showBanner = (
-    banner: {
-      id: string;
-      priority: 1 | 2 | 3;
-      title: string;
-      subtitle?: string;
-      tone: 'danger' | 'primary' | 'warning' | 'neutral';
-      shiftDir?: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN';
-    },
-    durationMs: number = 1800
-  ) => {
+  const showBanner = (banner: TvBannerState, durationMs: number = 1800) => {
     if (currentBanner && currentBannerPriorityRef.current < banner.priority) {
       return;
     }
@@ -318,7 +232,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     prevArrestedIdsRef.current = collectArrestedIds(gameState);
     prevUnmaskedSpyIdsRef.current = collectUnmaskedSpyIds(gameState);
     prevDuelAccusationsCountRef.current = gameState?.duelAccusations?.length ?? 0;
-  }, [gameState]);
+  }, [gameState, setFocusedControl]);
 
   useEffect(() => {
     const logs = gameState?.log || (gameState as any)?.logs || [];
@@ -566,7 +480,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         clearTimeout(bannerTimeoutRef.current);
       }
     };
-  }, []);
+  }, [setFocusedControl]);
 
   // Снятие таймеров плашки отказа и подсветки ошибки при размонтировании.
   // Отдельный эффект с пустыми зависимостями, чтобы не зависеть от [onExit].
@@ -587,367 +501,40 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     };
   }, []);
 
-  // Слушатель событий дисконнекта игроков
-  useEffect(() => {
-    const handleDisc = (info: { nickname?: string; clientId?: string; graceTimeoutSec: number }) => {
-      setInternalDisconnectedPlayers((prev) => addDisconnectedPlayer(prev, info));
-      setTvGraceLeft(info.graceTimeoutSec || 60);
-    };
-    const handleRec = (info?: { clientId?: string; nickname?: string }) => {
-      setInternalDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, info));
-    };
-    const handleRoomStatus = (data: { players?: Record<string, { nickname?: string; isDisconnected?: boolean }> }) => {
-      if (data?.players) {
-        setInternalDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
-      }
-    };
-
-    const unsubDisc = partyService.subscribe("playerDisconnected", handleDisc);
-    const unsubRec = partyService.subscribe("playerReconnected", handleRec);
-    const unsubStatus = partyService.subscribe("roomStatus", handleRoomStatus);
-
-    return () => {
-      unsubDisc();
-      unsubRec();
-      unsubStatus();
-    };
-  }, []);
-
-  // Таймер грейс-периода связи
-  useEffect(() => {
-    if (!activeDisconnected) return;
-    const interval = setInterval(() => {
-      setTvGraceLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeDisconnected]);
-
-  // Перехват аппаратной кнопки Назад на Android TV через Capacitor App API
-  useEffect(() => {
-    if (isFinished) return;
-    let listenerHandle: any = null;
-    let isMounted = true;
-    const togglePause = () => setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
-
-    try {
-      CapApp.addListener('backButton', togglePause).then((handle) => {
-        if (isMounted) {
-          listenerHandle = handle;
-        } else {
-          handle?.remove?.();
-        }
-      }).catch(() => {
-        // Окружение без Capacitor App плагина (браузер / тесты)
-      });
-    } catch {
-      // Защитный fallback
-    }
-
-    const handleDomBackButton = (e: Event) => {
-      e.preventDefault();
-      togglePause();
-    };
-    document.addEventListener('backbutton', handleDomBackButton);
-
-    return () => {
-      isMounted = false;
-      document.removeEventListener('backbutton', handleDomBackButton);
-      try {
-        listenerHandle?.remove?.();
-      } catch {
-        // Защитный fallback
-      }
-    };
-  }, [isFinished]);
-
-  // Обработчик клавиатуры и ТВ-пульта: изоляция паузы и навигации
-  useEffect(() => {
-    if (isFinished) return;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
-      // Escape / Back (ESCAPE = 27, KEYCODE_BACK = 4, Backspace, BrowserBack)
-      if (
-        e.key === 'Escape' ||
-        e.key === 'Backspace' ||
-        e.key === 'BrowserBack' ||
-        e.keyCode === 27 ||
-        e.keyCode === 4 ||
-        e.keyCode === 8
-      ) {
-        e.preventDefault();
-        e.stopPropagation();
-        setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
-        return;
-      }
-
-      if (!isPauseOpen && !isDisconnected) return;
-
-      const controls: (typeof focusedControl)[] = ['CONTINUE'];
-      if (onRestart) controls.push('RESTART');
-      if (onExit && !hideExit) controls.push('EXIT');
-
-      if (e.key === 'Tab') {
-        e.preventDefault();
-        const index = controls.indexOf(focusedControl);
-        const currentIndex = index === -1 ? 0 : index;
-        const direction = e.shiftKey ? -1 : 1;
-        setFocusedControl(controls[(currentIndex + direction + controls.length) % controls.length]);
-        return;
-      }
-
-      // Модалка паузы ОТКРЫТА: управляем фокусом контролов с пульта
-      // D-Pad Left: фокус на Реванш (НАЧАТЬ ЗАНОВО)
-      if (e.key === 'ArrowLeft' || e.keyCode === 37 || e.keyCode === 21) {
-        e.preventDefault();
-        if (onRestart) setFocusedControl('RESTART');
-        return;
-      }
-
-      // D-Pad Right: фокус на Выход
-      if (e.key === 'ArrowRight' || e.keyCode === 39 || e.keyCode === 22) {
-        e.preventDefault();
-        if (onExit && !hideExit) setFocusedControl('EXIT');
-        return;
-      }
-
-      // D-Pad Up: последовательно вверх (CONTINUE ↔ RESTART ↔ EXIT)
-      if (e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19) {
-        e.preventDefault();
-        const index = controls.indexOf(focusedControl);
-        const currentIndex = index === -1 ? 0 : index;
-        setFocusedControl(controls[(currentIndex - 1 + controls.length) % controls.length]);
-        return;
-      }
-
-      // D-Pad Down: последовательно вниз (CONTINUE ↔ RESTART ↔ EXIT)
-      if (e.key === 'ArrowDown' || e.keyCode === 40 || e.keyCode === 20) {
-        e.preventDefault();
-        const index = controls.indexOf(focusedControl);
-        const currentIndex = index === -1 ? 0 : index;
-        setFocusedControl(controls[(currentIndex + 1) % controls.length]);
-        return;
-      }
-
-      // Enter / Select (DPAD_CENTER = 23, ENTER = 66, Space = 32, Enter = 13) -> выполнение действия
-      if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 23 || e.keyCode === 66) {
-        e.preventDefault();
-        if (focusedControl === 'RESTART' && onRestart) {
-          clearSuspenseClimax();
-          setFocusedControl('NONE');
-          onRestart();
-        } else if (focusedControl === 'EXIT' && onExit) {
-          clearSuspenseClimax();
-          setFocusedControl('NONE');
-          onExit();
-        } else if (focusedControl === 'CONTINUE') {
-          setFocusedControl('NONE');
-        }
-        return;
-      }
-    };
-
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [focusedControl, isPauseOpen, isDisconnected, onRestart, onExit, hideExit, isFinished]);
-
-  useEffect(() => {
-    if (isDisconnected) {
-      setFocusedControl((prev) => (prev === 'NONE' ? 'CONTINUE' : prev));
-    } else {
-      setFocusedControl((prev) => (prev !== 'NONE' ? 'NONE' : prev));
-    }
-  }, [isDisconnected]);
-
-  const prevFocusedControlRef = useRef(focusedControl);
-  useEffect(() => {
-    if (prevFocusedControlRef.current !== 'NONE' && focusedControl === 'NONE' && !isFinished && !isDisconnected) {
-      boardRef.current?.querySelector<HTMLElement>('[data-tv-pause-btn="true"]')?.focus({ preventScroll: true });
-    }
-    prevFocusedControlRef.current = focusedControl;
-  }, [focusedControl, isFinished, isDisconnected]);
-
-  useEffect(() => {
-    if (isFinished) setFocusedControl('NONE');
-  }, [isFinished]);
-
-  const isSecretService = gameState?.mode === 'SECRET_SERVICE';
-  const spies = gameState?.spies || [];
-  const activeSpyIndex = gameState?.activeSpyIndex ?? 0;
-  const activeSpy = spies[activeSpyIndex];
-  const currentTurn = gameState?.currentTurn || 'KILLER';
-  const isKillerTurn = currentTurn === 'KILLER';
-
-  let killerScore = 0;
-  let killerTarget = 4;
-  let detectiveScore = 0;
-  let detectiveTarget = 1;
-
-  if (isSecretService) {
-    killerTarget = gameState?.spyTargetTrophies ?? spyGoal(spies.length);
-    detectiveTarget = killerTarget;
-  } else if (gameState?.mode === 'LINE_UP') {
-    killerScore = gameState?.duelPenalties?.KILLER ?? 0;
-    detectiveScore = gameState?.duelPenalties?.DETECTIVE ?? 0;
-    killerTarget = 3;
-    detectiveTarget = 3;
-  } else if (gameState?.mode === 'THIEF_HUNT') {
-    killerScore = gameState?.trophiesKiller ?? 0;
-    killerTarget = TROPHIES_REQUIRED;
-  } else if (gameState?.mode === 'MANIAC_VS_OPERATIVE') {
-    killerScore = gameState?.killCount ?? 0;
-    killerTarget = 4;
-  }
-
-  const activeTurnName = useMemo(() => {
-    if (isSecretService) return activeSpy?.name || 'Агент';
-    return isKillerTurn ? getKillerRoleName(gameState?.mode) : getDetectiveRoleName(gameState?.mode);
-  }, [isSecretService, activeSpy, gameState?.mode, isKillerTurn]);
-
-  const killerRoleName = getKillerRoleName(gameState?.mode);
-  const detectiveRoleName = getDetectiveRoleName(gameState?.mode);
-
-  const boardSize = gameState?.board?.length || 5;
-  const flatCards = (gameState?.board || []).flat();
-
-  const deadCardsCount = useMemo(() => flatCards.filter((c) => !c.isAlive).length, [flatCards]);
-  const log = gameState?.log ?? [];
-  const initialLogCount = log[1] === "Раунд 1: Первый ход." ? 2 : 0;
-  const logEntriesCount = log.length - initialLogCount;
-  const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
-
-  // Механика №3: Шкала паранойи / Накал в городе (авторасчёт из раунда и доли выбывших + ручное переключение)
-  const autoTensionIdx = useMemo(() => {
-    const totalCards = Math.max(1, flatCards.length);
-    const eliminatedShare = deadCardsCount / totalCards;
-    const goalRatio = killerTarget > 0 ? killerScore / killerTarget : 0;
-    const roundProgress = Math.min(1, (roundNumber - 1) / 7);
-    const metric = Math.max(goalRatio * 0.9, eliminatedShare * 2.2, roundProgress);
-    if (metric >= 0.75) return 3;
-    if (metric >= 0.5) return 2;
-    if (metric >= 0.25) return 1;
-    return 0;
-  }, [flatCards.length, deadCardsCount, killerScore, killerTarget, roundNumber]);
-
-  const tickEnabled = autoTensionIdx >= 2 && !isFinished && !isPauseOpen && !isDisconnected;
-  useEffect(() => {
-    if (!tickEnabled || !turnDeadline) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const pulse = () => {
-      const ms = turnDeadline - Date.now();
-      if (ms <= 0) return;
-      if (ms <= 10000) soundManager.playTensionTick(Math.ceil(ms / 1000));
-      timer = setTimeout(pulse, ms > 10000 ? ms - 10000 : ms % 1000 || 1000);
-    };
-    pulse();
-    return () => clearTimeout(timer);
-  }, [tickEnabled, turnDeadline]);
-
-  const [manualTensionIdx, setManualTensionIdx] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (logEntriesCount === 0 && deadCardsCount === 0) {
-      setManualTensionIdx(null);
-    }
-  }, [logEntriesCount, deadCardsCount]);
-
-  const activeTensionIdx = manualTensionIdx ?? autoTensionIdx;
-  const activeTension = TV_TENSION_STAGES[activeTensionIdx] ?? TV_TENSION_STAGES[0];
-
-  const handleCycleTension = () => {
-    soundManager.play('click');
-    setManualTensionIdx((activeTensionIdx + 1) % TV_TENSION_STAGES.length);
-  };
-
-  const radarTargetId = gameState?.interrogationRadar?.targetId;
-  const radarCoords = useMemo(() => {
-    if (!radarTargetId || !gameState?.board) return null;
-    for (let r = 0; r < boardSize; r++) {
-      for (let c = 0; c < boardSize; c++) {
-        if (gameState.board[r]?.[c]?.id === radarTargetId) {
-          return { row: r, col: c };
-        }
-      }
-    }
-    return null;
-  }, [radarTargetId, gameState?.board, boardSize]);
-
-  const isRadarCell = (row: number, col: number) => {
-    if (!radarCoords) return false;
-    return Math.abs(radarCoords.row - row) <= 1 && Math.abs(radarCoords.col - col) <= 1;
-  };
-
-  const isRadarCenter = (row: number, col: number) => {
-    if (!radarCoords) return false;
-    return radarCoords.row === row && radarCoords.col === col;
-  };
-
-  const isLineSelected = (row: number, col: number) => {
-    if (!selectedLine) return false;
-    if (selectedLine.type === 'ROW' && selectedLine.index === row) return true;
-    if (selectedLine.type === 'COL' && selectedLine.index === col) return true;
-    return false;
-  };
-
-  const selectedLineType = selectedLine?.type || null;
-  const selectedLineIdx = selectedLine ? selectedLine.index + 1 : 0;
-  const selectedLineDir = (selectedLine as any)?.direction || null;
-  const canPreviewShiftBackward = selectedLine
-    ? !isOppositeShift(gameState?.lastShift ?? null, selectedLine.type, selectedLine.index, 'BACKWARD')
-    : false;
-  const canPreviewShiftForward = selectedLine
-    ? !isOppositeShift(gameState?.lastShift ?? null, selectedLine.type, selectedLine.index, 'FORWARD')
-    : false;
-  const showShiftPreviewBackward = Boolean(
-    selectedLine &&
-      !activeSuspenseClimax &&
-      canPreviewShiftBackward &&
-      (!selectedLineDir || selectedLineDir === 'BACKWARD')
-  );
-  const showShiftPreviewForward = Boolean(
-    selectedLine &&
-      !activeSuspenseClimax &&
-      canPreviewShiftForward &&
-      (!selectedLineDir || selectedLineDir === 'FORWARD')
-  );
-
-  const roleSpecificActions = useMemo(() => {
-    if (gameState?.mode === 'THIEF_HUNT') {
-      if (isKillerTurn) {
-        return [
-          { name: 'КРАЖА', desc: 'Кража трофея у соседа в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Rob className="w-3.5 h-3.5 text-amber-400" />, tone: 'amber' as const },
-          { name: 'КОНСПИРАЦИЯ', desc: 'Смена маскировки на новую', badge: 'ДОСТУПНО', icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
-        ];
-      }
-      return [
-        { name: 'ВЫЗОВ ПАТРУЛЯ', desc: 'Заменить патрульного. Грабитель получит 1 сокровище', badge: 'ДОСТУПНО', icon: <ActionIcons.Patrol className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ЗАДЕРЖАНИЕ', desc: 'Поимка грабителя с поличным', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-      ];
-    }
-    if (gameState?.mode === 'SECRET_SERVICE') {
-      return [
-        { name: 'РАЗОБЛАЧЕНИЕ', desc: 'Проверка принадлежности к спецслужбам', badge: 'ДОСТУПНО', icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
-        { name: 'ОПРОС СВИДЕТЕЛЕЙ', desc: 'Сбор агентурных данных в секторе', badge: 'ДОСТУПНО', icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ЗАЧИСТКА', desc: 'Устранение раскрытого агента', badge: 'ДОСТУПНО', icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
-      ];
-    }
-    if (gameState?.mode === 'LINE_UP') {
-      return [
-        { name: 'ВОПРОС', desc: 'Выяснение примет подозреваемого', badge: 'ДОСТУПНО', icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ОБВИНЕНИЕ', desc: 'Назвать тайную личность соперника', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-      ];
-    }
-    if (isKillerTurn) {
-      return [
-        { name: 'ЛИКВИДАЦИЯ', desc: 'Устранение цели в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
-        { name: 'ЗАЧИСТКА', desc: 'Сбор выбывших в конце поля', badge: 'ДОСТУПНО', icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
-        { name: 'КОНСПИРАЦИЯ', desc: 'Смена тайной личности', badge: 'ДОСТУПНО', icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
-      ];
-    }
-    return [
-      { name: 'ПРОВЕРКА АЛИБИ', desc: 'Опрос свидетеля в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Exonerate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-      { name: 'ЗАДЕРЖАНИЕ', desc: 'Задержание подозреваемого маньяка', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-    ];
-  }, [gameState?.mode, isKillerTurn]);
+  const {
+    isSecretService,
+    spies,
+    isKillerTurn,
+    killerScore,
+    killerTarget,
+    detectiveScore,
+    detectiveTarget,
+    activeTurnName,
+    killerRoleName,
+    detectiveRoleName,
+    boardSize,
+    flatCards,
+    roundNumber,
+    activeTension,
+    handleCycleTension,
+    isRadarCell,
+    isRadarCenter,
+    isLineSelected,
+    selectedLineType,
+    selectedLineIdx,
+    selectedLineDir,
+    showShiftPreviewBackward,
+    showShiftPreviewForward,
+    roleSpecificActions,
+  } = useTvBoardDerivedState({
+    gameState,
+    selectedLine,
+    turnDeadline,
+    isFinished,
+    isPauseOpen,
+    isDisconnected,
+    activeSuspenseClimax,
+  });
 
   if (isVictoryScreenVisible) {
     const { winningSpy, opponentSpy } = getSpyFinalists(gameState);
@@ -1010,90 +597,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       />
 
       {/* Верхний компактный хедер телевизора */}
-      <div className="neo-panel flex flex-col items-stretch justify-between gap-2 px-2 py-2 sm:flex-row sm:items-center sm:gap-4 sm:px-neo-panel rounded-neo-panel border-t-2 border-t-rose-500/50 shrink-0 z-10">
-        {/* Статусы и счета участников */}
-        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:justify-start sm:gap-5 lg:gap-7 min-w-0">
-          {isSecretService && spies.length > 0 ? (
-            spies.map((spy, idx) => {
-              const color = SPY_COLORS[idx % SPY_COLORS.length];
-              return (
-                <div key={spy.id || idx} className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2.5">
-                  <span className={`size-2 sm:size-3 shrink-0 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
-                  <span className="min-w-0 overflow-hidden text-xs sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">
-                    {spy.name}: <span className={`${color.text} font-mono font-black text-xs sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
-                  </span>
-                </div>
-              );
-            })
-          ) : (
-            <>
-              <div className="flex items-center gap-3">
-                <span className="h-3 w-3 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
-                <div className="leading-tight">
-                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{killerRoleName}</span>
-                  <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-rose-400">
-                    {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {gameState?.mode === 'THIEF_HUNT' ? 'УКРАДЕНО' : gameState?.mode === 'LINE_UP' ? 'ШТРАФОВ' : 'ЖЕРТВ'}</span>
-                  </span>
-                </div>
-              </div>
-              <div className="h-7 w-px bg-white/15 shrink-0" />
-              <div className="flex items-center gap-3">
-                <span className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
-                <div className="leading-tight">
-                  <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{detectiveRoleName}</span>
-                  {gameState?.mode === 'LINE_UP' && (
-                    <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-blue-400">
-                      {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} ШТРАФОВ</span>
-                    </span>
-                  )}
-                </div>
-              </div>
-            </>
-          )}
-        </div>
-
-        {/* Правый блок статус-бара: Индикатор «Накал в городе» + Кнопка меню паузы */}
-        <div className="grid grid-cols-2 items-center gap-2 sm:flex sm:gap-3 shrink-0">
-          <button
-            type="button"
-            tabIndex={-1}
-            data-testid="tv-city-tension"
-            onClick={handleCycleTension}
-            title="Нажмите, чтобы переключить уровень накала в городе"
-            className="neo-panel neo-btn min-h-11 rounded-neo-control px-2 sm:px-3 py-1.5 flex items-center gap-3 text-left border border-white/15 hover:border-white/30"
-          >
-            <div>
-              <div className="flex items-center gap-1.5 font-mono text-xs uppercase tracking-wider text-zinc-300 leading-none">
-                <span aria-hidden="true" className={`w-2 h-2 rounded-full ${activeTension.dotClass}`} />
-                <span>НАКАЛ В ГОРОДЕ</span>
-              </div>
-              <div
-                data-testid="tv-city-tension-label"
-                className={`font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight mt-0.5 ${activeTension.labelClass}`}
-              >
-                {activeTension.label}
-              </div>
-            </div>
-            <div className="hidden sm:block w-24 h-2.5 rounded-full bg-background-main border border-white/10 overflow-hidden p-0.5 shrink-0">
-              <div
-                className={`h-full rounded-full transition-[width,background-color] duration-500 ${activeTension.barClass}`}
-                style={{ width: `${activeTension.percent}%` }}
-              />
-            </div>
-          </button>
-
-          <Button
-            variant="secondary"
-            data-tv-pause-btn="true"
-            tabIndex={0}
-            onClick={() => setFocusedControl('CONTINUE')}
-            className="neo-btn neo-btn-secondary min-w-0 px-2 sm:px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wide sm:tracking-wider gap-1 sm:gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
-          >
-            <Icons.Settings />
-            <span>МЕНЮ ПАУЗЫ [ESC]</span>
-          </Button>
-        </div>
-      </div>
+      <TvBoardHeader
+        mode={gameState?.mode}
+        isSecretService={isSecretService}
+        spies={spies}
+        killerRoleName={killerRoleName}
+        detectiveRoleName={detectiveRoleName}
+        killerScore={killerScore}
+        killerTarget={killerTarget}
+        detectiveScore={detectiveScore}
+        detectiveTarget={detectiveTarget}
+        activeTension={activeTension}
+        onCycleTension={handleCycleTension}
+        onOpenPause={() => setFocusedControl('CONTINUE')}
+      />
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
       <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
@@ -1102,194 +619,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           <div
             className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
           >
-            {/* 10-foot Режиссёрский событийный баннер над полем */}
-            <AnimatePresence>
-              {currentBanner && (
-                <motion.div
-                  key={currentBanner.id}
-                  data-testid="tv-event-banner"
-                  initial={{ opacity: 0, y: -20, scale: 0.95 }}
-                  animate={{ opacity: 1, y: 0, scale: 1 }}
-                  exit={{ opacity: 0, y: -10, scale: 0.95 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="absolute top-2.5 inset-x-0 mx-auto z-40 pointer-events-none w-max max-w-[90%]"
-                >
-                  <div
-                    className={`neo-clearance-tag ${
-                      currentBanner.tone === 'danger'
-                        ? 'neo-clearance-tag--threat text-rose-100'
-                        : 'neo-clearance-tag--law text-zinc-100'
-                    }`}
-                  >
-                    <div className="neo-clearance-spine" aria-hidden="true" />
-                    <div className="relative z-10 flex items-center gap-3 px-4 py-2">
-                      {currentBanner.shiftDir ? (
-                        <div className="p-1 rounded-neo-control bg-white/10 text-blue-300 shrink-0">
-                          {currentBanner.shiftDir === 'LEFT' && <Icons.ArrowLeft />}
-                          {currentBanner.shiftDir === 'RIGHT' && <Icons.ArrowRight />}
-                          {currentBanner.shiftDir === 'UP' && <Icons.ArrowUp />}
-                          {currentBanner.shiftDir === 'DOWN' && <Icons.ArrowDown />}
-                        </div>
-                      ) : (
-                        <span
-                          aria-hidden="true"
-                          className={`shrink-0 ${currentBanner.tone === 'danger' ? 'text-rose-300' : 'text-blue-300'}`}
-                        >
-                          {currentBanner.tone === 'danger' ? (
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-4 h-4">
-                              <circle cx="12" cy="12" r="8" />
-                              <line x1="22" y1="12" x2="18" y2="12" />
-                              <line x1="6" y1="12" x2="2" y2="12" />
-                              <line x1="12" y1="6" x2="12" y2="2" />
-                              <line x1="12" y1="22" x2="12" y2="18" />
-                            </svg>
-                          ) : (
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-4 h-4">
-                              <circle cx="11" cy="11" r="7" />
-                              <line x1="20" y1="20" x2="16.2" y2="16.2" />
-                            </svg>
-                          )}
-                        </span>
-                      )}
-                      <div className="flex min-w-0 flex-col text-left break-words">
-                        <span className="font-display font-black text-sm sm:text-base tracking-wider uppercase text-white drop-shadow">
-                          {currentBanner.title}
-                        </span>
-                        {currentBanner.subtitle && (
-                          <span className="text-xs font-mono tracking-wider text-zinc-300 opacity-90 uppercase font-semibold">
-                            {currentBanner.subtitle}
-                          </span>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
-
-            <AnimatePresence>
-              {showRejectNotice && (
-                <motion.div
-                  key="tv-reject-banner"
-                  data-testid="tv-reject-banner"
-                  role="status"
-                  aria-live="polite"
-                  initial={{ opacity: 0, y: 6 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  exit={{ opacity: 0, y: 6 }}
-                  transition={{ duration: 0.2, ease: 'easeOut' }}
-                  className="absolute bottom-3 inset-x-0 mx-auto z-40 w-max max-w-[92%] pointer-events-none"
-                >
-                  <div className="neo-clearance-tag neo-clearance-tag--threat text-rose-100 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
-                    <div className="neo-clearance-spine" aria-hidden="true" />
-                    <div className="relative z-10 flex items-center gap-3 px-5 py-3">
-                      <span className="shrink-0 text-rose-300" aria-hidden="true">
-                        <Icons.AlertCircle />
-                      </span>
-                      <span className="font-display text-base sm:text-lg 2xl:text-xl uppercase tracking-wider leading-snug whitespace-normal break-words">
-                        Действие отклонено
-                      </span>
-                    </div>
-                  </div>
-                </motion.div>
-              )}
-            </AnimatePresence>
+            <TvBoardStageBanners
+              currentBanner={currentBanner}
+              showRejectNotice={showRejectNotice}
+            />
 
             <div className="relative w-full h-full">
-              {/* Затемняющая виньетка поля при кинематографичной кульминации задержания/обвинения */}
-              {activeSuspenseClimax && (
-                <motion.div
-                  key="tv-suspense-backdrop"
-                  data-testid="tv-suspense-climax"
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  transition={{ duration: 0.25 }}
-                  aria-hidden="true"
-                  className="absolute -inset-2 sm:-inset-2.5 2xl:-inset-3 z-[35] pointer-events-none rounded-neo-panel-large bg-black/55"
-                />
-              )}
-
-              {/* Аккуратные стрелки направления сдвига по краям выбранной линии (без раскрытия секретной роли) */}
-              {selectedLine && (showShiftPreviewBackward || showShiftPreviewForward) && (
-                <div
-                  key={`shift_preview_${selectedLine.type}_${selectedLine.index}`}
-                  data-testid="tv-shift-preview-arrows"
-                  aria-hidden="true"
-                  className="absolute inset-0 z-40 pointer-events-none"
-                >
-                  {selectedLine.type === 'ROW' ? (
-                    <>
-                      {showShiftPreviewBackward && (
-                        <motion.div
-                          data-testid="tv-shift-preview-arrow-left"
-                          initial={{ opacity: 0, x: 6, y: '-50%', scale: 0.88 }}
-                          animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
-                          transition={{ duration: 0.18, ease: 'easeOut' }}
-                          style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute left-1 sm:left-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
-                            selectedLineDir === 'BACKWARD'
-                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
-                          }`}
-                        >
-                          <Icons.ArrowLeft />
-                        </motion.div>
-                      )}
-                      {showShiftPreviewForward && (
-                        <motion.div
-                          data-testid="tv-shift-preview-arrow-right"
-                          initial={{ opacity: 0, x: -6, y: '-50%', scale: 0.88 }}
-                          animate={{ opacity: 1, x: 0, y: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
-                          transition={{ duration: 0.18, ease: 'easeOut' }}
-                          style={{ top: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute right-1 sm:right-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
-                            selectedLineDir === 'FORWARD'
-                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
-                          }`}
-                        >
-                          <Icons.ArrowRight />
-                        </motion.div>
-                      )}
-                    </>
-                  ) : (
-                    <>
-                      {showShiftPreviewBackward && (
-                        <motion.div
-                          data-testid="tv-shift-preview-arrow-up"
-                          initial={{ opacity: 0, y: 6, x: '-50%', scale: 0.88 }}
-                          animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'BACKWARD' ? 1.08 : 1 }}
-                          transition={{ duration: 0.18, ease: 'easeOut' }}
-                          style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute top-1 sm:top-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
-                            selectedLineDir === 'BACKWARD'
-                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
-                          }`}
-                        >
-                          <Icons.ArrowUp />
-                        </motion.div>
-                      )}
-                      {showShiftPreviewForward && (
-                        <motion.div
-                          data-testid="tv-shift-preview-arrow-down"
-                          initial={{ opacity: 0, y: -6, x: '-50%', scale: 0.88 }}
-                          animate={{ opacity: 1, y: 0, x: '-50%', scale: selectedLineDir === 'FORWARD' ? 1.08 : 1 }}
-                          transition={{ duration: 0.18, ease: 'easeOut' }}
-                          style={{ left: `${((selectedLine.index + 0.5) / boardSize) * 100}%` }}
-                          className={`absolute bottom-1 sm:bottom-1.5 flex items-center justify-center w-8 h-8 sm:w-10 sm:h-10 rounded-full border ${
-                            selectedLineDir === 'FORWARD'
-                              ? 'bg-blue-600/95 border-blue-200 text-white shadow-[0_0_24px_rgba(37,99,235,0.95)]'
-                              : 'bg-background-surface/95 border-blue-400/90 text-blue-100 shadow-[0_0_18px_rgba(37,99,235,0.75)]'
-                          }`}
-                        >
-                          <Icons.ArrowDown />
-                        </motion.div>
-                      )}
-                    </>
-                  )}
-                </div>
-              )}
+              <TvBoardGridOverlays
+                activeSuspenseClimax={activeSuspenseClimax}
+                selectedLine={selectedLine}
+                showShiftPreviewBackward={showShiftPreviewBackward}
+                showShiftPreviewForward={showShiftPreviewForward}
+                selectedLineDir={selectedLineDir}
+                boardSize={boardSize}
+              />
 
               <div
                 className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
@@ -1298,279 +641,88 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
                 }}
               >
-              {flatCards.map((char, index) => {
-                const row = Math.floor(index / boardSize);
-                const col = index % boardSize;
-                const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
-                const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
-                const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
-                const active = isActiveCharacter(char);
-                const inRadarArea = active && isRadarCell(row, col);
-                const inRadarCenter = active && isRadarCenter(row, col);
-                const isWrappingCell = Boolean(
-                  gameState?.lastShift &&
-                    ((gameState.lastShift.type === "ROW" &&
-                      gameState.lastShift.index === row &&
-                      (gameState.lastShift.direction === "FORWARD" ? col === 0 : col === boardSize - 1)) ||
-                     (gameState.lastShift.type === "COL" &&
-                      gameState.lastShift.index === col &&
-                      (gameState.lastShift.direction === "FORWARD" ? row === 0 : row === boardSize - 1)))
-                );
-                const cellZIndex = isSuspenseSpotlight
-                  ? "z-40"
-                  : isSuspenseDimmed
-                    ? "z-0"
-                    : isWrappingCell
+                {flatCards.map((char, index) => {
+                  const row = Math.floor(index / boardSize);
+                  const col = index % boardSize;
+                  const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
+                  const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
+                  const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
+                  const active = isActiveCharacter(char);
+                  const inRadarArea = active && isRadarCell(row, col);
+                  const inRadarCenter = active && isRadarCenter(row, col);
+                  const isWrappingCell = Boolean(
+                    gameState?.lastShift &&
+                      ((gameState.lastShift.type === "ROW" &&
+                        gameState.lastShift.index === row &&
+                        (gameState.lastShift.direction === "FORWARD" ? col === 0 : col === boardSize - 1)) ||
+                       (gameState.lastShift.type === "COL" &&
+                        gameState.lastShift.index === col &&
+                        (gameState.lastShift.direction === "FORWARD" ? row === 0 : row === boardSize - 1)))
+                  );
+                  const cellZIndex = isSuspenseSpotlight
+                    ? "z-40"
+                    : isSuspenseDimmed
                       ? "z-0"
-                      : isLineActive
-                        ? "z-30"
-                        : inRadarCenter
-                          ? "z-board-overlay"
-                          : inRadarArea
-                            ? "z-20"
-                            : "z-10";
+                      : isWrappingCell
+                        ? "z-0"
+                        : isLineActive
+                          ? "z-30"
+                          : inRadarCenter
+                            ? "z-board-overlay"
+                            : inRadarArea
+                              ? "z-20"
+                              : "z-10";
 
-                return (
-                  <motion.div
-                    key={char.id || `cell_${index}`}
-                    layout
-                    style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-                    animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
-                    transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
-                    className={`w-full h-full relative ${cellZIndex}`}
-                  >
-                    <TvCell
-                      char={char}
-                      index={index}
-                      isLineActive={isLineActive}
-                      inRadarCenter={inRadarCenter}
-                      inRadarArea={inRadarArea}
-                      isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
-                      isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
-                      mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
-                      boardSize={boardSize}
-                      row={row}
-                      col={col}
-                      isError={char.id === errorCardId}
-                      shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
-                      isSuspenseSpotlight={isSuspenseSpotlight}
-                      isSuspenseDimmed={isSuspenseDimmed}
-                      suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
-                      suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
-                    />
-                  </motion.div>
-                );
-              })}
+                  return (
+                    <motion.div
+                      key={char.id || `cell_${index}`}
+                      layout
+                      style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
+                      animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
+                      transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
+                      className={`w-full h-full relative ${cellZIndex}`}
+                    >
+                      <TvCell
+                        char={char}
+                        index={index}
+                        isLineActive={isLineActive}
+                        inRadarCenter={inRadarCenter}
+                        inRadarArea={inRadarArea}
+                        isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
+                        isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
+                        mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
+                        boardSize={boardSize}
+                        row={row}
+                        col={col}
+                        isError={char.id === errorCardId}
+                        shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
+                        isSuspenseSpotlight={isSuspenseSpotlight}
+                        isSuspenseDimmed={isSuspenseDimmed}
+                        suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
+                        suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
+                      />
+                    </motion.div>
+                  );
+                })}
               </div>
             </div>
           </div>
         </div>
 
         {/* ПРАВАЯ ЗОНА (~32%): Терминал хода и хроники расследования */}
-        <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 min-w-0 min-h-0 overflow-hidden">
-          
-          {/* Индикатор раздумий AI-бота */}
-          {activeAIThinking && (
-            <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" className="shrink-0" />
-          )}
-
-          {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (тактический ярлык доступа без утечки тайной роли) */}
-          <div
-            key={`tv-turn-${activeTurnName}`}
-            data-testid="tv-active-turn-card"
-            className={`neo-clearance-tag neo-enter-dossier shrink-0 transition-colors duration-300 ${
-              isKillerTurn
-                ? 'neo-clearance-tag--threat shadow-[0_0_24px_rgba(225,29,72,0.22)]'
-                : 'neo-clearance-tag--law shadow-[0_0_24px_rgba(37,99,235,0.22)]'
-            }`}
-          >
-            <div className="neo-clearance-spine" aria-hidden="true" />
-            <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 min-w-0 flex-1">
-              <div
-                aria-hidden="true"
-                className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center shrink-0 border ${
-                  isKillerTurn
-                    ? 'bg-rose-950/85 border-rose-500/50 text-rose-300'
-                    : 'bg-blue-950/85 border-blue-500/50 text-blue-300'
-                }`}
-              >
-                {isKillerTurn ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
-                    <circle cx="12" cy="12" r="8" />
-                    <line x1="22" y1="12" x2="18" y2="12" />
-                    <line x1="6" y1="12" x2="2" y2="12" />
-                    <line x1="12" y1="6" x2="12" y2="2" />
-                    <line x1="12" y1="22" x2="12" y2="18" />
-                  </svg>
-                ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
-                    <circle cx="11" cy="11" r="7" />
-                    <line x1="20" y1="20" x2="16.2" y2="16.2" />
-                  </svg>
-                )}
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white drop-shadow leading-tight font-display">
-                  ХОД: {activeTurnName.toUpperCase()}
-                </div>
-              </div>
-            </div>
-          </div>
-
-          {/* БЛОК 2: ДОСТУПНЫЕ ДЕЙСТВИЯ ТЕКУЩЕЙ РОЛИ (FLEX-1 СО СКРОЛЛОМ) */}
-          <div
-            className={`neo-dossier-folder ${
-              isKillerTurn ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
-            } flex-1 min-h-20 sm:min-h-0`}
-          >
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 flex flex-col gap-1.5 overflow-hidden">
-              {/* Блок «Выбранная линия» */}
-              {selectedLine ? (
-                <div className="neo-clearance-tag neo-clearance-tag--law shrink-0">
-                  <div className="neo-clearance-spine" aria-hidden="true" />
-                  <div className="relative z-10 flex-1 px-2.5 py-1.5 flex items-center justify-between gap-2">
-                    <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
-                      <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                      ВЫБРАННАЯ ЛИНИЯ
-                    </div>
-                    <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
-                      <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
-                      {selectedLineDir && (
-                        <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
-                          {selectedLineType === 'ROW'
-                            ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
-                            : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
-                        </span>
-                      )}
-                    </div>
-                  </div>
-                </div>
-              ) : null}
-
-              {/* Заголовок блока действий */}
-              <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
-                <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
-                  <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
-                  ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
-                </span>
-              </div>
-
-              {/* Список действий со скроллом */}
-              <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
-                {/* Маневр поля */}
-                <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
-                  selectedLine ? 'bg-blue-950/35' : ''
-                }`}>
-                  <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
-                    <span aria-hidden="true" className="w-1 rounded-full bg-blue-600 shrink-0" />
-                    <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0 self-center">
-                      <ActionIcons.Shift className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="flex-1 min-w-0">
-                      <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
-                        МАНЕВР ПОЛЯ
-                      </div>
-                      <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
-                        {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
-                      </div>
-                    </div>
-                  </div>
-                  {selectedLine && (
-                    <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded-neo-card-compact neo-btn-law text-white">
-                      В ПРОЦЕССЕ
-                    </span>
-                  )}
-                </div>
-
-                {/* Специфические действия роли */}
-                {roleSpecificActions.map((act, i) => {
-                  const markerColor = act.tone === 'red'
-                    ? 'bg-rose-600'
-                    : act.tone === 'blue'
-                      ? 'bg-blue-600'
-                      : act.tone === 'amber'
-                        ? 'bg-accent-warning'
-                        : isKillerTurn
-                          ? 'bg-rose-600'
-                          : 'bg-blue-600';
-
-                  return (
-                    <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
-                      <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
-                        <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
-                        <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">
-                          {act.icon}
-                        </span>
-                        <div className="flex-1 min-w-0">
-                          <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
-                            {act.name}
-                          </div>
-                          <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
-                            {act.desc}
-                          </div>
-                        </div>
-                      </div>
-                      {act.badge && act.badge !== 'ДОСТУПНО' && (
-                        <span className="shrink-0 text-xs font-display font-black px-2 py-0.5 rounded-neo-card-compact border border-blue-500/50 bg-blue-950/80 text-blue-200">
-                          {act.badge}
-                        </span>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            </div>
-          </div>
-
-          <div className="grid grid-cols-2 items-stretch gap-2 shrink-0 sm:contents">
-            <TvRoundEvidence
-              mode={gameState?.mode}
-              roundNumber={roundNumber}
-              isKillerTurn={isKillerTurn}
-            />
-
-          {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (ПРОТОКОЛ ОПЕРАТИВНОЙ СВОДКИ) */}
-          <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-20 shrink-0">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 flex flex-col min-h-0 overflow-hidden">
-              <div className="flex items-center text-xs sm:text-sm lg:text-base font-display uppercase sm:tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
-                <span className="flex items-center gap-1.5 [overflow-wrap:anywhere]">
-                  <Icons.Terminal />
-                  ХРОНИКА РАССЛЕДОВАНИЯ
-                </span>
-              </div>
-
-              <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
-                {gameState?.log && gameState.log.length > 0 ? (
-                  gameState.log.slice(-8).map((entry, idx) => {
-                    const isThreatEvent = /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож/i.test(entry);
-                    return (
-                      <div
-                        key={idx}
-                        className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 px-1 text-zinc-200 flex items-stretch gap-2 font-sans leading-snug`}
-                      >
-                        <span
-                          aria-hidden="true"
-                          className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-rose-600' : 'bg-blue-600'}`}
-                        />
-                        <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
-                      </div>
-                    );
-                  })
-                ) : (
-                  <div className="h-full flex items-center justify-center">
-                    <div className="w-full rounded-neo-card-compact border border-dashed border-white/12 bg-background-main/60 px-3 py-2 text-center font-display text-xs lg:text-sm uppercase tracking-wider text-zinc-400">
-                      Записей пока нет
-                    </div>
-                  </div>
-                )}
-              </div>
-            </div>
-          </div>
-          </div>
-
-        </div>
+        <TvBoardSidebar
+          activeAIThinking={activeAIThinking}
+          activeTurnName={activeTurnName}
+          isKillerTurn={isKillerTurn}
+          selectedLine={selectedLine}
+          selectedLineType={selectedLineType}
+          selectedLineIdx={selectedLineIdx}
+          selectedLineDir={selectedLineDir}
+          roleSpecificActions={roleSpecificActions}
+          mode={gameState?.mode}
+          roundNumber={roundNumber}
+          log={gameState?.log}
+        />
       </div>
 
       {/* МОДАЛЬНОЕ МЕНЮ ПАУЗЫ И ОВЕРЛЕЙ ДИСКОННЕКТА */}

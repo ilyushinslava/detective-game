@@ -71,7 +71,7 @@ npx vitest run
 npm run build
 ```
 
-В серверных и утилитарных тестах Vitest прошли **684/684** проверки в 58 файлах (`npx vitest run src/server src/utils`). Обе проверки TypeScript и сборка standalone прошли. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+На `main` (`e8256ac`) Vitest насчитывает **1 134 теста в 124 файлах**. В приёмочном наборе Playwright прошли **10/10** сценариев. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
 
 ### Переменные окружения (`.env.example`)
 
@@ -100,10 +100,11 @@ Playwright сам запускает Vite на `127.0.0.1:17317/detective-game/`
 
 Сценарий TV Party использует три изолированных контекста Chromium. ТВ работает в 1280×720, мобильный контроллер — в профиле iPhone SE, настольный клиент — в 1280×800. Проверяются сообщения реального игрового сервера и отображение отказов на экранах.
 
-- `npm run test:e2e:acceptance` — приёмочный прогон против собранного `dist/` и `server-standalone.mjs` на временном порту `28799` с изолированной SQLite в `os.tmpdir()` (в отличие от `npm run test:e2e`, который поднимает Vite dev-сервер на `17317` и WS на `17399`).
+- Для приёмки выполните `npm run build:standalone`, затем `npm run test:e2e:acceptance`. В CI эта пара команд выполняется после браузерных тестов Vite. Playwright запускает `server-standalone.mjs` на `127.0.0.1:28799` с отдельными базами SQLite в `os.tmpdir()` и отключённым Supabase.
 - `npm run test:e2e -- --headed` открывает браузер для отладки.
 - `npm run test:e2e -- e2e/full-match-simulation.e2e.mjs` проводит дуэль LINE_UP вдвоём и SECRET_SERVICE вчетвером в одной комнате. ТВ 1920×1080 и четыре телефона 390×844 проверяют возврат после F5, победителя и ошибки консоли. Режим дуэли задаётся командой ТВ `CHANGE_SETTINGS`, ходы выполняются кнопками на телефонах.
-- `npx playwright show-report` открывает отчёт. При падении сохраняются снимки и трассировка. GitHub Actions прикладывает их к неуспешному прогону.
+- Оба прогона используют `e2e/full-match.mjs`. В Vite остаются стандартные имена, вызов через `partyService`, блокировка Service Worker и сверка числа кнопок с размером поля. Приёмка отправляет команду через WebSocket и дополнительно проверяет длинные позывные и поле 5×5.
+- `npx playwright show-report` открывает отчёт Vite, `npx playwright show-report playwright-report-acceptance` — отчёт приёмки. При падении GitHub Actions сохраняет отчёты, снимки и трассировку.
 - При недоступности загрузки Chromium можно запустить сценарий на установленном Chrome. В PowerShell выполните `$env:E2E_CHROMIUM_CHANNEL = "chrome"`, затем `npm run test:e2e`. CI использует закреплённую версию Chromium.
 - Если среда разработки запрещает запросы к `127.0.0.1` (`EACCES`), запусти всю команду Playwright в окружении с доступом к loopback. Диагноз можно проверить коротким HTTP-запросом к серверу из того же процесса.
 

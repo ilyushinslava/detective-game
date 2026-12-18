@@ -1,5 +1,6 @@
 ﻿// @vitest-environment node
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { handleLinePreview, handleTvControlAction } from "../tvHandlers";
 import GameRoomServer, {
   publicRoomsRegistry,
   roomToMorseRegistry,
@@ -73,6 +74,97 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
     server.onMessage(JSON.stringify({ type: "START_MATCH" }), tvConn);
     return { tvConn, hostConn, guestConn };
   };
+
+  it("close дважды отменяет heartbeat, grace, ход и повтор записи результата", () => {
+    server.room.watchHeartbeat = true;
+    const { hostConn, guestConn } = startMatch();
+    const idle = server.ownsTurn("c_host") ? guestConn : hostConn;
+    server.onClose(idle);
+    // В обычном финале таймер хода уже снят. Имитируем наложение повтора записи.
+    const retry = vi.fn();
+    server.commitTimer = setTimeout(retry, 1000);
+    expect(server.heartbeats.size).toBeGreaterThan(0);
+    expect(server.disconnectTimers.size).toBe(1);
+    expect(server.turnTimerState.timer).toBeTruthy();
+    expect(vi.getTimerCount()).toBe(server.heartbeats.size + 3);
+
+    server.close();
+    expect(vi.getTimerCount()).toBe(0);
+    expect(server.heartbeats.size).toBe(0);
+    expect(server.disconnectTimers.size).toBe(0);
+    expect(server.turnTimerState.timer).toBeNull();
+    const sent = connections.map(c => c.sent.length);
+    server.close();
+    vi.advanceTimersByTime(600_000);
+    expect(vi.getTimerCount()).toBe(0);
+    expect(retry).not.toHaveBeenCalled();
+    expect(connections.map(c => c.sent.length)).toEqual(sent);
+    for (const conn of connections) expect(conn.close).not.toHaveBeenCalled();
+  });
+
+  it("снятие паузы ТВ оставляет ход на паузе до возврата активного игрока", () => {
+    const { tvConn, hostConn, guestConn } = startMatch();
+    const hostActive = server.ownsTurn("c_host");
+    const clientId = hostActive ? "c_host" : "c_guest";
+    const toggle = () => server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), tvConn);
+    toggle();
+    expect(server.pausedByTv).toBe(true);
+    server.onClose(hostActive ? hostConn : guestConn);
+    toggle();
+    expect(server.pausedByTv).toBe(false);
+    expect(server.turnTimerState).toMatchObject({ isPaused: true, timer: null });
+    expect(tvConn.sent).toContainEqual({ type: "TV_PAUSE_CHANGED", isPaused: false });
+    const back = createMockConn("back");
+    connections.push(back);
+    connect(back, { clientId, authToken: server.state.players[clientId].authToken! });
+    expect(server.turnTimerState.isPaused).toBe(false);
+    expect(server.turnTimerState.timer).toBeTruthy();
+  });
+
+  it("звук переключает ТВ, а телефоны даже с isHost в URL получают отказ", () => {
+    const { tvConn, hostConn, guestConn } = startMatch();
+    const mute = { type: "TV_TOGGLE_MUTE" };
+    for (const phone of [hostConn, guestConn]) {
+      server.onMessage(JSON.stringify(mute), phone);
+      expect(phone.sent).toContainEqual({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
+    }
+    for (const conn of connections) expect(conn.sent).not.toContainEqual(mute);
+    server.onMessage(JSON.stringify(mute), tvConn);
+    for (const conn of connections) expect(conn.sent.filter((m: any) => m.type === mute.type)).toEqual([mute]);
+  });
+
+  it("обработчик звука различает ведущего и обычного игрока", () => {
+    const { hostConn, tvConn } = startMatch();
+    const mute = { type: "TV_TOGGLE_MUTE" };
+    const player = server.state.players.c_host;
+    handleTvControlAction(server, mute, hostConn, player, false);
+    expect(hostConn.sent.at(-1)).toEqual({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
+    expect(tvConn.sent).not.toContainEqual(mute);
+    handleTvControlAction(server, mute, hostConn, { ...player, isHost: true }, false);
+    expect(tvConn.sent.at(-1)).toEqual(mute);
+  });
+
+  it.each(["LINE_PREVIEW", "PREVIEW_SHIFT"])("%s проверяет границы, очищает и сбрасывает линию", type => {
+    const { hostConn, tvConn } = startMatch();
+    const size = server.state.gameState!.board.length;
+    const wrapped = type === "LINE_PREVIEW";
+    const pack = (line: unknown) => wrapped ? { line } : line;
+    const axis = wrapped ? { type: "ROW" } : { shiftType: "COL" };
+    const line = { ...axis, index: size - 1, direction: "FORWARD" };
+    const preview = (payload: unknown) => handleLinePreview(server, { type, payload }, hostConn);
+    preview(pack({ ...line, secret: "hidden" }));
+    expect(tvConn.sent.at(-1)).toEqual({ type, payload: pack({ ...line, type: wrapped ? "ROW" : "COL" }) });
+    preview(pack(null));
+    expect(tvConn.sent.at(-1)).toEqual({ type, payload: pack(null) });
+    const count = tvConn.sent.length;
+    for (const invalid of [[], { ...line, type: "BAD" }, { ...line, direction: "LEFT" },
+      ...[-1, 0.5, size].map(index => ({ ...line, index }))]) {
+      const before = hostConn.sent.length;
+      preview(pack(invalid));
+      expect(hostConn.sent.slice(before)).toEqual([{ type: "ACTION_REJECTED", reason: "INVALID_PREVIEW_PAYLOAD" }]);
+      expect(tvConn.sent).toHaveLength(count);
+    }
+  });
 
   it("maskStateForTv скрывает inspectorTargetId до конца партии и открывает после", () => {
     const { hostConn } = startMatch();

@@ -5,8 +5,9 @@ import { Readable } from "node:stream";
 import http from "node:http";
 import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
-import { afterEach, beforeEach, describe, expect, it } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadEnvFiles, parseEnvContent, resolveServerSupabaseConfig } from "../../../server-env.mjs";
+import { openDatabase } from "../../../server/profileStore/schema.mjs";
 import { openProfileStore } from "../../../server-profile-store.mjs";
 import { configureLocalProfileApi, localProfileApi, setStoredLocalPlayerId, setStoredLocalSessionToken } from "../../lib/localProfileApi";
 import { safeLocalStorage } from "../../utils/storage";
@@ -67,6 +68,48 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
   afterEach(() => {
     store?.close();
+  });
+
+  it.each([-1, 0, 1])("API и проверка личности при TTL + %i мс", async (offset) => {
+    const start = Date.UTC(2026, 0, 1);
+    const expiry = start + 30 * 24 * 60 * 60 * 1000;
+    const clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    try {
+      const { sessionToken, profile } = store.initOrLoadProfile({ playerId: "ttl_agent_001", agentName: "Агент" });
+      const verify = store.createIdentityVerifier();
+      clock.mockReturnValue(expiry + offset);
+      const response = store.getProfile({ sessionToken });
+      if (offset < 0) {
+        expect(response).toMatchObject({ ok: true, status: 200, profile: { id: profile.id } });
+        expect(await verify(sessionToken)).toEqual({ status: "verified", profileId: profile.id, expiresAt: expiry });
+      } else {
+        expect(response).toMatchObject({ ok: false, status: 401 });
+        expect(await verify(sessionToken)).toEqual({ status: "invalid" });
+      }
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("ошибка SQLite откатывает изменение и после повторного открытия базы", () => {
+    const { sessionToken, profile } = store.initOrLoadProfile({ playerId: "rollback_001", agentName: "Агент" });
+    store.close();
+    store = null;
+    const { db, transaction } = openDatabase(dbPath);
+    try {
+      const cash = () => db.prepare("SELECT cash FROM local_profiles WHERE id = ?").get(profile.id).cash;
+      expect(() => transaction(() => {
+        db.prepare("UPDATE local_profiles SET cash = cash + 10 WHERE id = ?").run(profile.id);
+        expect(cash()).toBe(profile.cash + 10);
+        db.prepare("UPDATE local_profiles SET agent_name = NULL WHERE id = ?").run(profile.id);
+      })).toThrow(/NOT NULL/);
+      expect(db.isTransaction).toBe(false);
+      expect(cash()).toBe(profile.cash);
+    } finally {
+      db.close();
+    }
+    store = openProfileStore(dbPath);
+    expect(store.getProfile({ sessionToken }).profile).toEqual(profile);
   });
 
   it("повтор txId требует того же владельца, действия и суммы", () => {

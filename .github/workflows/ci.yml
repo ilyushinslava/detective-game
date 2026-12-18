@@ -46,6 +46,21 @@ jobs:
       - name: Run Browser E2E Tests
         run: npm run test:e2e
 
+      - name: Build standalone and run acceptance tests
+        env:
+          ACCEPTANCE_PORT: '28799'
+          VITE_SUPABASE_URL: ''
+          VITE_SUPABASE_ANON_KEY: ''
+          SUPABASE_URL: ''
+          SUPABASE_ANON_KEY: ''
+          SUPABASE_SERVICE_ROLE_KEY: ''
+          STANDALONE_SUPABASE_URL: ''
+          STANDALONE_SUPABASE_PUBLIC_KEY: ''
+          STANDALONE_SUPABASE_SERVICE_ROLE_KEY: ''
+        run: |
+          npm run build:standalone
+          npm run test:e2e:acceptance
+
       - name: Upload Playwright Report on Failure
         if: failure()
         uses: actions/upload-artifact@v4
@@ -53,5 +68,6 @@ jobs:
           name: playwright-report
           path: |
             playwright-report/
+            playwright-report-acceptance/
             test-results/
           if-no-files-found: ignore

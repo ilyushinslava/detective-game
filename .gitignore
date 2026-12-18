@@ -58,3 +58,4 @@ node-compile-cache/
 *.zip
 dev-dist/
 public/design-preview.html
+supabase/.temp/

@@ -75,7 +75,7 @@ function getChebyshevDist(
 }
 
 /**
- * Дедукция оперативника в MANIAC_VS_OPERATIVE / SKHVATKA:
+ * Дедукция оперативника в MANIAC_VS_OPERATIVE:
  * Вычисляет список всех живых персонажей, которые потенциально могут быть маньяком.
  */
 export function getManiacCandidates(state: GameState): Set<string> {

@@ -36,12 +36,12 @@
 
 | Задача | Документы |
 | --- | --- |
-| Интерфейс, телефоны, ПК, ТВ | [Neo-Noir](.agents/rules/ui-neo-noir.md), скилл [ui-ux-audit](.agent/skills/ui-ux-audit/SKILL.md) |
+| Интерфейс, телефоны, ПК, ТВ | [Neo-Noir](.agents/rules/ui-neo-noir.md), скилл [ui-ux-audit](.agents/skills/ui-ux-audit/SKILL.md) |
 | Мультиплеер и приватность | [Безопасность](.agents/rules/security-multiplayer.md) — авторитет сервера, доступ, маскирование секретов и античит |
 | Правила и архитектура | [Правила](docs/GAME_RULES.md), [режимы](docs/GAME_MODES.md), [архитектура](docs/ARCHITECTURE.md), [решения](docs/DECISIONS.md) |
 | Тесты, сборка, аудио | [Качество](.agents/rules/code-quality.md), [запуск и E2E](README.md) |
 | Git, PR и выпуск | [Git](.agents/rules/git-workflow.md) |
-| Аудит и техдолг | [Сводка аудита](docs/audit/SUMMARY.md) |
+| Аудит и техдолг | [Сводка аудита](docs/archive/audit/SUMMARY.md) |
 
 ## Экономия лимитов, защита контекста и автономность
 
@@ -52,4 +52,4 @@
 - **Линейное выполнение без лишних агентов:** не создавать субагентов, новые `git worktree` или `/swarm` для линейных задач; при ошибке делать максимум 2 попытки исправления, после чего выдавать точную диагностику.
 - Выполнять рутинную цепочку автономно без промежуточных вопросов: анализ -> правки -> точечный тест -> финальная проверка типов/сборки -> локальный коммит.
 - Отвечать максимально сжато: без вводных фраз и пересказа промпта — только результат, изменённые файлы, статус проверок и хеш коммита.
-- Профильные протоколы: UI/UX-аудит и макеты — [ui-ux-audit](.agent/skills/ui-ux-audit/SKILL.md), UI-рефакторинг — [neo-noir-refactor](.agents/skills/neo-noir-refactor/SKILL.md), быстрая UI-проверка — [fast-verify](.agents/skills/fast-verify/SKILL.md), логика и сеть — [logic-bugfix](.agents/skills/logic-bugfix/SKILL.md).
+- Профильные протоколы: UI/UX-аудит и макеты — [ui-ux-audit](.agents/skills/ui-ux-audit/SKILL.md), UI-рефакторинг — [neo-noir-refactor](.agents/skills/neo-noir-refactor/SKILL.md), быстрая UI-проверка — [fast-verify](.agents/skills/fast-verify/SKILL.md), логика и сеть — [logic-bugfix](.agents/skills/logic-bugfix/SKILL.md).

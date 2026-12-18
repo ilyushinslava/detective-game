@@ -36,8 +36,10 @@
 
 | Среда | Сервер и адрес | Особенности |
 | --- | --- | --- |
+| Фронтенд (Production) | GitHub Pages (`/detective-game/`) | Статический клиент PWA, собирается через `npm run build`. |
 | Основной шлюз | Amvera, `detective-ilyushinslava.mia0.amvera.tech` | Node.js, HTTP и WebSocket через `server-standalone.mjs`. |
 | Резервный шлюз | Cloudflare Workers, `detective-game-server.ilyushinslava.workers.dev` | PartyServer и Durable Objects. |
+| База и рейтинги (опц.) | Supabase | Доверенная запись результатов матчей, профили и миграции. |
 | Домашняя сеть | `START_GAME.bat` → `start-game.ps1` → `server-standalone.mjs` | Порт `1999`, клиент и сервер на одном адресе. Облачные шлюзы не нужны. |
 
 В `.env.production` основной адрес задаёт `VITE_WS_GATEWAY`, список по приоритету — `VITE_WS_GATEWAYS`. Клиент проверяет `/health` доступных шлюзов. Комнаты независимы. При входе по коду выбирайте сервер ведущего, QR и ссылка передают его автоматически. При восстановлении приоритет у сервера комнаты. Резервный шлюз не переносит начатую партию.
@@ -69,7 +71,15 @@ npx vitest run
 npm run build
 ```
 
-В раунде 11 из 1054 тестов в 122 файлах прошли 1052. Две проверки длинных имён на ТВ не прошли. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+Актуальное состояние: **1100/1100** тестов в 122 файлах Vitest, обе проверки TypeScript и production-сборка проходят. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+
+### Переменные окружения (`.env.example`)
+
+При отсутствии `.env` игра и `server-standalone.mjs` работают автономно на локальной SQLite (`.match-data/dossier.sqlite` и `results.sqlite`). Для облачной конфигурации или кастомизации используются переменные из `.env.example`:
+
+- **Supabase:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, а также опциональные серверные переопределения `STANDALONE_SUPABASE_URL`, `STANDALONE_SUPABASE_PUBLIC_KEY`, `STANDALONE_SUPABASE_SERVICE_ROLE_KEY`.
+- **Standalone-сервер и SQLite:** `PORT` (по умолчанию `1999`), `STANDALONE_HOST`, `PROFILE_DB_PATH`, `MATCH_RESULTS_DB_PATH`, `ALLOWED_ORIGINS`.
+- **Клиент, шлюзы и LAN:** `VITE_BASE_PATH`, `VITE_WS_GATEWAY`, `VITE_WS_GATEWAYS`, `VITE_PARTYKIT_HOST`, `VITE_LOCAL_API_URL`, `VITE_DEV_LAN_HOST`.
 
 ### Подготовка Android и Android TV
 
@@ -90,6 +100,7 @@ Playwright сам запускает Vite на `127.0.0.1:17317/detective-game/`
 
 Сценарий TV Party использует три изолированных контекста Chromium. ТВ работает в 1280×720, мобильный контроллер — в профиле iPhone SE, настольный клиент — в 1280×800. Проверяются сообщения реального игрового сервера и отображение отказов на экранах.
 
+- `npm run test:e2e:acceptance` — приёмочный прогон против собранного `dist/` и `server-standalone.mjs` на временном порту `28799` с изолированной SQLite в `os.tmpdir()` (в отличие от `npm run test:e2e`, который поднимает Vite dev-сервер на `17317` и WS на `17399`).
 - `npm run test:e2e -- --headed` открывает браузер для отладки.
 - `npm run test:e2e -- e2e/full-match-simulation.e2e.mjs` проводит дуэль LINE_UP вдвоём и SECRET_SERVICE вчетвером в одной комнате. ТВ 1920×1080 и четыре телефона 390×844 проверяют возврат после F5, победителя и ошибки консоли. Режим дуэли задаётся командой ТВ `CHANGE_SETTINGS`, ходы выполняются кнопками на телефонах.
 - `npx playwright show-report` открывает отчёт. При падении сохраняются снимки и трассировка. GitHub Actions прикладывает их к неуспешному прогону.

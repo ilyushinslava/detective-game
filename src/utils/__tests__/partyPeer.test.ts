@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { GAME_CONFIG } from "../../config/gameConfig";
 import { CommandQueue } from "../partyPeer/protocol";
 import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
@@ -549,6 +550,33 @@ describe("PartyService Network Client", () => {
   });
 
   describe("Восстановление сессии (ensureConnection) и Heartbeat", () => {
+    it("поздние события старого сокета не меняют новое подключение", () => {
+      const presence = vi.fn();
+      partyService.onPresenceChanged = presence;
+      partyService.connect("IOS", "Агент", false, "LINE_UP");
+      const old = MockWebSocket.instances[0];
+      old.simulateOpen();
+      // События могли попасть в очередь до снятия обработчиков.
+      const { onopen, onmessage, onclose } = old;
+      old.readyState = MockWebSocket.CLOSED;
+      partyService.ensureConnection();
+      const current = MockWebSocket.instances[1];
+      current.simulateOpen();
+      expect(presence).toHaveBeenLastCalledWith(true);
+      presence.mockClear();
+
+      onopen!();
+      onmessage!(new MessageEvent("message", { data: JSON.stringify({ type: "SESSION_SUPERSEDED" }) }));
+      onclose!();
+      expect(partyService.lastServerEvent).toBeNull();
+      expect(presence).not.toHaveBeenCalled();
+      vi.advanceTimersByTime(GAME_CONFIG.NETWORK.RECONNECT.HEARTBEAT_INTERVAL_MS);
+      expect(MockWebSocket.instances).toHaveLength(2);
+      expect(current.sentMessages).toContain(JSON.stringify({ type: "PING" }));
+      current.simulateMessage({ type: "MATCH_ANNULLED" });
+      expect(partyService.lastServerEvent).toMatchObject({ type: "MATCH_ANNULLED" });
+    });
+
     it("после заморозки JS заменяет OPEN без свежего PONG один раз и восстанавливает mp_session", () => {
       partyService.connect("IOS", "Агент", true, "LINE_UP", "ios_player", undefined, true);
       const old = MockWebSocket.instances[0];

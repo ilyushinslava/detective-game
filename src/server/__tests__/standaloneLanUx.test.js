@@ -1,11 +1,101 @@
 // @vitest-environment node
-import { describe, expect, it } from "vitest";
+import { EventEmitter } from "node:events";
+import { existsSync, statSync, readFileSync } from "node:fs";
+import { resolve } from "node:path";
+import { vi, beforeEach, afterEach, describe, expect, it } from "vitest";
+import { attachUpgradeHandler } from "../../../server/standalone/httpHelpers.mjs";
+import { serveStatic } from "../../../server/standalone/staticRoutes.mjs";
+import { isOriginAllowed } from "../cors";
 import {
   formatPortError,
   formatStartupBanner,
   getLocalLanAddresses,
 } from "../../../server-standalone.mjs";
 import { buildPwaManifest, resolveBasePath } from "../../../vite.config.ts";
+
+describe("WebSocket Upgrade", () => {
+  it.each([
+    ["/party/12345", "https://allowed.example", 101],
+    ["/parties/main/12345", "http://localhost:1999", 101],
+    ["/party/12345", undefined, 101],
+    ["/party/12345", "https://blocked.example", 403],
+    ["/party-other/12345", "https://allowed.example", 404],
+  ])("%s с Origin %s → %i", (url, origin, status) => {
+    const server = new EventEmitter();
+    const socket = { write: vi.fn(), destroy: vi.fn() };
+    const ws = {};
+    const wss = { emit: vi.fn(), handleUpgrade: vi.fn((req, sock, head, done) => done(ws)) };
+    attachUpgradeHandler(server, wss, {
+      PORT: 1999, isOriginAllowed, resolveAllowedOrigins: () => ["https://allowed.example"],
+    });
+    const req = { url, headers: { host: "localhost:1999", ...(origin && { origin }) } };
+    const head = Buffer.from([1]);
+    server.emit("upgrade", req, socket, head);
+    if (status === 101) {
+      expect(wss.handleUpgrade).toHaveBeenCalledWith(req, socket, head, expect.any(Function));
+      expect(wss.emit).toHaveBeenCalledWith("connection", ws, req);
+      expect(socket.destroy).not.toHaveBeenCalled();
+      expect(socket.write).not.toHaveBeenCalled();
+    } else {
+      expect(socket.write).toHaveBeenCalledWith(expect.stringContaining("HTTP/1.1 " + status + " "));
+      expect(socket.destroy).toHaveBeenCalledOnce();
+      expect(wss.handleUpgrade).not.toHaveBeenCalled();
+      expect(wss.emit).not.toHaveBeenCalled();
+    }
+  });
+});
+
+// Виртуальная статика позволяет запускать тесты до сборки фронтенда.
+vi.mock("node:fs", async (load) => {
+  const fs = await load();
+  return { ...fs, existsSync: vi.fn(fs.existsSync), statSync: vi.fn(fs.statSync), readFileSync: vi.fn(fs.readFileSync) };
+});
+
+describe("serveStatic", () => {
+  const root = resolve("dist");
+  const files = new Map([
+    [resolve(root, "index.html"), Buffer.from("<main>Игра</main>")],
+    [resolve(root, "assets/app.js"), Buffer.from("init()")],
+  ]);
+  beforeEach(() => {
+    existsSync.mockImplementation(path => path === root || files.has(path));
+    statSync.mockImplementation(path => ({ isFile: () => files.has(path), mtimeMs: 1 }));
+    readFileSync.mockImplementation(path => files.get(path));
+  });
+  afterEach(() => {
+    for (const fn of [existsSync, statSync, readFileSync]) fn.mockReset();
+  });
+
+  function request(path, method = "GET") {
+    const res = { writeHead: vi.fn(), end: vi.fn() };
+    serveStatic({ method, headers: {} }, res, new URL("/detective-game/" + path, "http://localhost"));
+    return res;
+  }
+
+  it.each([
+    ["..%2Fdist-private%2Fsecret.txt", 403],
+    ["assets/%E0%A4%A", 400],
+    ["assets/missing.js", 404],
+  ])("%s → %i без чтения файла", (path, status) => {
+    expect(request(path).writeHead).toHaveBeenCalledWith(status, expect.any(Object));
+    expect(readFileSync).not.toHaveBeenCalled();
+  });
+
+  it("HEAD возвращает заголовки GET без тела", () => {
+    const get = request("assets/app.js");
+    const head = request("assets/app.js", "HEAD");
+    expect(get.end).toHaveBeenCalledWith(files.get(resolve(root, "assets/app.js")));
+    expect(head.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ "Content-Length": 6 }));
+    expect(head.writeHead.mock.calls).toEqual(get.writeHead.mock.calls);
+    expect(head.end).toHaveBeenCalledWith(undefined);
+  });
+
+  it("возвращает оболочку SPA для вложенного маршрута без расширения", () => {
+    const res = request("room/12345");
+    expect(res.writeHead).toHaveBeenCalledWith(200, expect.objectContaining({ "Content-Type": expect.stringContaining("text/html") }));
+    expect(res.end).toHaveBeenCalledWith(files.get(resolve(root, "index.html")));
+  });
+});
 
 describe("PWA Manifest & Base Path Configuration", () => {
   it("корректно формирует start_url, scope и угольный фон #07080B для VITE_BASE_PATH='/' и '/detective-game/'", () => {

@@ -40,7 +40,7 @@ export default defineConfig({
     },
     {
       name: "Vite",
-      command: `npm run dev -- --host ${host} --port ${frontendPort} --strictPort`,
+      command: `npm run dev -- --config e2e/vite.config.mjs --host ${host} --port ${frontendPort} --strictPort`,
       url: frontend,
       env: {
         VITE_BASE_PATH: basePath,

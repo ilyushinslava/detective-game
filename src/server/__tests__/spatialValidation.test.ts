@@ -475,4 +475,40 @@ describe("Серверная проверка соседства 3x3 (Сприн
     expect(rejected?.reason).toBe("ACTION_NOT_APPLIED");
     expect(syncError?.reason).toBe("ACTION_NOT_APPLIED");
   });
+
+  it("k) THIEF_HUNT: старый DISGUISE отклоняется с INVALID_ACTION_FOR_MODE", () => {
+    const { server, hostConn } = startPlayingRoom("THIEF_HUNT");
+    server.state.gameState!.currentTurn = "KILLER";
+
+    server.onMessage(JSON.stringify({ type: "DISGUISE" }), hostConn);
+
+    expect(findMessage(hostConn, "ACTION_REJECTED")?.reason).toBe("INVALID_ACTION_FOR_MODE");
+  });
+
+  it("l) SECRET_SERVICE: CAPTURE_SPY по выбывшему и по собственной клетке отклоняется", () => {
+    const { server, hostConn } = startPlayingRoom("SECRET_SERVICE");
+    const gs = server.state.gameState!;
+    gs.activeSpyIndex = 0;
+    const selfId = gs.board[2][2].id;
+    gs.spies![0].secretId = selfId;
+
+    // По собственной клетке
+    server.onMessage(
+      JSON.stringify({ type: "CAPTURE_SPY", payload: { targetId: selfId } }),
+      hostConn
+    );
+    expect(findMessage(hostConn, "ACTION_REJECTED")?.reason).toBe("TARGET_NOT_IN_RADIUS");
+
+    // По выбывшему соседу
+    hostConn.sent.length = 0;
+    const deadNeighbor = getAdjacentCharacters(gs.board, selfId)[0];
+    gs.board = gs.board.map((row) =>
+      row.map((c) => (c.id === deadNeighbor.id ? { ...c, isAlive: false } : c))
+    );
+    server.onMessage(
+      JSON.stringify({ type: "CAPTURE_SPY", payload: { targetId: deadNeighbor.id } }),
+      hostConn
+    );
+    expect(findMessage(hostConn, "ACTION_REJECTED")?.reason).toBe("TARGET_ALREADY_DEAD");
+  });
 });

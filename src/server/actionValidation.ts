@@ -34,6 +34,7 @@ const MODE_RESTRICTED_ACTIONS: Record<string, GameModeType[]> = {
   CLEANUP: ["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"],
   SWEAR_IN_OFFICER: ["THIEF_HUNT"],
   SET_INSPECTOR_ROLE: ["MANIAC_VS_OPERATIVE"],
+  DISGUISE: ["MANIAC_VS_OPERATIVE"],
 };
 
 /**
@@ -202,7 +203,8 @@ export function validateAction(
       action.type === "ARREST" ||
       action.type === "STEAL" ||
       action.type === "ROB_NEIGHBOR" ||
-      action.type === "ROB"
+      action.type === "ROB" ||
+      action.type === "CAPTURE_SPY"
     ) {
       if (!targetChar.isAlive) {
         return { valid: false, reason: "TARGET_ALREADY_DEAD" };
@@ -212,7 +214,8 @@ export function validateAction(
     if (
       action.type === "STEAL" ||
       action.type === "ROB_NEIGHBOR" ||
-      action.type === "ROB"
+      action.type === "ROB" ||
+      action.type === "CAPTURE_SPY"
     ) {
       if (targetChar.isRobbed) {
         return { valid: false, reason: "TARGET_ALREADY_ROBBED" };
@@ -246,7 +249,12 @@ export function validateAction(
         state.gameState.uniformedOfficers,
         spatialTargetId,
       );
-    } else if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
+    } else if (action.type === "CAPTURE_SPY") {
+      const actorSecretId = resolveSpyActorSecretId(state.gameState);
+      allowed =
+        spatialTargetId !== actorSecretId &&
+        areAdjacent(board, actorSecretId, spatialTargetId);
+    } else if (action.type === "INTERROGATE") {
       const actorSecretId = resolveSpyActorSecretId(state.gameState);
       allowed =
         areAdjacent(board, actorSecretId, spatialTargetId) ||

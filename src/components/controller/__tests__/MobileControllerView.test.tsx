@@ -578,4 +578,87 @@ describe("MobileControllerView Component", () => {
     expect(sticker.className).toContain("neo-agent-sticker");
     expect(sticker.textContent?.trim()).toBe("ВЫ");
   });
+
+  it("учитывает canCallPatrol и canEscapeManiac при пустой замаскированной evidenceDeck", () => {
+    const thiefState = createInitialState("THIEF_HUNT", "ONLINE", "DETECTIVE");
+    thiefState.currentTurn = "DETECTIVE";
+    thiefState.evidenceDeck = [];
+    thiefState.canCallPatrol = true;
+    const officer = getAdjacentCharacters(thiefState.board, thiefState.detectiveSecretId)[0];
+    thiefState.uniformedOfficers = [officer.id];
+
+    const { unmount } = render(
+      <MobileControllerView
+        gameState={thiefState}
+        playerRole="DETECTIVE"
+        onDispatchAction={vi.fn()}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: officer.name }));
+    expect((screen.getByRole("button", { name: /Вызов патруля/i }) as HTMLButtonElement).disabled).toBe(false);
+    unmount();
+
+    const maniacState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    maniacState.currentTurn = "KILLER";
+    maniacState.evidenceDeck = [];
+    maniacState.canEscapeManiac = true;
+
+    render(
+      <MobileControllerView
+        gameState={maniacState}
+        playerRole="KILLER"
+        onDispatchAction={vi.fn()}
+      />
+    );
+    expect((screen.getByRole("button", { name: /Конспирация/i }) as HTMLButtonElement).disabled).toBe(false);
+  });
+
+  it("разрешает выбор собственной клетки для кражи в THIEF_HUNT и опроса в SECRET_SERVICE (но не CAPTURE_SPY)", () => {
+    const thiefState = createInitialState("THIEF_HUNT", "ONLINE", "KILLER");
+    thiefState.currentTurn = "KILLER";
+    const selfThief = thiefState.board.flat().find((c) => c.id === thiefState.killerSecretId)!;
+    const onDispatchThief = vi.fn();
+
+    const { unmount } = render(
+      <MobileControllerView
+        gameState={thiefState}
+        playerRole="KILLER"
+        onDispatchAction={onDispatchThief}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: selfThief.name }));
+    const stealBtn = screen.getByRole("button", { name: /Кража/i }) as HTMLButtonElement;
+    expect(stealBtn.disabled).toBe(false);
+    fireEvent.click(stealBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+    expect(onDispatchThief).toHaveBeenCalledWith({
+      type: "ROB_NEIGHBOR",
+      payload: { targetId: selfThief.id },
+    });
+    unmount();
+
+    const spyState = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 2);
+    spyState.activeSpyIndex = 0;
+    const selfSpy = spyState.board.flat().find((c) => c.id === spyState.spies![0].secretId)!;
+    const onDispatchSpy = vi.fn();
+
+    render(
+      <MobileControllerView
+        gameState={spyState}
+        playerRole="KILLER"
+        mySpyIndex={0}
+        onDispatchAction={onDispatchSpy}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: selfSpy.name }));
+    expect((screen.getByRole("button", { name: /Разоблачение/i }) as HTMLButtonElement).disabled).toBe(true);
+    const interrogateBtn = screen.getByRole("button", { name: /Опрос свидетелей/i }) as HTMLButtonElement;
+    expect(interrogateBtn.disabled).toBe(false);
+    fireEvent.click(interrogateBtn);
+    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+    expect(onDispatchSpy).toHaveBeenCalledWith({
+      type: "INTERROGATE",
+      payload: { targetId: selfSpy.id },
+    });
+  });
 });

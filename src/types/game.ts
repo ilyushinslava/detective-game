@@ -55,6 +55,8 @@ export interface GameState {
   detectiveSecretId: string;
   detectiveHand: string[];
   evidenceDeck: string[];
+  canCallPatrol?: boolean;
+  canEscapeManiac?: boolean;
   victimList: string[];
   killCount: number;
   trophiesKiller?: number;

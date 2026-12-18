@@ -1,5 +1,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
-import GameRoomServer, { maskStateForPlayer } from "../../server/index";
+import GameRoomServer, { maskStateForPlayer, safeJsonParse } from "../../server/index";
+import { maskStateForTv } from "../../server/stateMasking";
+import { createInitialState } from "../gameLogic";
 import { SlidingWindowRateLimiter } from "../../server/rateLimit";
 import {
   morseToRoomRegistry,
@@ -647,6 +649,38 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
         unregisterRoom(staleCode);
         unregisterRoom(freshCode);
       }
+    });
+
+    it("safeJsonParse отбрасывает __proto__, constructor и prototype, сохраняя обычные поля", () => {
+      const parsed = safeJsonParse(
+        '{"type":"PING","__proto__":{"polluted":true},"nested":{"constructor":{"x":1},"prototype":{"y":2},"ok":42}}'
+      );
+      expect(parsed.type).toBe("PING");
+      expect(parsed.nested.ok).toBe(42);
+      expect(Object.prototype.hasOwnProperty.call(parsed, "__proto__")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(parsed.nested, "constructor")).toBe(false);
+      expect(Object.prototype.hasOwnProperty.call(parsed.nested, "prototype")).toBe(false);
+      expect(({} as any).polluted).toBeUndefined();
+    });
+
+    it("maskStateForPlayer и maskStateForTv передают canCallPatrol и canEscapeManiac при скрытой колоде", () => {
+      const stateWith2 = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+      stateWith2.evidenceDeck = ["c1", "c2"];
+      const maskedPlayer2 = maskStateForPlayer(stateWith2, "KILLER");
+      const maskedTv2 = maskStateForTv(stateWith2, false);
+      expect(maskedPlayer2.evidenceDeck).toEqual([]);
+      expect(maskedPlayer2.canCallPatrol).toBe(true);
+      expect(maskedPlayer2.canEscapeManiac).toBe(true);
+      expect(maskedTv2.evidenceDeck).toEqual([]);
+      expect(maskedTv2.canCallPatrol).toBe(true);
+      expect(maskedTv2.canEscapeManiac).toBe(true);
+
+      const stateWith1 = createInitialState("THIEF_HUNT", "ONLINE", "DETECTIVE");
+      stateWith1.evidenceDeck = ["c1"];
+      const maskedPlayer1 = maskStateForPlayer(stateWith1, "DETECTIVE");
+      expect(maskedPlayer1.evidenceDeck).toEqual([]);
+      expect(maskedPlayer1.canCallPatrol).toBe(true);
+      expect(maskedPlayer1.canEscapeManiac).toBe(false);
     });
   });
 });

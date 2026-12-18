@@ -42,6 +42,8 @@ export function maskStateForTv(
   copy.inspectorChoices = [];
   copy.inspectorTargetId = null;
   copy.disguisedNotification = null;
+  copy.canCallPatrol = (state.evidenceDeck?.length ?? 0) > 0;
+  copy.canEscapeManiac = (state.evidenceDeck?.length ?? 0) >= 2;
   copy.evidenceDeck = [];
   if (copy.victimList && copy.victimList.length > 0) {
     copy.victimList = [copy.victimList[0], ...copy.victimList.slice(1).map(() => "UNKNOWN")];
@@ -76,6 +78,8 @@ export function maskStateForPlayer(
   if (role && role !== "SPECTATOR") {
     copy.playerRole = role;
   }
+  copy.canCallPatrol = (state.evidenceDeck?.length ?? 0) > 0;
+  copy.canEscapeManiac = (state.evidenceDeck?.length ?? 0) >= 2;
   copy.evidenceDeck = [];
   if (copy.victimList && copy.victimList.length > 0) {
     copy.victimList = [copy.victimList[0], ...copy.victimList.slice(1).map(() => "UNKNOWN")];

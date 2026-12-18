@@ -544,6 +544,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     ? 'border-rose-500 bg-rose-950/40 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
     : 'border-blue-500 bg-blue-950/40 shadow-[0_0_15px_rgba(37,99,235,0.35)]';
 
+  const allowSelfTarget = (isThiefHuntMode(gameState.mode) && isKiller) || isSecretService;
+
   // Соседи персонажа (вырезка 3x3)
   const neighbors = useMemo(() => {
     if (!gameState.board || gameState.board.length === 0) return [];
@@ -553,6 +555,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (mySecretId) {
       const adj = getAdjacentCharacters(gameState.board, mySecretId);
       adj.forEach((c) => map.set(c.id, c));
+      if (allowSelfTarget) {
+        const selfChar = all.find((c) => c.id === mySecretId);
+        if (selfChar) map.set(selfChar.id, selfChar);
+      }
     }
 
     if (gameState.mode === 'THIEF_HUNT' && !isKiller && gameState.uniformedOfficers) {
@@ -564,8 +570,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       });
     }
 
-    return Array.from(map.values()).filter(c => c.id !== mySecretId && isActiveCharacter(c));
-  }, [gameState.board, gameState.mode, mySecretId, isKiller, gameState.uniformedOfficers]);
+    return Array.from(map.values()).filter(
+      (c) => (allowSelfTarget || c.id !== mySecretId) && isActiveCharacter(c)
+    );
+  }, [gameState.board, gameState.mode, mySecretId, isKiller, gameState.uniformedOfficers, allowSelfTarget]);
 
   // Секторы локатора 3×3: в «Оцеплении» у Полиции доступны тайный Шеф и все открытые патрульные
   const patrolAnchorIds = useMemo(() => {
@@ -666,6 +674,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (id === "FAST_DISGUISE" && !handIds.length) return "Нет масок";
     if (id === "KILL_CHARACTER" || id === "ROB_NEIGHBOR" || id === "CAPTURE_SPY" || id === "ACCUSE") {
       if (!selectedNeighbor) return "Выберите цель";
+      if (id === "CAPTURE_SPY" && selectedTargetId === mySecretId) return "Выберите соседа";
       if (id === "ROB_NEIGHBOR" && selectedNeighbor.isRobbed) return "Уже ограблен";
     }
   };
@@ -901,7 +910,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           transition={{ duration: 0.18 }}
           role="status"
           aria-live="assertive"
-          className="fixed inset-x-3 top-[calc(max(0.5rem,env(safe-area-inset-top))+4rem)] z-critical pointer-events-none flex justify-center select-none font-sans"
+          className="fixed inset-x-3 top-[calc(max(0.5rem,env(safe-area-inset-top))+4rem)] z-toast pointer-events-none flex justify-center select-none font-sans"
           data-testid="connection-loss-overlay"
         >
           <div className="pointer-events-auto w-full max-w-sm neo-card rounded-neo-panel border border-rose-500/45 bg-background-panel/95 px-3 py-2.5 text-left shadow-2xl">
@@ -1176,18 +1185,22 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       const isAlreadyAccusedInDuel = Boolean(selectedTargetId && duelAccusedList.includes(selectedTargetId));
       const isDuelAttemptsExhausted = duelAccusedList.length >= duelMaxAccusations;
 
+      const canCallPatrol = gameState.canCallPatrol ?? ((gameState.evidenceDeck?.length ?? 0) > 0);
+      const canEscapeManiac = gameState.canEscapeManiac ?? ((gameState.evidenceDeck?.length ?? 0) >= 2);
       const error = targetError(act.id);
       const isDisabled =
         activeAIThinking || Boolean(error) ||
         (act.id === 'DUEL_ACCUSE' ? !canAccuseInDuel :
-          act.id === "EXONERATE" ? handIds.length === 0 : act.requiresTarget && neighbors.length === 0) ||
+          act.id === "EXONERATE" ? handIds.length === 0 :
+          act.id === "ESCAPE_MANIAC" ? !canEscapeManiac :
+          act.requiresTarget && neighbors.length === 0) ||
         (act.id === 'ACCUSE' &&
           gameState.mode === 'THIEF_HUNT' &&
           isOfficerSelected) ||
         (act.id === 'SWEAR_IN_OFFICER' &&
           (!selectedTargetId ||
             !isOfficerSelected ||
-            gameState.evidenceDeck?.length === 0));
+            !canCallPatrol));
 
       const disabledReason = !isDisabled
         ? undefined
@@ -1203,17 +1216,19 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     : 'Недоступно')
             : act.id === 'EXONERATE' && handIds.length === 0
               ? 'Нет карт алиби'
-              : act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT' && isOfficerSelected
-                ? 'Это офицер'
-                : act.id === 'SWEAR_IN_OFFICER'
-                  ? (!selectedTargetId
-                      ? 'Выберите офицера'
-                      : !isOfficerSelected
-                        ? 'Нужен офицер'
-                        : 'Колода пуста')
-                  : act.requiresTarget && neighbors.length === 0
-                    ? 'Нет целей рядом'
-                    : undefined);
+              : act.id === 'ESCAPE_MANIAC' && !canEscapeManiac
+                ? 'Мало карт'
+                : act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT' && isOfficerSelected
+                  ? 'Это офицер'
+                  : act.id === 'SWEAR_IN_OFFICER'
+                    ? (!selectedTargetId
+                        ? 'Выберите офицера'
+                        : !isOfficerSelected
+                          ? 'Нужен офицер'
+                          : 'Колода пуста')
+                    : act.requiresTarget && neighbors.length === 0
+                      ? 'Нет целей рядом'
+                      : undefined);
 
       return {
         id: act.id,
@@ -1544,7 +1559,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                     data-selected={isSelected ? true : undefined}
                     style={viewfinderStyle}
                     onClick={() => {
-                      if (!active || char.id === mySecretId) return;
+                      if (!active || (char.id === mySecretId && !allowSelfTarget)) return;
                       triggerHaptic('light');
                       setSelectedTargetId(char.id);
                     }}
@@ -1584,7 +1599,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
                         isPVP={true}
                         stampSize={isDuel ? 'compact' : 'large'}
                         onClick={() => {
-                          if (activeAIThinking || char.id === mySecretId) return;
+                          if (activeAIThinking || (char.id === mySecretId && !allowSelfTarget)) return;
                           if (!active) {
                             playLocalSound('deny');
                             triggerHaptic('error');

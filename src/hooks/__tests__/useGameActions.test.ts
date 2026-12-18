@@ -323,4 +323,74 @@ describe("useGameActions Hook", () => {
       expect(mockParams.setErrorCardId).toHaveBeenNthCalledWith(2, secondMissTarget);
     });
   });
+
+  describe("Сетевые флаги скрытой колоды (canCallPatrol / canEscapeManiac)", () => {
+    it("использует canCallPatrol и canEscapeManiac при пустой замаскированной evidenceDeck", () => {
+      const thiefState = createInitialState("THIEF_HUNT", "ONLINE", "DETECTIVE");
+      thiefState.currentTurn = "DETECTIVE";
+      thiefState.evidenceDeck = [];
+      thiefState.canCallPatrol = true;
+      const officerId = thiefState.uniformedOfficers![0];
+      const officerChar = thiefState.board.flat().find((c) => c.id === officerId)!;
+
+      const { result: patrolResult } = renderHook(() =>
+        useGameActions({
+          gameState: thiefState,
+          setGameState: vi.fn(),
+          dispatchAction: vi.fn(),
+          isHumanTurn: true,
+          selectedId: officerId,
+          setSelectedId: vi.fn(),
+          selectedCharacter: officerChar,
+          killerAdjacentIds: [],
+          detectiveAdjacentIds: [],
+          activeAgentAdjacentIds: [],
+          isFirstTurnKiller: false,
+          isCleanupAvailable: false,
+          isKillerView: false,
+          isKillerTurn: false,
+          setErrorCardId: vi.fn(),
+          setIsHandSheetOpen: vi.fn(),
+          setIsQuestionCatalogOpen: vi.fn(),
+          setIsCandidatesSheetOpen: vi.fn(),
+          setIsAccuseModalOpen: vi.fn(),
+          handleStartNewGame: vi.fn(),
+        })
+      );
+      const patrolBtn = patrolResult.current.availableActions.find((a) => a.id === "patrol_call");
+      expect(patrolBtn?.disabled).toBe(false);
+
+      const maniacState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+      maniacState.currentTurn = "KILLER";
+      maniacState.evidenceDeck = [];
+      maniacState.canEscapeManiac = true;
+
+      const { result: escapeResult } = renderHook(() =>
+        useGameActions({
+          gameState: maniacState,
+          setGameState: vi.fn(),
+          dispatchAction: vi.fn(),
+          isHumanTurn: true,
+          selectedId: null,
+          setSelectedId: vi.fn(),
+          selectedCharacter: null,
+          killerAdjacentIds: [],
+          detectiveAdjacentIds: [],
+          activeAgentAdjacentIds: [],
+          isFirstTurnKiller: false,
+          isCleanupAvailable: false,
+          isKillerView: true,
+          isKillerTurn: true,
+          setErrorCardId: vi.fn(),
+          setIsHandSheetOpen: vi.fn(),
+          setIsQuestionCatalogOpen: vi.fn(),
+          setIsCandidatesSheetOpen: vi.fn(),
+          setIsAccuseModalOpen: vi.fn(),
+          handleStartNewGame: vi.fn(),
+        })
+      );
+      const escapeBtn = escapeResult.current.availableActions.find((a) => a.id === "escape_maniac");
+      expect(escapeBtn?.disabled).toBe(false);
+    });
+  });
 });

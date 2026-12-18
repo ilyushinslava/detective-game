@@ -59,14 +59,19 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
   });
 
   const startMatch = () => {
+    const tvConn = createMockConn("conn_tv");
+    connections.push(tvConn);
+    connect(tvConn, { clientId: "c_tv", clientType: "TV_DISPLAY" });
     const hostConn = createMockConn("conn_host");
     connections.push(hostConn);
     connect(hostConn, { clientId: "c_host", isHost: "true" });
     const guestConn = createMockConn("conn_guest");
     connections.push(guestConn);
     connect(guestConn, { clientId: "c_guest", isHost: "false" });
-    server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
-    return { hostConn, guestConn };
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), hostConn);
+    server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guestConn);
+    server.onMessage(JSON.stringify({ type: "START_MATCH" }), tvConn);
+    return { tvConn, hostConn, guestConn };
   };
 
   it("maskStateForTv скрывает inspectorTargetId до конца партии и открывает после", () => {
@@ -81,11 +86,11 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
   });
 
   it("реконнект игрока не снимает ручную паузу ТВ, действия на паузе отклоняются", () => {
-    const { hostConn, guestConn } = startMatch();
+    const { tvConn, guestConn } = startMatch();
     const s: any = server;
     expect(s.state.status).toBe("PLAYING");
 
-    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), hostConn);
+    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), tvConn);
     expect(s.pausedByTv).toBe(true);
     expect(s.turnTimerState.isPaused).toBe(true);
 
@@ -108,28 +113,47 @@ describe("Пауза ТВ, маскировка ТВ и дубли действ�
     expect(newConn.sent.some((m) => m?.type === "ACTION_REJECTED" && m.reason === "GAME_PAUSED")).toBe(true);
     expect(s.state.gameState).toBe(before);
 
-    const hostLive = connections.find((c) => c.id === s.state.players["c_host"].connectionId);
-    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), hostLive);
+    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), tvConn);
     expect(s.pausedByTv).toBe(false);
     expect(guestConn).toBeDefined();
   });
 
   it("не повторяет переключение после потери подтверждения и смены сокета", () => {
-    const { hostConn, guestConn } = startMatch();
+    const { tvConn, hostConn, guestConn } = startMatch();
     const packet = JSON.stringify({ type: "DISPATCH_ACTION", requestId: "retry", action: { type: "TV_TOGGLE_PAUSE" } });
     server.onMessage(packet, guestConn);
-    server.onMessage(packet, hostConn);
+    server.onMessage(packet, tvConn);
     expect(server.pausedByTv).toBe(true);
-    server.onClose(hostConn);
-    const fresh = createMockConn("new");
-    connections.push(fresh);
-    connect(fresh, { clientId: "c_host", authToken: server.state.players.c_host.authToken! });
-    for (let i = 0; i < 10; i++) server.onMessage(packet, fresh);
+    server.onClose(tvConn);
+    const tvFresh = createMockConn("tv_new");
+    connections.push(tvFresh);
+    connect(tvFresh, { clientId: "c_tv", clientType: "TV_DISPLAY", authToken: (server as any).tvSessionToken });
+    for (let i = 0; i < 10; i++) server.onMessage(packet, tvFresh);
     expect(server.pausedByTv).toBe(true);
-    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE", actionId: "resume" }), fresh);
+    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE", actionId: "resume" }), tvFresh);
     expect(server.pausedByTv).toBe(false);
-    server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", expectedTurn: 42 }), fresh);
-    expect(fresh.sent.at(-1)).toMatchObject({ reason: "STALE_TURN" });
+    server.onMessage(JSON.stringify({ type: "SHIFT_BOARD", expectedTurn: 42 }), hostConn);
+    expect(hostConn.sent.at(-1)).toMatchObject({ reason: "STALE_TURN" });
+  });
+
+  it("управляющие команды ТВ отклоняются в обычной онлайн-комнате без TV Party", () => {
+    const hostConn = createMockConn("conn_host_regular");
+    connections.push(hostConn);
+    connect(hostConn, { clientId: "c_host_reg", isHost: "true" });
+    const guestConn = createMockConn("conn_guest_regular");
+    connections.push(guestConn);
+    connect(guestConn, { clientId: "c_guest_reg", isHost: "false" });
+    server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
+    expect((server as any).isTvParty).toBe(false);
+
+    hostConn.sent.length = 0;
+    server.onMessage(JSON.stringify({ type: "TV_TOGGLE_PAUSE" }), hostConn);
+    expect((server as any).pausedByTv).toBe(false);
+    expect(hostConn.sent.some((m) => m?.type === "ACTION_REJECTED" && m.reason === "INVALID_ACTION_FOR_MODE")).toBe(true);
+
+    hostConn.sent.length = 0;
+    server.onMessage(JSON.stringify({ type: "TV_CONFIRM_RESTART" }), hostConn);
+    expect(hostConn.sent.some((m) => m?.type === "ACTION_REJECTED" && m.reason === "INVALID_ACTION_FOR_MODE")).toBe(true);
   });
 
   it("повторный actionId игнорируется, хранится не более 50 ID", () => {

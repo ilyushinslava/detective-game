@@ -13,15 +13,11 @@ import type { MatchIdentity, MatchResult, MatchResultStore, VerifyMatchIdentity 
 import { createPartykitSupabaseAdapters } from "./partykitSupabase";
 import { PROHIBITED_ACTIONS, validateAction } from "./actionValidation";
 import { maskStateForPlayer, maskStateForTv } from "./stateMasking";
+import { safeJsonParse } from "./safeJsonParse";
 
 export { PROHIBITED_ACTIONS, isActionAllowedForMode } from "./actionValidation";
 export { maskStateForPlayer } from "./stateMasking";
-
-const DANGEROUS_JSON_KEYS = new Set(["__proto__", "constructor", "prototype"]);
-
-function safeJsonParse(raw: string): any {
-  return JSON.parse(raw, (key, value) => (DANGEROUS_JSON_KEYS.has(key) ? undefined : value));
-}
+export { safeJsonParse } from "./safeJsonParse";
 
 /**
  * Пространственные действия, которые обязаны изменить состояние игры.
@@ -1898,6 +1894,20 @@ export default class GameRoomServer {
         return;
       }
 
+      const TV_CONTROL_ACTIONS = [
+        "TV_TOGGLE_PAUSE",
+        "TV_TOGGLE_MUTE",
+        "TV_CONFIRM_RESTART",
+        "TV_EXIT_TO_LOBBY",
+        "TV_CLOSE_LOBBY",
+      ];
+      if (!this.isTvParty && TV_CONTROL_ACTIONS.includes(action.type)) {
+        try {
+          sender?.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_ACTION_FOR_MODE" }));
+        } catch (_) {}
+        return;
+      }
+
       const SYSTEM_ACTIONS = [
         "PING",
         "INIT",
@@ -2286,9 +2296,14 @@ export default class GameRoomServer {
         const currentBet = this.state.bet || 250;
         this.state.gameState.matchBet = currentBet;
         this.state.gameState.matchPot = currentBet * playersCount;
+        const wasPausedByTv = this.pausedByTv;
+        this.pausedByTv = false;
         this.state.status = "PLAYING";
         this.beginMatch();
         this.startTurnTimer(this.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
+        if (wasPausedByTv) {
+          this.broadcastRaw(JSON.stringify({ type: "TV_PAUSE_CHANGED", isPaused: false }));
+        }
         this.broadcastStatus();
         this.broadcastState();
         return;

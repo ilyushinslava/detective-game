@@ -3,6 +3,7 @@ import type { GameModeType, Role } from "../types/game";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
 import { SlidingWindowRateLimiter } from "./rateLimit";
 import { sanitizePlayerName } from "../utils/nameFilter";
+import { safeJsonParse } from "./safeJsonParse";
 
 export interface MatchmakingTicket {
   ticketId: string;
@@ -101,7 +102,7 @@ export default class MatchmakerServer {
       return;
     }
     try {
-      const data = JSON.parse(messageStr);
+      const data = safeJsonParse(messageStr);
       const { type, payload } = data;
 
       if (type === "JOIN_QUEUE") {

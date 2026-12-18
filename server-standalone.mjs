@@ -35,6 +35,8 @@ const { isOriginAllowed, resolveAllowedOrigins } = CorsModule;
 const RateLimitModule = _load('./src/server/rateLimit.ts');
 const { SlidingWindowRateLimiter } = RateLimitModule;
 
+const { safeJsonParse } = _load('./src/server/safeJsonParse.ts');
+
 const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
 const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
 
@@ -470,7 +472,7 @@ function readJsonBody(req, maxBytes = MAX_API_BODY_BYTES) {
       }
       try {
         const raw = Buffer.concat(chunks).toString('utf-8');
-        resolveBody(raw.trim() ? JSON.parse(raw) : {});
+        resolveBody(raw.trim() ? safeJsonParse(raw) : {});
       } catch {
         const err = new Error('INVALID_JSON');
         err.statusCode = 400;

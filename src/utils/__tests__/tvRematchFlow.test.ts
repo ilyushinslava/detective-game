@@ -132,4 +132,22 @@ describe("TV Lobby Readiness & Rematch Flow (Stage 3)", () => {
     expect(Object.keys(server.state.players).length).toBe(2);
     expect(Object.keys(server.state.tvDisplays).length).toBe(1);
   });
+
+  it("TV_CONFIRM_RESTART сбрасывает pausedByTv = false и перезапускает таймер хода", () => {
+    server.state.status = "FINISHED";
+    server.pausedByTv = true;
+    server.turnTimerState.isPaused = true;
+
+    server.onMessage(
+      JSON.stringify({
+        type: "TV_CONFIRM_RESTART",
+        payload: { roleAction: "SAME" },
+      }),
+      mockTvConn
+    );
+
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.pausedByTv).toBe(false);
+    expect(server.turnTimerState.isPaused).toBe(false);
+  });
 });

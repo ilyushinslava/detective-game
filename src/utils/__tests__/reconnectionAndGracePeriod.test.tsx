@@ -1,9 +1,7 @@
 // @vitest-environment jsdom
-import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, act, cleanup, waitFor } from "@testing-library/react";
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../../server/index";
-import { partyService } from "../partyPeer";
 import { MobileControllerView } from "../../components/controller/MobileControllerView";
 import { TvBoardView } from "../../components/tv/TvBoardView";
 import { createInitialState } from "../gameLogic";

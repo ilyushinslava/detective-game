@@ -94,7 +94,7 @@ describe('Интеллект игрового бота (aiLogic)', () => {
   });
 
   it('Бот-убийца обязан сменить ход на Сыщика после своего действия', () => {
-    const state = createInitialState('SKHVATKA', 'AI', 'DETECTIVE');
+    const state = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
     state.currentTurn = 'KILLER';
 
     const nextState = getKillerAIMove(state);
@@ -119,7 +119,7 @@ describe('Интеллект игрового бота (aiLogic)', () => {
   });
 
   it('Бот-детектив с пустой рукой алиби делает сдвиг или обвинение без падений', () => {
-    const state = createInitialState('SKHVATKA', 'AI', 'KILLER');
+    const state = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'KILLER');
     state.currentTurn = 'DETECTIVE';
     state.detectiveHand = [];
 

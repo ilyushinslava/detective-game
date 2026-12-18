@@ -71,7 +71,7 @@ npx vitest run
 npm run build
 ```
 
-Актуальное состояние: **1100/1100** тестов в 122 файлах Vitest, обе проверки TypeScript и production-сборка проходят. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+В серверных и утилитарных тестах Vitest прошли **684/684** проверки в 58 файлах (`npx vitest run src/server src/utils`). Обе проверки TypeScript и сборка standalone прошли. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
 
 ### Переменные окружения (`.env.example`)
 

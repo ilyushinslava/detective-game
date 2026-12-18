@@ -23,14 +23,13 @@ async function openMenu(page) {
   await expect(splash).toHaveCount(0);
 }
 
-async function dismissRoleRevealIfPresent(page) {
+async function dismissRoleReveal(page) {
   const startBtn = page.getByRole("button", {
     name: /Начать операцию|Начать партию|Начать шпионскую дуэль|ГОТОВ/i,
   });
-  if (await startBtn.isVisible({ timeout: 2500 }).catch(() => false)) {
-    await startBtn.tap();
-    await expect(startBtn).toHaveCount(0);
-  }
+  await expect(startBtn).toBeVisible({ timeout: 2500 });
+  await startBtn.tap();
+  await expect(startBtn).toHaveCount(0);
 }
 
 test("Онбординг на смартфоне (390×844): карточка роли и режим LINE_UP показываются 1 раз", async ({
@@ -45,7 +44,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   await page.getByRole("button", { name: /ОДИНОЧНАЯ ИГРА/i }).tap();
   await page.getByRole("button", { name: /Почерк убийцы/i }).first().tap();
   await page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i }).tap();
-  await dismissRoleRevealIfPresent(page);
+  await dismissRoleReveal(page);
 
   // Проверяем подсказку удержания карточки роли
   const roleTip = page.getByTestId("onboarding-tip-role-hold");
@@ -88,7 +87,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   await page.getByRole("button", { name: /ОДИНОЧНАЯ ИГРА/i }).tap();
   await page.getByRole("button", { name: /Почерк убийцы/i }).first().tap();
   await page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i }).tap();
-  await dismissRoleRevealIfPresent(page);
+  await dismissRoleReveal(page);
   await expect(page.getByTestId("onboarding-tip-role-hold")).toHaveCount(0);
 
   // 2. Переходим в режим LINE_UP («Очная ставка»)
@@ -97,7 +96,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   await page.getByRole("button", { name: /ОДИНОЧНАЯ ИГРА/i }).tap();
   await page.getByRole("button", { name: /Очная ставка/i }).first().tap();
   await page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i }).tap();
-  await dismissRoleRevealIfPresent(page);
+  await dismissRoleReveal(page);
 
   const lineUpTip = page.getByTestId("onboarding-tip-lineup");
   await expect(lineUpTip).toBeVisible();
@@ -125,7 +124,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   await page.getByRole("button", { name: /ОДИНОЧНАЯ ИГРА/i }).tap();
   await page.getByRole("button", { name: /Очная ставка/i }).first().tap();
   await page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i }).tap();
-  await dismissRoleRevealIfPresent(page);
+  await dismissRoleReveal(page);
   await expect(page.getByTestId("onboarding-tip-lineup")).toHaveCount(0);
 
   expect(errors).toEqual([]);

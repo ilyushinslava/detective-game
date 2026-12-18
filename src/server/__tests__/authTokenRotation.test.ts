@@ -187,7 +187,7 @@ describe("Кластер 3: ротация authToken с окном совмес�
   });
 
   it("(г) публичные сообщения не содержат authToken/previousAuthToken/previousAuthTokenExpiresAt", () => {
-    const { hostConn, guestConn, hostToken, guestToken } = createTwoPlayers();
+    const { guestConn, hostToken, guestToken } = createTwoPlayers();
 
     // Ротация хоста: появляется новый токен и метаданные предыдущего.
     const hostConn2 = addConn("conn_host_rot");

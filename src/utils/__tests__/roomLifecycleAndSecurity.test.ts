@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../../server/index";
+import GameRoomServer from "../../server/index";
 import { rooms, getOrCreateRoom, scheduleRoomCleanup, EMPTY_ROOM_CLEANUP_DELAY_MS } from "../../../server-standalone.mjs";
 
 function createMockConn(id: string) {
@@ -281,7 +281,6 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
     it("increments generation on reconnect so stale cleanup callback cannot delete active room", () => {
       const roomId = "test-generation-room";
       const entry = getOrCreateRoom(roomId);
-      const initialGen = entry.generation;
 
       // Emulate scheduling a cleanup
       const scheduledGen = ++entry.generation;
@@ -414,7 +413,10 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       // In initial state currentTurn is KILLER.
       // Guest tries to move -> rejected.
       server.onMessage(
-        JSON.stringify({ type: "MAKE_MOVE", payload: { x: 1, y: 1 } }),
+        JSON.stringify({
+          type: "DISPATCH_ACTION",
+          action: { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } },
+        }),
         guestConn
       );
 

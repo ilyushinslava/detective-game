@@ -56,11 +56,9 @@ test("2. Авторизация, профиль, F5-персистентност
   const { sessionToken, recoveryKey } = regJson;
   const playerId = regJson.profile.id;
 
-  // Закрываем экран резервного ключа (если показан)
-  const continueBtn = page.getByRole("button", { name: /Продолжить|Понятно|Закрыть|Готово/i }).first();
-  if (await continueBtn.isVisible({ timeout: 3000 }).catch(() => false)) {
-    await continueBtn.click();
-  }
+  const continueBtn = page.getByRole("button", { name: /В главное меню \(Продолжить\)/i });
+  await expect(continueBtn).toBeVisible({ timeout: 3000 });
+  await continueBtn.click();
 
   // 2) Обновляем имя профиля через API с токеном и проверяем F5-персистентность в UI
   const patchRes = await request.patch(`${origin}/api/profile`, {

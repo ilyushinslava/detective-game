@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, beforeEach, vi } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
 import { isAndroidTvDevice } from "../isAndroidTvDevice";
 
 describe("Автоматический вход в ТВ-режим", () => {

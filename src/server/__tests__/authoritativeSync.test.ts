@@ -113,7 +113,6 @@ describe("Authoritative PartyKit Server & Strict State Sync", () => {
     it("rejects action if not player's turn with SYNC_ERROR and ACTION_REJECTED", () => {
       const currentTurn = server.state.gameState?.currentTurn;
       const wrongConn = currentTurn === "KILLER" ? guestConn : hostConn;
-      const wrongRole = currentTurn === "KILLER" ? "DETECTIVE" : "KILLER";
 
       server.onMessage(
         JSON.stringify({

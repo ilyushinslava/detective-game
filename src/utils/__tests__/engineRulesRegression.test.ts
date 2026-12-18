@@ -86,10 +86,9 @@ describe("Регрессии движка: колода и личность Оп
 
   it("accuseCharacter снимает оправданного с evidenceDeck", () => {
     const s = maniacState();
-    const target = getAdjacentCharacters(s.board, s.detectiveSecretId).find(
-      (c) => c.id !== s.killerSecretId && c.id !== s.detectiveSecretId,
-    );
-    if (!target) return;
+    s.detectiveSecretId = s.board[1][1].id;
+    s.killerSecretId = s.board[3][3].id;
+    const target = s.board[1][2];
     const next = accuseCharacter(
       { ...s, evidenceDeck: [target.id, ...s.evidenceDeck.filter((i) => i !== target.id)] },
       target.id,
@@ -116,18 +115,18 @@ describe("Регрессии движка: изоляция режимов и с
 });
 
 describe("Регрессии движка: Маньяк и Конспирация", () => {
-  it("3 убийства, одна не по очереди, не дают победы Маньяку", () => {
+  it("3 убийства, одно не по очереди, не дают победы Маньяку", () => {
     let s = maniacState();
-    const neighbors = getAdjacentCharacters(s.board, s.killerSecretId)
-      .filter((c) => c.id !== s.detectiveSecretId)
-      .slice(0, 3);
-    if (neighbors.length < 3) return;
-    // Убиваем цели в порядке, обратном списку смертников: победа по пустому списку невозможна без 4 killCount.
+    s.killerSecretId = s.board[1][1].id;
+    s.detectiveSecretId = s.board[3][3].id;
+    const neighbors = [s.board[0][1], s.board[1][0], s.board[1][2]];
     s = { ...s, victimList: neighbors.map((c) => c.id), killCount: 0 };
-    for (const n of [...neighbors].reverse()) {
+    for (const n of [neighbors[1], neighbors[0], neighbors[2]]) {
       s = killCharacter({ ...s, currentTurn: "KILLER" }, n.id);
     }
-    expect(s.killCount).toBeLessThan(4);
+    expect(s.board.flat().filter((c) => !c.isAlive)).toHaveLength(3);
+    expect(s.victimList).toEqual([]);
+    expect(s.killCount).toBe(2);
     expect(s.winner).toBeNull();
   });
 

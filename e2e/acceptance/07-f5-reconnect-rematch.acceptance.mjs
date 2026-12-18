@@ -27,9 +27,10 @@ async function openOnlinePlayer(browser, baseURL, mobile, label, errors) {
     const room = roomFromUrl(socket.url());
     if (!room) return;
     player.room = room;
-    player.socketCount += 1;
+    const connection = ++player.socketCount;
+    player.packets = [];
     socket.on("framereceived", ({ payload }) => {
-      if (typeof payload !== "string") return;
+      if (connection !== player.socketCount || typeof payload !== "string") return;
       try {
         player.packets.push(JSON.parse(payload));
       } catch {}
@@ -49,7 +50,7 @@ const latestStatus = (player) =>
     (p) => ["ROOM_STATUS", "STATE_SNAPSHOT", "STATE_UPDATE"].includes(p.type) && typeof p.status === "string"
   )?.status;
 
-test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING) через sessionStorage + защита от самоподтверждения реванша", async ({
+test("7. F5-реконнект в ключевых фазах (READY_TO_START, PLAYING) через sessionStorage + защита от самоподтверждения реванша", async ({
   browser,
   baseURL,
 }) => {
@@ -84,11 +85,12 @@ test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING)
       )
       .toEqual({ sessionHasMp: true, localHasMp: false });
 
-    // 2) Фаза WAITING: F5 у гостя -> автореконнект в ту же комнату
+    // 2) Фаза READY_TO_START: F5 у гостя -> автореконнект в ту же комнату
     const socketsBeforeWaitingF5 = guest.socketCount;
     await guest.page.reload({ waitUntil: "domcontentloaded" });
     await expect.poll(() => guest.socketCount).toBeGreaterThan(socketsBeforeWaitingF5);
     await expect.poll(() => guest.room).toBe(host.room);
+    await expect.poll(() => latestStatus(guest)).toBe("READY_TO_START");
 
     // 3) Старт матча (обе стороны нажимают «ГОТОВ» в RoleRevealModal -> PLAYING)
     await expect(guest.page.getByRole("button", { name: /^ГОТОВ$/i })).toBeEnabled({ timeout: 10_000 });
@@ -96,6 +98,7 @@ test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING)
     await expect(host.page.getByRole("button", { name: /^ГОТОВ$/i })).toBeEnabled({ timeout: 10_000 });
     await host.page.getByRole("button", { name: /^ГОТОВ$/i }).click();
 
+    // После PLAYER_READY сервер рассылает ROOM_STATUS, новый снимок придёт при F5.
     await expect.poll(() => latestStatus(host), { timeout: 10_000 }).toBe("PLAYING");
     await expect.poll(() => latestStatus(guest), { timeout: 10_000 }).toBe("PLAYING");
 
@@ -104,7 +107,7 @@ test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING)
     const socketsBeforePlayF5 = host.socketCount;
     await host.page.reload({ waitUntil: "domcontentloaded" });
     await expect.poll(() => host.socketCount).toBeGreaterThan(socketsBeforePlayF5);
-    await expect.poll(() => latestStatus(host)).toBe("PLAYING");
+    await expect.poll(() => latestSnapshot(host)?.status).toBe("PLAYING");
     const afterPlay = latestSnapshot(host);
     expect(afterPlay.role).toBe(beforePlay.role);
     expect(afterPlay.state.mode).toBe("LINE_UP");
@@ -130,12 +133,12 @@ test("7. F5-реконнект в ключевых фазах (WAITING, PLAYING)
     await sendOverRoomSocket(host.page, { type: "REQUEST_RESTART", payload: { rematchMode: "SWAP" } });
     await expect.poll(() => guest.packets.some((p) => p.type === "REQUEST_RESTART")).toBe(true);
 
-    const rejectedBefore = host.packets.filter((p) => p.type === "ACTION_REJECTED").length;
+    const beforeConfirm = host.packets.length;
     await sendOverRoomSocket(host.page, { type: "CONFIRM_RESTART" });
     await expect
       .poll(() =>
         host.packets
-          .slice(rejectedBefore)
+          .slice(beforeConfirm)
           .some((p) => p.type === "ACTION_REJECTED" && p.reason === "NOT_AUTHORIZED_RESTART")
       )
       .toBe(true);

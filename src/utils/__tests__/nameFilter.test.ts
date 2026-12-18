@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest';
-import { validatePlayerName, sanitizePlayerName, normalizeNameForCheck } from '../nameFilter';
+import { validatePlayerName, sanitizePlayerName } from '../nameFilter';
 
 describe('nameFilter (цензура и валидация имен)', () => {
   it('пропускает корректные и нейтральные позывные', () => {

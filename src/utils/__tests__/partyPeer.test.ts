@@ -340,7 +340,7 @@ describe("PartyService Network Client", () => {
         })).mockResolvedValue(new Response());
         vi.stubGlobal("fetch", request);
         const rooms = partyService.fetchPublicRooms();
-        partyService.connect("TEST_ROOM", "Агент", true, "SKHVATKA");
+        partyService.connect("TEST_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
         vi.advanceTimersByTime(4999);
         expect(request).toHaveBeenCalledTimes(1);
         vi.advanceTimersByTime(1);
@@ -392,7 +392,7 @@ describe("PartyService Network Client", () => {
       vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
       const error = vi.fn();
       partyService.subscribe("error", error);
-      partyService.connect("TEST_ROOM", "Агент", true, "SKHVATKA");
+      partyService.connect("TEST_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       if (cause === "reset") ws.onerror?.(new Event("error"));
       if (cause === "close") ws.close();
@@ -428,7 +428,7 @@ describe("PartyService Network Client", () => {
       const presenceSpy = vi.fn();
       partyService.onPresenceChanged = presenceSpy;
 
-      partyService.connect("TEST_ROOM", "Детектив", true, "SKHVATKA", "client_1");
+      partyService.connect("TEST_ROOM", "Детектив", true, "MANIAC_VS_OPERATIVE", "client_1");
 
       const ws = MockWebSocket.instances[0];
       expect(ws).toBeDefined();
@@ -443,7 +443,7 @@ describe("PartyService Network Client", () => {
       const syncSpy = vi.fn();
       partyService.onSyncState = syncSpy;
 
-      partyService.connect("ROOM_SYNC", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_SYNC", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -466,7 +466,7 @@ describe("PartyService Network Client", () => {
       const actionSpy = vi.fn();
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_PONG", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_PONG", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -486,7 +486,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("немедленно отправляет экшен, если сокет открыт", () => {
-      partyService.connect("ROOM_SEND", "Агент", true, "SKHVATKA", "client_host");
+      partyService.connect("ROOM_SEND", "Агент", true, "MANIAC_VS_OPERATIVE", "client_host");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -509,7 +509,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("буферизует экшены во время переподключения и сбрасывает их после onopen", () => {
-      partyService.connect("ROOM_QUEUE", "Агент", true, "SKHVATKA", "client_host");
+      partyService.connect("ROOM_QUEUE", "Агент", true, "MANIAC_VS_OPERATIVE", "client_host");
       const ws1 = MockWebSocket.instances[0];
       ws1.simulateOpen();
       ws1.close();
@@ -520,7 +520,7 @@ describe("PartyService Network Client", () => {
       };
       partyService.sendAction(action);
 
-      partyService.connect("ROOM_QUEUE", "Агент", true, "SKHVATKA", "client_host");
+      partyService.connect("ROOM_QUEUE", "Агент", true, "MANIAC_VS_OPERATIVE", "client_host");
       const ws2 = MockWebSocket.instances[1];
       expect(ws2.sentMessages.length).toBe(0);
 
@@ -590,7 +590,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("отправляет PING с интервалом сердечного ритма", () => {
-      partyService.connect("ROOM_PING", "Агент", true, "SKHVATKA");
+      partyService.connect("ROOM_PING", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -600,7 +600,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("ensureConnection переподключается, если сокет был закрыт", () => {
-      partyService.connect("ROOM_RECONNECT", "Агент", true, "SKHVATKA");
+      partyService.connect("ROOM_RECONNECT", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
       ws.close();
@@ -613,7 +613,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("закрывает зомби-сокет и запускает реконнект, если PONG не пришёл за 2 интервала пинга", () => {
-      partyService.connect("ROOM_PONG_TIMEOUT", "Агент", true, "SKHVATKA");
+      partyService.connect("ROOM_PONG_TIMEOUT", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -635,7 +635,7 @@ describe("PartyService Network Client", () => {
       const actionSpy = vi.fn();
       partyService.onAction = actionSpy;
 
-      partyService.connect("SECURITY_ROOM", "Агент", true, "SKHVATKA");
+      partyService.connect("SECURITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -651,7 +651,7 @@ describe("PartyService Network Client", () => {
       const actionSpy = vi.fn();
       partyService.onAction = actionSpy;
 
-      partyService.connect("SECURITY_ROOM", "Агент", true, "SKHVATKA");
+      partyService.connect("SECURITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -667,7 +667,7 @@ describe("PartyService Network Client", () => {
       const actionSpy = vi.fn();
       partyService.onAction = actionSpy;
 
-      partyService.connect("SECURITY_ROOM", "Агент", true, "SKHVATKA");
+      partyService.connect("SECURITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -681,7 +681,7 @@ describe("PartyService Network Client", () => {
       const actionSpy = vi.fn();
       partyService.onAction = actionSpy;
 
-      partyService.connect("SECURITY_ROOM", "Агент", true, "SKHVATKA");
+      partyService.connect("SECURITY_ROOM", "Агент", true, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -762,7 +762,7 @@ describe("PartyService Network Client", () => {
       partyService.onServerEvent = serverEventSpy;
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_EVENTS", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_EVENTS", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -781,7 +781,7 @@ describe("PartyService Network Client", () => {
       partyService.onServerEvent = serverEventSpy;
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_ANNULLED", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_ANNULLED", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -804,7 +804,7 @@ describe("PartyService Network Client", () => {
       partyService.onServerEvent = serverEventSpy;
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_EVENTS_2", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_EVENTS_2", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -838,7 +838,7 @@ describe("PartyService Network Client", () => {
       partyService.onServerEvent = serverEventSpy;
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_STATE", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_STATE", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -855,7 +855,7 @@ describe("PartyService Network Client", () => {
       partyService.onServerEvent = serverEventSpy;
       partyService.onAction = actionSpy;
 
-      partyService.connect("ROOM_PONG_EVENT", "Агент", false, "SKHVATKA");
+      partyService.connect("ROOM_PONG_EVENT", "Агент", false, "MANIAC_VS_OPERATIVE");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -872,7 +872,7 @@ describe("PartyService Network Client", () => {
       const supersededSpy = vi.fn();
       partyService.onSessionSuperseded = supersededSpy;
 
-      partyService.connect("ROOM_SUPERSEDED", "Агент", false, "SKHVATKA", "client_1");
+      partyService.connect("ROOM_SUPERSEDED", "Агент", false, "MANIAC_VS_OPERATIVE", "client_1");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
 
@@ -898,13 +898,13 @@ describe("PartyService Network Client", () => {
     });
 
     it("явный connect() сбрасывает флаг замещения — новая сессия возможна", () => {
-      partyService.connect("ROOM_SUPERSEDED_RESET", "Агент", false, "SKHVATKA", "client_1");
+      partyService.connect("ROOM_SUPERSEDED_RESET", "Агент", false, "MANIAC_VS_OPERATIVE", "client_1");
       const ws = MockWebSocket.instances[0];
       ws.simulateOpen();
       ws.simulateMessage({ type: "SESSION_SUPERSEDED", reason: "NEW_SESSION" });
       expect(partyService.sessionSuperseded).toBe(true);
 
-      partyService.connect("ROOM_SUPERSEDED_RESET", "Агент", false, "SKHVATKA", "client_2");
+      partyService.connect("ROOM_SUPERSEDED_RESET", "Агент", false, "MANIAC_VS_OPERATIVE", "client_2");
 
       expect(partyService.sessionSuperseded).toBe(false);
       expect(MockWebSocket.instances.length).toBe(2);

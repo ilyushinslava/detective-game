@@ -71,7 +71,7 @@ describe("Ядро правил игры (gameLogic)", () => {
   });
 
   it("Гарантия колоды: все карты в evidenceDeck, руках и ролях присутствуют на поле 5x5", () => {
-    const modes = ["SKHVATKA", "MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE"] as const;
+    const modes = ["MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE"] as const;
     
     modes.forEach(mode => {
       const state = createInitialState(mode, "PVP", "DETECTIVE");
@@ -99,7 +99,7 @@ describe("Ядро правил игры (gameLogic)", () => {
     board[0][0].isAlive = false;
 
     const state: GameState = {
-      mode: "SKHVATKA", opponent: "AI", playerRole: "DETECTIVE", board,
+      mode: "MANIAC_VS_OPERATIVE", opponent: "AI", playerRole: "DETECTIVE", board,
       boardSize: 5, victimList: [],
       currentTurn: "DETECTIVE", killerSecretId: "c_1_1", detectiveSecretId: "c_2_2",
       detectiveHand: [], evidenceDeck: ["c25"], killCount: 1, winner: null,

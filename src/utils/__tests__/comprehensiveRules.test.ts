@@ -2,7 +2,6 @@ import { describe, it, expect } from "vitest";
 import {
   createInitialState,
   killCharacter,
-  disguiseKiller,
   accuseCharacter,
   getAdjacentCharacters,
   escapeManiac,

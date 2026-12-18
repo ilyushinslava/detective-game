@@ -1,15 +1,12 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, act } from "@testing-library/react";
-import App from "../../App";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { RoleRevealModal } from "../../components/RoleRevealModal";
 import GameRoomServer from "../../server/index";
-import { partyService } from "../partyPeer";
+import { partyService, readRoomSession } from "../partyPeer";
 import { createInitialState, getAdjacentCharacters } from "../gameLogic";
 import { gameReducer } from "../gameReducer";
 import { I18nProvider } from "../../i18n/context";
-import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
-import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 
 vi.mock("../audio", () => ({
   soundManager: {
@@ -47,20 +44,20 @@ function createMockRoom() {
   };
 }
 
-describe("РЎРµС‚РµРІРѕР№ РїСЂРѕС‚РѕРєРѕР» Рё СЃРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ (Multiplayer Flow)", () => {
+describe("Сетевой протокол и синхронизация (Multiplayer Flow)", () => {
   beforeEach(() => {
     sessionStorage.clear();
     localStorage.clear();
     vi.clearAllMocks();
   });
 
-  it("РўРµСЃС‚ 1 (РџР°С‚С‚РµСЂРЅ РїРѕРґРїРёСЃРєРё): partyService РїСЂРµРґРѕСЃС‚Р°РІР»СЏРµС‚ СЂР°Р±РѕС‡РёРµ СЃР»РѕС‚С‹ РѕР±СЂР°С‚РЅС‹С… РІС‹Р·РѕРІРѕРІ", () => {
+  it("Тест 1 (Паттерн подписки): partyService предоставляет рабочие слоты обратных вызовов", () => {
     expect(partyService).toBeDefined();
     expect(typeof partyService.connect).toBe("function");
     expect(typeof partyService.sendAction).toBe("function");
   });
 
-  it("РўРµСЃС‚ 2 (Р”РµС‚РµСЂРјРёРЅРёР·Рј СЃРµС‚РµРІРѕРіРѕ СЂРµРґСЊСЋСЃРµСЂР°): СѓРґР°Р»РµРЅРЅС‹Р№ СЌРєС€РµРЅ РѕС‚ СЃРµСЂРІРµСЂР° РїРµСЂРµРєР»СЋС‡Р°РµС‚ С…РѕРґ Р±РµР· Р»РѕРєР°Р»СЊРЅС‹С… РіРѕРЅРѕРє", () => {
+  it("Тест 2 (Детерминизм сетевого редьюсера): удаленный экшен от сервера переключает ход без локальных гонок", () => {
     const initialState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER", 2, 3, 16);
     const action = {
       type: "KILL_CHARACTER" as const,
@@ -72,26 +69,22 @@ describe("РЎРµС‚РµРІРѕР№ РїСЂРѕС‚РѕРєРѕР» Рё 
     expect(nextState.currentTurn).toBe("DETECTIVE");
   });
 
-  it("РўРµСЃС‚ 3 (Р’РѕСЃСЃС‚Р°РЅРѕРІР»РµРЅРёРµ СЃРµСЃСЃРёРё): sessionStorage РІРѕСЃСЃС‚Р°РЅР°РІР»РёРІР°РµС‚ РѕРЅР»Р°Р№РЅ-СЃС‚Р°С‚СѓСЃ", () => {
-    sessionStorage.setItem(
-      "mp_session",
-      JSON.stringify({
-        roomCode: "ROOM_777",
-        myClientId: "client_abc",
-        isHost: true,
-        playerRole: "KILLER",
-        mode: "MANIAC_VS_OPERATIVE",
-        nickname: "РђРіРµРЅС‚ 007",
-      })
-    );
-    const raw = sessionStorage.getItem("mp_session");
-    expect(raw).toBeTruthy();
-    const parsed = JSON.parse(raw!);
-    expect(parsed.roomCode).toBe("ROOM_777");
-    expect(parsed.isHost).toBe(true);
+  it("Восстановление сессии проверяет данные подключения и токен", () => {
+    const session = {
+      roomCode: "ROOM_777",
+      clientId: "client_abc",
+      authToken: "token_abc",
+      hostToken: "host_abc",
+      mode: "MANIAC_VS_OPERATIVE",
+      isPrivate: true,
+    };
+    sessionStorage.setItem("mp_session", JSON.stringify(session));
+    expect(readRoomSession()).toEqual(session);
+    sessionStorage.setItem("mp_session", JSON.stringify({ ...session, authToken: "" }));
+    expect(readRoomSession()).toBeNull();
   });
 
-  it("РўРµСЃС‚ 4 (Р“РѕС‚РѕРІРЅРѕСЃС‚СЊ РёРіСЂРѕРєРѕРІ): С„Р»Р°Рі РіРѕС‚РѕРІРЅРѕСЃС‚Рё РІ RoleRevealModal РІС‹Р·С‹РІР°РµС‚ partyService.sendAction", () => {
+  it("Тест 4 (Готовность игроков): флаг готовности в RoleRevealModal вызывает partyService.sendAction", () => {
     const spy = vi.spyOn(partyService, "sendAction");
     render(
       <I18nProvider>
@@ -103,8 +96,8 @@ describe("РЎРµС‚РµРІРѕР№ РїСЂРѕС‚РѕРєРѕР» Рё 
           onCancelMatch={vi.fn()}
           onComplete={vi.fn()}
           onReady={() => partyService.sendAction({ type: "PLAYER_READY" })}
-          role1Name="Р‘Р°РЅРґРёС‚"
-          role2Name="РРЅСЃРїРµРєС‚РѕСЂ"
+          role1Name="Бандит"
+          role2Name="Инспектор"
         />
       </I18nProvider>
     );
@@ -113,7 +106,7 @@ describe("РЎРµС‚РµРІРѕР№ РїСЂРѕС‚РѕРєРѕР» Рё 
     expect(spy).toHaveBeenCalledWith(expect.objectContaining({ type: "PLAYER_READY" }));
   });
 
-  it("РўРµСЃС‚ 5 (РЎРёРЅС…СЂРѕРЅРёР·Р°С†РёСЏ Р±Р°РЅРєР°/СЃС‚Р°РІРѕРє): СЌРєС€РµРЅ SET_MATCH_POT РѕР±РЅРѕРІР»СЏРµС‚ Р±Р°РЅРє РІ СЂРµРґСЊСЋСЃРµСЂРµ", () => {
+  it("Тест 5 (Синхронизация банка/ставок): экшен SET_MATCH_POT обновляет банк в редьюсере", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER", 2, 3, 16);
     const next = gameReducer(state, {
       type: "SET_MATCH_POT",
@@ -123,15 +116,9 @@ describe("РЎРµС‚РµРІРѕР№ РїСЂРѕС‚РѕРєРѕР» Рё 
     expect(next.matchPot).toBe(1000);
     expect(next.matchBet).toBe(500);
   });
-
-  it("РўРµСЃС‚ 6 (РђРЅС‚Рё-РґСЂРµР±РµР·Рі Р°СѓРґРёРѕ РІС‹СЃС‚СЂРµР»Р°): soundManager РІС‹Р·С‹РІР°РµС‚СЃСЏ РєРѕРЅС‚СЂРѕР»РёСЂСѓРµРјРѕ", async () => {
-    const { soundManager } = vi.mocked(await import("../audio"));
-    soundManager.play("kill");
-    expect(soundManager.play).toHaveBeenCalledWith("kill");
-  });
 });
 
-describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ)", () => {
+describe("GameRoomServer (PartyKit Мультиплеер)", () => {
   let mockRoom: any;
   let server: GameRoomServer;
 
@@ -140,10 +127,10 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
     server = new GameRoomServer(mockRoom);
   });
 
-  it("РўРµСЃС‚ 1 (РђСЂР±РёС‚СЂР°Р¶): Р“РѕСЃС‚СЊ СЃ isHost=false РїРѕРґРєР»СЋС‡Р°РµС‚СЃСЏ Рє РїСѓСЃС‚РѕР№ РєРѕРјРЅР°С‚Рµ -> РїРѕР»СѓС‡Р°РµС‚ ERROR ROOM_NOT_FOUND Рё conn.close()", () => {
+  it("Тест 1 (Арбитраж): Гость с isHost=false подключается к пустой комнате -> получает ERROR ROOM_NOT_FOUND и conn.close()", () => {
     const guestConn = createMockConnection(
       "conn_guest",
-      "http://localhost:1999/parties/main/room_100?clientId=c_guest&isHost=false&nickname=Р“РѕСЃС‚СЊ"
+      "http://localhost:1999/parties/main/room_100?clientId=c_guest&isHost=false&nickname=Гость"
     );
     const req = new Request(guestConn.url);
 
@@ -156,10 +143,10 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
     expect(Object.keys(server.state.players).length).toBe(0);
   });
 
-  it("РўРµСЃС‚ 2 (РҐРѕСЃС‚ + Р“РѕСЃС‚СЊ): РҐРѕСЃС‚ -> WAITING/KILLER, Р·Р°С‚РµРј Р“РѕСЃС‚СЊ -> READY_TO_START/DETECTIVE", () => {
+  it("Тест 2 (Хост + Гость): Хост -> WAITING/KILLER, затем Гость -> READY_TO_START/DETECTIVE", () => {
     const hostConn = createMockConnection(
       "conn_host",
-      "http://localhost:1999/parties/main/room_200?clientId=c_host&isHost=true&nickname=РҐРѕСЃС‚"
+      "http://localhost:1999/parties/main/room_200?clientId=c_host&isHost=true&nickname=Хост"
     );
     mockRoom._connectionsMap.set(hostConn.id, hostConn);
     server.onConnect(hostConn as any, { request: new Request(hostConn.url) });
@@ -169,7 +156,7 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
 
     const guestConn = createMockConnection(
       "conn_guest",
-      "http://localhost:1999/parties/main/room_200?clientId=c_guest&isHost=false&nickname=Р“РѕСЃС‚СЊ"
+      "http://localhost:1999/parties/main/room_200?clientId=c_guest&isHost=false&nickname=Гость"
     );
     mockRoom._connectionsMap.set(guestConn.id, guestConn);
     server.onConnect(guestConn as any, { request: new Request(guestConn.url) });
@@ -179,7 +166,7 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
     expect(server.state.gameState).toBeDefined();
   });
 
-  it("РўРµСЃС‚ 3 (РџРµСЂРµРґР°С‡Р° РїРµСЂРІРѕРіРѕ С…РѕРґР°): РҐРѕСЃС‚ С€Р»РµС‚ СЌРєС€РµРЅ С…РѕРґР° -> СЃРµСЂРІРµСЂ РїСЂРёРјРµРЅСЏРµС‚ РµРіРѕ, currentTurn РїРµСЂРµРєР»СЋС‡Р°РµС‚СЃСЏ Р±РµР· 'wrong turn'", () => {
+  it("Тест 3 (Передача первого хода): Хост шлет экшен хода -> сервер применяет его, currentTurn переключается без 'wrong turn'", () => {
     const hostConn = createMockConnection(
       "conn_h",
       "http://localhost:1999/parties/main/room_turn?clientId=c_h&isHost=true&nickname=H"
@@ -214,7 +201,7 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
     expect(server.state.gameState!.currentTurn).toBe("DETECTIVE");
   });
 
-  it("РўРµСЃС‚ 4 (Р‘РµР·РѕРїР°СЃРЅРѕСЃС‚СЊ / РњР°СЃРєРёСЂРѕРІР°РЅРёРµ): РҐРѕСЃС‚ (KILLER) Рё Р“РѕСЃС‚СЊ (DETECTIVE) РїРѕР»СѓС‡Р°СЋС‚ С‚РѕР»СЊРєРѕ СЃРІРѕРё С‚Р°Р№РЅС‹Рµ РґР°РЅРЅС‹Рµ", () => {
+  it("Тест 4 (Безопасность / Маскирование): Хост (KILLER) и Гость (DETECTIVE) получают только свои тайные данные", () => {
     const hostConn = createMockConnection(
       "conn_h_sec",
       "http://localhost:1999/parties/main/room_sec_test?clientId=c_h&isHost=true"
@@ -245,7 +232,7 @@ describe("GameRoomServer (PartyKit РњСѓР»СЊС‚РёРїР»РµРµСЂ
   });
 });
 
-describe("РЎРєРІРѕР·РЅРѕРµ С‚РµСЃС‚РёСЂРѕРІР°РЅРёРµ РјСѓР»СЊС‚РёРїР»РµРµСЂРЅС‹С… СЂРµР¶РёРјРѕРІ (E2E Suites)", () => {
+describe("Сквозное тестирование мультиплеерных режимов (E2E Suites)", () => {
   let mockRoom: any;
   let server: GameRoomServer;
 
@@ -257,7 +244,7 @@ describe("РЎРєРІРѕР·РЅРѕРµ С‚РµСЃС‚РёСЂРѕРІР�
     vi.clearAllMocks();
   });
 
-  it("1. РўРµСЃС‚ СЂРµР¶РёРјР° SECRET_SERVICE (РЎРµРєСЂРµС‚РЅР°СЏ СЃР»СѓР¶Р±Р°): Р°СЂР±РёС‚СЂР°Р¶ СЂР°Р·РѕР±Р»Р°С‡РµРЅРёСЏ, РјР°СЃРєРёСЂРѕРІР°РЅРёРµ Рё РєРѕРЅС‚СЂРѕР»СЊ РѕС‡РµСЂРµРґРё", () => {
+  it("1. Тест режима SECRET_SERVICE (Секретная служба): арбитраж разоблачения, маскирование и контроль очереди", () => {
     const hostConn = createMockConnection(
       "conn_h_ss",
       "http://localhost:1999/parties/main/room_ss?clientId=host_ss&isHost=true&nickname=HostAgent&mode=SECRET_SERVICE"
@@ -323,48 +310,20 @@ describe("РЎРєРІРѕР·РЅРѕРµ С‚РµСЃС‚РёСЂРѕРІР�
     consoleWarnSpy.mockRestore();
   });
 
-  /* it("2. РўРµСЃС‚ СЂРµР¶РёРјР° LINE_UP (РћС‡РЅР°СЏ СЃС‚Р°РІРєР°): Р·Р°РґР°РЅРёРµ РІРѕРїСЂРѕСЃР° Рё РїРµСЂРµРґР°С‡Р° РѕС‡РµСЂРµРґРё", () => {
-    const hostConn = createMockConnection(
-      "conn_h_lineup",
-      "http://localhost:1999/parties/main/room_lineup?clientId=h_lu&isHost=true&nickname=HostLu&mode=LINE_UP"
+  it("2. LINE_UP записывает вопрос и ответ в хронику и передаёт ход", () => {
+    const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    const next = gameReducer(
+      { ...state, currentTurn: "DETECTIVE", killerSecretId: "c3", detectiveSecretId: "c1" },
+      { type: "DUEL_ASK_QUESTION", payload: { questionId: "q_gender_female" } },
     );
-    mockRoom._connectionsMap.set(hostConn.id, hostConn);
-    server.onConnect(hostConn as any, { request: new Request(hostConn.url) });
+    expect(next.duelHistory).toEqual([expect.objectContaining({
+      askerRole: "DETECTIVE", questionId: "q_gender_female", questionText: "Это женщина?", answer: true,
+    })]);
+    expect(next.log).toEqual([...state.log, 'Опрос: Следователь спросил: "Это женщина?". Ответ: ДА.']);
+    expect(next.currentTurn).toBe("KILLER");
+  });
 
-    const guestConn = createMockConnection(
-      "conn_g_lineup",
-      "http://localhost:1999/parties/main/room_lineup?clientId=g_lu&isHost=false&nickname=GuestLu&mode=LINE_UP"
-    );
-    mockRoom._connectionsMap.set(guestConn.id, guestConn);
-    server.onConnect(guestConn as any, { request: new Request(guestConn.url) });
-
-    server.onMessage(JSON.stringify({ type: "PLAYER_READY", senderClientId: "h_lu" }), hostConn);
-    server.onMessage(JSON.stringify({ type: "PLAYER_READY", senderClientId: "g_lu" }), guestConn);
-
-    expect(server.state.status).toBe("PLAYING");
-
-    server.state.gameState!.killerSecretId = DUEL_CHARACTERS[0].id;
-    server.state.gameState!.detectiveSecretId = DUEL_CHARACTERS[1].id;
-
-    const initialTurn = server.state.gameState!.currentTurn;
-    const activeConn = initialTurn === "KILLER" ? hostConn : guestConn;
-    const activeClientId = initialTurn === "KILLER" ? "h_lu" : "g_lu";
-    const questionId = DUEL_QUESTIONS[0]?.id || "q_man";
-
-    server.onMessage(
-      JSON.stringify({
-        type: "DUEL_ASK_QUESTION",
-        payload: { questionId },
-        senderClientId: activeClientId,
-      }),
-      activeConn
-    );
-
-    expect(server.state.gameState!.duelHistory?.length).toBe(1);
-    expect(server.state.gameState!.currentTurn).not.toBe(initialTurn);
-  }); */
-
-  it("3. РўРµСЃС‚ СЂРµР¶РёРјР° THIEF_HUNT (РћС…РѕС‚Р° РЅР° РіСЂР°Р±РёС‚РµР»СЏ): РєСЂР°Р¶Р° Рё РѕР±РЅРѕРІР»РµРЅРёРµ С‚СЂРѕС„РµРµРІ", () => {
+  it("3. Тест режима THIEF_HUNT (Охота на грабителя): кража и обновление трофеев", () => {
     const hostConn = createMockConnection(
       "conn_h_thief",
       "http://localhost:1999/parties/main/room_thief?clientId=h_th&isHost=true&nickname=HostThief&mode=THIEF_HUNT"
@@ -402,7 +361,7 @@ describe("РЎРєРІРѕР·РЅРѕРµ С‚РµСЃС‚РёСЂРѕРІР�
     expect(server.state.gameState!.currentTurn).toBe("DETECTIVE");
   });
 
-  it("4. РўРµСЃС‚ Р¶РёР·РЅРµРЅРЅРѕРіРѕ С†РёРєР»Р° СЃРµСЃСЃРёРё Рё Р РµРІР°РЅС€Р°: REQUEST_RESTART Рё CONFIRM_RESTART", () => {
+  it("4. Тест жизненного цикла сессии и Реванша: REQUEST_RESTART и CONFIRM_RESTART", () => {
     const hostConn = createMockConnection(
       "conn_h_rev",
       "http://localhost:1999/parties/main/room_rev?clientId=h_rev&isHost=true&nickname=HostRev&mode=MANIAC_VS_OPERATIVE"

@@ -109,7 +109,7 @@ const CharacterCardComponent = ({
       style={{ willChange: "transform", transform: "translateZ(0)" }}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}
-      className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-[transform,border-color,box-shadow] duration-75 active:scale-[0.98] touch-manipulation cursor-pointer overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
+      className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-[transform,border-color,box-shadow] duration-75 ${active ? "active:scale-[0.98] cursor-pointer" : "cursor-default"} touch-manipulation overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
         isError
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
@@ -124,7 +124,7 @@ const CharacterCardComponent = ({
                   ? "bg-gradient-to-b from-blue-950/50 to-background-surface border-blue-800/50 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                   : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
-        isSelected
+        isSelected && active
           ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30 scale-[0.96]`
           : ""
       }`}
@@ -180,7 +180,7 @@ const CharacterCardComponent = ({
                 src={imageAsset}
                 alt={character.name}
                 draggable={false}
-                className={`w-full h-full object-cover rounded-neo-card-compact pointer-events-none select-none ${
+                className={`w-full h-full object-cover object-top rounded-neo-card-compact pointer-events-none select-none ${
                   isDead
                     ? "opacity-80 grayscale contrast-110 brightness-50"
                     : "opacity-75 grayscale contrast-125"
@@ -197,11 +197,11 @@ const CharacterCardComponent = ({
         );
       })()}
 
-      <div className="flex items-center justify-between gap-0.5 z-10 w-full leading-none px-0.5 sm:px-1 pt-0.5 sm:pt-1">
-        <div className="flex items-center gap-0.5 sm:gap-1 shrink-0 min-w-0">
+      <div className="flex items-start justify-between gap-0.5 z-10 w-full leading-none px-0.5 pt-0.5">
+        <div className="flex items-center gap-1 shrink-0 min-w-0">
           <span
             className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
-              isMyCharacter && active ? "hidden sm:inline" : "inline"
+              isMyCharacter && active ? "hidden lg:inline" : "inline"
             } ${
               isDead
                 ? "text-zinc-600 line-through"
@@ -219,7 +219,7 @@ const CharacterCardComponent = ({
             return (
               <span
                 data-testid="my-character-badge"
-                className={`character-self -rotate-3 font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] md:py-0.5 rounded-md tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
+                className={`character-self font-mono text-[11px] font-bold uppercase px-1 md:px-1.5 py-[1px] rounded-md tracking-wider shadow-sm shrink-0 border border-white/35 text-white ${
                   isRed ? "bg-rose-600" : "bg-blue-600"
                 }`}
               >
@@ -229,43 +229,45 @@ const CharacterCardComponent = ({
           })()}
         </div>
 
-        <div className="flex items-center gap-0.5 sm:gap-1 leading-none shrink-0">
-          {hasCoin && !isDead && <CoinIndicator />}
-          {isTargetVictim && !isDead && (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-rose-500 drop-shadow-[0_0_5px_rgba(225,29,72,0.8)]"
-            >
-              <circle cx="12" cy="12" r="10" />
-              <line x1="22" y1="12" x2="18" y2="12" />
-              <line x1="6" y1="12" x2="2" y2="12" />
-              <line x1="12" y1="6" x2="12" y2="2" />
-              <line x1="12" y1="22" x2="12" y2="18" />
-            </svg>
-          )}
-          {isUniformedOfficer && active && (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-blue-400">
-              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-              <path d="M8 11l4 3 4-3" />
-            </svg>
-          )}
-          {isRadarCenter && active && (
-            <svg
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2.5"
-              className="w-2.5 h-2.5 md:w-3.5 md:h-3.5 text-blue-400 drop-shadow-[0_0_5px_rgba(37,99,235,0.8)]"
-            >
-              <path d="M12 20v-8" />
-              <path d="M8 12a4 4 0 0 1 8 0" />
-              <path d="M4 12a8 8 0 0 1 16 0" />
-            </svg>
-          )}
-        </div>
+        {(hasCoin && !isDead) || (isTargetVictim && !isDead) || (isUniformedOfficer && active) || (isRadarCenter && active) ? (
+          <div className="flex items-center gap-0.5 leading-none shrink-0 bg-black/60 rounded-full px-1 py-0.5 border border-white/10">
+            {hasCoin && !isDead && <CoinIndicator />}
+            {isTargetVictim && !isDead && (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="w-2.5 h-2.5 md:w-3 md:h-3 text-rose-500 drop-shadow-[0_0_5px_rgba(225,29,72,0.8)]"
+              >
+                <circle cx="12" cy="12" r="10" />
+                <line x1="22" y1="12" x2="18" y2="12" />
+                <line x1="6" y1="12" x2="2" y2="12" />
+                <line x1="12" y1="6" x2="12" y2="2" />
+                <line x1="12" y1="22" x2="12" y2="18" />
+              </svg>
+            )}
+            {isUniformedOfficer && active && (
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5 md:w-3 md:h-3 text-blue-400">
+                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                <path d="M8 11l4 3 4-3" />
+              </svg>
+            )}
+            {isRadarCenter && active && (
+              <svg
+                viewBox="0 0 24 24"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2.5"
+                className="w-2.5 h-2.5 md:w-3 md:h-3 text-blue-400 drop-shadow-[0_0_5px_rgba(37,99,235,0.8)]"
+              >
+                <path d="M12 20v-8" />
+                <path d="M8 12a4 4 0 0 1 8 0" />
+                <path d="M4 12a8 8 0 0 1 16 0" />
+              </svg>
+            )}
+          </div>
+        ) : null}
       </div>
 
       <CharacterStamps
@@ -319,10 +321,10 @@ const CharacterCardComponent = ({
         </div>
       )}
 
-      <div className="character-name-plate absolute bottom-0.5 inset-x-0.5 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
+      <div className="character-name-plate absolute bottom-0 inset-x-0 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.05] md:leading-tight tracking-tighter uppercase px-0.5 sm:px-1 py-0.5 rounded-md bg-black/75 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact bg-gradient-to-t from-black/90 via-black/75 to-black/40 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
             isDead
               ? isSecretService
                 ? "text-rose-400 line-through"

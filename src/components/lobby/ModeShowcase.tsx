@@ -88,48 +88,17 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
       </main>
 
       <main className="lobby-mobile-showcase lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-1.5 pb-2.5 overflow-hidden w-full select-none min-h-0 gap-2 sm:gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-1.5 [@media(min-height:621px)_and_(max-height:700px)]:pb-1.5 h-compact:gap-1 h-compact:py-1">
-        <div className="lobby-mobile-hero relative flex-1 flex flex-col justify-center items-center py-2 sm:py-5 px-4 text-center select-none min-h-0 overflow-hidden [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:py-0">
-          <h1 className="text-2xl xs:text-3xl sm:text-5xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight max-w-[340px] xs:max-w-md sm:max-w-xl">
+        <div className="lobby-mobile-hero relative flex-1 flex flex-col justify-center items-center py-1.5 sm:py-4 px-4 text-center select-none shrink-0 overflow-visible [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:py-0.5">
+          <h1 className="text-2xl xs:text-3xl sm:text-5xl font-display font-black tracking-tight uppercase text-zinc-100 leading-[1.08] py-0.5 max-w-[340px] xs:max-w-md sm:max-w-xl">
             {title || "ПОД ПОДОЗРЕНИЕМ"}
           </h1>
 
-          <p className="text-xs sm:text-sm font-sans text-zinc-400 tracking-wide mt-1.5 h-compact:hidden">
+          <p className="text-xs sm:text-sm font-sans text-zinc-400 tracking-wide mt-1 h-compact:hidden">
             Тактический детектив 5×5
           </p>
         </div>
 
         <div className="lobby-mobile-controls w-full flex flex-col gap-2.5 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
-          <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onOpenRules}
-              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-            >
-              <Icons.Shield className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
-                {t.menu.rulebook || "Правила"}
-              </span>
-            </Card>
-
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onOpenTutorial}
-              data-testid="open-tutorial-btn"
-              onPointerEnter={() => import("../TutorialScreen")}
-              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-              </svg>
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
-                {t.menu.tutorial || "Академия"}
-              </span>
-            </Card>
-          </div>
-
           {/* Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
           <div className="lobby-mobile-modes grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
             <Card
@@ -138,7 +107,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               onClick={onSelectSolo}
               className="min-h-[84px] sm:min-h-[96px] p-3 sm:p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 h-compact:min-h-16 h-compact:p-2"
             >
-              <Icons.Cards className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
+              <Icons.User className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
               <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors mt-2">
                 {t.menu.soloCases || "Одиночные дела"}
               </span>
@@ -207,6 +176,37 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 price={250}
               />
             </div>
+          </div>
+
+          <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
+            <Card
+              as="button"
+              variant="interactive"
+              onClick={onOpenTutorial}
+              data-testid="open-tutorial-btn"
+              onPointerEnter={() => import("../TutorialScreen")}
+              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0">
+                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+              </svg>
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
+                {t.menu.tutorial || "Академия"}
+              </span>
+            </Card>
+
+            <Card
+              as="button"
+              variant="interactive"
+              onClick={onOpenRules}
+              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            >
+              <Icons.Shield className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0" />
+              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
+                {t.menu.rulebook || "Правила"}
+              </span>
+            </Card>
           </div>
         </div>
       </main>

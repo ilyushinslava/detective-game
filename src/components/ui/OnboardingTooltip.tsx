@@ -3,7 +3,7 @@ import React from "react";
 export interface OnboardingTooltipProps {
   message: string;
   onDismiss: () => void;
-  placement?: "top" | "bottom";
+  placement?: "top" | "bottom" | "inline";
   tone?: "law" | "threat";
   testId?: string;
   className?: string;
@@ -28,17 +28,19 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
     ? "border-rose-500/55"
     : "border-blue-500/55";
 
-  const positionClass =
-    placement === "top"
-      ? "bottom-full mb-2"
-      : "top-full mt-2";
+  const isInline = placement === "inline";
+  const positionClass = isInline
+    ? "relative mb-1.5"
+    : placement === "top"
+      ? "absolute left-0 right-0 bottom-full mb-2 z-30"
+      : "absolute left-0 right-0 top-full mt-2 z-30";
 
   return (
     <div
       role="status"
       aria-live="polite"
       data-testid={testId}
-      className={`absolute left-0 right-0 ${positionClass} z-30 pointer-events-auto ${className}`}
+      className={`${positionClass} pointer-events-auto ${className}`}
     >
       <div
         className={`relative flex items-center gap-2.5 pl-3 pr-1.5 py-1.5 rounded-neo-control bg-background-panel border text-zinc-100 ${borderClass}`}
@@ -89,14 +91,16 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
           </svg>
         </button>
 
-        <span
-          aria-hidden="true"
-          className={`pointer-events-none absolute left-6 w-2.5 h-2.5 rotate-45 bg-background-panel border ${arrowBorderClass} ${
-            placement === "top"
-              ? "-bottom-[6px] border-t-0 border-l-0"
-              : "-top-[6px] border-b-0 border-r-0"
-          }`}
-        />
+        {!isInline && (
+          <span
+            aria-hidden="true"
+            className={`pointer-events-none absolute left-6 w-2.5 h-2.5 rotate-45 bg-background-panel border ${arrowBorderClass} ${
+              placement === "top"
+                ? "-bottom-[6px] border-t-0 border-l-0"
+                : "-top-[6px] border-b-0 border-r-0"
+            }`}
+          />
+        )}
       </div>
     </div>
   );

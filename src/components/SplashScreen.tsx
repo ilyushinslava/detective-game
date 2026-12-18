@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { soundManager } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
 
@@ -15,6 +15,39 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 }) => {
   const [isFading, setIsFading] = useState(false);
   const [isTriggered, setIsTriggered] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  // Изолируем меню под занавесом от скринридеров и клавиатуры (aria-hidden + inert)
+  useEffect(() => {
+    if (isFading) return;
+    const node = containerRef.current;
+    const parent = node?.parentElement;
+    if (!node || !parent) return;
+
+    const siblings = Array.from(parent.children).filter(
+      (el): el is HTMLElement => el !== node && el instanceof HTMLElement
+    );
+    const saved = siblings.map((el) => ({
+      el,
+      ariaHidden: el.getAttribute('aria-hidden'),
+      inert: el.inert,
+    }));
+
+    siblings.forEach((el) => {
+      el.setAttribute('aria-hidden', 'true');
+      el.inert = true;
+    });
+
+    node.focus({ preventScroll: true });
+
+    return () => {
+      saved.forEach(({ el, ariaHidden, inert }) => {
+        if (ariaHidden === null) el.removeAttribute('aria-hidden');
+        else el.setAttribute('aria-hidden', ariaHidden);
+        el.inert = inert;
+      });
+    };
+  }, [isFading]);
 
   const base = (import.meta.env.BASE_URL || '/').replace(/\/$/, '');
   const splashPcUrl = `${base}/splash-bg-PC.webp`;
@@ -64,8 +97,13 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
 
   return (
     <div
+      ref={containerRef}
+      role="dialog"
+      aria-modal="true"
+      aria-label="Заставка Под подозрением"
+      tabIndex={-1}
       onClick={!isTv ? handleStart : undefined}
-      className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity duration-700 select-none ${
+      className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity duration-700 select-none outline-none ${
         isTv ? 'cursor-default' : 'cursor-pointer'
       } overflow-hidden ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
@@ -90,17 +128,26 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-background-main/90 via-transparent to-background-main/60" />
       </div>
 
-      {/* На ТВ надпись "Коснитесь, чтобы войти" полностью скрыта */}
-      {!isTv && (
-        <div className="relative z-10 w-full h-full flex flex-col justify-end items-center px-6 pb-[max(1.5rem,env(safe-area-inset-bottom))] mb-2 pointer-events-none">
-          <div className="pointer-events-auto flex flex-col items-center">
+      {/* Название игры и кнопка входа (на ТВ кнопка входа скрыта) */}
+      <div className="relative z-10 w-full h-full flex flex-col justify-between items-center px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pointer-events-none">
+        <div className="flex flex-col items-center text-center mt-2 sm:mt-4">
+          <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] leading-none">
+            ПОД ПОДОЗРЕНИЕМ
+          </h1>
+          <p className="mt-1.5 text-xs sm:text-sm font-sans font-medium tracking-widest uppercase text-zinc-300/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+            Тактический детектив 5×5
+          </p>
+        </div>
+
+        {!isTv && (
+          <div className="pointer-events-auto flex flex-col items-center mb-2">
             <div className="text-[11px] sm:text-xs md:text-sm font-black tracking-widest uppercase text-white/90 border border-white/15 bg-black/85 sm:bg-black/70 sm:backdrop-blur-md px-8 py-3.5 rounded-full hover:bg-white/10 hover:border-white/30 transition-[transform,background-color,border-color] shadow-[0_0_25px_rgba(0,0,0,0.8)] active:scale-95">
               <span className="block lg:hidden">Коснитесь, чтобы войти</span>
               <span className="hidden lg:block">Нажмите в любом месте</span>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </div>
   );
 };

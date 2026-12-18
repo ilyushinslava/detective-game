@@ -202,16 +202,16 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                         : "text-zinc-300 bg-background-main/80 border-white/10"
                 }`}
               >
-                {!isKillerActive && isKillerCardMyTurn && (
+                {!isKillerActive && isKillerCardMyTurn && !embedded && (
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
                 )}
                 {isKillerActive
                   ? "РАСКРЫТО"
-                  : isKillerCardMyTurn
+                  : isKillerCardMyTurn && !embedded
                     ? "ВАШ ХОД"
                     : isKillerCardWaiting
                       ? "ОЖИДАНИЕ"
-                      : singleCard
+                      : singleCard && !embedded
                         ? "СОВЕРШЕННО СЕКРЕТНО"
                         : "СЕКРЕТНО"}
               </span>
@@ -344,16 +344,16 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                         : "text-zinc-300 bg-background-main/80 border-white/10"
                 }`}
               >
-                {!isDetectiveActive && isDetectiveCardMyTurn && (
+                {!isDetectiveActive && isDetectiveCardMyTurn && !embedded && (
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
                 )}
                 {isDetectiveActive
                   ? "РАСКРЫТО"
-                  : isDetectiveCardMyTurn
+                  : isDetectiveCardMyTurn && !embedded
                     ? "ВАШ ХОД"
                     : isDetectiveCardWaiting
                       ? "ОЖИДАНИЕ"
-                      : singleCard
+                      : singleCard && !embedded
                         ? "СОВЕРШЕННО СЕКРЕТНО"
                         : "СЕКРЕТНО"}
               </span>

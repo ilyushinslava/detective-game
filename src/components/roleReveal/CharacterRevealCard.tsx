@@ -31,7 +31,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
       style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
       className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-      } relative w-full border ${border} h-[148px] sm:h-[180px] md:h-[200px] flex-col justify-between p-3.5 sm:p-5 mb-2 sm:mb-3 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
+      } relative w-full border ${border} h-[196px] sm:h-[224px] md:h-[248px] flex-col justify-between p-3.5 sm:p-5 mb-2 sm:mb-3 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
       onClick={() =>
         imageAsset &&
         character &&
@@ -47,7 +47,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
         <img
           src={imageAsset}
           alt={character?.name || "Личность"}
-          className="absolute inset-0 w-full h-full object-cover object-center pt-4 opacity-60 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
+          className="absolute inset-0 w-full h-full object-cover object-top opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
         />
       ) : (
         <div className="absolute inset-0 flex items-center justify-center p-6 pt-10">
@@ -55,7 +55,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
         </div>
       )}
       <div
-        className={`absolute bottom-0 left-0 right-0 h-[62%] bg-gradient-to-t ${gradient} pointer-events-none`}
+        className={`absolute bottom-0 left-0 right-0 h-[46%] bg-gradient-to-t ${gradient} pointer-events-none`}
       />
 
       <div className="relative z-10 flex items-center justify-between pointer-events-none">

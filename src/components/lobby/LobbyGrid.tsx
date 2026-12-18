@@ -65,7 +65,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           title={t.menu.soloCases || "Одиночные дела"}
           description="Матч против ИИ."
           actionText="НАЧАТЬ РАССЛЕДОВАНИЕ"
-          icon={<Icons.Cards className="w-5 h-5 xl:w-6 xl:h-6" />}
+          icon={<Icons.User className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectSolo}
         />
 

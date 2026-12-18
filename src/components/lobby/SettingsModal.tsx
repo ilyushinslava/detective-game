@@ -39,14 +39,25 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         maxWidth="max-w-sm"
         showCloseButton={true}
         zIndexClass="z-popover"
+        portal={true}
         scrollable={true}
-        className="p-5 sm:p-6 text-left max-h-[88dvh]"
+        className="p-4 sm:p-6 text-left max-h-[92dvh]"
+        footer={
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={onClose}
+            className="min-h-[44px] rounded-neo-control text-xs font-black tracking-widest uppercase cursor-pointer touch-manipulation"
+          >
+            {t.settings.close}
+          </Button>
+        }
       >
-        <div className="space-y-4 mb-4">
+        <div className="space-y-3.5 text-left">
           <div className="rounded-neo-card bg-background-surface/65 border border-white/[0.08] divide-y divide-white/[0.07]">
             {/* SFX */}
-            <div className="flex items-center justify-between px-3.5 py-3 gap-3">
-              <div className="flex flex-col min-w-0">
+            <div className="flex items-center justify-between px-3.5 py-3 gap-3 text-left">
+              <div className="flex flex-col items-start text-left min-w-0">
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.sfx}</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.settings.sfxDesc}</span>
               </div>
@@ -86,8 +97,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             {/* Haptics */}
-            <div className="flex items-center justify-between px-3.5 py-3 gap-3">
-              <div className="flex flex-col min-w-0">
+            <div className="flex items-center justify-between px-3.5 py-3 gap-3 text-left">
+              <div className="flex flex-col items-start text-left min-w-0">
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.haptics}</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.settings.hapticsDesc}</span>
               </div>
@@ -129,10 +140,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             {/* Язык */}
-            <div className="flex items-center justify-between px-3.5 py-3 gap-3">
-              <div className="flex flex-col min-w-0">
+            <div className="flex items-center justify-between px-3.5 py-3 gap-3 text-left">
+              <div className="flex flex-col items-start text-left min-w-0">
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.language}</span>
-                <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">Русский / English</span>
               </div>
               <div className="flex gap-1.5 shrink-0">
                 <button
@@ -155,8 +165,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             {/* Управление аккаунтом */}
-            <div className="flex items-center justify-between px-3.5 py-3 gap-3">
-              <div className="flex flex-col min-w-0">
+            <div className="flex items-center justify-between px-3.5 py-3 gap-3 text-left">
+              <div className="flex flex-col items-start text-left min-w-0">
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">Аккаунт</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
                   {isAnonymous ? "Анонимный профиль" : "Аккаунт защищен"}
@@ -185,9 +195,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             {/* Сброс локальных данных */}
-            <div className="flex flex-col px-3.5 py-3 gap-2.5">
+            <div className="flex flex-col px-3.5 py-3 gap-2.5 text-left">
               <div className="flex items-center justify-between gap-2.5 flex-wrap">
-                <div className="flex flex-col min-w-0">
+                <div className="flex flex-col items-start text-left min-w-0">
                   <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">
                     Локальные данные
                   </span>
@@ -297,15 +307,6 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
           </div>
         </div>
-
-        <Button
-          variant="secondary"
-          fullWidth
-          onClick={onClose}
-          className="min-h-[44px] rounded-neo-control text-xs font-black tracking-widest uppercase cursor-pointer touch-manipulation"
-        >
-          {t.settings.close}
-        </Button>
       </Modal>
 
       {/* Модальное окно входа */}

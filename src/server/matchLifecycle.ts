@@ -1,0 +1,683 @@
+import { spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import type { GameState } from "../types/game";
+import { createInitialState } from "../utils/gameLogic";
+import { guestRegistry } from "../utils/guestManager";
+import { publicRoomsRegistry, unregisterRoom } from "./lobby";
+import type { MatchIdentity, MatchResult } from "./matchResults";
+import { getRoomConnections, type RoomContext } from "./roomBroadcast";
+import type { PlayerInfo } from "./index";
+
+/** Случайный выбор новой личности шпиона из списка валидных id. */
+export function pickRandomSpyIdentity(ids: string[], rng: () => number = Math.random): string | null {
+  if (ids.length === 0) return null;
+  return ids[Math.min(ids.length - 1, Math.floor(rng() * ids.length))];
+}
+
+export function beginMatch(ctx: RoomContext, online = false): void {
+  if (ctx.state.gameState) ctx.state.gameState.turnCount = 0;
+  ctx.matchStartedAt = Date.now();
+  const players = Object.values(ctx.state.players);
+  const ordinaryOnline = online && !ctx.state.isPassAndPlay && players.length === 2 &&
+    players.every(({ clientType }) => clientType === "PLAYER") && Object.keys(ctx.state.tvDisplays).length === 0;
+  ctx.matchFormat = ordinaryOnline
+    ? (ctx.rematchReady ? "standalone_rematch" : "standalone_online")
+    : undefined;
+  ctx.rematchReady = false;
+  const store = ctx.resultStore;
+  if (!store) return;
+  ctx.matchId = store.createMatchId();
+  ctx.seats = new Map(players.map((player, seatNo) => {
+    const prepared = ctx.identities.get(player);
+    const identity = prepared?.identity;
+    const profileId = !player.isDisconnected && !ctx.state.isPassAndPlay &&
+      prepared?.round === ctx.identityRound && prepared.epoch === player.sessionEpoch &&
+      identity?.status === "verified" && identity.expiresAt > Date.now() ? identity.profileId : undefined;
+    const guest = prepared?.round === ctx.identityRound && prepared.epoch === player.sessionEpoch
+      ? identity?.status === "guest"
+      : undefined;
+    prepared?.controller.abort();
+    ctx.identities.delete(player);
+    return [player, { seatNo, role: player.role, guest, ...store.createCredentials(), ...(profileId ? { profileId } : {}) }];
+  }));
+  ctx.identityRound += 1;
+  for (const conn of getRoomConnections(ctx.room)) {
+    const id = ctx.getClientIdByConnId(conn.id);
+    if (id) ctx.sendRecovery(conn, ctx.state.players[id]);
+  }
+}
+
+export function requestIdentity(ctx: RoomContext, conn: { send(message: string): void }): void {
+  if (!ctx.verifyIdentity || ctx.state.status === "PLAYING" || ctx.state.isPassAndPlay) return;
+  try {
+    conn.send(JSON.stringify({ type: "MATCH_IDENTITY_REQUEST", round: ctx.identityRound }));
+  } catch {
+    // Reconnection will request a fresh identity for the same preparation.
+  }
+}
+
+export async function prepareIdentity(
+  ctx: RoomContext,
+  conn: { id: string; send(message: string): void },
+  round: unknown,
+  token: unknown
+): Promise<void> {
+  const clientId = ctx.getClientIdByConnId(conn.id);
+  const player = clientId ? ctx.state.players[clientId] : undefined;
+  if (!ctx.verifyIdentity || !player || ctx.state.status === "PLAYING" ||
+      player.isDisconnected || round !== ctx.identityRound) return;
+  ctx.identities.get(player)?.controller.abort();
+  ctx.identities.delete(player);
+  if (token !== null && (typeof token !== "string" || token.length > 8192)) return;
+  const pending = {
+    round: ctx.identityRound,
+    epoch: player.sessionEpoch,
+    controller: new AbortController(),
+    identity: undefined as MatchIdentity | undefined,
+  };
+  ctx.identities.set(player, pending);
+  if (token === null) {
+    pending.identity = { status: "guest" };
+    return;
+  }
+  try {
+    const identity = await ctx.verifyIdentity(token, pending.controller.signal);
+    if (ctx.identities.get(player) === pending && ctx.identityRound === pending.round &&
+        player.sessionEpoch === pending.epoch && player.connectionId === conn.id && !player.isDisconnected &&
+        ctx.state.players[player.clientId] === player) {
+      pending.identity = identity;
+      conn.send(JSON.stringify({ type: "MATCH_IDENTITY_STATUS", round, status: identity.status }));
+    }
+  } catch {
+    // An unavailable verifier leaves the seat eligible for guest recovery.
+  }
+}
+
+export function sendRecovery(
+  ctx: RoomContext,
+  conn: { send(message: string): void },
+  player: PlayerInfo
+): void {
+  const seat = ctx.seats.get(player);
+  if (!seat) return;
+  try {
+    conn.send(JSON.stringify({
+      type: "MATCH_RECOVERY", matchId: ctx.matchId, seatNo: seat.seatNo, key: seat.key, guest: seat.guest,
+    }));
+  } catch {
+    // Delivery can be repeated on reconnect.
+  }
+}
+
+export function finishMatch(
+  ctx: RoomContext,
+  nextState: GameState | null,
+  reason: string,
+  publish: () => void,
+  abandoned?: PlayerInfo
+): void {
+  if (ctx.finalizing) return;
+  ctx.clearTurnTimer();
+  const winnerRole = nextState?.winner ?? null;
+  const finishedAt = new Date();
+  const result: MatchResult | undefined = ctx.matchId && ctx.resultStore ? {
+    matchId: ctx.matchId,
+    mode: nextState?.mode ?? ctx.state.mode,
+    finishedAt: finishedAt.toISOString(),
+    durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (ctx.matchStartedAt ?? finishedAt.getTime())) / 1000)),
+    reason,
+    winnerRole,
+    matchPot: nextState?.matchPot ?? ctx.state.gameState?.matchPot ?? 0,
+    ...(ctx.matchFormat && ctx.matchStartedAt !== null
+      ? { startedAt: new Date(ctx.matchStartedAt).toISOString(), format: ctx.matchFormat }
+      : {}),
+    seats: Array.from(ctx.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
+      const hasTrophyWinner = nextState?.mode === "SECRET_SERVICE" &&
+        Array.isArray(nextState.spies) &&
+        nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length)));
+      const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
+        ? (hasTrophyWinner
+            ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length))
+            : seatNo === (winnerRole === "KILLER" ? 0 : 1))
+        : role === winnerRole;
+      return {
+        seatNo, role, keyHash, ...(profileId ? { profileId } : {}),
+        outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss",
+        isFlawless: won && (role !== "DETECTIVE" || (nextState?.killCount ?? 0) === 0),
+      };
+    }),
+  } : undefined;
+  ctx.finalizing = true;
+  const complete = () => {
+    if (ctx.disposed) return;
+    ctx.state.gameState = nextState;
+    ctx.state.status = "FINISHED";
+    ctx.finalizing = false;
+    for (const conn of getRoomConnections(ctx.room)) {
+      if (ctx.getClientIdByConnId(conn.id)) ctx.requestIdentity(conn);
+    }
+    publish();
+  };
+  let failures = 0;
+  const retry = (error: unknown) => {
+    if (ctx.disposed) return;
+    console.error("[GameRoomServer] Match result write failed:", error);
+    ctx.commitTimer = setTimeout(commit, Math.min(30_000, 1000 * 2 ** failures++));
+  };
+  const commit = () => {
+    let pending: void | Promise<void>;
+    try {
+      pending = result ? ctx.resultStore?.finalize(result) : undefined;
+    } catch (error) {
+      retry(error);
+      return;
+    }
+    if (pending) void pending.then(complete, retry);
+    else complete();
+  };
+  commit();
+}
+
+export async function claimMatch(
+  ctx: RoomContext,
+  req: Request,
+  url: URL,
+  cors: Record<string, string>
+): Promise<Response> {
+  const respond = (status: number, body: string) => Response.json({ status: body }, {
+    status, headers: { ...cors, "Cache-Control": "no-store" },
+  });
+  if (req.method !== "POST") return respond(405, "method_not_allowed");
+  const matchId = url.searchParams.get("matchId") ?? "";
+  const seatNo = url.searchParams.get("seatNo") ?? "";
+  const key = req.headers.get("x-match-recovery-key") ?? "";
+  const token = req.headers.get("authorization")?.match(/^Bearer (\S{1,8192})$/i)?.[1];
+  if (!/^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(matchId) ||
+      !/^\d{1,2}$/.test(seatNo) || !/^[A-Za-z0-9_-]{43}$/.test(key)) return respond(404, "not_found");
+  if (!token) return respond(401, "invalid");
+  if (!ctx.verifyIdentity || !ctx.resultStore) return respond(503, "unavailable");
+  try {
+    if (!await ctx.resultStore.recover(matchId, Number(seatNo), key)) return respond(404, "not_found");
+    const identity = await ctx.verifyIdentity(token, req.signal);
+    if (identity.status === "unavailable") return respond(503, "unavailable");
+    if (identity.status !== "verified") return respond(401, identity.status);
+    const status = await ctx.resultStore.claim(matchId, Number(seatNo), key, identity.profileId);
+    return respond(status === "not_found" ? 404 : status === "conflict" ? 409 : 200, status);
+  } catch {
+    return respond(503, "unavailable");
+  }
+}
+
+export async function recoverMatch(
+  ctx: RoomContext,
+  req: Request,
+  url: URL,
+  cors: Record<string, string>
+): Promise<Response> {
+  const headers = { ...cors, "Cache-Control": "no-store", "Content-Type": "application/json" };
+  if (req.method !== "GET") return new Response(null, { status: 405, headers });
+  const matchId = url.searchParams.get("matchId") ?? "";
+  const seatNo = url.searchParams.get("seatNo") ?? "";
+  const key = req.headers.get("authorization")?.match(/^Bearer ([A-Za-z0-9_-]{43})$/i)?.[1];
+  try {
+    const result = key && /^[0-9a-f-]{36}$/i.test(matchId) && /^\d{1,2}$/.test(seatNo)
+      ? await ctx.resultStore?.recover(matchId, Number(seatNo), key)
+      : null;
+    if (result) return new Response(JSON.stringify(result), { headers });
+    // Фоновая проверка не различает отсутствующий и ещё не готовый результат.
+    // Прямое получение по ключу сохраняет прежний контракт 404.
+    return new Response(null, { status: url.searchParams.get("poll") === "1" ? 204 : 404, headers });
+  } catch {
+    return new Response(null, { status: 503, headers });
+  }
+}
+
+export function handleInitRoom(
+  ctx: RoomContext,
+  action: any,
+  sender: any,
+  senderClientId: string | undefined,
+  player: PlayerInfo | null,
+  isTvSender: boolean
+): void {
+  if (!player?.isHost || !["WAITING", "READY_TO_START"].includes(ctx.state.status)) return;
+  const mode = action.payload?.mode || ctx.state.mode || "MANIAC_VS_OPERATIVE";
+  ctx.state.mode = mode;
+  if (!ctx.state.gameState || ctx.state.gameState.mode !== mode) {
+    ctx.state.readyClients.clear();
+    ctx.state.gameState = createInitialState(
+      mode,
+      "ONLINE",
+      "KILLER",
+      2,
+      undefined,
+      16
+    );
+    const currentBet = ctx.state.bet || 250;
+    ctx.state.gameState.matchBet = currentBet;
+    ctx.state.gameState.matchPot = currentBet * 2;
+  }
+  ctx.broadcastStatus();
+  ctx.broadcastState();
+  try {
+    const playerIndex = senderClientId ? ctx.playerIndex(senderClientId) : -1;
+    const masked = isTvSender
+      ? ctx.maskStateForTv(ctx.state.gameState)
+      : ctx.maskStateForPlayer(
+          ctx.state.gameState,
+          player?.role,
+          player?.isHost,
+          ctx.state.isPassAndPlay,
+          playerIndex
+        );
+    sender?.send(
+      JSON.stringify({
+        type: "STATE_SNAPSHOT",
+        state: masked,
+        gameState: masked,
+        role: isTvSender ? "SPECTATOR" : player?.role,
+        status: ctx.state.status,
+      })
+    );
+  } catch (_) {}
+}
+
+export function handlePlayerLeftExplicit(
+  ctx: RoomContext,
+  senderClientId: string | undefined,
+  player: PlayerInfo | null
+): void {
+  if (!senderClientId) return;
+  const pendingTimer = ctx.disconnectTimers.get(senderClientId);
+  if (pendingTimer) {
+    clearTimeout(pendingTimer);
+    ctx.disconnectTimers.delete(senderClientId);
+  }
+  if (player?.nickname) {
+    guestRegistry.releaseByCallsign(player.nickname);
+  }
+  delete ctx.state.players[senderClientId];
+  ctx.state.readyClients.delete(senderClientId);
+  if (ctx.state.status === "READY_TO_START" && ctx.state.readyClients.size < 2) {
+    ctx.state.status = "WAITING";
+  }
+  ctx.state.restartRequestedBy = null;
+
+  const roomCode = ctx.getRoomCode();
+  const remainingPlayers = Object.values(ctx.state.players);
+  const remainingPlayersCount = remainingPlayers.length;
+
+  if (remainingPlayersCount === 0) {
+    const hasTv = Object.keys(ctx.state.tvDisplays).length > 0 || Boolean(ctx.tvLobbyDisconnectTimer);
+    ctx.state.status = hasTv ? "WAITING" : "EMPTY";
+    ctx.state.gameState = null;
+    if (!hasTv) unregisterRoom(roomCode);
+    ctx.state.readyClients.clear();
+    if (hasTv) ctx.broadcastStatus();
+    return;
+  }
+
+  if (!ctx.isTvParty && player?.isHost && (ctx.state.status === "WAITING" || ctx.state.status === "READY_TO_START")) {
+    if (!remainingPlayers.some((p) => p.isHost)) {
+      remainingPlayers[0].isHost = true;
+    }
+  }
+  if (ctx.state.status === "PLAYING") {
+    ctx.finishMatch(ctx.state.gameState, "PLAYER_LEFT_EXPLICIT", () => {
+      ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+      ctx.broadcastStatus();
+    });
+    return;
+  }
+
+  ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+  ctx.state.status = "WAITING";
+  const hostPlayer =
+    remainingPlayers.find((p) => p.isHost) ||
+    remainingPlayers[0];
+  if (!ctx.isTvParty) publicRoomsRegistry.set(roomCode, {
+    roomCode,
+    morseCode: ctx.getMorseCode(),
+    mode: ctx.state.mode,
+    hostName: hostPlayer?.nickname || "Хост",
+    status: "WAITING",
+    playersCount: 1,
+    maxPlayers: 2,
+    bet: 250,
+    updatedAt: Date.now(),
+  });
+  ctx.broadcastStatus();
+}
+
+export function handleRestartFlow(
+  ctx: RoomContext,
+  action: any,
+  sender: any,
+  senderClientId: string | undefined,
+  player: PlayerInfo | null
+): boolean {
+  if (action.type === "REQUEST_RESTART") {
+    if (ctx.state.status !== "FINISHED" || !player || ctx.state.restartRequestedBy) return true;
+    ctx.state.pendingRematchMode = action.payload?.rematchMode || "SWAP";
+    ctx.state.restartRequestedBy = senderClientId;
+    ctx.broadcastRaw(
+      JSON.stringify({
+        type: "REQUEST_RESTART",
+        payload: { requestedBy: player.isHost ? "HOST" : "GUEST", rematchMode: ctx.state.pendingRematchMode },
+      })
+    );
+    return true;
+  }
+
+  if (action.type === "REJECT_RESTART") {
+    if (ctx.state.status !== "FINISHED" || !ctx.state.restartRequestedBy) return true;
+    ctx.state.restartRequestedBy = null;
+    ctx.state.pendingRematchMode = undefined;
+    ctx.broadcastRaw(JSON.stringify({ type: "REJECT_RESTART" }));
+    return true;
+  }
+
+  if (action.type === "CONFIRM_RESTART") {
+    if (ctx.state.status !== "FINISHED") {
+      try {
+        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "MATCH_NOT_FINISHED" }));
+      } catch (_err) {}
+      console.warn("[GameRoomServer] Action rejected: CONFIRM_RESTART only allowed when match is FINISHED.");
+      return true;
+    }
+
+    const restartRequestedBy = ctx.state.restartRequestedBy;
+    const hostPlayer = Object.values(ctx.state.players).find((p) => p.isHost);
+    const isHostConsentGiven = Boolean(restartRequestedBy && hostPlayer && restartRequestedBy === hostPlayer.clientId);
+
+    if (!player?.isHost && !isHostConsentGiven) {
+      try {
+        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
+      } catch (_err) {}
+      console.warn("[GameRoomServer] Action rejected: CONFIRM_RESTART can only be initiated by host or with host consent.");
+      return true;
+    }
+
+    const isParticipant = Boolean(
+      player &&
+      (player.clientType as string) !== "TV_DISPLAY" &&
+      (player.role as string) !== "SPECTATOR"
+    );
+
+    let isAuthorizedToConfirm = false;
+    if (restartRequestedBy) {
+      isAuthorizedToConfirm = Boolean(isParticipant && senderClientId !== restartRequestedBy);
+    } else {
+      isAuthorizedToConfirm = Boolean(player?.isHost && isParticipant);
+    }
+
+    if (!isAuthorizedToConfirm) {
+      try {
+        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_AUTHORIZED_RESTART" }));
+      } catch (_err) {}
+      console.warn("[GameRoomServer] Action rejected: CONFIRM_RESTART not authorized.");
+      return true;
+    }
+    ctx.state.restartRequestedBy = null;
+    const playerIds = Object.keys(ctx.state.players || {});
+    if (playerIds.length >= 2) {
+      const mode = ctx.state.pendingRematchMode;
+      ctx.state.pendingRematchMode = undefined;
+      if (mode === "RANDOM") {
+        const firstIsKiller = Math.random() < 0.5;
+        ctx.state.players[playerIds[0]].role = firstIsKiller ? "KILLER" : "DETECTIVE";
+        ctx.state.players[playerIds[1]].role = firstIsKiller ? "DETECTIVE" : "KILLER";
+      } else if (mode === "SWAP" || !mode) {
+        const prevRole0 = ctx.state.players[playerIds[0]].role;
+        ctx.state.players[playerIds[0]].role = prevRole0 === "KILLER" ? "DETECTIVE" : "KILLER";
+        ctx.state.players[playerIds[1]].role = prevRole0 === "KILLER" ? "KILLER" : "DETECTIVE";
+      }
+    }
+    ctx.state.status = "READY_TO_START";
+    ctx.rematchReady = Boolean(ctx.matchFormat);
+    ctx.state.readyClients.clear();
+    ctx.state.gameState = createInitialState(
+      ctx.state.mode,
+      "ONLINE",
+      "KILLER",
+      2,
+      undefined,
+      16
+    );
+    const currentBet = ctx.state.bet || 250;
+    const playersCount = Math.max(2, Object.keys(ctx.state.players).length);
+    ctx.state.gameState.matchBet = currentBet;
+    ctx.state.gameState.matchPot = currentBet * playersCount;
+    ctx.broadcastStatus();
+    ctx.broadcastState();
+    return true;
+  }
+
+  return false;
+}
+
+export function handleChangeSettings(
+  ctx: RoomContext,
+  action: any,
+  sender: any,
+  player: PlayerInfo | null,
+  isTvSender: boolean
+): void {
+  if (!player?.isHost && !(ctx.isTvParty && isTvSender)) {
+    try {
+      sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
+    } catch (_err) {}
+    console.warn("[GameRoomServer] Action rejected: CHANGE_SETTINGS can only be initiated by host or TV display.");
+    return;
+  }
+  if (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") {
+    try {
+      sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
+    } catch (_err) {}
+    return;
+  }
+  const modeChanged = action.payload?.mode && action.payload.mode !== ctx.state.mode;
+  if (modeChanged) {
+    ctx.state.mode = action.payload.mode;
+    const listing = publicRoomsRegistry.get(ctx.getRoomCode());
+    if (listing) listing.mode = ctx.state.mode;
+    if (!ctx.isTvParty && ctx.state.gameState) {
+      ctx.state.readyClients.clear();
+      const { matchBet, matchPot } = ctx.state.gameState;
+      ctx.state.gameState = {
+        ...createInitialState(ctx.state.mode, "ONLINE", "KILLER", 2, undefined, 16),
+        matchBet, matchPot,
+      };
+    }
+  }
+  if (action.payload?.roleDistribution) {
+    ctx.state.roleDistribution = action.payload.roleDistribution;
+    const playerIds = Object.keys(ctx.state.players);
+    const hostId = playerIds.find((id) => ctx.state.players[id].isHost);
+    const guestId = playerIds.find((id) => !ctx.state.players[id].isHost);
+    if (hostId && guestId) {
+      if (ctx.state.roleDistribution === "HOST_KILLER") {
+        ctx.state.players[hostId].role = "KILLER";
+        ctx.state.players[guestId].role = "DETECTIVE";
+      } else if (ctx.state.roleDistribution === "HOST_DETECTIVE") {
+        ctx.state.players[hostId].role = "DETECTIVE";
+        ctx.state.players[guestId].role = "KILLER";
+      } else if (ctx.state.roleDistribution === "RANDOM") {
+        const hostIsKiller = Math.random() < 0.5;
+        ctx.state.players[hostId].role = hostIsKiller ? "KILLER" : "DETECTIVE";
+        ctx.state.players[guestId].role = hostIsKiller ? "DETECTIVE" : "KILLER";
+      }
+    }
+  }
+  ctx.broadcastStatus();
+  if (modeChanged && !ctx.isTvParty && ctx.state.gameState) ctx.broadcastState();
+}
+
+export function handleStartMatch(
+  ctx: RoomContext,
+  action: any,
+  sender: any,
+  player: PlayerInfo | null,
+  isTvSender: boolean
+): void {
+  if (ctx.isTvParty ? !isTvSender : !player?.isHost) {
+    try {
+      sender.send(JSON.stringify({
+        type: "ACTION_REJECTED",
+        reason: ctx.isTvParty ? "TV_START_REQUIRED" : "NOT_HOST",
+      }));
+    } catch (_err) {}
+    return;
+  }
+  if (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") return;
+  const requestedPassAndPlay = Boolean(action.payload?.isPassAndPlay);
+  if (requestedPassAndPlay && !(ctx.isTvParty && isTvSender)) {
+    try {
+      sender.send(JSON.stringify({
+        type: "ACTION_REJECTED",
+        reason: "PASS_AND_PLAY_FORBIDDEN",
+      }));
+    } catch (_err) {}
+    return;
+  }
+  const isPassAndPlay = requestedPassAndPlay && ctx.isTvParty && isTvSender;
+  if (isTvSender) {
+    const connectedPlayers = Object.entries(ctx.state.players)
+      .filter(([, participant]) => !participant.isDisconnected);
+    const isLobby = ctx.state.status === "WAITING" || ctx.state.status === "READY_TO_START";
+    const canStart = isLobby && (isPassAndPlay
+      ? connectedPlayers.length >= 1
+      : ctx.state.status === "READY_TO_START" && connectedPlayers.length >= 2 &&
+        connectedPlayers.every(([id]) => ctx.state.readyClients.has(id)));
+    if (!canStart) {
+      try {
+        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
+      } catch (_err) {}
+      return;
+    }
+  }
+  ctx.state.status = "PLAYING";
+  ctx.state.isPassAndPlay = isPassAndPlay;
+  const playerKeys = Object.keys(ctx.state.players);
+  const p2Name = playerKeys[1] ? ctx.state.players[playerKeys[1]].nickname : "Player 2";
+  const mode = action.payload?.mode || ctx.state.mode;
+  ctx.state.mode = mode;
+  ctx.state.gameState = createInitialState(
+    mode,
+    "ONLINE",
+    "KILLER",
+    Math.max(2, playerKeys.length),
+    undefined,
+    16,
+    p2Name
+  );
+  const currentBet = ctx.state.bet || 250;
+  const playersCount = Math.max(2, playerKeys.length);
+  ctx.state.gameState.matchBet = currentBet;
+  ctx.state.gameState.matchPot = currentBet * playersCount;
+  ctx.beginMatch(!isTvSender);
+  if (!ctx.isTvParty) publicRoomsRegistry.delete(ctx.getRoomCode());
+  // Запускаем серверный таймер хода при старте матча (START_MATCH),
+  // а не только при рестарте ТВ.
+  ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
+  ctx.broadcastStatus();
+  ctx.broadcastState();
+}
+
+export function handlePlayerReady(
+  ctx: RoomContext,
+  action: any,
+  senderClientId: string | undefined,
+  player: PlayerInfo | null
+): boolean {
+  if (action.type === "PLAYER_READY") {
+    if (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") return true;
+    if (ctx.isTvParty && player?.isDisconnected) return true;
+    if (senderClientId) {
+      ctx.state.readyClients.add(senderClientId);
+    }
+    if (ctx.state.readyClients.size >= 2) {
+      if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length > 0) {
+        ctx.state.status = "READY_TO_START";
+      } else {
+        ctx.state.status = "PLAYING";
+        ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
+        publicRoomsRegistry.delete(ctx.getRoomCode());
+        // Запускаем серверный таймер хода при переходе в PLAYING по готовности
+        // обоих игроков (PLAYER_READY), без ТВ-экрана.
+        if (ctx.state.gameState) {
+          ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
+        }
+        ctx.broadcastRaw(JSON.stringify({ type: "ALL_PLAYERS_READY" }));
+      }
+      ctx.broadcastStatus();
+    } else {
+      ctx.broadcastStatus();
+    }
+    return true;
+  }
+
+  if (action.type === "PLAYER_UNREADY") {
+    if (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") return true;
+    if (senderClientId) {
+      ctx.state.readyClients.delete(senderClientId);
+    }
+    if (ctx.state.status === "READY_TO_START") {
+      ctx.state.status = "WAITING";
+    }
+    ctx.broadcastStatus();
+    return true;
+  }
+
+  return false;
+}
+
+export function enrichCaptureSpyAction(
+  ctx: RoomContext,
+  action: any,
+  senderClientId: string | undefined,
+  player: PlayerInfo | null
+): void {
+  if (!ctx.state.gameState) return;
+  const payload = action.payload || {};
+  const targetId = payload.targetId || payload.targetCardId;
+  const playerIndex = ctx.playerIndex(senderClientId || "");
+  const attackerSpyIndex = ctx.state.gameState.activeSpyIndex ?? (playerIndex !== -1 ? playerIndex : (player?.isHost ? 0 : 1));
+  const spies = ctx.state.gameState.spies || [];
+  const attackerSpy = spies[attackerSpyIndex];
+
+  const caughtSpy = spies.find(
+    (s) => s.id !== attackerSpy?.id && s.secretId === targetId
+  );
+  const isHit = Boolean(caughtSpy);
+  const isMiss = !isHit;
+  const allChars = ctx.state.gameState.board.flat();
+  const targetChar = allChars.find((c) => c.id === targetId);
+  const revealedRole = targetChar?.name || caughtSpy?.name || null;
+  const nextSpyIndex = (attackerSpyIndex + 1) % (spies.length || 2);
+
+  let nextSecretId: string | null = null;
+  if (isHit && caughtSpy) {
+    const candidates = allChars.filter(
+      (c) =>
+        c.isAlive &&
+        c.id !== targetId &&
+        c.id !== caughtSpy.secretId &&
+        !spies.some((s) => s.id !== caughtSpy.id && s.secretId === c.id)
+    );
+    nextSecretId = pickRandomSpyIdentity(candidates.map((c) => c.id));
+  }
+
+  action.payload = {
+    ...payload,
+    targetId,
+    targetCardId: targetId,
+    isHit,
+    isMiss,
+    revealedRole,
+    caughtSpyId: caughtSpy?.id || null,
+    nextSecretId,
+    attackerSpyIndex,
+    nextSpyIndex,
+    errorCardId: targetId,
+  };
+}

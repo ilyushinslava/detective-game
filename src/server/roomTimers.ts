@@ -1,0 +1,312 @@
+import { TURN_GRACE_PERIOD_SECONDS, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import type { GameState, Role } from "../types/game";
+import { didAdvanceTurn } from "../utils/gameLogic";
+import { gameReducer } from "../utils/gameReducer";
+import { guestRegistry } from "../utils/guestManager";
+import { publicRoomsRegistry, unregisterRoom } from "./lobby";
+import type { RoomContext } from "./roomBroadcast";
+
+export const EMPTY_ROOM_MS = 90_000;
+export const DISCONNECT_GRACE_PERIOD_MS = TURN_GRACE_PERIOD_SECONDS * 1000;
+
+export function touchHeartbeat(
+  ctx: RoomContext,
+  conn: { id: string; close(code: number, reason: string): void }
+): void {
+  if (!ctx.room.watchHeartbeat || !conn.id) return;
+  clearTimeout(ctx.heartbeats.get(conn.id));
+  ctx.heartbeats.set(
+    conn.id,
+    setTimeout(() => {
+      ctx.heartbeats.delete(conn.id);
+      conn.close(4000, "Heartbeat timeout");
+    }, 45_000)
+  );
+}
+
+export function startTurnTimer(
+  ctx: RoomContext,
+  role: Role,
+  durationMs: number = TURN_TIME_LIMIT_MS
+): void {
+  if (ctx.turnTimerState.timer) {
+    clearTimeout(ctx.turnTimerState.timer);
+    ctx.turnTimerState.timer = null;
+  }
+  ctx.turnTimerState.role = role;
+  ctx.turnTimerState.totalDurationMs = durationMs;
+  ctx.turnTimerState.remainingMs = durationMs;
+  ctx.turnTimerState.startedAt = Date.now();
+  ctx.turnTimerState.isPaused = false;
+  scheduleTurnTimeout(ctx, durationMs);
+  if (Object.values(ctx.state.players).some((p) => p.isDisconnected && ctx.ownsTurn(p.clientId))) {
+    ctx.pauseTurnTimer();
+  }
+}
+
+export function scheduleTurnTimeout(ctx: RoomContext, durationMs: number): void {
+  const timer = setTimeout(() => {
+    if (ctx.turnTimerState.timer === timer) handleTurnTimeout(ctx);
+  }, durationMs);
+  ctx.turnTimerState.timer = timer;
+}
+
+export function pauseTurnTimer(ctx: RoomContext): void {
+  if (ctx.turnTimerState.timer && !ctx.turnTimerState.isPaused) {
+    const elapsed = Date.now() - ctx.turnTimerState.startedAt;
+    ctx.turnTimerState.remainingMs = Math.max(1000, ctx.turnTimerState.remainingMs - elapsed);
+    clearTimeout(ctx.turnTimerState.timer);
+    ctx.turnTimerState.timer = null;
+    ctx.turnTimerState.isPaused = true;
+    ctx.broadcastRaw(
+      JSON.stringify({
+        type: "TURN_TIMER_PAUSED",
+        remainingMs: ctx.turnTimerState.remainingMs,
+      })
+    );
+  }
+}
+
+export function resumeTurnTimer(ctx: RoomContext): void {
+  if (ctx.turnTimerState.isPaused && ctx.turnTimerState.remainingMs > 0) {
+    ctx.turnTimerState.startedAt = Date.now();
+    ctx.turnTimerState.isPaused = false;
+    scheduleTurnTimeout(ctx, ctx.turnTimerState.remainingMs);
+    ctx.broadcastRaw(
+      JSON.stringify({
+        type: "TURN_TIMER_RESUMED",
+        remainingMs: ctx.turnTimerState.remainingMs,
+      })
+    );
+  }
+}
+
+export function clearTurnTimer(ctx: RoomContext): void {
+  if (ctx.turnTimerState.timer) {
+    clearTimeout(ctx.turnTimerState.timer);
+    ctx.turnTimerState.timer = null;
+  }
+  ctx.turnTimerState.isPaused = false;
+  ctx.turnTimerState.remainingMs = 0;
+}
+
+export function applyTurnAction(state: GameState, action: Parameters<typeof gameReducer>[1]): GameState {
+  const next = gameReducer(state, action);
+  if (next === state) return state;
+  if (!didAdvanceTurn(state, next)) return next;
+  return { ...next, turnCount: (state.turnCount ?? 0) + 1 };
+}
+
+export function handleTurnTimeout(ctx: RoomContext): void {
+  ctx.turnTimerState.timer = null;
+  ctx.turnTimerState.isPaused = false;
+
+  if (!ctx.state.gameState || ctx.state.status !== "PLAYING" || ctx.state.gameState.winner) {
+    ctx.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
+    return;
+  }
+
+  const nextState = applyTurnAction(ctx.state.gameState, { type: "TURN_TIMEOUT" });
+  if (nextState.winner) {
+    ctx.finishMatch(nextState, nextState.winReason ?? "TURN_TIMEOUT", () => {
+      ctx.broadcastStatus();
+      ctx.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
+      ctx.broadcastState();
+    });
+    return;
+  }
+  if (nextState !== ctx.state.gameState) {
+    ctx.state.gameState = nextState;
+    const nextRole = nextState.currentTurn || "DETECTIVE";
+    ctx.startTurnTimer(nextRole, ctx.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS);
+    ctx.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
+    ctx.broadcastState();
+  } else {
+    ctx.broadcastRaw(JSON.stringify({ type: "TURN_TIMEOUT" }));
+  }
+}
+
+export function handleDualDisconnectTimeout(ctx: RoomContext): void {
+  ctx.dualDisconnectTimer = null;
+  ctx.dualDisconnectStartedAt = null;
+
+  // SEC-NET-06: устаревший таймер не должен аннулировать матч,
+  // если хотя бы один игрок успел вернуться в игру.
+  const players = Object.values(ctx.state.players);
+  if (players.some((p) => p.isDisconnected !== true)) {
+    return;
+  }
+
+  if (ctx.state.status === "PLAYING") {
+    const nextState: GameState | null = ctx.state.gameState && {
+      ...ctx.state.gameState,
+      winner: null,
+      gameResult: { winner: null, reason: "DRAW_DISCONNECT" },
+    };
+    ctx.finishMatch(nextState, "DRAW_DISCONNECT", () => {
+      ctx.broadcastRaw(JSON.stringify({
+        type: "MATCH_ANNULLED",
+        reason: "DRAW_DISCONNECT",
+        message: "Матч аннулирован: оба игрока не вернулись в игру.",
+      }));
+      ctx.broadcastStatus();
+      ctx.broadcastState();
+    });
+  }
+}
+
+export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string): void {
+  if (ctx.finalizing) {
+    // Не теряем истёкший таймер места, пока SQLite повторяет запись.
+    ctx.disconnectTimers.set(clientId, setTimeout(() => handleIndividualGraceTimeout(ctx, clientId), 5000));
+    return;
+  }
+  // SEC-NET-06: устаревший таймер не должен удалять вернувшегося игрока
+  // или сессию, перенесённую на новый clientId.
+  if (ctx.state.players[clientId]?.isDisconnected !== true) {
+    ctx.disconnectTimers.delete(clientId);
+    return;
+  }
+  ctx.disconnectTimers.delete(clientId);
+  const playerWhoLeft = ctx.state.players[clientId];
+  if (playerWhoLeft?.nickname) {
+    guestRegistry.releaseByCallsign(playerWhoLeft.nickname);
+  }
+  delete ctx.state.players[clientId];
+  ctx.state.readyClients.delete(clientId);
+  if (ctx.state.status === "READY_TO_START" && ctx.state.readyClients.size < 2) {
+    ctx.state.status = "WAITING";
+  }
+  ctx.state.restartRequestedBy = null;
+
+  const roomCode = ctx.getRoomCode();
+  const remainingPlayers = Object.values(ctx.state.players);
+  const remainingPlayersCount = remainingPlayers.length;
+
+  if (remainingPlayersCount === 0) {
+    const hasTv = Object.keys(ctx.state.tvDisplays).length > 0;
+    if (hasTv || ctx.tvLobbyDisconnectTimer) {
+      // ТВ-экран в сети или возвращается в лобби. Не уничтожаем комнату, переводим в статус ожидания подключения
+      ctx.state.status = "WAITING";
+      ctx.broadcastStatus();
+      return;
+    }
+    ctx.state.status = "EMPTY";
+    ctx.state.gameState = null;
+    unregisterRoom(roomCode);
+    ctx.state.readyClients.clear();
+  } else {
+    if (
+      !ctx.isTvParty &&
+      playerWhoLeft?.isHost &&
+      (ctx.state.status === "WAITING" ||
+        ctx.state.status === "READY_TO_START" ||
+        ctx.state.status === "FINISHED")
+    ) {
+      if (!remainingPlayers.some((p) => p.isHost)) {
+        const nextHost = remainingPlayers.find((p) => !p.isDisconnected) || remainingPlayers[0];
+        if (nextHost) nextHost.isHost = true;
+      }
+    }
+    if (ctx.state.status === "PLAYING") {
+      const winnerRole = playerWhoLeft?.role === "KILLER" ? "DETECTIVE" : "KILLER";
+      const nextState: GameState | null = ctx.state.gameState && {
+        ...ctx.state.gameState,
+        winner: winnerRole,
+        gameEndReason: "OPPONENT_ABANDONED",
+      };
+      ctx.finishMatch(nextState, "OPPONENT_ABANDONED", () => {
+        ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+        ctx.broadcastRaw(JSON.stringify({
+          type: "MATCH_OVER",
+          winner: winnerRole,
+          reason: "OPPONENT_ABANDONED",
+          message: "Соперник не вернулся в игру по истечении 60 секунд. Зафиксировано техническое поражение.",
+        }));
+        ctx.broadcastStatus();
+      }, playerWhoLeft);
+      return;
+    } else {
+      ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
+      ctx.state.status = "WAITING";
+      const hostPlayer =
+        remainingPlayers.find((p) => p.isHost) ||
+        remainingPlayers[0];
+      if (!ctx.isTvParty) publicRoomsRegistry.set(roomCode, {
+        roomCode,
+        morseCode: ctx.getMorseCode(),
+        mode: ctx.state.mode,
+        hostName: hostPlayer?.nickname || "Хост",
+        status: "WAITING",
+        playersCount: 1,
+        maxPlayers: 2,
+        bet: 250,
+        updatedAt: Date.now(),
+      });
+    }
+    ctx.broadcastStatus();
+  }
+}
+
+export function scheduleDisconnectGrace(ctx: RoomContext, clientId: string): void {
+  const timer = setTimeout(() => {
+    handleIndividualGraceTimeout(ctx, clientId);
+  }, DISCONNECT_GRACE_PERIOD_MS);
+
+  ctx.disconnectTimers.set(clientId, timer);
+
+  // Проверка Dual Disconnect (все зарегистрированные участники отключены во время PLAYING)
+  const playerKeys = Object.keys(ctx.state.players);
+  if (ctx.state.status === "PLAYING" && playerKeys.length >= 2 && ctx.disconnectTimers.size >= playerKeys.length) {
+    for (const t of ctx.disconnectTimers.values()) {
+      clearTimeout(t);
+    }
+    ctx.disconnectTimers.clear();
+
+    ctx.dualDisconnectStartedAt = Date.now();
+    ctx.dualDisconnectTimer = setTimeout(() => {
+      handleDualDisconnectTimeout(ctx);
+    }, DISCONNECT_GRACE_PERIOD_MS);
+
+    ctx.broadcastRaw(
+      JSON.stringify({
+        type: "DUAL_DISCONNECT_PAUSE",
+        gracePeriodMs: DISCONNECT_GRACE_PERIOD_MS,
+      })
+    );
+    ctx.broadcastStatus();
+  }
+}
+
+export function closeRoomResources(ctx: RoomContext): void {
+  if (ctx.disposed) return;
+  ctx.disposed = true;
+  clearTimeout(ctx.commitTimer);
+  for (const timer of ctx.heartbeats.values()) clearTimeout(timer);
+  ctx.heartbeats.clear();
+  clearTimeout(ctx.tvLobbyDisconnectTimer);
+  ctx.tvLobbyDisconnectTimer = undefined;
+  if (ctx.dualDisconnectTimer) {
+    clearTimeout(ctx.dualDisconnectTimer);
+    ctx.dualDisconnectTimer = null;
+  }
+  if (ctx.turnTimerState.timer) {
+    clearTimeout(ctx.turnTimerState.timer);
+    ctx.turnTimerState.timer = null;
+  }
+  for (const timer of ctx.disconnectTimers.values()) {
+    clearTimeout(timer);
+  }
+  ctx.disconnectTimers.clear();
+  // SEC-NET-07: при остановке сервера номера всех оставшихся гостей
+  // должны быть возвращены в реестр, иначе они утекают навсегда.
+  for (const player of Object.values(ctx.state.players)) {
+    ctx.identities.get(player)?.controller.abort();
+    ctx.identities.delete(player);
+    if (player?.nickname) {
+      guestRegistry.releaseByCallsign(player.nickname);
+    }
+  }
+  ctx.state.restartRequestedBy = null;
+  unregisterRoom(ctx.getRoomCode());
+}

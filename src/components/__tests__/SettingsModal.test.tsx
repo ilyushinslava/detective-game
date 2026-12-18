@@ -146,15 +146,14 @@ describe("SettingsModal (MainMenu)", () => {
     });
   });
 
-  it("отображает блок 'О проекте' с версией и кнопками 'Отзыв' и 'Инфо'", () => {
+  it("отображает блок с версией и кнопками 'Отзыв' и 'Инфо'", () => {
     render(<MainMenu {...defaultProps} />);
     const settingsBtn = screen.getByRole("button", { name: "Настройки" });
     fireEvent.click(settingsBtn);
 
-    expect(screen.getByText("О проекте")).toBeDefined();
     expect(screen.getByText("Отзыв")).toBeDefined();
     expect(screen.getByText("Инфо")).toBeDefined();
-    expect(screen.getByText(/Версия v0\.9\.0/i)).toBeDefined();
+    expect(screen.getByText(/v0\.9\.0/i)).toBeDefined();
 
     // Открытие модалки правовой информации
     fireEvent.click(screen.getByText("Инфо"));
@@ -166,10 +165,11 @@ describe("SettingsModal (MainMenu)", () => {
     render(<MainMenu {...defaultProps} />);
     fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
 
-    fireEvent.click(screen.getByRole("button", { name: "Сбросить локальные данные" }));
+    fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
     expect(screen.getByText("Очистить кэш и профиль?")).toBeDefined();
 
-    fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
+    const resetButtons = screen.getAllByRole("button", { name: "Сбросить" });
+    fireEvent.click(resetButtons[resetButtons.length - 1]);
     expect(localStorage.getItem("noir_recovery_key")).toBeNull();
     expect(screen.getByText("Кэш и данные очищены")).toBeDefined();
   });

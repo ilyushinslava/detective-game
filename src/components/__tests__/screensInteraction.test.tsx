@@ -77,13 +77,11 @@ describe("Интерактивное взаимодействие с экран�
       // Клик по карточке первого режима
       const modeCard = (await screen.findAllByText(/Почерк убийцы/i))[0];
       fireEvent.click(modeCard);
-      expect(await screen.findByText(/СВОДКА РАССЛЕДОВАНИЯ/i)).toBeDefined();
-                  /*
+      expect(await screen.findByText(/Полные правила/i)).toBeDefined();
 
-      // Проверка компонентов состава игры по Макету 1
-      expect(screen.getByText(/СОСТАВ ИГРЫ/i)).toBeDefined(); */
-        expect(screen.getAllByText(/подозреваемые|подозреваемых/i).length).toBeGreaterThan(0);
-        expect(screen.getAllByText(/жертвы|доказательств/i).length).toBeGreaterThan(0);
+      // Проверка блоков настроек запуска на экране описания режима
+      expect(screen.getByText(/Формат партии/i)).toBeDefined();
+      expect(screen.getByText(/Ваша роль/i)).toBeDefined();
 
       // Проверка наличия кнопки НАЧАТЬ ИГРУ
       const startBtn = screen.getAllByRole("button").find((b) => (b.textContent || "").includes("НАЧАТЬ ИГРУ"));

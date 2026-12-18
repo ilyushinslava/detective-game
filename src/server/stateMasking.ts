@@ -129,6 +129,7 @@ export function maskStateForPlayer(
         : isHost === true
         ? 0
         : -1;
+    if (targetMyIndex >= 0) copy.mySpyIndex = targetMyIndex;
     copy.spies = copy.spies.map((spy: any, idx: number) => {
       if (idx === targetMyIndex) {
         return spy;

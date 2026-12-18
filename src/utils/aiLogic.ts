@@ -1,3 +1,4 @@
+import { finalizeTurn } from "./gameReducer";
 import type { GameState } from "../types/game";
 import { getDuelAIMove } from "./aiLogic/duel";
 import { getDetectiveAIMove, getKillerAIMove } from "./aiLogic/maniac";
@@ -22,6 +23,12 @@ export {
 export { getDuelAIMove } from "./aiLogic/duel";
 
 export function calculateNextAIMove(state: GameState): GameState {
+  const next = chooseMove(state);
+  const shifted = next.lastShift && next.lastShift !== state.lastShift;
+  return finalizeTurn(state, next, shifted ? "SHIFT_BOARD" : "AI_MOVE");
+}
+
+function chooseMove(state: GameState): GameState {
   if (state.winner) return state;
 
   if (state.mode === "LINE_UP") {

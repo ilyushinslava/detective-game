@@ -208,8 +208,9 @@ export function createProfileHandler({
           return;
         }
         const isRefundable = recovered.seat?.outcome === 'annulled' || recovered.seat?.outcome === 'draw';
-        const seatsCount = Array.isArray(recovered.seats) && recovered.seats.length > 0 ? recovered.seats.length : 1;
-        const maxRefund = Math.floor((Number(recovered.matchPot) || 0) / seatsCount);
+        const maxRefund = Number.isInteger(recovered.seatCount) && recovered.seatCount >= 2
+          ? Math.floor((Number(recovered.matchPot) || 0) / recovered.seatCount)
+          : 0;
         if (!isRefundable || maxRefund <= 0) {
           sendJson(
             res,

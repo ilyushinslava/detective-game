@@ -328,9 +328,37 @@ describe("TV Party: запуск и жизнь лобби", () => {
     expect(message(phone, "ERROR")?.message).toBe("TV_LOBBY_CLOSED");
   });
 
+  it("не запускает обычный матч в одиночку, без готовности или с подменой режима", () => {
+    const host = connect("host", "PLAYER", { isHost: "true" });
+    action(host, "PLAYER_READY");
+    action(host, "START_MATCH");
+    expect(server.state.status).not.toBe("PLAYING");
+    connect("guest", "PLAYER");
+    action(host, "PLAYER_READY");
+    action(host, "START_MATCH");
+    expect(message(host, "ACTION_REJECTED")?.reason).toBe("INVALID_PHASE");
+    server.state.readyClients.add("guest");
+    action(host, "START_MATCH", { mode: "LINE_UP" });
+    expect(message(host, "ACTION_REJECTED")?.reason).toBe("INVALID_MODE");
+    expect(server.state.status).not.toBe("PLAYING");
+    server.state.players.extra = { ...server.state.players.guest, clientId: "extra" };
+    server.state.readyClients.add("extra");
+    action(host, "START_MATCH");
+    expect(server.state.status).not.toBe("PLAYING");
+  });
+
+  it("продолжает рассылку после ошибки одного сокета", () => {
+    const first = connect("host", "PLAYER", { isHost: "true" });
+    const second = connect("guest", "PLAYER");
+    first.send.mockImplementationOnce(() => { throw new Error("closed"); });
+    server.broadcastRaw("ping");
+    expect(second.send).toHaveBeenCalledWith("ping");
+  });
+
   it("сохраняет запуск с ведущего на обычном сетевом столе", () => {
     const host = connect("host", "PLAYER", { isHost: "true" });
     connect("guest", "PLAYER");
+    server.state.readyClients = new Set(["host", "guest"]);
     action(host, "START_MATCH");
     expect(server.state.status).toBe("PLAYING");
   });

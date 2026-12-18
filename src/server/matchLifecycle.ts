@@ -1,3 +1,4 @@
+import { GAME_MODES } from "../constants/gameMeta";
 import { spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
@@ -484,7 +485,7 @@ export function handleChangeSettings(
       ctx.state.readyClients.clear();
       const { matchBet, matchPot } = ctx.state.gameState;
       ctx.state.gameState = {
-        ...createInitialState(ctx.state.mode, "ONLINE", "KILLER", 2, undefined, 16),
+        ...createInitialState(ctx.state.mode, "ONLINE", "KILLER", Object.keys(ctx.state.players).length, undefined, 16),
         matchBet, matchPot,
       };
     }
@@ -510,6 +511,15 @@ export function handleChangeSettings(
   }
   ctx.broadcastStatus();
   if (modeChanged && !ctx.isTvParty && ctx.state.gameState) ctx.broadcastState();
+}
+
+function readyRoster(ctx: RoomContext, sharedPhone = false): boolean {
+  const players = Object.entries(ctx.state.players);
+  if (!Object.values(GAME_MODES).includes(ctx.state.mode) ||
+      players.length > ctx.getMaxPlayersForMode(ctx.state.mode)) return false;
+  if (sharedPhone) return players.some(([, p]) => !p.isDisconnected);
+  return players.length >= 2 && players.every(([id, p]) =>
+    !p.isDisconnected && ctx.state.readyClients.has(id));
 }
 
 export function handleStartMatch(
@@ -540,27 +550,18 @@ export function handleStartMatch(
     return;
   }
   const isPassAndPlay = requestedPassAndPlay && ctx.isTvParty && isTvSender;
-  if (isTvSender) {
-    const connectedPlayers = Object.entries(ctx.state.players)
-      .filter(([, participant]) => !participant.isDisconnected);
-    const isLobby = ctx.state.status === "WAITING" || ctx.state.status === "READY_TO_START";
-    const canStart = isLobby && (isPassAndPlay
-      ? connectedPlayers.length >= 1
-      : ctx.state.status === "READY_TO_START" && connectedPlayers.length >= 2 &&
-        connectedPlayers.every(([id]) => ctx.state.readyClients.has(id)));
-    if (!canStart) {
-      try {
-        sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
-      } catch (_err) {}
-      return;
-    }
+  const mode = action.payload?.mode ?? ctx.state.mode;
+  if (mode !== ctx.state.mode || !readyRoster(ctx, isPassAndPlay) ||
+      (isTvSender && !isPassAndPlay && ctx.state.status !== "READY_TO_START")) {
+    try {
+      sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: mode !== ctx.state.mode ? "INVALID_MODE" : "INVALID_PHASE" }));
+    } catch (_err) {}
+    return;
   }
   ctx.state.status = "PLAYING";
   ctx.state.isPassAndPlay = isPassAndPlay;
   const playerKeys = Object.keys(ctx.state.players);
   const p2Name = playerKeys[1] ? ctx.state.players[playerKeys[1]].nickname : "Player 2";
-  const mode = action.payload?.mode || ctx.state.mode;
-  ctx.state.mode = mode;
   ctx.state.gameState = createInitialState(
     mode,
     "ONLINE",
@@ -591,11 +592,11 @@ export function handlePlayerReady(
 ): boolean {
   if (action.type === "PLAYER_READY") {
     if (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") return true;
-    if (ctx.isTvParty && player?.isDisconnected) return true;
+    if (!player || player.isDisconnected) return true;
     if (senderClientId) {
       ctx.state.readyClients.add(senderClientId);
     }
-    if (ctx.state.readyClients.size >= 2) {
+    if (readyRoster(ctx)) {
       if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length > 0) {
         ctx.state.status = "READY_TO_START";
       } else {
@@ -629,55 +630,4 @@ export function handlePlayerReady(
   }
 
   return false;
-}
-
-export function enrichCaptureSpyAction(
-  ctx: RoomContext,
-  action: any,
-  senderClientId: string | undefined,
-  player: PlayerInfo | null
-): void {
-  if (!ctx.state.gameState) return;
-  const payload = action.payload || {};
-  const targetId = payload.targetId || payload.targetCardId;
-  const playerIndex = ctx.playerIndex(senderClientId || "");
-  const attackerSpyIndex = ctx.state.gameState.activeSpyIndex ?? (playerIndex !== -1 ? playerIndex : (player?.isHost ? 0 : 1));
-  const spies = ctx.state.gameState.spies || [];
-  const attackerSpy = spies[attackerSpyIndex];
-
-  const caughtSpy = spies.find(
-    (s) => s.id !== attackerSpy?.id && s.secretId === targetId
-  );
-  const isHit = Boolean(caughtSpy);
-  const isMiss = !isHit;
-  const allChars = ctx.state.gameState.board.flat();
-  const targetChar = allChars.find((c) => c.id === targetId);
-  const revealedRole = targetChar?.name || caughtSpy?.name || null;
-  const nextSpyIndex = (attackerSpyIndex + 1) % (spies.length || 2);
-
-  let nextSecretId: string | null = null;
-  if (isHit && caughtSpy) {
-    const candidates = allChars.filter(
-      (c) =>
-        c.isAlive &&
-        c.id !== targetId &&
-        c.id !== caughtSpy.secretId &&
-        !spies.some((s) => s.id !== caughtSpy.id && s.secretId === c.id)
-    );
-    nextSecretId = pickRandomSpyIdentity(candidates.map((c) => c.id));
-  }
-
-  action.payload = {
-    ...payload,
-    targetId,
-    targetCardId: targetId,
-    isHit,
-    isMiss,
-    revealedRole,
-    caughtSpyId: caughtSpy?.id || null,
-    nextSecretId,
-    attackerSpyIndex,
-    nextSpyIndex,
-    errorCardId: targetId,
-  };
 }

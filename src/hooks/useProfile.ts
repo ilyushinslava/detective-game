@@ -500,7 +500,7 @@ export function useProfile() {
   >(new Map());
 
   const recordMatchResult = useCallback(async (
-    isWin: boolean,
+    isWin: boolean | "draw",
     matchDetails?: {
       mode?: string;
       winnerRole?: string;
@@ -517,7 +517,8 @@ export function useProfile() {
     if (matchDetails?.isOnline) return;
     const mode = normalizeMode(matchDetails?.mode);
     const role = matchDetails?.role || (profile.rank.includes("Маньяк") ? "KILLER" : "DETECTIVE");
-    const winnerRole =
+    const isDraw = isWin === "draw" || matchDetails?.winnerRole === "DRAW";
+    const winnerRole = isDraw ? "DRAW" :
       matchDetails?.winnerRole ||
       (isWin ? role : role === "DETECTIVE" ? "KILLER" : "DETECTIVE");
 
@@ -532,9 +533,9 @@ export function useProfile() {
     }
 
     // Серверные правила: не доверяем клиентским isWin/mmrDelta
-    const isWinner = resolveMatchOutcome({ mode, role, winnerRole, fallbackIsWinner: isWin });
-    const mmrDelta = calculateMmrDelta(isWinner);
-    const cashAwarded = calculateMatchCashReward(isWinner);
+    const isWinner = resolveMatchOutcome({ mode, role, winnerRole, fallbackIsWinner: isWin === true });
+    const mmrDelta = isDraw ? 0 : calculateMmrDelta(isWinner);
+    const cashAwarded = isDraw ? 0 : calculateMatchCashReward(isWinner);
 
     // Реальная длительность матча (без искусственного Math.max(11, ...)),
     // приведённая к серверным рамкам режима.
@@ -548,7 +549,7 @@ export function useProfile() {
     setProfile((prev) => {
       if (prev.recentMatches?.some(entry => entry.seatNo === undefined && entry.id === matchId)) return prev;
       const newWins = (prev.stats?.wins || 0) + (isWinner ? 1 : 0);
-      const newLosses = (prev.stats?.losses || 0) + (isWinner ? 0 : 1);
+      const newLosses = (prev.stats?.losses || 0) + (isWinner || isDraw ? 0 : 1);
       const newXp = prev.xp + (isWinner ? 50 : 15);
       const newLevel = Math.floor(newXp / 100) + 1;
       const newMmr = Math.max(100, prev.mmr + mmrDelta);
@@ -562,6 +563,7 @@ export function useProfile() {
         mode: mode,
         winnerRole: winnerRole,
         role: role,
+        ...(isDraw ? { outcome: "draw" as const } : {}),
         isWinner: isWinner,
         mmrDelta: mmrDelta,
         durationSeconds: durationSeconds,

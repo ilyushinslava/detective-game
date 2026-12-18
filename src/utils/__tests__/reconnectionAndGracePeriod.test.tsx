@@ -53,6 +53,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       });
 
       // Переводим игру в статус PLAYING
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
       expect(server.state.status).toBe("PLAYING");
 
@@ -87,6 +88,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       const guestAuthToken = server.state.players["c_guest"].authToken;
       expect(guestAuthToken).toBeDefined();
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
 
       // Обрыв связи гостя
@@ -138,6 +140,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
         request: new Request("http://localhost:1999/party/grace-test-room?clientId=c_guest&isHost=false"),
       });
 
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(JSON.stringify({ type: "START_MATCH" }), hostConn);
 
       const guestRole = server.state.players["c_guest"].role;

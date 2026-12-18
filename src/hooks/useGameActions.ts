@@ -223,14 +223,11 @@ export function useGameActions({
   const handleKill = () => {
     if (!selectedId || !canKill)
       return;
-    if (Date.now() - lastKillSoundTimeRef.current > 300) {
+    if (gameState.opponent !== "ONLINE" && Date.now() - lastKillSoundTimeRef.current > 300) {
       soundManager.play("kill");
-      if (gameState.opponent === "ONLINE") {
-        soundManager.suppressNextEcho?.("kill");
-      }
       lastKillSoundTimeRef.current = Date.now();
     }
-    triggerHaptic("heavy");
+    if (gameState.opponent !== "ONLINE") triggerHaptic("heavy");
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
     );
@@ -381,40 +378,16 @@ export function useGameActions({
     if (!selectedId || gameState.mode !== "SECRET_SERVICE" || !isHumanTurn)
       return;
 
-    const mySpyIndex = gameState.activeSpyIndex ?? 0;
-    const mySpy = gameState.spies![mySpyIndex];
-    const caughtSpy = gameState.spies?.find(
-      (s) => s.id !== mySpy.id && s.secretId === selectedId
-    );
-    const isHit = Boolean(caughtSpy);
-    const isMiss = !isHit;
-
-    if (isMiss) {
-      soundManager.play("deny");
-      triggerHaptic("error");
-      flashErrorCard(selectedId);
-    } else {
-      soundManager.play("arrest");
-      triggerHaptic("medium");
+    if (gameState.opponent !== "ONLINE") {
+      const hit = gameState.spies?.some((spy, index) =>
+        index !== gameState.activeSpyIndex && spy.secretId === selectedId);
+      soundManager.play(hit ? "arrest" : "deny");
+      triggerHaptic(hit ? "medium" : "error");
+      if (!hit) flashErrorCard(selectedId);
     }
-
-    const nextSpyIndex = (mySpyIndex + 1) % (gameState.spies?.length || 3);
-    const targetChar = gameState.board.flat().find((c) => c.id === selectedId);
-
     dispatchAction({
       type: "CAPTURE_SPY",
-      payload: {
-        targetId: selectedId,
-        targetCardId: selectedId,
-        isHit,
-        isMiss,
-                  revealedRole: targetChar?.name || caughtSpy?.name || null,
-          caughtSpyId: caughtSpy?.id || null,
-          nextSecretId: gameState.board.flat().find((c) => c.isAlive && c.id !== selectedId && c.id !== caughtSpy?.secretId && !gameState.spies?.some((s) => s.id !== caughtSpy?.id && s.secretId === c.id))?.id || null,
-          attackerSpyIndex: mySpyIndex,
-        nextSpyIndex,
-        errorCardId: selectedId,
-      } as any,
+      payload: { targetId: selectedId },
       senderId: "local",
       timestamp: Date.now(),
     });

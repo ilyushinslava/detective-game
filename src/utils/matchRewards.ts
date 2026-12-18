@@ -1,3 +1,5 @@
+import type { GameState } from "../types/game";
+import { getWinningSpy } from "./gameLogic/secretServiceRules";
 // src/utils/matchRewards.ts
 // P0-4: единые серверные правила награды/MMR и валидации матча.
 //
@@ -95,6 +97,15 @@ export function clampMatchDuration(
   const rounded = Math.round(raw);
   if (rounded <= 0) return MATCH_DEFAULT_DURATION_SECONDS;
   return Math.min(Math.max(rounded, MATCH_MIN_DURATION_SECONDS), getMaxMatchDuration(mode));
+}
+
+export function localOutcome(state: GameState): "draw" | "win" | "loss" {
+  if (state.winner === "DRAW") return "draw";
+  if (state.mode === "SECRET_SERVICE") {
+    const winner = getWinningSpy(state);
+    return winner && winner === state.spies?.[state.mySpyIndex ?? 0] ? "win" : "loss";
+  }
+  return state.winner === state.playerRole ? "win" : "loss";
 }
 
 /**

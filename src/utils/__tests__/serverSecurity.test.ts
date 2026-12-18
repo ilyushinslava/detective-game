@@ -187,7 +187,7 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
         request: new Request("http://localhost:1999/party/security-test-room?clientId=guest_id&isHost=false"),
       });
 
-      // Host sends START_MATCH
+      server.state.readyClients = new Set(Object.keys(server.state.players));
       server.onMessage(
         JSON.stringify({
           type: "START_MATCH",

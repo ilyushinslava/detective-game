@@ -55,6 +55,17 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     expect(localStorage.getItem("crime_city_callsign")).toBe("Блэквуд");
   });
 
+  it("записывает ничью дуэли без поражения и штрафа", async () => {
+    const { result } = renderHook(() => useProfile());
+    await act(async () => {
+      await result.current.recordMatchResult("draw", { mode: "LINE_UP", role: "DETECTIVE" });
+    });
+    expect(result.current.profile).toMatchObject({
+      mmr: 1000, cash: 1500, matchesPlayed: 1, stats: { wins: 0, losses: 0 },
+    });
+    expect(result.current.profile.recentMatches?.[0].outcome).toBe("draw");
+  });
+
   it("корректно фиксирует победу в матче, начисляет MMR (+25) и опыт", async () => {
     const { result } = renderHook(() => useProfile());
 

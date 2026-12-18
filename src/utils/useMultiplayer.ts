@@ -124,6 +124,7 @@ export function useMultiplayer({
     lastShiftJson: string | null;
     killCount: number;
     trophiesKiller: number;
+    logLength: number;
   } | null>(null);
 
   const stopRematchTimer = () => {
@@ -207,6 +208,7 @@ export function useMultiplayer({
         const baseline = prevSyncedAudioStateRef.current ?? {
           lastShiftJson: gameState.lastShift ? JSON.stringify(gameState.lastShift) : null,
           killCount: gameState.killCount ?? 0,
+          logLength: gameState.log?.length ?? 0,
           trophiesKiller: gameState.trophiesKiller ?? 0,
         };
         const nextShiftJson = state.lastShift ? JSON.stringify(state.lastShift) : null;
@@ -222,9 +224,16 @@ export function useMultiplayer({
           soundManager.play("steal");
         }
 
+        const capture = state.lastSpyCapture;
+        if (state.mode === "SECRET_SERVICE" && capture &&
+            capture.logLength === state.log.length && capture.logLength > baseline.logLength) {
+          soundManager.play(capture.hit ? "arrest" : "deny");
+        }
+
         prevSyncedAudioStateRef.current = {
           lastShiftJson: nextShiftJson,
           killCount: nextKillCount,
+          logLength: state.log?.length ?? 0,
           trophiesKiller: nextTrophiesKiller,
         };
 

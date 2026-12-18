@@ -89,6 +89,7 @@ export interface GameState {
     raisedHandsPlayerNames: string[];
   } | null;
   justCaughtSpyId?: string;
+  lastSpyCapture?: { logLength: number; hit: boolean };
   interrogationRadar?: { targetId: string; interrogatorIndex: number } | null;
   isHotseatCoverOpen?: boolean;
   isPrivacyScreenActive?: boolean;

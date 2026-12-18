@@ -1,3 +1,4 @@
+import { createInitialDuelState, resolveDuelTieBreak } from "../duelLogic";
 import { describe, it, expect } from "vitest";
 import { createInitialState } from "../gameLogic";
 import { gameReducer } from "../gameReducer";
@@ -127,7 +128,11 @@ describe("Сетевой редьюсер и синхронизация (gameRed
     expect(initialState.mode).toBe("SECRET_SERVICE");
 
     // Допустим, шпион пойман, но трофеев недостаточно для победы
-    const targetCharId = initialState.spies?.[1]?.secretId;
+    const [first, target, reserve, spare] = initialState.board.flat();
+    initialState.spies![0].secretId = first.id;
+    initialState.spies![1].secretId = target.id;
+    initialState.evidenceDeck = [first.id, target.id, reserve.id, spare.id];
+    const targetCharId = target.id;
     expect(targetCharId).toBeDefined();
 
     const action = {
@@ -136,6 +141,7 @@ describe("Сетевой редьюсер и синхронизация (gameRed
         targetId: targetCharId,
         targetCardId: targetCharId,
         isHit: true,
+        nextSecretId: first.id,
         caughtSpyId: initialState.spies?.[1]?.id,
         attackerSpyIndex: 0,
         winner: "KILLER", // Попытка подделать мгновенную победу
@@ -147,4 +153,13 @@ describe("Сетевой редьюсер и синхронизация (gameRed
     expect(nextState.spies?.[0]?.trophies).toBe(1);
     expect(nextState.winner).toBeNull();
   });
+});
+
+it("обе реализации тай-брейка исключают ошибочно обвинённого только для обвинителя", () => {
+  const duel = createInitialDuelState();
+  duel.accusedTargets.DETECTIVE.push(duel.board[0].id);
+  expect(resolveDuelTieBreak(duel).winner).toBe("DETECTIVE");
+  const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
+  state.accusedTargets = duel.accusedTargets;
+  expect(gameReducer(state, { type: "RESOLVE_DUEL_TIE_BREAK" }).winner).toBe("DETECTIVE");
 });

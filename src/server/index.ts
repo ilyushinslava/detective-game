@@ -24,7 +24,6 @@ import {
 import {
   beginMatch as beginMatchImpl,
   claimMatch as claimMatchImpl,
-  enrichCaptureSpyAction,
   finishMatch as finishMatchImpl,
   handleChangeSettings,
   handleInitRoom,
@@ -788,7 +787,7 @@ export default class GameRoomServer implements RoomContext {
           this.state.mode,
           "ONLINE",
           "KILLER",
-          2,
+          activePlayersCount + 1,
           undefined,
           16,
           nickname
@@ -797,7 +796,7 @@ export default class GameRoomServer implements RoomContext {
         const roomBet = existingRoom?.bet || this.state.bet || incomingBet || 250;
         this.state.bet = roomBet;
         this.state.gameState.matchBet = roomBet;
-        this.state.gameState.matchPot = roomBet * 2;
+        this.state.gameState.matchPot = roomBet * (activePlayersCount + 1);
         this.state.status = this.isTvParty ? "WAITING" : "READY_TO_START";
         if (existingRoom) {
           existingRoom.status = this.state.status;
@@ -1274,10 +1273,6 @@ export default class GameRoomServer implements RoomContext {
       }
 
       if (handleLinePreview(this, action, sender)) return;
-
-      if (action.type === "CAPTURE_SPY" && this.state.mode === "SECRET_SERVICE") {
-        enrichCaptureSpyAction(this, action, senderClientId, player);
-      }
 
       const nextState = applyTurnAction(this.state.gameState, action);
       if (nextState !== this.state.gameState) {

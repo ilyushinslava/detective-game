@@ -25,6 +25,14 @@ export function createMatchOps({
         const row = resolved.row;
         const existingTx = stmts.findLedgerTx.get(cleanTxId);
         if (existingTx) {
+          const value = action === 'TUTORIAL_REWARD' && amount == null ? 500 : Math.round(Number(amount));
+          const delta = action === 'RESERVE_BET' ? -value : value;
+          if (existingTx.profile_id !== row.id || existingTx.kind !== action || existingTx.amount !== delta) {
+            return { ok: false, status: 409, error: 'txId уже связан с другой транзакцией' };
+          }
+          if (action === 'REFUND_BET' && !verifiedServerReceipt) {
+            return { ok: false, status: 403, error: 'Требуется серверная квитанция' };
+          }
           return {
             ok: true,
             status: 200,

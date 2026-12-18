@@ -1,4 +1,3 @@
-import { spyGoal } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
@@ -155,125 +154,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       }
       return accuseCharacter(state, action.payload.targetId);
 
-    case "CAPTURE_SPY": {
-      if (state.mode !== "SECRET_SERVICE") {
-        return state;
-      }
-      const payload = action.payload as any;
-      const targetId = payload?.targetCardId || payload?.targetId;
-      const explicitHit = payload?.isHit === true || Boolean(payload?.caughtSpyId);
-      const explicitMiss = payload?.isHit === false || payload?.isMiss === true;
-
-      // Безоговорочное обновление при наличии явного результата в payload
-      if (explicitHit && targetId) {
-        const attackerIndex = payload?.attackerSpyIndex !== undefined
-          ? payload.attackerSpyIndex
-          : (state.activeSpyIndex ?? 0);
-        const targetSpyId = payload?.caughtSpyId;
-        const caughtIndex = state.spies
-          ? state.spies.findIndex((s) => targetSpyId ? s.id === targetSpyId : s.id !== state.spies?.[attackerIndex]?.id)
-          : -1;
-
-        const targetTrophies = state.spyTargetTrophies ?? spyGoal(state.spies?.length);
-        let nextSpies = state.spies ? [...state.spies] : [];
-
-        if (nextSpies[attackerIndex]) {
-          nextSpies[attackerIndex] = {
-            ...nextSpies[attackerIndex],
-            trophies: Math.min(targetTrophies, nextSpies[attackerIndex].trophies + 1),
-          };
-        }
-
-        const nextSecretId = payload?.nextSecretId;
-        if (caughtIndex !== -1 && nextSpies[caughtIndex]) {
-          if (nextSecretId) {
-            nextSpies[caughtIndex] = {
-              ...nextSpies[caughtIndex],
-              secretId: nextSecretId,
-            };
-          }
-        }
-
-        const targetCharName = payload?.revealedRole || state.board.flat().find((c) => c.id === targetId)?.name || targetId;
-
-        const newBoard = state.board.map((row) =>
-          row.map((c) =>
-            c.id === targetId
-              ? { ...c, isAlive: false, unmaskedSpyIndex: caughtIndex !== -1 ? caughtIndex : 1 }
-              : c
-          )
-        );
-
-        const safeNext = payload?.nextSpyIndex !== undefined
-          ? payload.nextSpyIndex
-          : ((state.activeSpyIndex ?? 0) + 1) % (nextSpies.length || 1);
-
-        const attacker = nextSpies[attackerIndex];
-        const isWin = (attacker?.trophies ?? 0) >= targetTrophies;
-        const winner = isWin ? (attackerIndex === 0 ? "KILLER" : "DETECTIVE") : state.winner;
-
-        return {
-          ...state,
-          board: newBoard,
-          spies: nextSpies,
-          activeSpyIndex: safeNext,
-          detectiveSecretId: nextSpies[safeNext]?.secretId ?? state.detectiveSecretId,
-          winner,
-          ...EMPTY_INTERROGATION,
-          isHotseatCoverOpen: false,
-          justCaughtSpyId: targetSpyId || (caughtIndex !== -1 ? nextSpies[caughtIndex]?.id : undefined),
-          log: [
-            ...state.log,
-            `🎯 Разоблачение! ${attacker?.name || "Агент"} разоблачил резидента (${targetCharName})! Трофей получен (${attacker?.trophies}/${targetTrophies}).${isWin ? " 🏆 Победа!" : ""}`,
-          ],
-        };
-      }
-
-      if (explicitMiss && targetId) {
-        const attackerIndex = payload?.attackerSpyIndex !== undefined
-          ? payload.attackerSpyIndex
-          : (state.activeSpyIndex ?? 0);
-        const safeNext = payload?.nextSpyIndex !== undefined
-          ? payload.nextSpyIndex
-          : ((state.activeSpyIndex ?? 0) + 1) % (state.spies?.length || 1);
-        const targetCharName = state.board.flat().find((c) => c.id === targetId)?.name || targetId;
-        const attackerName = state.spies?.[attackerIndex]?.name || "Агент";
-
-        return {
-          ...state,
-          activeSpyIndex: safeNext,
-          detectiveSecretId: state.spies?.[safeNext]?.secretId ?? state.detectiveSecretId,
-          ...EMPTY_INTERROGATION,
-          isHotseatCoverOpen: false,
-          log: [
-            ...state.log,
-            `🔍 Промах: ${attackerName} объявил подозрение на ${targetCharName}. Никто из агентов не признал эту личность.`,
-          ],
-        };
-      }
-
-      // Фолбэк на стандартный расчет для локального режима / ИИ
-      const result = spyCatch(state, targetId);
-      if (result === state) return state;
-
-      const explicitNext = (action.payload as any).nextSpyIndex;
-      const safeNext =
-        explicitNext !== undefined
-          ? explicitNext
-          : ((state.activeSpyIndex ?? 0) + 1) % (state.spies?.length || 1);
-
-      let nextSpies = result.spies;
-
-      return {
-        ...result,
-        spies: nextSpies,
-        activeSpyIndex: safeNext,
-        detectiveSecretId:
-          nextSpies?.[safeNext]?.secretId ?? result.detectiveSecretId,
-        ...EMPTY_INTERROGATION,
-        isHotseatCoverOpen: false,
-      };
-    }
+    case "CAPTURE_SPY":
+      return spyCatch(state, action.payload.targetId ?? action.payload.targetCardId);
 
     case "INTERROGATE": {
       if (state.mode !== "SECRET_SERVICE") {
@@ -538,8 +420,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         return { ...state, winner: "KILLER", winReason: "TIE_BREAK_PENALTIES" };
       }
       const history = state.duelHistory || [];
-      const detCandidates = filterCandidates(DUEL_CHARACTERS, history as any, "DETECTIVE").length;
-      const kilCandidates = filterCandidates(DUEL_CHARACTERS, history as any, "KILLER").length;
+      const detCandidates = filterCandidates(DUEL_CHARACTERS, history, "DETECTIVE", state.accusedTargets?.DETECTIVE).length;
+      const kilCandidates = filterCandidates(DUEL_CHARACTERS, history, "KILLER", state.accusedTargets?.KILLER).length;
       if (detCandidates < kilCandidates) {
         return { ...state, winner: "DETECTIVE", winReason: "TIE_BREAK_CANDIDATES" };
       }
@@ -593,27 +475,10 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     }
   };
 
-  let computedState = computeNextState();
+  const computedState = computeNextState();
   if (computedState === state && !isRemote) return state;
-  // Anti-Undo: запрет обратного сдвига действует ровно один следующий ход.
-  if (
-    computedState !== state &&
-    computedState.lastShift &&
-    !NON_GAMEPLAY_ACTIONS.has(action.type)
-  ) {
-    computedState = { ...computedState, lastShift: null };
-  }
-  const isAutomaticPass = action.type === "TURN_TIMEOUT" ||
-    action.type === "TIMEOUT_PASS" || action.type === "DUEL_TIMEOUT_PASS";
   const advanced = didAdvanceTurn(state, computedState);
-  if (advanced && state.opponent !== "ONLINE" && action.type !== "RESTART_DUEL" &&
-      (action.type === "SHIFT_BOARD" || !NON_GAMEPLAY_ACTIONS.has(action.type))) {
-    computedState = { ...computedState, turnCount: (state.turnCount ?? 0) + 1 };
-  }
-  let nextState = state.showLastShiftTrail && action.type !== "SHIFT_BOARD" &&
-    !isAutomaticPass && advanced
-    ? { ...computedState, showLastShiftTrail: false }
-    : computedState;
+  let nextState = finalizeTurn(state, computedState, action.type, advanced);
 
   // Служебные события не закрывают ещё не подтверждённую раздачу.
   const coverOpen = nextState.opponent === "PVP" && !nextState.winner &&
@@ -634,4 +499,27 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     return finalState;
   }
   return nextState;
+}
+
+export function finalizeTurn(state: GameState, computedState: GameState, type: GameAction["type"] | "AI_MOVE",
+  advanced = didAdvanceTurn(state, computedState),
+): GameState {
+  // Anti-Undo: запрет обратного сдвига действует ровно один следующий ход.
+  if (
+    computedState !== state &&
+    computedState.lastShift &&
+    !NON_GAMEPLAY_ACTIONS.has(type)
+  ) {
+    computedState = { ...computedState, lastShift: null };
+  }
+  const isAutomaticPass = type === "TURN_TIMEOUT" ||
+    type === "TIMEOUT_PASS" || type === "DUEL_TIMEOUT_PASS";
+  if (advanced && state.opponent !== "ONLINE" && type !== "RESTART_DUEL" &&
+      (type === "SHIFT_BOARD" || !NON_GAMEPLAY_ACTIONS.has(type))) {
+    computedState = { ...computedState, turnCount: (state.turnCount ?? 0) + 1 };
+  }
+  return state.showLastShiftTrail && type !== "SHIFT_BOARD" &&
+    !isAutomaticPass && advanced
+    ? { ...computedState, showLastShiftTrail: false }
+    : computedState;
 }

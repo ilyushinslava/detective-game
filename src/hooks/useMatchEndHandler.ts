@@ -1,12 +1,11 @@
-import { spyGoal } from "../constants/gameRules";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
-import { partyService } from "../utils/partyPeer";
-import { createMatchId } from "../utils/matchRewards";
+import { createMatchId, localOutcome } from "../utils/matchRewards";
 import type { GameState } from "../types/game";
 
 export interface MatchDetails {
+  outcome?: "win" | "loss" | "draw";
   mode?: string;
   winnerRole?: string;
   role?: string;
@@ -25,7 +24,7 @@ export interface UseMatchEndHandlerParams {
   matchResultRecordedRef: MutableRefObject<boolean>;
   awardPrize?: (amount: number) => void;
   recordMatchResult: (
-    isWin: boolean,
+    isWin: boolean | "draw",
     details?: MatchDetails
   ) => Promise<{ newMmr?: number; mmrDelta: number } | void> | void;
   secondsElapsed?: number;
@@ -62,26 +61,19 @@ export function useMatchEndHandler({
       matchResultRecordedRef.current = true;
       completedMatchRef.current = true;
 
-      let isLocalWin = false;
-      let localRole = gameState.playerRole || "DETECTIVE";
-
-      if (gameState.mode === "SECRET_SERVICE") {
-        const mySpyIndex =
-          gameState.opponent === "ONLINE"
-            ? partyService.isHost
-              ? 0
-              : 1
-            : (gameState.activeSpyIndex ?? 0);
-        const mySpy = gameState.spies?.[mySpyIndex];
-        isLocalWin =
-          (mySpy?.trophies ?? 0) >= (gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length));
-        localRole = "DETECTIVE";
-      } else {
-        isLocalWin =
-          gameState.winner === gameState.playerRole ||
-          (gameState.playerRole === "DETECTIVE" && gameState.winner === "DETECTIVE");
+      const outcome = localOutcome(gameState);
+      const localRole = gameState.mode === "SECRET_SERVICE" ? "DETECTIVE" : gameState.playerRole;
+      if (outcome === "draw") {
+        if (gameState.opponent !== "ONLINE") {
+          void recordMatchResult("draw", {
+            outcome, mode: gameState.mode, role: localRole, winnerRole: "DRAW",
+            durationSeconds: secondsElapsed, mmrDelta: 0, matchId: createMatchId(),
+            isOnline: false, isTvParty: false,
+          });
+        }
+        return;
       }
-
+      const isLocalWin = outcome === "win";
       soundManager.play(isLocalWin ? "win" : "lose");
       triggerHaptic(isLocalWin ? "success" : "error");
 
@@ -139,6 +131,7 @@ export function useMatchEndHandler({
     gameState.opponent,
     gameState.mode,
     gameState.playerRole,
+    gameState.mySpyIndex,
     gameState.spies,
     gameState.spyTargetTrophies,
     secondsElapsed,

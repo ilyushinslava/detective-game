@@ -179,3 +179,23 @@ describe('Интеллект игрового бота (aiLogic)', () => {
     });
   });
 });
+
+it.each(["LINE_UP", "SECRET_SERVICE"] as const)("ИИ завершает ход %s ровно один раз", mode => {
+  const state = createInitialState(mode, "AI", "DETECTIVE");
+  if (mode === "SECRET_SERVICE") {
+    state.activeSpyIndex = 1;
+    const [target, actor] = state.board.flat();
+    state.spies![0].secretId = target.id;
+    state.spies![1].secretId = actor.id;
+    for (const card of state.board.flat()) card.isAlive = [target, actor].includes(card);
+    // Резерв вне досягаемости бота.
+    state.board[2][2].isAlive = true;
+    state.evidenceDeck = [state.board[2][2].id];
+  }
+  state.turnCount = 7;
+  state.lastShift = { type: "ROW", index: 0, direction: "FORWARD" };
+  const next = calculateNextAIMove(state);
+  expect(next.turnCount).toBe(8);
+  expect(next.lastShift).toBeNull();
+  if (mode === "SECRET_SERVICE") expect(next.spies![0].secretId).toBe(state.evidenceDeck[0]);
+});

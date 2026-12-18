@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook } from "@testing-library/react";
 import { useMatchEndHandler } from "../useMatchEndHandler";
+import { soundManager } from "../../utils/audio";
 import type { GameState } from "../../types/game";
 
 vi.mock("../../utils/audio", () => ({
@@ -33,6 +34,24 @@ describe("useMatchEndHandler", () => {
 
   beforeEach(() => {
     vi.clearAllMocks();
+  });
+
+  it.each([0, 2])("определяет победу по постоянному месту %i после смены хода", mySpyIndex => {
+    const record = vi.fn();
+    const gameState = createMockGameState({
+      mode: "SECRET_SERVICE", winner: "DETECTIVE", activeSpyIndex: 0, mySpyIndex,
+      spies: [0, 0, 4].map((trophies, i) => ({ id: String(i), trophies })),
+    });
+    renderHook(() => useMatchEndHandler({ gameState, matchResultRecordedRef: { current: false }, recordMatchResult: record }));
+    expect(record).toHaveBeenCalledWith(mySpyIndex === 2, expect.anything());
+  });
+
+  it("передаёт ничью без штрафа и звука поражения", () => {
+    const record = vi.fn();
+    const gameState = createMockGameState({ mode: "LINE_UP", winner: "DRAW" });
+    renderHook(() => useMatchEndHandler({ gameState, matchResultRecordedRef: { current: false }, recordMatchResult: record }));
+    expect(record).toHaveBeenCalledWith("draw", expect.objectContaining({ outcome: "draw", mmrDelta: 0 }));
+    expect(soundManager.play).not.toHaveBeenCalled();
   });
 
   it("не вызывает recordMatchResult, если победитель еще не определен", () => {

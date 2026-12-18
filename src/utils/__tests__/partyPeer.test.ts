@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { CommandQueue } from "../partyPeer/protocol";
 import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
 import { cloudGateways, firstLiveGateway } from "../../config/gateway";
@@ -957,5 +958,31 @@ describe("PartyService Network Client", () => {
 
       fetchSpy.mockRestore();
     });
+  });
+});
+
+describe("CommandQueue", () => {
+  const peer = { roomCode: "TEST", socket: null } as Parameters<CommandQueue["send"]>[0];
+
+  it.each([249, 250, 251])("повтор через %i мс", delay => {
+    const queue = new CommandQueue();
+    const clock = vi.spyOn(Date, "now").mockReturnValue(1000);
+    try {
+      queue.send(peer, { type: "PLAYER_READY" });
+      clock.mockReturnValue(1000 + delay);
+      queue.send(peer, { type: "PLAYER_READY" });
+      const [first, second] = queue.drain();
+      expect(first.actionId).toBeTruthy();
+      expect(second.actionId === first.actionId).toBe(delay <= 250);
+    } finally {
+      clock.mockRestore();
+    }
+  });
+
+  it("оставляет последние 20 команд в исходном порядке", () => {
+    const queue = new CommandQueue();
+    for (let i = 0; i < 21; i++) queue.send(peer, { type: "PLAYER_READY", actionId: String(i) });
+    expect(queue.drain().map(a => a.actionId)).toEqual(Array.from({ length: 20 }, (_, i) => String(i + 1)));
+    expect(queue.drain()).toEqual([]);
   });
 });

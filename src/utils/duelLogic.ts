@@ -57,14 +57,14 @@ export function createInitialDuelState(): DuelState {
 export function filterCandidates(
   allCharacters: DuelCharacter[],
   history: DuelHistoryEntry[],
-  forRole: Role
+  forRole: Role,
+  accused: readonly string[] = []
 ): DuelCharacter[] {
   // Фильтруем персонажей по ответам соперника на вопросы, заданные игроком forRole
   const roleQuestions = history.filter((h) => h.askerRole === forRole);
-  if (roleQuestions.length === 0) return allCharacters;
 
   return allCharacters.filter((char) => {
-    return roleQuestions.every((entry) => {
+    return !accused.includes(char.id) && roleQuestions.every((entry) => {
       const q = DUEL_QUESTIONS.find((item) => item.id === entry.questionId);
       if (!q) return true;
       return q.check(char.attributes) === entry.answer;
@@ -191,8 +191,8 @@ export function resolveDuelTieBreak(state: DuelState): DuelState {
   }
 
   // 2. Сравнение оставшихся кандидатов (меньше кандидатов = больше исключено = победа)
-  const detCandidates = filterCandidates(state.board, state.history, "DETECTIVE").length;
-  const kilCandidates = filterCandidates(state.board, state.history, "KILLER").length;
+  const detCandidates = filterCandidates(state.board, state.history, "DETECTIVE", state.accusedTargets.DETECTIVE).length;
+  const kilCandidates = filterCandidates(state.board, state.history, "KILLER", state.accusedTargets.KILLER).length;
 
   if (detCandidates < kilCandidates) {
     return { ...state, winner: "DETECTIVE", winReason: "TIE_BREAK_CANDIDATES" };

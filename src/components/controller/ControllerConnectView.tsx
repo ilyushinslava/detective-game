@@ -310,7 +310,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <Button
           variant="ghost"
           onClick={onBackToMenu}
-          className={`min-h-[44px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-11' : ''}`}
+          className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
         >
           {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
         </Button>
@@ -414,7 +414,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 triggerHaptic('light');
                 setActiveTab('CAMERA');
               }}
-              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
+              className="neo-tab !h-[45px] !min-h-[45px] gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
@@ -431,7 +431,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 triggerHaptic('light');
                 setActiveTab('MORSE');
               }}
-              className="neo-tab !h-11 gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
+              className="neo-tab !h-[45px] !min-h-[45px] gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
             >
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
@@ -605,7 +605,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   type="button"
                   onClick={handleClear}
                   disabled={!morseBuffer}
-                  className="min-h-[44px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
+                  className="min-h-[45px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
                 >
                   Сброс
                 </Button>
@@ -615,7 +615,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   type="button"
                   onClick={handleBackspace}
                   disabled={!morseBuffer}
-                  className="min-h-[44px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 gap-1.5"
+                  className="min-h-[45px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 gap-1.5"
                 >
                   <Icons.Backspace className="w-3.5 h-3.5 text-rose-400" />
                   <span>Удалить</span>

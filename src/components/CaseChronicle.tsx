@@ -154,11 +154,13 @@ export function ChronicleEntryRow({
   stepNumber,
   characterNames,
   compact = false,
+  dense = false,
 }: {
   entry: string;
   stepNumber?: number;
   characterNames?: readonly string[];
   compact?: boolean;
+  dense?: boolean;
 }) {
   const parsed = parseChronicleEntry(entry);
   const style = KIND_STYLES[parsed.kind === "exposure" || parsed.kind === "accusation" ? "arrest" : parsed.kind];
@@ -168,10 +170,12 @@ export function ChronicleEntryRow({
     <div
       data-chronicle-kind={parsed.kind}
       className={`rounded-neo-card-compact bg-background-main/85 border border-white/10 border-l-2 ${style.border} ${
-        compact ? 'px-2.5 py-2' : 'px-3 py-2.5'
-      } flex flex-col gap-1.5 text-left`}
+        dense
+          ? 'px-2.5 py-1.5 flex flex-wrap items-center gap-x-1.5 gap-y-0.5 text-left'
+          : `${compact ? 'px-2.5 py-2' : 'px-3 py-2.5'} flex flex-col gap-1.5 text-left`
+      }`}
     >
-      <div className="flex flex-wrap items-center gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 shrink-0">
         {turnBadge && (
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider tabular-nums px-1.5 py-0.5 rounded-neo-badge bg-background-panel border border-white/15 text-zinc-200 shrink-0">
             {turnBadge}
@@ -183,7 +187,7 @@ export function ChronicleEntryRow({
           {parsed.kindLabel}
         </span>
       </div>
-      <p className="font-sans text-xs sm:text-sm text-zinc-200 leading-relaxed whitespace-normal break-words">
+      <p className={`font-sans text-xs sm:text-sm text-zinc-200 ${dense ? 'leading-snug min-w-0' : 'leading-relaxed'} whitespace-normal break-words`}>
         {renderHighlightedText(parsed.body, style.name, characterNames)}
       </p>
     </div>
@@ -227,8 +231,8 @@ export function CaseChronicle({ summary, buttonRef }: {
         </svg>
       </button>
       {open && (
-        <section aria-label="Итоги партии" className="neo-panel absolute bottom-full mb-1 w-full max-h-[45dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-background-panel p-3 sm:p-5 text-left text-sm sm:text-lg text-zinc-100 shadow-neo-tv-panel">
-          <div className="flex justify-between gap-2 font-display uppercase pb-2 border-b border-white/10">
+        <section aria-label="Итоги партии" className="neo-panel absolute bottom-full mb-1 w-full max-h-[55dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-background-panel p-2.5 sm:p-3.5 text-left text-sm sm:text-lg text-zinc-100 shadow-neo-tv-panel">
+          <div className="flex justify-between gap-2 font-display uppercase pb-1.5 border-b border-white/10">
             <span className="font-mono text-xs sm:text-sm text-blue-200 bg-blue-950/60 border border-blue-500/40 px-2 py-0.5 rounded-neo-badge">Ходов {summary.turns}</span>
             <span className="font-mono text-xs sm:text-sm text-zinc-200 bg-background-surface border border-white/15 px-2 py-0.5 rounded-neo-badge">Выжило {summary.survivors}</span>
           </div>
@@ -240,10 +244,10 @@ export function CaseChronicle({ summary, buttonRef }: {
               className="mt-2 py-3"
             />
           ) : (
-            <ol className="mt-2.5 space-y-2">
+            <ol className="mt-2 space-y-1.5">
               {summary.events.map((text, i) => (
                 <li key={i}>
-                  <ChronicleEntryRow entry={text} stepNumber={i + 1} compact />
+                  <ChronicleEntryRow entry={text} stepNumber={i + 1} compact dense />
                 </li>
               ))}
             </ol>

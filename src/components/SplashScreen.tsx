@@ -98,9 +98,10 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   return (
     <div
       ref={containerRef}
-      role="dialog"
-      aria-modal="true"
-      aria-label="Заставка Под подозрением"
+      role={isFading ? undefined : "dialog"}
+      aria-modal={isFading ? undefined : "true"}
+      aria-hidden={isFading ? "true" : undefined}
+      aria-label={isFading ? undefined : "Заставка Под подозрением"}
       tabIndex={-1}
       onClick={!isTv ? handleStart : undefined}
       className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity duration-700 select-none outline-none ${

@@ -419,7 +419,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </div>
 
               {tab === "SIGN_IN" && isRecoveryMode && (
-                <div className="relative pb-3">
+                <div className="auth-field relative pb-3">
                   <label htmlFor="auth-recovery-key" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                     {a.recoveryKeyLabel || "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
                   </label>
@@ -487,10 +487,12 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="flex justify-end -mt-2">
                   <button
                     type="button"
-                    onClick={() => {
+                    onClick={(e) => {
                       soundManager.play("click");
+                      const scroller = e.currentTarget.closest(".modal-content-scrollable");
                       setIsRecoveryMode((prev) => !prev);
                       setError(null);
+                      scroller?.scrollTo?.({ top: 0 });
                     }}
                     className="min-h-[44px] inline-flex items-center px-1 rounded-neo-card-compact text-[11px] font-mono text-blue-400 hover:text-blue-300 underline underline-offset-2 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
                   >

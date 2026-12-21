@@ -41,7 +41,9 @@ test("Последнее событие и одинаковые итоги на 
     await expect(toggle).toBeInViewport({ ratio: 1 });
     await page.evaluate(() => document.fonts.ready);
     if (page === tv) {
-      const bottom = await tv.getByText("ИГРОК:", { exact: true }).evaluate(el => el.getBoundingClientRect().bottom);
+      const players = tv.getByText("ИГРОК:", { exact: true });
+      await expect(players).toHaveCount(2);
+      const bottom = await players.evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().bottom)));
       expect(bottom).toBeLessThan((await toggle.boundingBox()).y);
     }
     await toggle.click();

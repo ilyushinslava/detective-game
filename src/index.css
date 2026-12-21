@@ -1338,8 +1338,13 @@ button.neo-card-interactive:active:not(:disabled) {
 }
 
 @media (max-width: 639px) {
-  .mobile-match .match-board .character-name {
+  .duel-screen .character-name-plate { inset-inline: 0; }
+
+  .mobile-match .match-board .character-name,
+  .duel-screen .character-name {
     @apply font-display normal-case tracking-tight;
+    display: block;
+    padding-inline: 0;
     overflow-wrap: anywhere;
   }
 }
@@ -1411,11 +1416,14 @@ button.neo-card-interactive:active:not(:disabled) {
   .controller-actions[data-duel] { --controller-action-rows: 1; }
   .controller-actions[data-duel] .controller-action-grid > button { grid-column: auto; }
 
+  .auth-fields { min-height: 0; }
+  .auth-recovery { padding-top: 0.75rem; padding-bottom: 0.75rem; }
+  .auth-recovery > [id] { padding-bottom: 0.5rem; margin-bottom: 0.5rem; }
   .auth-recovery form { @apply gap-1.5 my-0; }
   .auth-recovery .auth-fields { min-height: 0; }
   .auth-recovery .auth-fields > div { @apply gap-1; }
   .auth-recovery .auth-actions { padding-top: 0; }
-  .auth-recovery .auth-field { @apply pb-4; }
+  .auth-recovery .auth-field { @apply pb-1; }
   .auth-recovery .auth-field > p { position: static; }
 }
 
@@ -1442,12 +1450,14 @@ button.neo-card-interactive:active:not(:disabled) {
     --board-gap: 0.125rem;
   }
 
-  .mobile-match .match-board .character-name-plate {
+  .mobile-match .match-board .character-name-plate,
+  .duel-screen .character-name-plate {
     inset-inline: 0;
     bottom: 0;
   }
 
-  .mobile-match .match-board .character-name {
+  .mobile-match .match-board .character-name,
+  .duel-screen .character-name {
     @apply font-display normal-case tracking-tight;
     display: block;
     padding-inline: 1px;

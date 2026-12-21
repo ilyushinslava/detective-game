@@ -35,26 +35,63 @@ export function useSpatialNavigation({
     });
   }, [containerRef]);
 
-  // Установка первоначального фокуса при монтировании
+  // Установка первоначального фокуса при монтировании (с ожиданием снятия inert, напр. заставки SplashScreen)
   useEffect(() => {
     if (!enabled) return;
-    const timer = setTimeout(() => {
-      if (typeof document === 'undefined') return;
+    let observer: MutationObserver | null = null;
+
+    const disconnectObserver = () => {
+      if (observer) {
+        observer.disconnect();
+        observer = null;
+      }
+    };
+
+    const tryApplyInitialFocus = (): boolean => {
+      if (typeof document === 'undefined') return true;
       const root = containerRef?.current || document;
+      const rootEl = root instanceof Element ? root : document.documentElement;
+      const inertAncestor = rootEl.closest('[inert]');
+      if (inertAncestor) {
+        if (!observer && typeof MutationObserver !== 'undefined') {
+          observer = new MutationObserver(() => {
+            if (!rootEl.closest('[inert]')) {
+              disconnectObserver();
+              tryApplyInitialFocus();
+            }
+          });
+          for (let cur: Element | null = rootEl; cur; cur = cur.parentElement) {
+            if (cur.hasAttribute('inert') || (cur as HTMLElement).inert) {
+              observer.observe(cur, { attributes: true, attributeFilter: ['inert'] });
+            }
+          }
+        }
+        return false;
+      }
+
       if (initialFocusSelector) {
         const initialEl = root.querySelector<HTMLElement>(initialFocusSelector);
         if (initialEl) {
           initialEl.focus({ preventScroll: preventInitialScroll });
-          return;
+          return true;
         }
       }
       const focusables = getFocusableElements();
       if (focusables.length > 0 && (!document.activeElement || document.activeElement === document.body)) {
         focusables[0].focus({ preventScroll: preventInitialScroll });
+        return true;
       }
+      return false;
+    };
+
+    const timer = setTimeout(() => {
+      tryApplyInitialFocus();
     }, 150);
 
-    return () => clearTimeout(timer);
+    return () => {
+      clearTimeout(timer);
+      disconnectObserver();
+    };
   }, [enabled, initialFocusSelector, preventInitialScroll, containerRef, getFocusableElements]);
 
   // Обработка аппаратных кнопок пульта Android TV

@@ -305,6 +305,7 @@ test("TV Party принимает команду реванша только о�
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await expect(tv.getByRole("img", { name: /^[.-]{7}$/ })).toBeVisible();
     for (const phone of phones) await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
+    await expect(tv.getByText("ИГРОКИ В СЕТИ (2)", { exact: true })).toBeVisible();
     for (const phone of phones) await phone.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
     await expect.poll(() => observed.map((packets) => matchIds(packets).length)).toEqual([1, 1]);

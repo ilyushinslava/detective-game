@@ -29,8 +29,8 @@ export const ModesList: React.FC<ModesListProps> = ({
         </h2>
       </div>
 
-      <div className="flex-1 flex flex-col justify-center max-w-4xl mx-auto w-full px-4 py-4 sm:py-6 min-h-0 overflow-y-auto custom-scrollbar">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-4 w-full">
+      <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-4 py-2 sm:py-6 min-h-0 overflow-y-auto custom-scrollbar">
+        <div className="my-auto grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-4 w-full">
           {modes.map((mode) => {
             const ModeIcon = mode.icon || Icons.Crosshair;
             const bannerPath = modeBanners[mode.id];
@@ -47,14 +47,14 @@ export const ModesList: React.FC<ModesListProps> = ({
                   isThreatMode
                     ? "neo-dossier-folder--threat hover:border-rose-500/70"
                     : "neo-dossier-folder--law hover:border-blue-500/70"
-                } hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group text-left min-h-[112px] sm:min-h-[124px]`}
+                } hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group text-left min-h-[96px] sm:min-h-[124px]`}
               >
                 <div aria-hidden="true" className="neo-dossier-folder-spine" />
                 <div className="neo-dossier-stub w-12 px-1 gap-1.5">
                   <ModeIcon className={`w-5 h-5 ${isThreatMode ? "text-rose-400" : "text-blue-400"}`} />
                 </div>
 
-                <div className="relative flex-1 min-w-0 p-4 sm:p-5 flex flex-col justify-between overflow-hidden">
+                <div className="relative flex-1 min-w-0 p-3 sm:p-5 flex flex-col justify-between overflow-hidden">
                   {bannerSrc && (
                     <div
                       className="absolute right-0 top-0 bottom-0 w-1/2 overflow-hidden pointer-events-none opacity-25 group-hover:opacity-40 transition-opacity"
@@ -80,7 +80,7 @@ export const ModesList: React.FC<ModesListProps> = ({
                     </span>
                   </div>
 
-                  <div className="relative z-10 mt-3 pt-2 border-t border-dashed border-white/15">
+                  <div className="relative z-10 mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-dashed border-white/15">
                     <h3 className="font-display font-black text-base sm:text-lg text-zinc-100 uppercase tracking-wide whitespace-normal leading-tight group-hover:text-white transition-colors">
                       {mode.title}
                     </h3>

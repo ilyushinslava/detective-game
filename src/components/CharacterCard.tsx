@@ -106,7 +106,6 @@ const CharacterCardComponent = ({
       aria-label={character.name}
       onClick={onClick}
       onKeyDown={handleKeyDown}
-      style={{ willChange: "transform", transform: "translateZ(0)" }}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}
       className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-[transform,border-color,box-shadow] duration-100 motion-reduce:transition-none ${active ? `active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${!isSelected ? "[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.015]" : ""}` : "cursor-default"} touch-manipulation overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
@@ -284,7 +283,6 @@ const CharacterCardComponent = ({
         {isThiefHuntMode(mode) && hasCoin && (
           <motion.div
             key="active-coin-edge"
-            style={{ willChange: "transform, opacity", transform: "translateZ(0)" }}
             initial={{ scale: 0, opacity: 0 }}
             animate={{ scale: 1, opacity: 1 }}
             exit={{

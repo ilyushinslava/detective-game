@@ -388,7 +388,6 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                     data-board-cell={`${rIdx},${cIdx}`}
                     data-unreachable-cell={isDimmedUnreachable ? "true" : undefined}
                     layout
-                    style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
                     animate={{
                       scale: character.isAlive ? 1 : 0.95,
                       opacity: isDimmedUnreachable

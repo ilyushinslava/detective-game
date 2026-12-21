@@ -1,5 +1,5 @@
 import React from "react";
-import { motion, AnimatePresence } from "framer-motion";
+import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { SPY_COLORS } from "../../types/game";
 
 export const ExcludedCharacters = React.createContext<ReadonlySet<string>>(new Set());
@@ -31,6 +31,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
       ? SPY_COLORS[unmaskedSpyIndex % SPY_COLORS.length]
       : null;
 
+  const shouldReduceMotion = useReducedMotion();
   const isLarge = size === "large";
   const zoneClass = `neo-stamp-band-zone ${
     isLarge ? "neo-stamp-band-zone--large bottom-[46px]" : "bottom-[28px]"
@@ -47,11 +48,31 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
         key={key}
         data-testid="stamp-band"
         data-stamp-variant={variant}
-        style={{ willChange: "transform, opacity" }}
-        initial={{ opacity: 0, scale: 1.08, y: "-50%", rotate: -6 }}
-        animate={{ opacity: 1, scale: 1, y: "-50%", rotate: -6 }}
-        exit={{ opacity: 0, scale: 0.95, y: "-50%", rotate: -6 }}
-        transition={{ duration: 0.2, ease: "easeOut" }}
+        initial={
+          shouldReduceMotion
+            ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
+            : { opacity: 0, scale: 1.38, y: "-50%", rotate: -9 }
+        }
+        animate={
+          shouldReduceMotion
+            ? { opacity: 1, scale: 1, y: "-50%", rotate: -6 }
+            : {
+                opacity: [0, 1, 1],
+                scale: [1.38, 0.96, 1],
+                y: "-50%",
+                rotate: [-9, -5.5, -6],
+              }
+        }
+        exit={
+          shouldReduceMotion
+            ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
+            : { opacity: 0, scale: 0.94, y: "-50%", rotate: -6 }
+        }
+        transition={
+          shouldReduceMotion
+            ? { duration: 0 }
+            : { duration: 0.24, times: [0, 0.68, 1], ease: [0.22, 1, 0.36, 1] }
+        }
         className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
           variant === "dead" ? "neo-stamp-band--dead" : "neo-stamp-band--alibi"
         } ${isLarge ? "neo-stamp-band--large" : ""}`}

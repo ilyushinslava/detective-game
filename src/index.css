@@ -286,18 +286,18 @@ a,
   }
 }
 
-/* Анимация лазерного луча в сканере QR-кода */
+/* Анимация лазерного луча в сканере QR-кода (GPU transform + opacity) */
 @keyframes scanLaser {
   0% {
-    top: 5%;
+    transform: translateY(5%);
     opacity: 0.2;
   }
   50% {
-    top: 90%;
+    transform: translateY(90%);
     opacity: 1;
   }
   100% {
-    top: 5%;
+    transform: translateY(5%);
     opacity: 0.2;
   }
 }
@@ -325,7 +325,11 @@ a,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .animate-scanLaser,
+  .animate-scanLaser {
+    animation: none;
+    transform: translateY(48%);
+    opacity: 0.6;
+  }
   .animate-dropdownSlideDown {
     animation: none;
   }
@@ -1485,6 +1489,10 @@ button.neo-card-interactive:active:not(:disabled) {
 
   .mobile-match .match-sidebar-protocol {
     display: none;
+  }
+
+  .mobile-match .match-header-log-btn {
+    display: flex;
   }
 
   /* Мобильный контроллер: 2 колонки (слева 3×3 / 5×5 локатор, справа действия) */

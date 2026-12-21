@@ -67,7 +67,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
             <div className="text-[11px] sm:text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
               ВЫ В ЛОББИ
             </div>
-            <div className="text-xs font-mono font-bold text-zinc-400 truncate" title={`КОМНАТА #${roomCode}`}>КОМНАТА #{roomCode}</div>
+            <div className="text-xs font-mono font-bold text-zinc-400 whitespace-normal break-words leading-tight" title={`КОМНАТА #${roomCode}`}>КОМНАТА #{roomCode}</div>
           </div>
         </div>
         {onLeaveRoom && (

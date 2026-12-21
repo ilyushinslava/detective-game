@@ -1,4 +1,5 @@
 import React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { GameState } from "../../types/game";
 import { useGameTimerDisplay } from "../../hooks/useGameTimer";
 
@@ -41,6 +42,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   onReset,
   isOpponentConnected,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const liveSeconds = useGameTimerDisplay();
   const displaySeconds = secondsElapsed !== undefined ? secondsElapsed : liveSeconds;
   const isOnline = gameState.opponent === "ONLINE";
@@ -160,16 +162,38 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                   )}
                 </span>
                 <div className="min-w-0 flex items-center justify-center gap-x-1.5">
-                  <span
-                    className="min-w-0 whitespace-normal break-words text-center font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white leading-tight"
-                    title={turnTitle}
-                  >
-                    {turnTitle}
-                  </span>
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.span
+                      key={turnTitle}
+                      initial={shouldReduceMotion ? false : { opacity: 0, y: -4 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4 }}
+                      transition={{ duration: shouldReduceMotion ? 0 : 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="min-w-0 whitespace-normal break-words text-center font-display text-[11px] sm:text-sm md:text-base font-bold tracking-wide sm:tracking-wider uppercase text-white leading-tight"
+                      title={turnTitle}
+                    >
+                      {turnTitle}
+                    </motion.span>
+                  </AnimatePresence>
                   {phaseLabel && (
-                    <span className="hidden sm:inline shrink-0 whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-300">
-                      · {phaseLabel}
-                    </span>
+                    <AnimatePresence mode="wait" initial={false}>
+                      <motion.span
+                        key={phaseLabel}
+                        initial={shouldReduceMotion ? false : { opacity: 0, y: -6, scale: 0.92 }}
+                        animate={{ opacity: 1, y: 0, scale: 1 }}
+                        exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6, scale: 0.92 }}
+                        transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+                        className={`hidden sm:inline-flex items-center shrink-0 whitespace-nowrap font-mono text-[11px] font-semibold uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
+                          gameState.phase === "ACTION"
+                            ? isThreatTone
+                              ? "text-rose-100 bg-rose-500/20 border-rose-400/40"
+                              : "text-blue-100 bg-blue-500/20 border-blue-400/40"
+                            : "text-zinc-200 bg-white/[0.08] border-white/15"
+                        }`}
+                      >
+                        {phaseLabel}
+                      </motion.span>
+                    </AnimatePresence>
                   )}
                 </div>
               </div>
@@ -191,7 +215,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
             setIsLogOpen(true);
             setUnreadLogCount(0);
           }}
-          className={`${headerTarget} landscape:hidden`}
+          className={`${headerTarget} landscape:hidden match-header-log-btn`}
           aria-label="Журнал событий"
           title="Журнал событий"
         >

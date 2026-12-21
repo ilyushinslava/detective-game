@@ -1,4 +1,5 @@
 import React from "react";
+import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { formatRemainingMs } from "../utils/serverEvents";
 import { Button } from "./ui/Button";
 import { Icons } from "./ui/Icons";
@@ -80,41 +81,65 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
   activeTurnLabel,
   activeTurnTone = "law",
 }) => {
+  const shouldReduceMotion = useReducedMotion();
   const hasReject = Boolean(rejectMessage && rejectMessage.trim().length > 0);
   const hasTurnLabel = Boolean(activeTurnLabel && activeTurnLabel.trim().length > 0);
+  const isVisible = hasReject || isTurnTimerPaused || isDualDisconnectPaused || hasTurnLabel;
+  const enterEase = [0.22, 1, 0.36, 1] as const;
 
-  if (!hasReject && !isTurnTimerPaused && !isDualDisconnectPaused && !hasTurnLabel) return null;
+  if (!isVisible) {
+    return <AnimatePresence>{null}</AnimatePresence>;
+  }
 
   // Краткий отказ действия имеет приоритет над паузами: он требует внимания игрока.
   if (hasReject) {
     return (
       <div className={bannerPosition}>
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="clearance-status-tag"
-          className="neo-clearance-tag neo-clearance-tag--threat border-rose-500/70 text-rose-100 max-w-[calc(100vw-1.5rem)]"
-        >
-          <div className="neo-clearance-spine" aria-hidden="true" />
-          <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
-            <span className="text-rose-400 shrink-0">
-              <Icons.AlertCircle className="w-4 h-4" />
-            </span>
-            <span className="text-xs sm:text-sm font-sans font-semibold leading-snug break-words whitespace-normal">
-              {rejectMessage}
-            </span>
-            {onDismissReject && (
-              <Button
-                variant="ghost"
-                onClick={onDismissReject}
-                aria-label="Скрыть уведомление"
-                className="shrink-0 w-11 min-w-[44px] min-h-[44px] px-0 touch-manipulation pointer-events-auto -mr-1.5"
-              >
-                <CloseIcon />
-              </Button>
-            )}
-          </div>
-        </div>
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={`reject-${rejectMessage}`}
+            role="status"
+            aria-live="polite"
+            data-testid="clearance-status-tag"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -12, x: 0 }}
+            animate={
+              shouldReduceMotion
+                ? { opacity: 1 }
+                : { opacity: 1, y: 0, x: [0, -6, 6, -4, 3, 0] }
+            }
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : {
+                    opacity: { duration: 0.18, ease: enterEase },
+                    y: { duration: 0.2, ease: enterEase },
+                    x: { duration: 0.34, ease: "easeOut" },
+                  }
+            }
+            className="neo-clearance-tag neo-clearance-tag--threat border-rose-500/70 text-rose-100 max-w-[calc(100vw-1.5rem)]"
+          >
+            <div className="neo-clearance-spine" aria-hidden="true" />
+            <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
+              <span className="text-rose-400 shrink-0">
+                <Icons.AlertCircle className="w-4 h-4" />
+              </span>
+              <span className="text-xs sm:text-sm font-sans font-semibold leading-snug break-words whitespace-normal">
+                {rejectMessage}
+              </span>
+              {onDismissReject && (
+                <Button
+                  variant="ghost"
+                  onClick={onDismissReject}
+                  aria-label="Скрыть уведомление"
+                  className="shrink-0 w-11 min-w-[44px] min-h-[44px] px-0 touch-manipulation pointer-events-auto -mr-1.5"
+                >
+                  <CloseIcon />
+                </Button>
+              )}
+            </div>
+          </motion.div>
+        </AnimatePresence>
       </div>
     );
   }
@@ -137,39 +162,46 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
 
     return (
       <div className={bannerPosition}>
-        <div
-          role="status"
-          aria-live="polite"
-          data-testid="clearance-status-tag"
-          className={`neo-clearance-tag max-w-[calc(100vw-1.5rem)] ${
-            isDual
-              ? "neo-clearance-tag--threat border-rose-500/70 text-rose-100"
-              : "neo-clearance-tag--law border-blue-500/65 text-blue-100"
-          }`}
-        >
-          <div className="neo-clearance-spine" aria-hidden="true" />
-          <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
-            <span className={`shrink-0 ${isDual ? "text-rose-400" : "text-blue-400"}`}>
-              {isDual ? <DisconnectIcon /> : <ClockIcon />}
-            </span>
-            <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight break-words whitespace-normal text-white">
-              {isDual ? "Матч на паузе: оба игрока оффлайн" : "Таймер хода на паузе"}
-            </span>
-          </div>
-          {timerText && (
-            <div
-              data-testid="clearance-timer-slot"
-              className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
-            >
-              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
-                {isDual ? "ОЖИДАНИЕ" : "ТАЙМЕР"}
+        <AnimatePresence mode="wait">
+          <motion.div
+            key={isDual ? "pause-dual" : "pause-timer"}
+            role="status"
+            aria-live="polite"
+            data-testid="clearance-status-tag"
+            initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: enterEase }}
+            className={`neo-clearance-tag max-w-[calc(100vw-1.5rem)] ${
+              isDual
+                ? "neo-clearance-tag--threat border-rose-500/70 text-rose-100"
+                : "neo-clearance-tag--law border-blue-500/65 text-blue-100"
+            }`}
+          >
+            <div className="neo-clearance-spine" aria-hidden="true" />
+            <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
+              <span className={`shrink-0 ${isDual ? "text-rose-400" : "text-blue-400"}`}>
+                {isDual ? <DisconnectIcon /> : <ClockIcon />}
               </span>
-              <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
-                {timerText}
+              <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight break-words whitespace-normal text-white">
+                {isDual ? "Матч на паузе: оба игрока оффлайн" : "Таймер хода на паузе"}
               </span>
             </div>
-          )}
-        </div>
+            {timerText && (
+              <div
+                data-testid="clearance-timer-slot"
+                className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
+              >
+                <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
+                  {isDual ? "ОЖИДАНИЕ" : "ТАЙМЕР"}
+                </span>
+                <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
+                  {timerText}
+                </span>
+              </div>
+            )}
+          </motion.div>
+        </AnimatePresence>
       </div>
     );
   }
@@ -182,46 +214,53 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
 
   return (
     <div className={bannerPosition}>
-      <div
-        role="status"
-        aria-live="polite"
-        data-testid="clearance-status-tag"
-        className={`neo-clearance-tag max-w-[calc(100vw-1.5rem)] ${
-          isThreat
-            ? "neo-clearance-tag--threat border-rose-500/70 text-rose-100"
-            : "neo-clearance-tag--law border-blue-500/65 text-blue-100"
-        }`}
-      >
-        <div className="neo-clearance-spine" aria-hidden="true" />
-        <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
-          <span
-            data-testid="clearance-side-icon"
-            className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 border ${
-              isThreat
-                ? "bg-rose-950/80 border-rose-500/45 text-rose-300"
-                : "bg-blue-950/80 border-blue-500/45 text-blue-300"
-            }`}
-          >
-            {isThreat ? <ThreatBadgeIcon /> : <LawBadgeIcon />}
-          </span>
-          <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight break-words whitespace-normal text-white">
-            {activeTurnLabel}
-          </span>
-        </div>
-        {formattedTurnTimer && (
-          <div
-            data-testid="clearance-timer-slot"
-            className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
-          >
-            <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
-              ТАЙМЕР
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={`turn-${activeTurnTone}-${activeTurnLabel}`}
+          role="status"
+          aria-live="polite"
+          data-testid="clearance-status-tag"
+          initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -10, scale: 0.98 }}
+          animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+          exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: -8, scale: 0.98 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: enterEase }}
+          className={`neo-clearance-tag max-w-[calc(100vw-1.5rem)] ${
+            isThreat
+              ? "neo-clearance-tag--threat border-rose-500/70 text-rose-100"
+              : "neo-clearance-tag--law border-blue-500/65 text-blue-100"
+          }`}
+        >
+          <div className="neo-clearance-spine" aria-hidden="true" />
+          <div className="relative z-10 flex items-center gap-2.5 px-3.5 py-2 min-w-0">
+            <span
+              data-testid="clearance-side-icon"
+              className={`w-7 h-7 rounded-md flex items-center justify-center shrink-0 border ${
+                isThreat
+                  ? "bg-rose-950/80 border-rose-500/45 text-rose-300"
+                  : "bg-blue-950/80 border-blue-500/45 text-blue-300"
+              }`}
+            >
+              {isThreat ? <ThreatBadgeIcon /> : <LawBadgeIcon />}
             </span>
-            <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
-              {formattedTurnTimer}
+            <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight break-words whitespace-normal text-white">
+              {activeTurnLabel}
             </span>
           </div>
-        )}
-      </div>
+          {formattedTurnTimer && (
+            <div
+              data-testid="clearance-timer-slot"
+              className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
+            >
+              <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
+                ТАЙМЕР
+              </span>
+              <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
+                {formattedTurnTimer}
+              </span>
+            </div>
+          )}
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };

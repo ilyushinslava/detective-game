@@ -179,8 +179,10 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
           {/* Прицельный квадрат 240x240 с угловыми скобками видоискателя */}
           <div className="relative w-56 h-56 sm:w-60 sm:h-60 rounded-xl flex items-center justify-center overflow-hidden">
-            {/* Лазерная полоса сканирования */}
-            <div className="absolute inset-x-0 h-0.5 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_rgba(37,99,235,0.9)] animate-scanLaser" />
+            {/* Лазерная полоса сканирования (GPU transform + opacity) */}
+            <div aria-hidden="true" className="absolute inset-0 pointer-events-none animate-scanLaser">
+              <div className="w-full h-0.5 bg-gradient-to-r from-transparent via-blue-500 to-transparent shadow-[0_0_12px_rgba(37,99,235,0.9)]" />
+            </div>
 
             {/* Угловые скобки видоискателя */}
             <span className="neo-vf-corner neo-vf-tl" />

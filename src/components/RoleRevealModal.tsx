@@ -1,5 +1,6 @@
 import { spyGoal, TROPHIES_REQUIRED } from "../constants/gameRules";
 import { useState, useEffect, useRef } from "react";
+import { motion, useReducedMotion } from "framer-motion";
 import { partyService } from "../utils/partyPeer";
 import type {
   Character,
@@ -244,6 +245,7 @@ export const RoleRevealModal = ({
     );
   }
 
+  const shouldReduceMotion = useReducedMotion();
   const isPhaseRed =
     phase === "SECRET_SERVICE_SOLO" ||
     phase === "SPY_P1_PROMPT" ||
@@ -273,6 +275,13 @@ export const RoleRevealModal = ({
         } rounded-neo-panel p-4 sm:p-5 flex flex-col justify-between text-center relative overflow-hidden`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
+        <motion.div
+          key={phase}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="relative z-10 flex flex-col justify-between flex-1 min-h-0 w-full"
+        >
 
         {/* Одиночная Директива "Ноль" */}
         {phase === "SECRET_SERVICE_SOLO" && (
@@ -711,6 +720,7 @@ export const RoleRevealModal = ({
             onConfirmChoices={handleConfirmChoices}
           />
         )}
+        </motion.div>
       </div>
     </div>
   );

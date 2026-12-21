@@ -186,6 +186,7 @@ export const ru = {
     winner: "ПОБЕДИТЕЛЬ",
     defeat: "ПОРАЖЕНИЕ",
     unrevealed: "Не раскрыт",
+    roleReveal: "РАСКРЫТИЕ РОЛЕЙ",
     rematchSwap: "РЕВАНШ: СМЕНА РОЛЕЙ",
     rematchRandom: "РЕВАНШ: СЛУЧАЙНЫЕ РОЛИ",
     rematchSame: "РЕВАНШ: ТЕ ЖЕ РОЛИ",

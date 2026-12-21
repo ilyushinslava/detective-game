@@ -1,5 +1,6 @@
 import { getDefeatLabel } from "../../constants/gameMeta";
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../../types/game';
 import { getKillerRoleName, getDetectiveRoleName, getGameModeTitle } from '../../constants/gameMeta';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
@@ -39,6 +40,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   onRestart,
   onExitToLobby,
 }) => {
+  const shouldReduceMotion = useReducedMotion();
+  const tvCascadeEase = [0.22, 1, 0.36, 1] as const;
   const isKillerWinner = winner === 'KILLER';
   const [rematchRoleAction, setRematchRoleAction] = useState<TvRematchRoleAction>('SWAP');
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
@@ -142,9 +145,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       {/* Центральная триумфальная зона (16:9 без скролла) */}
       <div className="flex-1 flex flex-col justify-center items-center gap-3 lg:gap-4 py-2 relative z-10 w-full max-w-6xl mx-auto min-h-0">
         {/* Акцентная карточка исхода партии */}
-        <div
+        <motion.div
           data-testid="tv-victory-outcome-card"
-          className={`neo-enter-dossier neo-panel relative w-full rounded-neo-panel-large border border-t-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 overflow-hidden shrink-0 ${
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.26, delay: 0, ease: tvCascadeEase }}
+          className={`neo-panel relative w-full rounded-neo-panel-large border border-t-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 overflow-hidden shrink-0 ${
             isKillerWinner
               ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(225,29,72,0.22)]'
               : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(37,99,235,0.22)]'
@@ -210,7 +216,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             </div>
 
             {/* Компактная сводка материалов следствия */}
-            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.24, delay: shouldReduceMotion ? 0 : 0.14, ease: tvCascadeEase }}
+              className="flex items-center gap-2 sm:gap-3 shrink-0"
+            >
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
                 <div className="text-lg lg:text-2xl font-mono font-black text-white leading-tight">{elapsedTime}</div>
                 <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Время</div>
@@ -223,12 +234,17 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 <div className="text-lg lg:text-2xl font-display font-black text-rose-400 leading-tight">{eliminatedCount}</div>
                 <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Устранено</div>
               </div>
-            </div>
+            </motion.div>
           </div>
-        </div>
+        </motion.div>
 
         {/* Симметричная сетка раскрытия ролей (Преступник vs Сыщик) */}
-        <div className="neo-enter-dossier grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]">
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.28, delay: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
+          className="grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]"
+        >
           {/* Левая карточка: Тайная личность преступника */}
           <div
             className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-colors ${
@@ -374,7 +390,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               </div>
             </div>
           </div>
-        </div>
+        </motion.div>
       </div>
 
       {/* Нижняя панель действий (D-Pad TV навигация) */}

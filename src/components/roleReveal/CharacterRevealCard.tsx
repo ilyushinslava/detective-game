@@ -26,17 +26,37 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
     ? "border-rose-500/50 shadow-[0_8px_24px_rgba(0,0,0,0.6)]"
     : "border-blue-500/50 shadow-[0_8px_24px_rgba(0,0,0,0.6)]";
 
+  const canOpenPreview = Boolean(imageAsset && character);
+  const handleOpenPreview = () => {
+    if (imageAsset && character) {
+      onOpenFullscreen({ url: imageAsset, name: character.name, id: character.id });
+    }
+  };
+  const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
+    if (!canOpenPreview) return;
+    if (e.key === "Enter" || e.key === " ") {
+      e.preventDefault();
+      handleOpenPreview();
+    }
+  };
+
   return (
     <div
+      role={canOpenPreview ? "button" : undefined}
+      tabIndex={canOpenPreview ? 0 : undefined}
+      aria-label={canOpenPreview && character ? `Открыть портрет: ${character.name}` : undefined}
       style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
       className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-      } relative w-full border ${border} h-[168px] sm:h-[196px] md:h-[208px] flex-col justify-between p-3.5 sm:p-4 mb-2 select-none shrink-0 cursor-pointer touch-manipulation active:scale-[0.985] group`}
-      onClick={() =>
-        imageAsset &&
-        character &&
-        onOpenFullscreen({ url: imageAsset, name: character.name, id: character.id })
-      }
+      } relative w-full border ${border} h-[168px] sm:h-[196px] md:h-[208px] flex-col justify-between p-3.5 sm:p-4 mb-2 select-none shrink-0 ${
+        canOpenPreview
+          ? `cursor-pointer touch-manipulation active:scale-[0.985] focus-visible:outline-none focus-visible:ring-2 ${
+              isRed ? "focus-visible:ring-rose-400/90" : "focus-visible:ring-blue-400/90"
+            } focus-visible:ring-offset-2 focus-visible:ring-offset-background-main`
+          : ""
+      } group`}
+      onClick={handleOpenPreview}
+      onKeyDown={handleKeyDown}
     >
       <span className="neo-vf-corner neo-vf-tl" />
       <span className="neo-vf-corner neo-vf-tr" />

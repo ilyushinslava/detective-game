@@ -188,6 +188,7 @@ export const en: TranslationSchema = {
     winner: "WINNER",
     defeat: "DEFEAT",
     unrevealed: "Unrevealed",
+    roleReveal: "ROLE REVEAL",
     rematchSwap: "REMATCH (SWAP ROLES)",
     rematchRandom: "REMATCH (RANDOM ROLES)",
     rematchSame: "REMATCH (SAME ROLES)",

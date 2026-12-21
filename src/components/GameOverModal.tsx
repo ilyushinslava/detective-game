@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../types/game';
 import { getKillerRoleName, getDetectiveRoleName } from '../constants/gameMeta';
 import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from './ui/Modal';
@@ -98,6 +98,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onRematchSame,
 }) => {
   useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]', preventInitialScroll: true });
+  const shouldReduceMotion = useReducedMotion();
   const { t } = useTranslation();
   const go = t?.gameOver || {
     protocol: "Протокол закрытия дела",
@@ -110,6 +111,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     winner: "ПОБЕДИТЕЛЬ",
     defeat: "ПОРАЖЕНИЕ",
     unrevealed: "Не раскрыт",
+    roleReveal: "РАСКРЫТИЕ РОЛЕЙ",
     rematchSwap: "РЕВАНШ (СМЕНА РОЛЕЙ)",
     rematchRandom: "РЕВАНШ (СЛУЧАЙНЫЕ РОЛИ)",
     rematchSame: "РЕВАНШ (ТЕ ЖЕ РОЛИ)",
@@ -217,8 +219,11 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         className="game-over-screen items-center p-5 sm:p-8"
       >
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}
-        <div
+        <motion.div
           data-testid="game-over-outcome-card"
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.24, delay: 0, ease: NEO_MODAL_EASE }}
           className={`game-over-outcome-card relative shrink-0 w-full rounded-neo-panel border border-t-2 p-4 sm:p-5 mb-5 flex flex-col items-center text-center overflow-hidden ${
             isKillerWinner
               ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(225,29,72,0.18)]'
@@ -274,7 +279,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             </div>
           )}
 
-          <div className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1">
+          <motion.div
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.22, delay: shouldReduceMotion ? 0 : 0.14, ease: NEO_MODAL_EASE }}
+            className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1"
+          >
             <RatingDeltaBadge
               label={go.rating}
               rating={rating}
@@ -283,39 +293,46 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
               {go.operationTime} <span className="font-mono font-bold text-zinc-100">{elapsedTime}</span>
             </p>
+          </motion.div>
+        </motion.div>
+
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
+          animate={{ opacity: 1, y: 0, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.26, delay: shouldReduceMotion ? 0 : 0.26, ease: NEO_MODAL_EASE }}
+          className="shrink-0 w-full flex flex-col"
+        >
+          <div className="game-over-reveal-label shrink-0 w-full flex items-center justify-between mb-2">
+            <span className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-zinc-400">
+              {go.roleReveal}
+            </span>
           </div>
-        </div>
 
-        <div className="game-over-reveal-label shrink-0 w-full flex items-center justify-between mb-2">
-          <span className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-zinc-400">
-            РАСКРЫТИЕ РОЛЕЙ
-          </span>
-        </div>
-
-        <div className="game-over-participants shrink-0 w-full grid grid-cols-2 gap-3 mb-5 text-left">
-          <GameOverRoleCard
-            char={killer}
-            roleName={killerTitle}
-            isKillerSide={true}
-            isKillerWinner={isKillerWinner}
-            imgUrl={getCharacterImageUrl(killer?.id, characterImages)}
-            winnerLabel={go.winner}
-            defeatLabel={go.defeat}
-            unrevealedLabel={go.unrevealed}
-            onSelectPhoto={setSelectedPhotoChar}
-          />
-          <GameOverRoleCard
-            char={detective}
-            roleName={detectiveTitle}
-            isKillerSide={false}
-            isKillerWinner={isKillerWinner}
-            imgUrl={getCharacterImageUrl(detective?.id, characterImages)}
-            winnerLabel={go.winner}
-            defeatLabel={go.defeat}
-            unrevealedLabel={go.unrevealed}
-            onSelectPhoto={setSelectedPhotoChar}
-          />
-        </div>
+          <div className="game-over-participants shrink-0 w-full grid grid-cols-2 gap-3 mb-5 text-left">
+            <GameOverRoleCard
+              char={killer}
+              roleName={killerTitle}
+              isKillerSide={true}
+              isKillerWinner={isKillerWinner}
+              imgUrl={getCharacterImageUrl(killer?.id, characterImages)}
+              winnerLabel={go.winner}
+              defeatLabel={go.defeat}
+              unrevealedLabel={go.unrevealed}
+              onSelectPhoto={setSelectedPhotoChar}
+            />
+            <GameOverRoleCard
+              char={detective}
+              roleName={detectiveTitle}
+              isKillerSide={false}
+              isKillerWinner={isKillerWinner}
+              imgUrl={getCharacterImageUrl(detective?.id, characterImages)}
+              winnerLabel={go.winner}
+              defeatLabel={go.defeat}
+              unrevealedLabel={go.unrevealed}
+              onSelectPhoto={setSelectedPhotoChar}
+            />
+          </div>
+        </motion.div>
 
         <div className="game-over-actions shrink-0 neo-dossier-perforation w-full pt-4">
           <GameOverActions

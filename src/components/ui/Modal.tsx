@@ -5,6 +5,23 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
 export const NEO_MODAL_DURATION = 0.24;
 
+const FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
+
+const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
+  Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
+    (el) =>
+      !el.hasAttribute('hidden') &&
+      el.getAttribute('aria-hidden') !== 'true' &&
+      el.getAttribute('tabindex') !== '-1'
+  );
+
 export interface ModalProps {
   isOpen: boolean;
   onClose?: () => void;
@@ -47,12 +64,25 @@ export const Modal: React.FC<ModalProps> = ({
   const transitionDuration = shouldReduceMotion ? 0 : NEO_MODAL_DURATION;
   const modalTransition = { duration: transitionDuration, ease: NEO_MODAL_EASE };
   const titleId = useId();
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
+    const rafId = window.requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (document.activeElement && dialog.contains(document.activeElement)) return;
+      const focusables = getFocusableElements(dialog);
+      if (focusables.length > 0) {
+        focusables[0].focus({ preventScroll: true });
+      } else {
+        dialog.focus({ preventScroll: true });
+      }
+    });
     return () => {
+      window.cancelAnimationFrame(rafId);
       if (previousFocusRef.current && previousFocusRef.current.isConnected) {
         previousFocusRef.current.focus();
       }
@@ -60,12 +90,35 @@ export const Modal: React.FC<ModalProps> = ({
   }, [isOpen]);
 
   useEffect(() => {
-    if (!isOpen || !onClose) return;
+    if (!isOpen) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      if (e.key === 'Escape' && onClose) {
         e.preventDefault();
         e.stopPropagation();
         onClose();
+        return;
+      }
+      if (e.key === 'Tab') {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusables = getFocusableElements(dialog);
+        if (focusables.length === 0) {
+          e.preventDefault();
+          dialog.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (!dialog.contains(active) || active === first || active === dialog) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (!dialog.contains(active) || active === last) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
       }
     };
     window.addEventListener('keydown', handleKeyDown);
@@ -96,6 +149,8 @@ export const Modal: React.FC<ModalProps> = ({
           onPointerUp={(e) => e.stopPropagation()}
         >
           <motion.div
+            ref={dialogRef}
+            tabIndex={-1}
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}

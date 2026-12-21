@@ -371,7 +371,8 @@ export default class GameRoomServer implements RoomContext {
   ownsTurn(clientId: string): boolean {
     const game = this.state.gameState;
     if (!game || !this.state.players[clientId]) return false;
-    return game.mode === "SECRET_SERVICE" && !this.state.isPassAndPlay
+    if (this.isTvParty && this.state.isPassAndPlay) return true;
+    return game.mode === "SECRET_SERVICE"
       ? this.playerIndex(clientId) === (game.activeSpyIndex ?? 0)
       : game.currentTurn === this.state.players[clientId].role;
   }
@@ -757,9 +758,10 @@ export default class GameRoomServer implements RoomContext {
           this.broadcastStatus();
         });
       } else {
-        const hostId = Object.keys(this.state.players)[0];
-        const hostPlayer = hostId ? this.state.players[hostId] : null;
-        const hostIsKiller = randomRoles ? Math.random() < 0.5 : true;
+        const players = Object.values(this.state.players);
+        const hostPlayer = players.find((player) => player.isHost) ?? players[0];
+        const distribution = this.state.roleDistribution ?? (randomRoles ? "RANDOM" : "HOST_KILLER");
+        const hostIsKiller = distribution === "RANDOM" ? Math.random() < 0.5 : distribution === "HOST_KILLER";
         if (hostPlayer) {
           hostPlayer.role = hostIsKiller ? "KILLER" : "DETECTIVE";
         }

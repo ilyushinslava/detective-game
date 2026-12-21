@@ -147,12 +147,59 @@ describe("TV Party: запуск и жизнь лобби", () => {
     rejected();
     const guest = connect("guest", "CONTROLLER");
     rejected();
+    rejected({ isPassAndPlay: true });
     action(guest, "PLAYER_READY");
     disconnect(guest);
     rejected();
+    rejected({ isPassAndPlay: true });
+    expect(server.disconnectTimers.has("guest")).toBe(true);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+    expect(server.disconnectTimers.size).toBe(0);
+    expect(Object.keys(server.state.players)).toEqual(["host"]);
     action(tv, "START_MATCH", { isPassAndPlay: true });
     expect(server.state.status).toBe("PLAYING");
     expect(server.state.isPassAndPlay).toBe(true);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS + 1);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.gameState?.winner).toBeNull();
+  });
+
+  it("останавливает таймер на ходе второй роли и возвращает обе роли единственному пульту", () => {
+    const tv = connect("tv", "TV_DISPLAY");
+    const phone = connect("phone", "CONTROLLER");
+    const authToken = message(phone, "AUTH_TOKEN").authToken;
+    action(tv, "START_MATCH", { isPassAndPlay: true });
+    action(phone, "SHIFT_BOARD", { shiftType: "ROW", index: 0, direction: "FORWARD" });
+    expect(server.state.gameState?.currentTurn).toBe("DETECTIVE");
+    expect(server.ownsTurn("phone")).toBe(true);
+    disconnect(phone);
+    expect(server.turnTimerState.isPaused).toBe(true);
+    const remaining = server.turnTimerState.remainingMs;
+    vi.advanceTimersByTime(5000);
+    const restored = connect("restored", "CONTROLLER", { clientId: "phone", authToken });
+    expect(message(restored, "SESSION_RESTORED")).toMatchObject({
+      turnTimerPaused: false, turnRemainingMs: remaining,
+      gameState: { currentTurn: "DETECTIVE", killerSecretId: null, detectiveSecretId: expect.any(String) },
+    });
+    expect(server.disconnectTimers.size).toBe(0);
+    action(restored, "SHIFT_BOARD", { shiftType: "ROW", index: 1, direction: "FORWARD" });
+    expect(server.state.gameState).toMatchObject({ currentTurn: "KILLER", turnCount: 2 });
+    expect(server.ownsTurn("phone")).toBe(true);
+  });
+
+  it("после смены распределения ролей ТВ ждёт повторной готовности обоих пультов", () => {
+    const tv = connect("tv", "TV_DISPLAY");
+    const phones = [connect("a", "CONTROLLER"), connect("b", "CONTROLLER")];
+    phones.forEach(phone => action(phone, "PLAYER_READY"));
+    action(tv, "CHANGE_SETTINGS", { roleDistribution: "HOST_DETECTIVE" });
+    expect(server.state.readyClients.size).toBe(0);
+    expect(server.state.players.a.role).toBe("DETECTIVE");
+    expect(server.state.players.b.role).toBe("KILLER");
+    action(tv, "START_MATCH");
+    expect(server.state.status).toBe("WAITING");
+    phones.forEach(phone => action(phone, "PLAYER_READY"));
+    action(tv, "START_MATCH");
+    expect(server.state.status).toBe("PLAYING");
   });
 
   it("не даёт заменить ТВ по одному clientId и принимает исходный токен при возврате", () => {

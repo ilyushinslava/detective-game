@@ -1,6 +1,7 @@
 // src/server/lobby.ts
 import { normalizeMorse } from "../utils/morse";
 import type { MorseCandidate } from "../types/multiplayer";
+import type { RoomContext } from "./roomBroadcast";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
 import { SlidingWindowRateLimiter, getClientIpFromRequest } from "./rateLimit";
 
@@ -42,6 +43,28 @@ export function maskPrivateRoomMeta(room: PublicRoomMeta): Partial<PublicRoomMet
   if (!room.isPrivate) return room;
   const { roomCode: _roomCode, morseCode: _morseCode, ...rest } = room;
   return rest;
+}
+
+/** После выхода игрока объявление могло исчезнуть вместе с началом матча. */
+export function restoreWaitingListing(ctx: RoomContext): void {
+  if (ctx.isTvParty) return;
+  const players = Object.values(ctx.state.players);
+  const host = players.find((player) => player.isHost) ?? players[0];
+  const roomCode = ctx.getRoomCode();
+  const isPrivate = Boolean(ctx.state.isPrivate);
+  publicRoomsRegistry.set(roomCode, {
+    roomCode,
+    morseCode: ctx.getMorseCode(),
+    mode: ctx.state.mode,
+    hostName: host?.nickname || "Хост",
+    status: "WAITING",
+    playersCount: players.length,
+    maxPlayers: ctx.getMaxPlayersForMode(ctx.state.mode),
+    bet: ctx.state.bet ?? 250,
+    isPrivate,
+    privateJoinId: isPrivate ? (publicRoomsRegistry.get(roomCode)?.privateJoinId ?? crypto.randomUUID()) : undefined,
+    updatedAt: Date.now(),
+  });
 }
 
 export function pruneStaleRooms(

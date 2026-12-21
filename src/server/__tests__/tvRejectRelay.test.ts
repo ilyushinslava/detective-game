@@ -158,7 +158,7 @@ describe("Запуск с общего экрана TV Party", () => {
     expect(messagesOfType(tvConn, "ACTION_REJECTED")).toHaveLength(3);
   });
 
-  it("обновляет состав на ТВ и оставшемся телефоне и запускает Pass & Play с одним пультом", () => {
+  it("обновляет состав на ТВ и оставшемся телефоне и защищает место отключённого пульта", () => {
     const { server, hostConn, guestConn, tvConn } = createRoomWithTv();
     const lastStatus = () => messagesOfType(tvConn, "ROOM_STATUS").at(-1);
     server.broadcastStatus();
@@ -180,8 +180,9 @@ describe("Запуск с общего экрана TV Party", () => {
       }
     }
     server.onMessage(JSON.stringify({ type: "START_MATCH", payload: { isPassAndPlay: true } }), tvConn);
-    expect(server.state.status).toBe("PLAYING");
-    expect(server.state.isPassAndPlay).toBe(true);
+    expect(messagesOfType(tvConn, "ACTION_REJECTED").at(-1)?.reason).toBe("INVALID_PHASE");
+    expect(server.state.status).toBe("WAITING");
+    expect(server.state.isPassAndPlay).toBe(false);
   });
 });
 

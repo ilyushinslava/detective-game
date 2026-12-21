@@ -3,6 +3,7 @@
 // Инвариант: один authToken = ровно один активный сокет; stale-close замещённого
 // сокета не меняет состояние новой сессии; границы grace/dual-disconnect защищены.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { listNetworkRooms } from "../lobby";
 import GameRoomServer, {
   DISCONNECT_GRACE_PERIOD_MS,
   publicRoomsRegistry,
@@ -93,6 +94,94 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
       guestToken: server.state.players["c_guest"].authToken as string,
     };
   };
+
+  it.each(["выход", "обрыв"])("сохраняет приватность и ставку после ухода гостя (%s)", (reason) => {
+    const host = createMockConn("host");
+    const guest = createMockConn("guest");
+    connections.push(host, guest);
+    connect(host, { clientId: "h", isHost: "true", isPrivate: "true", bet: "725" });
+    const morse = server.getMorseCode();
+    const privateJoinId = publicRoomsRegistry.get(roomId)?.privateJoinId;
+    connect(guest, { clientId: "g", morse });
+    expect(server.state.status).toBe("READY_TO_START");
+    if (reason === "выход") {
+      server.onMessage(JSON.stringify({ type: "PLAYER_LEFT_EXPLICIT" }), guest);
+    } else {
+      server.onClose(guest);
+      vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+    }
+    expect(publicRoomsRegistry.get(roomId)).toMatchObject({
+      isPrivate: true, privateJoinId, bet: 725, morseCode: morse, status: "WAITING", playersCount: 1,
+    });
+    const [listed] = listNetworkRooms(true);
+    expect(listed).toMatchObject({ isPrivate: true, bet: 725 });
+    expect(listed).not.toHaveProperty("roomCode");
+    expect(listed).not.toHaveProperty("morseCode");
+    connect(createMockConn("next"), { clientId: "next", morse });
+    expect(server.state.gameState).toMatchObject({ matchBet: 725, matchPot: 1450 });
+  });
+
+  it.each([2, 3, 4])("раздаёт каждому из %i агентов своё место и один секрет в реванше", (count) => {
+    const players = Array.from({ length: count }, (_, i) => createMockConn(`spy${i}`));
+    const send = (conn: typeof players[number], type: string, payload?: object) =>
+      server.onMessage(JSON.stringify({ type, payload }), conn);
+    for (const [i, conn] of players.entries()) {
+      connections.push(conn);
+      connect(conn, { clientId: conn.id, mode: "SECRET_SERVICE", isHost: String(i === 0), bet: "400" });
+    }
+    players.forEach(conn => send(conn, "PLAYER_READY"));
+    expect(server.state.status).toBe("PLAYING");
+    const previous = server.state.gameState!;
+    previous.winner = "KILLER";
+    previous.spies![0].trophies = previous.spyTargetTrophies!;
+    server.state.status = "FINISHED";
+    send(players[0], "REQUEST_RESTART", { rematchMode: "SWAP" });
+    send(players[1], "CONFIRM_RESTART");
+    const next = server.state.gameState!;
+    expect(server.state.status).toBe("READY_TO_START");
+    expect(server.state.readyClients.size).toBe(0);
+    expect(players.map(conn => server.state.players[conn.id].role)).toEqual(
+      count === 2 ? ["DETECTIVE", "KILLER"] : ["KILLER", ...Array(count - 1).fill("DETECTIVE")],
+    );
+    expect(next).toMatchObject({
+      activeSpyIndex: 0, winner: null, spyTargetTrophies: count === 3 ? 4 : 3, matchPot: count * 400,
+    });
+    expect(next.spies?.map(spy => spy.trophies)).toEqual(Array(count).fill(0));
+    expect(new Set(next.spies?.map(spy => spy.secretId)).size).toBe(count);
+    players.forEach((conn, index) => {
+      const state = findAllMsgs(conn, "STATE_UPDATE").at(-1).state;
+      expect(state.mySpyIndex).toBe(index);
+      expect(state.spies.map((spy: { secretId: string | null }) => spy.secretId))
+        .toEqual(next.spies!.map((spy, i) => i === index ? spy.secretId : null));
+      send(conn, "PLAYER_READY");
+    });
+    expect(server.state.status).toBe("PLAYING");
+    for (const [index, conn] of players.entries()) {
+      expect(server.ownsTurn(conn.id)).toBe(true);
+      send(conn, "INTERROGATE", { targetId: next.spies![index].secretId });
+    }
+    expect(server.state.gameState?.turnCount).toBe(count);
+  });
+
+  it("после смены ролей заново раздаёт секреты и ждёт повторной готовности", () => {
+    const { hostConn, guestConn } = createTwoPlayers();
+    const previous = server.state.gameState;
+    const ready = JSON.stringify({ type: "PLAYER_READY" });
+    server.onMessage(ready, guestConn);
+    const settings = JSON.stringify({ type: "CHANGE_SETTINGS", payload: { roleDistribution: "HOST_DETECTIVE" } });
+    server.onMessage(settings, hostConn);
+    expect(server.state.readyClients.size).toBe(0);
+    expect(server.state.gameState).not.toBe(previous);
+    const host = findAllMsgs(hostConn, "STATE_UPDATE").at(-1);
+    const guest = findAllMsgs(guestConn, "STATE_UPDATE").at(-1);
+    expect(host).toMatchObject({ role: "DETECTIVE", state: { killerSecretId: null, detectiveSecretId: expect.any(String) } });
+    expect(guest).toMatchObject({ role: "KILLER", state: { detectiveSecretId: null, killerSecretId: expect.any(String) } });
+    server.onMessage(ready, hostConn);
+    server.onMessage(settings, hostConn);
+    expect(server.state.status).toBe("READY_TO_START");
+    server.onMessage(ready, guestConn);
+    expect(server.state.status).toBe("PLAYING");
+  });
 
   it("F5 в лобби, при раздаче, после обвинения, на итогах и перед реваншем", () => {
     let host = createMockConn("host");

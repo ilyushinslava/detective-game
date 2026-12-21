@@ -33,6 +33,7 @@ jobs:
         run: |
           npx tsc --noEmit
           npx tsc --noEmit -p tsconfig.app.json
+          npm run check:worker
 
       - name: Run Vitest Suite
         run: npx vitest run
@@ -67,6 +68,17 @@ jobs:
           cache: npm
       - run: npm ci
 
+      - name: Read installed Playwright version
+        id: playwright
+        run: node -p "'version=' + require('@playwright/test/package.json').version" >> "$GITHUB_OUTPUT"
+
+      - name: Cache Chromium headless shell
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/ms-playwright
+          key: playwright-chromium-shell-${{ runner.os }}-${{ runner.arch }}-${{ steps.playwright.outputs.version }}
+
+      # Системные библиотеки нужны и при попадании в кэш. Установленный браузер Playwright пропускает.
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps --only-shell chromium
 

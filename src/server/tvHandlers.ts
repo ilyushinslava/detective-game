@@ -222,10 +222,11 @@ export function handleTvControlAction(
   }
 
   if (action.type === "TV_CONFIRM_RESTART") {
+    const playerIds = Object.keys(ctx.state.players);
     if (ctx.isTvParty && (
       (ctx.state.status !== "PLAYING" && ctx.state.status !== "FINISHED") ||
-      Object.values(ctx.state.players).filter((participant) => !participant.isDisconnected).length <
-        (ctx.state.isPassAndPlay ? 1 : 2)
+      playerIds.some((id) => ctx.state.players[id].isDisconnected) ||
+      (ctx.state.isPassAndPlay ? playerIds.length !== 1 : playerIds.length < 2)
     )) {
       sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
       return true;
@@ -237,8 +238,7 @@ export function handleTvControlAction(
       return true;
     }
     const roleAction = action.payload?.roleAction || "SAME";
-    const playerIds = Object.keys(ctx.state.players || {});
-    if (playerIds.length >= 2 && roleAction === "SWAP") {
+    if (playerIds.length === 2 && roleAction === "SWAP") {
       const prevRole0 = ctx.state.players[playerIds[0]].role;
       ctx.state.players[playerIds[0]].role = prevRole0 === "KILLER" ? "DETECTIVE" : "KILLER";
       ctx.state.players[playerIds[1]].role = prevRole0 === "KILLER" ? "KILLER" : "DETECTIVE";
@@ -291,6 +291,7 @@ export function handleTvControlAction(
     ctx.matchId = undefined;
     ctx.seats.clear();
     ctx.state.status = "WAITING";
+    ctx.state.isPassAndPlay = false;
     ctx.state.readyClients.clear();
     ctx.state.gameState = null;
     ctx.broadcastStatus();

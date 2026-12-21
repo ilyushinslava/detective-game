@@ -3,7 +3,7 @@ import type { GameState, Role } from "../types/game";
 import { didAdvanceTurn } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
-import { publicRoomsRegistry, unregisterRoom } from "./lobby";
+import { restoreWaitingListing, unregisterRoom } from "./lobby";
 import type { RoomContext } from "./roomBroadcast";
 
 export const EMPTY_ROOM_MS = 90_000;
@@ -229,20 +229,7 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
     } else {
       ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
       ctx.state.status = "WAITING";
-      const hostPlayer =
-        remainingPlayers.find((p) => p.isHost) ||
-        remainingPlayers[0];
-      if (!ctx.isTvParty) publicRoomsRegistry.set(roomCode, {
-        roomCode,
-        morseCode: ctx.getMorseCode(),
-        mode: ctx.state.mode,
-        hostName: hostPlayer?.nickname || "Хост",
-        status: "WAITING",
-        playersCount: 1,
-        maxPlayers: 2,
-        bet: 250,
-        updatedAt: Date.now(),
-      });
+      restoreWaitingListing(ctx);
     }
     ctx.broadcastStatus();
   }

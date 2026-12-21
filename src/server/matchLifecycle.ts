@@ -3,7 +3,7 @@ import { spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
 import { guestRegistry } from "../utils/guestManager";
-import { publicRoomsRegistry, unregisterRoom } from "./lobby";
+import { publicRoomsRegistry, restoreWaitingListing, unregisterRoom } from "./lobby";
 import type { MatchIdentity, MatchResult } from "./matchResults";
 import { getRoomConnections, type RoomContext } from "./roomBroadcast";
 import type { PlayerInfo } from "./index";
@@ -244,18 +244,7 @@ export function handleInitRoom(
   const mode = action.payload?.mode || ctx.state.mode || "MANIAC_VS_OPERATIVE";
   ctx.state.mode = mode;
   if (!ctx.state.gameState || ctx.state.gameState.mode !== mode) {
-    ctx.state.readyClients.clear();
-    ctx.state.gameState = createInitialState(
-      mode,
-      "ONLINE",
-      "KILLER",
-      2,
-      undefined,
-      16
-    );
-    const currentBet = ctx.state.bet || 250;
-    ctx.state.gameState.matchBet = currentBet;
-    ctx.state.gameState.matchPot = currentBet * 2;
+    ctx.state.gameState = dealLobbyMatch(ctx);
   }
   ctx.broadcastStatus();
   ctx.broadcastState();
@@ -332,21 +321,19 @@ export function handlePlayerLeftExplicit(
 
   ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
   ctx.state.status = "WAITING";
-  const hostPlayer =
-    remainingPlayers.find((p) => p.isHost) ||
-    remainingPlayers[0];
-  if (!ctx.isTvParty) publicRoomsRegistry.set(roomCode, {
-    roomCode,
-    morseCode: ctx.getMorseCode(),
-    mode: ctx.state.mode,
-    hostName: hostPlayer?.nickname || "Хост",
-    status: "WAITING",
-    playersCount: 1,
-    maxPlayers: 2,
-    bet: 250,
-    updatedAt: Date.now(),
-  });
+  restoreWaitingListing(ctx);
   ctx.broadcastStatus();
+}
+
+function dealLobbyMatch(ctx: RoomContext): GameState {
+  const count = Math.max(2, Object.keys(ctx.state.players).length);
+  // До следующего beginMatch маскировка использует порядок нового состава.
+  ctx.seats.clear();
+  ctx.state.readyClients.clear();
+  const game = createInitialState(ctx.state.mode, "ONLINE", "KILLER", count, undefined, 16);
+  game.matchBet = ctx.state.bet ?? 250;
+  game.matchPot = game.matchBet * count;
+  return game;
 }
 
 export function handleRestartFlow(
@@ -420,9 +407,14 @@ export function handleRestartFlow(
     }
     ctx.state.restartRequestedBy = null;
     const playerIds = Object.keys(ctx.state.players || {});
-    if (playerIds.length >= 2) {
-      const mode = ctx.state.pendingRematchMode;
-      ctx.state.pendingRematchMode = undefined;
+    const mode = ctx.state.pendingRematchMode;
+    ctx.state.pendingRematchMode = undefined;
+    if (ctx.state.mode === "SECRET_SERVICE" && playerIds.length > 2) {
+      // Как в spyCatch, роль кодирует первое место и остальные, ход задаёт activeSpyIndex.
+      playerIds.forEach((id, index) => {
+        ctx.state.players[id].role = index === 0 ? "KILLER" : "DETECTIVE";
+      });
+    } else if (playerIds.length === 2) {
       if (mode === "RANDOM") {
         const firstIsKiller = Math.random() < 0.5;
         ctx.state.players[playerIds[0]].role = firstIsKiller ? "KILLER" : "DETECTIVE";
@@ -435,19 +427,7 @@ export function handleRestartFlow(
     }
     ctx.state.status = "READY_TO_START";
     ctx.rematchReady = Boolean(ctx.matchFormat);
-    ctx.state.readyClients.clear();
-    ctx.state.gameState = createInitialState(
-      ctx.state.mode,
-      "ONLINE",
-      "KILLER",
-      2,
-      undefined,
-      16
-    );
-    const currentBet = ctx.state.bet || 250;
-    const playersCount = Math.max(2, Object.keys(ctx.state.players).length);
-    ctx.state.gameState.matchBet = currentBet;
-    ctx.state.gameState.matchPot = currentBet * playersCount;
+    ctx.state.gameState = dealLobbyMatch(ctx);
     ctx.broadcastStatus();
     ctx.broadcastState();
     return true;
@@ -476,25 +456,23 @@ export function handleChangeSettings(
     } catch (_err) {}
     return;
   }
+  const distribution = action.payload?.roleDistribution;
+  if (distribution !== undefined && !["HOST_KILLER", "HOST_DETECTIVE", "RANDOM"].includes(distribution)) {
+    sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_ROLE_DISTRIBUTION" }));
+    return;
+  }
+  const distributionChanged = distribution !== undefined && distribution !== ctx.state.roleDistribution;
   const modeChanged = action.payload?.mode && action.payload.mode !== ctx.state.mode;
   if (modeChanged) {
     ctx.state.mode = action.payload.mode;
     const listing = publicRoomsRegistry.get(ctx.getRoomCode());
     if (listing) listing.mode = ctx.state.mode;
-    if (!ctx.isTvParty && ctx.state.gameState) {
-      ctx.state.readyClients.clear();
-      const { matchBet, matchPot } = ctx.state.gameState;
-      ctx.state.gameState = {
-        ...createInitialState(ctx.state.mode, "ONLINE", "KILLER", Object.keys(ctx.state.players).length, undefined, 16),
-        matchBet, matchPot,
-      };
-    }
   }
-  if (action.payload?.roleDistribution) {
-    ctx.state.roleDistribution = action.payload.roleDistribution;
+  if (distributionChanged) {
+    ctx.state.roleDistribution = distribution;
     const playerIds = Object.keys(ctx.state.players);
-    const hostId = playerIds.find((id) => ctx.state.players[id].isHost);
-    const guestId = playerIds.find((id) => !ctx.state.players[id].isHost);
+    const hostId = playerIds.find((id) => ctx.state.players[id].isHost) ?? playerIds[0];
+    const guestId = playerIds.find((id) => id !== hostId);
     if (hostId && guestId) {
       if (ctx.state.roleDistribution === "HOST_KILLER") {
         ctx.state.players[hostId].role = "KILLER";
@@ -509,15 +487,24 @@ export function handleChangeSettings(
       }
     }
   }
+  const changed = modeChanged || distributionChanged;
+  if (changed) {
+    if (ctx.isTvParty) {
+      ctx.state.readyClients.clear();
+      ctx.state.status = "WAITING";
+    } else {
+      ctx.state.gameState = dealLobbyMatch(ctx);
+    }
+  }
   ctx.broadcastStatus();
-  if (modeChanged && !ctx.isTvParty && ctx.state.gameState) ctx.broadcastState();
+  if (changed && !ctx.isTvParty) ctx.broadcastState();
 }
 
 function readyRoster(ctx: RoomContext, sharedPhone = false): boolean {
   const players = Object.entries(ctx.state.players);
   if (!Object.values(GAME_MODES).includes(ctx.state.mode) ||
       players.length > ctx.getMaxPlayersForMode(ctx.state.mode)) return false;
-  if (sharedPhone) return players.some(([, p]) => !p.isDisconnected);
+  if (sharedPhone) return players.length === 1 && !players[0][1].isDisconnected;
   return players.length >= 2 && players.every(([id, p]) =>
     !p.isDisconnected && ctx.state.readyClients.has(id));
 }

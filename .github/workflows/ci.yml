@@ -12,7 +12,7 @@ concurrency:
 
 jobs:
   validate-and-build:
-    name: Typecheck, Test & Build
+    name: TypeScript, Vitest & PWA
     runs-on: ubuntu-latest
     timeout-minutes: 15
 
@@ -40,34 +40,65 @@ jobs:
       - name: Build Production PWA Bundle
         run: npm run build
 
+  playwright:
+    name: Playwright (${{ matrix.suite }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      ACCEPTANCE_PORT: '28799'
+      VITE_SUPABASE_URL: ''
+      VITE_SUPABASE_ANON_KEY: ''
+      SUPABASE_URL: ''
+      SUPABASE_ANON_KEY: ''
+      SUPABASE_SERVICE_ROLE_KEY: ''
+      STANDALONE_SUPABASE_URL: ''
+      STANDALONE_SUPABASE_PUBLIC_KEY: ''
+      STANDALONE_SUPABASE_SERVICE_ROLE_KEY: ''
+    strategy:
+      fail-fast: false
+      matrix:
+        suite: [browser, acceptance]
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+
       - name: Install Chromium for Playwright
         run: npx playwright install --with-deps --only-shell chromium
 
       - name: Run Browser E2E Tests
+        if: matrix.suite == 'browser'
         run: npm run test:e2e
 
-      - name: Build standalone and run acceptance tests
-        env:
-          ACCEPTANCE_PORT: '28799'
-          VITE_SUPABASE_URL: ''
-          VITE_SUPABASE_ANON_KEY: ''
-          SUPABASE_URL: ''
-          SUPABASE_ANON_KEY: ''
-          SUPABASE_SERVICE_ROLE_KEY: ''
-          STANDALONE_SUPABASE_URL: ''
-          STANDALONE_SUPABASE_PUBLIC_KEY: ''
-          STANDALONE_SUPABASE_SERVICE_ROLE_KEY: ''
-        run: |
-          npm run build:standalone
-          npm run test:e2e:acceptance
+      - name: Build standalone
+        if: matrix.suite == 'acceptance'
+        run: npm run build:standalone
+
+      - name: Run standalone acceptance tests
+        if: matrix.suite == 'acceptance'
+        run: npm run test:e2e:acceptance
 
       - name: Upload Playwright Report on Failure
         if: failure()
         uses: actions/upload-artifact@v4
         with:
-          name: playwright-report
+          name: playwright-report-${{ matrix.suite }}
           path: |
             playwright-report/
             playwright-report-acceptance/
             test-results/
           if-no-files-found: ignore
+
+  required:
+    name: Typecheck, Test & Build
+    needs: [validate-and-build, playwright]
+    if: always()
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require all checks to pass
+        run: |
+          test "${{ needs.validate-and-build.result }}" = success
+          test "${{ needs.playwright.result }}" = success

@@ -66,7 +66,8 @@ test("Standalone keeps verified and claimed seats through reconnect and process 
     await packet(guest, "AUTH_TOKEN");
     await send(host, { type: "MATCH_IDENTITY", round, token: token(profileA), profileId: profileB });
     expect(await packet(host, "MATCH_IDENTITY_STATUS")).toMatchObject({ status: "verified", round });
-    await send(host, { type: "START_MATCH" });
+    await send(host, { type: "PLAYER_READY" });
+    await send(guest, { type: "PLAYER_READY" });
     const hostSeat = await packet(host, "MATCH_RECOVERY");
     const guestSeat = await packet(guest, "MATCH_RECOVERY");
 

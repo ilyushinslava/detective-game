@@ -370,7 +370,7 @@ test("Список столов показывает сетевой сбой и 
     await guest.page.screenshot({ path: testInfo.outputPath("menu-touch-targets.png"), animations: "disabled" });
     await openTables(guest, true);
     const error = guest.page.getByRole("alert").filter({ hasText: "Не удалось загрузить список столов" });
-    const empty = guest.page.getByText("Открытых комнат не найдено");
+    const empty = guest.page.getByText("Нет активных столов", { exact: true });
     const retry = guest.page.getByRole("button", { name: "Повторить загрузку" });
     await expect(error).toBeVisible();
     await expect(empty).toBeHidden();

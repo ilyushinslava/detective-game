@@ -52,7 +52,9 @@ test("оба места восстанавливают технический и
       }, index);
       await expect.poll(() => page.evaluate(() => window.packets.some((packet) => packet.type === "AUTH_TOKEN"))).toBe(true);
     }
-    await pages[0].evaluate(() => window.gameSocket.send(JSON.stringify({ type: "START_MATCH" })));
+    for (const page of pages) {
+      await page.evaluate(() => window.gameSocket.send(JSON.stringify({ type: "PLAYER_READY" })));
+    }
     const credentials = [];
     for (const page of pages) {
       await expect.poll(() => page.evaluate(() => window.packets.some((packet) => packet.type === "MATCH_RECOVERY"))).toBe(true);

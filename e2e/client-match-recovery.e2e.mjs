@@ -126,10 +126,10 @@ test("восстанавливает оба места после выхода C
     const guest = await guestContext.newPage();
     await prepare(host, running.port, 0);
     await prepare(guest, running.port, 1);
-    await host.evaluate(async () => {
+    await Promise.all([host, guest].map(page => page.evaluate(async () => {
       const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
-      partyService.sendAction({ type: "START_MATCH" });
-    });
+      partyService.sendAction({ type: "PLAYER_READY" });
+    })));
     await expect.poll(() => pending(host)).toHaveLength(1);
     await expect.poll(() => pending(guest)).toHaveLength(1);
     const [hostSeat] = await pending(host);

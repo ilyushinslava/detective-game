@@ -66,9 +66,14 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
         expect(badgeY).toEqual([badgeY[0], badgeY[0], badgeY[0]]);
         expect(badgeY[0]).toBeGreaterThan(0);
 
-        const qr = tv.locator(".neo-dossier-folder svg[width='260'][height='260']");
+        const qr = tv.locator(".neo-dossier-folder svg[width='320'][height='320']");
         await expect(qr).toBeVisible();
-        expect(await qr.boundingBox()).toMatchObject({ width: 260, height: 260 });
+        // TvLobbyView ограничивает размер QR по высоте экрана на xl и 2xl.
+        const side = viewport.width === 1280 ? Math.min(264, viewport.height * 0.34)
+          : Math.min(320, viewport.height * 0.38);
+        const box = await qr.boundingBox();
+        expect(box.width).toBeCloseTo(side, 1);
+        expect(box.height).toBeCloseTo(side, 1);
         const morse = tv.getByRole("img", { name: /^[.-]{7}$/ });
         await expect(morse.locator(":scope > div")).toHaveCount(7);
         expect(await qr.evaluate((code) => {
@@ -86,7 +91,16 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
 
         if (enabled) {
           await expect(start.locator("kbd")).toHaveText("ENTER");
-          await expect(start.locator("kbd")).toHaveCSS("font-family", /JetBrains Mono/);
+          const fonts = await start.locator("kbd").evaluate(el => {
+            const style = getComputedStyle(el);
+            const families = value => value.split(",").map(font => font.trim().replace(/^"|"$/g, ""));
+            return {
+              actual: families(style.fontFamily),
+              expected: families(style.getPropertyValue("--neo-font-tv-key")),
+            };
+          });
+          expect(fonts.expected[0]).toBeTruthy();
+          expect(fonts.actual).toEqual(fonts.expected);
           await expect(start).toHaveCSS("font-family", /Oswald/);
           await expect(start).toHaveCSS("background-image", /linear-gradient/);
         }

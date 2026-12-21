@@ -28,9 +28,9 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768
       await expect(page.getByRole("button", { name: /Создать партию/ })).toBeInViewport({ ratio: 1 });
       await expectNoDocumentScroll(page);
       await privateRooms.tap();
-      await expect(page.getByText("Приватных комнат не найдено")).toBeVisible();
+      await expect(page.getByText("Нет приватных столов", { exact: true })).toBeVisible();
       await openRooms.tap();
-      await expect(page.getByText("Открытых комнат не найдено")).toBeVisible();
+      await expect(page.getByText("Нет активных столов", { exact: true })).toBeVisible();
 
       const friends = page.getByRole("button", { name: "Друзья", exact: true });
       const demo = page.getByTitle("Переключить тестовые столы");

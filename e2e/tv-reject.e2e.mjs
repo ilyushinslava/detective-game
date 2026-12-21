@@ -62,7 +62,12 @@ async function expectDesktopMatchGeometry(page) {
   try {
     for (const [width, height] of [[1280, 720], [1920, 1080], [2560, 1440]]) {
       await page.setViewportSize({ width, height });
-      for (const name of [/^Заново$/i, /^Правила и роли$/i, /^Задержание$/i, /^Досье \(/i]) {
+      for (const name of [
+        /^Перезапустить партию$/i,
+        /^Правила и роли$/i,
+        /^Задержание(?:\s*(?:Ход соперника|Выберите цель))?$/i,
+        /^Досье \(\d+\)$/i,
+      ]) {
         await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       }
       const match = page.locator(".mobile-match");

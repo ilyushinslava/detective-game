@@ -43,7 +43,8 @@ jobs:
   playwright:
     name: Playwright (${{ matrix.suite }})
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    # Браузерные сценарии идут в один поток. Лимит включает установку Chromium и выгрузку трассировок.
+    timeout-minutes: ${{ matrix.suite == 'browser' && 25 || 15 }}
     env:
       ACCEPTANCE_PORT: '28799'
       VITE_SUPABASE_URL: ''

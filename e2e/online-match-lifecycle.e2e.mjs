@@ -15,10 +15,14 @@ async function expectTouchTarget(locator) {
   return box;
 }
 
-const storedMatchCount = (player) => player.page.evaluate(async () => {
+const storedHistory = (player) => player.page.evaluate(async () => {
+  // Standalone подтверждает локальный профиль даже у анонимного игрока.
+  const profileId = JSON.parse(localStorage.getItem("crime_city_auth_user"))?.id;
+  if (!profileId) throw new Error("Нет ID локального профиля");
   const { listRecoveredSeatsForLocalSync } = await import("/detective-game/src/utils/matchRecovery.ts");
-  const matches = await listRecoveredSeatsForLocalSync();
-  return new Set(matches.map(match => match.matchId)).size;
+  const matches = await listRecoveredSeatsForLocalSync(profileId);
+  return matches.map(({ matchId, seatNo, result }) => ({ matchId, seatNo, outcome: result.seat.outcome }))
+    .sort((a, b) => a.matchId.localeCompare(b.matchId));
 });
 
 async function send(player, action) {
@@ -414,10 +418,54 @@ test("Список столов показывает сетевой сбой и 
   }
 });
 
+function trackHistory(players) {
+  const history = players.map(() => []);
+  const read = () => Promise.all(players.map(storedHistory));
+  async function record(winner) {
+    expect(recovery(players[0]).matchId).toBe(recovery(players[1]).matchId);
+    expect(recovery(players[0]).seatNo).not.toBe(recovery(players[1]).seatNo);
+    players.forEach((player, index) => {
+      const { matchId, seatNo } = recovery(player);
+      expect(history[index].map(match => match.matchId)).not.toContain(matchId);
+      history[index].push({ matchId, seatNo, outcome: player === winner ? "win" : "loss" });
+      history[index].sort((a, b) => a.matchId.localeCompare(b.matchId));
+    });
+    await expect.poll(read).toEqual(history);
+  }
+  async function check() {
+    expect(await read()).toEqual(history);
+  }
+  return { record, check };
+}
+
+test("История обоих мест сохраняется после трёх сетевых реваншей и F5", async ({ browser, baseURL }) => {
+  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const [host, guest] = players;
+  const history = trackHistory(players);
+  try {
+    await createAndJoin(host, guest);
+    await ready(players);
+    await history.record(await finishByArrest(players));
+    for (const rematchMode of ["SWAP", "RANDOM", "SAME"]) {
+      await send(guest, { type: "REQUEST_RESTART", payload: { rematchMode } });
+      await expect.poll(() => host.packets.findLast(packet => packet.type === "REQUEST_RESTART")?.payload?.rematchMode)
+        .toBe(rematchMode);
+      await send(host, { type: "CONFIRM_RESTART" });
+      await ready(players);
+      await history.record(await finishByArrest(players));
+    }
+    await Promise.all(players.map(({ page }) => page.reload()));
+    await history.check();
+  } finally {
+    await Promise.all(players.map(player => player.context.close()));
+  }
+});
+
 test("Обычный сетевой матч: итоги без прокрутки, три реванша и выход обоих игроков", async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(100_000);
   const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
   const [host, guest] = players;
+  const history = trackHistory(players);
   try {
     await createAndJoin(host, guest);
     await ready(players);
@@ -438,7 +486,7 @@ test("Обычный сетевой матч: итоги без прокрутк
     await expect(desktopPanel).toBeInViewport({ ratio: 1 });
     await expectNoOverflow(desktopPanel);
     await expectNoDocumentScroll(host.page);
-    await expect.poll(() => Promise.all(players.map(storedMatchCount))).toEqual([1, 1]);
+    await history.record(detective);
     expect(players.map((player) => player.packets.filter((packet) =>
       packet.type === "STATE_UPDATE" && packet.status === "FINISHED").length)).toEqual([1, 1]);
 
@@ -482,7 +530,7 @@ test("Обычный сетевой матч: итоги без прокрутк
     }
     await host.page.setViewportSize(mobileViewports[0]);
     await guest.page.setViewportSize(mobileViewports[1]);
-    for (const [index, [mode, label]] of rematches.entries()) {
+    for (const [mode, label] of rematches) {
       const previousMatchId = recovery(host).matchId;
       const previousRoles = players.map((player) => latestState(player).role);
       const button = guest.page.getByRole("button", { name: label });
@@ -504,8 +552,7 @@ test("Обычный сетевой матч: итоги без прокрутк
         expect(state.restartRequestedBy).toBeFalsy();
         expect(state.board.flat().every((cell) => cell.isAlive && !cell.isArrested)).toBe(true);
       }
-      await finishByArrest(players);
-      await expect.poll(() => Promise.all(players.map(storedMatchCount))).toEqual([index + 2, index + 2]);
+      await history.record(await finishByArrest(players));
     }
     const hostExit = host.page.getByRole("button", { name: "В главное меню", exact: true });
     await expectInSafeArea(hostExit);
@@ -514,7 +561,7 @@ test("Обычный сетевой матч: итоги без прокрутк
     await expect.poll(() => guest.packets.some(({ type }) => type === "OPPONENT_LEFT")).toBe(true);
     await expect(guest.page.getByRole("heading", { name: "Соперник покинул игру" })).toHaveCount(0);
     await expect(guest.page.getByText(/ВАША ПОБЕДА|ВАШЕ ПОРАЖЕНИЕ/, { exact: true })).toBeVisible();
-    expect(await storedMatchCount(guest)).toBe(4);
+    await history.check();
     const guestExit = guest.page.getByRole("button", { name: "В главное меню", exact: true });
     await expectInSafeArea(guestExit);
     await guestExit.tap();
@@ -649,18 +696,20 @@ test("Очная ставка: вопрос, часы и шторка Pass & Pla
     const curtain = page.getByRole("dialog", { name: "Смена игрока" });
     const ask = page.getByRole("button", { name: "Задать вопрос" });
     const clock = page.locator("header").getByText(/^\d+s$/);
+    // В Pass & Play первый ход тоже начинается с передачи устройства.
+    await expect(curtain).toBeVisible();
+    await expect(ask).toHaveCount(0);
+    await expect(page.getByTestId("my-character-highlight")).toHaveCount(0);
+    await page.keyboard.press("Enter");
+    await expect(curtain).toHaveCount(0);
     await expect(page.getByText("Ход: Следователь")).toBeVisible();
     await expect(clock).toHaveText(/^(2\d)s$/);
 
     await ask.click();
     await page.getByText("Это женщина?", { exact: true }).click();
     await page.getByRole("button", { name: "Подтвердить вопрос" }).click();
-    await expect(curtain).toBeVisible();
-    await expect(ask).toHaveCount(0);
-    await expect(page.getByTestId("my-character-highlight")).toHaveCount(0);
-    await page.keyboard.press("Enter");
-    await expect(curtain).toHaveCount(0);
     await expect(page.getByText("Ход: Подозреваемый")).toBeVisible();
+    await expect(curtain).toHaveCount(0);
     await expect(clock).toHaveText(/^(29|30)s$/);
     await expect(ask).toBeEnabled();
     await page.getByRole("button", { name: "Меню", exact: true }).click();
@@ -696,12 +745,13 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
     const timerMs = (event) => phone.packets.findLast(({ type }) => type === event)?.remainingMs;
     await expect(tv.getByRole("button", { name: /меню паузы/i })).toBeVisible();
     const tvResume = tv.getByRole("button", { name: "ПРОДОЛЖИТЬ", exact: true });
-    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE" });
+    // Пауза и продолжение — разные команды даже в пределах окна дедупликации 250 мс.
+    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE", actionId: randomUUID() });
     await expect.poll(pauseState).toBe(true);
     await expect(tvResume).toBeVisible();
     const pausedMs = timerMs("TURN_TIMER_PAUSED");
     expect(pausedMs).toBeGreaterThan(0);
-    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE" });
+    await send({ page: tv }, { type: "TV_TOGGLE_PAUSE", actionId: randomUUID() });
     await expect.poll(pauseState).toBe(false);
     expect(timerMs("TURN_TIMER_RESUMED")).toBe(pausedMs);
     await expect(tvResume).toBeHidden();

@@ -71,7 +71,7 @@ npx vitest run
 npm run build
 ```
 
-На `main` (`e8256ac`) Vitest насчитывает **1 134 теста в 124 файлах**. В приёмочном наборе Playwright прошли **10/10** сценариев. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+На `main` (`c375ed8`) Vitest насчитывает **1 155 тестов в 124 файлах**. В приёмочном наборе Playwright прошли **10/10** сценариев. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
 
 ### Переменные окружения (`.env.example`)
 

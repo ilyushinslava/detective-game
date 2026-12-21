@@ -758,7 +758,7 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
 
     const board = latestState(phone).state.board.flat();
     const cells = phone.page.getByTestId("controller-locator").locator("[role='button']");
-    const accuse = phone.page.getByRole("button", { name: "Обвинение", exact: true });
+    const accuse = phone.page.getByRole("button", { name: /^Обвинение(\s|$)/i });
     await expect(cells).toHaveCount(25);
     await compact(phone.page);
     await expectCompactLayout(phone.page, phone.page.locator(".controller-match"));

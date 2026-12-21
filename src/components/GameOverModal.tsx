@@ -219,7 +219,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}
         <div
           data-testid="game-over-outcome-card"
-          className={`relative w-full rounded-neo-panel border border-t-2 p-4 sm:p-5 mb-5 flex flex-col items-center text-center overflow-hidden ${
+          className={`game-over-outcome-card relative shrink-0 w-full rounded-neo-panel border border-t-2 p-4 sm:p-5 mb-5 flex flex-col items-center text-center overflow-hidden ${
             isKillerWinner
               ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(225,29,72,0.18)]'
               : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(37,99,235,0.18)]'
@@ -286,13 +286,13 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           </div>
         </div>
 
-        <div className="w-full flex items-center justify-between mb-2">
+        <div className="game-over-reveal-label shrink-0 w-full flex items-center justify-between mb-2">
           <span className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-zinc-400">
             РАСКРЫТИЕ РОЛЕЙ
           </span>
         </div>
 
-        <div className="game-over-participants w-full grid grid-cols-2 gap-3 mb-5 text-left">
+        <div className="game-over-participants shrink-0 w-full grid grid-cols-2 gap-3 mb-5 text-left">
           <GameOverRoleCard
             char={killer}
             roleName={killerTitle}
@@ -317,7 +317,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           />
         </div>
 
-        <div className="game-over-actions neo-dossier-perforation w-full pt-4">
+        <div className="game-over-actions shrink-0 neo-dossier-perforation w-full pt-4">
           <GameOverActions
             isMultiplayer={isMultiplayer}
             onRestart={onRestart}

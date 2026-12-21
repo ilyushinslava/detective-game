@@ -351,14 +351,14 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:700px)]:my-0 relative z-10 shrink-0">
         <div className="neo-dossier-folder neo-dossier-folder--law w-full">
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
-          <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:p-2 space-y-1.5">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+          <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:px-2 h-compact:py-1.5 space-y-1.5 h-compact:space-y-1">
+            <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold leading-tight">
               <label htmlFor="controller-nickname">ПОЗЫВНОЙ АГЕНТА</label>
               <span className="text-blue-400 tracking-wider text-right">
                 {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
               </span>
             </div>
-            <div className="neo-dossier-perforation pt-2">
+            <div className="neo-dossier-perforation pt-2 h-compact:pt-1">
               <Input
                 id="controller-nickname"
                 type="text"
@@ -472,7 +472,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <div className="flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 h-compact:py-0 [&>*]:shrink-0">
           <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-0">
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 space-y-2 h-compact:space-y-1">
+            <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:px-2 h-compact:py-1.5 space-y-2 h-compact:space-y-0.5">
               <div className="flex items-center justify-between w-full px-0.5">
                 <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
                   КОД МОРЗЕ
@@ -482,7 +482,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 </span>
               </div>
 
-              <div className={`neo-dossier-perforation pt-2 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
+              <div className={`neo-dossier-perforation pt-2 h-compact:pt-1 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
                 {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
                   const sym = morseBuffer[idx];
                   return (
@@ -506,7 +506,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           {/* Телеграфный ключ */}
           <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
             <div className="w-full flex flex-col items-center space-y-3 [@media(max-height:700px)]:space-y-0">
-              <div className={`relative size-44 h-compact:size-20 [@media(min-height:621px)_and_(max-height:700px)]:size-24 flex items-center justify-center select-none touch-none ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : ''}`}>
+              <div className={`relative size-44 h-compact:size-[68px] [@media(min-height:621px)_and_(max-height:700px)]:size-24 flex items-center justify-center select-none touch-none ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:size-40' : ''}`}>
                 <svg
                   className="absolute inset-0 w-full h-full -rotate-90 pointer-events-none"
                   viewBox="0 0 180 180"
@@ -549,7 +549,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-20 h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-[68px] h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                     isKeyDown
                       ? isDashReached
                         ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
@@ -593,7 +593,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               </div>
 
               {targetId && (
-                <p className="text-xs text-zinc-300 text-center">
+                <p className="text-[11px] sm:text-xs leading-tight text-zinc-300 text-center">
                   Короткое нажатие — точка. Удержание — тире.
                 </p>
               )}
@@ -631,7 +631,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               fullWidth
               onClick={handleResolveAndConnect}
               disabled={!isReadyMorse || isSearching}
-              className="min-h-[50px] rounded-neo-control text-xs font-sans font-bold uppercase tracking-widest whitespace-nowrap"
+              className="min-h-[50px] h-compact:min-h-[44px] h-compact:h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-widest whitespace-nowrap"
             >
               {targetId
                 ? isSearching

@@ -1,12 +1,3 @@
-/* The lobby key needs the same face on TVs without installed desktop fonts. */
-@font-face {
-  font-family: "JetBrains Mono TV";
-  src: url("./fonts/jetbrains-mono-latin-600.woff2") format("woff2");
-  font-weight: 600;
-  font-style: normal;
-  font-display: swap;
-}
-
 :root {
   --neo-background-instruction: 11 13 18;
   --neo-scrim: 0 0 0;
@@ -53,7 +44,7 @@
   --neo-font-sans: "Inter", system-ui, -apple-system, "BlinkMacSystemFont", "Segoe UI", sans-serif;
   --neo-font-display: "Oswald", "Inter", system-ui, sans-serif;
   --neo-font-mono: "IBM Plex Mono", "Inter", "Consolas", "Liberation Mono", ui-monospace, monospace;
-  --neo-font-tv-key: "JetBrains Mono TV", "IBM Plex Mono", Consolas, var(--neo-font-mono);
+  --neo-font-tv-key: "IBM Plex Mono", Consolas, var(--neo-font-mono);
   --neo-font-notice-size: 12px;
   --neo-font-badge-size: 0.75rem;
   --neo-font-caption-size: 0.75rem;

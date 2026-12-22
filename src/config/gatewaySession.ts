@@ -71,29 +71,15 @@ export async function initializeGateway() {
     safeSessionStorage.getJSON<{ roomCode?: string } | null>("mp_session", null)?.roomCode ||
     safeLocalStorage.getItem("tv_session_room_code");
 
- HEAD
   const bound = saved && saved.room === room && origins.includes(saved.origin) ? saved.origin : null;
   if (!bound && requested && selectGateway(requested)) return;
   const preferred = bound || (preference && origins.includes(preference) ? preference : null);
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    active = preferred || origins[0];
+    notify();
+    return;
+  }
   const ordered = preferred ? [preferred, ...origins.filter(origin => origin !== preferred)] : origins;
   active = await checkGateways(ordered) || origins[0];
-  if (saved && saved.room === room && origins.includes(saved.origin)) {
-    active = saved.origin;
-    notify();
-    return;
-  }
-  if (requested && selectGateway(requested)) return;
-  if (preference && origins.includes(preference)) {
-    active = preference;
-    notify();
-    return;
-  }
-  if (typeof navigator !== "undefined" && navigator.onLine === false) {
-    active = origins[0];
-    notify();
-    return;
-  }
-  active = await checkGateways(origins) || origins[0];
   notify();
-round53b/ag-pwa-offline-and-reconnect
 }

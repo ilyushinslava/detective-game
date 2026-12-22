@@ -114,6 +114,18 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
 
   it("находит и подключает комнату при вводе 7 верных сигналов Морзе", async () => {
     morseToRoomRegistry.set(".......", "room-alpha-99");
+    roomToMorseRegistry.set("room-alpha-99", ".......");
+    publicRoomsRegistry.set("room-alpha-99", {
+      roomCode: "room-alpha-99",
+      morseCode: ".......",
+      mode: "THIEF_HUNT",
+      hostName: "TV Host",
+      status: "WAITING",
+      playersCount: 1,
+      maxPlayers: 2,
+      isPrivate: false,
+      isTvParty: true,
+    });
 
     const connectSpy = vi.fn();
     render(<ControllerConnectView onConnect={connectSpy} onBackToMenu={vi.fn()} />);

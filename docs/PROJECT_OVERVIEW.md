@@ -1,7 +1,7 @@
 # Описание проекта: «Под подозрением (Prime Suspect)»
 
 > **Статус:** Актуальная документация проекта  
-> **Стек:** React 18, TypeScript, Tailwind CSS, Supabase (PostgreSQL, RLS, RPC), PartyKit (WebSocket), Capacitor 8, Vite, IndexedDB.  
+> **Стек:** React 18, TypeScript, Tailwind CSS, Supabase (PostgreSQL, RLS, RPC), PartyServer (WebSocket), Capacitor 8, Vite, IndexedDB.  
 > **Платформы:** Web (Desktop/Mobile), PWA, TV Party (Android TV / Браузер + Смартфоны), Android (Capacitor APK).
 
 ---
@@ -79,7 +79,7 @@
    - **RPC Античит `record_match_result`:**
      * **Анти-спидхак:** Матчи длительностью $\le 10$ секунд отклоняются как подозрительные (код `P0001`, 400 Bad Request).
      * **Анти-повтор (Anti-Replay):** Уникальный ключ `(match_id, profile_id)` исключает повторную отправку победы за один и тот же матч (код `23505`, 409 Conflict).
-2. **Защита сетевого стека (WebSocket / PartyKit):**
+2. **Защита сетевого стека (WebSocket / PartyServer):**
    - Функция `parseAndValidatePacket` проверяет формат типа пакета `/^[A-Z0-9_]{3,50}$/`, блокируя инъекции специальных символов и скриптов.
    - Строгая защита от **Prototype Pollution**: пакеты, содержащие ключи `"__proto__"` или `"constructor"`, молча отбрасываются (Drop), не загрязняя глобальный прототип.
    - Блокировка XSS: пейлоады с внедренными тегами `<script>`, `javascript:` или обработчиками событий отсекаются до передачи в редьюсер.
@@ -120,7 +120,7 @@ detective-game/
 │   ├── hooks/                  # Кастомные React-хуки (useProfile, useGameActions и др.)
 │   ├── i18n/                   # Интернационализация (ru.ts, en.ts, types.ts, context.tsx)
 │   ├── lib/                    # Клиент Supabase с оффлайн-фоллбэком
-│   ├── server/                 # Авторитетный WebSocket сервер (PartyKit / Standalone)
+│   ├── server/                 # Авторитетный WebSocket сервер (PartyServer / Standalone)
 │   ├── types/                  # TypeScript типы (game, multiplayer, database, profile)
 │   └── utils/                  # Игровое ядро (gameLogic, gameReducer, partyPeer, haptics)
 ├── package.json

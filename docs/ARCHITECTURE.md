@@ -1,7 +1,7 @@
 # Архитектура проекта: «Под подозрением (Prime Suspect)»
 
 > **Статус:** Актуальная техническая спецификация системы (Релиз v2.0.0)  
-> **Стек:** React 18, TypeScript (строгий режим `noImplicitAny`, `strictNullChecks`), Tailwind CSS, Framer Motion, Supabase (PostgreSQL, RLS, RPC), PartyKit WebSocket, Vite, IndexedDB, Capacitor 8.  
+> **Стек:** React 18, TypeScript (строгий режим `noImplicitAny`, `strictNullChecks`), Tailwind CSS, Framer Motion, Supabase (PostgreSQL, RLS, RPC), PartyServer WebSocket, Vite, IndexedDB, Capacitor 8.  
 > **Тесты:** Vitest и GitHub Actions. Результаты последнего прогона в [PROJECT_STATUS.md](PROJECT_STATUS.md).
 
 ---
@@ -72,7 +72,7 @@
    - `TvBoardView.tsx` — 3-колоночный экран для телевизора с поддержкой пульта D-Pad (фокус меню паузы) и live-подсветкой маневра.
    - `TvLobbyView.tsx` — экран ожидания игроков на ТВ: чистый QR-код, оптический код Морзе с крупными неоновыми пилюлями, выбор формата (с телефонами / Pass & Play) и кнопка «В МЕНЮ» в правом верхнем углу (5-значный PIN удалён).
    - `ControllerConnectView.tsx` — экран подключения смартфонов к ТВ: авторизация через сканирование QR-камерой либо тактический ввод позывного Морзе с оригинальными аудиосэмплами из `public/sounds/`.
-   - `MobileControllerView.tsx` — мобильный пульт: пространственная мини-карта 3×3 («Ваши соседи»), 2-этапный плавающий док маневра линий поля (Zero Layout Shift), экран ожидания («режим радиомолчания» с биометрической шторкой досье), личный автономный блокнот детектива и кнопка аварийного выхода.
+   - `MobileControllerView.tsx` — мобильный пульт: пространственная мини-карта 3×3 («Ваши соседи»), единая панель манёвра **«МАНЁВР»** (`ControllerShiftPanel.tsx`) на дорожках линий поля (Zero Layout Shift, без режимов «Рельсы» и «Перекрёсток»), экран ожидания («режим радиомолчания» с биометрической шторкой досье), личный автономный блокнот детектива и кнопка аварийного выхода.
    - `TvNetworkDisconnectModal.tsx` & `OfflineFallback.tsx` — отказоустойчивые оверлеи потери связи (`z-[70]` и `z-[10000]`) с гарантированной кнопкой «В МЕНЮ (ОТМЕНА)», принудительно прерывающей reconnect-цикл и очищающей URL.
    - `PwaUpdateToast.tsx` — ненавязчивое уведомление о выходе новой версии приложения (`registerType: "prompt"`).
 
@@ -102,14 +102,15 @@
 
 ---
 
-## 3. Серверная архитектура (PartyKit & Standalone)
+## 3. Серверная архитектура (PartyServer & Standalone)
 
-Серверная часть спроектирована универсально: она может работать как в бессерверной среде Cloudflare/PartyKit, так и в стандартном контейнере Node.js.
+Серверная часть спроектирована универсально: она может работать как в бессерверной среде Cloudflare Workers / PartyServer, так и в стандартном контейнере Node.js.
 
 ### Двойной запуск сервера:
-1. **Режим разработки (PartyKit CLI):**
+1. **Режим разработки (`wrangler dev` / PartyServer):**
    ```bash
-   npm run party:dev
+   npm run dev:worker
+   # эквивалент: npm run party:dev
    ```
 2. **Облачный и автономный сервер (Amvera / Cloudflare Workers):**
    `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP, использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. Основной шлюз развёрнут на Amvera (`detective-ilyushinslava.mia0.amvera.tech`), резервный — на Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`).
@@ -177,7 +178,7 @@
    - **Анти-спидхак:** Проверяет `duration_seconds > 10`. Мгновенные победы отклоняются (код `P0001`, 400 Bad Request).
    - **Анти-повтор (Anti-Replay):** Уникальный композитный индекс `(match_id, profile_id)` исключает повторную отправку победы за один и тот же матч (код `23505`, 409 Conflict).
 
-### 4.3. Сетевой валидатор пакетов (P2P / PartyKit):
+### 4.3. Сетевой валидатор пакетов (WebSocket / PartyServer):
 1. **Функция `parseAndValidatePacket(raw)`:**
    - Проверяет синтаксис типа пакета по белому списку формата `/^[A-Z0-9_]{3,50}$/`.
    - Защита от **Prototype Pollution**: строки, содержащие ключи `"__proto__"`, `"constructor"` или `"prototype"`, отбрасываются (Drop) без парсинга.
@@ -208,7 +209,7 @@
   - **2 независимых SFX-канала:** UI-канал (`click`, `confirm`, `error`) и Action-канал (`slide`, `kill`, `arrest`, `steal`, `patrol`, `disguise`, `radar`, `win`).
   - **Анти-наложение:** запуск любого Action-звука принудительно останавливает текущий UI-звук и предыдущий Action-звук (`try/catch`).
   - **Базовый дебаунс 85 мс:** предотвращает наслоение одинаковых звуков при повторных кликах.
-  - **Аудиобиблиотека:** строго 25 оригинальных mp3 сэмплов из папки `public/sounds/`. Процедурный синтез через `createOscillator` полностью запрещён регламентом проекта.
+  - **Аудиобиблиотека:** строго 25 оригинальных mp3 сэмплов из папки `public/sounds/`. Процедурный синтез через `createOscillator` запрещён для игровых/UI-эффектов (единственное исключение — непрерывный аналоговый CW-тон телеграфного ключа Морзе в `src/utils/audio.ts`).
 - **Тактильный отклик (`src/utils/haptics.ts`):** Использует Capacitor Haptics с безопасным каскадом веб-фоллбэков (`navigator.vibrate`).
 - **PWA (Progressive Web App):** Настроен через `vite-plugin-pwa`. Включает компонент `PwaUpdateToast.tsx` (`registerType: "prompt"`), гранулярный код-сплиттинг `manualChunks` и кэширование в `workbox.globPatterns` (шрифты `.woff2` без `.woff` и ассеты) для офлайн-работы.
 - **CI:** GitHub Actions запускает проверку TypeScript, Vitest, production-сборку и Playwright при push в `main` и в Pull Request в `main`. Актуальные результаты и команды запуска приведены в [статусе проекта](PROJECT_STATUS.md).

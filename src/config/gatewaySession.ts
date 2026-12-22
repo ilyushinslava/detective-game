@@ -71,14 +71,9 @@ export async function initializeGateway() {
     safeSessionStorage.getJSON<{ roomCode?: string } | null>("mp_session", null)?.roomCode ||
     safeLocalStorage.getItem("tv_session_room_code");
 
-  if (saved && saved.room === room && origins.includes(saved.origin)) {
-    active = saved.origin;
-    return;
-  }
-  if (requested && selectGateway(requested)) return;
-  if (preference && origins.includes(preference)) {
-    active = preference;
-    return;
-  }
-  active = await checkGateways(origins) || origins[0];
+  const bound = saved && saved.room === room && origins.includes(saved.origin) ? saved.origin : null;
+  if (!bound && requested && selectGateway(requested)) return;
+  const preferred = bound || (preference && origins.includes(preference) ? preference : null);
+  const ordered = preferred ? [preferred, ...origins.filter(origin => origin !== preferred)] : origins;
+  active = await checkGateways(ordered) || origins[0];
 }

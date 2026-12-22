@@ -68,6 +68,21 @@ export function restoreWaitingListing(ctx: RoomContext): void {
   });
 }
 
+export function refreshHostListing(ctx: RoomContext, connectionId: string): void {
+  const listing = publicRoomsRegistry.get(ctx.getRoomCode());
+  if (!listing) return;
+  const hostActive = ctx.isTvParty
+    ? Object.values(ctx.state.tvDisplays).some(tv => tv.connectionId === connectionId)
+    : Object.values(ctx.state.players).some(p => p.isHost && !p.isDisconnected && p.connectionId === connectionId);
+  if (hostActive) listing.updatedAt = Date.now();
+}
+
+function searchable(meta?: PublicRoomMeta): meta is PublicRoomMeta {
+  return !!meta && typeof meta.isPrivate === "boolean" &&
+    (meta.updatedAt === undefined || Date.now() - meta.updatedAt <= STALE_ROOM_TTL_MS) &&
+    (meta.isTvParty === true || meta.status === "WAITING" || meta.status === "READY_TO_START");
+}
+
 export function pruneStaleRooms(
   now: number = Date.now(),
   ttlMs: number = STALE_ROOM_TTL_MS
@@ -96,7 +111,7 @@ function maybePruneStaleRooms(now: number = Date.now()): void {
 export function listNetworkRooms(waitingOnly = false): Partial<PublicRoomMeta>[] {
   maybePruneStaleRooms();
   return Array.from(publicRoomsRegistry.values())
-    .filter((room) => !room.isTvParty && (!waitingOnly || room.status === "WAITING"))
+    .filter((room) => searchable(room) && !room.isTvParty && (!waitingOnly || room.status === "WAITING"))
     .map(maskPrivateRoomMeta);
 }
 
@@ -140,42 +155,16 @@ export function resolveRoomsByMorse(morse: string): MorseCandidate[] {
   if (!norm) return [];
 
   const candidates: MorseCandidate[] = [];
-  const roomSet = morseToRoomsRegistry.get(norm);
-
-  if (roomSet && roomSet.size > 0) {
-    for (const code of roomSet) {
-      const meta = publicRoomsRegistry.get(code);
-      if (meta && (meta.isTvParty || meta.status !== "FINISHED")) {
-        candidates.push({
-          roomCode: code,
-          hostName: meta.hostName || "Хост",
-          mode: meta.mode || "MANIAC_VS_OPERATIVE",
-          status: meta.status || "WAITING",
-          playersCount: meta.playersCount || 0,
-          maxPlayers: meta.maxPlayers || 2,
-          isPrivate: meta.isPrivate,
-        });
-      }
-    }
+  const codes = new Set(morseToRoomsRegistry.get(norm));
+  const legacyCode = morseToRoomRegistry.get(norm);
+  if (legacyCode) codes.add(legacyCode);
+  for (const code of codes) {
+    const meta = publicRoomsRegistry.get(code);
+    if (!searchable(meta) || meta.roomCode !== code || roomToMorseRegistry.get(code) !== norm ||
+        (meta.morseCode && meta.morseCode !== norm)) continue;
+    const { hostName, mode, status, playersCount, maxPlayers, isPrivate } = meta;
+    candidates.push({ roomCode: code, hostName, mode, status, playersCount, maxPlayers, isPrivate });
   }
-
-  // Совместимость с morseToRoomRegistry
-  if (candidates.length === 0) {
-    const legacyCode = morseToRoomRegistry.get(norm);
-    if (legacyCode) {
-      const meta = publicRoomsRegistry.get(legacyCode);
-      candidates.push({
-        roomCode: legacyCode,
-        hostName: meta?.hostName || "Хост",
-        mode: meta?.mode || "MANIAC_VS_OPERATIVE",
-        status: meta?.status || "WAITING",
-        playersCount: meta?.playersCount || 0,
-        maxPlayers: meta?.maxPlayers || 2,
-        isPrivate: meta?.isPrivate,
-      });
-    }
-  }
-
   return candidates;
 }
 
@@ -188,9 +177,8 @@ export function resolveRoomByPin(pin: string): string | null {
   maybePruneStaleRooms();
   const clean = String(pin || "").trim();
   if (!clean) return null;
-  if (publicRoomsRegistry.has(clean)) return clean;
-  if (roomToMorseRegistry.has(clean)) return clean;
-  return null;
+  const meta = publicRoomsRegistry.get(clean);
+  return searchable(meta) && meta.roomCode === clean ? clean : null;
 }
 
 export function unregisterRoom(roomCode: string): void {
@@ -294,7 +282,7 @@ export default class LobbyServer {
       if (pin) {
         const resolved = resolveRoomByPin(pin);
         if (resolved) {
-          const meta = publicRoomsRegistry.get(resolved);
+          const meta = publicRoomsRegistry.get(resolved)!;
           const morseCode = roomToMorseRegistry.get(resolved);
           const base = {
             ok: true,
@@ -303,7 +291,7 @@ export default class LobbyServer {
             status: meta?.status || "WAITING",
             mode: meta?.mode || "MANIAC_VS_OPERATIVE",
             playersCount: meta?.playersCount || 0,
-            maxPlayers: meta?.maxPlayers || 2,
+            maxPlayers: meta.maxPlayers,
           };
           // Приватная комната: не отражаем обратно roomCode/morseCode.
           const payload = meta?.isPrivate

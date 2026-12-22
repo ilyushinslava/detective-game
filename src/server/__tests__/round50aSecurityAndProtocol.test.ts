@@ -13,6 +13,7 @@ import {
   extractValidRoomId,
   parseRequestUrl,
 } from "../../../server/standalone/httpHelpers.mjs";
+import { resolveRoomByPin, resolveRoomsByMorse, pruneStaleRooms } from "../lobby";
 import { joinRoom } from "../../../server/standalone/matchRoutes.mjs";
 import { openProfileStore } from "../../../server-profile-store.mjs";
 
@@ -191,6 +192,40 @@ describe("Round 50a: Server Security, SQLite Refund & Protocol Fixes", () => {
       server.close();
       vi.clearAllTimers();
       vi.useRealTimers();
+    });
+
+    it("NET-01: private match disappears from PIN and both Morse indexes", () => {
+      const host = createMockConn("host"), guest = createMockConn("guest");
+      connections.push(host, guest);
+      connect(host, { clientId: "host", isHost: "true", isPrivate: "true" });
+      const morse = roomToMorseRegistry.get(roomId)!;
+      expect(resolveRoomsByMorse(morse)[0]?.isPrivate).toBe(true);
+      connect(guest, { clientId: "guest", morse });
+      for (const conn of connections) server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), conn);
+      server.broadcastStatus();
+      expect(server.state.status).toBe("PLAYING");
+      expect(roomToMorseRegistry.has(roomId)).toBe(false);
+      expect(morseToRoomRegistry.has(morse)).toBe(false);
+      expect(morseToRoomsRegistry.has(morse)).toBe(false);
+      roomToMorseRegistry.set(roomId, morse);
+      morseToRoomRegistry.set(morse, roomId);
+      expect(resolveRoomByPin(roomId)).toBeNull();
+      expect(resolveRoomsByMorse(morse)).toEqual([]);
+    });
+
+    it("NET-03/04: host heartbeat keeps the three-agent listing and mode capacity", () => {
+      const mode = "SECRET_SERVICE";
+      for (const clientId of ["host", "second", "third"]) {
+        const conn = createMockConn(clientId);
+        connections.push(conn);
+        connect(conn, { clientId, mode, isHost: String(clientId === "host") });
+        expect(publicRoomsRegistry.get(roomId)).toMatchObject({
+          playersCount: connections.length, maxPlayers: server.getMaxPlayersForMode(mode),
+        });
+      }
+      publicRoomsRegistry.get(roomId)!.updatedAt = Date.now() - 10_000;
+      server.onMessage(JSON.stringify({ type: "PING" }), connections[0]);
+      expect(pruneStaleRooms(Date.now(), 5000)).toBe(0);
     });
 
     it("H1: sends ACTION_REJECTED (ACTION_NOT_APPLIED) for non-spatial actions ignored by gameReducer", () => {

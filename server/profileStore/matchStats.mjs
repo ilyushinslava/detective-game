@@ -68,9 +68,15 @@ export function createMatchStats({ stmts, achievements, rewards }) {
     const rawRole = normalizeRole(params.role) || 'DETECTIVE';
     const role = rawRole === 'THIEF' ? 'KILLER' : rawRole;
     const winnerRole = normalizeRole(params.winnerRole) || (params.isWinner ? role : 'DRAW');
-    const matchId = String(params.matchId || '').trim();
+    const rawId = String(params.matchId || '').trim();
+    const isServerVerified = params.resultSource === 'server';
+    const matchId = isServerVerified ? rawId : 'offline:' + rawId;
+    const stored = stmts.findMatchSource.get(matchId);
+    if (stored && (stored.result_source === 'server') !== isServerVerified) {
+      return { ok: false, status: 409, error: 'Источник результата не совпадает' };
+    }
 
-    const hasSeatNo = params.seatNo !== undefined && params.seatNo !== null && Number.isInteger(Number(params.seatNo));
+    const hasSeatNo = isServerVerified && params.seatNo !== undefined && params.seatNo !== null && Number.isInteger(Number(params.seatNo));
     const seatNoInt = hasSeatNo ? Number(params.seatNo) : null;
 
     if (hasSeatNo) {
@@ -101,6 +107,9 @@ export function createMatchStats({ stmts, achievements, rewards }) {
     }
 
     const existing = stmts.findParticipant.get(matchId, row.id);
+    if (existing && params.requireSeatProfileMatch && existing.seat_no !== seatNoInt) {
+      return { ok: false, status: 409, error: 'Профиль занимает другое место в матче' };
+    }
     if (existing) {
       return {
         ok: true,
@@ -123,7 +132,6 @@ export function createMatchStats({ stmts, achievements, rewards }) {
         : clampMatchDuration(mode, params.durationSeconds);
 
     const isDraw = params.outcome === 'draw' || winnerRole === 'DRAW';
-    const isServerVerified = params.resultSource === 'server';
     const isNonCompetitive = params.competitive === false || !isServerVerified;
     const isWinner = isDraw
       ? false
@@ -200,7 +208,7 @@ export function createMatchStats({ stmts, achievements, rewards }) {
       randomUUID(),
       matchId,
       row.id,
-      params.seatNo ?? null,
+      seatNoInt,
       resolvedOutcome,
       role,
       isWinner ? 1 : 0,

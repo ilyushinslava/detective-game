@@ -182,9 +182,19 @@ describe("PartyService Network Client", () => {
       expect(gatewayQuery()).toBe("&gateway=" + encodeURIComponent(backup));
       bindRoomGateway("12345");
       page("?room=12345");
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(healthy())));
       await initializeGateway();
       expect(activeGateway()).toBe(backup);
       expect(fetch).toHaveBeenCalledTimes(2);
+    });
+
+    it("проверяет сохранённый шлюз комнаты и выбирает доступный резерв", async () => {
+      page("?room=12345");
+      sessionStorage.setItem("ws_room_gateway", JSON.stringify({ room: "12345", origin: backup }));
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new Error("offline")).mockResolvedValueOnce(healthy()));
+      await initializeGateway();
+      expect(fetch).toHaveBeenNthCalledWith(1, backup + "/health", expect.anything());
+      expect(activeGateway()).toBe(primary);
     });
 
     it("ограничивает ожидание зависшего основного 2500 мс", async () => {
@@ -203,6 +213,7 @@ describe("PartyService Network Client", () => {
     });
 
     it("сохраняет ?gateway после F5 без параметра и отклоняет посторонний домен", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockImplementation(() => Promise.resolve(healthy())));
       page("?gateway=" + backup);
       await initializeGateway();
       expect(sessionStorage.getItem("ws_gateway")).toBe(backup);
@@ -426,7 +437,7 @@ describe("PartyService Network Client", () => {
       expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: "QUEUE_TICKET" }));
     });
 
-    it("формирует корректный URL комнаты и переходит в статус online при открытии сокета", () => {
+    it("формирует корректный URL комнаты и переходит в статус online после подтверждения комнаты", () => {
       const presenceSpy = vi.fn();
       partyService.onPresenceChanged = presenceSpy;
 
@@ -438,6 +449,8 @@ describe("PartyService Network Client", () => {
       expect(ws.url).toContain("clientId=client_1");
 
       ws.simulateOpen();
+      expect(presenceSpy).not.toHaveBeenCalledWith(true);
+      ws.simulateMessage({ type: "ROOM_STATUS", status: "WAITING" });
       expect(presenceSpy).toHaveBeenCalledWith(true);
     });
 
@@ -533,7 +546,7 @@ describe("PartyService Network Client", () => {
     });
   });
 
-  it.each(["CONTROLLER", "TV_DISPLAY"])("ограничивает попытки %s, если сокет открывается без статуса комнаты", (device) => {
+  it.each([undefined, "CONTROLLER", "TV_DISPLAY"])("ограничивает попытки %s, если сокет открывается без статуса комнаты", (device) => {
     const states = vi.fn();
     partyService.subscribe("connectionStateChange", states);
     partyService.connect("TV_RECONNECT", "Агент", false, "MANIAC_VS_OPERATIVE", "client", device);
@@ -562,6 +575,7 @@ describe("PartyService Network Client", () => {
       partyService.ensureConnection();
       const current = MockWebSocket.instances[1];
       current.simulateOpen();
+      current.simulateMessage({ type: "ROOM_STATUS", status: "WAITING" });
       expect(presence).toHaveBeenLastCalledWith(true);
       presence.mockClear();
 

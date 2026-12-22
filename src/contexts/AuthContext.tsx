@@ -459,7 +459,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) throw error;
         await supabase.auth.signOut();
       } else {
-        await localProfileApi.deleteAccount(user?.id);
+        const { reachable, data } = await localProfileApi.deleteAccount(user?.id);
+        if (!reachable || data?.ok !== true) {
+          return { success: false, error: data?.error || "Сервер не подтвердил удаление аккаунта. Повторите попытку." };
+        }
       }
 
       setSession(null);

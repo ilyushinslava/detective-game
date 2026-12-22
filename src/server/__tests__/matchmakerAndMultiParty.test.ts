@@ -255,6 +255,7 @@ describe("PartyKit Multi-Party Topology & Matchmaker (Sprint 1 & 2)", () => {
       const lobby = new LobbyServer({ id: "lobby-global" });
 
       publicRoomsRegistry.set("room_test_1", {
+        isPrivate: false,
         roomCode: "room_test_1",
         mode: "MANIAC_VS_OPERATIVE",
         hostName: "Шериф",
@@ -279,6 +280,7 @@ describe("PartyKit Multi-Party Topology & Matchmaker (Sprint 1 & 2)", () => {
       const lobby = new LobbyServer({ id: "lobby-global" });
 
       publicRoomsRegistry.set("55443", {
+        isPrivate: false,
         roomCode: "55443",
         mode: "SECRET_SERVICE",
         hostName: "Резидент",
@@ -307,6 +309,7 @@ describe("PartyKit Multi-Party Topology & Matchmaker (Sprint 1 & 2)", () => {
       };
 
       publicRoomsRegistry.set("active_1", {
+        isPrivate: false,
         roomCode: "active_1",
         mode: "THIEF_HUNT",
         hostName: "Инспектор",

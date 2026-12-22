@@ -165,7 +165,7 @@ export async function handleMatchResult(req, res, {
       return;
     }
     const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey);
-    if (!recovered) {
+    if (!recovered || recovered.matchId !== body.matchId || recovered.seat?.seatNo !== body.seatNo) {
       sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден', storageMode }, corsHeaders);
       return;
     }
@@ -204,7 +204,7 @@ export async function handleMatchResult(req, res, {
     return;
   }
 
-  if (body.isOnline || body.isTvParty) {
+  if (body.isOnline || body.isTvParty || body.resultSource === 'server' || body.seatNo != null) {
     sendJson(
       res,
       403,

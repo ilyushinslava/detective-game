@@ -1,5 +1,6 @@
 import type { GameAction, ServerEvent } from "../../types/multiplayer";
-import { bindRoomGateway } from "../../config/gatewaySession";
+import { pingGateway } from "../../config/gateway";
+import { activeGateway, bindRoomGateway, gatewayPings } from "../../config/gatewaySession";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { recoverPendingMatches } from "../matchRecovery";
 import { parseServerEvent } from "../serverEvents";
@@ -24,7 +25,7 @@ export class PartyService extends PartySession {
   private reconnectAttempts: number = 0;
   private reconnectTimeout: ReturnType<typeof setTimeout> | null = null;
   private commands = new CommandQueue();
-  private failedAttempts: number = 0;
+  private connectionGeneration = 0;
 
   /** true, если сервер заместил сессию и автопереподключение остановлено. */
   get sessionSuperseded(): boolean {
@@ -79,6 +80,20 @@ export class PartyService extends PartySession {
       return;
     }
 
+    const generation = ++this.connectionGeneration;
+    const origin = activeGateway();
+    if (origin && (this.reconnectAttempts > 0 || gatewayPings()[origin] === null)) {
+      void pingGateway(origin).then(ms => {
+        if (generation !== this.connectionGeneration) return;
+        if (ms === null || origin !== activeGateway()) return this.scheduleReconnect();
+        this.openRoomSocket(roomCode);
+      });
+      return;
+    }
+    this.openRoomSocket(roomCode);
+  }
+
+  private openRoomSocket(roomCode: string): void {
     bindRoomGateway(roomCode);
     const { wsProtocol, host } = this.resolveEndpoints();
     const url = this.roomUrl(wsProtocol, host, roomCode);
@@ -93,7 +108,6 @@ export class PartyService extends PartySession {
         else ws.close();
       });
       this.resetMatchIdentity();
-      const waitsForRoomStatus = this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER";
       let receivedRoomStatus = false;
       const reportConnected = () => {
         this.reconnectAttempts = 0;
@@ -111,8 +125,6 @@ export class PartyService extends PartySession {
           opened = true;
           this.stopConnectTimer?.();
           void recoverPendingMatches().catch(() => {});
-          this.failedAttempts = 0;
-          if (!waitsForRoomStatus) reportConnected();
           this.stopHeartbeat();
           const heartbeatIntervalMs = GAME_CONFIG.NETWORK.RECONNECT.HEARTBEAT_INTERVAL_MS;
           this.lastPongAt = Date.now();
@@ -199,7 +211,7 @@ export class PartyService extends PartySession {
           if (this.handleCredentials(ws, data)) return;
 
           dispatchRoomPacket(this, data, () => {
-            if (waitsForRoomStatus && !receivedRoomStatus) {
+            if (!receivedRoomStatus && (!data.roomCode || data.roomCode === roomCode)) {
               receivedRoomStatus = true;
               reportConnected();
             }
@@ -230,49 +242,13 @@ export class PartyService extends PartySession {
             this.onAction?.({ type: "ERROR", message: "SESSION_SUPERSEDED" });
           }
 
-          if (
-            !this.isExplicitDisconnect &&
-            !this.isSessionSuperseded &&
-            this.roomCode &&
-            this.reconnectAttempts < GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS
-          ) {
-            this.reconnectAttempts++;
-            this.onConnectionStateChange?.({
-              isConnected: false,
-              isReconnecting: true,
-              attempt: this.reconnectAttempts,
-              maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
-            });
-            const baseDelay = Math.max(1000, GAME_CONFIG.NETWORK.RECONNECT.INITIAL_DELAY_MS || 1000);
-            const delay = Math.min(
-              baseDelay * Math.pow(1.5, this.reconnectAttempts - 1),
-              GAME_CONFIG.NETWORK.RECONNECT.MAX_DELAY_MS || 10000
-            );
-            this.reconnectTimeout = setTimeout(() => this.reconnectRoom(), delay);
-          } else if (this.isSessionSuperseded) {
-            // Замещённая сессия: сообщаем «не подключены» без попыток реконнекта.
-            this.onConnectionStateChange?.({
-              isConnected: false,
-              isReconnecting: false,
-              attempt: 0,
-              maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
-            });
-          } else if (!this.isExplicitDisconnect) {
-            this.onError?.({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
-            this.onConnectionStateChange?.({
-              isConnected: false,
-              isReconnecting: false,
-              attempt: this.reconnectAttempts,
-              maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
-            });
-          }
+          this.scheduleReconnect();
         }
       };
 
       ws.onerror = (err) => {
         if (this.socket !== ws) return;
         if (!opened && this.reconnectAttempts === 0) return this.failGateway();
-        this.failedAttempts++;
         console.warn("[PartyService] WebSocket error:", err);
         if (this.roomCode && !this.isExplicitDisconnect) {
           this.onConnectionStateChange?.({
@@ -286,6 +262,46 @@ export class PartyService extends PartySession {
     } catch (err) {
       console.error("[PartyService] Connection failed:", err);
       this.failGateway();
+    }
+  }
+
+  private scheduleReconnect(): void {
+    if (
+      !this.isExplicitDisconnect &&
+      !this.isSessionSuperseded &&
+      this.roomCode &&
+      this.reconnectAttempts < GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS
+    ) {
+      this.reconnectAttempts++;
+      this.onConnectionStateChange?.({
+        isConnected: false,
+        isReconnecting: true,
+        attempt: this.reconnectAttempts,
+        maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+      });
+      const baseDelay = Math.max(1000, GAME_CONFIG.NETWORK.RECONNECT.INITIAL_DELAY_MS || 1000);
+      const delay = Math.min(
+        baseDelay * Math.pow(1.5, this.reconnectAttempts - 1),
+        GAME_CONFIG.NETWORK.RECONNECT.MAX_DELAY_MS || 10000
+      );
+      const jitteredDelay = Math.round(delay * (0.8 + Math.random() * 0.2));
+      this.reconnectTimeout = setTimeout(() => this.reconnectRoom(), jitteredDelay);
+    } else if (this.isSessionSuperseded) {
+      // Замещённая сессия: сообщаем «не подключены» без попыток реконнекта.
+      this.onConnectionStateChange?.({
+        isConnected: false,
+        isReconnecting: false,
+        attempt: 0,
+        maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+      });
+    } else if (!this.isExplicitDisconnect) {
+      this.onError?.({ type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
+      this.onConnectionStateChange?.({
+        isConnected: false,
+        isReconnecting: false,
+        attempt: this.reconnectAttempts,
+        maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+      });
     }
   }
 
@@ -348,7 +364,7 @@ export class PartyService extends PartySession {
     this.isExplicitDisconnect = true;
     this.isSessionSuperseded = false;
     this.reconnectAttempts = 0;
-    this.failedAttempts = 0;
+    this.connectionGeneration++;
     this.myRole = null;
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);

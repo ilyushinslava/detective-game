@@ -106,6 +106,20 @@ export function openDatabase(dbPath) {
         );
       `);
 
+      // Move legacy offline IDs and their participants together, including IDs
+      // already beginning with the prefix. Longest first avoids collisions.
+      if (db.prepare('PRAGMA user_version').get().user_version === 0) {
+        db.exec('PRAGMA defer_foreign_keys = ON');
+        const matches = db.prepare("SELECT id FROM local_matches WHERE result_source <> 'server' ORDER BY length(id) DESC").all();
+        const moveMatch = db.prepare("UPDATE local_matches SET id = 'offline:' || id WHERE id = ?");
+        const moveSeats = db.prepare("UPDATE local_match_participants SET match_id = 'offline:' || match_id WHERE match_id = ?");
+        for (const { id } of matches) {
+          moveMatch.run(id);
+          moveSeats.run(id);
+        }
+        db.exec('PRAGMA user_version = 1');
+      }
+
       const participantIdxCols = db.prepare("PRAGMA index_info('idx_local_participants_profile')").all();
       if (participantIdxCols.length > 0 && participantIdxCols.length < 3) {
         db.exec('DROP INDEX IF EXISTS idx_local_participants_profile;');
@@ -202,8 +216,9 @@ export function openDatabase(dbPath) {
       ORDER BY mp.created_at DESC, mp.id DESC
       LIMIT 100
     `),
+    findMatchSource: db.prepare('SELECT result_source FROM local_matches WHERE id = ?'),
     findParticipant: db.prepare(`
-      SELECT mp.is_winner, mp.mmr_delta, mp.cash_awarded, m.duration_seconds
+      SELECT mp.seat_no, mp.is_winner, mp.mmr_delta, mp.cash_awarded, m.duration_seconds
       FROM local_match_participants mp
       JOIN local_matches m ON m.id = mp.match_id
       WHERE mp.match_id = ? AND mp.profile_id = ?

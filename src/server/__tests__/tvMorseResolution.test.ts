@@ -93,7 +93,12 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       expect(morse).toBeDefined();
       expect(morse.length).toBeGreaterThanOrEqual(4);
 
-      // Verify reverse lookup
+      // A reservation alone cannot reveal the room.
+      expect(resolveRoomByMorse(morse)).toBeNull();
+      publicRoomsRegistry.set("room-alpha-123", {
+        roomCode: "room-alpha-123", morseCode: morse, mode: "THIEF_HUNT", hostName: "Host",
+        status: "WAITING", playersCount: 1, maxPlayers: 2, isPrivate: false,
+      });
       expect(resolveRoomByMorse(morse)).toBe("room-alpha-123");
       expect(resolveRoomByMorse(morse.split("").map((c) => (c === "." ? "•" : "—")).join(" "))).toBe("room-alpha-123");
     });
@@ -105,6 +110,7 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
 
       // Register in public registry
       publicRoomsRegistry.set("test-pin-77777", {
+        isPrivate: false,
         roomCode: "test-pin-77777",
         morseCode: morse,
         mode: "MANIAC_VS_OPERATIVE",
@@ -139,6 +145,7 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       // Room A
       morseToRoomRegistry.set(sharedMorse, "room-A");
       publicRoomsRegistry.set("room-A", {
+        isPrivate: false,
         roomCode: "room-A",
         morseCode: sharedMorse,
         mode: "MANIAC_VS_OPERATIVE",
@@ -150,6 +157,7 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
 
       // Room B shares the same Morse code
       publicRoomsRegistry.set("room-B", {
+        isPrivate: false,
         roomCode: "room-B",
         morseCode: sharedMorse,
         mode: "THIEF_HUNT",
@@ -160,6 +168,8 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       });
 
       const { morseToRoomsRegistry } = await import("../index");
+      roomToMorseRegistry.set("room-A", sharedMorse);
+      roomToMorseRegistry.set("room-B", sharedMorse);
       morseToRoomsRegistry.set(sharedMorse, new Set(["room-A", "room-B"]));
 
       const req = new Request(`http://localhost:1999/party/main?action=resolve&morse=${sharedMorse}`);
@@ -193,6 +203,10 @@ describe("TV Tactical Morse Resolution & Collision Invariants (TASK-NET-002)", (
       const server = new GameRoomServer(mockRoom);
       const morse = server.getMorseCode();
 
+      publicRoomsRegistry.set("room-to-delete", {
+        roomCode: "room-to-delete", morseCode: morse, mode: "THIEF_HUNT", hostName: "Host",
+        status: "WAITING", playersCount: 1, maxPlayers: 2, isPrivate: false,
+      });
       expect(resolveRoomByMorse(morse)).toBe("room-to-delete");
 
       unregisterRoom("room-to-delete");

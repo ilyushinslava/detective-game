@@ -187,6 +187,46 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(tampered.code).toBe("42501");
   });
 
+  it("DATA-01: переносит старые офлайн-матчи вместе с участниками ровно один раз", () => {
+    const { sessionToken } = store.initOrLoadProfile({ playerId: "agent_legacy", agentName: "Спектр" });
+    const params = { sessionToken, matchId: "legacy", mode: "THIEF_HUNT", role: "DETECTIVE",
+      winnerRole: "DETECTIVE", isWinner: true, durationSeconds: 45 };
+    expect(store.recordMatchResult(params).ok).toBe(true);
+    store.close();
+    store = null;
+    const { db, transaction } = openDatabase(dbPath);
+    try {
+      transaction(() => db.exec(`
+        PRAGMA defer_foreign_keys = ON;
+        UPDATE local_matches SET id = 'legacy';
+        UPDATE local_match_participants SET match_id = 'legacy';
+        PRAGMA user_version = 0;
+      `));
+    } finally {
+      db.close();
+    }
+    store = openProfileStore(dbPath);
+    expect(store.recordMatchResult(params).idempotent).toBe(true);
+    store.close();
+    store = openProfileStore(dbPath);
+    expect(store.recordMatchResult(params).idempotent).toBe(true);
+    expect(store.recordMatchResult({ ...params, resultSource: "server", seatNo: 0 }).idempotent).toBe(false);
+  });
+
+  it("DATA-01: офлайн-запись с UUID матча не занимает серверное место", () => {
+    const { sessionToken, profile } = store.initOrLoadProfile({ playerId: "agent_collision", agentName: "Спектр" });
+    const matchId = "22222222-2222-4222-8222-222222222222";
+    const params = { sessionToken, matchId, mode: "MANIAC_VS_OPERATIVE", role: "DETECTIVE",
+      winnerRole: "DETECTIVE", isWinner: true, durationSeconds: 45 };
+    const offline = { ...params, resultSource: "local_offline" };
+    expect(store.recordMatchResult(offline)).toMatchObject({ ok: true, mmrDelta: 0 });
+    const verified = { ...params, resultSource: "server", seatNo: 1, seatProfileId: profile.id, requireSeatProfileMatch: true };
+    expect(store.recordMatchResult(verified)).toMatchObject({ ok: true, idempotent: false, mmrDelta: 25 });
+    expect(store.recordMatchResult(offline).idempotent).toBe(true);
+    expect(store.recordMatchResult(verified).idempotent).toBe(true);
+    expect(store.recordMatchResult({ ...verified, seatNo: 0 })).toMatchObject({ ok: false, status: 409 });
+  });
+
   it("начисляет серверные награды, достижения, статистику по режимам и защищает от спидхака и дублей matchId", () => {
     const { sessionToken, profile: initial } = store.initOrLoadProfile({
       playerId: "agent_match_001",
@@ -245,6 +285,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
     // 3. Повторная отправка того же matchId идемпотентна (награда не дублируется)
     const duplicate = store.recordMatchResult({
+      resultSource: "server",
       sessionToken,
       matchId,
       mode: "MANIAC_VS_OPERATIVE",

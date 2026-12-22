@@ -19,6 +19,7 @@ import {
   resolveRoomByPin,
   resolveRoomsByMorse,
   roomToMorseRegistry,
+  refreshHostListing,
   unregisterRoom,
 } from "./lobby";
 import {
@@ -310,6 +311,7 @@ export default class GameRoomServer implements RoomContext {
 
   getMorseCode(): string {
     const roomCode = this.getRoomCode();
+    if (!this.isTvParty && (this.state.status === "PLAYING" || this.state.status === "FINISHED")) return "";
     let code = roomToMorseRegistry.get(roomCode);
     if (!code) {
       code = generateUniqueMorseCode(morseToRoomRegistry);
@@ -395,7 +397,7 @@ export default class GameRoomServer implements RoomContext {
             (room) => room.isPrivate && room.status === "WAITING" && room.privateJoinId === privateJoinId
           )
         : roomCode ? publicRoomsRegistry.get(roomCode) : undefined;
-      const targetRoomCode = targetMeta?.roomCode;
+      const targetRoomCode = targetMeta && resolveRoomByPin(targetMeta.roomCode);
       const submittedMorse = normalizeMorse(url.searchParams.get("morse") || "");
       const expectedMorse = targetRoomCode
         ? roomToMorseRegistry.get(targetRoomCode) || targetMeta?.morseCode
@@ -473,7 +475,7 @@ export default class GameRoomServer implements RoomContext {
       if (rawPin) {
         const foundRoomCode = resolveRoomByPin(rawPin);
         if (foundRoomCode) {
-          const roomMeta = publicRoomsRegistry.get(foundRoomCode);
+          const roomMeta = publicRoomsRegistry.get(foundRoomCode)!;
           const morseCode = roomToMorseRegistry.get(foundRoomCode);
           const base = {
             ok: true,
@@ -482,7 +484,7 @@ export default class GameRoomServer implements RoomContext {
             mode: roomMeta?.mode || "MANIAC_VS_OPERATIVE",
             status: roomMeta?.status || "WAITING",
             playersCount: roomMeta?.playersCount || 0,
-            maxPlayers: roomMeta?.maxPlayers || 2,
+            maxPlayers: roomMeta.maxPlayers,
           };
           const payload = roomMeta?.isPrivate
             ? { ...base, isPrivate: true }
@@ -735,8 +737,8 @@ export default class GameRoomServer implements RoomContext {
           mode,
           hostName: nickname,
           status: "WAITING",
-          playersCount: 1,
-          maxPlayers: 2,
+          playersCount: activePlayersCount + 1,
+          maxPlayers: this.getMaxPlayersForMode(mode),
           bet: incomingBet,
           isPrivate,
           privateJoinId: isPrivate ? (publicRoomsRegistry.get(roomCode)?.privateJoinId ?? generateAuthToken()) : undefined,
@@ -790,7 +792,8 @@ export default class GameRoomServer implements RoomContext {
         this.state.status = this.isTvParty ? "WAITING" : "READY_TO_START";
         if (existingRoom) {
           existingRoom.status = this.state.status;
-          existingRoom.playersCount = 2;
+          existingRoom.playersCount = activePlayersCount + 1;
+          existingRoom.maxPlayers = maxPlayersForMode;
           existingRoom.updatedAt = Date.now();
         } else {
           publicRoomsRegistry.set(roomCode, {
@@ -799,8 +802,8 @@ export default class GameRoomServer implements RoomContext {
             mode: this.state.mode,
             hostName: hostPlayer?.nickname || "Хост",
             status: "READY_TO_START",
-            playersCount: 2,
-            maxPlayers: 2,
+            playersCount: activePlayersCount + 1,
+            maxPlayers: maxPlayersForMode,
             bet: roomBet,
             isPrivate: this.state.isPrivate || false,
             updatedAt: Date.now(),
@@ -851,7 +854,7 @@ export default class GameRoomServer implements RoomContext {
           hostName: existingPlayer.nickname,
           status: this.state.status,
           playersCount: players.length,
-          maxPlayers: 2,
+          maxPlayers: this.getMaxPlayersForMode(this.state.mode),
           bet: this.state.bet,
           isPrivate: Boolean(this.state.isPrivate),
           privateJoinId: this.state.isPrivate ? generateAuthToken() : undefined,
@@ -1106,7 +1109,10 @@ export default class GameRoomServer implements RoomContext {
         }
       }
       if (typeof action.type !== "string" || !/^[A-Z0-9_]{3,50}$/.test(action.type)) return;
-      if (this.heartbeats.has(sender?.id)) touchHeartbeat(this, sender);
+      if (sender?.id && this.heartbeats.has(sender.id)) {
+        touchHeartbeat(this, sender);
+      }
+      if (sender?.id) refreshHostListing(this, sender.id);
       if (action.type === "PING") {
         try {
           sender?.send(JSON.stringify({ type: "PONG" }));
@@ -1347,7 +1353,7 @@ export default class GameRoomServer implements RoomContext {
     if (pin) {
       const foundRoomCode = resolveRoomByPin(pin);
       if (foundRoomCode) {
-        const roomMeta = publicRoomsRegistry.get(foundRoomCode);
+        const roomMeta = publicRoomsRegistry.get(foundRoomCode)!;
         const morseCode = roomToMorseRegistry.get(foundRoomCode);
         const base = {
           ok: true,
@@ -1356,7 +1362,7 @@ export default class GameRoomServer implements RoomContext {
           status: roomMeta?.status || "WAITING",
           mode: roomMeta?.mode || "MANIAC_VS_OPERATIVE",
           playersCount: roomMeta?.playersCount || 0,
-          maxPlayers: roomMeta?.maxPlayers || 2,
+          maxPlayers: roomMeta.maxPlayers,
         };
         const resolvedPayload = roomMeta?.isPrivate
           ? { ...base, isPrivate: true }

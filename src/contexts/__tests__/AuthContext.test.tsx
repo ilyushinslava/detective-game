@@ -3,6 +3,9 @@ import { describe, it, expect, vi, beforeEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
 import {
+  configureLocalProfileApi, getStoredLocalSessionToken, setStoredLocalSessionToken, setStoredLocalPlayerId,
+} from "../../lib/localProfileApi";
+import {
   AuthProvider,
   useAuth,
   loginToEmail,
@@ -15,6 +18,31 @@ describe("AuthContext - Классическая система Логин/Па�
     localStorage.clear();
     sessionStorage.clear();
     vi.clearAllMocks();
+  });
+
+  it("DATA-02: сохраняет сессию до подтверждения удаления при повторе", async () => {
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => {});
+    const fetchImpl = vi.fn().mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce(Response.json({ ok: false, error: "Отказ" }, { status: 403 }))
+      .mockResolvedValueOnce(Response.json({ ok: true }));
+    configureLocalProfileApi({ enabled: true, baseUrl: "http://127.0.0.1:1999", fetchImpl });
+    setStoredLocalSessionToken("retry-token");
+    setStoredLocalPlayerId("retry-id");
+    try {
+      for (const success of [false, false, true]) {
+        await act(async () => {
+          const outcome = await result.current.deleteAccount();
+          expect(outcome.success).toBe(success);
+          if (!success) expect(outcome.error).toBeTruthy();
+        });
+        expect(getStoredLocalSessionToken()).toBe(success ? null : "retry-token");
+      }
+      expect(fetchImpl.mock.calls[2][1].headers.Authorization).toBe("Bearer retry-token");
+    } finally {
+      unmount();
+      configureLocalProfileApi({ enabled: null, baseUrl: null, fetchImpl: null });
+    }
   });
 
   describe("Утилиты валидации и преобразования в виртуальный Email", () => {

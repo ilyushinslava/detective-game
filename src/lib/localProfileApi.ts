@@ -257,6 +257,9 @@ async function requestLocalApi<T extends LocalProfileResponse>(
     }
 
     setArchiveStatus("connected");
+    if (options.method === "DELETE") {
+      return { reachable: true, data: { ...parsed, ok: response.ok && parsed.ok === true, status: response.status } };
+    }
     if (parsed.sessionToken) {
       setStoredLocalSessionToken(parsed.sessionToken);
     }
@@ -625,8 +628,10 @@ export const localProfileApi = {
       method: "DELETE",
       body: { playerId: resolvedId },
     });
-    setStoredLocalSessionToken(null);
-    setStoredLocalPlayerId(null);
+    if (res.reachable && res.data?.ok === true) {
+      setStoredLocalSessionToken(null);
+      setStoredLocalPlayerId(null);
+    }
     return res;
   },
 

@@ -198,10 +198,12 @@ export async function claimMatch(
   if (!token) return respond(401, "invalid");
   if (!ctx.verifyIdentity || !ctx.resultStore) return respond(503, "unavailable");
   try {
-    if (!await ctx.resultStore.recover(matchId, Number(seatNo), key)) return respond(404, "not_found");
+    const receipt = await ctx.resultStore.recover(matchId, Number(seatNo), key);
+    if (receipt?.matchId !== matchId || receipt.seat?.seatNo !== Number(seatNo)) return respond(404, "not_found");
     const identity = await ctx.verifyIdentity(token, req.signal);
     if (identity.status === "unavailable") return respond(503, "unavailable");
     if (identity.status !== "verified") return respond(401, identity.status);
+    if (receipt.seat.profileId && receipt.seat.profileId !== identity.profileId) return respond(409, "conflict");
     const status = await ctx.resultStore.claim(matchId, Number(seatNo), key, identity.profileId);
     return respond(status === "not_found" ? 404 : status === "conflict" ? 409 : 200, status);
   } catch (error) {
@@ -225,6 +227,7 @@ export async function recoverMatch(
     const result = key && /^[0-9a-f-]{36}$/i.test(matchId) && /^\d{1,2}$/.test(seatNo)
       ? await ctx.resultStore?.recover(matchId, Number(seatNo), key)
       : null;
+    if (result && (result.matchId !== matchId || result.seat?.seatNo !== Number(seatNo))) return new Response(null, { status: 404, headers });
     if (result && "profileSync" in result && result.profileSync === "pending") {
       return Response.json({ code: "PROFILE_SYNC_PENDING", retryable: true }, { status: 503, headers });
     }
@@ -472,7 +475,10 @@ export function handleChangeSettings(
   if (modeChanged) {
     ctx.state.mode = action.payload.mode;
     const listing = publicRoomsRegistry.get(ctx.getRoomCode());
-    if (listing) listing.mode = ctx.state.mode;
+    if (listing) {
+      listing.mode = ctx.state.mode;
+      listing.maxPlayers = ctx.getMaxPlayersForMode(ctx.state.mode);
+    }
   }
   if (distributionChanged) {
     ctx.state.roleDistribution = distribution;
@@ -569,8 +575,8 @@ export function handleStartMatch(
   const playersCount = Math.max(2, playerKeys.length);
   ctx.state.gameState.matchBet = currentBet;
   ctx.state.gameState.matchPot = currentBet * playersCount;
+  if (!ctx.isTvParty) unregisterRoom(ctx.getRoomCode());
   ctx.beginMatch(!isTvSender);
-  if (!ctx.isTvParty) publicRoomsRegistry.delete(ctx.getRoomCode());
   // Запускаем серверный таймер хода при старте матча (START_MATCH),
   // а не только при рестарте ТВ.
   ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
@@ -595,9 +601,9 @@ export function handlePlayerReady(
         ctx.state.status = "READY_TO_START";
       } else {
         ctx.pausedByTv = false;
-  ctx.state.status = "PLAYING";
+        ctx.state.status = "PLAYING";
+        unregisterRoom(ctx.getRoomCode());
         ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
-        publicRoomsRegistry.delete(ctx.getRoomCode());
         // Запускаем серверный таймер хода при переходе в PLAYING по готовности
         // обоих игроков (PLAYER_READY), без ТВ-экрана.
         if (ctx.state.gameState) {

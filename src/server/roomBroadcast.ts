@@ -168,9 +168,10 @@ export function broadcastRaw(ctx: RoomContext, msg: string): void {
 export function broadcastStatus(ctx: RoomContext): void {
   const roomCode = ctx.getRoomCode();
   const roomMeta = publicRoomsRegistry.get(roomCode);
-  if (ctx.isTvParty && roomMeta) {
+  if (roomMeta) {
     roomMeta.status = ctx.state.status;
     roomMeta.mode = ctx.state.mode;
+    roomMeta.maxPlayers = ctx.getMaxPlayersForMode(ctx.state.mode);
     roomMeta.playersCount = Object.values(ctx.state.players).filter((player) => !player.isDisconnected).length;
   }
 

@@ -371,23 +371,37 @@ describe("Звуковая система и тактильный отклик (
     });
 
     it("Безопасно отрабатывает на iOS Safari при отсутствии navigator.vibrate (DEBT-05)", () => {
+      const prevUa = navigator.userAgent;
       vi.spyOn(Capacitor, "isPluginAvailable").mockReturnValue(false);
+      Object.defineProperty(navigator, "userAgent", {
+        value: "Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 Mobile/15E148 Safari/604.1",
+        writable: true,
+        configurable: true,
+      });
       Object.defineProperty(navigator, "vibrate", {
         value: undefined,
         writable: true,
         configurable: true,
       });
 
-      setHapticsEnabled(true);
-      expect(() => {
-        triggerHaptic("light");
-        triggerHaptic("medium");
-        triggerHaptic("heavy");
-      }).not.toThrow();
+      try {
+        setHapticsEnabled(true);
+        expect(() => {
+          triggerHaptic("light");
+          triggerHaptic("medium");
+          triggerHaptic("heavy");
+        }).not.toThrow();
 
-      const tickInput = document.getElementById("haptic-tick-input");
-      expect(tickInput).not.toBeNull();
-      expect(tickInput?.getAttribute("role")).toBe("switch");
+        const tickInput = document.getElementById("haptic-tick-input");
+        expect(tickInput).not.toBeNull();
+        expect(tickInput?.getAttribute("role")).toBe("switch");
+      } finally {
+        Object.defineProperty(navigator, "userAgent", {
+          value: prevUa,
+          writable: true,
+          configurable: true,
+        });
+      }
     });
 
     it("Перехватывает исключения NotAllowedError/SecurityError из navigator.vibrate без падения приложения", () => {

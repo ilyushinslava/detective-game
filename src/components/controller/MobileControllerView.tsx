@@ -25,6 +25,7 @@ import { ControllerShiftPanel, type ShiftWizardStep } from './ControllerShiftPan
 import { HostTvRemoteModal } from './HostTvRemoteModal';
 import { DuelQuestionCatalogModal } from '../duel/DuelQuestionCatalogModal';
 import { safeLocalStorage } from '../../utils/storage';
+import { partyService } from '../../utils/partyPeer';
 import { characterImages } from '../../constants/characterImages';
 import {
   useControllerTargetsAndActions,
@@ -61,6 +62,8 @@ export interface MobileControllerViewProps {
 }
 
 export type { ShiftWizardStep } from './ControllerShiftPanel';
+
+const AWAITING_TURN_END_SAFETY_MS = 7000;
 
 type ActionDef = ActionDescriptor;
 
@@ -129,7 +132,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   }, [selectedTargetId]);
   const [errorTargetId, setErrorTargetId] = useState<string | null>(null);
   const [isAwaitingTurnEnd, setIsAwaitingTurnEnd] = useState<boolean>(false);
-  const [isSubmittingAction, setIsSubmittingAction] = useState<boolean>(false);
+  const submittingRef = useRef<boolean>(false);
   const [isPeekingCharacter, setIsPeekingCharacter] = useState<boolean>(false);
 
   const [isCoverOpen, setIsCoverOpen] = useState(false);
@@ -267,7 +270,24 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     setShiftStep('IDLE');
     setIsPeeking(false);
     setIsAwaitingTurnEnd(false);
+    submittingRef.current = false;
   }, [gameState.currentTurn, gameState.activeSpyIndex, gameState.lastShift, gameState.log?.length]);
+
+  // Safety-таймаут на случай потерянного пакета или молчаливого отказа сервера
+  useEffect(() => {
+    if (!isAwaitingTurnEnd) {
+      submittingRef.current = false;
+      return;
+    }
+    const safetyTimer = setTimeout(() => {
+      submittingRef.current = false;
+      setIsAwaitingTurnEnd(false);
+      if (!activeLocalDisconnected) {
+        partyService.ensureConnection?.();
+      }
+    }, AWAITING_TURN_END_SAFETY_MS);
+    return () => clearTimeout(safetyTimer);
+  }, [isAwaitingTurnEnd, activeLocalDisconnected]);
 
   const roleHoldTip = useOnboardingTip(
     'role_hold_peek',
@@ -330,7 +350,8 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     dir: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN',
     explicitLine?: { type: 'ROW' | 'COL'; index: number }
   ) => {
-    if (isAwaitingTurnEnd || isSubmittingAction) return;
+    if (isAwaitingTurnEnd || submittingRef.current) return;
+    submittingRef.current = true;
     const axis = explicitLine?.type ?? selectedAxis;
     const index = explicitLine?.index ?? selectedIndex;
     playLocalSound('slide');
@@ -362,28 +383,34 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   };
 
   const handleFastDisguise = (id: string) => {
+    if (isAwaitingTurnEnd || submittingRef.current) return;
+    submittingRef.current = true;
     playLocalSound('click');
     hapticConfirm();
     onDispatchAction({ type: 'FAST_DISGUISE', payload: { targetId: id } });
     setIsHandSheetOpen(false);
+    setIsAwaitingTurnEnd(true);
     if (isPassAndPlay) setIsCoverOpen(true);
   };
 
   const handleExonerateFromHand = (id: string) => {
+    if (isAwaitingTurnEnd || submittingRef.current) return;
+    submittingRef.current = true;
     playLocalSound('click');
     hapticConfirm();
     onDispatchAction({ type: 'EXONERATE', payload: { targetId: id } });
     setIsHandSheetOpen(false);
+    setIsAwaitingTurnEnd(true);
     if (isPassAndPlay) setIsCoverOpen(true);
   };
 
   const dispatchImmediateAction = (act: ActionDef, explicitTargetId?: string) => {
-    if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
+    if (activeAIThinking || isAwaitingTurnEnd || submittingRef.current) return;
     if (!isTurnActuallyMine || gameState.winner || targetError(act.id)) return;
     if (act.id === 'CLEANUP' && !canCleanup(gameState)) return;
     if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
 
-    setIsSubmittingAction(true);
+    submittingRef.current = true;
     const targetId = explicitTargetId ?? selectedTargetId ?? '';
 
     if (act.id === 'KILL_CHARACTER') {
@@ -404,7 +431,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       });
     } else if (act.id === 'SWEAR_IN_OFFICER') {
       if (!targetId || !gameState.uniformedOfficers?.includes(targetId)) {
-        setIsSubmittingAction(false);
+        submittingRef.current = false;
         return;
       }
       onDispatchAction({
@@ -419,7 +446,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
     setPendingAction(null);
     setIsAwaitingTurnEnd(true);
-    setIsSubmittingAction(false);
     const isRoleChange = ['KILL_CHARACTER', 'TARGET_KILL', 'ARREST', 'ESCAPE_MANIAC', 'DISGUISE', 'CHANGE_IDENTITY'].includes(act.id);
     if (isPassAndPlay && isRoleChange) {
       setIsCoverOpen(true);
@@ -427,7 +453,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   };
 
   const handleExecuteAction = (act: ActionDef) => {
-    if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
+    if (activeAIThinking || isAwaitingTurnEnd || submittingRef.current) return;
     if (act.id === 'SHIFT') {
       hapticSelection();
       setSelectedAxis('ROW');
@@ -435,12 +461,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       return;
     }
     if (act.id === 'END_TURN') {
-      hapticConfirm();
-      onDispatchAction({ type: 'END_TURN' });
-      setIsAwaitingTurnEnd(true);
-      if (isPassAndPlay) {
-        setIsCoverOpen(true);
-      }
       return;
     }
     if (act.id === 'DUEL_ASK_QUESTION') {
@@ -701,7 +721,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           boardSize={boardSize}
           lastShift={gameState.lastShift}
           isUndoMove={isUndoMove}
-          isSubmitting={isAwaitingTurnEnd || isSubmittingAction}
+          isSubmitting={isAwaitingTurnEnd}
           setShiftStep={setShiftStep}
           setSelectedAxis={setSelectedAxis}
           setSelectedIndex={setSelectedIndex}
@@ -724,7 +744,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           rejectMessage={rejectMessage}
           controllerActions={controllerActions}
           activePhase={shiftStep !== 'IDLE' ? 'SHIFT' : 'ACTION'}
-          isSubmittingAction={isSubmittingAction}
+          isSubmittingAction={isAwaitingTurnEnd}
         />
       </motion.div>
 
@@ -760,8 +780,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           setIsQuestionCatalogOpen(false);
         }}
         onSelectQuestion={(questionId) => {
+          if (isAwaitingTurnEnd || submittingRef.current) return;
+          submittingRef.current = true;
           hapticConfirm();
           onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId } });
+          setIsQuestionCatalogOpen(false);
+          setIsAwaitingTurnEnd(true);
         }}
       />
 

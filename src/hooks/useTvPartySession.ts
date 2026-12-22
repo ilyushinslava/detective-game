@@ -196,12 +196,12 @@ export function useTvPartySession({
           })
         );
       }
-      partyService.connect(tvRoomCode, profileNickname || "Агент", false, "MANIAC_VS_OPERATIVE", controllerClientId || undefined, "CONTROLLER");
-
       const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
         if (data?.status) {
+          const prevStatus = controllerRoomStatusRef.current;
+          controllerRoomStatusRef.current = data.status;
           setControllerRoomStatus(data.status);
-          if (data.status === "PLAYING") {
+          if (data.status === "PLAYING" && prevStatus !== "PLAYING") {
             setIsIntroPhase(true);
           }
         }
@@ -281,12 +281,16 @@ export function useTvPartySession({
           }
         }
         if (status) {
+          const prevStatus = controllerRoomStatusRef.current;
+          controllerRoomStatusRef.current = status;
           setControllerRoomStatus(status);
-          if (status === "PLAYING") {
+          if (status === "PLAYING" && prevStatus !== "PLAYING") {
             setIsIntroPhase(true);
           }
         }
       });
+
+      partyService.connect(tvRoomCode, profileNickname || "Агент", false, "MANIAC_VS_OPERATIVE", controllerClientId || undefined, "CONTROLLER");
 
       return () => {
         unsubRoomStatus();
@@ -379,6 +383,7 @@ export function useTvPartySession({
       // При получении синхронизации соединение гарантированно активно
       setIsTvDisconnected(false);
       if (state) {
+        setTvLinePreview(null);
         const clock = state.tvClock;
         setTvTurnDeadline(clock && !clock.paused ? Date.now() + clock.remainingMs : null);
         setGameState(state);
@@ -402,7 +407,10 @@ export function useTvPartySession({
         setTvLinePreview(action.payload?.line ?? null);
       } else if (action?.type === "PREVIEW_SHIFT") {
         setTvLinePreview(action.payload ?? null);
+      } else if (action?.type === "ACTION_REJECTED") {
+        setTvLinePreview(null);
       } else if (action?.type === "PLAYER_DISCONNECTED") {
+        setTvLinePreview(null);
         setTvDisconnectedPlayers((prev) =>
           addDisconnectedPlayer(prev, {
             nickname: action.nickname,

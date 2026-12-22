@@ -28,6 +28,17 @@ vi.mock('@capacitor/haptics', () => ({
 
 describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
   const originalVibrate = navigator.vibrate;
+  const originalUserAgent = navigator.userAgent;
+  const IOS_SAFARI_UA =
+    'Mozilla/5.0 (iPhone; CPU iPhone OS 17_4 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.4 Mobile/15E148 Safari/604.1';
+
+  const setUserAgent = (ua: string) => {
+    Object.defineProperty(navigator, 'userAgent', {
+      value: ua,
+      writable: true,
+      configurable: true,
+    });
+  };
 
   const cleanupIosSwitchNodes = () => {
     document.getElementById('haptic-tick-input')?.remove();
@@ -49,6 +60,7 @@ describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
       writable: true,
       configurable: true,
     });
+    setUserAgent(originalUserAgent);
     setHapticsEnabled(true);
     __resetHapticsForTests();
   });
@@ -90,7 +102,8 @@ describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
     expect(document.getElementById('haptic-tick-label')).toBeNull();
   });
 
-  it('лениво создаёт скрытый input[type=checkbox][switch] + label и кликает label при отсутствии navigator.vibrate', () => {
+  it('лениво создаёт скрытый input[type=checkbox][switch] + label и кликает label на iOS при отсутствии navigator.vibrate', () => {
+    setUserAgent(IOS_SAFARI_UA);
     Object.defineProperty(navigator, 'vibrate', {
       value: undefined,
       writable: true,
@@ -124,7 +137,8 @@ describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
     expect(input?.checked).toBe(true);
   });
 
-  it('переходит на iOS switch-fallback, если navigator.vibrate возвращает false', () => {
+  it('переходит на iOS switch-fallback на iOS, если navigator.vibrate возвращает false', () => {
+    setUserAgent(IOS_SAFARI_UA);
     const vibrateMock = vi.fn().mockReturnValue(false);
     Object.defineProperty(navigator, 'vibrate', {
       value: vibrateMock,
@@ -142,6 +156,7 @@ describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
   });
 
   it('троттлит iOS switch-fallback на интервале IOS_SWITCH_THROTTLE_MS и не плодит дубли в DOM', () => {
+    setUserAgent(IOS_SAFARI_UA);
     Object.defineProperty(navigator, 'vibrate', {
       value: undefined,
       writable: true,
@@ -168,6 +183,23 @@ describe('haptics (W3C Vibration API + iOS Taptic switch fallback)', () => {
     // В DOM остаётся строго по одному скрытому элементу
     expect(document.querySelectorAll('#haptic-tick-input')).toHaveLength(1);
     expect(document.querySelectorAll('#haptic-tick-label')).toHaveLength(1);
+  });
+
+  it('не создаёт DOM-узлы iOS switch-fallback на Desktop/Android/TV (non-iOS)', () => {
+    setUserAgent('Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/126.0.0.0 Safari/537.36');
+    Object.defineProperty(navigator, 'vibrate', {
+      value: undefined,
+      writable: true,
+      configurable: true,
+    });
+
+    const labelClickSpy = vi.spyOn(HTMLLabelElement.prototype, 'click');
+    hapticSelection();
+    hapticTurnStart();
+
+    expect(labelClickSpy).not.toHaveBeenCalled();
+    expect(document.getElementById('haptic-tick-input')).toBeNull();
+    expect(document.getElementById('haptic-tick-label')).toBeNull();
   });
 
   it('уважает настройку отключения вибрации (setHapticsEnabled(false))', () => {

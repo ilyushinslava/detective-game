@@ -104,7 +104,7 @@ export default defineConfig(({ mode }) => {
           },
           {
             urlPattern: /\.mp3(?:\?.*)?$/i,
-            handler: "CacheFirst",
+            handler: "StaleWhileRevalidate",
             options: {
               cacheName: "audio-sfx-cache",
               expiration: {

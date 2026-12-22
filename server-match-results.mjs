@@ -247,6 +247,7 @@ export function openMatchResultStore(path) {
       return complete.run(status, retry ? nextAttemptAt : null, code, message,
         delivered ? now : null, matchId, leaseToken, now).changes === 1;
     },
+    checkStorage: () => db.prepare('SELECT 1 FROM match_results LIMIT 1').get(),
     close: () => db.close(),
   };
 }

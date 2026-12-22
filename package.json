@@ -21,7 +21,7 @@
         "server:standalone": "node server-standalone.mjs",
         "start:full": "npm run build:standalone && node server-standalone.mjs",
         "optimize:assets": "node scripts/optimize-images.mjs",
-        "audit:all": "vitest run && tsc --noEmit && vite build",
+        "audit:all": "vitest run && tsc --noEmit && tsc --noEmit -p tsconfig.app.json && npm run check:worker && vite build",
         "predeploy": "npm run build",
         "deploy": "gh-pages -d dist",
         "test:coverage": "vitest run --coverage"

@@ -8,7 +8,8 @@ import { sendJson } from './httpHelpers.mjs';
 
 export function openStorage() {
   const supabaseConfig = resolveServerSupabaseConfig(process.env);
-  const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || '.match-data/results.sqlite');
+  const dataDir = process.env.MATCH_DATA_DIR || '.match-data';
+  const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || resolve(dataDir, 'results.sqlite'));
   const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(dirname(matchDbPath), 'dossier.sqlite'));
   mkdirSync(dirname(matchDbPath), { recursive: true });
   mkdirSync(dirname(profileDbPath), { recursive: true });

@@ -30,6 +30,7 @@ export function openProfileStore(dbPath) {
     }),
     ...createMatchOps({ ...store, resolveAuthenticatedRow, applyMatchToProfileRow, rewards }),
     ...identityOps,
+    checkStorage: () => db.prepare('SELECT 1 FROM local_profiles LIMIT 1').get(),
     close: () => db.close(),
   };
 }

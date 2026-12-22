@@ -43,10 +43,10 @@ function start(queue = store, timeoutMs = 1000) {
   return stop;
 }
 
-async function standalone(serviceRoleKey) {
+async function standalone(serviceRoleKey, storageEnv = { MATCH_RESULTS_DB_PATH: path }) {
   const child = spawn(process.execPath, ["server-standalone.mjs"], {
     env: { ...process.env, NODE_ENV: "development", PORT: "0", STANDALONE_HOST: "127.0.0.1",
-      MATCH_RESULTS_DB_PATH: path, STANDALONE_SUPABASE_URL: url,
+      ...storageEnv, STANDALONE_SUPABASE_URL: url,
       STANDALONE_SUPABASE_PUBLIC_KEY: "", STANDALONE_SUPABASE_SERVICE_ROLE_KEY: serviceRoleKey },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -59,7 +59,7 @@ async function standalone(serviceRoleKey) {
   const port = log.match(/Running on port (\d+)/)?.[1];
   expect(port).toBeDefined();
   expect((await fetch(`http://127.0.0.1:${port}/rooms`)).ok).toBe(true);
-  return { child, closed, log: () => log };
+  return { child, closed, log: () => log, health: `http://127.0.0.1:${port}/health` };
 }
 
 beforeEach(async () => {
@@ -94,6 +94,31 @@ afterEach(async () => {
   db.close();
   store.close();
   rmSync(directory, { recursive: true, force: true });
+});
+
+it.each([
+  ["results.sqlite", "match_results"],
+  ["dossier.sqlite", "local_profiles"],
+])("reports an unavailable %s on GET and HEAD /health", async (file, table) => {
+  const dataDir = join(directory, "volume");
+  const { health } = await standalone("", {
+    MATCH_DATA_DIR: dataDir, MATCH_RESULTS_DB_PATH: "", PROFILE_DB_PATH: "",
+  });
+  const ready = await fetch(health);
+  expect(ready.status).toBe(200);
+  expect(await ready.json()).toMatchObject({ ok: true });
+  const storage = new DatabaseSync(join(dataDir, file));
+  try {
+    storage.exec(`DROP TABLE ${table}`);
+  } finally {
+    storage.close();
+  }
+  const unavailable = await fetch(health);
+  expect(unavailable.status).toBe(503);
+  expect(await unavailable.json()).toEqual({ ok: false, status: "unavailable" });
+  const head = await fetch(health, { method: "HEAD" });
+  expect(head.status).toBe(503);
+  expect(await head.text()).toBe("");
 });
 
 it("sends the frozen two-seat payload and leaves legacy results and future work local", async () => {

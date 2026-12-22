@@ -74,7 +74,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
   if (recoveryUrl.pathname === '/health' && ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
-    sendHealth(req, res, server, PORT, isCloudSupabaseEnabled, buildApiCorsHeaders);
+    sendHealth(req, res, server, PORT, stores, buildApiCorsHeaders);
     return;
   }
   if (
@@ -242,9 +242,15 @@ if (process.env.NODE_ENV !== 'test') {
     clearInterval(profileRetryTimer);
     const stopped = stopDelivery?.();
     const closed = new Promise((resolve) => server.close(resolve));
-    for (const socket of wss.clients) socket.terminate();
-    server.closeAllConnections();
-    await Promise.all([stopped, closed]);
+    const socketsClosed = new Promise((resolve) => wss.close(resolve));
+    for (const socket of wss.clients) socket.close(1001, 'Server shutting down');
+    const deadline = setTimeout(() => {
+      server.closeAllConnections();
+      for (const socket of wss.clients) socket.terminate();
+    }, 4_000);
+    await Promise.all([closed, socketsClosed]);
+    clearTimeout(deadline);
+    await stopped;
     matchResults.close();
     profileStore.close();
     process.exit(0);

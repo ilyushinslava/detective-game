@@ -112,7 +112,7 @@ function formatStartupBanner({
       : '  Клиент игры:     ВНИМАНИЕ — папка dist/ не найдена! Выполните: npm run build',
     cloudEnabled
       ? '  Архив досье:     Облако Supabase + локальная очередь SQLite'
-      : '  Архив досье:     Локальный серверный архив SQLite (.match-data/)',
+      : '  Архив досье:     Локальный серверный архив SQLite',
     '',
     '  На этом ПК:',
     `    -> http://${host && !['0.0.0.0', '::', '::1'].includes(host) ? host : 'localhost'}:${port}/`,
@@ -274,12 +274,20 @@ function sendStaticFile(req, res, filePath, mtimeMs = 0) {
   res.end(req.method === 'HEAD' ? undefined : payload);
 }
 
-export function sendHealth(req, res, server, PORT, isCloudSupabaseEnabled, buildApiCorsHeaders) {
+export function sendHealth(req, res, server, PORT, { isCloudSupabaseEnabled, matchResults, profileStore }, buildApiCorsHeaders) {
   const headers = buildApiCorsHeaders(req, 'GET, HEAD, OPTIONS');
   if (req.method === 'OPTIONS') {
     const denied = req.headers.origin && !headers['Access-Control-Allow-Origin'];
     res.writeHead(denied ? 403 : 204, headers);
     res.end();
+    return;
+  }
+  try {
+    matchResults.checkStorage();
+    profileStore.checkStorage();
+  } catch {
+    res.writeHead(503, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: false, status: 'unavailable' }));
     return;
   }
   const activePort = Number(server.address()?.port || PORT);

@@ -37,6 +37,10 @@ export class Main extends Server<Env> {
   private adapters = createPartykitSupabaseAdapters(this.env, this.ctx.storage);
   private api = new GameRoomServer({ id: HUB, env: this.env }, this.adapters.resultStore, this.adapters.verifyIdentity);
 
+  async checkStorage() {
+    this.ctx.storage.sql.exec("SELECT 1 FROM sqlite_schema LIMIT 1").toArray();
+  }
+
   async onAlarm() {
     await this.adapters.resultStore?.drain();
   }
@@ -135,7 +139,16 @@ export default {
     const url = new URL(request.url);
     const path = url.pathname;
     if (path === "/health" && (request.method === "GET" || request.method === "HEAD")) {
-      return new Response(request.method === "HEAD" ? null : JSON.stringify({ ok: true }), {
+      let ok = false;
+      try {
+        const main = await getServerByName(env.Main, HUB);
+        await main.checkStorage();
+        ok = true;
+      } catch {
+        // Не раскрываем детали ошибки хранилища публичному клиенту.
+      }
+      return new Response(request.method === "HEAD" ? null : JSON.stringify({ ok }), {
+        status: ok ? 200 : 503,
         headers: {
           ...buildCorsHeaders(request.headers.get("Origin"), resolveAllowedOrigins(env)),
           "Content-Type": "application/json",

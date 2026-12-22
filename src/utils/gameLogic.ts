@@ -8,6 +8,7 @@ export {
   getPoliceReachableNeighborIds,
   isPoliceAccuseTargetInRange,
   shiftBoard,
+  canCleanup,
   canCleanupBoard,
   cleanupDeadCharacters,
   didAdvanceTurn,

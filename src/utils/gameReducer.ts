@@ -1,3 +1,4 @@
+import { GAME_RULES, matchesActionMode } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
@@ -38,15 +39,13 @@ const NON_GAMEPLAY_ACTIONS: ReadonlySet<string> = new Set([
   "CONFIRM_TURN_READY", "SHIFT_BOARD",
 ]);
 
-const DUEL_ONLY = new Set(["ASK_QUESTION", "DUEL_ASK_QUESTION", "DUEL_ACCUSE",
-  "DUEL_TIMEOUT_PASS", "RESOLVE_DUEL_TIE_BREAK", "RESTART_DUEL"]);
-const BOARD_ONLY = new Set(["SHIFT_BOARD", "KILL_CHARACTER", "ROB_NEIGHBOR", "ESCAPE_MANIAC",
-  "FAST_DISGUISE", "DISGUISE", "EXONERATE", "CLEANUP", "SWEAR_IN_OFFICER", "SET_INSPECTOR_ROLE"]);
+const DUEL_ONLY = new Set(["DUEL_TIMEOUT_PASS", "RESOLVE_DUEL_TIE_BREAK", "RESTART_DUEL"]);
 const TARGET_REQUIRED = new Set(["KILL_CHARACTER", "ROB_NEIGHBOR", "ACCUSE", "ARREST", "DUEL_ACCUSE",
   "CAPTURE_SPY", "INTERROGATE", "FAST_DISGUISE", "EXONERATE", "SWEAR_IN_OFFICER"]);
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
-  if ((state.mode === "LINE_UP" ? BOARD_ONLY : DUEL_ONLY).has(action.type)) return state;
+  if (!matchesActionMode(state.mode, action.type)) return state;
+  if (state.mode === "LINE_UP" ? action.type === "SHIFT_BOARD" : DUEL_ONLY.has(action.type)) return state;
   if (TARGET_REQUIRED.has(action.type)) {
     const payload = "payload" in action ? action.payload : undefined;
     const target = payload?.targetId ?? (action.type === "CAPTURE_SPY" ? payload?.targetCardId : undefined);
@@ -262,7 +261,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       const currentRole = state.currentTurn;
       const currentAccused = state.accusedTargets || { DETECTIVE: [], KILLER: [] };
       const roleAccused = currentAccused[currentRole] || [];
-      const maxAcc = state.maxAccusations ?? 3;
+      const maxAcc = state.maxAccusations ?? GAME_RULES.LINE_UP.MAX_ACCUSATIONS;
 
       if (roleAccused.includes(targetId) || roleAccused.length >= maxAcc) {
         return state;

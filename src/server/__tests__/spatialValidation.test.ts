@@ -101,6 +101,12 @@ describe("Полномочия игровых ролей", () => {
     host.role = role;
     guest.role = role === "KILLER" ? "DETECTIVE" : "KILLER";
     server.state.gameState!.currentTurn = role;
+    if (type === "CLEANUP") {
+      expect(server.validateActionLogic({ type }, host)).toEqual({
+        valid: false, reason: "CLEANUP_UNAVAILABLE",
+      });
+      server.state.gameState!.board[0][0].isAlive = false;
+    }
     expect(server.validateActionLogic({ type }, host)).toEqual({ valid: true });
     server.state.gameState!.currentTurn = guest.role;
     expect(server.validateActionLogic({ type }, guest)).toEqual({
@@ -111,6 +117,12 @@ describe("Полномочия игровых ролей", () => {
   it.each(["CAPTURE_SPY", "INTERROGATE", "CLEANUP"])("%s доступно активному агенту обеих ролей", (type) => {
     const { server } = startPlayingRoom("SECRET_SERVICE");
     const players = Object.values(server.state.players);
+    if (type === "CLEANUP") {
+      expect(server.validateActionLogic({ type }, players[0])).toMatchObject({
+        valid: false, reason: "CLEANUP_UNAVAILABLE",
+      });
+      server.state.gameState!.board[0][0].isAlive = false;
+    }
     players.forEach((active, index) => {
       server.state.gameState!.activeSpyIndex = index;
       expect(server.validateActionLogic({ type }, active)).toEqual({ valid: true });

@@ -1,3 +1,4 @@
+import { DEFAULT_BET } from "../constants/gameRules";
 // src/server/lobby.ts
 import { normalizeMorse } from "../utils/morse";
 import type { MorseCandidate } from "../types/multiplayer";
@@ -60,7 +61,7 @@ export function restoreWaitingListing(ctx: RoomContext): void {
     status: "WAITING",
     playersCount: players.length,
     maxPlayers: ctx.getMaxPlayersForMode(ctx.state.mode),
-    bet: ctx.state.bet ?? 250,
+    bet: ctx.state.bet ?? DEFAULT_BET,
     isPrivate,
     privateJoinId: isPrivate ? (publicRoomsRegistry.get(roomCode)?.privateJoinId ?? crypto.randomUUID()) : undefined,
     updatedAt: Date.now(),

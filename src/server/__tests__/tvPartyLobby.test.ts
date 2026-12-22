@@ -70,6 +70,32 @@ describe("TV Party: запуск и жизнь лобби", () => {
     });
   });
 
+  it("сразу передаёт превью, затем один маскированный снимок, сохраняя старый протокол", () => {
+    const tv = connect("tv", "TV_DISPLAY", { stateFormat: "single" });
+    const host = connect("host", "CONTROLLER", { stateFormat: "single" });
+    const guest = connect("guest", "CONTROLLER");
+    action(host, "PLAYER_READY");
+    action(guest, "PLAYER_READY");
+    action(tv, "START_MATCH");
+    const active = server.state.players.host.role === server.state.gameState.currentTurn ? host : guest;
+    for (const conn of [tv, host, guest]) conn.send.mockClear();
+    const packets = (conn: typeof tv) => conn.send.mock.calls.map(([raw]) => JSON.parse(raw));
+    action(active, "LINE_PREVIEW", { line: { type: "ROW", index: 1 } });
+    expect(packets(tv).map(p => p.type)).toEqual(["LINE_PREVIEW"]);
+    action(active, "SHIFT_BOARD", { shiftType: "ROW", index: 1, direction: "FORWARD" });
+    for (const conn of [tv, host]) {
+      expect(packets(conn).map(p => p.type)).toEqual(["LINE_PREVIEW", "STATE_UPDATE"]);
+      expect(packets(conn)[1]).not.toHaveProperty("gameState");
+    }
+    expect(packets(tv)[1]).toMatchObject({
+      role: "SPECTATOR", state: { killerSecretId: null, detectiveSecretId: null, turnCount: 1 },
+    });
+    expect(packets(guest).map(p => p.type)).toEqual(["LINE_PREVIEW", "STATE_UPDATE", "SYNC_STATE"]);
+    expect(packets(guest)[2].gameState).toEqual(packets(guest)[1].state);
+    disconnect(host);
+    expect(server.singleStateConnections.has(host.id)).toBe(false);
+  });
+
   it("передаёт ТВ имена по ролям только в финале", () => {
     const tv = connect("tv", "TV_DISPLAY");
     const host = connect("host", "CONTROLLER");

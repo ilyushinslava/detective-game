@@ -5,7 +5,7 @@ import type { UserProfile } from "../types/profile";
 import { gatewayErrorMessage, partyService, readRoomSession } from "../utils/partyPeer";
 import { triggerHaptic } from "../utils/haptics";
 import { soundManager } from "../utils/audio";
-import { DEFAULT_BET, TIMINGS } from "../constants/gameRules";
+import { DEFAULT_BET, DEFAULT_MAX_TURNS, spyGoal, TIMINGS } from "../constants/gameRules";
 import { MOCK_NETWORK_ROOMS } from "../utils/mockRooms";
 import { safeLocalStorage } from "../utils/storage";
 
@@ -266,8 +266,8 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
               "AI",
               role || "KILLER",
               2,
-              3,
-              16,
+              spyGoal(2),
+              DEFAULT_MAX_TURNS,
               bet || DEFAULT_BET
             );
           } else {

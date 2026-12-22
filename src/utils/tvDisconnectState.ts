@@ -1,3 +1,4 @@
+import { TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 export interface TvDisconnectedPlayer {
   nickname?: string;
   clientId?: string;
@@ -23,7 +24,7 @@ export function addDisconnectedPlayer(
     [key]: {
       nickname: info.nickname,
       clientId: info.clientId,
-      graceTimeoutSec: info.graceTimeoutSec || 60,
+      graceTimeoutSec: info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS,
     },
   };
 }
@@ -75,7 +76,7 @@ export function syncDisconnectedPlayersFromRoomStatus(
     next[clientId] = {
       clientId,
       nickname: player.nickname ?? existing?.nickname,
-      graceTimeoutSec: existing?.graceTimeoutSec ?? 60,
+      graceTimeoutSec: existing?.graceTimeoutSec ?? TURN_GRACE_PERIOD_SECONDS,
     };
   }
 

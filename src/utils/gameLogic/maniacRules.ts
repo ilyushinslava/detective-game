@@ -1,3 +1,4 @@
+import { GAME_RULES, MANIAC_ESCAPE_MIN_CARDS } from "../../constants/gameRules";
 import { isActiveCharacter } from "../../constants/gameMeta";
 import type { Character, GameState, Role } from "../../types/game";
 import { areAdjacent, EMPTY_INTERROGATION } from "./boardCore";
@@ -110,7 +111,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
 
   if (!winner) {
     if (state.mode === "MANIAC_VS_OPERATIVE") {
-      if (newKillCount >= 4) {
+      if (newKillCount >= GAME_RULES.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED) {
         winner = "KILLER";
       }
     }
@@ -273,7 +274,7 @@ export function escapeManiac(state: GameState): GameState {
   if (
     state.winner ||
     state.mode !== "MANIAC_VS_OPERATIVE" ||
-    state.evidenceDeck.length < 2
+    state.evidenceDeck.length < MANIAC_ESCAPE_MIN_CARDS
   ) {
     return state;
   }

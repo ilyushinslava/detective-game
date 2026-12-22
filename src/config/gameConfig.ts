@@ -1,4 +1,4 @@
-import { TURN_TIME_LIMIT_SECONDS } from "../constants/gameRules";
+import { DUEL_MATCH_LIMIT_SECONDS, TURN_TIME_LIMIT_SECONDS } from "../constants/gameRules";
 import { DEFAULT_GATEWAY } from "./gateway";
 
 export const GAME_CONFIG = {
@@ -8,7 +8,7 @@ export const GAME_CONFIG = {
   VERSION: "0.9.0",
   TIMERS: {
     TURN_TIME_LIMIT_SEC: TURN_TIME_LIMIT_SECONDS,
-    DUEL_MATCH_LIMIT_SEC: 480,
+    DUEL_MATCH_LIMIT_SEC: DUEL_MATCH_LIMIT_SECONDS,
   },
   STORAGE_KEYS: {
     PROFILE: "crime_city_profile",

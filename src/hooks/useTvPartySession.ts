@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import { TIMINGS } from "../constants/gameRules";
+import { TIMINGS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import type { GameModeType, GameState, Role, ShiftPayload } from "../types/game";
 import { partyService } from "../utils/partyPeer";
 import { safeLocalStorage, safeSessionStorage } from "../utils/storage";
@@ -407,7 +407,7 @@ export function useTvPartySession({
           addDisconnectedPlayer(prev, {
             nickname: action.nickname,
             clientId: action.clientId,
-            graceTimeoutSec: action.graceTimeoutSec || 60,
+            graceTimeoutSec: action.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS,
           })
         );
       } else if (action?.type === "PLAYER_RECONNECTED") {

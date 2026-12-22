@@ -254,6 +254,10 @@ export function shiftBoard(
   return newBoard;
 }
 
+function isEliminated(char: Character): boolean {
+  return char.isAlive === false || char.unmaskedSpyIndex !== undefined;
+}
+
 export function canCleanupBoard(board: Character[][] | Character[]): boolean {
   if (!board || board.length === 0) return false;
 
@@ -261,13 +265,9 @@ export function canCleanupBoard(board: Character[][] | Character[]): boolean {
     ? (board as Character[][]).flat()
     : (board as Character[]);
 
-  // Действие «Зачистить» доступно ТОЛЬКО если на поле есть минимум один выбывший персонаж
-  const hasDead = flat.some((char) => !char.isAlive);
-  if (!hasDead) return false;
-
   let foundDead = false;
   for (const char of flat) {
-    if (!char.isAlive) {
+    if (isEliminated(char)) {
       foundDead = true;
     } else if (foundDead) {
       return true;
@@ -277,15 +277,22 @@ export function canCleanupBoard(board: Character[][] | Character[]): boolean {
   return false;
 }
 
+export function canCleanup(state: GameState): boolean {
+  return !state.winner &&
+    (state.mode === "SECRET_SERVICE" ||
+      (state.mode === "MANIAC_VS_OPERATIVE" && state.currentTurn === "KILLER")) &&
+    canCleanupBoard(state.board);
+}
+
 export function cleanupDeadCharacters(state: GameState): GameState {
-  if (state.winner || !canCleanupBoard(state.board)) return state;
+  if (!canCleanup(state)) return state;
 
   const numRows = state.board.length;
   const numCols = state.board[0].length;
   const flatBoard = state.board.flat();
 
-  const living = flatBoard.filter((c) => c.isAlive);
-  const dead = flatBoard.filter((c) => !c.isAlive);
+  const living = flatBoard.filter((c) => !isEliminated(c));
+  const dead = flatBoard.filter(isEliminated);
 
   if (dead.length === 0) return state;
 

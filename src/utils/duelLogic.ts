@@ -1,6 +1,6 @@
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
-import { GAME_RULES } from "../constants/gameRules";
+import { DUEL_MATCH_LIMIT_SECONDS, GAME_RULES, TURN_TIME_LIMIT_SECONDS } from "../constants/gameRules";
 import type { DuelCharacter, DuelHistoryEntry, DuelAccusationRecord, DuelAction } from "../types/duel";
 import type { Role } from "../types/game";
 
@@ -9,7 +9,7 @@ export interface DuelState {
   killerSecretId: string;
   detectiveSecretId: string;
   currentTurn: Role;
-  turnTimeRemaining: number; // 25 сек
+  turnTimeRemaining: number;
   matchTimeRemaining: number; // 480 сек (8 минут)
   penalties: Record<Role, number>;
   accusedTargets: Record<Role, string[]>;
@@ -43,8 +43,8 @@ export function createInitialDuelState(): DuelState {
     killerSecretId,
     detectiveSecretId,
     currentTurn: "DETECTIVE",
-    turnTimeRemaining: 25,
-    matchTimeRemaining: 480,
+    turnTimeRemaining: TURN_TIME_LIMIT_SECONDS,
+    matchTimeRemaining: DUEL_MATCH_LIMIT_SECONDS,
     penalties: { DETECTIVE: 0, KILLER: 0 },
     accusedTargets: { DETECTIVE: [], KILLER: [] },
     accusationHistory: [],
@@ -98,7 +98,7 @@ export function askDuelQuestion(state: DuelState, questionId: string): DuelState
     ...state,
     history: [...state.history, entry],
     currentTurn: nextTurn,
-    turnTimeRemaining: 25,
+    turnTimeRemaining: TURN_TIME_LIMIT_SECONDS,
   };
 }
 
@@ -175,7 +175,7 @@ export function accuseDuelTarget(state: DuelState, targetId: string): DuelState 
     },
     accusationHistory: nextAccusationHistory,
     currentTurn: opponentRole,
-    turnTimeRemaining: 25,
+    turnTimeRemaining: TURN_TIME_LIMIT_SECONDS,
   };
 }
 
@@ -233,7 +233,7 @@ export function duelReducer(state: DuelState, action: DuelAction): DuelState {
           ...state,
           matchTimeRemaining: nextMatchTime,
           currentTurn: nextTurn,
-          turnTimeRemaining: 25,
+          turnTimeRemaining: TURN_TIME_LIMIT_SECONDS,
         };
       }
 
@@ -250,7 +250,7 @@ export function duelReducer(state: DuelState, action: DuelAction): DuelState {
       return {
         ...state,
         currentTurn: nextTurn,
-        turnTimeRemaining: 25,
+        turnTimeRemaining: TURN_TIME_LIMIT_SECONDS,
       };
     }
 

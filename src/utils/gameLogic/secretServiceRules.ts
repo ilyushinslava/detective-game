@@ -40,10 +40,9 @@ export function spyCatch(state: GameState, targetId: string): GameState {
   }
 
   const isAdjacent = areAdjacent(state.board, secretId, targetId);
-  const isSelf = secretId === targetId;
   const nextIndex = (state.activeSpyIndex + 1) % state.spies.length;
 
-  if (!isAdjacent && !isSelf) {
+  if (!isAdjacent || secretId === targetId) {
     return state;
   }
 

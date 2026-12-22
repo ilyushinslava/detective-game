@@ -1,4 +1,4 @@
-import { TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import { BOARD_GRID_SIZE, DEFAULT_BET, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameModeType } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
 import { publicRoomsRegistry } from "./lobby";
@@ -124,7 +124,7 @@ export function handleTvDisplayConnect(
     ctx.state.status = "WAITING";
     ctx.state.mode = mode;
   }
-  const roomBet = existingRoom?.bet || incomingBet || 250;
+  const roomBet = existingRoom?.bet || incomingBet || DEFAULT_BET;
   ctx.state.bet = roomBet;
 
   if (!ctx.state.gameState) {
@@ -132,9 +132,7 @@ export function handleTvDisplayConnect(
       ctx.state.mode,
       "ONLINE",
       "KILLER",
-      2,
-      undefined,
-      16
+      2
     );
     ctx.state.gameState.matchBet = roomBet;
     ctx.state.gameState.matchPot = roomBet * 2;
@@ -251,10 +249,10 @@ export function handleTvControlAction(
       "KILLER",
       playersCount,
       undefined,
-      16,
+      undefined,
       ctx.state.players[playerIds[1]]?.nickname
     );
-    const currentBet = ctx.state.bet || 250;
+    const currentBet = ctx.state.bet || DEFAULT_BET;
     ctx.state.gameState.matchBet = currentBet;
     ctx.state.gameState.matchPot = currentBet * playersCount;
     const wasPausedByTv = ctx.pausedByTv;
@@ -334,7 +332,7 @@ export function handleLinePreview(ctx: RoomContext, action: any, sender: any): b
   const axis = rawPreview.type ?? rawPreview.shiftType;
   const index = rawPreview.index;
   const direction = rawPreview.direction;
-  const boardSize = ctx.state.gameState.board?.length || 5;
+  const boardSize = ctx.state.gameState.board?.length || BOARD_GRID_SIZE;
   const axisValid = axis === "ROW" || axis === "COL";
   const indexValid =
     typeof index === "number" && Number.isInteger(index) && index >= 0 && index < boardSize;

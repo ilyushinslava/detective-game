@@ -1,3 +1,4 @@
+import { DEFAULT_BET } from "../constants/gameRules";
 import type React from "react";
 import type { GameModeType, GameState, OpponentType, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
@@ -104,9 +105,9 @@ export function useMatchTransitions({
     opponent: OpponentType,
     playerRole: Role,
     playerCount: number = 3,
-    targetTrophies: number = 3,
+    targetTrophies?: number,
     maxTurns: number = 0,
-    betAmount: number = 250
+    betAmount: number = DEFAULT_BET
   ) => {
     matchResultRecordedRef.current = false;
     setMatchRatingInfo(null);

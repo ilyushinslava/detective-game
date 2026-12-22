@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
-import { useGameActions, type UseGameActionsParams } from "../useGameActions";
+import { getAvailableActionDescriptors, useGameActions, type UseGameActionsParams } from "../useGameActions";
 import { soundManager } from "../../utils/audio";
 import { createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
 
@@ -23,6 +23,19 @@ vi.mock("../../utils/partyPeer", () => ({
 }));
 
 describe("useGameActions Hook", () => {
+  it.each(["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"] as const)("пульт предлагает зачистку только для перестановки в %s", mode => {
+    const state = createInitialState(mode, "ONLINE", "KILLER");
+    state.currentTurn = "KILLER";
+    const offered = () => getAvailableActionDescriptors(state, "KILLER").some(a => a.id === "CLEANUP");
+    expect(offered()).toBe(false);
+    state.board[0][0].isExonerated = true;
+    expect(offered()).toBe(false);
+    state.board[0][0].isAlive = false;
+    expect(offered()).toBe(true);
+    state.winner = "KILLER";
+    expect(offered()).toBe(false);
+  });
+
   let mockParams: UseGameActionsParams;
 
   beforeEach(() => {

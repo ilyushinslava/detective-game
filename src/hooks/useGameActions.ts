@@ -23,9 +23,7 @@ export function getAvailableActionDescriptors(
   role: Role
 ): ActionDescriptor[] {
   if (!gameState) return [];
-  const cleanup = canCleanup(gameState)
-    ? [{ id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" }]
-    : [];
+  const cleanup: ActionDescriptor[] = [{ id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" }];
   const isKiller = role === "KILLER";
   const isSecretService = gameState.mode === "SECRET_SERVICE";
 

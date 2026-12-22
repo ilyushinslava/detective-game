@@ -254,11 +254,11 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    // Открываем панель манёвра (по умолчанию — «Рельсы», ось «РЯД»)
+    // Открываем панель манёвра (ось «РЯД»)
     const shiftButton = screen.getByRole("button", { name: /Маневр/i });
     fireEvent.click(shiftButton);
 
-    const row0Track = screen.getByTestId("shift-rail-track-0");
+    const row0Track = screen.getByTestId("shift-track-0");
     fireEvent.pointerDown(row0Track, { pointerId: 1, clientX: 140, clientY: 24, button: 0 });
     fireEvent.pointerMove(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
     fireEvent.pointerUp(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
@@ -293,7 +293,7 @@ describe("MobileControllerView Component", () => {
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
     fireEvent.click(screen.getByTestId("shift-axis-col"));
 
-    const col2Track = screen.getByTestId("shift-rail-track-2");
+    const col2Track = screen.getByTestId("shift-track-2");
     fireEvent.pointerDown(col2Track, { pointerId: 1, clientX: 24, clientY: 120, button: 0 });
 
     expect(dispatchSpy).toHaveBeenCalledWith({
@@ -332,8 +332,9 @@ describe("MobileControllerView Component", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
     expect(screen.getByTestId("controller-shift-panel")).toBeDefined();
-    expect(screen.getByTestId("shift-mode-tab-rails")).toBeDefined();
-    expect(screen.getByTestId("shift-mode-tab-crosshair")).toBeDefined();
+    expect(screen.getByText("МАНЁВР")).toBeDefined();
+    expect(screen.getByTestId("shift-axis-row")).toBeDefined();
+    expect(screen.getByTestId("shift-axis-col")).toBeDefined();
 
     fireEvent.click(screen.getByRole("button", { name: /Отмена/i }));
     expect(screen.queryByTestId("controller-shift-panel")).toBeNull();
@@ -361,9 +362,9 @@ describe("MobileControllerView Component", () => {
     );
 
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    expect(screen.getByTestId("shift-rail-anti-undo-0-LEFT")).toBeDefined();
+    expect(screen.getByTestId("shift-anti-undo-0-LEFT")).toBeDefined();
 
-    const row0Track = screen.getByTestId("shift-rail-track-0");
+    const row0Track = screen.getByTestId("shift-track-0");
     fireEvent.pointerDown(row0Track, { pointerId: 1, clientX: 140, clientY: 24, button: 0 });
     fireEvent.pointerMove(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
     expect(row0Track.getAttribute("data-blocked")).toBe("true");
@@ -387,7 +388,7 @@ describe("MobileControllerView Component", () => {
 
     // Выполняем сдвиг ряда #2 вправо свайпом по дорожке
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    const row1Track = screen.getByTestId("shift-rail-track-1");
+    const row1Track = screen.getByTestId("shift-track-1");
     fireEvent.pointerDown(row1Track, { pointerId: 1, clientX: 100, clientY: 24, button: 0 });
     fireEvent.pointerMove(row1Track, { pointerId: 1, clientX: 160, clientY: 24 });
     fireEvent.pointerUp(row1Track, { pointerId: 1, clientX: 160, clientY: 24 });
@@ -670,5 +671,47 @@ describe("MobileControllerView Component", () => {
       type: "INTERROGATE",
       payload: { targetId: selfSpy.id },
     });
+  });
+
+  it("показывает кнопку «Зачистка» в disabled-состоянии, когда нет выбывших, и не отправляет действие при клике", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    state.currentTurn = "KILLER";
+    const dispatchSpy = vi.fn();
+
+    const { rerender } = render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="KILLER"
+        onDispatchAction={dispatchSpy}
+      />
+    );
+
+    const cleanupBtn = screen.getByText("Зачистка").closest("button") as HTMLButtonElement;
+    expect(cleanupBtn).toBeDefined();
+    expect(cleanupBtn.disabled).toBe(true);
+    expect(cleanupBtn.title).toBe("Нет выбывших");
+
+    fireEvent.click(cleanupBtn);
+    expect(dispatchSpy).not.toHaveBeenCalled();
+
+    // После выбытия персонажа до живого карта зачистки становится активной
+    const stateWithDead: GameState = {
+      ...state,
+      board: state.board.map((row, rIdx) =>
+        row.map((c, cIdx) => (rIdx === 0 && cIdx === 0 ? { ...c, isAlive: false } : c))
+      ),
+    };
+    rerender(
+      <MobileControllerView
+        gameState={stateWithDead}
+        playerRole="KILLER"
+        onDispatchAction={dispatchSpy}
+      />
+    );
+
+    const enabledCleanupBtn = screen.getByText("Зачистка").closest("button") as HTMLButtonElement;
+    expect(enabledCleanupBtn.disabled).toBe(false);
+    fireEvent.click(enabledCleanupBtn);
+    expect(dispatchSpy).toHaveBeenCalledWith({ type: "CLEANUP" });
   });
 });

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
-import { getWinningSpy } from '../../utils/gameLogic';
+import { canCleanup, getWinningSpy } from '../../utils/gameLogic';
 import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
 import { InspectorChoiceModal } from '../InspectorChoiceModal';
 import { useOnboardingTip } from '../../utils/onboardingTips';
@@ -353,6 +353,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const dispatchImmediateAction = (act: ActionDef, explicitTargetId?: string) => {
     if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
     if (!isTurnActuallyMine || gameState.winner || targetError(act.id)) return;
+    if (act.id === 'CLEANUP' && !canCleanup(gameState)) return;
     if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
 
     setIsSubmittingAction(true);
@@ -630,7 +631,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           onFlashErrorTarget={flashErrorTarget}
         />
 
-        {/* Тактическая панель манёвра (Рельсы / Перекрёсток) */}
+        {/* Тактическая панель манёвра */}
         <ControllerShiftPanel
           shiftStep={shiftStep}
           selectedAxis={selectedAxis}

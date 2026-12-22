@@ -7,7 +7,7 @@ import {
   isThiefHuntMode,
   isManiacMode,
 } from '../../constants/gameMeta';
-import { getAdjacentCharacters, isOppositeShift } from '../../utils/gameLogic';
+import { canCleanup, getAdjacentCharacters, isOppositeShift } from '../../utils/gameLogic';
 import { getAvailableActionDescriptors, type ActionDescriptor } from '../../hooks/useGameActions';
 import { SPY_COLORS, type Character, type GameState, type Role } from '../../types/game';
 import { triggerHaptic } from '../../utils/haptics';
@@ -289,7 +289,9 @@ export function useControllerTargetsAndActions({
   }, [selectedTargetId, gameState.board]);
 
   const selectedNeighbor = neighbors.find(c => c.id === selectedTargetId);
+  const isCleanupAvailable = canCleanup(gameState);
   const targetError = (id: string) => {
+    if (id === "CLEANUP" && !isCleanupAvailable) return "Нет выбывших";
     if (id === "FAST_DISGUISE" && !handIds.length) return "Нет масок";
     if (id === "KILL_CHARACTER" || id === "ROB_NEIGHBOR" || id === "CAPTURE_SPY" || id === "ACCUSE") {
       if (!selectedNeighbor) return "Выберите цель";

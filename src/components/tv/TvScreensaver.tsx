@@ -1,5 +1,6 @@
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
+import { GAME_TITLE } from '../../constants/gameMeta';
 
 export interface TvScreensaverProps {
   isIdle: boolean;
@@ -68,11 +69,11 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
             <div className="flex items-center gap-3 mb-2">
               <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.8)]" />
               <span className="font-display text-2xl sm:text-3xl font-black uppercase tracking-[0.35em] text-white/60">
-                PRIME SUSPECT
+                {GAME_TITLE.en.toUpperCase()}
               </span>
             </div>
             <span className="text-xs font-mono uppercase tracking-[0.45em] text-white/30">
-              ПОД ПОДОЗРЕНИЕМ • OLED PROTECTION
+              {GAME_TITLE.ru.toUpperCase()} • OLED PROTECTION
             </span>
           </motion.div>
 

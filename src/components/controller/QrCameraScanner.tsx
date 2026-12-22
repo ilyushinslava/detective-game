@@ -109,12 +109,19 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 }) => {
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
+  const [scanHint, setScanHint] = useState<string | null>(null);
+  const [restartEpoch, setRestartEpoch] = useState<number>(0);
   const [zoomCapabilities, setZoomCapabilities] = useState<ZoomCapabilities | null>(null);
   const [zoomValue, setZoomValue] = useState<number>(1);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const videoTrackRef = useRef<MediaStreamTrack | null>(null);
+  const activeStreamRef = useRef<MediaStream | null>(null);
   const readerContainerRef = useRef<HTMLDivElement | null>(null);
   const isStoppedRef = useRef<boolean>(false);
+  const hasScannedRef = useRef<boolean>(false);
+  const onScanSuccessRef = useRef(onScanSuccess);
+  onScanSuccessRef.current = onScanSuccess;
+  const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const zoomValueRef = useRef<number>(1);
   const pinchStateRef = useRef<{ startDistance: number; startZoom: number } | null>(null);
   const lastZoomApplyTimeRef = useRef<number>(0);
@@ -240,24 +247,122 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     [flushPendingZoom]
   );
 
-  useEffect(() => {
-    isStoppedRef.current = false;
+  const stopMediaTracks = useCallback(() => {
+    try {
+      const track = videoTrackRef.current;
+      if (track && typeof track.stop === "function") {
+        track.stop();
+      }
+    } catch {}
     videoTrackRef.current = null;
+
+    try {
+      const stream = activeStreamRef.current;
+      if (stream && typeof stream.getTracks === "function") {
+        stream.getTracks().forEach((t) => {
+          try {
+            t.stop();
+          } catch {}
+        });
+      }
+    } catch {}
+    activeStreamRef.current = null;
+
+    try {
+      const videos = readerContainerRef.current?.querySelectorAll("video");
+      videos?.forEach((video) => {
+        const srcStream = video.srcObject as MediaStream | null;
+        if (srcStream && typeof srcStream.getTracks === "function") {
+          srcStream.getTracks().forEach((t) => {
+            try {
+              t.stop();
+            } catch {}
+          });
+        }
+        try {
+          video.pause();
+          video.srcObject = null;
+        } catch {}
+      });
+    } catch {}
+  }, []);
+
+  const stopScannerInstance = useCallback(
+    (instance: Html5Qrcode | null) => {
+      stopMediaTracks();
+      if (!instance) return;
+      try {
+        const stopPromise = instance.isScanning ? instance.stop() : Promise.resolve();
+        void Promise.resolve(stopPromise)
+          .catch(() => {})
+          .finally(() => {
+            if (isStoppedRef.current || scannerRef.current === instance) {
+              stopMediaTracks();
+            }
+            try {
+              instance.clear();
+            } catch {}
+          });
+      } catch {
+        try {
+          instance.clear();
+        } catch {}
+      }
+    },
+    [stopMediaTracks]
+  );
+
+  useEffect(() => {
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return;
+    }
+
+    isStoppedRef.current = false;
+    hasScannedRef.current = false;
+    videoTrackRef.current = null;
+    activeStreamRef.current = null;
+    setIsInitializing(true);
+    setCameraError(null);
+    setScanHint(null);
     setZoomCapabilities(null);
     let html5QrCode: Html5Qrcode | null = null;
 
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === "hidden") {
+        isStoppedRef.current = true;
+        cancelPendingZoomRaf();
+        pendingZoomValueRef.current = null;
+        pinchStateRef.current = null;
+        stopScannerInstance(html5QrCode ?? scannerRef.current);
+      } else if (document.visibilityState === "visible" && !hasScannedRef.current) {
+        setRestartEpoch((n) => n + 1);
+      }
+    };
+
+    const handlePageHide = () => {
+      isStoppedRef.current = true;
+      cancelPendingZoomRaf();
+      stopScannerInstance(html5QrCode ?? scannerRef.current);
+    };
+
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    window.addEventListener("pagehide", handlePageHide);
+
     try {
+      // Отключаем экспериментальный BarcodeDetector: на iOS Safari и ряде Android WebView
+      // он молча ломает декодирование. Чистый ZXing работает стабильно на всех устройствах.
       html5QrCode = new Html5Qrcode(containerId.current, {
         verbose: false,
         formatsToSupport: [Html5QrcodeSupportedFormats.QR_CODE],
-        experimentalFeatures: { useBarCodeDetectorIfSupported: true },
+        experimentalFeatures: { useBarCodeDetectorIfSupported: false },
       });
       scannerRef.current = html5QrCode;
 
+      // Не передаём qrbox в html5-qrcode, чтобы избежать расхождения координат кропа
+      // при object-fit: cover и 16:9-видеопотоке на iOS Safari: декодируется весь кадр целиком.
       const config = {
-        fps: 15,
-        qrbox: (viewfinderWidth: number, viewfinderHeight: number) =>
-          getQrBoxSize(viewfinderWidth, viewfinderHeight),
+        fps: 10,
+        disableFlip: false,
         videoConstraints: {
           facingMode: { ideal: "environment" },
           width: { ideal: 1280 },
@@ -274,16 +379,22 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
             const roomCode = parseQrRoomCode(decodedText);
             if (roomCode) {
               isStoppedRef.current = true;
+              hasScannedRef.current = true;
               soundManager.play("impact");
               triggerHaptic("heavy");
-              try {
-                if (html5QrCode && html5QrCode.isScanning) {
-                  html5QrCode.stop().catch(() => {});
-                }
-              } catch {}
-              const params = new URLSearchParams(decodedText.split("?")[1]);
-              selectGateway(params.get("gateway"));
-              onScanSuccess(roomCode);
+              stopScannerInstance(html5QrCode);
+              const queryPart = decodedText.includes("?") ? decodedText.split("?")[1] : "";
+              if (queryPart) {
+                const params = new URLSearchParams(queryPart);
+                selectGateway(params.get("gateway"));
+              }
+              onScanSuccessRef.current(roomCode);
+            } else {
+              setScanHint("НУЖЕН QR-КОД С ЭКРАНА ТВ");
+              if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+              hintTimerRef.current = setTimeout(() => {
+                setScanHint(null);
+              }, 2500);
             }
           },
           () => {
@@ -292,23 +403,18 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         )
         .then(() => {
           if (isStoppedRef.current) {
-            try {
-              html5QrCode
-                ?.stop()
-                .catch(() => {})
-                .finally(() => {
-                  try {
-                    html5QrCode?.clear();
-                  } catch {}
-                });
-            } catch {}
+            stopScannerInstance(html5QrCode);
             return;
           }
 
-          // Извлекаем активный видеотрек для непрерывного автофокуса и аппаратного зума
+          // Извлекаем активный видеотрек для непрерывного автофокуса, зума и гарантированной остановки
           try {
-            const videoEl = readerContainerRef.current?.querySelector("video") as HTMLVideoElement | null;
+            const videos = Array.from(readerContainerRef.current?.querySelectorAll("video") ?? []);
+            const videoEl = (videos.find((v) => Boolean(v.srcObject)) ?? videos[0] ?? null) as HTMLVideoElement | null;
             const stream = videoEl?.srcObject as MediaStream | null;
+            if (stream) {
+              activeStreamRef.current = stream;
+            }
             const track = stream?.getVideoTracks?.()[0] ?? null;
             if (track) {
               videoTrackRef.current = track;
@@ -359,20 +465,21 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
     return () => {
       isStoppedRef.current = true;
+      document.removeEventListener("visibilitychange", handleVisibilityChange);
+      window.removeEventListener("pagehide", handlePageHide);
+      if (hintTimerRef.current) {
+        clearTimeout(hintTimerRef.current);
+        hintTimerRef.current = null;
+      }
       cancelPendingZoomRaf();
       pendingZoomValueRef.current = null;
       pinchStateRef.current = null;
-      videoTrackRef.current = null;
-      if (html5QrCode) {
-        try {
-          if (html5QrCode.isScanning) {
-            html5QrCode.stop().catch(() => {});
-          }
-          html5QrCode.clear();
-        } catch {}
+      stopScannerInstance(html5QrCode);
+      if (scannerRef.current === html5QrCode) {
+        scannerRef.current = null;
       }
     };
-  }, [onScanSuccess, cancelPendingZoomRaf]);
+  }, [restartEpoch, cancelPendingZoomRaf, stopScannerInstance]);
 
   return (
     <div
@@ -449,11 +556,28 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           </div>
 
           {/* Статусная подсказка вверху */}
-          <div className="neo-clearance-tag neo-clearance-tag--law absolute top-2.5 inset-x-0 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-10 pr-3">
+          <div className={`neo-clearance-tag ${scanHint ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"} absolute top-2.5 inset-x-0 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-10 pr-3`}>
             <div className="neo-clearance-spine" />
-            <span className="px-2.5 py-1 text-[11px] font-display tracking-widest uppercase text-zinc-200 font-bold flex items-center gap-2 leading-tight">
-              <span className="w-2 h-2 rounded-full bg-blue-500 shrink-0" />
-              <span>{isInitializing ? "ПОДКЛЮЧЕНИЕ КАМЕРЫ..." : "НАВЕДИТЕ НА QR-КОД ТВ"}</span>
+            <span
+              data-testid="qr-scanner-status"
+              className="px-2.5 py-1 text-[11px] font-display tracking-widest uppercase text-zinc-200 font-bold flex items-center gap-2 leading-tight"
+            >
+              <span
+                className={`w-2 h-2 rounded-full shrink-0 ${
+                  scanHint
+                    ? "bg-rose-500"
+                    : isInitializing
+                      ? "bg-blue-500 animate-pulse"
+                      : "bg-emerald-400"
+                }`}
+              />
+              <span>
+                {scanHint
+                  ? scanHint
+                  : isInitializing
+                    ? "ПОДКЛЮЧЕНИЕ КАМЕРЫ..."
+                    : "КАМЕРА АКТИВНА · НАВЕДИТЕ НА QR-КОД"}
+              </span>
             </span>
           </div>
 
@@ -472,7 +596,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
                     type="button"
                     aria-pressed={isActive}
                     onClick={() => applyCameraZoom(preset)}
-                    className={`min-w-[44px] min-h-[44px] px-2.5 rounded-lg font-mono text-xs font-bold tracking-wider transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
+                    className={`min-w-[44px] min-h-[44px] px-2.5 rounded-neo-control font-mono text-xs font-bold tracking-wider transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 ${
                       isActive
                         ? "bg-blue-600 text-white border border-blue-400/70"
                         : "bg-zinc-900/80 text-zinc-300 border border-white/10 hover:text-white hover:border-white/25"

@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion } from 'framer-motion';
+import { motion, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
 import { getWinningSpy } from '../../utils/gameLogic';
 import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
@@ -34,7 +34,6 @@ import { ControllerHeader } from './ControllerHeader';
 import { ControllerLocatorGrid } from './ControllerLocatorGrid';
 import {
   ControllerActionsPanel,
-  ControllerActionConfirmModal,
 } from './ControllerActionsAndConfirm';
 
 export interface MobileControllerViewProps {
@@ -116,6 +115,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [selectedAxis, setSelectedAxis] = useState<'ROW' | 'COL'>('ROW');
   const [selectedIndex, setSelectedIndex] = useState<number>(0);
   const [selectedDir] = useState<'LEFT' | 'RIGHT' | 'UP' | 'DOWN'>('LEFT');
+  const shouldReduceMotion = useReducedMotion();
   const [selectedTargetId, setSelectedTargetId] = useState<string | null>(null);
   const selectedTargetIdRef = useRef<string | null>(selectedTargetId);
   useEffect(() => {
@@ -133,7 +133,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const [isRulesOpen, setIsRulesOpen] = useState(false);
   const [isQuestionCatalogOpen, setIsQuestionCatalogOpen] = useState(false);
   const logContainerRef = useRef<HTMLDivElement>(null);
-  const [pendingAction, setPendingAction] = useState<ActionDef | null>(null);
+  const [, setPendingAction] = useState<ActionDef | null>(null);
   const [isPeeking, setIsPeeking] = useState(false);
   const [activeLocatorAnchorId, setActiveLocatorAnchorId] = useState<string | null>(null);
 
@@ -160,7 +160,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     handIds,
     isInspectorPending,
     inspectorChoiceCharacters,
-    pendingTargetCharacter,
     targetError,
     canAccuseInDuel,
     nextPlayerInfo,
@@ -329,8 +328,56 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (isPassAndPlay) setIsCoverOpen(true);
   };
 
+  const dispatchImmediateAction = (act: ActionDef, explicitTargetId?: string) => {
+    if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
+    if (!isTurnActuallyMine || gameState.winner || targetError(act.id)) return;
+    if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
+
+    setIsSubmittingAction(true);
+    const targetId = explicitTargetId ?? selectedTargetId ?? '';
+
+    if (act.id === 'KILL_CHARACTER') {
+      playLocalSound('kill');
+    } else if (act.id === 'ROB_NEIGHBOR') {
+      playLocalSound('steal');
+    } else {
+      playLocalSound('click');
+    }
+    triggerHaptic('success');
+
+    if (act.id === 'CLEANUP') {
+      onDispatchAction({ type: 'CLEANUP' });
+    } else if (act.id === 'DUEL_ACCUSE') {
+      onDispatchAction({
+        type: 'DUEL_ACCUSE',
+        payload: { targetId },
+      });
+    } else if (act.id === 'SWEAR_IN_OFFICER') {
+      if (!targetId || !gameState.uniformedOfficers?.includes(targetId)) {
+        setIsSubmittingAction(false);
+        return;
+      }
+      onDispatchAction({
+        type: 'SWEAR_IN_OFFICER',
+        payload: { targetId },
+      });
+    } else {
+      onDispatchAction({
+        type: act.id,
+        payload: { targetId },
+      });
+    }
+    setPendingAction(null);
+    setIsAwaitingTurnEnd(true);
+    setIsSubmittingAction(false);
+    const isRoleChange = ['KILL_CHARACTER', 'TARGET_KILL', 'ARREST', 'ESCAPE_MANIAC', 'DISGUISE', 'CHANGE_IDENTITY'].includes(act.id);
+    if (isPassAndPlay && isRoleChange) {
+      setIsCoverOpen(true);
+    }
+  };
+
   const handleExecuteAction = (act: ActionDef) => {
-    if (activeAIThinking) return;
+    if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
     if (act.id === 'SHIFT') {
       triggerHaptic('light');
       setSelectedAxis('ROW');
@@ -346,12 +393,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       }
       return;
     }
-    triggerHaptic('light');
     if (act.id === 'DUEL_ASK_QUESTION') {
+      triggerHaptic('light');
       setIsQuestionCatalogOpen(true);
       return;
     }
     if (act.id === 'EXONERATE') {
+      triggerHaptic('light');
       if (handIds.length > 0) setIsHandSheetOpen(true);
       return;
     }
@@ -362,57 +410,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     }
     if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
     if (targetError(act.id)) return;
-    if (act.id === "INTERROGATE" && !selectedTargetId && neighbors.length) {
-      setSelectedTargetId(neighbors[0].id);
+    const autoTargetId = act.id === "INTERROGATE" && !selectedTargetId && neighbors.length
+      ? neighbors[0].id
+      : undefined;
+    if (autoTargetId) {
+      setSelectedTargetId(autoTargetId);
     }
-    setPendingAction(act);
-  };
-
-  const handleConfirmAction = () => {
-    if (activeAIThinking || !pendingAction || isAwaitingTurnEnd || isSubmittingAction) return;
-    if (!isTurnActuallyMine || gameState.winner || targetError(pendingAction.id)) return;
-    if (pendingAction.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;
-    setIsSubmittingAction(true);
-    const targetId = selectedTargetId ?? '';
-
-    if (pendingAction.id === 'KILL_CHARACTER') {
-      playLocalSound('kill');
-    } else if (pendingAction.id === 'ROB_NEIGHBOR') {
-      playLocalSound('steal');
-    } else {
-      playLocalSound('click');
-    }
-    triggerHaptic('success');
-
-    if (pendingAction.id === 'CLEANUP') {
-      onDispatchAction({ type: 'CLEANUP' });
-    } else if (pendingAction.id === 'DUEL_ACCUSE') {
-      onDispatchAction({
-        type: 'DUEL_ACCUSE',
-        payload: { targetId },
-      });
-    } else if (pendingAction.id === 'SWEAR_IN_OFFICER') {
-      if (!selectedTargetId || !gameState.uniformedOfficers?.includes(selectedTargetId)) {
-        setIsSubmittingAction(false);
-        return;
-      }
-      onDispatchAction({
-        type: 'SWEAR_IN_OFFICER',
-        payload: { targetId: selectedTargetId },
-      });
-    } else {
-      onDispatchAction({
-        type: pendingAction.id,
-        payload: { targetId },
-      });
-    }
-    setPendingAction(null);
-    setIsAwaitingTurnEnd(true);
-    setIsSubmittingAction(false);
-    const isRoleChange = ['KILL_CHARACTER', 'TARGET_KILL', 'ARREST', 'ESCAPE_MANIAC', 'DISGUISE', 'CHANGE_IDENTITY'].includes(pendingAction.id);
-    if (isPassAndPlay && isRoleChange) {
-      setIsCoverOpen(true);
-    }
+    dispatchImmediateAction(act, autoTargetId);
   };
 
   if (isCoverOpen) {
@@ -525,6 +529,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           onOpenTvRemote={() => setIsTvRemoteOpen(true)}
           isLocalSfxEnabled={isLocalSfxEnabled}
           onToggleLocalSfx={toggleLocalSfx}
+          isAwaitingTvSync={isAwaitingTurnEnd && isTurnActuallyMine}
         />
         {isHost && (
           <HostTvRemoteModal
@@ -573,7 +578,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       />
 
       {/* Основная рабочая область: на portrait — вертикально, на низком landscape — в 2 колонки */}
-      <div className="controller-workspace relative z-10 flex flex-1 min-h-0 flex-col gap-1.5 sm:gap-2 overflow-hidden">
+      <motion.div
+        key={`controller-turn-${gameState.currentTurn}-${gameState.activeSpyIndex ?? 0}`}
+        initial={shouldReduceMotion ? false : { opacity: 0.78, scale: 0.985, y: 6 }}
+        animate={{ opacity: 1, scale: 1, y: 0 }}
+        transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
+        className="controller-workspace relative z-10 flex flex-1 min-h-0 flex-col gap-1.5 sm:gap-2 overflow-hidden"
+      >
         {/* Пространственная вырезка 3x3 игрового поля (Соседи + Личный штамп досье) */}
         <ControllerLocatorGrid
           gameState={gameState}
@@ -618,6 +629,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         {/* Доступные действия (SSOT ActionButtonsBar) */}
         <ControllerActionsPanel
           isDuel={isDuel}
+          isKiller={isKiller}
           handIdsCount={handIds.length}
           isMaskHand={isMaskHand}
           onOpenHandSheet={() => setIsHandSheetOpen(true)}
@@ -625,8 +637,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           actionsScrollRef={actionsScrollRef}
           rejectMessage={rejectMessage}
           controllerActions={controllerActions}
+          activePhase={shiftStep !== 'IDLE' ? 'SHIFT' : 'ACTION'}
+          isSubmittingAction={isSubmittingAction}
         />
-      </div>
+      </motion.div>
 
       {/* Шторка Pass-and-Play */}
       <BlindfoldCurtain
@@ -651,20 +665,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         logContainerRef={logContainerRef}
         handleExonerateFromHand={handleExonerateFromHand}
         handleFastDisguise={handleFastDisguise}
-      />
-
-      {/* Модальное окно подтверждения действия */}
-      <ControllerActionConfirmModal
-        pendingAction={pendingAction}
-        pendingTargetCharacter={pendingTargetCharacter}
-        mode={gameState?.mode}
-        errorTargetId={errorTargetId}
-        marks={marks}
-        isAwaitingTurnEnd={isAwaitingTurnEnd}
-        isSubmittingAction={isSubmittingAction}
-        isConfirmDisabled={pendingAction ? Boolean(targetError(pendingAction.id)) : false}
-        onCancel={() => setPendingAction(null)}
-        onConfirm={handleConfirmAction}
       />
 
       <DuelQuestionCatalogModal

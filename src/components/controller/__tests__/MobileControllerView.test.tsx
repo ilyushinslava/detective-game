@@ -129,7 +129,7 @@ describe("LINE_UP — граница экрана и матча", () => {
     expect(screen.queryByText("Подтвердить")).toBeNull();
     fireEvent.click(screen.getByRole("button", { name: far.name }));
     fireEvent.click(screen.getByRole("button", { name: /Обвинение/i }));
-    fireEvent.click(screen.getByRole("button", { name: "Подтвердить" }));
+    expect(screen.queryByRole("button", { name: "Подтвердить" })).toBeNull();
     expect(dispatch).toHaveBeenCalledWith({ type: "DUEL_ACCUSE", payload: { targetId: far.id } });
   });
 
@@ -200,7 +200,8 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    expect(screen.getByText(/ОЖИДАНИЕ/i)).toBeDefined();
+    expect(screen.getByRole("heading", { name: /ОЖИДАНИЕ/i })).toBeDefined();
+    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Ожидание соперника");
     expect(screen.getByText(/ВАШЕ ДОСЬЕ/i)).toBeDefined();
     expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
     expect(screen.getByText(/Дождитесь своего хода/i)).toBeDefined();
@@ -383,8 +384,9 @@ describe("MobileControllerView Component", () => {
     fireEvent.click(screen.getByText(/РЯД #2/i));
     fireEvent.click(screen.getByText(/ВПРАВО/i));
 
-    // Controller should instantly show waiting screen
-    expect(screen.getByText(/ОЖИДАНИЕ/i)).toBeDefined();
+    // Controller should instantly show waiting screen with live TV sync status
+    expect(screen.getByRole("heading", { name: /ОЖИДАНИЕ/i })).toBeDefined();
+    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Ожидание ТВ");
     expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
   });
@@ -552,7 +554,7 @@ describe("MobileControllerView Component", () => {
     expect((screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement).disabled).toBe(false);
 
     fireEvent.click(screen.getByRole("button", { name: /Задержание/i }));
-    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+    expect(screen.queryByRole("button", { name: /Подтвердить/i })).toBeNull();
 
     expect(onDispatch).toHaveBeenCalledWith({
       type: "ACCUSE",
@@ -630,7 +632,7 @@ describe("MobileControllerView Component", () => {
     const stealBtn = screen.getByRole("button", { name: /Кража/i }) as HTMLButtonElement;
     expect(stealBtn.disabled).toBe(false);
     fireEvent.click(stealBtn);
-    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+    expect(screen.queryByRole("button", { name: /Подтвердить/i })).toBeNull();
     expect(onDispatchThief).toHaveBeenCalledWith({
       type: "ROB_NEIGHBOR",
       payload: { targetId: selfThief.id },
@@ -655,7 +657,7 @@ describe("MobileControllerView Component", () => {
     const interrogateBtn = screen.getByRole("button", { name: /Опрос свидетелей/i }) as HTMLButtonElement;
     expect(interrogateBtn.disabled).toBe(false);
     fireEvent.click(interrogateBtn);
-    fireEvent.click(screen.getByRole("button", { name: /Подтвердить/i }));
+    expect(screen.queryByRole("button", { name: /Подтвердить/i })).toBeNull();
     expect(onDispatchSpy).toHaveBeenCalledWith({
       type: "INTERROGATE",
       payload: { targetId: selfSpy.id },

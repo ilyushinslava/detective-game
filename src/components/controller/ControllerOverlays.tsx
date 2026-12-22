@@ -98,7 +98,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
                   partyService.ensureConnection();
                 }
               }}
-              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white touch-manipulation"
+              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-neo-control neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
               Повторить
             </button>
@@ -120,7 +120,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
                   onLeaveLobby();
                 }
               }}
-              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation"
+              className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-neo-control neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
             >
               <Icons.Close className="w-3.5 h-3.5 shrink-0" />
               <span>В меню</span>
@@ -216,7 +216,7 @@ export const ControllerTvLobbyView: React.FC<ControllerTvLobbyViewProps> = ({
             onExit();
           }
         }}
-        className="w-full min-h-[48px] neo-btn neo-button-danger text-rose-100 font-display text-xs font-bold uppercase tracking-wider flex items-center justify-center"
+        className="w-full min-h-[48px] rounded-neo-control neo-btn neo-button-danger text-rose-100 font-display text-xs font-bold uppercase tracking-wider flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
       >
         ПОКИНУТЬ ЛОББИ
       </button>

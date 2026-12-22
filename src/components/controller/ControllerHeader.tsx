@@ -125,7 +125,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
                 }
                 setIsPeekingCharacter((prev) => !prev);
               }}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-neo-control border flex items-center justify-center transition cursor-pointer active:scale-95 ${
+              className={`w-11 h-11 min-w-[44px] min-h-[44px] shrink-0 rounded-neo-control border flex items-center justify-center transition-colors cursor-pointer active:scale-95 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                 isPeekingCharacter
                   ? isKiller
                     ? 'bg-rose-950/85 border-rose-500/70 text-rose-200'
@@ -159,7 +159,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
         onClick={onToggleLocalSfx}
         aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
         title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
-        className={`w-11 h-11 min-w-[44px] min-h-[44px] neo-btn flex items-center justify-center ${
+        className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
           isLocalSfxEnabled
             ? 'neo-button-law text-blue-100'
             : 'neo-button-secondary text-zinc-400 hover:text-zinc-200'
@@ -177,7 +177,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
         }}
         aria-label="Правила и роли"
         title="Правила и роли"
-        className="w-11 h-11 min-w-[44px] min-h-[44px] neo-btn neo-button-secondary text-zinc-100 flex items-center justify-center font-display font-bold text-base"
+        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-secondary text-zinc-100 flex items-center justify-center font-display font-bold text-base touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
       >
         ?
       </button>
@@ -190,7 +190,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           onOpenNotebook();
         }}
         aria-label="Блокнот"
-        className="h-11 min-w-11 min-h-[44px] justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5"
+        className="h-11 min-w-[44px] min-h-[44px] rounded-neo-control justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
       >
         <Icons.Notebook />
         <span className="hidden sm:inline">БЛОКНОТ</span>
@@ -206,7 +206,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
             onOpenTvRemote();
           }}
           title="ТВ Пульт Хоста"
-          className="w-11 h-11 min-w-[44px] min-h-[44px] neo-btn neo-button-law text-blue-100 flex items-center justify-center"
+          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
         >
           <UiIcons.Tv className="w-4 h-4" />
         </button>
@@ -220,7 +220,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
             triggerHaptic('light');
             onExit();
           }}
-          className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-zinc-200 transition cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40"
+          className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
         >
           Выход
         </button>

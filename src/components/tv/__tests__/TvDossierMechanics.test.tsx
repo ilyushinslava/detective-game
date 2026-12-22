@@ -1,8 +1,7 @@
 // @vitest-environment jsdom
 import React from 'react';
-import { describe, it, expect, vi } from 'vitest';
-import { soundManager } from '../../../utils/audio';
-import { act, render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect } from 'vitest';
+import { render, screen, fireEvent } from '@testing-library/react';
 import { TvBoardView } from '../TvBoardView';
 import type { Character, GameState } from '../../../types/game';
 
@@ -46,29 +45,7 @@ const createState = (overrides: Partial<GameState> = {}): GameState => ({
 });
 
 describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
-  it('даёт тик только при высоком накале в последние 10 секунд и останавливается на паузе', () => {
-    vi.useFakeTimers();
-    const tick = vi.spyOn(soundManager, 'playTensionTick').mockImplementation(() => {});
-    const deadline = Date.now() + 11000;
-    const high = createState({ board: createBoard(7) });
-    const { rerender, unmount } = render(<TvBoardView gameState={high} turnDeadline={deadline} />);
-    try {
-      expect(tick).not.toHaveBeenCalled();
-      act(() => vi.advanceTimersByTime(1000));
-      expect(tick).toHaveBeenCalledWith(10);
-      rerender(<TvBoardView gameState={high} turnDeadline={null} />);
-      act(() => vi.advanceTimersByTime(1000));
-      rerender(<TvBoardView gameState={createState()} turnDeadline={deadline} />);
-      act(() => vi.advanceTimersByTime(1000));
-      expect(tick).toHaveBeenCalledTimes(1);
-    } finally {
-      unmount();
-      tick.mockRestore();
-      vi.useRealTimers();
-    }
-  });
-
-  it('показывает сургучный штамп ЖЕРТВА / ВЫБЫЛ, вскрывает конверт улики и переключает Накал в городе', () => {
+  it('показывает сургучный штамп ЖЕРТВА / ВЫБЫЛ, вскрывает конверт улики и не рендерит «Накал в городе»', () => {
     const initialState = createState({ board: createBoard(1), killCount: 0, log: [] });
     const { rerender } = render(<TvBoardView gameState={initialState} />);
 
@@ -101,20 +78,8 @@ describe('TV Neo-Noir Stage 2 & Dossier Mechanics', () => {
     expect(screen.getByTestId('tv-evidence-envelope').getAttribute('aria-expanded')).toBe('true');
     expect(screen.getByTestId('tv-eliminated-stamp').textContent).toBe('ВЫБЫЛ');
 
-    // 3. Шкала «Накал в городе»: ручное циклическое переключение 4 уровней
-    const tensionBtn = screen.getByTestId('tv-city-tension');
-    const tensionLabel = screen.getByTestId('tv-city-tension-label');
-    const initialLabel = tensionLabel.textContent;
-    expect(['ШТАТНЫЙ РЕЖИМ', 'ТРЕВОГА', 'ПАРАНОЙЯ', 'ПАНИКА']).toContain(initialLabel);
-
-    const seenLabels = new Set<string>([initialLabel || '']);
-    for (let i = 0; i < 4; i++) {
-      fireEvent.click(tensionBtn);
-      seenLabels.add(screen.getByTestId('tv-city-tension-label').textContent || '');
-    }
-    expect(seenLabels.has('ШТАТНЫЙ РЕЖИМ')).toBe(true);
-    expect(seenLabels.has('ТРЕВОГА')).toBe(true);
-    expect(seenLabels.has('ПАРАНОЙЯ')).toBe(true);
-    expect(seenLabels.has('ПАНИКА')).toBe(true);
+    // 3. Шкала «Накал в городе» полностью удалена из ТВ-режима
+    expect(screen.queryByTestId('tv-city-tension')).toBeNull();
+    expect(screen.queryByText(/НАКАЛ В ГОРОДЕ/i)).toBeNull();
   });
 });

@@ -157,7 +157,7 @@ export function ControllerMatchResult({
                     payload: { roleAction: 'SWAP' },
                   });
                 }}
-                className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
+                className="h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider"
               >
                 СМЕНИТЬ РОЛИ
               </Button>
@@ -170,7 +170,7 @@ export function ControllerMatchResult({
                     payload: { roleAction: 'SAME' },
                   });
                 }}
-                className="h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider"
+                className="h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider"
               >
                 ТЕ ЖЕ РОЛИ
               </Button>
@@ -181,7 +181,7 @@ export function ControllerMatchResult({
                 triggerHaptic('light');
                 onDispatchAction?.({ type: 'TV_EXIT_TO_LOBBY' });
               }}
-              className="w-full h-11 min-h-[44px] rounded-xl text-xs font-bold uppercase tracking-wider text-zinc-300 border-white/15 hover:text-white"
+              className="w-full h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider text-zinc-200 border-white/15 hover:text-white"
             >
               В ТВ-ЛОББИ
             </Button>

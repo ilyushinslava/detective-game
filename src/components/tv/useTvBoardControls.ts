@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
 import { App as CapApp } from '@capacitor/app';
+import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import {
   addDisconnectedPlayer,
   getPrimaryDisconnectedPlayer,
@@ -43,13 +44,13 @@ export function useTvBoardControls({
   );
   const activeDisconnected = disconnectedPlayer ?? internalDisconnected;
   const isDisconnected = Boolean(activeDisconnected);
-  const [tvGraceLeft, setTvGraceLeft] = useState(60);
+  const [tvGraceLeft, setTvGraceLeft] = useState(TURN_GRACE_PERIOD_SECONDS);
 
   // Слушатель событий дисконнекта игроков
   useEffect(() => {
     const handleDisc = (info: { nickname?: string; clientId?: string; graceTimeoutSec: number }) => {
       setInternalDisconnectedPlayers((prev) => addDisconnectedPlayer(prev, info));
-      setTvGraceLeft(info.graceTimeoutSec || 60);
+      setTvGraceLeft(info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS);
     };
     const handleRec = (info?: { clientId?: string; nickname?: string }) => {
       setInternalDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, info));

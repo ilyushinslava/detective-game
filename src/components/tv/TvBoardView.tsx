@@ -8,6 +8,9 @@ import {
   isSecretServiceMode,
   isManiacMode,
   GAME_MODES,
+  getRoleName,
+  getKillerRoleName,
+  getDetectiveRoleName,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
 import { getSpyFinalists } from '../../utils/gameLogic';
@@ -59,7 +62,6 @@ export interface TvBoardViewProps {
 export const TvBoardView: React.FC<TvBoardViewProps> = ({
   gameState,
   selectedLine = null,
-  turnDeadline,
   onExit,
   onRestart,
   onExitToLobby,
@@ -295,10 +297,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         }, 1500);
       } else {
         const isKillerTurn = gameState.currentTurn === 'KILLER';
+        const turnRoleName = getRoleName(gameState.mode, gameState.currentTurn).toUpperCase();
         showBanner({
           id: `turn_${Date.now()}`,
           priority: 3,
-          title: isKillerTurn ? 'ХОД ПРЕСТУПНИКА' : 'ХОД ДЕТЕКТИВА',
+          title: `ХОД: ${turnRoleName}`,
           tone: isKillerTurn ? 'danger' : 'primary',
         }, 1500);
       }
@@ -515,8 +518,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     boardSize,
     flatCards,
     roundNumber,
-    activeTension,
-    handleCycleTension,
     isRadarCell,
     isRadarCenter,
     isLineSelected,
@@ -529,10 +530,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   } = useTvBoardDerivedState({
     gameState,
     selectedLine,
-    turnDeadline,
-    isFinished,
-    isPauseOpen,
-    isDisconnected,
     activeSuspenseClimax,
   });
 
@@ -545,8 +542,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     const finalDetectiveChar = flatCards.find(c => c.id === (rightSpy?.secretId ?? gameState.detectiveSecretId));
 
     const playerList = Object.values(players || {});
-    const killerNickname = gameState.tvFinalNames?.KILLER || playerList.find(p => p.role === 'KILLER')?.nickname || 'Преступник';
-    const detectiveNickname = gameState.tvFinalNames?.DETECTIVE || playerList.find(p => p.role === 'DETECTIVE')?.nickname || 'Детектив';
+    const killerNickname = gameState.tvFinalNames?.KILLER || playerList.find(p => p.role === 'KILLER')?.nickname || getKillerRoleName(gameState.mode);
+    const detectiveNickname = gameState.tvFinalNames?.DETECTIVE || playerList.find(p => p.role === 'DETECTIVE')?.nickname || getDetectiveRoleName(gameState.mode);
 
     const chronicle = summarizeCase(gameState);
     const elapsedTime = (gameState as any).elapsedTime || (gameState as any).matchDuration || '--:--';
@@ -585,16 +582,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   return (
     <div
       ref={boardRef}
-      data-tv-tension={activeTension.id}
       className="tv-root flex h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border"
     >
-      {/* Кинематографичный радиальный градиент Neo-Noir + динамическое акцентное свечение накала */}
+      {/* Кинематографичный радиальный градиент Neo-Noir */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
-      <div
-        aria-hidden="true"
-        className="absolute inset-0 pointer-events-none transition-opacity duration-500"
-        style={{ background: activeTension.atmosphereGlow }}
-      />
 
       {/* Верхний компактный хедер телевизора */}
       <TvBoardHeader
@@ -607,17 +598,15 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         killerTarget={killerTarget}
         detectiveScore={detectiveScore}
         detectiveTarget={detectiveTarget}
-        activeTension={activeTension}
-        onCycleTension={handleCycleTension}
         onOpenPause={() => setFocusedControl('CONTINUE')}
       />
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
       <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
-        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой и свечением накала) */}
+        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой) */}
         <div className="w-full h-[min(104vw,47dvh)] shrink-0 sm:w-[66%] lg:w-[68%] sm:h-full sm:shrink flex items-center justify-center min-w-0">
           <div
-            className={`neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 transition-shadow duration-500 flex items-center justify-center ${activeTension.boardAccentClass}`}
+            className="neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 border-t-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9)] flex items-center justify-center"
           >
             <TvBoardStageBanners
               currentBanner={currentBanner}

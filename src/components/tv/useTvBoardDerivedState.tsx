@@ -1,93 +1,32 @@
-import React, { useEffect, useMemo, useState } from 'react';
-import { TROPHIES_REQUIRED, spyGoal } from '../../constants/gameRules';
+import React, { useMemo } from 'react';
 import {
+  BOARD_GRID_SIZE,
+  TROPHIES_REQUIRED,
+  WIN_CONDITIONS,
+  spyGoal,
+} from '../../constants/gameRules';
+import {
+  GAME_MODES,
   getKillerRoleName,
   getDetectiveRoleName,
 } from '../../constants/gameMeta';
 import { isOppositeShift } from '../../utils/gameLogic';
-import { soundManager } from '../../utils/audio';
 import type { SuspenseClimaxState } from '../../utils/tvDramaturgy';
 import type { GameState, LastShift } from '../../types/game';
 import { ActionIcons } from '../ui/ActionIcons';
 
-export type TvCityTensionLevel = 'ROUTINE' | 'ALERT' | 'PARANOIA' | 'PANIC';
-
-export const TV_TENSION_STAGES: Array<{
-  id: TvCityTensionLevel;
-  label: string;
-  percent: number;
-  labelClass: string;
-  barClass: string;
-  dotClass: string;
-  boardAccentClass: string;
-  atmosphereGlow: string;
-}> = [
-  {
-    id: 'ROUTINE',
-    label: 'ШТАТНЫЙ РЕЖИМ',
-    percent: 24,
-    labelClass: 'text-blue-300',
-    barClass: 'bg-gradient-to-r from-blue-600 to-blue-400',
-    dotClass: 'bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.85)]',
-    boardAccentClass:
-      'border-t-blue-500/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_40px_rgba(37,99,235,0.2)]',
-    atmosphereGlow: 'radial-gradient(ellipse 95% 55% at 50% -8%, rgba(37, 99, 235, 0.24), transparent 65%)',
-  },
-  {
-    id: 'ALERT',
-    label: 'ТРЕВОГА',
-    percent: 52,
-    labelClass: 'text-amber-300',
-    barClass: 'bg-gradient-to-r from-amber-600 to-amber-400',
-    dotClass: 'bg-amber-400 shadow-[0_0_8px_rgba(245,158,11,0.85)]',
-    boardAccentClass:
-      'border-t-amber-500/60 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9),0_0_44px_rgba(245,158,11,0.22)]',
-    atmosphereGlow: 'radial-gradient(ellipse 98% 58% at 50% -8%, rgba(217, 119, 6, 0.24), transparent 66%)',
-  },
-  {
-    id: 'PARANOIA',
-    label: 'ПАРАНОЙЯ',
-    percent: 78,
-    labelClass: 'text-rose-300',
-    barClass: 'bg-gradient-to-r from-amber-500 to-rose-500',
-    dotClass: 'bg-rose-400 shadow-[0_0_9px_rgba(244,63,94,0.85)]',
-    boardAccentClass:
-      'border-t-rose-500/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.15),0_20px_60px_rgba(0,0,0,0.92),0_0_52px_rgba(225,29,72,0.28)]',
-    atmosphereGlow: 'radial-gradient(ellipse 100% 62% at 50% -8%, rgba(225, 29, 72, 0.28), transparent 68%)',
-  },
-  {
-    id: 'PANIC',
-    label: 'ПАНИКА',
-    percent: 96,
-    labelClass: 'text-rose-400',
-    barClass: 'bg-gradient-to-r from-rose-600 to-rose-400',
-    dotClass: 'bg-rose-500 shadow-[0_0_12px_rgba(225,29,72,0.95)]',
-    boardAccentClass:
-      'border-t-rose-400/90 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_22px_65px_rgba(0,0,0,0.94),0_0_65px_rgba(225,29,72,0.42)]',
-    atmosphereGlow: 'radial-gradient(ellipse 105% 68% at 50% -8%, rgba(225, 29, 72, 0.4), transparent 70%)',
-  },
-];
-
 interface UseTvBoardDerivedStateParams {
   gameState: GameState;
   selectedLine: LastShift | { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null;
-  turnDeadline?: number | null;
-  isFinished: boolean;
-  isPauseOpen: boolean;
-  isDisconnected: boolean;
   activeSuspenseClimax: SuspenseClimaxState | null;
 }
 
 export function useTvBoardDerivedState({
   gameState,
   selectedLine,
-  turnDeadline,
-  isFinished,
-  isPauseOpen,
-  isDisconnected,
   activeSuspenseClimax,
 }: UseTvBoardDerivedStateParams) {
-  const isSecretService = gameState?.mode === 'SECRET_SERVICE';
+  const isSecretService = gameState?.mode === GAME_MODES.SECRET_SERVICE;
   const spies = gameState?.spies || [];
   const activeSpyIndex = gameState?.activeSpyIndex ?? 0;
   const activeSpy = spies[activeSpyIndex];
@@ -95,24 +34,24 @@ export function useTvBoardDerivedState({
   const isKillerTurn = currentTurn === 'KILLER';
 
   let killerScore = 0;
-  let killerTarget = 4;
+  let killerTarget: number = WIN_CONDITIONS.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED;
   let detectiveScore = 0;
-  let detectiveTarget = 1;
+  let detectiveTarget: number = WIN_CONDITIONS.LINE_UP.ACCUSATIONS_TO_WIN;
 
   if (isSecretService) {
     killerTarget = gameState?.spyTargetTrophies ?? spyGoal(spies.length);
     detectiveTarget = killerTarget;
-  } else if (gameState?.mode === 'LINE_UP') {
+  } else if (gameState?.mode === GAME_MODES.LINE_UP) {
     killerScore = gameState?.duelPenalties?.KILLER ?? 0;
     detectiveScore = gameState?.duelPenalties?.DETECTIVE ?? 0;
-    killerTarget = 3;
-    detectiveTarget = 3;
-  } else if (gameState?.mode === 'THIEF_HUNT') {
+    killerTarget = WIN_CONDITIONS.LINE_UP.MAX_ACCUSATIONS;
+    detectiveTarget = WIN_CONDITIONS.LINE_UP.MAX_ACCUSATIONS;
+  } else if (gameState?.mode === GAME_MODES.THIEF_HUNT) {
     killerScore = gameState?.trophiesKiller ?? 0;
     killerTarget = TROPHIES_REQUIRED;
-  } else if (gameState?.mode === 'MANIAC_VS_OPERATIVE') {
+  } else if (gameState?.mode === GAME_MODES.MANIAC_VS_OPERATIVE) {
     killerScore = gameState?.killCount ?? 0;
-    killerTarget = 4;
+    killerTarget = WIN_CONDITIONS.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED;
   }
 
   const activeTurnName = useMemo(() => {
@@ -123,57 +62,13 @@ export function useTvBoardDerivedState({
   const killerRoleName = getKillerRoleName(gameState?.mode);
   const detectiveRoleName = getDetectiveRoleName(gameState?.mode);
 
-  const boardSize = gameState?.board?.length || 5;
+  const boardSize = gameState?.board?.length || BOARD_GRID_SIZE;
   const flatCards = (gameState?.board || []).flat();
 
-  const deadCardsCount = useMemo(() => flatCards.filter((c) => !c.isAlive).length, [flatCards]);
   const log = gameState?.log ?? [];
   const initialLogCount = log[1] === "Раунд 1: Первый ход." ? 2 : 0;
   const logEntriesCount = log.length - initialLogCount;
   const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
-
-  // Механика №3: Шкала паранойи / Накал в городе (авторасчёт из раунда и доли выбывших + ручное переключение)
-  const autoTensionIdx = useMemo(() => {
-    const totalCards = Math.max(1, flatCards.length);
-    const eliminatedShare = deadCardsCount / totalCards;
-    const goalRatio = killerTarget > 0 ? killerScore / killerTarget : 0;
-    const roundProgress = Math.min(1, (roundNumber - 1) / 7);
-    const metric = Math.max(goalRatio * 0.9, eliminatedShare * 2.2, roundProgress);
-    if (metric >= 0.75) return 3;
-    if (metric >= 0.5) return 2;
-    if (metric >= 0.25) return 1;
-    return 0;
-  }, [flatCards.length, deadCardsCount, killerScore, killerTarget, roundNumber]);
-
-  const tickEnabled = autoTensionIdx >= 2 && !isFinished && !isPauseOpen && !isDisconnected;
-  useEffect(() => {
-    if (!tickEnabled || !turnDeadline) return;
-    let timer: ReturnType<typeof setTimeout>;
-    const pulse = () => {
-      const ms = turnDeadline - Date.now();
-      if (ms <= 0) return;
-      if (ms <= 10000) soundManager.playTensionTick(Math.ceil(ms / 1000));
-      timer = setTimeout(pulse, ms > 10000 ? ms - 10000 : ms % 1000 || 1000);
-    };
-    pulse();
-    return () => clearTimeout(timer);
-  }, [tickEnabled, turnDeadline]);
-
-  const [manualTensionIdx, setManualTensionIdx] = useState<number | null>(null);
-
-  useEffect(() => {
-    if (logEntriesCount === 0 && deadCardsCount === 0) {
-      setManualTensionIdx(null);
-    }
-  }, [logEntriesCount, deadCardsCount]);
-
-  const activeTensionIdx = manualTensionIdx ?? autoTensionIdx;
-  const activeTension = TV_TENSION_STAGES[activeTensionIdx] ?? TV_TENSION_STAGES[0];
-
-  const handleCycleTension = () => {
-    soundManager.play('click');
-    setManualTensionIdx((activeTensionIdx + 1) % TV_TENSION_STAGES.length);
-  };
 
   const radarTargetId = gameState?.interrogationRadar?.targetId;
   const radarCoords = useMemo(() => {
@@ -280,8 +175,6 @@ export function useTvBoardDerivedState({
     boardSize,
     flatCards,
     roundNumber,
-    activeTension,
-    handleCycleTension,
     isRadarCell,
     isRadarCenter,
     isLineSelected,

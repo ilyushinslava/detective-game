@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
+import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
 import { Button } from '../ui/Button';
 
@@ -35,7 +36,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   roomCode,
   morseCode,
   disconnectedPlayer: propDisconnectedPlayer,
-  gracePeriodSeconds = 60,
+  gracePeriodSeconds = TURN_GRACE_PERIOD_SECONDS,
 }) => {
   const effectiveDisconnected = propActiveDisconnected || propDisconnectedPlayer;
   const isDisconnected = Boolean(effectiveDisconnected);
@@ -51,7 +52,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
 
   const initialSeconds = typeof propTvGraceLeft === 'number'
     ? propTvGraceLeft
-    : (gracePeriodSeconds ?? 60);
+    : (gracePeriodSeconds ?? TURN_GRACE_PERIOD_SECONDS);
 
   const [timeLeft, setTimeLeft] = useState(initialSeconds);
 
@@ -175,7 +176,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                           isTimeExpired ? 'bg-rose-600' : 'bg-amber-500'
                         }`}
                         style={{
-                          width: `${Math.min(100, Math.max(0, (timeLeft / (gracePeriodSeconds || 60)) * 100))}%`,
+                          width: `${Math.min(100, Math.max(0, (timeLeft / (gracePeriodSeconds || TURN_GRACE_PERIOD_SECONDS)) * 100))}%`,
                         }}
                       />
                     </div>
@@ -263,7 +264,9 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       value={qrUrl}
                       size={160}
                       level="M"
-                      includeMargin={false}
+                      marginSize={2}
+                      bgColor="#FFFFFF"
+                      fgColor="#000000"
                     />
                   </div>
                 </div>

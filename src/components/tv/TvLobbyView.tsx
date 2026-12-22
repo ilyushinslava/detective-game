@@ -2,7 +2,8 @@ import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 import type { GameModeType } from '../../types/game';
-import { GAME_TITLE, GAME_MODES_META } from '../../constants/gameMeta';
+import { GAME_MODES, GAME_TITLE, GAME_MODES_META } from '../../constants/gameMeta';
+import { WIN_CONDITIONS } from '../../constants/gameRules';
 import { Button } from '../ui/Button';
 import { soundManager } from '../../utils/audio';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
@@ -140,10 +141,25 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const displayMorse = morseCode?.trim() ?? '';
   const hasMorseCode = /^[.-]{7}$/.test(displayMorse);
 
-  const GAME_MODES: Array<{ id: GameModeType; label: string; badge: string; desc: string }> = [
-    { id: 'MANIAC_VS_OPERATIVE', label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru, badge: '4 ЦЕЛИ', desc: 'По следу маньяка' },
-    { id: 'THIEF_HUNT', label: GAME_MODES_META.THIEF_HUNT.title.ru, badge: '8 КРАЖ', desc: 'Охота за вором' },
-    { id: 'SECRET_SERVICE', label: GAME_MODES_META.SECRET_SERVICE.title.ru, badge: 'ШПИОНЫ', desc: 'Дуэль за кейсы' },
+  const GAME_MODES_LIST: Array<{ id: GameModeType; label: string; badge: string; desc: string }> = [
+    {
+      id: GAME_MODES.MANIAC_VS_OPERATIVE,
+      label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru,
+      badge: `${WIN_CONDITIONS.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED} ЦЕЛИ`,
+      desc: 'По следу маньяка',
+    },
+    {
+      id: GAME_MODES.THIEF_HUNT,
+      label: GAME_MODES_META.THIEF_HUNT.title.ru,
+      badge: `${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} КРАЖ`,
+      desc: 'Охота за вором',
+    },
+    {
+      id: GAME_MODES.SECRET_SERVICE,
+      label: GAME_MODES_META.SECRET_SERVICE.title.ru,
+      badge: 'ШПИОНЫ',
+      desc: 'Дуэль за кейсы',
+    },
   ];
 
   const playerEntries = Object.entries(connectedPlayers ?? players)
@@ -261,11 +277,14 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
               <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-              <div className="p-2 md:p-2.5 xl:p-3.5 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
+              <div className="p-2.5 md:p-3 xl:p-4 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
                 <QRCodeSVG
                   value={joinUrl}
                   size={320}
                   level="M"
+                  marginSize={3}
+                  bgColor="#FFFFFF"
+                  fgColor="#000000"
                   className="size-24 md:size-44 lg:size-[min(212px,29dvh)] xl:size-[min(264px,34dvh)] 2xl:size-[min(320px,38dvh)]"
                 />
               </div>
@@ -360,7 +379,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
             {/* Карточки 3 игровых режимов с реальными баннерами из public/assets/modes/ и 10-foot оверлеем */}
             <div className="grid grid-cols-3 gap-1.5 md:gap-2.5 lg:gap-3">
-              {GAME_MODES.map((m) => {
+              {GAME_MODES_LIST.map((m) => {
                 const isSelected = activeMode === m.id;
                 const theme = MODE_THEMES[m.id];
                 const bannerSrc = getModeBannerSrc(m.id);

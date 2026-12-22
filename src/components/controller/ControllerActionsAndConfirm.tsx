@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType } from '../../types/game';
 import type { ActionDescriptor } from '../../hooks/useGameActions';
 import { triggerHaptic } from '../../utils/haptics';
@@ -12,6 +12,7 @@ import { ControllerIcons as Icons } from './controllerIcons';
 
 interface ControllerActionsPanelProps {
   isDuel: boolean;
+  isKiller: boolean;
   handIdsCount: number;
   isMaskHand: boolean;
   onOpenHandSheet: () => void;
@@ -19,10 +20,13 @@ interface ControllerActionsPanelProps {
   actionsScrollRef: React.RefObject<HTMLDivElement>;
   rejectMessage: string | null;
   controllerActions: ActionButtonItem[];
+  activePhase?: 'SHIFT' | 'ACTION';
+  isSubmittingAction?: boolean;
 }
 
 export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
   isDuel,
+  isKiller,
   handIdsCount,
   isMaskHand,
   onOpenHandSheet,
@@ -30,14 +34,57 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
   actionsScrollRef,
   rejectMessage,
   controllerActions,
-}) => (
+  activePhase = 'ACTION',
+  isSubmittingAction = false,
+}) => {
+  const shouldReduceMotion = useReducedMotion();
+
+  return (
   <div data-duel={isDuel || undefined} className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
-    <div className="mb-1 flex min-h-11 shrink-0 items-center justify-between gap-2">
-      <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-400">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
+    <div className="mb-1 flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-1.5">
+      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
+        <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
+        <motion.span
+          key={isSubmittingAction ? 'submitting' : activePhase}
+          data-testid="controller-phase-badge"
+          initial={shouldReduceMotion ? false : { opacity: 0.65, scale: 0.96 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono font-bold uppercase tracking-wider ${
+            isSubmittingAction
+              ? 'bg-blue-950/90 border-blue-400/70 text-blue-100'
+              : activePhase === 'SHIFT'
+                ? 'bg-blue-950/80 border-blue-500/60 text-blue-200'
+                : isKiller
+                  ? 'bg-rose-950/80 border-rose-500/50 text-rose-200'
+                  : 'bg-blue-950/80 border-blue-500/50 text-blue-200'
+          }`}
+        >
+          <span
+            aria-hidden="true"
+            className={`size-1.5 rounded-full shrink-0 ${
+              isSubmittingAction
+                ? 'bg-blue-400 animate-pulse'
+                : activePhase === 'SHIFT'
+                  ? 'bg-blue-400'
+                  : isKiller
+                    ? 'bg-rose-400'
+                    : 'bg-blue-400'
+            }`}
+          />
+          <span>
+            {isSubmittingAction
+              ? 'Идёт отправка…'
+              : activePhase === 'SHIFT'
+                ? 'Сдвиг → Действие'
+                : 'Сдвиг · Действие'}
+          </span>
+        </motion.span>
+      </div>
       {handIdsCount > 0 && (
         <Button
           variant="secondary"
-          className="!h-11 px-3 text-xs touch-manipulation"
+          className="!h-11 min-h-[44px] rounded-neo-control px-3 text-xs touch-manipulation"
           onClick={() => {
             triggerHaptic('light');
             onOpenHandSheet();
@@ -58,10 +105,10 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
             data-testid="controller-reject-banner"
             role="status"
             aria-live="polite"
-            initial={{ opacity: 0, y: 6 }}
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 6 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 6 }}
-            transition={{ duration: 0.2, ease: 'easeOut' }}
+            exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 6 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: 'easeOut' }}
             className="min-w-0"
           >
             <div className="neo-clearance-tag neo-clearance-tag--threat w-full">
@@ -92,7 +139,8 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
       />
     </div>
   </div>
-);
+  );
+};
 
 interface ControllerActionConfirmModalProps {
   pendingAction: ActionDescriptor | null;

@@ -44,7 +44,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       <div className="relative z-10 my-auto flex flex-col items-center text-center max-w-4xl mx-auto space-y-12">
         <div className="space-y-4">
           <div className="text-rose-200/60 tracking-[0.45em] font-light text-xs lg:text-sm uppercase">
-            КИБЕРПАНК ДЕТЕКТИВ ДЛЯ КОМПАНИИ
+            ДЕТЕКТИВНАЯ СТРАТЕГИЯ ДЛЯ КОМПАНИИ
           </div>
           <h1 className="text-7xl lg:text-9xl font-display font-black uppercase tracking-tight text-white drop-shadow-[0_15px_40px_rgba(0,0,0,0.95)]">
             {GAME_TITLE.ru}
@@ -70,7 +70,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
 
       {/* Нижняя лаконичная полоса */}
       <div className="neo-dossier-perforation relative z-10 flex items-center justify-between pt-6 text-xs text-white/40 font-mono">
-        <div>PRIME SUSPECT • CONSOLE CLIENT</div>
+        <div>{GAME_TITLE.en.toUpperCase()} • CONSOLE CLIENT</div>
         <div>PRESS [ENTER] TO START</div>
       </div>
     </div>

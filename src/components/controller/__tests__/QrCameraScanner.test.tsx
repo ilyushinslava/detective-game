@@ -11,16 +11,19 @@ import {
 } from "../QrCameraScanner";
 
 const mockStart = vi.fn().mockResolvedValue(undefined);
+const mockStop = vi.fn().mockResolvedValue(undefined);
+const mockClear = vi.fn();
+const mockHtml5QrcodeCtor = vi.fn().mockImplementation(() => ({
+  start: mockStart,
+  stop: mockStop,
+  clear: mockClear,
+  isScanning: true,
+}));
 
 // Мокаем Html5Qrcode для изоляции в jsdom
 vi.mock("html5-qrcode", () => {
   return {
-    Html5Qrcode: vi.fn().mockImplementation(() => ({
-      start: mockStart,
-      stop: vi.fn().mockResolvedValue(undefined),
-      clear: vi.fn(),
-      isScanning: false,
-    })),
+    Html5Qrcode: vi.fn().mockImplementation((...args: unknown[]) => mockHtml5QrcodeCtor(...args)),
     Html5QrcodeSupportedFormats: {
       QR_CODE: 0,
     },
@@ -107,8 +110,12 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
         getCapabilities: () => ({ zoom: { min: 1, max: 3, step: 0.1 } }),
         getSettings: () => ({ zoom: 1 }),
         applyConstraints,
+        stop: vi.fn(),
       };
-      const mockStream = { getVideoTracks: () => [mockTrack] };
+      const mockStream = {
+        getVideoTracks: () => [mockTrack],
+        getTracks: () => [mockTrack],
+      };
 
       mockStart.mockImplementation(async () => {
         const reader = document.querySelector(".qr-reader-square");
@@ -147,6 +154,72 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
       expect(screen.getByRole("button", { name: "2×" }).getAttribute("aria-pressed")).toBe("true");
       expect(applyConstraints).toHaveBeenCalledWith({
         advanced: [{ zoom: 1.6 }],
+      });
+    });
+
+    it("отключает экспериментальный BarcodeDetector и гарантированно останавливает MediaStream при размонтировании, сканировании и скрытии вкладки", async () => {
+      const stopTrack = vi.fn();
+      const mockTrack = { stop: stopTrack };
+      const mockStream = {
+        getVideoTracks: () => [mockTrack],
+        getTracks: () => [mockTrack],
+      };
+
+      let onDecoded: ((text: string) => void) | null = null;
+      mockStart.mockImplementation(async (_camera, _config, successCb) => {
+        onDecoded = successCb;
+        const reader = document.querySelector(".qr-reader-square");
+        if (reader) {
+          reader.innerHTML = "";
+          const video = document.createElement("video");
+          Object.defineProperty(video, "srcObject", { value: mockStream, writable: true, configurable: true });
+          video.pause = vi.fn();
+          reader.appendChild(video);
+        }
+      });
+
+      const onScanSuccess = vi.fn();
+      const { unmount } = render(<QrCameraScanner onScanSuccess={onScanSuccess} />);
+
+      await waitFor(() => {
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+      });
+
+      // BarcodeDetector отключён ради стабильности на iOS Safari / Android WebView
+      expect(mockHtml5QrcodeCtor).toHaveBeenCalledWith(
+        expect.any(String),
+        expect.objectContaining({
+          experimentalFeatures: { useBarCodeDetectorIfSupported: false },
+        })
+      );
+
+      // 1. Скрытие вкладки (visibilitychange -> hidden) останавливает треки и сканер
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      expect(stopTrack).toHaveBeenCalled();
+      expect(mockStop).toHaveBeenCalled();
+
+      // Возврат вкладки обратно
+      onDecoded = null;
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      // 2. Успешное сканирование останавливает камеру и вызывает onScanSuccess
+      await waitFor(() => {
+        expect(onDecoded).toBeTruthy();
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+      });
+      stopTrack.mockClear();
+      mockStop.mockClear();
+      onDecoded?.("http://192.168.1.5:5173/detective-game/?room=54321&clientType=CONTROLLER");
+      expect(onScanSuccess).toHaveBeenCalledWith("54321");
+      expect(stopTrack).toHaveBeenCalled();
+      expect(mockStop).toHaveBeenCalled();
+
+      // 3. Размонтирование также вызывает очистку
+      unmount();
+      await waitFor(() => {
+        expect(mockClear).toHaveBeenCalled();
       });
     });
   });

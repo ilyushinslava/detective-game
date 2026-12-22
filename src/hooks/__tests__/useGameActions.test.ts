@@ -3,7 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { getAvailableActionDescriptors, useGameActions, type UseGameActionsParams } from "../useGameActions";
 import { soundManager } from "../../utils/audio";
-import { createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
+import { canCleanup, createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
 
 vi.mock("../../utils/audio", () => ({
   soundManager: {
@@ -26,14 +26,41 @@ describe("useGameActions Hook", () => {
   it.each(["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"] as const)("пульт предлагает зачистку только для перестановки в %s", mode => {
     const state = createInitialState(mode, "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
-    const offered = () => getAvailableActionDescriptors(state, "KILLER").some(a => a.id === "CLEANUP");
-    expect(offered()).toBe(false);
+
+    // Дескриптор зачистки присутствует в списке действий режима
+    expect(getAvailableActionDescriptors(state, "KILLER").some(a => a.id === "CLEANUP")).toBe(true);
+
+    const { result, rerender } = renderHook(
+      ({ isCleanupAvailable }: { isCleanupAvailable: boolean }) =>
+        useGameActions({
+          ...mockParams,
+          gameState: state,
+          isHumanTurn: true,
+          isKillerView: true,
+          isKillerTurn: true,
+          isCleanupAvailable,
+        }),
+      { initialProps: { isCleanupAvailable: canCleanup(state) } }
+    );
+
+    // Пока нет выбывших персонажей, кнопка «Зачистка» присутствует в пульте, но помечена как disabled
+    expect(result.current.cleanupAction?.label).toBe("Зачистка");
+    expect(result.current.cleanupAction?.disabled).toBe(true);
+
+    // Алиби (isExonerated) не делает зачистку доступной
     state.board[0][0].isExonerated = true;
-    expect(offered()).toBe(false);
+    rerender({ isCleanupAvailable: canCleanup(state) });
+    expect(result.current.cleanupAction?.disabled).toBe(true);
+
+    // Выбывший персонаж (!isAlive) разблокирует зачистку
     state.board[0][0].isAlive = false;
-    expect(offered()).toBe(true);
+    rerender({ isCleanupAvailable: canCleanup(state) });
+    expect(result.current.cleanupAction?.disabled).toBe(false);
+
+    // После завершения матча зачистка снова недоступна (disabled)
     state.winner = "KILLER";
-    expect(offered()).toBe(false);
+    rerender({ isCleanupAvailable: canCleanup(state) });
+    expect(result.current.cleanupAction?.disabled).toBe(true);
   });
 
   let mockParams: UseGameActionsParams;

@@ -216,15 +216,20 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       const shiftBtn = screen.getByText(/Маневр/i);
       fireEvent.click(shiftBtn);
 
-      // Проверяем, что визард открылся на Этапе 1
-      expect(screen.getByText(/ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА/i)).toBeDefined();
+      // Проверяем, что открылась новая панель манёвра (МАНЁВР с дорожками РЯД | СТОЛБЕЦ)
+      expect(screen.getByRole("dialog", { name: /Манёвр/i })).toBeDefined();
+      expect(screen.getByTestId("shift-axis-row").getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByTestId("shift-axis-col").getAttribute("aria-pressed")).toBe("false");
 
-      // Выбираем второй ряд (РЯД #2)
-      const row2Btn = screen.getByText(/РЯД #2/i);
-      fireEvent.click(row2Btn);
+      // Переключаем ось на СТОЛБЕЦ и выбираем вторую линию (индекс 1)
+      fireEvent.click(screen.getByTestId("shift-axis-col"));
+      expect(screen.getByTestId("shift-axis-col").getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByTestId("shift-track-1").getAttribute("data-axis")).toBe("COL");
 
-      // Проверяем переход на Этап 2 (выбор направления)
-      expect(screen.getByText(/ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ РЯДА #2/i)).toBeDefined();
+      const col2Track = screen.getByTestId("shift-track-1");
+      fireEvent.pointerDown(col2Track, { pointerId: 1, clientX: 100, clientY: 100 });
+      fireEvent.pointerUp(col2Track, { pointerId: 1, clientX: 100, clientY: 100 });
+      expect(screen.getByTestId("shift-track-1").className).toContain("border-white/20");
 
       // Происходит обрыв связи: rerender с isLocalDisconnected={true}
       rerender(
@@ -260,8 +265,12 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
         expect(screen.queryByTestId("connection-loss-overlay")).toBeNull();
       });
 
-      // КРИТИЧЕСКИЙ ИНВАРИАНТ: визард остался на Этапе 2 для РЯДА #2 без сброса!
-      expect(screen.getByText(/ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ РЯДА #2/i)).toBeDefined();
+      // КРИТИЧЕСКИЙ ИНВАРИАНТ: панель манёвра осталась открытой, выбранная ось СТОЛБЕЦ и линия 2 сохранились!
+      expect(screen.getByRole("dialog", { name: /Манёвр/i })).toBeDefined();
+      expect(screen.getByTestId("shift-axis-col").getAttribute("aria-pressed")).toBe("true");
+      expect(screen.getByTestId("shift-axis-row").getAttribute("aria-pressed")).toBe("false");
+      expect(screen.getByTestId("shift-track-1").getAttribute("data-axis")).toBe("COL");
+      expect(screen.getByTestId("shift-track-1").className).toContain("border-white/20");
     });
 
     it("баннер ожидания соперника отображается при disconnectedOpponent", () => {

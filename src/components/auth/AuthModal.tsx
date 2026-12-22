@@ -19,6 +19,13 @@ export interface AuthModalProps {
   zIndexClass?: string;
 }
 
+type AuthErrorField = "login" | "password" | "recoveryKey" | "general";
+
+interface AuthFormError {
+  field: AuthErrorField;
+  message: string;
+}
+
 const Icons = {
   Eye: () => (
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
@@ -102,7 +109,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [login, setLogin] = useState("");
   const [password, setPassword] = useState("");
   const [showPassword, setShowPassword] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [error, setError] = useState<AuthFormError | null>(null);
   const [isLoading, setIsLoading] = useState(false);
   const [isConsentAccepted, setIsConsentAccepted] = useState(true);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
@@ -147,19 +154,25 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     if (tab === "SIGN_IN" && isRecoveryMode) {
       if (!login.trim()) {
-        setError(a.errors.enterRecoveryIdentifier || "Укажите логин, позывной или ID агента");
+        setError({
+          field: "login",
+          message: a.errors.enterRecoveryIdentifier || "Укажите логин, позывной или ID агента",
+        });
         soundManager.play("error");
         triggerHaptic("error");
         return;
       }
       if (!recoveryKeyInput.trim()) {
-        setError(a.errors.enterRecoveryKey || "Введите резервный ключ доступа (NOIR-XXXX-XXXX)");
+        setError({
+          field: "recoveryKey",
+          message: a.errors.enterRecoveryKey || "Введите резервный ключ доступа (NOIR-XXXX-XXXX)",
+        });
         soundManager.play("error");
         triggerHaptic("error");
         return;
       }
       if (password && password.length < 6) {
-        setError(a.errors.passwordLength);
+        setError({ field: "password", message: a.errors.passwordLength });
         soundManager.play("error");
         triggerHaptic("error");
         return;
@@ -176,12 +189,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onSuccess?.();
           onClose();
         } else {
-          setError(res.error || a.errors.invalidRecoveryKey || "Неверный идентификатор или резервный ключ доступа");
+          setError({
+            field: "general",
+            message: res.error || a.errors.invalidRecoveryKey || "Неверный идентификатор или резервный ключ доступа",
+          });
           soundManager.play("error");
           triggerHaptic("error");
         }
       } catch {
-        setError(a.errors.networkError);
+        setError({ field: "general", message: a.errors.networkError });
         soundManager.play("error");
         triggerHaptic("error");
       } finally {
@@ -199,7 +215,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         : /\s/.test(login)
         ? a.errors.spaces
         : a.errors.invalidChars;
-      setError(msg);
+      setError({ field: "login", message: msg });
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -208,14 +224,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     const passErr = validatePassword(password);
     if (passErr) {
       const msg = !password ? a.errors.enterPassword : a.errors.passwordLength;
-      setError(msg);
+      setError({ field: "password", message: msg });
       soundManager.play("error");
       triggerHaptic("error");
       return;
     }
 
     if (!isConsentAccepted) {
-      setError(a.errors.acceptConsent || "Примите Пользовательское соглашение и Политику конфиденциальности");
+      setError({
+        field: "general",
+        message: a.errors.acceptConsent || "Примите Пользовательское соглашение и Политику конфиденциальности",
+      });
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -237,7 +256,10 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           triggerHaptic("success");
           setStep("RECOVERY_KEY");
         } else {
-          setError(res.error || a.errors.linkAccountError || "Ошибка привязки аккаунта");
+          setError({
+            field: "login",
+            message: res.error || a.errors.linkAccountError || "Ошибка привязки аккаунта",
+          });
           soundManager.play("error");
           triggerHaptic("error");
         }
@@ -250,14 +272,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onSuccess?.();
           onClose();
         } else {
-          setError(res.error || a.errors.invalidCredentials);
+          setError({ field: "general", message: res.error || a.errors.invalidCredentials });
           soundManager.play("error");
           triggerHaptic("error");
         }
       }
     } catch (err: any) {
       console.error("[AuthModal] Auth error:", err);
-      setError(a.errors.networkError);
+      setError({ field: "general", message: a.errors.networkError });
       soundManager.play("error");
       triggerHaptic("error");
     } finally {
@@ -270,24 +292,17 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     onClose();
   };
 
-  // Точечная классификация ошибок для Zero Layout Shift
-  const isPasswordError = Boolean(error && /парол/i.test(error));
-  const isLoginError = Boolean(
-    error &&
-      !isPasswordError &&
-      (/логин/i.test(error) ||
-        /кириллиц/i.test(error) ||
-        /пробел/i.test(error) ||
-        /символ/i.test(error) ||
-        /занят/i.test(error) ||
-        /already registered/i.test(error) ||
-        /already exists/i.test(error) ||
-        /уже существует/i.test(error) ||
-        /user already/i.test(error))
-  );
-  const isGeneralError = Boolean(error && !isLoginError && !isPasswordError);
+  // Точечная классификация ошибок по структурированному полю (без языковых регулярок)
+  const isLoginError = error?.field === "login";
+  const isPasswordError = error?.field === "password";
+  const isRecoveryKeyError = error?.field === "recoveryKey";
+  const isGeneralError = error?.field === "general";
 
   const loginBorderClass = isLoginError
+    ? "border-accent-danger focus:border-accent-danger focus:ring-1 focus:ring-accent-danger/40"
+    : "border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40";
+
+  const recoveryKeyBorderClass = isRecoveryKeyError
     ? "border-accent-danger focus:border-accent-danger focus:ring-1 focus:ring-accent-danger/40"
     : "border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40";
 
@@ -417,13 +432,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 />
                 {isLoginError && (
                   <p className="absolute left-0 bottom-0 text-accent-danger text-xs font-sans whitespace-normal break-words leading-tight w-full">
-                    {error}
+                    {error.message}
                   </p>
                 )}
               </div>
 
               {tab === "SIGN_IN" && isRecoveryMode && (
-                <div className="auth-field relative pb-3">
+                <div className="auth-field relative pb-9">
                   <label htmlFor="auth-recovery-key" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
                     {a.recoveryKeyLabel || "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
                   </label>
@@ -439,8 +454,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                     autoCapitalize="characters"
                     autoCorrect="off"
                     maxLength={24}
-                    className="bg-black/30 border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40 text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200"
+                    hasError={isRecoveryKeyError}
+                    className={`bg-black/30 ${recoveryKeyBorderClass} text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200`}
                   />
+                  {isRecoveryKeyError && (
+                    <p className="absolute left-0 bottom-0 text-accent-danger text-xs font-sans whitespace-normal break-words leading-tight w-full">
+                      {error.message}
+                    </p>
+                  )}
                 </div>
               )}
 
@@ -475,7 +496,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </div>
                 {isPasswordError && (
                   <p className="absolute left-0 bottom-0 text-accent-danger text-xs font-sans whitespace-normal break-words leading-tight w-full">
-                    {error}
+                    {error.message}
                   </p>
                 )}
               </div>
@@ -483,7 +504,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               {/* Общая ошибка, если она не относится к конкретному полю */}
               {isGeneralError && (
                 <p className="text-accent-danger text-xs font-sans whitespace-normal break-words leading-tight text-center -mt-1">
-                  {error}
+                  {error.message}
                 </p>
               )}
 

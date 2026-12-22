@@ -335,7 +335,7 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-nowrap">
+              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
                 ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
               </span>
             </div>
@@ -358,7 +358,7 @@ export const DuelScreen = ({
                   );
                 })}
               </div>
-              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-nowrap">
+              <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
                 ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
               </span>
             </div>
@@ -369,7 +369,7 @@ export const DuelScreen = ({
             {lastAccusation ? (
               <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
-                  <span className="text-zinc-400 text-[11px] whitespace-nowrap">ОБВИНЕНИЕ:</span>
+                  <span className="text-zinc-400 text-[11px] whitespace-normal sm:whitespace-nowrap">ОБВИНЕНИЕ:</span>
                   <span
                     className={`font-black uppercase px-1.5 py-0.5 rounded ${
                       lastAccusation.accuserRole === "DETECTIVE"
@@ -485,9 +485,9 @@ export const DuelScreen = ({
           className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
         >
           <span className="flex flex-col items-center justify-center leading-tight min-w-0">
-            <span className="whitespace-nowrap">Пропуск</span>
+            <span className="whitespace-normal break-words text-center">Пропуск</span>
             {passDisabledReason && (
-              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-nowrap">
+              <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-normal break-words text-center">
                 {passDisabledReason}
               </span>
             )}

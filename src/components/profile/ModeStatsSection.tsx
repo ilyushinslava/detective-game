@@ -4,8 +4,10 @@
 import React from "react";
 import type { DetailedGameStats, ModeStats } from "../../types/profile";
 import { createDefaultDetailedStats } from "../../utils/achievementEngine";
-import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
+import { getGameModeTitle } from "../../constants/gameMeta";
 import { ArchiveState } from "../ui/ArchiveState";
+import { useTranslation } from "../../i18n/context";
+import { formatPlural, selectPlural } from "../../i18n/plural";
 
 export interface ModeStatsSectionProps {
   stats?: DetailedGameStats;
@@ -20,28 +22,30 @@ interface ModeCardData {
 }
 
 export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => {
+  const { t, lang } = useTranslation();
+  const ms = t.profile.modeStats;
   const safeStats = stats || createDefaultDetailedStats();
   const { modes, totalOnlineMatches, totalOnlineWins, totalTvMatches, totalTvWins, flawlessVictories, fastestWinSeconds, totalShifts } = safeStats;
 
   const modeCards: ModeCardData[] = [
     {
       id: "MANIAC_VS_OPERATIVE",
-      title: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE,
-      subtitle: "Классическая дуэль на вычисление и блеф",
+      title: getGameModeTitle("MANIAC_VS_OPERATIVE", lang),
+      subtitle: ms.subtitles.MANIAC_VS_OPERATIVE,
       modeStats: modes.MANIAC_VS_OPERATIVE,
       themeColor: "ruby",
     },
     {
       id: "THIEF_HUNT",
-      title: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT,
-      subtitle: "Серия дерзких краж и облава патрулей",
+      title: getGameModeTitle("THIEF_HUNT", lang),
+      subtitle: ms.subtitles.THIEF_HUNT,
       modeStats: modes.THIEF_HUNT,
       themeColor: "sapphire",
     },
     {
       id: "SECRET_SERVICE",
-      title: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE,
-      subtitle: "Перехват компромата и шпионская охота",
+      title: getGameModeTitle("SECRET_SERVICE", lang),
+      subtitle: ms.subtitles.SECRET_SERVICE,
       modeStats: modes.SECRET_SERVICE,
       themeColor: "slate",
     },
@@ -60,8 +64,8 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         <ArchiveState
           compact
           variant="empty"
-          title="Статистика режимов пока пуста"
-          description="Завершите первую партию в любом режиме, чтобы в досье появились показатели и серии побед."
+          title={ms.emptyTitle}
+          description={ms.emptyDesc}
         />
       )}
       {/* 3 карточки режимов */}
@@ -90,11 +94,11 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className={`text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border ${accentBadgeClass}`}>
-                    {total} МАТЧЕЙ
+                  <span className={`text-[11px] font-mono font-bold tabular-nums uppercase tracking-wider px-2 py-0.5 rounded border ${accentBadgeClass}`}>
+                    {formatPlural(total, t.plurals.matches, lang)}
                   </span>
-                  <span className="text-[11px] font-mono font-black text-zinc-300">
-                    {winRate}% ПОБЕД
+                  <span className="text-[11px] font-mono font-black tabular-nums text-zinc-300">
+                    {winRate}% {ms.winsPercent}
                   </span>
                 </div>
 
@@ -116,15 +120,15 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
                 </div>
 
                 {/* Серии побед и счетчики */}
-                <div className="neo-dossier-perforation grid grid-cols-2 gap-2 pt-2.5 text-[11px] font-mono">
+                <div className="neo-dossier-perforation grid grid-cols-2 gap-2 pt-2.5 text-[11px] font-mono tabular-nums">
                   <div className="flex flex-col">
-                    <span className="text-zinc-500 uppercase">Побед / Поражений</span>
+                    <span className="text-zinc-500 uppercase">{ms.winsLosses}</span>
                     <span className="text-zinc-200 font-bold">
                       {wins} <span className="text-zinc-500">/</span> {card.modeStats.losses}
                     </span>
                   </div>
                   <div className="flex flex-col text-right">
-                    <span className="text-zinc-500 uppercase">Серия (тек / лучш)</span>
+                    <span className="text-zinc-500 uppercase">{ms.streak}</span>
                     <span className="text-zinc-200 font-bold">
                       {card.modeStats.currentStreak} <span className="text-zinc-500">/</span> {card.modeStats.bestStreak}
                     </span>
@@ -141,60 +145,60 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         {/* Онлайн мультиплеер */}
         <div className="neo-dossier-folder neo-dossier-folder--law flex-col justify-between p-3.5">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider">ОНЛАЙН СЕТЬ</span>
-            <span className="text-[11px] font-mono text-blue-400 font-bold">{onlineWinRate}%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">{ms.onlineNetwork}</span>
+            <span className="text-[11px] font-mono tabular-nums text-blue-400 font-bold">{onlineWinRate}%</span>
           </div>
-          <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
+          <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-zinc-100">
             {totalOnlineWins}{" "}
-            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {totalOnlineMatches} игр</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {formatPlural(totalOnlineMatches, t.plurals.games, lang)}</span>
           </div>
           <div className="text-[11px] font-mono text-zinc-500 mt-1">
-            Дуэли телефон ↔ телефон
+            {ms.onlineDesc}
           </div>
         </div>
 
         {/* TV Party */}
         <div className="neo-dossier-folder flex-col justify-between p-3.5">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider">ТВ ВЕЧЕРИНКА</span>
-            <span className="text-[11px] font-mono text-zinc-400 font-bold">{tvWinRate}%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">{ms.tvParty}</span>
+            <span className="text-[11px] font-mono tabular-nums text-zinc-400 font-bold">{tvWinRate}%</span>
           </div>
-          <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
+          <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-zinc-100">
             {totalTvWins}{" "}
-            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {totalTvMatches} игр</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">/ {formatPlural(totalTvMatches, t.plurals.games, lang)}</span>
           </div>
           <div className="text-[11px] font-mono text-zinc-500 mt-1">
-            Синдикат на большом ТВ
+            {ms.tvDesc}
           </div>
         </div>
 
         {/* Чистая работа (без ошибок) */}
         <div className="neo-dossier-folder neo-dossier-folder--law flex-col justify-between p-3.5">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider">ЧИСТАЯ РАБОТА</span>
-            <span className="text-[11px] font-mono text-blue-400 font-bold">100%</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">{ms.flawless}</span>
+            <span className="text-[11px] font-mono tabular-nums text-blue-400 font-bold">100%</span>
           </div>
-          <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
+          <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-zinc-100">
             {flawlessVictories}{" "}
-            <span className="text-[11px] font-mono text-zinc-500 font-normal">побед</span>
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">{selectPlural(flawlessVictories, t.plurals.wins, lang)}</span>
           </div>
           <div className="text-[11px] font-mono text-zinc-500 mt-1">
-            Без потери улик и ошибок
+            {ms.flawlessDesc}
           </div>
         </div>
 
         {/* Блиц и сдвиги */}
         <div className="neo-dossier-folder flex-col justify-between p-3.5">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
-            <span className="text-[11px] font-mono uppercase tracking-wider">БЛИЦ-РЕКОРД</span>
-            <span className="text-[11px] font-mono text-amber-400 font-bold">СКОРОСТЬ</span>
+            <span className="text-[11px] font-mono uppercase tracking-wider">{ms.blitzRecord}</span>
+            <span className="text-[11px] font-mono text-amber-400 font-bold">{ms.speed}</span>
           </div>
-          <div className="text-xl sm:text-2xl font-black font-mono text-zinc-100">
-            {fastestWinSeconds !== null ? `${fastestWinSeconds} сек` : "—"}{" "}
-            <span className="text-[11px] font-mono text-zinc-500 font-normal">({totalShifts} сдвигов)</span>
+          <div className="text-xl sm:text-2xl font-black font-mono tabular-nums text-zinc-100">
+            {fastestWinSeconds !== null ? `${fastestWinSeconds} ${ms.sec}` : "—"}{" "}
+            <span className="text-[11px] font-mono text-zinc-500 font-normal">({formatPlural(totalShifts, t.plurals.shifts, lang)})</span>
           </div>
           <div className="text-[11px] font-mono text-zinc-500 mt-1">
-            Быстрейшая победа на поле
+            {ms.blitzDesc}
           </div>
         </div>
       </div>

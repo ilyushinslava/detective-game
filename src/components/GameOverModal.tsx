@@ -99,7 +99,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
 }) => {
   useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]', preventInitialScroll: true });
   const shouldReduceMotion = useReducedMotion();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const go = t?.gameOver || {
     protocol: "Протокол закрытия дела",
     victoryPrefix: "ПОБЕДА:",
@@ -136,8 +136,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const isVictory = playerRole ? winner === playerRole : true;
   const isKillerWinner = winner === 'KILLER';
 
-  const killerTitle = getKillerRoleName(mode);
-  const detectiveTitle = getDetectiveRoleName(mode);
+  const killerTitle = getKillerRoleName(mode, lang);
+  const detectiveTitle = getDetectiveRoleName(mode, lang);
 
   const headlineText = isKillerWinner
     ? `${go.victoryPrefix} ${killerTitle.toUpperCase()}`
@@ -163,7 +163,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         >
           <motion.button
             type="button"
-            aria-label="Закрыть"
+            aria-label={t?.settings?.close || "Закрыть"}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
@@ -291,7 +291,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               ratingDelta={ratingDelta}
             />
             <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
-              {go.operationTime} <span className="font-mono font-bold text-zinc-100">{elapsedTime}</span>
+              {go.operationTime} <span className="font-mono font-bold tabular-nums text-zinc-100">{elapsedTime}</span>
             </p>
           </motion.div>
         </motion.div>

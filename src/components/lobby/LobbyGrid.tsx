@@ -11,10 +11,18 @@ export interface LobbyGridProps {
   t: {
     menu: {
       soloCases?: string;
+      soloCardDesc?: string;
+      soloAction?: string;
       localDuel?: string;
+      localCardDesc?: string;
+      localAction?: string;
       tvMode?: string;
+      tvCardDesc?: string;
+      tvAction?: string;
       tutorial?: string;
+      tutorialTitle?: string;
       rulebook?: string;
+      rulebookTitle?: string;
     };
   };
 }
@@ -36,7 +44,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           data-testid="open-tutorial-btn"
           onPointerEnter={() => import("../TutorialScreen")}
           className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
-          title="Интерактивный обучающий курс"
+          title={t.menu.tutorialTitle || "Интерактивный обучающий курс"}
         >
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0">
             <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
@@ -49,7 +57,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           <button
             onClick={onOpenRules}
             className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
-            title="Справочник правил"
+            title={t.menu.rulebookTitle || "Справочник правил"}
           >
             <Icons.Shield className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0" />
             <span>{t.menu.rulebook || "Справочник"}</span>
@@ -63,8 +71,8 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         <ModeCard
           variant="pve"
           title={t.menu.soloCases || "Одиночные дела"}
-          description="Матч против ИИ."
-          actionText="НАЧАТЬ РАССЛЕДОВАНИЕ"
+          description={t.menu.soloCardDesc || "Матч против ИИ."}
+          actionText={t.menu.soloAction || "НАЧАТЬ РАССЛЕДОВАНИЕ"}
           icon={<Icons.User className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectSolo}
         />
@@ -73,8 +81,8 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         <ModeCard
           variant="pvp"
           title={t.menu.localDuel || "На одном экране"}
-          description="Передавайте устройство друг другу после хода."
-          actionText="ОТКРЫТЬ ДУЭЛЬ"
+          description={t.menu.localCardDesc || "Передавайте устройство друг другу после хода."}
+          actionText={t.menu.localAction || "ОТКРЫТЬ ДУЭЛЬ"}
           icon={<Icons.Users className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectLocalDuel}
         />
@@ -84,8 +92,8 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           wide
           variant="tv"
           title={t.menu.tvMode || "ТВ РЕЖИМ"}
-          description="Поле на телевизоре, пульты на смартфонах."
-          actionText="ПОДКЛЮЧИТЬ ТВ ПАРТИЮ"
+          description={t.menu.tvCardDesc || "Поле на телевизоре, пульты на смартфонах."}
+          actionText={t.menu.tvAction || "ПОДКЛЮЧИТЬ ТВ ПАРТИЮ"}
           icon={
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 xl:w-6 xl:h-6">
               <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />

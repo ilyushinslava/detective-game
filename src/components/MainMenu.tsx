@@ -1,4 +1,4 @@
-import { useState, useEffect, useLayoutEffect, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
@@ -7,6 +7,7 @@ import { soundManager } from "../utils/audio";
 import { useBannerViewer } from "../contexts/BannerViewerContext";
 import { getGameModesList, getGameModeTitle } from "../constants/gameMeta";
 import { useTranslation } from "../i18n/context";
+import { ru } from "../i18n/ru";
 import { useLobbyNetwork } from "../hooks/useLobbyNetwork";
 import { safeLocalStorage } from "../utils/storage";
 import { Icons } from "./ui/Icons";
@@ -30,16 +31,26 @@ import {
 // Асинхронный динамический чанк для тяжелого модуля Академии (TASK-ARCH-001)
 const TutorialScreen = lazy(() => import("./TutorialScreen").then((m) => ({ default: m.TutorialScreen })));
 
-const TutorialFullscreenFallback = () => (
+const TutorialFullscreenFallback = ({ label }: { label: string }) => (
   <div className="fixed inset-0 z-curtain bg-background-main flex items-center justify-center select-none">
     <div className="flex flex-col items-center gap-3">
       <div className="w-9 h-9 border-2 border-blue-500/20 border-t-blue-400 rounded-full animate-spin" />
-      <span className="text-xs font-mono tracking-widest text-zinc-400 uppercase">Загрузка Академии...</span>
+      <span className="text-xs font-mono tracking-widest text-zinc-400 uppercase">{label}</span>
     </div>
   </div>
 );
 
-function AcademyDialog({ onExit, onFinish }: { onExit: () => void; onFinish: () => void }) {
+function AcademyDialog({
+  onExit,
+  onFinish,
+  ariaLabel,
+  loadingLabel,
+}: {
+  onExit: () => void;
+  onFinish: () => void;
+  ariaLabel: string;
+  loadingLabel: string;
+}) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -51,7 +62,7 @@ function AcademyDialog({ onExit, onFinish }: { onExit: () => void; onFinish: () 
   return (
     <dialog
       ref={dialogRef}
-      aria-label="Академия детективов"
+      aria-label={ariaLabel}
       className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-background-main p-0"
       onCancel={(event) => {
         event.preventDefault();
@@ -75,7 +86,7 @@ function AcademyDialog({ onExit, onFinish }: { onExit: () => void; onFinish: () 
         }
       }}
     >
-      <Suspense fallback={<TutorialFullscreenFallback />}>
+      <Suspense fallback={<TutorialFullscreenFallback label={loadingLabel} />}>
         <TutorialScreen onExit={onExit} onFinish={onFinish} />
       </Suspense>
     </dialog>
@@ -95,15 +106,6 @@ const MODE_ICONS: Record<GameModeType, React.ComponentType<{ className?: string 
   SECRET_SERVICE: Icons.RadioRadar,
   LINE_UP: Icons.Search,
 };
-
-const GAME_MODES = getGameModesList().map((mode) => ({ ...mode, icon: MODE_ICONS[mode.id] }));
-
-const ROOM_FILTERS = [
-  { id: "ALL", label: "Все" },
-  { id: "MANIAC_VS_OPERATIVE", label: getGameModeTitle("MANIAC_VS_OPERATIVE") },
-  { id: "THIEF_HUNT", label: getGameModeTitle("THIEF_HUNT") },
-  { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE") },
-];
 
 const MENU_SCREEN_EASE = [0.22, 1, 0.36, 1] as const;
 
@@ -147,8 +149,24 @@ export const MainMenu = ({
   onOpenDevPanel,
   onActivityChange,
 }: MainMenuProps) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const menuText = { ...ru.menu, ...t?.menu };
   const { openBanner } = useBannerViewer();
+
+  const gameModes = useMemo(
+    () => getGameModesList(lang).map((mode) => ({ ...mode, icon: MODE_ICONS[mode.id] })),
+    [lang]
+  );
+
+  const roomFilters = useMemo(
+    () => [
+      { id: "ALL", label: menuText.filterAll },
+      { id: "MANIAC_VS_OPERATIVE", label: getGameModeTitle("MANIAC_VS_OPERATIVE", lang) },
+      { id: "THIEF_HUNT", label: getGameModeTitle("THIEF_HUNT", lang) },
+      { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE", lang) },
+    ],
+    [lang, menuText.filterAll]
+  );
 
   // Навигационные и UI состояния
   const [screen, setScreen] = useState<ScreenType>("HOME");
@@ -225,7 +243,7 @@ export const MainMenu = ({
     return () => clearTimeout(prefetchTimer);
   }, []);
 
-  const activeModeData = GAME_MODES.find((m) => m.id === selectedMode) || GAME_MODES[0];
+  const activeModeData = gameModes.find((m) => m.id === selectedMode) || gameModes[0];
 
   const handleFinishTutorial = () => {
     const completed = safeLocalStorage.getItem("crime_city_tutorial");
@@ -302,7 +320,7 @@ export const MainMenu = ({
       case "MODES":
         return (
           <ModesList
-            modes={GAME_MODES}
+            modes={gameModes}
             modeBanners={MODE_BANNER_IMAGE}
             onBack={() => navigateBack("HOME")}
             onSelectMode={(modeId) => { setSelectedMode(modeId); navigateTo("MODE_DETAIL"); }}
@@ -344,8 +362,8 @@ export const MainMenu = ({
             setJoinCode={network.setJoinCode}
             handleJoinRoom={network.handleJoinRoom}
             setIsCreateRoomOpen={network.setIsCreateRoomOpen}
-            ROOM_FILTERS={ROOM_FILTERS}
-            GAME_MODES={GAME_MODES}
+            ROOM_FILTERS={roomFilters}
+            GAME_MODES={gameModes}
             soundManager={soundManager}
             networkError={network.networkError}
             clearNetworkError={network.clearNetworkError}
@@ -359,7 +377,7 @@ export const MainMenu = ({
 
       case "PROFILE":
         return (
-          <Suspense fallback={<ScreenFallback label="Загрузка профиля..." />}>
+          <Suspense fallback={<ScreenFallback label={menuText.loadingProfile} />}>
             <ProfileScreen
               profile={profile}
               onUpdateProfile={onUpdateProfile || (() => {})}
@@ -426,7 +444,7 @@ export const MainMenu = ({
         <footer className="main-menu-footer relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className="max-w-md lg:max-w-5xl mx-auto w-full min-h-[44px] flex items-center justify-center gap-3">
             <span
-              aria-label="Возрастное ограничение 16+"
+              aria-label={menuText.ageRatingAria}
               className="neo-archive-stamp shrink-0 select-none"
             >
               16+
@@ -440,7 +458,7 @@ export const MainMenu = ({
               }}
               className="inline-flex items-center justify-center min-h-[44px] min-w-[44px] px-3 rounded-neo-badge text-xs font-medium tracking-wide text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04] active:scale-[0.98] transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/70"
             >
-              Правовая информация
+              {menuText.legalInfo}
             </button>
           </div>
         </footer>
@@ -464,7 +482,7 @@ export const MainMenu = ({
 
       {network.gatewayWaking && (
         <div role="status" className="fixed top-[calc(env(safe-area-inset-top)+0.75rem)] inset-x-3 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-toast neo-card rounded-neo-control shadow-neo-notice px-4 py-2 text-center text-sm font-semibold text-zinc-100 pointer-events-none">
-          Пробуждаем игровой сервер (до 45 сек)...
+          {menuText.wakingServer}
         </div>
       )}
 
@@ -489,7 +507,12 @@ export const MainMenu = ({
       />
 
       {isTutorialOpen && (
-        <AcademyDialog onExit={() => setIsTutorialOpen(false)} onFinish={handleFinishTutorial} />
+        <AcademyDialog
+          onExit={() => setIsTutorialOpen(false)}
+          onFinish={handleFinishTutorial}
+          ariaLabel={menuText.academyAriaLabel}
+          loadingLabel={menuText.loadingAcademy}
+        />
       )}
 
       <TvPartyModal

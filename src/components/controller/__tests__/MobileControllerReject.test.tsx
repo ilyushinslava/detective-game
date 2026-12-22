@@ -195,11 +195,14 @@ describe("MobileControllerView: инлайн-плашка причины отк�
     const { container } = renderController(state);
 
     const locator = screen.getByTestId("controller-locator");
-    const targetCard = within(locator).getAllByRole("img")[0];
+    const myChar = state.board.flat().find((c) => c.id === state.killerSecretId);
+    const targetCard = within(locator)
+      .getAllByRole("img")
+      .find((img) => img.getAttribute("alt") !== myChar?.name);
     expect(targetCard).toBeDefined();
 
     act(() => {
-      fireEvent.click(targetCard);
+      fireEvent.click(targetCard!);
     });
 
     expect(container.querySelector('[data-selected="true"]')).not.toBeNull();

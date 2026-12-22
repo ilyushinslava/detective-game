@@ -50,6 +50,7 @@ export const RoleRevealModal = ({
   onComplete,
   onCancelMatch,
 }: RoleRevealModalProps) => {
+  const shouldReduceMotion = useReducedMotion();
   useEffect(() => {
     if (opponent === "ONLINE") {
       const unsubAction = partyService.subscribe("action", (action: any) => {
@@ -245,7 +246,6 @@ export const RoleRevealModal = ({
     );
   }
 
-  const shouldReduceMotion = useReducedMotion();
   const isPhaseRed =
     phase === "SECRET_SERVICE_SOLO" ||
     phase === "SPY_P1_PROMPT" ||

@@ -5,6 +5,26 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
 export const NEO_MODAL_DURATION = 0.24;
 
+const openModalStack: symbol[] = [];
+
+export const registerOpenModal = (id: symbol): void => {
+  const existingIndex = openModalStack.indexOf(id);
+  if (existingIndex !== -1) {
+    openModalStack.splice(existingIndex, 1);
+  }
+  openModalStack.push(id);
+};
+
+export const unregisterOpenModal = (id: symbol): void => {
+  const existingIndex = openModalStack.indexOf(id);
+  if (existingIndex !== -1) {
+    openModalStack.splice(existingIndex, 1);
+  }
+};
+
+export const isTopModal = (id: symbol): boolean =>
+  openModalStack.length > 0 && openModalStack[openModalStack.length - 1] === id;
+
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
   '[href]',
@@ -66,6 +86,19 @@ export const Modal: React.FC<ModalProps> = ({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
+  const modalIdRef = useRef<symbol | null>(null);
+  if (modalIdRef.current === null) {
+    modalIdRef.current = Symbol('neo-modal');
+  }
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const modalId = modalIdRef.current!;
+    registerOpenModal(modalId);
+    return () => {
+      unregisterOpenModal(modalId);
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -91,10 +124,13 @@ export const Modal: React.FC<ModalProps> = ({
 
   useEffect(() => {
     if (!isOpen) return;
+    const modalId = modalIdRef.current!;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isTopModal(modalId)) return;
       if (e.key === 'Escape' && onClose) {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation?.();
         onClose();
         return;
       }

@@ -16,6 +16,7 @@ export interface AuthModalProps {
   onSuccess?: () => void;
   initialTab?: "CREATE_PROFILE" | "SIGN_IN";
   currentCallsign?: string;
+  zIndexClass?: string;
 }
 
 const Icons = {
@@ -44,6 +45,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   onSuccess,
   initialTab = "SIGN_IN",
   currentCallsign,
+  zIndexClass = "z-[70]",
 }) => {
   const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
   const { t } = useTranslation();
@@ -294,22 +296,24 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     : "border-white/10 focus:border-blue-500 focus:ring-1 focus:ring-blue-500/40";
 
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={step === "RECOVERY_KEY" ? handleRecoveryKeyComplete : onClose}
-      title={
-        step === "RECOVERY_KEY"
-          ? (a.recoveryFormTitle || "СЕКРЕТНЫЙ ФОРМУЛЯР")
-          : tab === "CREATE_PROFILE"
-          ? (a.createProfileTitle || "СОЗДАНИЕ ПРОФИЛЯ")
-          : a.signInTitle
-      }
-      maxWidth="max-w-md"
-      showCloseButton={true}
-      scrollable={true}
-      zIndexClass="z-popover"
-      className={`p-5 sm:p-6 text-left ${isRecoveryMode ? "auth-recovery" : ""}`}
-    >
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={step === "RECOVERY_KEY" ? handleRecoveryKeyComplete : onClose}
+        title={
+          step === "RECOVERY_KEY"
+            ? (a.recoveryFormTitle || "СЕКРЕТНЫЙ ФОРМУЛЯР")
+            : tab === "CREATE_PROFILE"
+            ? (a.createProfileTitle || "СОЗДАНИЕ ПРОФИЛЯ")
+            : a.signInTitle
+        }
+        maxWidth="max-w-md"
+        showCloseButton={true}
+        scrollable={true}
+        portal={true}
+        zIndexClass={zIndexClass}
+        className={`p-5 sm:p-6 text-left ${isRecoveryMode ? "auth-recovery" : ""}`}
+      >
       {step === "RECOVERY_KEY" ? (
         <RecoveryKeyView
           recoveryKey={generatedKey}
@@ -574,11 +578,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         </form>
       )}
 
+      </Modal>
+
       <LegalModal
         isOpen={legalTab !== null}
         initialTab={legalTab ?? "terms"}
         onClose={() => setLegalTab(null)}
+        zIndexClass="z-[75]"
       />
-    </Modal>
+    </>
   );
 };

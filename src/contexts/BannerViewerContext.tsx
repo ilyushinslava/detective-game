@@ -1,7 +1,8 @@
-import React, { createContext, useCallback, useContext, useEffect, useState } from "react";
+import React, { createContext, useCallback, useContext, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { triggerHaptic } from "../utils/haptics";
 import { Icons } from "../components/ui/Icons";
+import { registerOpenModal, unregisterOpenModal, isTopModal } from "../components/ui/Modal";
 
 export interface BannerRect {
   top: number;
@@ -92,12 +93,29 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
     setBannerViewer((prev) => ({ ...prev, isOpen: false }));
   }, []);
 
+  const bannerModalIdRef = useRef<symbol | null>(null);
+  if (bannerModalIdRef.current === null) {
+    bannerModalIdRef.current = Symbol("banner-viewer");
+  }
+
   useEffect(() => {
     if (!bannerViewer.isOpen) return;
+    const modalId = bannerModalIdRef.current!;
+    registerOpenModal(modalId);
+    return () => {
+      unregisterOpenModal(modalId);
+    };
+  }, [bannerViewer.isOpen]);
+
+  useEffect(() => {
+    if (!bannerViewer.isOpen) return;
+    const modalId = bannerModalIdRef.current!;
     const handleKeyDown = (e: KeyboardEvent) => {
+      if (!isTopModal(modalId)) return;
       if (e.key === "Escape") {
         e.preventDefault();
         e.stopPropagation();
+        e.stopImmediatePropagation?.();
         closeBanner();
       }
     };

@@ -10,6 +10,7 @@ interface LegalModalProps {
   isOpen: boolean;
   onClose: () => void;
   initialTab?: LegalTab;
+  zIndexClass?: string;
 }
 
 const LEGAL_TABS: { id: LegalTab; label: string }[] = [
@@ -22,6 +23,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
   isOpen,
   onClose,
   initialTab = "terms",
+  zIndexClass = "z-[75]",
 }) => {
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
 
@@ -42,7 +44,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       onClose={handleClose}
       showCloseButton={true}
       maxWidth="max-w-lg"
-      zIndexClass="z-modal"
+      portal={true}
+      zIndexClass={zIndexClass}
       className="!text-left max-h-[85dvh] flex flex-col"
     >
       <div className="flex items-center justify-between gap-2.5 pb-3 pr-10 border-b border-white/10 shrink-0">

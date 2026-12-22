@@ -14,6 +14,7 @@ export type FeedbackCategory = "bug" | "idea" | "other";
 interface FeedbackModalProps {
   isOpen: boolean;
   onClose: () => void;
+  zIndexClass?: string;
 }
 
 const CATEGORIES: { id: FeedbackCategory; label: string; icon: React.FC<{ className?: string }> }[] = [
@@ -22,7 +23,11 @@ const CATEGORIES: { id: FeedbackCategory; label: string; icon: React.FC<{ classN
   { id: "other", label: "Другое", icon: Icons.MessageSquare },
 ];
 
-export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose }) => {
+export const FeedbackModal: React.FC<FeedbackModalProps> = ({
+  isOpen,
+  onClose,
+  zIndexClass = "z-[70]",
+}) => {
   const { user } = useAuthSafe();
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [message, setMessage] = useState("");
@@ -94,6 +99,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({ isOpen, onClose })
       onClose={handleClose}
       showCloseButton={true}
       scrollable={true}
+      portal={true}
+      zIndexClass={zIndexClass}
       maxWidth="max-w-md"
       className="text-left"
     >

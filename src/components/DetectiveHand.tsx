@@ -1,5 +1,6 @@
 import React from "react";
 import type { Character } from "../types/game";
+import { ArchiveState } from "./ui/ArchiveState";
 
 export interface DetectiveHandProps {
   handIds: string[];
@@ -65,7 +66,16 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
         )}
       </div>
 
-      {canView && (
+      {canView &&
+        (safeList.length === 0 ? (
+          <ArchiveState
+            compact
+            variant="empty"
+            tone="law"
+            title="Досье пусто"
+            description="Все карты алиби уже разыграны."
+          />
+        ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
           {safeList.map((id) => {
             const char = allCharacters.find((c) => c.id === id);
@@ -134,7 +144,7 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
             );
           })}
         </div>
-      )}
+        ))}
     </div>
   );
 };

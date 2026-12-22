@@ -1,5 +1,6 @@
 import React from 'react';
 import type { MatchHistoryEntry } from '../../types/profile';
+import { getRoleName } from '../../constants/gameMeta';
 import { Badge } from '../ui/Badge';
 import { ArchiveState } from '../ui/ArchiveState';
 import { ProfileIcons } from './ProfileIcons';
@@ -29,25 +30,24 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
 }) => {
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
-      <div className="flex items-center justify-between border-b border-white/10 pb-2 shrink-0">
-        <div className="flex items-center gap-2">
-          <ProfileIcons.Activity className="w-3.5 h-3.5 text-zinc-400" />
-          <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-            {p.recentMatches}
-          </h3>
-        </div>
-        {recentMatches && recentMatches.length > 0 && (
-          <span className="text-[11px] font-mono text-zinc-500 uppercase">
+      {recentMatches && recentMatches.length > 0 && (
+        <div className="flex items-center justify-end border-b border-white/10 pb-2 shrink-0">
+          <span className="text-[11px] font-mono text-zinc-400 uppercase">
             {recentMatches.length} {p.gamesUnit}
           </span>
-        )}
-      </div>
+        </div>
+      )}
 
       {recentMatches && recentMatches.length > 0 ? (
         <div className="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-y-auto pr-1 custom-scrollbar">
           {recentMatches.slice(0, 10).map((match: MatchHistoryEntry, idx: number) => {
             const isWin = match.isWinner;
             const isDraw = match.outcome === "draw";
+            const roleLabel = match.mode
+              ? getRoleName(match.mode, match.role === 'DETECTIVE' ? 'DETECTIVE' : 'KILLER')
+              : match.role === 'DETECTIVE'
+                ? p.detective
+                : p.maniac;
             return (
               <div
                 key={match.id || `match_${idx}`}
@@ -70,7 +70,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
                       {getModeLabel(match.mode)}
                     </span>
                     <div className="flex items-center gap-2 text-[11px] font-mono text-zinc-400">
-                      <span>{p.rolePrefix} {match.role === 'DETECTIVE' ? p.detective : p.maniac}</span>
+                      <span>{p.rolePrefix} {roleLabel}</span>
                       <span>•</span>
                       <span className="flex items-center gap-1">
                         <ProfileIcons.Clock />

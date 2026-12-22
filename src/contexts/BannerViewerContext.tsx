@@ -144,17 +144,17 @@ export const BannerViewerProvider: React.FC<{ children: React.ReactNode }> = ({ 
         className="fixed inset-0 z-popover select-none pointer-events-none"
         aria-hidden={!bannerViewer.isOpen}
       >
-        <button
-          type="button"
-          onClick={closeBanner}
-          aria-label="Закрыть"
-          className={`absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-zinc-900/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-opacity cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 z-20 ${
-            bannerViewer.isOpen ? "pointer-events-auto opacity-100" : "pointer-events-none opacity-0"
-          }`}
-          title="Закрыть"
-        >
-          <Icons.Close className="w-5 h-5 text-zinc-400 group-hover:text-white" />
-        </button>
+        {bannerViewer.isOpen && (
+          <button
+            type="button"
+            onClick={closeBanner}
+            aria-label="Закрыть"
+            className="absolute top-[max(1.5rem,env(safe-area-inset-top))] right-[max(1.5rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-zinc-900/90 border border-white/15 rounded-full flex items-center justify-center text-zinc-300 hover:text-white transition-opacity cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 z-20 pointer-events-auto opacity-100"
+            title="Закрыть"
+          >
+            <Icons.Close className="w-5 h-5 text-zinc-400 group-hover:text-white" />
+          </button>
+        )}
         <motion.div
           custom={bannerViewer.rect}
           variants={cardVariants}

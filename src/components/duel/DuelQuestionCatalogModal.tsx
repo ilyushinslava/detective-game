@@ -84,13 +84,37 @@ export const DuelQuestionCatalogModal = ({
       isOpen={isOpen}
       onClose={handleClose}
       closeOnBackdrop={false}
+      scrollable={true}
       maxWidthClassName="max-w-lg"
-      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md p-3 sm:p-4"
-      className="neo-modal-dossier rounded-neo-panel p-5 max-h-[85dvh] flex flex-col text-left"
+      overlayClassName="bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md p-2 sm:p-4"
+      className="neo-modal-dossier rounded-neo-panel p-3.5 sm:p-5 [@media(max-height:480px)]:p-3 max-h-[calc(100dvh-1rem)] sm:max-h-[85dvh] flex flex-col text-left"
+      footer={
+        selectedQuestion ? (
+          <div className="w-full flex flex-col gap-2 [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between">
+            <div className="min-w-0">
+              <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest block mb-0.5 [@media(max-height:480px)]:hidden">
+                Выбранный вопрос:
+              </span>
+              <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-snug block break-words">
+                {selectedQuestion.text}
+              </span>
+            </div>
+            <Button
+              variant="law"
+              fullWidth
+              onClick={handleConfirm}
+              className="!h-11 sm:!h-12 min-h-[44px] [@media(max-height:480px)]:w-auto [@media(max-height:480px)]:shrink-0 [@media(max-height:480px)]:px-4 text-xs font-black tracking-widest uppercase"
+            >
+              Подтвердить вопрос
+            </Button>
+          </div>
+        ) : undefined
+      }
     >
+      <div className="flex flex-col flex-1 min-h-0 [@media(max-height:480px)]:overflow-y-auto [@media(max-height:480px)]:custom-scrollbar">
         {/* Header */}
-        <div className="flex items-center justify-between mb-4 shrink-0">
-          <h2 className="text-lg font-black uppercase tracking-widest text-zinc-100">
+        <div className="flex items-center justify-between mb-3 [@media(max-height:480px)]:mb-2 shrink-0">
+          <h2 className="text-base sm:text-lg font-black uppercase tracking-widest text-zinc-100">
             Каталог вопросов
           </h2>
           <button
@@ -104,7 +128,7 @@ export const DuelQuestionCatalogModal = ({
         </div>
 
         {/* Search Bar */}
-        <div className="relative mb-4 shrink-0">
+        <div className="relative mb-3 [@media(max-height:480px)]:mb-2 shrink-0">
           <div className="absolute inset-y-0 left-3 flex items-center text-zinc-500 pointer-events-none">
             <Icons.Search />
           </div>
@@ -113,7 +137,7 @@ export const DuelQuestionCatalogModal = ({
             placeholder="Поиск по тексту или тегам..."
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
-            className="bg-background-surface/90 pl-10 pr-10 py-3 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
+            className="bg-background-surface/90 pl-10 pr-10 py-2.5 [@media(max-height:480px)]:py-2 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
           />
           {searchQuery && (
             <button
@@ -128,7 +152,7 @@ export const DuelQuestionCatalogModal = ({
         </div>
 
         {/* Categories */}
-        <div className="flex flex-wrap gap-2 pb-2 mb-2 shrink-0">
+        <div className="flex flex-wrap [@media(max-height:480px)]:flex-nowrap [@media(max-height:480px)]:overflow-x-auto gap-1.5 sm:gap-2 pb-2 mb-2 [@media(max-height:480px)]:pb-1.5 [@media(max-height:480px)]:mb-1.5 shrink-0 custom-scrollbar">
           {(["ALL", "APPEARANCE", "CLOTHING", "ACCESSORIES"] as const).map((cat) => {
             const isActive = selectedCategory === cat;
             return (
@@ -137,7 +161,7 @@ export const DuelQuestionCatalogModal = ({
                 type="button"
                 aria-pressed={isActive}
                 onClick={() => setSelectedCategory(cat)}
-                className={`min-h-[44px] px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap transition border cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
+                className={`min-h-[44px] px-3 sm:px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 transition border cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                   isActive
                     ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                     : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"
@@ -150,7 +174,7 @@ export const DuelQuestionCatalogModal = ({
         </div>
 
         {/* Question List */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar space-y-2 pr-1 min-h-0">
+        <div className="flex-1 overflow-y-auto [@media(max-height:480px)]:overflow-visible custom-scrollbar space-y-2 pr-1 min-h-0">
           {filteredQuestions.length === 0 ? (
             <ArchiveState
               compact
@@ -200,28 +224,7 @@ export const DuelQuestionCatalogModal = ({
             })
           )}
         </div>
-
-        {/* Confirmation Footer */}
-        {selectedQuestion && (
-          <div className="mt-4 pt-4 neo-dossier-perforation shrink-0 animate-in slide-in-from-bottom-4 fade-in duration-200">
-            <div className="mb-3">
-              <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest block mb-1">
-                Выбранный вопрос:
-              </span>
-              <span className="text-sm font-bold text-zinc-100">
-                {selectedQuestion.text}
-              </span>
-            </div>
-            <Button
-              variant="law"
-              fullWidth
-              onClick={handleConfirm}
-              className="!h-12 min-h-[44px] text-xs font-black tracking-widest uppercase"
-            >
-              Подтвердить вопрос
-            </Button>
-          </div>
-        )}
+      </div>
     </Modal>
   );
 };

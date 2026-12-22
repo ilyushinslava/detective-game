@@ -17,6 +17,17 @@ import {
   FullscreenCharacterPreview,
   CharacterRevealCard,
 } from "./roleReveal";
+import { Modal } from "./ui/Modal";
+import { Button } from "./ui/Button";
+
+const ROLE_REVEAL_FOCUSABLE_SELECTOR = [
+  'button:not([disabled])',
+  '[href]',
+  'input:not([disabled])',
+  'select:not([disabled])',
+  'textarea:not([disabled])',
+  '[tabindex]:not([tabindex="-1"])',
+].join(', ');
 
 export interface RoleRevealModalProps {
   onReady?: () => void;
@@ -115,26 +126,86 @@ export const RoleRevealModal = ({
 
   const [selectedInspectorId, setSelectedInspectorId] = useState<string | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<{ url: string; name: string; id: string } | null>(null);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
   const modalRootRef = useRef<HTMLDivElement>(null);
+  const dialogRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key !== "Escape") return;
-      if (fullscreenImage) {
-        e.preventDefault();
-        e.stopPropagation();
-        setFullscreenImage(null);
+      if (e.key === "Escape") {
+        if (fullscreenImage) {
+          e.preventDefault();
+          e.stopPropagation();
+          setFullscreenImage(null);
+          return;
+        }
+        if (showExitConfirm) {
+          return;
+        }
+        if (onCancelMatch) {
+          e.preventDefault();
+          e.stopPropagation();
+          setShowExitConfirm(true);
+        }
         return;
       }
-      if (onCancelMatch) {
-        e.preventDefault();
-        e.stopPropagation();
-        onCancelMatch();
+
+      if (e.key === "Tab" && !fullscreenImage && !showExitConfirm) {
+        const dialog = dialogRef.current;
+        if (!dialog) return;
+        const focusables = Array.from(
+          dialog.querySelectorAll<HTMLElement>(ROLE_REVEAL_FOCUSABLE_SELECTOR)
+        ).filter(
+          (el) =>
+            !el.hasAttribute("hidden") &&
+            el.getAttribute("aria-hidden") !== "true" &&
+            el.getAttribute("tabindex") !== "-1"
+        );
+        if (focusables.length === 0) {
+          e.preventDefault();
+          dialog.focus({ preventScroll: true });
+          return;
+        }
+        const first = focusables[0];
+        const last = focusables[focusables.length - 1];
+        const active = document.activeElement;
+        if (e.shiftKey) {
+          if (!dialog.contains(active) || active === first || active === dialog) {
+            e.preventDefault();
+            last.focus({ preventScroll: true });
+          }
+        } else if (!dialog.contains(active) || active === last) {
+          e.preventDefault();
+          first.focus({ preventScroll: true });
+        }
       }
     };
     window.addEventListener("keydown", handleKeyDown);
     return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [fullscreenImage, onCancelMatch]);
+  }, [fullscreenImage, showExitConfirm, onCancelMatch]);
+
+  useEffect(() => {
+    if (fullscreenImage || showExitConfirm) return;
+    const rafId = window.requestAnimationFrame(() => {
+      const dialog = dialogRef.current;
+      if (!dialog) return;
+      if (document.activeElement && dialog.contains(document.activeElement)) return;
+      const focusables = Array.from(
+        dialog.querySelectorAll<HTMLElement>(ROLE_REVEAL_FOCUSABLE_SELECTOR)
+      ).filter(
+        (el) =>
+          !el.hasAttribute("hidden") &&
+          el.getAttribute("aria-hidden") !== "true" &&
+          el.getAttribute("tabindex") !== "-1"
+      );
+      if (focusables.length > 0) {
+        focusables[0].focus({ preventScroll: true });
+      } else {
+        dialog.focus({ preventScroll: true });
+      }
+    });
+    return () => window.cancelAnimationFrame(rafId);
+  }, [phase, fullscreenImage, showExitConfirm]);
 
   // Фикс сдвига вьюпорта на iOS после закрытия полноэкранного фото персонажа
   useEffect(() => {
@@ -265,7 +336,41 @@ export const RoleRevealModal = ({
         onClose={() => setFullscreenImage(null)}
       />
 
+      <Modal
+        isOpen={showExitConfirm}
+        onClose={() => setShowExitConfirm(false)}
+        variant="danger"
+        title="Выйти из матча?"
+        maxWidth="max-w-sm"
+        zIndexClass="z-[60]"
+      >
+        <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-4">
+          Текущая партия будет завершена, и вы вернётесь в главное меню.
+        </p>
+        <div className="grid grid-cols-2 gap-2.5 w-full">
+          <Button
+            variant="secondary"
+            onClick={() => setShowExitConfirm(false)}
+            className="min-h-[44px] text-xs font-bold uppercase tracking-wider"
+          >
+            Остаться
+          </Button>
+          <Button
+            variant="danger"
+            onClick={() => {
+              setShowExitConfirm(false);
+              onCancelMatch?.();
+            }}
+            className="min-h-[44px] text-xs font-bold uppercase tracking-wider"
+          >
+            Выйти
+          </Button>
+        </div>
+      </Modal>
+
       <div
+        ref={dialogRef}
+        tabIndex={-1}
         data-testid="role-reveal-dialog"
         role="dialog"
         aria-modal="true"
@@ -325,7 +430,8 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 1 */}
         {phase === "SPY_P1_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -348,6 +454,7 @@ export const RoleRevealModal = ({
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство первому агенту. Держите личность в тайне.
               </p>
+              </div>
             </div>
             <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
@@ -400,7 +507,8 @@ export const RoleRevealModal = ({
         {/* PVP Директива "Ноль": Игрок 2 */}
         {phase === "SPY_P2_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -423,6 +531,7 @@ export const RoleRevealModal = ({
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство Второму агенту. Убедитесь, что Первый агент не смотрит на экран.
               </p>
+              </div>
             </div>
             <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
@@ -567,7 +676,8 @@ export const RoleRevealModal = ({
         {/* PVP Пошаговое раскрытие */}
         {phase === "KILLER_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -590,6 +700,7 @@ export const RoleRevealModal = ({
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство первому игроку. Убедитесь, что второй игрок не смотрит на экран.
               </p>
+              </div>
             </div>
             <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button
@@ -642,7 +753,8 @@ export const RoleRevealModal = ({
 
         {phase === "DETECTIVE_PROMPT" && (
           <>
-            <div className="relative z-10 flex flex-col items-center justify-center flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
@@ -665,6 +777,7 @@ export const RoleRevealModal = ({
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
                 Передайте устройство второму игроку. Убедитесь, что первый игрок не смотрит на экран.
               </p>
+              </div>
             </div>
             <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
               <button

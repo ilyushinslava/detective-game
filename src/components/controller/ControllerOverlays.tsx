@@ -134,21 +134,28 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
 
 interface OpponentReconnectingBannerProps {
   activeDisconnectedOpponent: { graceTimeoutSec: number } | null;
+  onExit?: () => void;
+  onLeaveLobby?: () => void;
 }
 
 export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProps> = ({
   activeDisconnectedOpponent,
+  onExit,
+  onLeaveLobby,
 }) => (
   <AnimatePresence>
     {activeDisconnectedOpponent && (
       <motion.div
+        role="alertdialog"
+        aria-modal="true"
+        aria-label="Ожидание возвращения игрока"
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
-        className="fixed inset-0 z-popover flex items-center justify-center p-4 bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-md select-none font-sans"
+        className="fixed inset-0 z-popover flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-md select-none font-sans"
         data-testid="opponent-reconnecting-banner"
       >
-        <div className="w-full max-w-sm neo-card rounded-neo-panel-large p-6 text-center flex flex-col items-center">
+        <div className="w-full max-w-sm max-h-full overflow-y-auto custom-scrollbar neo-card rounded-neo-panel-large p-6 text-center flex flex-col items-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-xs font-mono uppercase tracking-wider text-blue-300 font-bold mb-4">
             <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
           </div>
@@ -164,6 +171,26 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
           <p className="text-[11px] text-zinc-500 leading-relaxed font-mono">
             Если игрок не вернётся за 60 секунд, ему засчитают поражение.
           </p>
+
+          <div className="w-full neo-dossier-perforation pt-4 mt-4">
+            <button
+              type="button"
+              data-testid="opponent-reconnecting-exit-btn"
+              onClick={() => {
+                triggerHaptic('medium');
+                partyService.disconnect();
+                if (onExit) {
+                  onExit();
+                } else if (onLeaveLobby) {
+                  onLeaveLobby();
+                }
+              }}
+              className="w-full min-h-[44px] px-4 py-2.5 rounded-neo-control neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
+            >
+              <Icons.Close className="w-3.5 h-3.5 shrink-0" />
+              <span>Выйти в меню</span>
+            </button>
+          </div>
         </div>
       </motion.div>
     )}

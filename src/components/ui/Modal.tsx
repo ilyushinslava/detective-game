@@ -5,25 +5,113 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
 export const NEO_MODAL_DURATION = 0.24;
 
-const openModalStack: symbol[] = [];
+interface OpenModalEntry {
+  id: symbol;
+  onClose?: () => void;
+  pushedHistory: boolean;
+}
 
-export const registerOpenModal = (id: symbol): void => {
-  const existingIndex = openModalStack.indexOf(id);
-  if (existingIndex !== -1) {
-    openModalStack.splice(existingIndex, 1);
+const openModalStack: OpenModalEntry[] = [];
+let bodyScrollLockCount = 0;
+let savedBodyOverflow: string | null = null;
+let modalHistorySeq = 0;
+let pendingHistoryBacks = 0;
+let popstateListenerAttached = false;
+
+const lockBodyScroll = (): void => {
+  if (typeof document === 'undefined') return;
+  if (bodyScrollLockCount === 0) {
+    savedBodyOverflow = document.body.style.overflow;
+    document.body.style.overflow = 'hidden';
   }
-  openModalStack.push(id);
+  bodyScrollLockCount += 1;
+};
+
+const unlockBodyScroll = (): void => {
+  if (bodyScrollLockCount <= 0) return;
+  bodyScrollLockCount -= 1;
+  if (bodyScrollLockCount === 0 && typeof document !== 'undefined') {
+    document.body.style.overflow = savedBodyOverflow ?? '';
+    savedBodyOverflow = null;
+  }
+};
+
+const handleGlobalPopState = (): void => {
+  if (pendingHistoryBacks > 0) {
+    pendingHistoryBacks -= 1;
+    return;
+  }
+  if (openModalStack.length === 0) return;
+  const top = openModalStack[openModalStack.length - 1];
+  if (top.pushedHistory) {
+    top.pushedHistory = false;
+  }
+  if (top.onClose) {
+    top.onClose();
+  }
+};
+
+const ensurePopStateListener = (): void => {
+  if (popstateListenerAttached || typeof window === 'undefined') return;
+  window.addEventListener('popstate', handleGlobalPopState);
+  popstateListenerAttached = true;
+};
+
+export const registerOpenModal = (id: symbol, onClose?: () => void): void => {
+  const existingIndex = openModalStack.findIndex((entry) => entry.id === id);
+  if (existingIndex !== -1) {
+    const [existing] = openModalStack.splice(existingIndex, 1);
+    existing.onClose = onClose;
+    openModalStack.push(existing);
+    return;
+  }
+
+  lockBodyScroll();
+
+  let pushedHistory = false;
+  if (onClose && typeof window !== 'undefined' && typeof window.history?.pushState === 'function') {
+    ensurePopStateListener();
+    try {
+      const currentState =
+        window.history.state && typeof window.history.state === 'object'
+          ? window.history.state
+          : {};
+      window.history.pushState(
+        { ...currentState, __neoModalId: ++modalHistorySeq },
+        ''
+      );
+      pushedHistory = true;
+    } catch {
+      pushedHistory = false;
+    }
+  }
+
+  openModalStack.push({ id, onClose, pushedHistory });
 };
 
 export const unregisterOpenModal = (id: symbol): void => {
-  const existingIndex = openModalStack.indexOf(id);
-  if (existingIndex !== -1) {
-    openModalStack.splice(existingIndex, 1);
+  const existingIndex = openModalStack.findIndex((entry) => entry.id === id);
+  if (existingIndex === -1) return;
+
+  const [removed] = openModalStack.splice(existingIndex, 1);
+  unlockBodyScroll();
+
+  if (
+    removed.pushedHistory &&
+    typeof window !== 'undefined' &&
+    typeof window.history?.back === 'function'
+  ) {
+    pendingHistoryBacks += 1;
+    try {
+      window.history.back();
+    } catch {
+      pendingHistoryBacks = Math.max(0, pendingHistoryBacks - 1);
+    }
   }
 };
 
 export const isTopModal = (id: symbol): boolean =>
-  openModalStack.length > 0 && openModalStack[openModalStack.length - 1] === id;
+  openModalStack.length > 0 && openModalStack[openModalStack.length - 1].id === id;
 
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
@@ -87,18 +175,22 @@ export const Modal: React.FC<ModalProps> = ({
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalIdRef = useRef<symbol | null>(null);
+  const onCloseRef = useRef(onClose);
+  onCloseRef.current = onClose;
   if (modalIdRef.current === null) {
     modalIdRef.current = Symbol('neo-modal');
   }
 
+  const hasOnClose = Boolean(onClose);
+
   useEffect(() => {
     if (!isOpen) return;
     const modalId = modalIdRef.current!;
-    registerOpenModal(modalId);
+    registerOpenModal(modalId, hasOnClose ? () => onCloseRef.current?.() : undefined);
     return () => {
       unregisterOpenModal(modalId);
     };
-  }, [isOpen]);
+  }, [isOpen, hasOnClose]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -210,9 +302,7 @@ export const Modal: React.FC<ModalProps> = ({
               isDanger ? 'neo-modal-dossier--danger' : ''
             } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
-            } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain ${
-              scrollable ? 'max-h-full overflow-hidden' : 'overflow-hidden'
-            } ${className}`}
+            } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain max-h-[calc(100dvh-1.5rem)] overflow-hidden ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}
@@ -242,8 +332,8 @@ export const Modal: React.FC<ModalProps> = ({
               </div>
             )}
             <div
-              className={`relative z-10 flex flex-col flex-1 min-h-0 ${
-                scrollable ? 'overflow-y-auto overflow-x-hidden modal-content-scrollable custom-scrollbar' : ''
+              className={`relative z-10 flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar ${
+                scrollable ? 'modal-content-scrollable' : ''
               }`}
             >
               {children}

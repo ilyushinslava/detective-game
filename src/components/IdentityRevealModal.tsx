@@ -83,7 +83,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
               layoutId={`identity-card-${character.id}`}
               transition={{ type: "spring", stiffness: 280, damping: 28, mass: 0.8 }}
               style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-              className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
+              className="relative max-h-[calc(100dvh-3rem)] max-w-sm w-auto aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
               onClick={() => setIsFullscreen(false)}
             >
               <span className="neo-vf-corner neo-vf-tl" />
@@ -124,7 +124,8 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
       >
         {isPvpPassPhase ? (
           <>
-            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-start overflow-y-auto custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-4 shrink-0`}
@@ -154,6 +155,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
               <p className="text-xs font-medium tracking-normal text-zinc-300 leading-relaxed">
                 Убедитесь, что соперник не смотрит на экран.
               </p>
+              </div>
             </div>
             <div className="relative z-10 w-full pt-3 mt-3 shrink-0 neo-dossier-perforation">
               <Button
@@ -168,7 +170,8 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
           </>
         ) : (
           <>
-            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 w-full flex-1 min-h-0 flex flex-col items-center justify-start overflow-y-auto custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className={`relative w-16 h-16 rounded-xl ${accentBg} border flex items-center justify-center ${accent} mb-3 shrink-0`}
@@ -233,6 +236,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                   </div>
                 </motion.div>
               )}
+              </div>
             </div>
 
             <div className="relative z-10 w-full pt-3 mt-3 shrink-0 neo-dossier-perforation">

@@ -573,12 +573,13 @@ export function useGameActions({
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
+          const hasThiefMasks = (gameState.killerHand?.length ?? 0) > 0;
           actions.push({
             id: "disguise_thief",
             label: "Конспирация",
             onClick: () => setIsHandSheetOpen(true),
-            disabled: !isHumanTurn || isGameOver,
-            disabledReason: baseLockReason,
+            disabled: !isHumanTurn || isGameOver || !hasThiefMasks,
+            disabledReason: baseLockReason ?? (!hasThiefMasks ? "Нет масок" : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[10px] sm:text-[11px] md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });

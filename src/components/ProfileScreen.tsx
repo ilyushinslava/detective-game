@@ -643,8 +643,10 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         onClose={() => setIsMatchHistoryOpen(false)}
         title={p.recentMatches || "ПОСЛЕДНИЕ МАТЧИ"}
         maxWidth="max-w-2xl"
+        showCloseButton
+        scrollable
       >
-        <div className="max-h-[68dvh] flex flex-col min-h-0">
+        <div className="flex flex-col min-h-0 gap-3 text-left">
           <MatchHistorySection
             recentMatches={profile.recentMatches}
             getModeLabel={getModeLabel}

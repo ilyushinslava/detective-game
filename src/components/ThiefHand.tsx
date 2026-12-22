@@ -1,5 +1,6 @@
 import React from "react";
 import { ALL_CHARACTERS } from "../constants/characters";
+import { ArchiveState } from "./ui/ArchiveState";
 
 export interface ThiefHandProps {
   handIds: string[];
@@ -72,7 +73,16 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
         )}
       </div>
 
-      {canView && (
+      {canView &&
+        (validCards.length === 0 ? (
+          <ArchiveState
+            compact
+            variant="empty"
+            tone="threat"
+            title="Маски закончились"
+            description="В руке больше нет доступных карт конспирации."
+          />
+        ) : (
         <div>
           <div className="text-[11px] text-zinc-300 mb-3 font-mono uppercase tracking-wider">
             Нажмите на карту, чтобы применить действие «Конспирация»:
@@ -134,7 +144,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
             })}
           </div>
         </div>
-      )}
+        ))}
     </div>
   );
 };

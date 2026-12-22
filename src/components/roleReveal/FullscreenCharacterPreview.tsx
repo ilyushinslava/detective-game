@@ -94,7 +94,7 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             transition={modalTransition}
             style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
-            className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main will-change-[transform,opacity]"
+            className="relative max-h-[calc(100dvh-3rem)] max-w-sm w-auto aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main will-change-[transform,opacity]"
             onClick={(e) => {
               e.stopPropagation();
               onClose();

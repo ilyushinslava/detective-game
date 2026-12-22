@@ -529,7 +529,11 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   );
 
   const renderOpponentReconnectingBanner = () => (
-    <OpponentReconnectingBanner activeDisconnectedOpponent={activeDisconnectedOpponent} />
+    <OpponentReconnectingBanner
+      activeDisconnectedOpponent={activeDisconnectedOpponent}
+      onExit={onExit}
+      onLeaveLobby={onLeaveLobby}
+    />
   );
 
   if (

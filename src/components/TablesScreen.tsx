@@ -82,6 +82,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   const [selectedPrivateRoom, setSelectedPrivateRoom] = useState<any | null>(null);
   const [isMorseOpen, setIsMorseOpen] = useState(false);
   const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
+  const [joiningRoomMode, setJoiningRoomMode] = useState<any>(undefined);
+  const [joinTimeoutTarget, setJoinTimeoutTarget] = useState<{ code: string; mode?: any } | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isCopied, setIsCopied] = useState(false);
 
@@ -114,12 +116,27 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   useEffect(() => {
     if (networkError) {
       setJoiningRoomCode(null);
+      setJoinTimeoutTarget(null);
     }
   }, [networkError]);
 
+  // Таймаут ожидания входа в комнату (12 с)
+  useEffect(() => {
+    if (!joiningRoomCode) return;
+    const code = joiningRoomCode;
+    const mode = joiningRoomMode;
+    const timer = window.setTimeout(() => {
+      setJoiningRoomCode(null);
+      setJoinTimeoutTarget({ code, mode });
+    }, 12000);
+    return () => window.clearTimeout(timer);
+  }, [joiningRoomCode, joiningRoomMode]);
+
   const handleJoinRoomSafe = (code: string, mode?: any) => {
     if (joiningRoomCode) return;
+    setJoinTimeoutTarget(null);
     setJoiningRoomCode(code);
+    setJoiningRoomMode(mode);
     clearNetworkError?.();
     handleJoinRoom(code, mode);
   };
@@ -166,6 +183,39 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
       {/* Оповещение об ошибке подключения */}
       {networkError && (
         <NetworkAlert networkError={networkError} clearNetworkError={clearNetworkError} />
+      )}
+
+      {!networkError && joinTimeoutTarget && (
+        <div
+          data-testid="join-timeout-alert"
+          className="mx-4 sm:mx-6 mt-3 neo-clearance-tag neo-clearance-tag--threat text-rose-200 text-xs font-mono shrink-0"
+        >
+          <span className="neo-clearance-spine" />
+          <div className="flex-1 px-3 py-2 flex flex-wrap items-center justify-between gap-2 min-w-0">
+            <div className="flex items-center gap-2 min-w-0">
+              <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+              <span className="min-w-0 break-words" role="alert">
+                Превышено время ожидания подключения к комнате. Попробуйте снова или отмените.
+              </span>
+            </div>
+            <div className="flex items-center gap-2 shrink-0">
+              <Button
+                variant="primary"
+                onClick={() => handleJoinRoomSafe(joinTimeoutTarget.code, joinTimeoutTarget.mode)}
+                className="min-h-[44px] px-3 text-xs font-bold uppercase tracking-wider"
+              >
+                Повторить
+              </Button>
+              <Button
+                variant="ghost"
+                onClick={() => setJoinTimeoutTarget(null)}
+                className="min-h-[44px] px-3 text-xs font-bold uppercase tracking-wider text-rose-300"
+              >
+                Отмена
+              </Button>
+            </div>
+          </div>
+        </div>
       )}
 
       {/* Контент: либо список столов (TABLES), либо раздел «Друзья» (FRIENDS) */}

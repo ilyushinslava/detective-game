@@ -84,7 +84,7 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
             animate={{ opacity: 1, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.96 }}
             transition={modalTransition}
-            className="relative w-full max-w-sm aspect-[3/4] rounded-neo-panel overflow-hidden border border-white/15 bg-background-main shadow-[0_0_50px_rgba(0,0,0,0.85)] will-change-[transform,opacity]"
+            className="relative max-h-[calc(100dvh-3rem)] max-w-sm w-auto aspect-[3/4] rounded-neo-panel overflow-hidden border border-white/15 bg-background-main shadow-[0_0_50px_rgba(0,0,0,0.85)] will-change-[transform,opacity]"
             onClick={(e) => e.stopPropagation()}
           >
             <span className="neo-vf-corner neo-vf-tl" />

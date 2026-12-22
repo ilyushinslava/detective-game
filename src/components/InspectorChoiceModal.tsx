@@ -48,7 +48,8 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
         <div className="absolute inset-0 bg-neo-scrim/90 sm:backdrop-blur-xl flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
           <div className="w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 text-center flex flex-col justify-between items-center relative overflow-hidden">
             <div className="neo-modal-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
+            <div className="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-start overflow-y-auto custom-scrollbar">
+              <div className="my-auto w-full flex flex-col items-center">
               <div
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative z-10 w-16 h-16 rounded-xl bg-blue-950/45 border border-blue-500/45 flex items-center justify-center text-blue-400 mb-5 shrink-0"
@@ -73,6 +74,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
               <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 uppercase leading-relaxed max-w-xs">
                 Убедитесь, что Маньяк не смотрит на экран перед выбором личности.
               </p>
+              </div>
             </div>
             <div className="relative z-10 w-full neo-dossier-perforation pt-3 mt-3 shrink-0">
               <button

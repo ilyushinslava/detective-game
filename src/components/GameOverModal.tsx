@@ -180,7 +180,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <motion.div
             layoutId={`game-over-photo-${selectedPhotoChar.id}`}
             transition={{ type: 'spring', stiffness: 280, damping: 28, mass: 0.8 }}
-            className="relative w-full max-w-sm aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
+            className="relative max-h-[calc(100dvh-3rem)] max-w-sm w-auto aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
             onClick={() => setSelectedPhotoChar(null)}
           >
             <span className="neo-vf-corner neo-vf-tl" />

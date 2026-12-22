@@ -127,19 +127,20 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
       isOpen={isOpen}
       onClose={onClose}
       variant="sheet"
+      scrollable={true}
       maxWidthClassName="max-w-lg"
       overlayClassName="bg-neo-scrim/90 font-sans"
-      className="max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
+      className="max-h-[calc(100dvh-1rem)] sm:max-h-[92dvh] rounded-t-3xl sm:rounded-3xl p-0 flex flex-col overflow-hidden text-left"
     >
         {/* Шапка блокнота */}
-        <div className="p-4 sm:p-5 border-b border-white/10 flex items-center justify-between bg-background-surface/80">
+        <div className="p-3.5 sm:p-5 [@media(max-height:480px)]:py-2.5 border-b border-white/10 flex items-center justify-between bg-background-surface/80 shrink-0">
           <div className="flex items-center gap-2.5">
             <Icons.Book />
             <div>
               <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
                 Блокнот расследования
               </h3>
-              <p className="text-[11px] text-zinc-400 font-medium">
+              <p className="text-[11px] text-zinc-400 font-medium [@media(max-height:480px)]:hidden">
                 Личные пометки • Доступно только вам
               </p>
             </div>
@@ -154,61 +155,11 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           </button>
         </div>
 
-        {/* Сводка счётчиков отметок (интерактивные фильтры) */}
-        <div className="grid grid-cols-3 gap-1.5 px-2.5 py-2.5 bg-background-main/70 border-b border-white/10 text-xs text-center font-sans">
+        {/* Единая панель фильтров и счётчиков */}
+        <div className="px-3 py-2 [@media(max-height:480px)]:py-1.5 bg-background-main/70 border-b border-white/10 flex items-center gap-1.5 shrink-0">
           <button
             type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setFilter('ALL');
-            }}
-            className={`neo-dossier-folder flex-col items-center justify-center px-1.5 py-2 min-w-0 min-h-[44px] cursor-pointer active:scale-95 text-center ${
-              filter === 'ALL'
-                ? 'border-white/35 ring-1 ring-white/20'
-                : 'hover:border-white/25'
-            }`}
-          >
-            <span className="text-[11px] font-display tracking-tight leading-tight text-zinc-400 uppercase block font-semibold [overflow-wrap:anywhere]">Всего в деле</span>
-            <span className="text-xs font-black text-white tabular-nums mt-0.5">{characters.length}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setFilter('CLEARED');
-            }}
-            className={`neo-dossier-folder neo-dossier-folder--law flex-col items-center justify-center px-1.5 py-2 min-w-0 min-h-[44px] cursor-pointer active:scale-95 text-center ${
-              filter === 'CLEARED'
-                ? 'ring-1 ring-blue-400/60'
-                : 'opacity-85 hover:opacity-100'
-            }`}
-          >
-            <span className="text-[11px] font-display tracking-tight leading-tight text-blue-300 uppercase block font-semibold [overflow-wrap:anywhere]">Невиновны</span>
-            <span className="text-xs font-black text-blue-400 tabular-nums mt-0.5">{clearedCount}</span>
-          </button>
-
-          <button
-            type="button"
-            onClick={() => {
-              triggerHaptic('light');
-              setFilter('SUSPECT');
-            }}
-            className={`neo-dossier-folder neo-dossier-folder--threat flex-col items-center justify-center px-1.5 py-2 min-w-0 min-h-[44px] cursor-pointer active:scale-95 text-center ${
-              filter === 'SUSPECT'
-                ? 'ring-1 ring-rose-400/60'
-                : 'opacity-85 hover:opacity-100'
-            }`}
-          >
-            <span className="text-[11px] font-display tracking-tight leading-tight text-rose-300 uppercase block font-semibold [overflow-wrap:anywhere]">Подозреваемые</span>
-            <span className="text-xs font-black text-rose-400 tabular-nums mt-0.5">{suspectCount}</span>
-          </button>
-        </div>
-
-        {/* Панель фильтров категорий */}
-        <div className="px-3 pt-2.5 flex items-center gap-1.5">
-          <button
-            type="button"
+            aria-pressed={filter === 'ALL'}
             onClick={() => {
               triggerHaptic('light');
               setFilter('ALL');
@@ -223,6 +174,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           </button>
           <button
             type="button"
+            aria-pressed={filter === 'SUSPECT'}
             onClick={() => {
               triggerHaptic('light');
               setFilter('SUSPECT');
@@ -237,6 +189,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           </button>
           <button
             type="button"
+            aria-pressed={filter === 'CLEARED'}
             onClick={() => {
               triggerHaptic('light');
               setFilter('CLEARED');
@@ -252,7 +205,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
         </div>
 
         {/* Скроллируемая область: список персонажей и текстовое поле */}
-        <div className="flex-1 overflow-y-auto custom-scrollbar p-4 space-y-4">
+        <div className="flex-1 min-h-0 overflow-y-auto custom-scrollbar p-3.5 sm:p-4 [@media(max-height:480px)]:p-2.5 space-y-3 sm:space-y-4">
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
@@ -380,7 +333,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
         </div>
 
         {/* Подвал блокнота */}
-        <div className="neo-dossier-perforation p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background-surface/80 flex items-center justify-between gap-2">
+        <div className="neo-dossier-perforation p-3 sm:p-4 [@media(max-height:480px)]:py-2 pb-[max(0.75rem,env(safe-area-inset-bottom))] bg-background-surface/80 flex items-center justify-between gap-2 shrink-0">
           <Button
             variant="ghost"
             onClick={handleClear}

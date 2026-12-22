@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { MainMenu } from "../MainMenu";
 
 const { mockToggleSfx, mockToggleAmbient, mockSetHapticsEnabled } = vi.hoisted(() => ({
@@ -172,5 +172,67 @@ describe("SettingsModal (MainMenu)", () => {
     fireEvent.click(resetButtons[resetButtons.length - 1]);
     expect(localStorage.getItem("noir_recovery_key")).toBeNull();
     expect(screen.getByText("Кэш и данные очищены")).toBeDefined();
+  });
+
+  it("открывает FeedbackModal поверх SettingsModal через portal и закрывает по Escape только FeedbackModal", async () => {
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
+    const settingsOverlay = settingsDialog.parentElement as HTMLElement;
+    expect(settingsOverlay.className).toContain("z-popover");
+
+    fireEvent.click(screen.getByText("Отзыв"));
+    const feedbackDialog = screen.getByText("Обратная связь").closest('[role="dialog"]') as HTMLElement;
+    const feedbackOverlay = feedbackDialog.parentElement as HTMLElement;
+
+    expect(settingsDialog.contains(feedbackDialog)).toBe(false);
+    expect(feedbackOverlay.parentElement).toBe(document.body);
+    expect(feedbackOverlay.className).toContain("z-[70]");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByText("Обратная связь")).toBeNull();
+    });
+    expect(screen.getByText("SETTINGS")).toBeDefined();
+  });
+
+  it("открывает LegalModal поверх SettingsModal через portal с z-index выше z-popover и закрывает по Escape только LegalModal", async () => {
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
+
+    fireEvent.click(screen.getByText("Инфо"));
+    const legalDialog = screen.getByRole("heading", { name: "Правовая информация" }).closest('[role="dialog"]') as HTMLElement;
+    const legalOverlay = legalDialog.parentElement as HTMLElement;
+
+    expect(settingsDialog.contains(legalDialog)).toBe(false);
+    expect(legalOverlay.parentElement).toBe(document.body);
+    expect(legalOverlay.className).toContain("z-[75]");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Правовая информация" })).toBeNull();
+    });
+    expect(screen.getByText("SETTINGS")).toBeDefined();
+  });
+
+  it("открывает AuthModal поверх SettingsModal через portal и закрывает по Escape только AuthModal", async () => {
+    render(<MainMenu {...defaultProps} />);
+    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
+
+    fireEvent.click(within(settingsDialog).getByRole("button", { name: "Войти" }));
+    const authDialog = screen.getByText("ВХОД В АККАУНТ").closest('[role="dialog"]') as HTMLElement;
+    const authOverlay = authDialog.parentElement as HTMLElement;
+
+    expect(settingsDialog.contains(authDialog)).toBe(false);
+    expect(authOverlay.parentElement).toBe(document.body);
+    expect(authOverlay.className).toContain("z-[70]");
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByText("ВХОД В АККАУНТ")).toBeNull();
+    });
+    expect(screen.getByText("SETTINGS")).toBeDefined();
   });
 });

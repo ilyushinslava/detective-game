@@ -323,18 +323,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
         onSuccess={() => {
           onClose();
         }}
+        zIndexClass="z-[70]"
       />
 
       {/* Модальное окно обратной связи */}
       <FeedbackModal
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
+        zIndexClass="z-[70]"
       />
 
       {/* Модальное окно правовой информации */}
       <LegalModal
         isOpen={isLegalModalOpen}
         onClose={() => setIsLegalModalOpen(false)}
+        zIndexClass="z-[75]"
       />
     </>
   );

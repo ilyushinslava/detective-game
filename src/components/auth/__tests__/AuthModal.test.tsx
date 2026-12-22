@@ -198,4 +198,42 @@ describe("AuthModal", () => {
     expect(keyInput.value).toBe(fullKey);
     expect(keyInput.value.length).toBe(24);
   });
+
+  it("рендерит LegalModal за пределами диалога AuthModal через portal с z-index выше и закрывает по Escape только LegalModal", async () => {
+    render(
+      <AuthModal
+        isOpen={true}
+        initialTab="SIGN_IN"
+        onClose={mockOnClose}
+        onSuccess={mockOnSuccess}
+      />
+    );
+
+    const authDialog = screen.getByText("ВХОД В АККАУНТ").closest('[role="dialog"]') as HTMLElement;
+    const authOverlay = authDialog.parentElement as HTMLElement;
+    expect(authOverlay.parentElement).toBe(document.body);
+    expect(authOverlay.className).toContain("z-[70]");
+
+    fireEvent.click(screen.getByRole("button", { name: "Пользовательским соглашением" }));
+
+    const legalHeading = screen.getByRole("heading", { name: "Правовая информация" });
+    const legalDialog = legalHeading.closest('[role="dialog"]') as HTMLElement;
+    const legalOverlay = legalDialog.parentElement as HTMLElement;
+
+    expect(authDialog.contains(legalDialog)).toBe(false);
+    expect(legalOverlay.parentElement).toBe(document.body);
+    expect(legalOverlay.className).toContain("z-[75]");
+
+    // Первый Escape закрывает только LegalModal
+    fireEvent.keyDown(window, { key: "Escape" });
+    await waitFor(() => {
+      expect(screen.queryByRole("heading", { name: "Правовая информация" })).toBeNull();
+    });
+    expect(mockOnClose).not.toHaveBeenCalled();
+    expect(screen.getByText("ВХОД В АККАУНТ")).toBeDefined();
+
+    // Второй Escape закрывает AuthModal
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(mockOnClose).toHaveBeenCalledTimes(1);
+  });
 });

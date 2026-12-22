@@ -25,6 +25,9 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
     background_color: "#07080B",
     display: "standalone",
     orientation: "any",
+    shortcuts: [
+      { name: "Подключиться к ТВ", url: `${resolvedBase}?clientType=CONTROLLER` },
+    ],
     icons: [
       {
         src: "favicon.png",

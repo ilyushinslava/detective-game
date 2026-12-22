@@ -107,6 +107,7 @@ describe("PWA Manifest & Base Path Configuration", () => {
     const rootManifest = buildPwaManifest("/");
     expect(rootManifest.start_url).toBe("/");
     expect(rootManifest.scope).toBe("/");
+    expect(rootManifest.shortcuts?.[0].url).toBe("/?clientType=CONTROLLER");
     expect(rootManifest.theme_color).toBe("#07080B");
     expect(rootManifest.background_color).toBe("#07080B");
     expect(rootManifest.icons?.map((i) => i.src)).toEqual([
@@ -118,6 +119,7 @@ describe("PWA Manifest & Base Path Configuration", () => {
     const ghPagesManifest = buildPwaManifest("/detective-game/");
     expect(ghPagesManifest.start_url).toBe("/detective-game/");
     expect(ghPagesManifest.scope).toBe("/detective-game/");
+    expect(ghPagesManifest.shortcuts?.[0].url).toBe("/detective-game/?clientType=CONTROLLER");
     expect(ghPagesManifest.theme_color).toBe("#07080B");
     expect(ghPagesManifest.background_color).toBe("#07080B");
   });

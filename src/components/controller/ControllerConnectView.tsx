@@ -294,7 +294,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   return (
-    <div className={`flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pt-[max(0.5rem,env(safe-area-inset-top))] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))]' : ''}`}>
+    <div className={`flex h-[100dvh] w-full max-w-full flex-col bg-background-main p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] sm:pt-[max(1.25rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-zinc-100 select-none overflow-x-hidden overflow-y-auto overscroll-contain custom-scrollbar font-sans relative touch-pan-y ${activeBannerText ? 'lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pt-[max(0.5rem,env(safe-area-inset-top))] lg:landscape:[@media(min-height:701px)_and_(max-height:759px)]:pb-[max(0.5rem,env(safe-area-inset-bottom))]' : ''}`}>
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div aria-hidden="true" className="absolute inset-0 neo-controller-atmosphere pointer-events-none" />
 

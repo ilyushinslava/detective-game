@@ -102,6 +102,25 @@ html, body, #root {
   -webkit-tap-highlight-color: transparent;
 }
 
+/* Keep artwork below the status bar, including dialogs in the browser's top layer.
+   Screen headers already reserve the inset, so this layer adds no layout space. */
+body::after,
+dialog[open]::after {
+  content: "";
+  position: fixed;
+  inset: 0 0 auto;
+  height: env(safe-area-inset-top, 0px);
+  background-color: rgb(var(--neo-background-main));
+  z-index: 10000; /* Above z-critical */
+  pointer-events: none;
+}
+
+input, textarea {
+  -webkit-touch-callout: default;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
 img, svg, button {
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;

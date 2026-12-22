@@ -8,8 +8,10 @@ export interface TvNetworkDisconnectModalProps {
   attempt?: number;
   maxAttempts?: number;
   onCancel?: () => void;
+  onReconnect?: () => void;
   failureMessage?: string | null;
   isController?: boolean;
+  isOffline?: boolean;
 }
 
 /**
@@ -22,23 +24,28 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   attempt = 1,
   maxAttempts = 10,
   onCancel,
+  onReconnect,
   failureMessage,
   isController,
+  isOffline = false,
 }) => {
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const reconnectButton = useRef<HTMLButtonElement>(null);
 
   useEffect(() => {
     if (!isOpen) return;
     const previousFocus = document.activeElement;
-    const focusCancel = () => {
-      cancelButton.current?.focus({ preventScroll: true });
+    const focusPrimary = () => {
+      const target = (onReconnect && (failureMessage || isOffline)) ? reconnectButton.current : cancelButton.current;
+      target?.focus({ preventScroll: true });
     };
-    focusCancel();
-    const rafId = requestAnimationFrame(focusCancel);
+    focusPrimary();
+    const rafId = requestAnimationFrame(focusPrimary);
 
     const handleFocusOut = () => {
-      if (document.activeElement !== cancelButton.current) {
-        requestAnimationFrame(focusCancel);
+      const active = document.activeElement as HTMLElement | null;
+      if (!active?.closest?.('[data-emergency-exit="true"]')) {
+        requestAnimationFrame(focusPrimary);
       }
     };
     window.addEventListener('blur', handleFocusOut);
@@ -50,19 +57,29 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       document.removeEventListener('focusin', handleFocusOut);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [isOpen]);
+  }, [isOpen, onReconnect, failureMessage, isOffline]);
 
-  // Блокировка игрового ввода с пульта (D-Pad, клавиатура, указатели), кроме кнопки аварийного выхода
+  // Блокировка игрового ввода с пульта (D-Pad, клавиатура, указатели), кроме кнопок восстановления и аварийного выхода
   useEffect(() => {
     if (!isOpen) return;
 
     const blockAllInput = (e: Event) => {
       const target = e.target as HTMLElement | null;
-      if (e.type === 'keydown' && (e as KeyboardEvent).key === 'Escape') {
-        e.preventDefault();
-        e.stopPropagation();
-        onCancel?.();
-        return;
+      if (e.type === 'keydown') {
+        const key = (e as KeyboardEvent).key;
+        if (key === 'Escape') {
+          e.preventDefault();
+          e.stopPropagation();
+          onCancel?.();
+          return;
+        }
+        if (onReconnect && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab')) {
+          e.preventDefault();
+          e.stopPropagation();
+          const next = document.activeElement === reconnectButton.current ? cancelButton.current : reconnectButton.current;
+          next?.focus({ preventScroll: true });
+          return;
+        }
       }
 
       if (target?.closest?.('[data-emergency-exit="true"]') &&
@@ -86,7 +103,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       window.removeEventListener('pointerdown', blockAllInput, true);
       window.removeEventListener('click', blockAllInput, true);
     };
-  }, [isOpen, onCancel]);
+  }, [isOpen, onCancel, onReconnect]);
 
   return (
     <AnimatePresence>
@@ -127,8 +144,20 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
               </>
             )}
 
-            {/* Аварийный выход: разрыв переподключения и возврат в главное меню */}
-            <div className="relative z-10 neo-dossier-perforation pt-5 w-full flex justify-center">
+            {/* Переподключение и аварийный выход */}
+            <div className="relative z-10 neo-dossier-perforation pt-5 w-full flex flex-wrap items-center justify-center gap-3">
+              {onReconnect && (
+                <button
+                  type="button"
+                  ref={reconnectButton}
+                  data-emergency-exit="true"
+                  data-testid="connection-loss-reconnect-btn"
+                  onClick={() => onReconnect()}
+                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-blue-500/60 hover:border-blue-400 bg-blue-600/25 hover:bg-blue-600/40 text-blue-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(37,99,235,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 flex items-center gap-2"
+                >
+                  <span>ПЕРЕПОДКЛЮЧИТЬСЯ</span>
+                </button>
+              )}
               <button
                 type="button"
                 ref={cancelButton}

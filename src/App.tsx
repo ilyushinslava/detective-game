@@ -1,5 +1,5 @@
 import { TutorialRewardContext } from "./components/tutorial/tutorialProgress";
-import { useState, useRef, useEffect, useMemo, lazy, Suspense } from "react";
+import { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { isAndroidTvDevice } from "./utils/isAndroidTvDevice";
@@ -54,10 +54,19 @@ export default function App() {
     () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
     [],
   );
-  const urlParams = useMemo(() => new URLSearchParams(typeof window !== "undefined" ? window.location.search : ""), []);
-  const clientTypeParam = (urlParams.get("clientType") || urlParams.get("role"))?.toUpperCase();
-  const targetRoomParam = urlParams.get("targetRoom");
-  const roomParam = urlParams.get("room");
+  const [clientTypeParam, setClientTypeParam] = useState<string | undefined>(() => {
+    if (typeof window === "undefined") return undefined;
+    const params = new URLSearchParams(window.location.search);
+    return (params.get("clientType") || params.get("role"))?.toUpperCase();
+  });
+  const [targetRoomParam, setTargetRoomParam] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("targetRoom");
+  });
+  const [roomParam, setRoomParam] = useState<string | null>(() => {
+    if (typeof window === "undefined") return null;
+    return new URLSearchParams(window.location.search).get("room");
+  });
 
   if (clientTypeParam === "TV_DISPLAY" && !roomParam && typeof window !== "undefined" && typeof window.location?.replace === "function") {
     const code = Math.floor(10000 + Math.random() * 90000).toString();
@@ -69,20 +78,23 @@ export default function App() {
     return null;
   }
 
-  const isControllerMode = useMemo(() => {
-    if (clientTypeParam === "CONTROLLER" || Boolean(targetRoomParam)) return true;
-    if (Boolean(roomParam) && clientTypeParam !== "TV_DISPLAY") return true;
-    try {
-      const saved = safeLocalStorage.getItem("tv_session_party_state");
-      if (saved === "CONTROLLER") return true;
-    } catch {}
-    return false;
-  }, [clientTypeParam, targetRoomParam, roomParam]);
+  const clearUrlParams = useCallback(() => {
+    setClientTypeParam(undefined);
+    setTargetRoomParam(null);
+    setRoomParam(null);
+  }, []);
 
-  const [showSplash, setShowSplash] = useState(() =>
-    !isControllerMode && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession()));
+  const [showSplash, setShowSplash] = useState(() => {
+    const initialController =
+      clientTypeParam === "CONTROLLER" ||
+      Boolean(targetRoomParam) ||
+      (Boolean(roomParam) && clientTypeParam !== "TV_DISPLAY") ||
+      safeLocalStorage.getItem("tv_session_party_state") === "CONTROLLER";
+    return !initialController && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession());
+  });
   const [, setActiveMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv);
+  const [isMenuBusy, setIsMenuBusy] = useState(false);
   const [hasStartedEver, setHasStartedEver] = useState(false);
   const {
     profile,
@@ -140,7 +152,9 @@ export default function App() {
     isTvHostReconnecting,
     isControllerReconnecting,
     tvDisconnectedPlayer,
+    isControllerMode,
     isTvDisconnected,
+    isTvOffline,
     tvReconnectAttempt,
     tvConnectionFailure,
     isTvPartyActive,
@@ -148,6 +162,7 @@ export default function App() {
     isLiveTvMatch,
     isOledIdle,
     resetOledTimer,
+    handleTvReconnect,
     handleLeaveControllerLobby,
     handleEmergencyDisconnectCancel,
   } = useTvPartySession({
@@ -155,6 +170,7 @@ export default function App() {
     clientTypeParam,
     roomParam,
     targetRoomParam,
+    onClearUrlParams: clearUrlParams,
     profileNickname: profile.nickname,
     gameWinner: gameState.winner,
     setGameState,
@@ -257,6 +273,9 @@ export default function App() {
     opponentDisconnectedNotice,
     setOpponentDisconnectedNotice,
     isOpponentPermanentlyLeft,
+    isLocalOffline,
+    isLocalReconnecting,
+    localReconnectExhausted,
     rematchTimer,
     acceptRestart,
     rejectRestart,
@@ -483,6 +502,7 @@ export default function App() {
             <TutorialRewardContext.Provider value={{ profileId: profile.id, claim: claimTutorialReward }}>
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
+              onActivityChange={setIsMenuBusy}
               onStartTvParty={(role = "TV_DISPLAY") => {
                 if (role === "CONTROLLER") {
                   setTvPartyState("CONTROLLER");
@@ -496,6 +516,8 @@ export default function App() {
                   safeLocalStorage.setItem("tv_session_party_state", "TV_LOBBY");
                 } catch {}
                 partyService.disconnect();
+                setClientTypeParam("TV_DISPLAY");
+                setRoomParam(code);
                 setTvRoomCode(code);
                 setTvMorseCode("");
                 setTvPlayers({});
@@ -540,6 +562,12 @@ export default function App() {
                     readOnly={tvPartyState === "TV_BOARD"}
                     turnClock={turnClock}
                     isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
+                    isOpponentConnected={isOpponentConnected}
+                    opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
+                    isLocalOffline={isLocalOffline}
+                    isLocalReconnecting={isLocalReconnecting}
+                    localReconnectExhausted={localReconnectExhausted}
+                    onReconnect={reconnectToRoom}
                     onRematch={() => gameState.opponent === "ONLINE"
                       ? requestRematch("SAME")
                       : handleStartNewGame("LINE_UP", gameState.opponent, gameState.playerRole)}
@@ -609,6 +637,10 @@ export default function App() {
                     onOpenRules={() => openRules(gameState.mode)}
                     isOpponentConnected={isOpponentConnected}
                     opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
+                    isLocalOffline={isLocalOffline}
+                    isLocalReconnecting={isLocalReconnecting}
+                    localReconnectExhausted={localReconnectExhausted}
+                    onReconnect={reconnectToRoom}
                     isInspectorPending={isInspectorPending}
                     onConfirmTurnReady={() => dispatchAction({ type: "CONFIRM_TURN_READY" })}
                   />
@@ -939,9 +971,11 @@ export default function App() {
         isOledIdle={isOledIdle}
         resetOledTimer={resetOledTimer}
         isTvDisconnected={isTvDisconnected}
+        isTvOffline={isTvOffline}
         isControllerReconnecting={isControllerReconnecting}
         tvReconnectAttempt={tvReconnectAttempt}
         tvConnectionFailure={tvConnectionFailure}
+        handleTvReconnect={handleTvReconnect}
         handleLeaveControllerLobby={handleLeaveControllerLobby}
         handleEmergencyDisconnectCancel={handleEmergencyDisconnectCancel}
         latestUnlockedAchievement={latestUnlockedAchievement}
@@ -952,6 +986,7 @@ export default function App() {
         isLobbyOpen={isLobbyOpen}
         tvPartyState={tvPartyState}
         hasStartedEver={hasStartedEver}
+        isMenuBusy={isMenuBusy}
       />
     </div>
   </BannerViewerProvider>

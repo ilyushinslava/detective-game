@@ -7,6 +7,7 @@ import type { Character, GameModeType, GameState, Role } from "../../types/game"
 import type { GameAction } from "../../types/multiplayer";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
+import { partyService } from "../../utils/partyPeer";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
 import type { useRulesModal } from "../../hooks/useRulesModal";
 import type { TvDisconnectedPlayer } from "../../utils/tvDisconnectState";
@@ -81,9 +82,11 @@ interface AppGlobalOverlaysProps {
   isOledIdle: boolean;
   resetOledTimer: () => void;
   isTvDisconnected: boolean;
+  isTvOffline?: boolean;
   isControllerReconnecting: boolean;
   tvReconnectAttempt: number;
   tvConnectionFailure: string | null;
+  handleTvReconnect?: () => void;
   handleLeaveControllerLobby: (notice?: string) => void;
   handleEmergencyDisconnectCancel: () => void;
   latestUnlockedAchievement: any;
@@ -94,6 +97,23 @@ interface AppGlobalOverlaysProps {
   isLobbyOpen: boolean;
   tvPartyState: TvPartyState;
   hasStartedEver: boolean;
+  isMenuBusy?: boolean;
+}
+
+export function shouldAutoUpdatePwa(params: {
+  isLobbyOpen: boolean;
+  tvPartyState: TvPartyState;
+  hasStartedEver: boolean;
+  hasOpenModal: boolean;
+  activeRoomCode: string;
+}): boolean {
+  return (
+    params.isLobbyOpen &&
+    params.tvPartyState === "NONE" &&
+    !params.hasStartedEver &&
+    !params.hasOpenModal &&
+    !params.activeRoomCode
+  );
 }
 
 export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
@@ -158,9 +178,11 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   isOledIdle,
   resetOledTimer,
   isTvDisconnected,
+  isTvOffline = false,
   isControllerReconnecting,
   tvReconnectAttempt,
   tvConnectionFailure,
+  handleTvReconnect,
   handleLeaveControllerLobby,
   handleEmergencyDisconnectCancel,
   latestUnlockedAchievement,
@@ -171,7 +193,34 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   isLobbyOpen,
   tvPartyState,
   hasStartedEver,
-}) => (
+  isMenuBusy = false,
+}) => {
+  const hasOpenModal = Boolean(
+    isMenuBusy ||
+    isRulesOpen ||
+    isPauseOpen ||
+    isDevPanelOpen ||
+    isNotebookOpen ||
+    isQuestionCatalogOpen ||
+    isCandidatesSheetOpen ||
+    isAccuseModalOpen ||
+    fullscreenImage ||
+    isMatchAnnulled ||
+    syncErrorMessage ||
+    sessionSupersededMessage ||
+    isTvDisconnected ||
+    isControllerReconnecting
+  );
+
+  const canAutoUpdatePwa = shouldAutoUpdatePwa({
+    isLobbyOpen,
+    tvPartyState,
+    hasStartedEver,
+    hasOpenModal,
+    activeRoomCode: partyService.roomCode,
+  });
+
+  return (
   <>
     <Suspense fallback={null}>
       <GameModalsContainer
@@ -416,6 +465,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
         maxAttempts={GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS}
         failureMessage={tvConnectionFailure}
         isController={isControllerReconnecting}
+        isOffline={isTvOffline}
+        onReconnect={isControllerReconnecting ? () => partyService.retryConnection() : handleTvReconnect}
         onCancel={isControllerReconnecting ? () => handleLeaveControllerLobby() : handleEmergencyDisconnectCancel}
       />
     </Suspense>
@@ -429,7 +480,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
 
     {/* Уведомление об обновлении Service Worker (PWA) */}
     <PwaUpdateToast
-      autoUpdateWhenIdle={isLobbyOpen && tvPartyState === "NONE" && !hasStartedEver}
+      autoUpdateWhenIdle={canAutoUpdatePwa}
     />
   </>
-);
+  );
+};

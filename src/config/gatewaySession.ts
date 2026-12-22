@@ -73,12 +73,20 @@ export async function initializeGateway() {
 
   if (saved && saved.room === room && origins.includes(saved.origin)) {
     active = saved.origin;
+    notify();
     return;
   }
   if (requested && selectGateway(requested)) return;
   if (preference && origins.includes(preference)) {
     active = preference;
+    notify();
+    return;
+  }
+  if (typeof navigator !== "undefined" && navigator.onLine === false) {
+    active = origins[0];
+    notify();
     return;
   }
   active = await checkGateways(origins) || origins[0];
+  notify();
 }

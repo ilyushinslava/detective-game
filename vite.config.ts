@@ -10,6 +10,12 @@ export function resolveBasePath(raw?: string): string {
   return withLeadingSlash.endsWith("/") ? withLeadingSlash : `${withLeadingSlash}/`;
 }
 
+export const PWA_ICON_SIZES = {
+  favicon: "192x192",
+  appleTouch: "512x512",
+  maskable: "512x512",
+} as const;
+
 export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions> {
   const resolvedBase = resolveBasePath(rawBasePath);
   return {
@@ -31,19 +37,19 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
     icons: [
       {
         src: "favicon.png",
-        sizes: "192x192",
+        sizes: PWA_ICON_SIZES.favicon,
         type: "image/png",
         purpose: "any",
       },
       {
         src: "apple-touch-icon.png",
-        sizes: "512x512",
+        sizes: PWA_ICON_SIZES.appleTouch,
         type: "image/png",
         purpose: "any",
       },
       {
         src: "apple-touch-icon.png",
-        sizes: "512x512",
+        sizes: PWA_ICON_SIZES.maskable,
         type: "image/png",
         purpose: "maskable",
       },

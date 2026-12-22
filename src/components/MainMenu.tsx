@@ -130,6 +130,7 @@ export interface MainMenuProps {
   onResumeGame?: () => void;
   onOpenRules?: () => void;
   onOpenDevPanel?: () => void;
+  onActivityChange?: (isBusy: boolean) => void;
 }
 
 export const MainMenu = ({
@@ -144,6 +145,7 @@ export const MainMenu = ({
   onResumeGame,
   onOpenRules,
   onOpenDevPanel,
+  onActivityChange,
 }: MainMenuProps) => {
   const { t } = useTranslation();
   const { openBanner } = useBannerViewer();
@@ -168,6 +170,27 @@ export const MainMenu = ({
 
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
   const network = useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume });
+
+  const isMenuBusy = Boolean(
+    network.isWaitingForOpponent ||
+    network.isCreating ||
+    network.isCreateRoomOpen ||
+    isTutorialOpen ||
+    isTvPartyModalOpen ||
+    isSettingsOpen ||
+    isLoginModalOpen ||
+    isLegalModalOpen
+  );
+
+  useEffect(() => {
+    onActivityChange?.(isMenuBusy);
+  }, [isMenuBusy, onActivityChange]);
+
+  useEffect(() => {
+    return () => {
+      onActivityChange?.(false);
+    };
+  }, [onActivityChange]);
 
   const navigateTo = (nextScreen: ScreenType) => {
     soundManager.play("tapMenu");

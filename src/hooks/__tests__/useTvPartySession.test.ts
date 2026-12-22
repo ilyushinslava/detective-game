@@ -236,4 +236,68 @@ describe("useTvPartySession", () => {
     expect(localStorage.getItem("tv_session_room_code")).toBeNull();
     expect(partyService.disconnect).toHaveBeenCalled();
   });
+
+  it("PWA-01: реактивно сбрасывает isControllerMode и очищает clientTypeParam при выходе из экрана подключения к ТВ", () => {
+    window.history.replaceState({}, "", "/?clientType=CONTROLLER");
+    const onClearUrlParams = vi.fn();
+
+    const { result } = renderHook(() =>
+      useTvPartySession(
+        createBaseParams({
+          clientTypeParam: "CONTROLLER",
+          onClearUrlParams,
+        })
+      )
+    );
+
+    expect(result.current.tvPartyState).toBe("CONTROLLER");
+    expect(result.current.isControllerMode).toBe(true);
+
+    act(() => {
+      result.current.handleLeaveControllerLobby();
+      result.current.setTvPartyState("NONE");
+    });
+
+    expect(onClearUrlParams).toHaveBeenCalledTimes(1);
+    expect(window.location.search).toBe("");
+    expect(result.current.tvPartyState).toBe("NONE");
+    expect(result.current.isControllerMode).toBe(false);
+  });
+
+  it("PWA-03: сохраняет креденшалы ТВ при коротком обрыве Wi-Fi и позволяет переподключиться", () => {
+    const retrySpy = vi.spyOn(partyService, "retryConnection").mockImplementation(() => {});
+    sessionStorage.setItem("crime_city_auth_12345", "tok_tv_keep");
+    const { result } = openTv();
+
+    act(() => {
+      partyService.emit("roomStatus", { status: "WAITING", morseCode: ".--..-." });
+    });
+
+    partyService.roomCode = "12345";
+    vi.mocked(partyService.disconnect).mockClear();
+
+    act(() => {
+      partyService.emit("connectionStateChange", {
+        isConnected: false,
+        isReconnecting: false,
+        isOffline: true,
+        attempt: 0,
+        maxAttempts: 10,
+      });
+    });
+
+    expect(result.current.isTvDisconnected).toBe(true);
+    expect(result.current.isTvOffline).toBe(true);
+    expect(partyService.disconnect).not.toHaveBeenCalled();
+    expect(sessionStorage.getItem("crime_city_auth_12345")).toBe("tok_tv_keep");
+
+    act(() => {
+      result.current.handleTvReconnect();
+    });
+
+    expect(retrySpy).toHaveBeenCalledTimes(1);
+    expect(result.current.isTvOffline).toBe(false);
+    expect(result.current.tvConnectionFailure).toBeNull();
+    partyService.roomCode = "";
+  });
 });

@@ -19,6 +19,7 @@ interface UseTvPartySessionParams {
   clientTypeParam: string | undefined;
   roomParam: string | null;
   targetRoomParam: string | null;
+  onClearUrlParams?: () => void;
   profileNickname: string;
   gameWinner: GameState["winner"];
   setGameState: React.Dispatch<React.SetStateAction<GameState>>;
@@ -33,6 +34,7 @@ export function useTvPartySession({
   clientTypeParam,
   roomParam,
   targetRoomParam,
+  onClearUrlParams,
   profileNickname,
   gameWinner,
   setGameState,
@@ -41,6 +43,21 @@ export function useTvPartySession({
   clearLatestUnlockedAchievement,
   onCleanupMultiplayerRef,
 }: UseTvPartySessionParams) {
+  const [activeClientType, setActiveClientType] = useState<string | undefined>(clientTypeParam);
+  const [activeRoomParam, setActiveRoomParam] = useState<string | null>(roomParam);
+  const [activeTargetRoomParam, setActiveTargetRoomParam] = useState<string | null>(targetRoomParam);
+
+  useEffect(() => {
+    setActiveClientType(clientTypeParam);
+  }, [clientTypeParam]);
+
+  useEffect(() => {
+    setActiveRoomParam(roomParam);
+  }, [roomParam]);
+
+  useEffect(() => {
+    setActiveTargetRoomParam(targetRoomParam);
+  }, [targetRoomParam]);
   const [tvRoomCode, setTvRoomCode] = useState<string>(() => {
     if (roomParam || targetRoomParam) return roomParam || targetRoomParam || "";
     if (typeof window !== "undefined") {
@@ -107,8 +124,24 @@ export function useTvPartySession({
 
   // Отслеживание разрыва сетевого соединения (PartyKit)
   const [isTvDisconnected, setIsTvDisconnected] = useState(false);
+  const [isTvOffline, setIsTvOffline] = useState(false);
   const [tvReconnectAttempt, setTvReconnectAttempt] = useState(1);
   const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
+
+  const isControllerMode = useMemo(() => {
+    if (tvPartyState === "CONTROLLER") return true;
+    if (tvPartyState === "TV_HOME" || tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD") return false;
+    if (activeClientType === "CONTROLLER" || Boolean(activeTargetRoomParam)) return true;
+    if (Boolean(activeRoomParam) && activeClientType !== "TV_DISPLAY") return true;
+    return false;
+  }, [tvPartyState, activeClientType, activeTargetRoomParam, activeRoomParam]);
+
+  const clearClientUrlState = () => {
+    setActiveClientType(undefined);
+    setActiveRoomParam(null);
+    setActiveTargetRoomParam(null);
+    onClearUrlParams?.();
+  };
 
   const handleLeaveControllerLobby = (notice?: string) => {
     try {
@@ -148,6 +181,7 @@ export function useTvPartySession({
         window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.hash);
       }
     } catch {}
+    clearClientUrlState();
     setTvRoomCode("");
     setTvPartyState("CONTROLLER");
     setControllerRoomStatus("WAITING");
@@ -179,7 +213,7 @@ export function useTvPartySession({
   });
 
   useEffect(() => {
-    if ((clientTypeParam === "CONTROLLER" || tvPartyState === "CONTROLLER") && tvRoomCode) {
+    if ((activeClientType === "CONTROLLER" || tvPartyState === "CONTROLLER") && tvRoomCode) {
       let controllerClientId = typeof window !== "undefined" ? safeLocalStorage.getItem("tv_controller_client_id") : null;
       if (!controllerClientId && typeof window !== "undefined") {
         controllerClientId = `client_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
@@ -299,7 +333,7 @@ export function useTvPartySession({
         unsubConn();
       };
     }
-  }, [clientTypeParam, tvRoomCode]);
+  }, [activeClientType, tvPartyState, tvRoomCode]);
 
   const isTvPartyActive = tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD";
   const [tvTurnDeadline, setTvTurnDeadline] = useState<number | null>(null);
@@ -315,21 +349,27 @@ export function useTvPartySession({
     setTvMorseCode("");
     setTvConnectionFailure(null);
     setIsTvDisconnected(false);
+    setIsTvOffline(false);
     let failed = false;
     let awaitingCode = true;
     const stopWaiting = () => {
       awaitingCode = false;
       clearTimeout(codeTimer);
     };
-    const fail = (message: string) => {
+    const fail = (message: string, preserveCredentials = false) => {
       if (failed) return;
       failed = true;
       stopWaiting();
-      partyService.disconnect();
+      if (!preserveCredentials) {
+        partyService.disconnect();
+      }
       setIsTvDisconnected(true);
       setTvConnectionFailure(message);
     };
-    const gatewayFailure = () => fail("Шлюз недоступен. Создайте комнату заново, выберите другой шлюз на ТВ и телефоне (?gateway=…) или запустите локальный сервер.");
+    const gatewayFailure = (preserveCredentials = false) => fail(
+      "Шлюз недоступен. Попробуйте переподключиться, выберите другой шлюз (?gateway=…) или создайте комнату заново.",
+      preserveCredentials
+    );
     const missingCode = () => fail("Сервер не прислал код Морзе. Вернитесь в меню и создайте комнату заново.");
     // Открытый сокет с PONG ещё не подтверждает выдачу кода комнаты.
     let codeTimer = setTimeout(missingCode, 15_000);
@@ -340,20 +380,41 @@ export function useTvPartySession({
       }
     });
     const unsubError = partyService.subscribe("error", (error: { message: string }) => {
-      if (error.message === "GATEWAY_UNAVAILABLE") gatewayFailure();
+      if (error.message === "GATEWAY_UNAVAILABLE") gatewayFailure(!awaitingCode);
     });
 
     const unsubConn = partyService.subscribe("connectionStateChange", (st: any) => {
+      if (st.isConnected) {
+        failed = false;
+        setIsTvOffline(false);
+        setIsTvDisconnected(false);
+        setTvConnectionFailure(null);
+        return;
+      }
+      if (st.isOffline) {
+        // При коротком обрыве Wi-Fi на ТВ сохраняем креденшалы и предлагаем переподключиться.
+        clearTimeout(codeTimer);
+        setIsTvOffline(true);
+        setIsTvDisconnected(true);
+        setTvConnectionFailure("Нет подключения к Wi-Fi. Проверьте сеть и нажмите «Переподключиться».");
+        return;
+      }
+      setIsTvOffline(false);
       if (st.isReconnecting) {
+        failed = false;
+        setTvConnectionFailure(null);
         setIsTvDisconnected(true);
         setTvReconnectAttempt(st.attempt || 1);
       } else if (!st.isConnected && st.attempt >= st.maxAttempts) {
-        gatewayFailure();
+        gatewayFailure(true);
       }
     });
 
     const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
+      failed = false;
       setIsTvDisconnected(false);
+      setIsTvOffline(false);
+      setTvConnectionFailure(null);
       if (data?.players) {
         setTvPlayers(data.players);
         setTvDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
@@ -381,7 +442,10 @@ export function useTvPartySession({
 
     const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
       // При получении синхронизации соединение гарантированно активно
+      failed = false;
       setIsTvDisconnected(false);
+      setIsTvOffline(false);
+      setTvConnectionFailure(null);
       if (state) {
         setTvLinePreview(null);
         const clock = state.tvClock;
@@ -441,9 +505,22 @@ export function useTvPartySession({
     };
   }, [isTvPartyActive, tvRoomCode]);
 
+  const handleTvReconnect = () => {
+    if (!tvRoomCode) return;
+    setTvConnectionFailure(null);
+    setIsTvOffline(false);
+    setTvReconnectAttempt(1);
+    if (partyService.roomCode === tvRoomCode && typeof partyService.retryConnection === "function") {
+      partyService.retryConnection();
+    } else {
+      partyService.connect(tvRoomCode, "TV_HOST", true, tvSelectedMode || "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
+    }
+  };
+
   const handleEmergencyDisconnectCancel = () => {
     onCleanupMultiplayerRef.current();
     setIsTvDisconnected(false);
+    setIsTvOffline(false);
     setTvConnectionFailure(null);
     partyService.disconnect();
     try {
@@ -476,6 +553,7 @@ export function useTvPartySession({
         window.history.replaceState({}, "", url.pathname || "/");
       } catch {}
     }
+    clearClientUrlState();
     if (isAndroidTv) {
       setTvPartyState("TV_HOME");
       setIsLobbyOpen(false);
@@ -510,7 +588,9 @@ export function useTvPartySession({
     isTvHostReconnecting,
     isControllerReconnecting,
     tvDisconnectedPlayer,
+    isControllerMode,
     isTvDisconnected,
+    isTvOffline,
     tvReconnectAttempt,
     tvConnectionFailure,
     isTvPartyActive,
@@ -518,6 +598,7 @@ export function useTvPartySession({
     isLiveTvMatch,
     isOledIdle,
     resetOledTimer,
+    handleTvReconnect,
     handleLeaveControllerLobby,
     handleEmergencyDisconnectCancel,
   };

@@ -1,6 +1,7 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRegisterSW } from "virtual:pwa-register/react";
+import { partyService } from "../../utils/partyPeer";
 import { Button } from "../ui/Button";
 
 export interface PwaUpdateToastProps {
@@ -54,7 +55,8 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
     }
   }, [swUpdateServiceWorker, updateServiceWorkerOverride]);
 
-  // Проверяем свежую сборку при возврате во вкладку и активируем ожидающий SW при ручном F5
+  // Проверяем свежую сборку при возврате во вкладку.
+  // SKIP_WAITING не отправляем в beforeunload, чтобы закрытие соседней вкладки не ломало lazy-чанки активной партии.
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
 
@@ -64,21 +66,17 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
       }
     };
 
-    const handleBeforeUnload = () => {
-      registrationRef.current?.waiting?.postMessage({ type: "SKIP_WAITING" });
-    };
-
     document.addEventListener("visibilitychange", handleVisibilityChange);
-    window.addEventListener("beforeunload", handleBeforeUnload);
     return () => {
       document.removeEventListener("visibilitychange", handleVisibilityChange);
-      window.removeEventListener("beforeunload", handleBeforeUnload);
     };
   }, []);
 
-  // В главном меню (до старта комнаты/матча) мгновенно подхватываем свежий бандл без залипания на старом кэше
+  const canAutoUpdate = autoUpdateWhenIdle && !partyService.roomCode;
+
+  // В главном меню (до старта комнаты/матча и без открытых модалок) мгновенно подхватываем свежий бандл
   useEffect(() => {
-    if (!autoUpdateWhenIdle || !hasUpdate || isDismissed || autoUpdatingRef.current) {
+    if (!canAutoUpdate || !hasUpdate || isDismissed || autoUpdatingRef.current) {
       if (!hasUpdate) {
         autoUpdatingRef.current = false;
       }
@@ -86,9 +84,9 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
     }
     autoUpdatingRef.current = true;
     void handleUpdate();
-  }, [autoUpdateWhenIdle, hasUpdate, isDismissed, handleUpdate]);
+  }, [canAutoUpdate, hasUpdate, isDismissed, handleUpdate]);
 
-  const isVisible = !isDismissed && hasUpdate && !autoUpdateWhenIdle;
+  const isVisible = !isDismissed && hasUpdate && !canAutoUpdate;
 
   const handleDismiss = () => {
     setIsDismissed(true);

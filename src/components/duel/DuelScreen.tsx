@@ -27,6 +27,12 @@ interface DuelScreenProps {
   turnTimerRemainingMs?: number | null;
   isTurnTimerPaused?: boolean;
   readOnly?: boolean;
+  isOpponentConnected?: boolean;
+  opponentDisconnectedNotice?: boolean | string | null;
+  isLocalOffline?: boolean;
+  isLocalReconnecting?: boolean;
+  localReconnectExhausted?: boolean;
+  onReconnect?: () => void;
 }
 
 const OFFLINE_MATCH_SECONDS = 8 * 60;
@@ -108,6 +114,12 @@ export const DuelScreen = ({
   turnTimerRemainingMs,
   isTurnTimerPaused = false,
   readOnly = false,
+  isOpponentConnected,
+  opponentDisconnectedNotice,
+  isLocalOffline,
+  isLocalReconnecting,
+  localReconnectExhausted,
+  onReconnect,
 }: DuelScreenProps) => {
   const isOnline = gameState.opponent === "ONLINE";
   const playerRole = gameState.opponent === "PVP" ? gameState.currentTurn : gameState.playerRole;
@@ -252,6 +264,46 @@ export const DuelScreen = ({
 
         <DuelTimers isOnline={isOnline} turnClock={turnClock} remainingMs={turnTimerRemainingMs} start={start} />
       </header>
+
+      {/* Статус соединения: разделяем «нет сети у вас» и «соперник отключился» */}
+      {isOnline && (isLocalOffline || isLocalReconnecting || localReconnectExhausted) ? (
+        <div
+          role="status"
+          data-testid="duel-local-network-banner"
+          className="w-full max-w-xl lg:max-w-3xl mx-auto mt-1 rounded-neo-control bg-background-surface border border-dashed border-rose-500/55 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 px-2.5 flex flex-wrap justify-center items-center gap-2 z-20 shrink-0"
+        >
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span>
+            {isLocalOffline
+              ? "Нет сети на вашем устройстве"
+              : isLocalReconnecting
+                ? "Потеряна связь с сервером. Переподключение..."
+                : "Связь с сервером потеряна"}
+          </span>
+          {onReconnect && (
+            <button
+              type="button"
+              onClick={onReconnect}
+              className="min-h-[36px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
+            >
+              Переподключиться
+            </button>
+          )}
+        </div>
+      ) : isOnline && (isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
+        <div
+          role="status"
+          data-testid="duel-opponent-disconnect-banner"
+          className="w-full max-w-xl lg:max-w-3xl mx-auto mt-1 rounded-neo-control bg-background-surface border border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 px-2.5 flex justify-center items-center gap-2 z-20 shrink-0"
+        >
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span>
+            {typeof opponentDisconnectedNotice === "string"
+              ? opponentDisconnectedNotice
+              : "Соперник переподключается... (ожидание)"}
+          </span>
+        </div>
+      )}
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
       <section

@@ -45,8 +45,13 @@ export abstract class PartySession extends PartyGateway {
   activeMatchSeat: { matchId: string; seatNo: number; endpoint: string; recoveryKey: string } | null = null;
 
   abstract ensureConnection(): void;
+  protected abstract handleNetworkOffline(): void;
+  protected abstract handleNetworkOnline(): void;
 
   private visibilityChangeHandler: (() => void) | null = null;
+  private onlineHandler: (() => void) | null = null;
+  private offlineHandler: (() => void) | null = null;
+  private pageshowHandler: ((event: Event) => void) | null = null;
 
   constructor() {
     super();
@@ -65,12 +70,48 @@ export abstract class PartySession extends PartyGateway {
       };
       document.addEventListener("visibilitychange", this.visibilityChangeHandler);
     }
+    if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
+      if (!this.onlineHandler) {
+        this.onlineHandler = () => {
+          this.handleNetworkOnline();
+        };
+        window.addEventListener("online", this.onlineHandler);
+      }
+      if (!this.offlineHandler) {
+        this.offlineHandler = () => {
+          this.handleNetworkOffline();
+        };
+        window.addEventListener("offline", this.offlineHandler);
+      }
+      if (!this.pageshowHandler) {
+        this.pageshowHandler = () => {
+          if (typeof document === "undefined" || document.visibilityState === "visible") {
+            this.ensureConnection();
+          }
+        };
+        window.addEventListener("pageshow", this.pageshowHandler);
+      }
+    }
   }
 
   protected teardownVisibilityListener(): void {
-    if (typeof document !== "undefined" && this.visibilityChangeHandler) {
+    if (typeof document !== "undefined" && typeof document.removeEventListener === "function" && this.visibilityChangeHandler) {
       document.removeEventListener("visibilitychange", this.visibilityChangeHandler);
       this.visibilityChangeHandler = null;
+    }
+    if (typeof window !== "undefined" && typeof window.removeEventListener === "function") {
+      if (this.onlineHandler) {
+        window.removeEventListener("online", this.onlineHandler);
+        this.onlineHandler = null;
+      }
+      if (this.offlineHandler) {
+        window.removeEventListener("offline", this.offlineHandler);
+        this.offlineHandler = null;
+      }
+      if (this.pageshowHandler) {
+        window.removeEventListener("pageshow", this.pageshowHandler);
+        this.pageshowHandler = null;
+      }
     }
   }
 

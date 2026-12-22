@@ -77,4 +77,16 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onCancelMock).toHaveBeenCalledTimes(2);
   });
+
+  it('PWA-03: renders reconnect button when onReconnect is provided and invokes it on click', () => {
+    const onReconnectMock = vi.fn();
+    render(<TvNetworkDisconnectModal isOpen={true} isOffline={true} onReconnect={onReconnectMock} />);
+
+    const reconnectBtn = screen.getByTestId('connection-loss-reconnect-btn');
+    expect(reconnectBtn).toBeDefined();
+    expect(document.activeElement).toBe(reconnectBtn);
+
+    fireEvent.click(reconnectBtn);
+    expect(onReconnectMock).toHaveBeenCalledTimes(1);
+  });
 });

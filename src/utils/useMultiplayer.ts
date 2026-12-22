@@ -93,6 +93,12 @@ export function useMultiplayer({
   const [isOpponentConnected, setIsOpponentConnected] = useState(true);
   const [opponentDisconnectedNotice, setOpponentDisconnectedNotice] = useState<boolean | string>(false);
   const [isOpponentPermanentlyLeft, setIsOpponentPermanentlyLeft] = useState(false);
+  const [isLocalOffline, setIsLocalOffline] = useState(
+    () => typeof navigator !== "undefined" && navigator.onLine === false
+  );
+  const [isLocalReconnecting, setIsLocalReconnecting] = useState(false);
+  const [localReconnectAttempt, setLocalReconnectAttempt] = useState(0);
+  const [localReconnectExhausted, setLocalReconnectExhausted] = useState(false);
   const [rematchTimer, setRematchTimer] = useState(15);
   const rematchIntervalRef = useRef<ReturnType<typeof setInterval> | null>(null);
 
@@ -141,6 +147,10 @@ export function useMultiplayer({
     setIsOpponentConnected(true);
     setOpponentDisconnectedNotice(false);
     setIsOpponentPermanentlyLeft(false);
+    setIsLocalOffline(typeof navigator !== "undefined" && navigator.onLine === false);
+    setIsLocalReconnecting(false);
+    setLocalReconnectAttempt(0);
+    setLocalReconnectExhausted(false);
     setIsTurnTimerPaused(false);
     turnClock.setRemaining(null);
     setTurnDeadline(null);
@@ -156,22 +166,16 @@ export function useMultiplayer({
 
   useEffect(() => {
     if (gameState.opponent !== "ONLINE") return;
-    const handleResume = () => {
+    const handleFocus = () => {
       if (document.visibilityState === "visible" && gameState.opponent === "ONLINE" && partyService.roomCode) {
         partyService.ensureConnection();
       }
     };
 
-    document.addEventListener("visibilitychange", handleResume);
-    window.addEventListener("focus", handleResume);
-    window.addEventListener("online", handleResume);
-    window.addEventListener("pageshow", handleResume);
+    window.addEventListener("focus", handleFocus);
 
     return () => {
-      document.removeEventListener("visibilitychange", handleResume);
-      window.removeEventListener("focus", handleResume);
-      window.removeEventListener("online", handleResume);
-      window.removeEventListener("pageshow", handleResume);
+      window.removeEventListener("focus", handleFocus);
     };
   }, [gameState.opponent]);
 
@@ -305,6 +309,25 @@ export function useMultiplayer({
       setHasStartedEver(true);
       setIsIntroPhase(false);
     });
+
+    const unsubConnectionState = subscribeOrAssign(
+      "connectionStateChange",
+      "onConnectionStateChange",
+      (state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number; isOffline?: boolean }) => {
+        if (state.isConnected) {
+          setIsLocalOffline(false);
+          setIsLocalReconnecting(false);
+          setLocalReconnectAttempt(0);
+          setLocalReconnectExhausted(false);
+          return;
+        }
+        const offline = Boolean(state.isOffline) || (typeof navigator !== "undefined" && navigator.onLine === false);
+        setIsLocalOffline(offline);
+        setIsLocalReconnecting(state.isReconnecting);
+        setLocalReconnectAttempt(state.attempt || 0);
+        setLocalReconnectExhausted(!state.isReconnecting && !offline && state.attempt >= state.maxAttempts);
+      }
+    );
 
     const unsubPresenceChanged = subscribeOrAssign("presenceChanged", "onPresenceChanged", (connected: boolean) => {
       setIsOpponentConnected(connected);
@@ -473,6 +496,7 @@ export function useMultiplayer({
       unsubSyncState();
       unsubRoomStatus();
       unsubAllPlayersReady();
+      unsubConnectionState();
       unsubPresenceChanged();
       unsubAction();
       unsubSessionSuperseded();
@@ -567,7 +591,12 @@ export function useMultiplayer({
   };
 
   const reconnectToRoom = () => {
-    partyService.ensureConnection();
+    setLocalReconnectExhausted(false);
+    if (typeof partyService.retryConnection === "function") {
+      partyService.retryConnection();
+    } else {
+      partyService.ensureConnection();
+    }
   };
 
   const clearSyncError = () => setSyncErrorMessage(null);
@@ -589,6 +618,10 @@ export function useMultiplayer({
     opponentDisconnectedNotice,
     setOpponentDisconnectedNotice,
     isOpponentPermanentlyLeft,
+    isLocalOffline,
+    isLocalReconnecting,
+    localReconnectAttempt,
+    localReconnectExhausted,
     rematchTimer,
     acceptRestart,
     rejectRestart,

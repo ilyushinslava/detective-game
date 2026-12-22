@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup, fireEvent } from "@testing-library/react";
-import { QrCameraScanner, parseQrRoomCode } from "../QrCameraScanner";
+import { QrCameraScanner, parseQrRoomCode, getQrBoxSize, getAvailableZoomPresets } from "../QrCameraScanner";
 
 // Мокаем Html5Qrcode для изоляции в jsdom
 vi.mock("html5-qrcode", () => {
@@ -12,6 +12,9 @@ vi.mock("html5-qrcode", () => {
       clear: vi.fn(),
       isScanning: false,
     })),
+    Html5QrcodeSupportedFormats: {
+      QR_CODE: 0,
+    },
   };
 });
 
@@ -62,6 +65,21 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
       );
 
       expect(container.querySelector(".animate-scanLaser")).toBeDefined();
+      const reticle = screen.getByTestId("qr-reticle-square");
+      expect(reticle.className).toContain("aspect-square");
+    });
+
+    it("вычисляет квадратный qrbox относительно меньшей стороны кадра", () => {
+      expect(getQrBoxSize(400, 300)).toEqual({ width: 234, height: 234 });
+      expect(getQrBoxSize(200, 500)).toEqual({ width: 156, height: 156 });
+      expect(getQrBoxSize(80, 120)).toEqual({ width: 80, height: 80 });
+    });
+
+    it("формирует доступные пресеты зума по capabilities.zoom", () => {
+      expect(getAvailableZoomPresets(null)).toEqual([]);
+      expect(getAvailableZoomPresets({ min: 1, max: 1, step: 0.1 })).toEqual([]);
+      expect(getAvailableZoomPresets({ min: 1, max: 4, step: 0.1 })).toEqual([1, 2, 3]);
+      expect(getAvailableZoomPresets({ min: 1, max: 2.5, step: 0.1 })).toEqual([1, 2]);
     });
   });
 });

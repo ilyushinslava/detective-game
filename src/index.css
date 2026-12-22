@@ -289,21 +289,34 @@ a,
 /* Анимация лазерного луча в сканере QR-кода (GPU transform + opacity) */
 @keyframes scanLaser {
   0% {
-    transform: translateY(5%);
-    opacity: 0.2;
+    transform: translateY(4%);
+    opacity: 0.25;
   }
   50% {
-    transform: translateY(90%);
+    transform: translateY(96%);
     opacity: 1;
   }
   100% {
-    transform: translateY(5%);
-    opacity: 0.2;
+    transform: translateY(4%);
+    opacity: 0.25;
   }
 }
 
 .animate-scanLaser {
   animation: scanLaser 2.2s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+/* Гарантия корректного отображения видео внутри квадратного контейнера html5-qrcode */
+.qr-reader-square video {
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+  display: block;
+}
+
+.qr-reader-square #qr-shaded-region {
+  display: none !important;
 }
 
 /* Плавный выезд выпадающего списка фильтров режимов */

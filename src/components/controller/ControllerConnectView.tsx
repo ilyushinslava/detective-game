@@ -443,8 +443,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       )}
 
       {!targetId && activeTab === 'CAMERA' && (
-        <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden">
-          <div className="relative w-full aspect-square max-h-[min(340px,100%)] p-1.5">
+        <div className="flex-1 min-h-0 flex flex-col items-center justify-center max-w-sm mx-auto w-full relative z-10 py-1 overflow-hidden [container-type:size]">
+          <div className="relative aspect-square w-[min(340px,100cqw,100cqh)] h-[min(340px,100cqw,100cqh)] max-w-full max-h-full p-1.5">
             <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
             <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
             <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
@@ -543,6 +543,13 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   onPointerDown={handlePointerDown}
                   onPointerUp={handlePointerUp}
                   onPointerLeave={() => {
+                    if (isKeyDownRef.current) {
+                      handlePointerUp();
+                    } else {
+                      soundManager.stopMorseTone();
+                    }
+                  }}
+                  onPointerCancel={() => {
                     if (isKeyDownRef.current) {
                       handlePointerUp();
                     } else {

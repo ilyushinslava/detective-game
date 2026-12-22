@@ -109,15 +109,65 @@ describe("Звуковая система и тактильный отклик (
       expect(HTMLMediaElement.prototype.play).not.toHaveBeenCalled();
     });
 
-    it("startMorseTone и stopMorseTone управляют воспроизведением сигнала Морзе", () => {
-      (soundManager as any).isSfxEnabled = true;
+    it("startMorseTone и stopMorseTone управляют непрерывным осциллятором без вызова confirm", () => {
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const enabled = manager.isSfxEnabled;
       const playSpy = vi.spyOn(soundManager, "play").mockImplementation(() => {});
 
-      soundManager.startMorseTone(700);
-      expect(playSpy).toHaveBeenCalledWith("confirm", 0.4);
+      const oscStart = vi.fn();
+      const oscStop = vi.fn();
+      const oscDisconnect = vi.fn();
+      const setFreq = vi.fn();
+      const gainSet = vi.fn();
+      const gainRamp = vi.fn();
+      const gainCancel = vi.fn();
+      const gainDisconnect = vi.fn();
 
-      expect(() => soundManager.stopMorseTone()).not.toThrow();
-      playSpy.mockRestore();
+      manager.isSfxEnabled = true;
+      manager.ctx = {
+        state: "running",
+        currentTime: 1,
+        destination: {},
+        resume: vi.fn().mockResolvedValue(undefined),
+        createOscillator: () => ({
+          type: "sine",
+          frequency: { setValueAtTime: setFreq },
+          connect: vi.fn(),
+          disconnect: oscDisconnect,
+          start: oscStart,
+          stop: oscStop,
+          onended: null as null | (() => void),
+        }),
+        createGain: () => ({
+          connect: vi.fn(),
+          disconnect: gainDisconnect,
+          gain: {
+            value: 0.18,
+            setValueAtTime: gainSet,
+            linearRampToValueAtTime: gainRamp,
+            cancelScheduledValues: gainCancel,
+          },
+        }),
+      };
+
+      try {
+        soundManager.startMorseTone(700);
+        expect(playSpy).not.toHaveBeenCalled();
+        expect(setFreq).toHaveBeenCalledWith(700, 1);
+        expect(oscStart).toHaveBeenCalledWith(1);
+        expect(oscStop).not.toHaveBeenCalled();
+
+        soundManager.stopMorseTone();
+        expect(gainCancel).toHaveBeenCalledWith(1);
+        expect(gainRamp).toHaveBeenCalledWith(0, 1.015);
+        expect(oscStop).toHaveBeenCalledWith(1.02);
+      } finally {
+        soundManager.stopMorseTone();
+        manager.ctx = previous;
+        manager.isSfxEnabled = enabled;
+        playSpy.mockRestore();
+      }
     });
 
     it("startMorseTone не запускается, если SFX отключен", () => {
@@ -125,11 +175,20 @@ describe("Звуковая система и тактильный отклик (
         soundManager.toggleSfx();
       }
       expect(soundManager.getSfxEnabled()).toBe(false);
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const createOsc = vi.fn();
+      manager.ctx = { state: "running", createOscillator: createOsc, createGain: vi.fn() };
       const playSpy = vi.spyOn(soundManager, "play").mockImplementation(() => {});
-      soundManager.startMorseTone(700);
-      expect(playSpy).not.toHaveBeenCalled();
-      soundManager.toggleSfx(); // возвращаем в исходное
-      playSpy.mockRestore();
+      try {
+        soundManager.startMorseTone(700);
+        expect(playSpy).not.toHaveBeenCalled();
+        expect(createOsc).not.toHaveBeenCalled();
+      } finally {
+        manager.ctx = previous;
+        soundManager.toggleSfx(); // возвращаем в исходное
+        playSpy.mockRestore();
+      }
     });
 
     it("накладывает эффекты, фильтрует повторы до 85 мс и отключает только завершённые узлы", () => {

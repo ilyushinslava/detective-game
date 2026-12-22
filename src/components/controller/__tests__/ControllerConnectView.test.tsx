@@ -18,6 +18,9 @@ vi.mock("html5-qrcode", () => {
       clear: vi.fn(),
       isScanning: false,
     })),
+    Html5QrcodeSupportedFormats: {
+      QR_CODE: 0,
+    },
   };
 });
 
@@ -99,9 +102,14 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
     fireEvent.pointerLeave(telegraphBtn);
     expect(stopToneSpy).toHaveBeenCalledTimes(3);
 
-    // 4. Unmount гарантирует снятие звука
-    unmount();
+    // 4. Pointer cancel безопасно глушит тон
+    fireEvent.pointerDown(telegraphBtn);
+    fireEvent.pointerCancel(telegraphBtn);
     expect(stopToneSpy).toHaveBeenCalledTimes(4);
+
+    // 5. Unmount гарантирует снятие звука
+    unmount();
+    expect(stopToneSpy).toHaveBeenCalledTimes(5);
   });
 
   it("находит и подключает комнату при вводе 7 верных сигналов Морзе", async () => {

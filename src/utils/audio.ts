@@ -62,6 +62,8 @@ class SoundController {
   private unlockHandler: (() => void) | null = null;
   private bufferCache: Map<string, AudioBuffer> = new Map();
   private isDecodingMap: Map<string, Promise<AudioBuffer | null>> = new Map();
+  private morseOsc: OscillatorNode | null = null;
+  private morseGain: GainNode | null = null;
 
   constructor() {
     if (typeof window !== 'undefined') {
@@ -346,18 +348,73 @@ class SoundController {
   public getAmbientEnabled(): boolean { return false; }
 
   /**
-   * Воспроизведение сигнала телеграфного ключа (Морзе) через оригинальный аудиосэмпл
+   * Непрерывный сигнал телеграфного ключа (Морзе) строго на время удержания кнопки
    */
-  public startMorseTone(_frequency: number = 700): void {
+  public startMorseTone(frequency: number = 700): void {
     if (!this.isSfxEnabled) return;
-    this.play('confirm', 0.4);
+    this.releaseMorseTone();
+    this.initAudioContext();
+    const ctx = this.ctx;
+    if (!ctx) return;
+    this.resumeContext();
+    if (!ctx.createOscillator || !ctx.createGain) return;
+
+    try {
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const now = ctx.currentTime ?? 0;
+
+      osc.type = 'sine';
+      osc.frequency?.setValueAtTime?.(frequency, now);
+
+      gain.gain?.setValueAtTime?.(0, now);
+      gain.gain?.linearRampToValueAtTime?.(0.18, now + 0.008);
+
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.onended = () => {
+        osc.onended = null;
+        try { osc.disconnect(); } catch {}
+        try { gain.disconnect(); } catch {}
+      };
+      osc.start(now);
+
+      this.morseOsc = osc;
+      this.morseGain = gain;
+    } catch {
+      this.morseOsc = null;
+      this.morseGain = null;
+    }
+  }
+
+  private releaseMorseTone(): void {
+    const osc = this.morseOsc;
+    const gain = this.morseGain;
+    this.morseOsc = null;
+    this.morseGain = null;
+    if (!osc && !gain) return;
+
+    const now = this.ctx?.currentTime ?? 0;
+    try {
+      if (gain?.gain) {
+        gain.gain.cancelScheduledValues?.(now);
+        gain.gain.setValueAtTime?.(gain.gain.value ?? 0.18, now);
+        gain.gain.linearRampToValueAtTime?.(0, now + 0.015);
+      }
+      if (osc) {
+        osc.stop(now + 0.02);
+      }
+    } catch {
+      try { osc?.disconnect(); } catch {}
+      try { gain?.disconnect(); } catch {}
+    }
   }
 
   /**
-   * Остановка тона телеграфного ключа
+   * Остановка тона телеграфного ключа с плавным затуханием без щелчка
    */
   public stopMorseTone(): void {
-    // Безопасный no-op при воспроизведении через сэмплы
+    this.releaseMorseTone();
   }
 
   public stopAll(): void {

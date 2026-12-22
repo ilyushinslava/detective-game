@@ -6,17 +6,14 @@ import { I18nProvider } from './i18n/context'
 import { AuthProvider } from './contexts/AuthContext'
 import { TvErrorBoundary } from './components/TvErrorBoundary'
 
-async function start() {
-  await initializeGateway()
-  createRoot(document.getElementById('root')!).render(
-    <TvErrorBoundary>
-      <I18nProvider>
-        <AuthProvider>
-          <App />
-        </AuthProvider>
-      </I18nProvider>
-    </TvErrorBoundary>,
-  )
-}
+createRoot(document.getElementById('root')!).render(
+  <TvErrorBoundary>
+    <I18nProvider>
+      <AuthProvider>
+        <App />
+      </AuthProvider>
+    </I18nProvider>
+  </TvErrorBoundary>,
+)
 
-void start()
+void initializeGateway().catch(() => {})

@@ -6,6 +6,7 @@ import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
 import { cloudGateways, firstLiveGateway } from "../../config/gateway";
 import { activeGateway, bindRoomGateway, gatewayQuery, initializeGateway } from "../../config/gatewaySession";
+import { safeSessionStorage } from "../storage";
 import { rememberMatchSeat } from "../matchRecovery";
 
 vi.mock("../matchRecovery", () => ({
@@ -231,6 +232,25 @@ describe("PartyService Network Client", () => {
       await initializeGateway();
       expect(fetch).not.toHaveBeenCalled();
       expect(partyService.resolveEndpoints().host).toBe(host + ":1999");
+    });
+
+    it("PWA-06: пропускает пинг шлюзов при navigator.onLine === false и выбирает первый шлюз сразу", async () => {
+      safeSessionStorage.removeItem("ws_gateway");
+      safeSessionStorage.removeItem("ws_room_gateway");
+      const originalOnLine = Object.getOwnPropertyDescriptor(navigator, "onLine");
+      Object.defineProperty(navigator, "onLine", { value: false, configurable: true });
+      vi.stubGlobal("fetch", vi.fn());
+      try {
+        await initializeGateway();
+        expect(fetch).not.toHaveBeenCalled();
+        expect(activeGateway()).toBe(primary);
+      } finally {
+        if (originalOnLine) {
+          Object.defineProperty(navigator, "onLine", originalOnLine);
+        } else {
+          Object.defineProperty(navigator, "onLine", { value: true, configurable: true });
+        }
+      }
     });
   });
 
@@ -999,6 +1019,56 @@ describe("PartyService Network Client", () => {
       expect(rooms[0].roomCode).toBe("12345");
 
       fetchSpy.mockRestore();
+    });
+  });
+
+  describe("PWA-02 & PWA-03: offline/online/pageshow и ручной retryConnection", () => {
+    it("обрабатывает offline без сброса комнаты, сбрасывает reconnectAttempts на online и реагирует на pageshow", () => {
+      const listeners: Record<string, Set<Function>> = {};
+      const win = globalThis.window as any;
+      const prevAdd = win.addEventListener;
+      const prevRemove = win.removeEventListener;
+      win.addEventListener = (type: string, fn: Function) => {
+        if (!listeners[type]) listeners[type] = new Set();
+        listeners[type].add(fn);
+      };
+      win.removeEventListener = (type: string, fn: Function) => {
+        listeners[type]?.delete(fn);
+      };
+
+      const states: Array<{ isConnected: boolean; isReconnecting: boolean; isOffline?: boolean; attempt: number }> = [];
+      const unsub = partyService.subscribe("connectionStateChange", (st: any) => states.push(st));
+
+      try {
+        partyService.connect("OFF01", "Игрок", true, "MANIAC_VS_OPERATIVE", "cli_off");
+        const ws1 = MockWebSocket.instances[MockWebSocket.instances.length - 1];
+        ws1.simulateOpen();
+        ws1.simulateMessage({ type: "ROOM_STATUS", status: "WAITING", roomCode: "OFF01" });
+
+        (partyService as any).reconnectAttempts = 5;
+        listeners.offline?.forEach((fn) => fn());
+
+        expect(partyService.roomCode).toBe("OFF01");
+        expect(states[states.length - 1]).toMatchObject({ isConnected: false, isReconnecting: false, isOffline: true });
+
+        const ensureSpy = vi.spyOn(partyService, "ensureConnection");
+        listeners.online?.forEach((fn) => fn());
+        expect((partyService as any).reconnectAttempts).toBe(0);
+        expect(ensureSpy).toHaveBeenCalledTimes(1);
+
+        listeners.pageshow?.forEach((fn) => fn({ persisted: true }));
+        expect(ensureSpy).toHaveBeenCalledTimes(2);
+
+        (partyService as any).reconnectAttempts = 9;
+        partyService.retryConnection();
+        expect(states[states.length - 1]).toMatchObject({ isConnected: false, isReconnecting: true, isOffline: false, attempt: 1 });
+        ensureSpy.mockRestore();
+      } finally {
+        unsub();
+        partyService.disconnect();
+        win.addEventListener = prevAdd;
+        win.removeEventListener = prevRemove;
+      }
     });
   });
 });

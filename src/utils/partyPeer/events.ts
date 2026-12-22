@@ -189,7 +189,7 @@ export class PartyEvents {
   get onConnectionStateChange() {
     return ((...args: any[]) => this.emit("connectionStateChange", ...args)) as any;
   }
-  set onConnectionStateChange(fn: ((state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number }) => void) | null) {
+  set onConnectionStateChange(fn: ((state: { isConnected: boolean; isReconnecting: boolean; attempt: number; maxAttempts: number; isOffline?: boolean }) => void) | null) {
     if (this.legacyHandlers.connectionStateChange) {
       this.off("connectionStateChange", this.legacyHandlers.connectionStateChange);
       this.legacyHandlers.connectionStateChange = null;

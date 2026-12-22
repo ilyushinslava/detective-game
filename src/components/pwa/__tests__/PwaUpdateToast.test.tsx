@@ -5,28 +5,37 @@ import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { PwaUpdateToast } from "../PwaUpdateToast";
+import { shouldAutoUpdatePwa } from "../../app/AppGlobalOverlays";
+import { partyService } from "../../../utils/partyPeer";
 
 // Мокаем virtual:pwa-register/react для дефолтного хука
 let mockNeedRefreshState = false;
+let capturedOnRegistered: ((r: ServiceWorkerRegistration | undefined) => void) | undefined;
 const mockSetNeedRefresh = vi.fn((val) => {
   mockNeedRefreshState = val;
 });
 const mockUpdateServiceWorker = vi.fn().mockResolvedValue(undefined);
 
 vi.mock("virtual:pwa-register/react", () => ({
-  useRegisterSW: () => ({
-    needRefresh: [mockNeedRefreshState, mockSetNeedRefresh],
-    updateServiceWorker: mockUpdateServiceWorker,
-  }),
+  useRegisterSW: (options?: { onRegistered?: (r: ServiceWorkerRegistration | undefined) => void }) => {
+    capturedOnRegistered = options?.onRegistered;
+    return {
+      needRefresh: [mockNeedRefreshState, mockSetNeedRefresh],
+      updateServiceWorker: mockUpdateServiceWorker,
+    };
+  },
 }));
 
 describe("PwaUpdateToast Component (Поток 2 — PWA-обновления)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
     mockNeedRefreshState = false;
+    capturedOnRegistered = undefined;
+    partyService.roomCode = "";
   });
 
   afterEach(() => {
+    partyService.roomCode = "";
     cleanup();
   });
 
@@ -121,5 +130,49 @@ describe("PwaUpdateToast Component (Поток 2 — PWA-обновления)",
     expect(updateWorkerMock).toHaveBeenCalledTimes(1);
     expect(updateWorkerMock).toHaveBeenCalledWith(true);
     expect(container.firstChild).toBeNull();
+  });
+
+  it("PWA-04: не вызывает автообновление при активном partyService.roomCode даже если autoUpdateWhenIdle = true", () => {
+    partyService.roomCode = "ROOM77";
+    const updateWorkerMock = vi.fn().mockResolvedValue(undefined);
+    render(
+      <PwaUpdateToast
+        needRefreshOverride={true}
+        autoUpdateWhenIdle={true}
+        updateServiceWorkerOverride={updateWorkerMock}
+      />
+    );
+
+    expect(updateWorkerMock).not.toHaveBeenCalled();
+    expect(screen.getByRole("alert")).toBeDefined();
+  });
+
+  it("PWA-05: не отправляет SKIP_WAITING в beforeunload, чтобы не ломать lazy-чанки соседних вкладок", () => {
+    const postMessage = vi.fn();
+    render(<PwaUpdateToast needRefreshOverride={false} />);
+
+    capturedOnRegistered?.({
+      update: vi.fn().mockResolvedValue(undefined),
+      waiting: { postMessage },
+    } as unknown as ServiceWorkerRegistration);
+
+    window.dispatchEvent(new Event("beforeunload"));
+    expect(postMessage).not.toHaveBeenCalled();
+  });
+
+  it("PWA-04: shouldAutoUpdatePwa выключает автообновление при открытой модалке, комнате, обучении или активном ТВ-режиме", () => {
+    const idle = {
+      isLobbyOpen: true,
+      tvPartyState: "NONE" as const,
+      hasStartedEver: false,
+      hasOpenModal: false,
+      activeRoomCode: "",
+    };
+    expect(shouldAutoUpdatePwa(idle)).toBe(true);
+    expect(shouldAutoUpdatePwa({ ...idle, hasOpenModal: true })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, activeRoomCode: "12345" })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, tvPartyState: "CONTROLLER" })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, hasStartedEver: true })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, isLobbyOpen: false })).toBe(false);
   });
 });

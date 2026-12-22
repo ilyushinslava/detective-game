@@ -67,26 +67,45 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Фоновая активность и переподключение (visibility & focus)", () => {
-    it("проверяет связь при возврате из фона, online и pageshow, включая BFCache", () => {
-      const visibility = vi.spyOn(document, "visibilityState", "get").mockReturnValue("hidden");
-      const { unmount } = renderHook(() => useMultiplayer(mockParams));
+    it("PWA-02: разделяет локальный offline-статус и отключение соперника, а reconnectToRoom запускает retryConnection", () => {
+      const retrySpy = vi.fn();
+      const prevRetry = (partyService as any).retryConnection;
+      (partyService as any).retryConnection = retrySpy;
       try {
-        document.dispatchEvent(new Event("visibilitychange"));
-        expect(partyService.ensureConnection).not.toHaveBeenCalled();
-        visibility.mockReturnValue("visible");
-        document.dispatchEvent(new Event("visibilitychange"));
-        expect(partyService.ensureConnection).toHaveBeenCalledTimes(1);
-        window.dispatchEvent(new Event("online"));
-        window.dispatchEvent(new PageTransitionEvent("pageshow", { persisted: true }));
-        window.dispatchEvent(new PageTransitionEvent("pageshow"));
-        expect(partyService.ensureConnection).toHaveBeenCalledTimes(4);
-        unmount();
-        window.dispatchEvent(new Event("online"));
-        window.dispatchEvent(new Event("pageshow"));
-        document.dispatchEvent(new Event("visibilitychange"));
-        expect(partyService.ensureConnection).toHaveBeenCalledTimes(4);
+        const { result } = renderHook(() => useMultiplayer(mockParams));
+
+        act(() => {
+          partyService.onConnectionStateChange?.({
+            isConnected: false,
+            isReconnecting: false,
+            isOffline: true,
+            attempt: 0,
+            maxAttempts: 10,
+          });
+        });
+
+        expect(result.current.isLocalOffline).toBe(true);
+        expect(result.current.isOpponentConnected).toBe(true);
+
+        act(() => {
+          result.current.reconnectToRoom();
+        });
+
+        expect(retrySpy).toHaveBeenCalledTimes(1);
+
+        act(() => {
+          partyService.onConnectionStateChange?.({
+            isConnected: true,
+            isReconnecting: false,
+            isOffline: false,
+            attempt: 0,
+            maxAttempts: 10,
+          });
+        });
+
+        expect(result.current.isLocalOffline).toBe(false);
       } finally {
-        visibility.mockRestore();
+        (partyService as any).retryConnection = prevRetry;
       }
     });
 

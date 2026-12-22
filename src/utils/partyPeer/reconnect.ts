@@ -115,6 +115,7 @@ export class PartyService extends PartySession {
         this.onConnectionStateChange?.({
           isConnected: true,
           isReconnecting: false,
+          isOffline: false,
           attempt: 0,
           maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
         });
@@ -224,6 +225,23 @@ export class PartyService extends PartySession {
       ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopConnectTimer?.();
+          const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+          if (isBrowserOffline && !this.isExplicitDisconnect && !this.isSessionSuperseded && this.roomCode) {
+            this.stopHeartbeat();
+            this.socket = null;
+            if (this.reconnectTimeout) {
+              clearTimeout(this.reconnectTimeout);
+              this.reconnectTimeout = null;
+            }
+            this.onConnectionStateChange?.({
+              isConnected: false,
+              isReconnecting: false,
+              isOffline: true,
+              attempt: this.reconnectAttempts,
+              maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+            });
+            return;
+          }
           if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           this.stopHeartbeat();
           this.socket = null;
@@ -248,12 +266,24 @@ export class PartyService extends PartySession {
 
       ws.onerror = (err) => {
         if (this.socket !== ws) return;
+        const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
+        if (isBrowserOffline && this.roomCode && !this.isExplicitDisconnect) {
+          this.onConnectionStateChange?.({
+            isConnected: false,
+            isReconnecting: false,
+            isOffline: true,
+            attempt: this.reconnectAttempts,
+            maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+          });
+          return;
+        }
         if (!opened && this.reconnectAttempts === 0) return this.failGateway();
         console.warn("[PartyService] WebSocket error:", err);
         if (this.roomCode && !this.isExplicitDisconnect) {
           this.onConnectionStateChange?.({
             isConnected: false,
             isReconnecting: true,
+            isOffline: false,
             attempt: Math.min(this.reconnectAttempts + 1, GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS),
             maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
           });
@@ -332,8 +362,57 @@ export class PartyService extends PartySession {
       this.clientType || undefined, this.isPrivate, this.morseCode || undefined);
   }
 
+  protected handleNetworkOffline(): void {
+    if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded) return;
+    this.stopConnectTimer?.();
+    this.stopHeartbeat();
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+    this.onConnectionStateChange?.({
+      isConnected: false,
+      isReconnecting: false,
+      isOffline: true,
+      attempt: this.reconnectAttempts,
+      maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+    });
+  }
+
+  protected handleNetworkOnline(): void {
+    if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded) return;
+    this.reconnectAttempts = 0;
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+    this.ensureConnection();
+  }
+
+  retryConnection(): void {
+    if (!this.roomCode || this.isSessionSuperseded) return;
+    this.isExplicitDisconnect = false;
+    this.reconnectAttempts = 0;
+    if (this.reconnectTimeout) {
+      clearTimeout(this.reconnectTimeout);
+      this.reconnectTimeout = null;
+    }
+    this.onConnectionStateChange?.({
+      isConnected: false,
+      isReconnecting: true,
+      isOffline: false,
+      attempt: 1,
+      maxAttempts: GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS,
+    });
+    this.reconnectRoom();
+  }
+
   ensureConnection(): void {
     if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded) return;
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      this.handleNetworkOffline();
+      return;
+    }
     if ((this.clientType === "TV_DISPLAY" || this.clientType === "CONTROLLER") &&
         this.reconnectTimeout) return;
 

@@ -98,6 +98,10 @@ export interface GameScreenProps {
   onConfirmTurnReady?: () => void;
   isOpponentConnected?: boolean;
   opponentDisconnectedNotice?: boolean | string | null;
+  isLocalOffline?: boolean;
+  isLocalReconnecting?: boolean;
+  localReconnectExhausted?: boolean;
+  onReconnect?: () => void;
   isInspectorPending?: boolean;
   isMenuOpen?: boolean;
   setIsMenuOpen: (val: boolean) => void;
@@ -177,6 +181,10 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   nextPlayerName,
   isOpponentConnected,
   opponentDisconnectedNotice,
+  isLocalOffline,
+  isLocalReconnecting,
+  localReconnectExhausted,
+  onReconnect,
   isInspectorPending: _isInspectorPending,
   onConfirmTurnReady,
   isMenuOpen,
@@ -318,9 +326,37 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         isOpponentConnected={isOpponentConnected}
       />
 
-      {/* Ожидание переподключения */}
-      {(isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
-        <div className="w-full bg-background-surface border-b border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 sm:py-2 px-2.5 sm:px-3 flex justify-center items-center gap-2 shadow-inner z-20 shrink-0">
+      {/* Ожидание переподключения: разделяем обрыв вашей сети и отключение соперника */}
+      {(isLocalOffline || isLocalReconnecting || localReconnectExhausted) ? (
+        <div
+          role="status"
+          data-testid="local-network-status-banner"
+          className="w-full bg-background-surface border-b border-dashed border-rose-500/55 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 sm:py-1.5 px-2.5 sm:px-3 flex flex-wrap justify-center items-center gap-2 shadow-inner z-20 shrink-0"
+        >
+          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
+          <span>
+            {isLocalOffline
+              ? "Нет сети на вашем устройстве"
+              : isLocalReconnecting
+                ? "Потеряна связь с сервером. Переподключение..."
+                : "Связь с сервером потеряна"}
+          </span>
+          {onReconnect && (
+            <button
+              type="button"
+              onClick={onReconnect}
+              className="min-h-[36px] sm:min-h-[40px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
+            >
+              Переподключиться
+            </button>
+          )}
+        </div>
+      ) : (isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
+        <div
+          role="status"
+          data-testid="opponent-disconnect-banner"
+          className="w-full bg-background-surface border-b border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 sm:py-2 px-2.5 sm:px-3 flex justify-center items-center gap-2 shadow-inner z-20 shrink-0"
+        >
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
           <span>
             {typeof opponentDisconnectedNotice === "string"

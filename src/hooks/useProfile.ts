@@ -21,7 +21,7 @@ import {
   normalizeMode,
   resolveMatchOutcome,
 } from "../utils/matchRewards";
-import type { RecoveredMatch } from "../server/matchResults";
+import type { RecoveredMatch } from "../types/profile";
 import {
   applyRecoveredRewards,
   listRecoveredMatches,

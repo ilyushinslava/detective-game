@@ -15,6 +15,25 @@ export interface MatchHistoryEntry {
   createdAt: string;
 }
 
+export interface RecoveredMatchSeat {
+  seatNo: number;
+  role: string;
+  profileId?: string;
+  outcome: "win" | "loss" | "draw" | "annulled";
+  isFlawless?: boolean;
+}
+
+export interface RecoveredMatch {
+  matchId: string;
+  mode: string;
+  finishedAt: string;
+  durationSeconds: number;
+  reason: string;
+  winnerRole: string | null;
+  matchPot?: number;
+  seat: RecoveredMatchSeat;
+}
+
 export interface ModeStats {
   matches: number;
   wins: number;

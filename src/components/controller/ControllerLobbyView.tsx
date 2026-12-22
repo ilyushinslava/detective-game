@@ -2,7 +2,7 @@ import React from 'react';
 import type { GameModeType } from '../../types/game';
 import { GAME_MODES_META } from '../../constants/gameMeta';
 import { Button } from '../ui/Button';
-import { triggerHaptic } from '../../utils/haptics';
+import { hapticSelection, hapticImpactLight, hapticConfirm } from '../../utils/haptics';
 
 export interface ControllerLobbyViewProps {
   roomCode: string;
@@ -74,7 +74,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
           <Button
             variant="ghost"
             onClick={() => {
-              triggerHaptic('light');
+              hapticImpactLight();
               onLeaveRoom();
             }}
             className="shrink-0 whitespace-nowrap text-[11px] !h-11 px-2.5 rounded-neo-control font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
@@ -127,7 +127,11 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
               <Button
                 variant={isReady ? 'law' : 'secondary'}
                 onClick={() => {
-                  triggerHaptic('medium');
+                  if (isReady) {
+                    hapticSelection();
+                  } else {
+                    hapticConfirm();
+                  }
                   onToggleReady();
                 }}
                 className="w-full h-11 min-h-[44px] px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-nowrap transition-colors"
@@ -193,7 +197,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => {
-                          triggerHaptic('light');
+                          if (!isSelected) hapticSelection();
                           onSelectMode?.(m.id);
                         }}
                         className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
@@ -226,7 +230,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                         type="button"
                         aria-pressed={isSelected}
                         onClick={() => {
-                          triggerHaptic('light');
+                          if (!isSelected) hapticSelection();
                           onSelectRoleDistribution?.(r.id as any);
                         }}
                         className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${

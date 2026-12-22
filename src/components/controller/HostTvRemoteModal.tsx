@@ -100,7 +100,10 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
                   variant="secondary"
-                  onClick={() => setConfirmState('NONE')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setConfirmState('NONE');
+                  }}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
                   ОТМЕНА
@@ -122,7 +125,10 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
                   variant="secondary"
-                  onClick={() => setConfirmState('NONE')}
+                  onClick={() => {
+                    triggerHaptic('light');
+                    setConfirmState('NONE');
+                  }}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
                   ОТМЕНА

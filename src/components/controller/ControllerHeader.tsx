@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Character } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
-import { triggerHaptic } from '../../utils/haptics';
+import { hapticSelection, hapticImpactLight, hapticImpactMedium } from '../../utils/haptics';
 import { ONBOARDING_TIP_COPY } from '../../utils/onboardingTips';
 import { OnboardingTooltip } from '../ui/OnboardingTooltip';
 import { Icons as UiIcons } from '../ui/Icons';
@@ -65,6 +65,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
             {/* Портрет тайного персонажа в видоискателе */}
             <div
               onPointerDown={() => {
+                hapticImpactLight();
                 setIsPeekingCharacter(true);
                 if (roleHoldTip.isVisible) roleHoldTip.dismiss();
               }}
@@ -119,7 +120,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
               aria-label={isPeekingCharacter ? 'Скрыть роль' : 'Показать роль'}
               title={isPeekingCharacter ? 'Скрыть роль' : 'Показать роль'}
               onClick={() => {
-                triggerHaptic('light');
+                hapticSelection();
                 if (!isPeekingCharacter && roleHoldTip.isVisible) {
                   roleHoldTip.dismiss();
                 }
@@ -172,7 +173,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
       <button
         type="button"
         onClick={() => {
-          triggerHaptic('light');
+          hapticImpactLight();
           onOpenRules();
         }}
         aria-label="Правила и роли"
@@ -186,7 +187,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
       <button
         type="button"
         onClick={() => {
-          triggerHaptic('light');
+          hapticImpactLight();
           onOpenNotebook();
         }}
         aria-label="Блокнот"
@@ -202,7 +203,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           type="button"
           data-testid="host-tv-remote-btn"
           onClick={() => {
-            triggerHaptic('medium');
+            hapticImpactMedium();
             onOpenTvRemote();
           }}
           title="ТВ Пульт Хоста"
@@ -217,7 +218,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
         <button
           type="button"
           onClick={() => {
-            triggerHaptic('light');
+            hapticImpactLight();
             onExit();
           }}
           className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"

@@ -1,7 +1,7 @@
 import React from 'react';
 import type { Character, GameState } from '../../types/game';
 import { isActiveCharacter } from '../../constants/gameMeta';
-import { triggerHaptic } from '../../utils/haptics';
+import { hapticSelection, hapticError } from '../../utils/haptics';
 import { CharacterCard } from '../CharacterCard';
 import { ShiftTrailCell } from '../board/ShiftTrailCell';
 import { ControllerIcons as Icons } from './controllerIcons';
@@ -113,7 +113,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
               type="button"
               data-testid="locator-anchor-chief"
               onClick={() => {
-                triggerHaptic('light');
+                if (activeLocatorAnchorId !== null) hapticSelection();
                 setActiveLocatorAnchorId(null);
               }}
               className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
@@ -132,7 +132,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                   type="button"
                   data-testid={`locator-anchor-officer-${idx}`}
                   onClick={() => {
-                    triggerHaptic('light');
+                    if (activeLocatorAnchorId !== officerId) hapticSelection();
                     setActiveLocatorAnchorId(officerId);
                   }}
                   className={`flex-1 min-h-[44px] px-2 py-1 rounded-neo-badge border text-xs font-display font-bold uppercase tracking-wider transition-[transform,background-color,border-color,color] duration-150 motion-reduce:transition-none cursor-pointer active:scale-[0.98] motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
@@ -187,9 +187,10 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                   key={char.id}
                   data-selected={isSelected ? true : undefined}
                   style={viewfinderStyle}
-                  onClick={() => {
+                  onClick={(e) => {
+                    if (e.target !== e.currentTarget) return;
                     if (!active || (char.id === mySecretId && !allowSelfTarget)) return;
-                    triggerHaptic('light');
+                    hapticSelection();
                     setSelectedTargetId(char.id);
                   }}
                   className={`aspect-square ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-panel'} border p-0.5 transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out touch-manipulation relative overflow-visible ${
@@ -231,11 +232,11 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                         if (activeAIThinking || (char.id === mySecretId && !allowSelfTarget)) return;
                         if (!active) {
                           onPlayDenySound();
-                          triggerHaptic('error');
+                          hapticError();
                           onFlashErrorTarget(char.id);
                           return;
                         }
-                        triggerHaptic('light');
+                        hapticSelection();
                         setSelectedTargetId(char.id);
                       }}
                     />

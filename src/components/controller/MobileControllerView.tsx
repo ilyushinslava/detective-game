@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useReducedMotion } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
 import { canCleanup, getWinningSpy } from '../../utils/gameLogic';
 import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
@@ -7,7 +7,13 @@ import { InspectorChoiceModal } from '../InspectorChoiceModal';
 import { useOnboardingTip } from '../../utils/onboardingTips';
 import { GameSheets } from '../GameSheets';
 import { soundManager } from '../../utils/audio';
-import { triggerHaptic } from '../../utils/haptics';
+import {
+  hapticSelection,
+  hapticImpactLight,
+  hapticConfirm,
+  hapticSuccess,
+  hapticTurnStart,
+} from '../../utils/haptics';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { type ActionDescriptor } from '../../hooks/useGameActions';
 import { useDetectiveNotebook } from '../../hooks/useDetectiveNotebook';
@@ -90,7 +96,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   });
 
   const toggleLocalSfx = () => {
-    triggerHaptic('light');
+    hapticSelection();
     setIsLocalSfxEnabled((prev) => {
       const next = !prev;
       safeLocalStorage.setItem('controller_sfx_enabled', String(next));
@@ -176,21 +182,42 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     propIsAIThinking,
   });
 
-  // Тактильный отклик и звуковое уведомление при передаче хода или смене фазы данному игроку
+  // Тактильный отклик, звуковое уведомление и сапфировый импульс «ТВОЙ ХОД» при переходе очереди
+  const [turnPulseKey, setTurnPulseKey] = useState(0);
+  const [showTurnPulse, setShowTurnPulse] = useState(false);
+  const turnPulseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const prevTurnRef = useRef(isTurnActuallyMine);
   const prevPhaseRef = useRef(gameState?.phase);
   useEffect(() => {
     const turnGained = !prevTurnRef.current && isTurnActuallyMine;
     const phaseChangedToMyTurn = prevPhaseRef.current !== gameState?.phase && isTurnActuallyMine;
     if ((turnGained || phaseChangedToMyTurn) && !gameState?.winner) {
-      triggerHaptic('turn');
+      hapticTurnStart();
       if (isLocalSfxEnabled || safeLocalStorage.getItem('controller_sfx_enabled') !== 'false') {
         soundManager.play('confirm', 0.65);
+      }
+      if (turnGained) {
+        setTurnPulseKey((k) => k + 1);
+        setShowTurnPulse(true);
+        if (turnPulseTimerRef.current) clearTimeout(turnPulseTimerRef.current);
+        turnPulseTimerRef.current = setTimeout(() => {
+          setShowTurnPulse(false);
+          turnPulseTimerRef.current = null;
+        }, 1400);
       }
     }
     prevTurnRef.current = isTurnActuallyMine;
     prevPhaseRef.current = gameState?.phase;
   }, [isTurnActuallyMine, gameState?.phase, gameState?.winner, isLocalSfxEnabled]);
+
+  useEffect(() => {
+    return () => {
+      if (turnPulseTimerRef.current) {
+        clearTimeout(turnPulseTimerRef.current);
+        turnPulseTimerRef.current = null;
+      }
+    };
+  }, []);
 
   const actionsScrollRef = useRef<HTMLDivElement>(null);
   const {
@@ -225,7 +252,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     if (e) {
       e.stopPropagation();
     }
-    triggerHaptic('light');
+    hapticSelection();
     playLocalSound('click', 0.45);
     const current = marks[characterId] || 'NEUTRAL';
     const next = current === 'CLEARED' ? 'NEUTRAL' : 'CLEARED';
@@ -253,7 +280,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     options?: { silent?: boolean; kind?: 'LINE' | 'SHIFT' | 'CLEAR' }
   ) => {
     if (!options?.silent) {
-      triggerHaptic('light');
+      hapticImpactLight();
     }
     onSelectLinePreview?.(line);
     if (!line || options?.kind === 'CLEAR') {
@@ -307,7 +334,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     const axis = explicitLine?.type ?? selectedAxis;
     const index = explicitLine?.index ?? selectedIndex;
     playLocalSound('slide');
-    triggerHaptic('success');
     const direction = (dir === 'LEFT' || dir === 'UP') ? 'BACKWARD' : 'FORWARD';
 
     // После SHIFT_BOARD очередь уже принадлежит следующему игроку.
@@ -331,12 +357,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   // Подтверждение для совместимости с окном подтверждения
   const handleConfirmShift = () => {
+    hapticSuccess();
     handleExecuteShift(selectedDir);
   };
 
   const handleFastDisguise = (id: string) => {
     playLocalSound('click');
-    triggerHaptic('success');
+    hapticConfirm();
     onDispatchAction({ type: 'FAST_DISGUISE', payload: { targetId: id } });
     setIsHandSheetOpen(false);
     if (isPassAndPlay) setIsCoverOpen(true);
@@ -344,7 +371,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
   const handleExonerateFromHand = (id: string) => {
     playLocalSound('click');
-    triggerHaptic('success');
+    hapticConfirm();
     onDispatchAction({ type: 'EXONERATE', payload: { targetId: id } });
     setIsHandSheetOpen(false);
     if (isPassAndPlay) setIsCoverOpen(true);
@@ -366,7 +393,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     } else {
       playLocalSound('click');
     }
-    triggerHaptic('success');
+    hapticConfirm();
 
     if (act.id === 'CLEANUP') {
       onDispatchAction({ type: 'CLEANUP' });
@@ -402,13 +429,13 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   const handleExecuteAction = (act: ActionDef) => {
     if (activeAIThinking || isAwaitingTurnEnd || isSubmittingAction) return;
     if (act.id === 'SHIFT') {
-      triggerHaptic('light');
+      hapticSelection();
       setSelectedAxis('ROW');
       setShiftStep('SELECT_LINE');
       return;
     }
     if (act.id === 'END_TURN') {
-      triggerHaptic('success');
+      hapticConfirm();
       onDispatchAction({ type: 'END_TURN' });
       setIsAwaitingTurnEnd(true);
       if (isPassAndPlay) {
@@ -417,12 +444,12 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       return;
     }
     if (act.id === 'DUEL_ASK_QUESTION') {
-      triggerHaptic('light');
+      hapticImpactLight();
       setIsQuestionCatalogOpen(true);
       return;
     }
     if (act.id === 'EXONERATE') {
-      triggerHaptic('light');
+      hapticImpactLight();
       if (handIds.length > 0) setIsHandSheetOpen(true);
       return;
     }
@@ -463,6 +490,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           inspectorChoices={inspectorChoiceCharacters}
           characterImages={characterImages as any}
           onSelectInspectorRole={(chosenId) => {
+            hapticConfirm();
             onDispatchAction({ type: 'SET_INSPECTOR_ROLE', payload: { chosenId } });
           }}
         />
@@ -582,6 +610,39 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         } pointer-events-none`}
       />
 
+      {/* Сапфировый импульс начала хода (визуальный дублёр для iOS TV Party, только transform/opacity) */}
+      <AnimatePresence>
+        {showTurnPulse && (
+          <motion.div
+            key={`turn-pulse-${turnPulseKey}`}
+            data-testid="controller-turn-start-pulse"
+            aria-live="polite"
+            initial={shouldReduceMotion ? { opacity: 0.9 } : { opacity: 0, scale: 0.985 }}
+            animate={shouldReduceMotion ? { opacity: 1 } : { opacity: [0, 1, 1, 0], scale: [0.985, 1, 1, 1.005] }}
+            exit={{ opacity: 0 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0.15 }
+                : { duration: 1.35, times: [0, 0.14, 0.72, 1], ease: [0.22, 1, 0.36, 1] }
+            }
+            className="pointer-events-none absolute inset-0 z-30 border-2 border-[#2563EB]/85 shadow-[inset_0_0_28px_rgba(37,99,235,0.45)] flex items-start justify-center pt-[max(0.65rem,env(safe-area-inset-top))]"
+          >
+            <motion.div
+              initial={shouldReduceMotion ? false : { opacity: 0, y: -8, scale: 0.95 }}
+              animate={shouldReduceMotion ? { opacity: 1 } : { opacity: 1, y: 0, scale: 1 }}
+              exit={{ opacity: 0 }}
+              transition={{ duration: shouldReduceMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="px-3.5 py-1 rounded-full bg-[#0E1117]/95 border border-[#2563EB] shadow-[0_6px_20px_rgba(37,99,235,0.45)] flex items-center gap-2"
+            >
+              <span aria-hidden="true" className="size-2 rounded-full bg-[#2563EB]" />
+              <span className="font-display text-xs font-black uppercase tracking-[0.2em] text-blue-100">
+                ТВОЙ ХОД
+              </span>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
       {/* Верхний статус роли («Тактильное досье») */}
       <ControllerHeader
         isKiller={isKiller}
@@ -694,14 +755,23 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       <DuelQuestionCatalogModal
         isOpen={isQuestionCatalogOpen}
-        onClose={() => setIsQuestionCatalogOpen(false)}
-        onSelectQuestion={(questionId) => onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId } })}
+        onClose={() => {
+          hapticImpactLight();
+          setIsQuestionCatalogOpen(false);
+        }}
+        onSelectQuestion={(questionId) => {
+          hapticConfirm();
+          onDispatchAction({ type: 'DUEL_ASK_QUESTION', payload: { questionId } });
+        }}
       />
 
       {/* Личный блокнот расследования */}
       <DetectiveNotebookModal
         isOpen={isNotebookOpen}
-        onClose={() => setIsNotebookOpen(false)}
+        onClose={() => {
+          hapticImpactLight();
+          setIsNotebookOpen(false);
+        }}
         characters={currentMatchCharacters}
         marks={marks}
         notes={notes}
@@ -717,7 +787,10 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       {isRulesOpen && (
         <RulesModal
           isOpen={isRulesOpen}
-          onClose={() => setIsRulesOpen(false)}
+          onClose={() => {
+            hapticImpactLight();
+            setIsRulesOpen(false);
+          }}
           initialTab={
             gameState?.mode === 'THIEF_HUNT'
               ? 'THIEF'

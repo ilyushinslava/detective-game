@@ -5,7 +5,7 @@ import { CharacterCard } from "../CharacterCard";
 import { ThinkingBanner } from "../ui/ThinkingBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
 import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
-import { triggerHaptic } from "../../utils/haptics";
+import { hapticSelection, hapticImpactLight, hapticImpactMedium } from "../../utils/haptics";
 import { ControllerIcons } from "./controllerIcons";
 import { DetectiveNotebookModal } from "./DetectiveNotebookModal";
 import { Icons as UiIcons } from "../ui/Icons";
@@ -131,7 +131,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           <button
             type="button"
             onClick={() => {
-              triggerHaptic("light");
+              hapticImpactLight();
               setIsNotebookOpen(true);
             }}
             className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-neo-control neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
@@ -146,7 +146,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               type="button"
               data-testid="host-tv-remote-btn"
               onClick={() => {
-                triggerHaptic("medium");
+                hapticImpactMedium();
                 onOpenTvRemote();
               }}
               title="ТВ Пульт Хоста"
@@ -161,7 +161,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <button
               type="button"
               onClick={() => {
-                triggerHaptic("light");
+                hapticImpactLight();
                 onExit();
               }}
               className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
@@ -274,7 +274,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             </div>
             <button
               type="button"
-              onClick={() => { triggerHaptic("light"); setIsNotebookOpen(true); }}
+              onClick={() => { hapticImpactLight(); setIsNotebookOpen(true); }}
               className="min-h-[44px] min-w-[44px] rounded-neo-control neo-btn neo-button-secondary px-3 text-xs font-display uppercase tracking-wider text-zinc-100 font-bold touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
               Заметки
@@ -316,6 +316,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <div className="neo-dossier-perforation pt-2 flex items-center gap-3 select-none">
               <div
                 onPointerDown={() => {
+                  hapticImpactLight();
                   setIsPeeking(true);
                   if (roleHoldTip.isVisible) roleHoldTip.dismiss();
                 }}
@@ -373,7 +374,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 aria-label={isPeeking ? "Скрыть роль" : "Показать роль"}
                 title={isPeeking ? "Скрыть роль" : "Показать роль"}
                 onClick={() => {
-                  triggerHaptic("light");
+                  hapticSelection();
                   if (!isPeeking && roleHoldTip.isVisible) roleHoldTip.dismiss();
                   setIsPeeking(!isPeeking);
                 }}
@@ -410,7 +411,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                       type="button"
                       key={c.id}
                       onClick={() => {
-                        triggerHaptic("light");
+                        hapticSelection();
                         setMark(c.id, nextStamp);
                       }}
                       title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}

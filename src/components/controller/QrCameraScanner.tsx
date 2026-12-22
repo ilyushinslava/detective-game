@@ -2,7 +2,7 @@ import { selectGateway } from "../../config/gatewaySession";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { soundManager } from "../../utils/audio";
-import { triggerHaptic } from "../../utils/haptics";
+import { hapticSelection, hapticSuccess } from "../../utils/haptics";
 import { Button } from "../ui/Button";
 
 interface ZoomCapabilities {
@@ -201,7 +201,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
       pendingZoomValueRef.current = null;
       zoomValueRef.current = clamped;
       setZoomValue(clamped);
-      triggerHaptic("light");
+      hapticSelection();
       commitTrackZoom(clamped);
     },
     [zoomCapabilities, cancelPendingZoomRaf, commitTrackZoom]
@@ -381,7 +381,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
               isStoppedRef.current = true;
               hasScannedRef.current = true;
               soundManager.play("impact");
-              triggerHaptic("heavy");
+              hapticSuccess();
               stopScannerInstance(html5QrCode);
               const queryPart = decodedText.includes("?") ? decodedText.split("?")[1] : "";
               if (queryPart) {
@@ -525,7 +525,10 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
             <Button
               variant="secondary"
               type="button"
-              onClick={onManualSwitch}
+              onClick={() => {
+                hapticSelection();
+                onManualSwitch();
+              }}
               className="text-xs font-sans font-bold uppercase tracking-widest"
             >
               Подключиться по Морзе

@@ -34,6 +34,14 @@ export function useHaptics() {
     triggerHaptic('error');
   }, []);
 
+  const selection = useCallback(() => {
+    triggerHaptic('selection');
+  }, []);
+
+  const confirm = useCallback(() => {
+    triggerHaptic('confirm');
+  }, []);
+
   const turnWarning = useCallback(() => {
     triggerHaptic('turn');
   }, []);
@@ -41,15 +49,18 @@ export function useHaptics() {
   return useMemo(
     () => ({
       trigger,
+      selection,
       impactLight,
       impactMedium,
       impactHeavy,
+      confirm,
       success,
       error,
       turnWarning,
+      turnStart: turnWarning,
       isEnabled: getHapticsEnabled,
       setEnabled: setHapticsEnabled,
     }),
-    [trigger, impactLight, impactMedium, impactHeavy, success, error, turnWarning]
+    [trigger, selection, impactLight, impactMedium, impactHeavy, confirm, success, error, turnWarning]
   );
 }

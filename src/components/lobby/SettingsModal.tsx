@@ -67,6 +67,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 aria-checked={isSfxEnabled}
                 aria-label={t.settings.sfx}
                 onClick={() => {
+                  triggerHaptic("selection");
                   const enabled = soundManager.toggleSfx();
                   setIsSfxEnabled(enabled);
                 }}
@@ -148,7 +149,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <button
                   type="button"
                   aria-pressed={lang === "ru"}
-                  onClick={() => setLang("ru")}
+                  onClick={() => {
+                    if (lang !== "ru") triggerHaptic("selection");
+                    setLang("ru");
+                  }}
                   className="neo-tab min-w-[44px] min-h-[44px] px-3.5 rounded-neo-control text-xs font-black uppercase tracking-wider cursor-pointer touch-manipulation"
                 >
                   RU
@@ -156,7 +160,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <button
                   type="button"
                   aria-pressed={lang === "en"}
-                  onClick={() => setLang("en")}
+                  onClick={() => {
+                    if (lang !== "en") triggerHaptic("selection");
+                    setLang("en");
+                  }}
                   className="neo-tab min-w-[44px] min-h-[44px] px-3.5 rounded-neo-control text-xs font-black uppercase tracking-wider cursor-pointer touch-manipulation"
                 >
                   EN

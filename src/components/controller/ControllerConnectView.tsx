@@ -2,7 +2,14 @@ import { GatewayPicker } from "../GatewayPicker";
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { soundManager } from '../../utils/audio';
-import { triggerHaptic } from '../../utils/haptics';
+import {
+  hapticSelection,
+  hapticImpactLight,
+  hapticImpactMedium,
+  hapticConfirm,
+  hapticSuccess,
+  hapticError,
+} from '../../utils/haptics';
 import { Button } from '../ui/Button';
 import { Input } from '../ui/Input';
 import { gatewayErrorMessage, partyService } from '../../utils/partyPeer';
@@ -130,7 +137,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     setHoldProgress(0);
 
     soundManager.startMorseTone(AUDIO_CONFIG.MORSE_TONE_FREQ_HZ);
-    triggerHaptic('light');
+    hapticImpactLight();
 
     if (animFrameRef.current !== null) {
       cancelAnimationFrame(animFrameRef.current);
@@ -146,7 +153,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         thresholdFiredRef.current = true;
         setIsDashReached(true);
         setHoldProgress(1);
-        triggerHaptic('medium');
+        hapticImpactMedium();
       }
     }, TIMINGS.MORSE_DASH_THRESHOLD_MS);
 
@@ -161,7 +168,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         if (!thresholdFiredRef.current) {
           thresholdFiredRef.current = true;
           setIsDashReached(true);
-          triggerHaptic('medium');
+          hapticImpactMedium();
         }
       } else {
         animFrameRef.current = requestAnimationFrame(step);
@@ -190,9 +197,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     const isDash = duration >= TIMINGS.MORSE_DASH_THRESHOLD_MS;
     const symbol = isDash ? '-' : '.';
 
-    if (!thresholdFiredRef.current) {
-      triggerHaptic(isDash ? 'medium' : 'light');
-    }
+    hapticImpactLight();
 
     setMorseBuffer((prev) => (prev.length < 7 ? prev + symbol : prev));
     setHoldProgress(0);
@@ -201,13 +206,13 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   const handleBackspace = () => {
-    triggerHaptic('light');
+    hapticImpactLight();
     soundManager.play('click');
     setMorseBuffer((prev) => prev.slice(0, -1));
   };
 
   const handleClear = () => {
-    triggerHaptic('medium');
+    hapticImpactMedium();
     soundManager.play('click');
     setMorseBuffer('');
   };
@@ -215,6 +220,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const handleResolveAndConnect = async () => {
     const cleanMorse = normalizeMorse(morseBuffer);
     if (!cleanMorse || cleanMorse.length < 7) {
+      hapticError();
       setErrorMessage('Введите полный код из 7 сигналов');
       return;
     }
@@ -238,18 +244,18 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
         if (verifiedRoomCode) {
           soundManager.play('impact');
-          triggerHaptic('success');
+          hapticSuccess();
           onConnect(verifiedRoomCode, cleanMorse);
           return;
         }
 
         setErrorMessage(verifyRes?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : 'Неверный код комнаты. Проверьте код и повторите ввод.');
         soundManager.play('error');
-        triggerHaptic('error');
+        hapticError();
       } catch (_err) {
         setErrorMessage('Сетевая ошибка при проверке кода.');
         soundManager.play('error');
-        triggerHaptic('error');
+        hapticError();
       } finally {
         setIsSearching(false);
       }
@@ -261,7 +267,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
       if (res?.ok && res.roomCode) {
         soundManager.play('impact');
-        triggerHaptic('success');
+        hapticSuccess();
         onConnect(res.roomCode, cleanMorse);
         return;
       }
@@ -272,11 +278,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         .join(' ');
       setErrorMessage(res?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : `Комната с кодом [ ${displayPattern} ] не найдена. Проверьте код на ТВ.`);
       soundManager.play('error');
-      triggerHaptic('error');
+      hapticError();
     } catch (_err) {
       setErrorMessage('Сетевая ошибка при поиске комнаты.');
       soundManager.play('error');
-      triggerHaptic('error');
+      hapticError();
     } finally {
       setIsSearching(false);
     }
@@ -309,7 +315,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <GatewayPicker />
         <Button
           variant="ghost"
-          onClick={onBackToMenu}
+          onClick={() => {
+            hapticImpactLight();
+            onBackToMenu();
+          }}
           className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
         >
           {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
@@ -335,7 +344,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 </span>
                 <Button
                   variant="ghost"
-                  onClick={handleDismissBanner}
+                  onClick={() => {
+                    hapticImpactLight();
+                    handleDismissBanner();
+                  }}
                   className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
                   aria-label="Закрыть"
                 >
@@ -380,7 +392,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             type="button"
             data-testid="quick-reconnect-btn"
             onClick={() => {
-              triggerHaptic('medium');
+              hapticConfirm();
               soundManager.play('confirm');
               if (recentRoom.playerName && (!nickname || nickname === 'Агент')) {
                 handleNicknameChange(recentRoom.playerName);
@@ -411,7 +423,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               aria-pressed={activeTab === 'CAMERA'}
               type="button"
               onClick={() => {
-                triggerHaptic('light');
+                if (activeTab !== 'CAMERA') hapticSelection();
                 setActiveTab('CAMERA');
               }}
               className="neo-tab !h-[45px] !min-h-[45px] gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"
@@ -428,7 +440,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               aria-pressed={activeTab === 'MORSE'}
               type="button"
               onClick={() => {
-                triggerHaptic('light');
+                if (activeTab !== 'MORSE') hapticSelection();
                 setActiveTab('MORSE');
               }}
               className="neo-tab !h-[45px] !min-h-[45px] gap-1.5 text-xs font-display tracking-wider uppercase whitespace-nowrap"

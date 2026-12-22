@@ -3,7 +3,7 @@ import { motion, useReducedMotion } from 'framer-motion';
 import type { LastShift } from '../../types/game';
 import { Button } from '../ui/Button';
 import { ControllerIcons as Icons } from './controllerIcons';
-import { hapticImpactLight, hapticError } from '../../utils/haptics';
+import { hapticSelection, hapticImpactLight, hapticSuccess, hapticError } from '../../utils/haptics';
 import {
   type ShiftAxis,
   type ShiftDirection,
@@ -205,6 +205,7 @@ export function ControllerShiftPanel({
       submittedRef.current = true;
       lastSentLineKeyRef.current = null;
       lastSentShiftKeyRef.current = null;
+      hapticSuccess();
       setSelectedAxis(axis);
       setSelectedIndex(index);
       handleExecuteShift(dir, { type: axis, index });
@@ -214,7 +215,7 @@ export function ControllerShiftPanel({
 
   const handleAxisChange = (nextAxis: ShiftAxis) => {
     if (nextAxis === selectedAxis) return;
-    hapticImpactLight();
+    hapticSelection();
     setSelectedAxis(nextAxis);
     setTrackDrag(null);
     setStatusText(null);
@@ -319,6 +320,7 @@ export function ControllerShiftPanel({
     const nextArmed = absDelta >= SHIFT_COMMIT_THRESHOLD_PX;
 
     if (trackDrag.activeDir !== dir) {
+      hapticImpactLight();
       emitShiftPreview(selectedAxis, index, dir);
     }
     if (nextArmed && !armedRef.current) {
@@ -435,7 +437,10 @@ export function ControllerShiftPanel({
           </div>
           <Button
             variant="secondary"
-            onClick={handleResetShift}
+            onClick={() => {
+              hapticImpactLight();
+              handleResetShift();
+            }}
             className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase shrink-0"
           >
             <Icons.Close className="w-3.5 h-3.5 text-zinc-400" />

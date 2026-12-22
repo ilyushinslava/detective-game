@@ -3,7 +3,8 @@
 
 import React, { useState, useMemo } from "react";
 import { ACHIEVEMENTS, type Achievement, type AchievementCategory } from "../../data/achievements";
-import { CANONICAL_GAME_MODE_NAMES } from "../../constants/gameMeta";
+import { getGameModeTitle } from "../../constants/gameMeta";
+import { useTranslation } from "../../i18n/context";
 import { Icons } from "../ui/Icons";
 import { ArchiveState } from "../ui/ArchiveState";
 import { soundManager } from "../../utils/audio";
@@ -21,21 +22,26 @@ interface CategoryFilterOption {
   label: string;
 }
 
-const CATEGORY_FILTERS: CategoryFilterOption[] = [
-  { id: "ALL", label: "ВСЕ" },
-  { id: "MANIAC", label: "УБИЙЦА" },
-  { id: "THIEF_HUNT", label: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT },
-  { id: "SECRET_SERVICE", label: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE },
-  { id: "STREAK", label: "СЕРИИ" },
-  { id: "MASTERY", label: "МАСТЕРСТВО" },
-  { id: "SPECIAL", label: "ОСОБЫЕ" },
-];
-
 export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
   unlockedAchievements = [],
   achievementProgress = {},
 }) => {
+  const { t, lang } = useTranslation();
+  const achText = t.profile.achievements;
   const [activeCategory, setActiveCategory] = useState<FilterCategory>("ALL");
+
+  const categoryFilters: CategoryFilterOption[] = useMemo(
+    () => [
+      { id: "ALL", label: achText.filters.ALL },
+      { id: "MANIAC", label: achText.filters.MANIAC },
+      { id: "THIEF_HUNT", label: getGameModeTitle("THIEF_HUNT", lang) },
+      { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE", lang) },
+      { id: "STREAK", label: achText.filters.STREAK },
+      { id: "MASTERY", label: achText.filters.MASTERY },
+      { id: "SPECIAL", label: achText.filters.SPECIAL },
+    ],
+    [achText.filters, lang]
+  );
 
   const unlockedSet = useMemo(() => new Set(unlockedAchievements), [unlockedAchievements]);
 
@@ -69,10 +75,13 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
             </span>
             <div className="flex flex-col">
               <span className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-                ДОСТИЖЕНИЯ СИНДИКАТА
+                {achText.title}
               </span>
-              <span className="text-[11px] font-mono text-zinc-400">
-                Получено {unlockedCount} из {totalCount} ({overallPercentage}%)
+              <span className="text-[11px] font-mono tabular-nums text-zinc-400">
+                {achText.progress
+                  .replace("{unlocked}", String(unlockedCount))
+                  .replace("{total}", String(totalCount))
+                  .replace("{percent}", String(overallPercentage))}
               </span>
             </div>
           </div>
@@ -95,7 +104,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
 
       {/* Фильтр по категориям */}
       <div className="flex items-center gap-1.5 overflow-x-auto pb-1 custom-scrollbar">
-        {CATEGORY_FILTERS.map((cat) => {
+        {categoryFilters.map((cat) => {
           const isActive = activeCategory === cat.id;
           return (
             <button
@@ -124,8 +133,8 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
           <ArchiveState
             compact
             variant="empty"
-            title="Наград в категории пока нет"
-            description="Выберите другую категорию или завершите новые партии."
+            title={achText.emptyTitle}
+            description={achText.emptyDesc}
           />
         ) : (
         filteredAchievements.map((ach: Achievement) => {
@@ -195,7 +204,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               <div className="shrink-0 flex flex-col items-end gap-1">
                 {isUnlocked ? (
                   <span className="text-[11px] font-mono font-bold uppercase tracking-wider px-2 py-0.5 rounded border border-amber-500/40 bg-amber-500/10 text-amber-300">
-                    ВЫПОЛНЕНО
+                    {achText.completed}
                   </span>
                 ) : (
                   <div className="flex items-center gap-1 text-[11px] font-mono font-black text-amber-400/90 px-2 py-0.5 rounded bg-background-main/85 border border-white/10">

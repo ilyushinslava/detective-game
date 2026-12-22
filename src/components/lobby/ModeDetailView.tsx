@@ -6,6 +6,8 @@ import { Icons } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
 import { soundManager } from "../../utils/audio";
 import { useTranslation } from "../../i18n/context";
+import { formatPlural } from "../../i18n/plural";
+import { ru } from "../../i18n/ru";
 
 export interface ModeDetailViewProps {
   modeData: GameModeCardData;
@@ -51,7 +53,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   onStartOnline,
   onStartOffline,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const md = t?.modeDetail;
   const essenceMap = md?.essence || DEFAULT_MODE_ESSENCE;
   const essence =
@@ -219,8 +221,14 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               </div>
               <p className="text-xs text-zinc-400">
                 {selectedOpponent === "AI"
-                  ? (md?.aiAgentsDesc || "Вы против {count} агентов ИИ. Сетка 7×7 доступна в ТВ-режиме.").replace("{count}", String(playerCount - 1))
-                  : (md?.localAgentsDesc || "Локальный матч на {count} игроков.").replace("{count}", String(playerCount))}
+                  ? (md?.aiAgentsDesc || ru.modeDetail.aiAgentsDesc).replace(
+                      "{agents}",
+                      formatPlural(playerCount - 1, t?.plurals?.aiAgents ?? ru.plurals.aiAgents, lang)
+                    )
+                  : (md?.localAgentsDesc || ru.modeDetail.localAgentsDesc).replace(
+                      "{players}",
+                      formatPlural(playerCount, t?.plurals?.players ?? ru.plurals.players, lang)
+                    )}
               </p>
             </div>
           )}

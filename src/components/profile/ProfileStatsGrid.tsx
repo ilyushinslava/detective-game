@@ -39,10 +39,10 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
           <ProfileIcons.Shield />
         </div>
         <div className="flex items-baseline gap-1.5">
-          <span className="text-xl sm:text-2xl font-black font-mono text-zinc-100 leading-none">{totalGames}</span>
+          <span className="text-xl sm:text-2xl font-black font-mono tabular-nums text-zinc-100 leading-none">{totalGames}</span>
           <span className="text-[11px] font-mono text-zinc-500">{p.gamesUnit}</span>
         </div>
-        <div className="border-t border-white/10 flex items-center gap-1.5 text-[11px] font-mono mt-2 pt-1.5">
+        <div className="border-t border-white/10 flex items-center gap-1.5 text-[11px] font-mono tabular-nums mt-2 pt-1.5">
           <span className="text-zinc-300 font-bold">{p.wins} <span>{totalWins}</span></span>
           <span className="text-zinc-400">•</span>
           <span className="text-zinc-400 font-bold">{p.losses} <span>{Math.max(0, totalGames - totalWins)}</span></span>
@@ -55,7 +55,7 @@ export const ProfileStatsGrid: React.FC<ProfileStatsGridProps> = ({
           <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">{p.sideBalance}</span>
           <ProfileIcons.Trophy />
         </div>
-        <div className="flex items-baseline justify-between font-mono text-xs gap-1">
+        <div className="flex items-baseline justify-between font-mono tabular-nums text-xs gap-1">
           <span className="text-blue-300 font-bold">{winsDet} <span className="text-[11px] text-zinc-500">{p.detective}</span></span>
           <span className="text-rose-300 font-bold">{winsMan} <span className="text-[11px] text-zinc-500">{p.maniac}</span></span>
         </div>

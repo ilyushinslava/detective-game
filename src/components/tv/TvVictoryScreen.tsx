@@ -223,15 +223,15 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               className="flex items-center gap-2 sm:gap-3 shrink-0"
             >
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-mono font-black text-white leading-tight">{elapsedTime}</div>
+                <div className="text-lg lg:text-2xl font-mono font-black tabular-nums text-white leading-tight">{elapsedTime}</div>
                 <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Время</div>
               </div>
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-display font-black text-white leading-tight">{turnCount}</div>
+                <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-white leading-tight">{turnCount}</div>
                 <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Всего ходов</div>
               </div>
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-display font-black text-rose-400 leading-tight">{eliminatedCount}</div>
+                <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-rose-400 leading-tight">{eliminatedCount}</div>
                 <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Устранено</div>
               </div>
             </motion.div>

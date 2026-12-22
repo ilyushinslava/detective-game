@@ -1,6 +1,9 @@
 import React from "react";
 import { BiometricSlider } from "../BiometricSlider";
 import { Icons } from "../ui/Icons";
+import { useTranslation } from "../../i18n/context";
+import { formatPlural } from "../../i18n/plural";
+import { ru } from "../../i18n/ru";
 
 export interface NetworkSidebarProps {
   hasActiveGame: boolean;
@@ -29,6 +32,9 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
   onlineRoomsCount = 0,
   t,
 }) => {
+  const { t: i18n, lang } = useTranslation();
+  const menuText = { ...ru.menu, ...i18n?.menu };
+  const roomsPlural = i18n?.plurals?.rooms ?? ru.plurals.rooms;
   return (
     <div className="w-[42%] xl:w-[40%] flex flex-col neo-dossier-folder neo-dossier-folder--law p-3.5 xl:p-5 relative overflow-hidden">
       <div className="neo-modal-spine" />
@@ -52,7 +58,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
                     <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-                    АКТИВНОЕ ДЕЛО
+                    {menuText.activeCase}
                   </span>
                   <span className="text-xs xl:text-sm font-black uppercase tracking-wider text-white group-hover:text-blue-200 transition whitespace-normal leading-tight">
                     {t.menu.resume || "Возобновить"}
@@ -68,7 +74,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
       {/* Блок 1: БЫСТРАЯ ИГРА (со слайдером) */}
       <div className={`relative z-10 flex flex-col shrink-0 pb-3.5 xl:pb-4 ${hasActiveGame && onResumeGame ? "neo-dossier-perforation pt-3" : ""}`}>
         <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug mb-2.5 whitespace-normal">
-          Подбор соперника для сетевого матча.
+          {menuText.quickPlayDesc}
         </p>
 
         <div className="w-full">
@@ -91,16 +97,16 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                 <Icons.Radar className="w-3.5 h-3.5 xl:w-4 xl:h-4 text-zinc-300" />
               </div>
               <span className="text-xs xl:text-sm font-display font-bold uppercase tracking-wider text-white block leading-tight">
-                Сетевые столы
+                {menuText.networkTables}
               </span>
             </div>
-            <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-background-surface/90 border border-blue-500/30 text-blue-200 shrink-0">
-              {onlineRoomsCount} комнат
+            <span className="text-[11px] font-mono font-bold tabular-nums px-2.5 py-0.5 rounded-md bg-background-surface/90 border border-blue-500/30 text-blue-200 shrink-0">
+              {formatPlural(onlineRoomsCount, roomsPlural, lang)}
             </span>
           </div>
 
           <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug whitespace-normal">
-            Войдите в открытую комнату или присоединитесь по коду.
+            {menuText.networkTablesDesc}
           </p>
         </div>
 
@@ -108,7 +114,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
           onClick={onOpenOnline}
           className="w-full min-h-[44px] h-11 px-4 rounded-xl xl:rounded-2xl neo-button-primary font-display font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 transition-[transform,background-color,border-color] active:scale-[0.99] cursor-pointer mt-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-2 focus-visible:ring-offset-background-main"
         >
-          <span>ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ</span>
+          <span>{menuText.openNetworkTables}</span>
           <Icons.ArrowRight className="w-3.5 h-3.5" />
         </button>
       </div>

@@ -224,7 +224,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 12 }}
             transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-toast px-5 py-2.5 neo-card rounded-neo-control text-sm font-semibold text-zinc-100 shadow-neo-notice pointer-events-none select-none whitespace-nowrap"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 z-toast max-w-[calc(100vw-2rem)] px-4 sm:px-5 py-2.5 neo-card rounded-neo-control text-sm font-semibold text-zinc-100 text-center shadow-neo-notice pointer-events-none select-none whitespace-normal break-words"
           >
             {toastMessage}
           </motion.div>

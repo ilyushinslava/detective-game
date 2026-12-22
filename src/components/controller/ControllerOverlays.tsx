@@ -18,7 +18,7 @@ function ReconnectCountdown({ seconds }: { seconds: number }) {
 
   return (
     <>
-      <div className="text-4xl font-mono font-black text-white tracking-widest mb-2">
+      <div className="text-4xl font-mono font-black tabular-nums text-white tracking-widest mb-2">
         00:{graceSecondsLeft.toString().padStart(2, '0')}
       </div>
 
@@ -79,7 +79,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
             </span>
           </div>
 
-          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-mono text-zinc-300 leading-snug">
+          <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-zinc-300 leading-snug">
             <span className="break-words">
               {activeReconnectAttempt > 0
                 ? `ВОССТАНОВЛЕНИЕ СИГНАЛА (${activeReconnectAttempt}/3)...`

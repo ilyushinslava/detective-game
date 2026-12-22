@@ -77,7 +77,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
               hapticImpactLight();
               onLeaveRoom();
             }}
-            className="shrink-0 whitespace-nowrap text-[11px] !h-11 px-2.5 rounded-neo-control font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
+            className="shrink-0 max-w-[46%] sm:max-w-none whitespace-normal sm:whitespace-nowrap text-center leading-tight text-[11px] !h-auto min-h-[44px] py-1.5 px-2.5 rounded-neo-control font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
           >
             ПОКИНУТЬ ЛОББИ
           </Button>
@@ -113,11 +113,11 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                 </div>
               </div>
               {isReady ? (
-                <span className="neo-dossier-stamp shrink-0 whitespace-nowrap">
+                <span className="neo-dossier-stamp shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
                   ГОТОВ К ИГРЕ
                 </span>
               ) : (
-                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0 whitespace-nowrap">
+                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
                   НЕ ГОТОВ
                 </span>
               )}
@@ -134,7 +134,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                   }
                   onToggleReady();
                 }}
-                className="w-full h-11 min-h-[44px] px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-nowrap transition-colors"
+                className="w-full !h-auto min-h-[44px] py-2 px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap text-center leading-tight transition-colors"
               >
                 <div className="flex items-center justify-center gap-2">
                   <span className={`w-2 h-2 rounded-full shrink-0 ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
@@ -166,14 +166,14 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
             <div className="shrink-0">
               {opponent ? (
                 opponentReady ? (
-                  <span className="neo-dossier-stamp whitespace-nowrap">ГОТОВ</span>
+                  <span className="neo-dossier-stamp whitespace-normal sm:whitespace-nowrap text-center">ГОТОВ</span>
                 ) : (
-                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider whitespace-nowrap">
+                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider whitespace-normal sm:whitespace-nowrap text-center">
                     ОЖИДАНИЕ
                   </span>
                 )
               ) : (
-                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider whitespace-nowrap">ПОИСК...</span>
+                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider whitespace-normal sm:whitespace-nowrap text-center">ПОИСК...</span>
               )}
             </div>
           </div>
@@ -206,7 +206,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
                             : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
                         }`}
                       >
-                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight whitespace-nowrap">{m.badge}</div>
+                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight whitespace-normal break-words text-center">{m.badge}</div>
                       </button>
                     );
                   })}

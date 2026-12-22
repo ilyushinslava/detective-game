@@ -81,7 +81,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           title={import.meta.env.DEV ? h.openDevPanel : undefined}
         >
           <Icons.Coin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-          <span className="text-zinc-100 font-mono text-xs font-bold leading-none">{profile.cash.toLocaleString()}</span>
+          <span className="text-zinc-100 font-mono tabular-nums text-xs font-bold leading-none">{profile.cash.toLocaleString()}</span>
         </div>
 
         {/* Login Pill (if anonymous) */}

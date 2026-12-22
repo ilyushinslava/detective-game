@@ -108,17 +108,17 @@ export function spyCatch(state: GameState, targetId: string): GameState {
     newSpies[caughtSpyIndex] = { ...caughtSpy, secretId: nextSecretId };
     justCaughtSpyId = caughtSpy.id;
 
-    logMsg = `🎯 Разоблачение! ${activeSpy.name} разоблачил резидента соперника (${targetName})! Трофей получен (${newTrophies}/${targetTrophies}).`;
+    logMsg = `Разоблачение! ${activeSpy.name} разоблачил резидента соперника (${targetName})! Трофей получен (${newTrophies}/${targetTrophies}).`;
 
     if (newTrophies >= targetTrophies) {
       winner = state.activeSpyIndex === 0 ? "KILLER" : "DETECTIVE";
-      logMsg += ` 🏆 ${activeSpy.name} собрал все трофеи и победил!`;
+      logMsg += ` ${activeSpy.name} собрал все трофеи и победил!`;
     } else {
       justCaughtSpyId = caughtSpy.id;
       logMsg += ` Разоблаченный агент принял новую тайную личность из резерва.`;
     }
   } else {
-    logMsg = `🔍 Промах: ${activeSpy.name} объявил подозрение на ${targetName}. Никто из агентов не признал эту личность.`;
+    logMsg = `Промах: ${activeSpy.name} объявил подозрение на ${targetName}. Никто из агентов не признал эту личность.`;
   }
 
   return {
@@ -198,7 +198,7 @@ export function spyInterrogate(state: GameState, targetId: string): GameState {
     },
     log: [
       ...state.log,
-      `📡 Опрос свидетелей: ${activeSpy.name} опросил окружение ${targetName}. ${logDetail}`,
+      `Опрос свидетелей: ${activeSpy.name} опросил окружение ${targetName}. ${logDetail}`,
     ],
   };
 }

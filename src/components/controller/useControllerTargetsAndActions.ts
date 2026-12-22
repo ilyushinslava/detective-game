@@ -10,6 +10,8 @@ import {
 import { canCleanup, getAdjacentCharacters, isOppositeShift } from '../../utils/gameLogic';
 import { getAvailableActionDescriptors, type ActionDescriptor } from '../../hooks/useGameActions';
 import { SPY_COLORS, type Character, type GameState, type Role } from '../../types/game';
+import { useTranslation } from '../../i18n/context';
+import { ru } from '../../i18n/ru';
 import { triggerHaptic } from '../../utils/haptics';
 import { partyService } from '../../utils/partyPeer';
 import { getServerRejectReasonText, isActionRejectReason } from '../../utils/serverEvents';
@@ -70,6 +72,9 @@ export function useControllerTargetsAndActions({
   selectedDir,
   propIsAIThinking,
 }: UseControllerTargetsAndActionsParams) {
+  const { t, lang } = useTranslation();
+  const c = { ...ru.controller, ...t?.controller };
+  const ce = { ...ru.controller.errors, ...t?.controller?.errors };
   const boardSize = gameState?.board?.length || BOARD_GRID_SIZE;
   const isSecretService = gameState.mode === 'SECRET_SERVICE';
   const isKiller = playerRole === 'KILLER';
@@ -103,8 +108,8 @@ export function useControllerTargetsAndActions({
       : gameState.detectiveSecretId;
 
   const roleName = isSecretService
-    ? (mySpy?.name || 'Агент')
-    : getRoleName(gameState.mode, playerRole);
+    ? (mySpy?.name || c.defaultAgent)
+    : getRoleName(gameState.mode, playerRole, lang);
 
   const currentMatchCharacters = useMemo<Character[]>(() => {
     if (gameState?.board && Array.isArray(gameState.board) && gameState.board.length > 0) {
@@ -139,19 +144,25 @@ export function useControllerTargetsAndActions({
     if (isSecretService) {
       const trophies = mySpy?.trophies ?? 0;
       const target = gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length);
-      return `Компромат: ${trophies}/${target}`;
+      return c.intelProgress
+        .replace('{current}', String(trophies))
+        .replace('{target}', String(target));
     }
     if (isThiefHuntMode(gameState.mode)) {
       return isKiller
-        ? `Украдено: ${gameState.trophiesKiller ?? 0}/${TROPHIES_REQUIRED}`
-        : 'Задержать вора';
+        ? c.stolenProgress
+            .replace('{current}', String(gameState.trophiesKiller ?? 0))
+            .replace('{target}', String(TROPHIES_REQUIRED))
+        : c.arrestThief;
     }
     if (gameState.mode === 'LINE_UP') {
-      return 'Вычислить цель';
+      return c.identifyTarget;
     }
     return isKiller
-      ? `Жертвы: ${gameState.killCount ?? 0}/4`
-      : 'Задержать маньяка';
+      ? c.victimsProgress
+          .replace('{current}', String(gameState.killCount ?? 0))
+          .replace('{target}', '4')
+      : c.arrestManiac;
   }, [
     isSecretService,
     mySpy?.trophies,
@@ -161,6 +172,7 @@ export function useControllerTargetsAndActions({
     isKiller,
     gameState.trophiesKiller,
     gameState.killCount,
+    c,
   ]);
 
   const targetBorderClass = isKiller
@@ -270,18 +282,6 @@ export function useControllerTargetsAndActions({
       ? gameState.detectiveHand ?? []
       : [];
 
-  const isInspectorPending =
-    gameState.mode === ('SKHVATKA' as any) &&
-    Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0) &&
-    !isKiller &&
-    isTurnActuallyMine;
-
-  const inspectorChoiceCharacters = useMemo(() => {
-    if (!isInspectorPending || !gameState.inspectorChoices || !gameState.board) return [];
-    const all = gameState.board.flat();
-    return gameState.inspectorChoices.map((id) => all.find((c) => c.id === id)).filter(Boolean) as Character[];
-  }, [isInspectorPending, gameState.inspectorChoices, gameState.board]);
-
   const pendingTargetCharacter = useMemo(() => {
     const targetId = selectedTargetId;
     if (!targetId || !gameState.board) return null;
@@ -291,12 +291,12 @@ export function useControllerTargetsAndActions({
   const selectedNeighbor = neighbors.find(c => c.id === selectedTargetId);
   const isCleanupAvailable = canCleanup(gameState);
   const targetError = (id: string) => {
-    if (id === "CLEANUP" && !isCleanupAvailable) return "Нет выбывших";
-    if (id === "FAST_DISGUISE" && !handIds.length) return "Нет масок";
+    if (id === "CLEANUP" && !isCleanupAvailable) return ce.noEliminated;
+    if (id === "FAST_DISGUISE" && !handIds.length) return ce.noMasks;
     if (id === "KILL_CHARACTER" || id === "ROB_NEIGHBOR" || id === "CAPTURE_SPY" || id === "ACCUSE") {
-      if (!selectedNeighbor) return "Выберите цель";
-      if (id === "CAPTURE_SPY" && selectedTargetId === mySecretId) return "Выберите соседа";
-      if (id === "ROB_NEIGHBOR" && selectedNeighbor.isRobbed) return "Уже ограблен";
+      if (!selectedNeighbor) return ce.selectTarget;
+      if (id === "CAPTURE_SPY" && selectedTargetId === mySecretId) return ce.selectNeighbor;
+      if (id === "ROB_NEIGHBOR" && selectedNeighbor.isRobbed) return ce.alreadyRobbed;
     }
   };
 
@@ -309,14 +309,14 @@ export function useControllerTargetsAndActions({
       const nextIndex = ((gameState.activeSpyIndex ?? 0) + 1) % gameState.spies.length;
       const nextSpy = gameState.spies[nextIndex];
       return {
-        nextPlayerName: nextSpy?.name || 'Агент',
+        nextPlayerName: nextSpy?.name || c.defaultAgent,
         nextPlayerColor: SPY_COLORS[nextIndex % SPY_COLORS.length]?.text || 'text-rose-400',
         nextRole: undefined,
       };
     }
 
     const nextRole: Role = gameState.currentTurn === 'KILLER' ? 'DETECTIVE' : 'KILLER';
-    const name = getRoleName(gameState.mode, nextRole);
+    const name = getRoleName(gameState.mode, nextRole, lang);
     const color = nextRole === 'KILLER' ? 'text-rose-500' : 'text-blue-400';
 
     return {
@@ -324,10 +324,10 @@ export function useControllerTargetsAndActions({
       nextPlayerColor: color,
       nextRole,
     };
-  }, [gameState.mode, gameState.spies, gameState.activeSpyIndex, gameState.currentTurn, isSecretService]);
+  }, [gameState.mode, gameState.spies, gameState.activeSpyIndex, gameState.currentTurn, isSecretService, c.defaultAgent, lang]);
 
   const buildControllerActions = (onExecuteAction: (act: ActionDescriptor) => void) => [
-    ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: 'Маневр', isRed: false, requiresTarget: false }]),
+    ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: c.maneuver, isRed: false, requiresTarget: false }]),
     ...getAvailableActionDescriptors(gameState, playerRole),
   ].map((act) => {
     const isOfficerSelected = Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId));
@@ -356,29 +356,29 @@ export function useControllerTargetsAndActions({
     const disabledReason = !isDisabled
       ? undefined
       : activeAIThinking
-        ? 'Ход соперника'
+        ? ce.opponentTurn
         : error ?? (act.id === 'DUEL_ACCUSE'
           ? (!selectedTargetId || !pendingTargetCharacter
-              ? 'Выберите цель'
+              ? ce.selectTarget
               : isAlreadyAccusedInDuel
-                ? 'Уже проверен'
+                ? ce.alreadyChecked
                 : isDuelAttemptsExhausted
-                  ? 'Попытки исчерпаны'
-                  : 'Недоступно')
+                  ? ce.noAttemptsLeft
+                  : ce.unavailable)
           : act.id === 'EXONERATE' && handIds.length === 0
-            ? 'Нет карт алиби'
+            ? ce.noAlibiCards
             : act.id === 'ESCAPE_MANIAC' && !canEscapeManiac
-              ? 'Мало карт'
+              ? ce.notEnoughCards
               : act.id === 'ACCUSE' && gameState.mode === 'THIEF_HUNT' && isOfficerSelected
-                ? 'Это офицер'
+                ? ce.isOfficer
                 : act.id === 'SWEAR_IN_OFFICER'
                   ? (!selectedTargetId
-                      ? 'Выберите офицера'
+                      ? ce.selectOfficer
                       : !isOfficerSelected
-                        ? 'Нужен офицер'
-                        : 'Колода пуста')
+                        ? ce.needOfficer
+                        : ce.deckEmpty)
                   : act.requiresTarget && neighbors.length === 0
-                    ? 'Нет целей рядом'
+                    ? ce.noNearbyTargets
                     : undefined);
 
     return {
@@ -414,8 +414,6 @@ export function useControllerTargetsAndActions({
     locatorGrid,
     isMaskHand,
     handIds,
-    isInspectorPending,
-    inspectorChoiceCharacters,
     pendingTargetCharacter,
     targetError,
     canAccuseInDuel,

@@ -3,7 +3,6 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
 import { canCleanup, getWinningSpy } from '../../utils/gameLogic';
 import { BlindfoldCurtain } from '../ui/BlindfoldCurtain';
-import { InspectorChoiceModal } from '../InspectorChoiceModal';
 import { useOnboardingTip } from '../../utils/onboardingTips';
 import { GameSheets } from '../GameSheets';
 import { soundManager } from '../../utils/audio';
@@ -167,8 +166,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     locatorGrid,
     isMaskHand,
     handIds,
-    isInspectorPending,
-    inspectorChoiceCharacters,
     targetError,
     canAccuseInDuel,
     nextPlayerInfo,
@@ -498,23 +495,6 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
         nextPlayerColor={nextPlayerInfo.nextPlayerColor}
         onConfirmTakeDevice={() => setIsCoverOpen(false)}
       />
-    );
-  }
-
-  if (isInspectorPending) {
-    return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-background-main p-4 select-none font-sans">
-        <InspectorChoiceModal
-          isOpen={true}
-          isPVP={false}
-          inspectorChoices={inspectorChoiceCharacters}
-          characterImages={characterImages as any}
-          onSelectInspectorRole={(chosenId) => {
-            hapticConfirm();
-            onDispatchAction({ type: 'SET_INSPECTOR_ROLE', payload: { chosenId } });
-          }}
-        />
-      </div>
     );
   }
 

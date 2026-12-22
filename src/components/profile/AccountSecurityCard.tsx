@@ -1,6 +1,7 @@
 import React from 'react';
 import { Button } from '../ui/Button';
 import { isSupabaseConfigured } from '../../lib/supabase';
+import { useTranslation } from '../../i18n/context';
 
 export interface AccountSecurityCardProps {
   isAnonymous: boolean;
@@ -11,6 +12,9 @@ export interface AccountSecurityCardProps {
   translations?: {
     accountSecured?: string;
     saveProgress?: string;
+    saveProgressDesc?: string;
+    localSyncNotice?: string;
+    createOrSignIn?: string;
     loginLink?: string;
     saveWarning?: string;
     uniqueLogin?: string;
@@ -37,6 +41,7 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
   onOpenCreateProfile,
   translations: p = {},
 }) => {
+  const { t } = useTranslation();
   const handleOpenModal = () => {
     if (onOpenAuthModal) {
       onOpenAuthModal();
@@ -56,17 +61,17 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
     <div className="neo-card rounded-neo-panel p-2.5 sm:p-3.5 flex flex-col gap-1.5 sm:gap-2 text-left shrink-0">
       <div className="flex items-center justify-between gap-2 flex-wrap">
         <h3 className="text-xs font-black tracking-wider uppercase text-white">
-          {p.saveProgress || "СОХРАНЕНИЕ ПРОГРЕССА"}
+          {p.saveProgress || t.profile.saveProgress}
         </h3>
       </div>
 
       <p className="text-[11px] sm:text-xs font-sans text-zinc-300 leading-snug">
-        Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты.
+        {p.saveProgressDesc || t.profile.saveProgressDesc}
       </p>
 
       {!isSupabaseConfigured && (
         <p className="hidden sm:block text-[11px] font-sans text-zinc-400 leading-snug">
-          Прогресс, достижения и история матчей сохраняются на игровом сервере и на этом устройстве.
+          {p.localSyncNotice || t.profile.localSyncNotice}
         </p>
       )}
 
@@ -76,7 +81,7 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
         onClick={handleOpenModal}
         className="w-full min-h-[44px] text-xs font-bold uppercase tracking-wider mt-0.5"
       >
-        СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ
+        {p.createOrSignIn || t.profile.createOrSignIn}
       </Button>
     </div>
   );

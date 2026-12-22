@@ -5,6 +5,7 @@ import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 import { useAuthSafe, clearLocalAppData } from "../../contexts/AuthContext";
 import { LoginModal } from "./LoginModal";
 import { FeedbackModal } from "../feedback/FeedbackModal";
@@ -19,6 +20,8 @@ export interface SettingsModalProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { t, lang, setLang } = useTranslation();
+  const s = { ...ru.settings, ...t?.settings };
+  const a = { ...ru.auth, ...t?.auth };
   const { isAnonymous, signOut } = useAuthSafe();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -174,9 +177,9 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             {/* Управление аккаунтом */}
             <div className="flex items-center justify-between px-3.5 py-3 gap-3 text-left">
               <div className="flex flex-col items-start text-left min-w-0">
-                <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">Аккаунт</span>
+                <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{a.account}</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                  {isAnonymous ? "Анонимный профиль" : "Аккаунт защищен"}
+                  {isAnonymous ? a.anonymousProfile : a.accountProtected}
                 </span>
               </div>
               {isAnonymous ? (
@@ -185,7 +188,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   onClick={() => setIsLoginModalOpen(true)}
                   className="min-h-[44px] min-w-[44px] px-4 rounded-neo-control text-xs font-black uppercase tracking-wider cursor-pointer shrink-0 touch-manipulation"
                 >
-                  Войти
+                  {a.signInBtn}
                 </Button>
               ) : (
                 <Button
@@ -196,7 +199,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   }}
                   className="min-h-[44px] min-w-[44px] px-4 rounded-neo-control text-xs font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
                 >
-                  Выйти
+                  {a.signOut}
                 </Button>
               )}
             </div>
@@ -206,10 +209,10 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               <div className="flex items-center justify-between gap-2.5 flex-wrap">
                 <div className="flex flex-col items-start text-left min-w-0">
                   <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">
-                    Локальные данные
+                    {s.localData}
                   </span>
                   <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                    {isLocalDataCleared ? "Кэш и данные очищены" : "Гостевой профиль и кэш"}
+                    {isLocalDataCleared ? s.localDataCleared : s.localDataDesc}
                   </span>
                 </div>
                 {!isResetConfirmOpen && (
@@ -223,7 +226,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     }}
                     className="min-h-[44px] px-3 rounded-neo-control text-[11px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
                   >
-                    Сбросить
+                    {s.reset}
                   </Button>
                 )}
               </div>
@@ -231,7 +234,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
               {isResetConfirmOpen && (
                 <div className="border-t border-white/10 flex items-center justify-between gap-2.5 flex-wrap pt-2.5">
                   <span className="text-[11px] text-rose-300 leading-snug">
-                    Очистить кэш и профиль?
+                    {s.resetConfirm}
                   </span>
                   <div className="flex gap-2 shrink-0">
                     <Button
@@ -243,7 +246,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       }}
                       className="min-h-[44px] min-w-[44px] px-3.5 rounded-neo-control text-[11px] font-bold uppercase tracking-wider touch-manipulation"
                     >
-                      Отмена
+                      {s.cancel}
                     </Button>
                     <Button
                       variant="danger"
@@ -257,7 +260,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       }}
                       className="min-h-[44px] min-w-[44px] px-3.5 rounded-neo-control text-[11px] font-bold uppercase tracking-wider touch-manipulation"
                     >
-                      Сбросить
+                      {s.reset}
                     </Button>
                   </div>
                 </div>
@@ -279,11 +282,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <div className="flex items-center gap-1.5 text-zinc-200 group-hover:text-white">
                   <Icons.MessageSquare className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    Отзыв
+                    {s.feedback}
                   </span>
                 </div>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                  Баги и идеи
+                  {s.feedbackDesc}
                 </span>
               </button>
 
@@ -298,11 +301,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <div className="flex items-center gap-1.5 text-zinc-200 group-hover:text-white">
                   <Icons.Scale className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span className="text-xs font-bold uppercase tracking-wider">
-                    Инфо
+                    {s.info}
                   </span>
                 </div>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                  Права и лицензии
+                  {s.infoDesc}
                 </span>
               </button>
             </div>

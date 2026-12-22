@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from "react";
-import { motion, useMotionValue, useTransform, animate } from "framer-motion";
+import { motion, useReducedMotion, useMotionValue, useTransform, animate } from "framer-motion";
 import { triggerHaptic } from "../utils/haptics";
 import { DEFAULT_BET } from "../constants/gameRules";
 
@@ -23,6 +23,8 @@ export const BiometricSlider = ({
   const trackRef = useRef<HTMLDivElement>(null);
   const handleRef = useRef<HTMLDivElement>(null);
   const prevDisabledRef = useRef(disabled);
+  const reducedMotion = useReducedMotion();
+  const dragged = useRef(false);
   const x = useMotionValue(0);
   // Текст плавно растворяется сразу при начале движения бегунка
   const textOpacity = useTransform(x, [0, 50], [1, 0]);
@@ -47,35 +49,38 @@ export const BiometricSlider = ({
     if (!isTriggered) return;
     if (wasDisabled && !disabled) {
       setIsTriggered(false);
-      animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+      animate(x, 0, reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 28 });
       return;
     }
     if (!disabled) {
       const resetTimer = setTimeout(() => {
         setIsTriggered(false);
-        animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+        animate(x, 0, reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 28 });
       }, 450);
       return () => clearTimeout(resetTimer);
     }
-  }, [disabled, isTriggered, x]);
+  }, [disabled, isTriggered, x, reducedMotion]);
 
   const handleCancel = () => {
     setIsTriggered(false);
-    animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+    animate(x, 0, reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 28 });
     onCancel?.();
+  };
+
+  const activate = () => {
+    if (disabled || isTriggered) return;
+    animate(x, maxDrag, reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 500, damping: 35 });
+    setIsTriggered(true);
+    triggerHaptic("heavy");
+    onTrigger();
   };
 
   const handleDragEnd = () => {
     if (disabled || isTriggered) return;
-    const currentX = x.get();
-
-    if (currentX >= maxDrag * 0.85) {
-      animate(x, maxDrag, { type: "spring", stiffness: 500, damping: 35 });
-      setIsTriggered(true);
-      triggerHaptic("heavy");
-      onTrigger();
+    if (x.get() >= maxDrag * 0.85) {
+      activate();
     } else {
-      animate(x, 0, { type: "spring", stiffness: 400, damping: 28 });
+      animate(x, 0, reducedMotion ? { duration: 0 } : { type: "spring", stiffness: 400, damping: 28 });
     }
   };
 
@@ -85,7 +90,18 @@ export const BiometricSlider = ({
     <div
       ref={trackRef}
       data-testid="quick-play-slider"
-      className={`relative w-full h-11 sm:h-12 md:h-13 rounded-full border transition-colors duration-300 sm:backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
+      role={isSearchingState ? undefined : "button"}
+      tabIndex={isSearchingState ? undefined : 0}
+      onPointerDownCapture={() => { dragged.current = false; }}
+      onClick={(event) => {
+        if (!isSearchingState && (!dragged.current || event.detail === 0)) activate();
+      }}
+      onKeyDown={(event) => {
+        if (isSearchingState || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        if (!event.repeat) activate();
+      }}
+      className={`relative focus-visible:ring-2 motion-reduce:transition-none w-full h-11 sm:h-12 md:h-13 rounded-full border transition-colors duration-300 sm:backdrop-blur-md flex items-center justify-start p-1 select-none overflow-hidden ${
         isSearchingState
           ? "bg-rose-600 border-rose-400/80 shadow-[0_0_25px_rgba(220,38,38,0.7)]"
           : "bg-gradient-to-r from-rose-950/90 via-rose-900/40 to-black/70 border-rose-500/30 shadow-[0_4px_20px_rgba(0,0,0,0.5)]"
@@ -110,7 +126,7 @@ export const BiometricSlider = ({
         </motion.div>
       ) : (
         <div className="absolute inset-0 flex items-center justify-center z-30 font-black text-xs uppercase tracking-widest text-white select-none gap-2 px-12">
-          <svg className="animate-spin h-3.5 w-3.5 text-white shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none">
+          <svg className="animate-spin motion-reduce:animate-none h-3.5 w-3.5 text-white shrink-0 pointer-events-none" viewBox="0 0 24 24" fill="none">
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
           </svg>
@@ -134,10 +150,12 @@ export const BiometricSlider = ({
         drag={isSearchingState ? false : "x"}
         dragConstraints={{ left: 0, right: maxDrag }}
         dragElastic={0.05}
-        dragSnapToOrigin={!isSearchingState}
+        dragSnapToOrigin={!reducedMotion && !isSearchingState}
+        dragMomentum={!reducedMotion}
         style={{ x }}
+        onDragStart={() => { dragged.current = true; }}
         onDragEnd={handleDragEnd}
-        whileTap={!isSearchingState ? { scale: 0.96 } : undefined}
+        whileTap={!reducedMotion && !isSearchingState ? { scale: 0.96 } : undefined}
         className={`w-9 h-9 sm:w-10 sm:h-10 md:w-11 md:h-11 rounded-full border-2 border-rose-500 bg-background-main flex items-center justify-center text-rose-500 z-20 relative shrink-0 transition-shadow duration-300 ${
           isSearchingState
             ? "shadow-[0_0_20px_rgba(255,255,255,0.9)] text-white border-white cursor-default"

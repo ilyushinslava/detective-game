@@ -271,6 +271,7 @@ a,
     -webkit-backdrop-filter: none !important;
   }
 
+  .animate-pulse,
   .animate-liquid {
     animation: none !important;
   }

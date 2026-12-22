@@ -56,8 +56,8 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
           decoding="async"
           className="w-full h-full object-cover object-center opacity-50 scale-100 transition-opacity duration-700"
         />
-        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
-        <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-rose-600/[0.08] blur-3xl" />
+        <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-600/15 hidden sm:block blur-3xl" />
+        <div className="absolute -bottom-24 right-1/4 w-96 h-96 rounded-full bg-rose-600/[0.08] hidden sm:block blur-3xl" />
         <div className="absolute inset-0 bg-gradient-to-t from-background-main via-background-main/50 to-transparent" />
         <div className="absolute inset-0 bg-gradient-to-b from-background-main/85 via-transparent to-background-main" />
         <div className="absolute inset-0 bg-[image:var(--neo-lobby-vignette)] opacity-90" />

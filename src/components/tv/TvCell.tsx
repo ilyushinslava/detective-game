@@ -7,6 +7,9 @@ import { characterHasCoin, characterStatus, isManiacMode, isSecretServiceMode } 
 import { SPY_COLORS, type Character, type GameModeType } from '../../types/game';
 import { TvBoardIcons as Icons } from './TvBoardIcons';
 
+const STAMP_SPRING = { type: 'spring', stiffness: 420, damping: 24, delay: 0.16 } as const;
+const STAMP_FADE = { duration: 0.25, ease: 'easeOut' } as const;
+
 interface TvCellProps {
   char: Character;
   index: number;
@@ -159,7 +162,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       {/* 3. Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
       <div className="flex items-center justify-between p-0.5 sm:p-1.5 z-10 w-full pointer-events-none">
         <span
-          className={`text-[11px] leading-none sm:text-xs 2xl:text-sm font-mono font-bold px-1 sm:px-1.5 py-0.5 rounded-md drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)] ${
+          className={`text-[11px] leading-none sm:text-xs 2xl:text-sm font-mono font-bold px-1 sm:px-1.5 py-0.5 rounded-md [text-shadow:0_1px_2px_rgba(0,0,0,0.9)] ${
             isDead
               ? 'bg-zinc-950/90 text-zinc-500 line-through'
               : isExonerated
@@ -196,11 +199,10 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             <motion.div
               key={`tv_climax_${char.id}_${suspenseStampText}`}
               data-testid="tv-climax-stamp"
-              style={{ willChange: 'transform, opacity' }}
               initial={{ opacity: 0, scale: 2.1, y: '-50%', rotate: -14 }}
               animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
               exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 24, delay: 0.16 }}
+              transition={STAMP_SPRING}
               className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
                 suspenseTone === 'threat' ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
               }`}
@@ -215,11 +217,10 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             <motion.div
               key={`tv_dead_${char.id}`}
               data-testid="tv-eliminated-stamp"
-              style={{ willChange: 'transform, opacity' }}
               initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
               animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
               exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              transition={STAMP_FADE}
               className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
                 char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined)
                   ? 'neo-stamp-band--alibi'
@@ -248,11 +249,10 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_alibi_${char.id}`}
-              style={{ willChange: 'transform, opacity' }}
               initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
               animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
               exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              transition={STAMP_FADE}
               className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
               <span className="neo-stamp-band-text">АЛИБИ</span>
@@ -265,11 +265,10 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           <div className="neo-stamp-band-zone neo-stamp-band-zone--large bottom-[46px]">
             <motion.div
               key={`tv_arrest_${char.id}`}
-              style={{ willChange: 'transform, opacity' }}
               initial={{ opacity: 0, scale: 1.12, y: '-50%', rotate: -6 }}
               animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
               exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-              transition={{ duration: 0.25, ease: 'easeOut' }}
+              transition={STAMP_FADE}
               className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
               <span className="neo-stamp-band-text">АРЕСТОВАН</span>
@@ -282,7 +281,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       <div className="relative sm:absolute inset-x-0 bottom-0 z-10 sm:pt-5 pb-0.5 sm:pb-1.5 px-0.5 sm:px-1 bg-gradient-to-t from-black/95 via-black/80 to-transparent flex items-end justify-center pointer-events-none">
         <span
           title={char.name}
-          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-[11px] sm:text-xs 2xl:text-sm drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] font-sans [overflow-wrap:anywhere] ${
+          className={`block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.15] text-[11px] sm:text-xs 2xl:text-sm [text-shadow:0_1px_2px_rgba(0,0,0,0.95)] font-sans [overflow-wrap:anywhere] ${
             hasCoin && !isDead ? 'pr-4 sm:pr-5' : ''
           }`}
         >
@@ -302,7 +301,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         >
           <svg
             viewBox="0 0 24 24"
-            className="w-4 h-4 sm:w-5 sm:h-5 drop-shadow-[0_1px_3px_rgba(0,0,0,0.85)] filter"
+            className="w-4 h-4 sm:w-5 sm:h-5"
             fill="none"
           >
             <circle cx="12" cy="12" r="9" fill="var(--neo-coin-fill)" stroke="var(--neo-coin-stroke)" strokeWidth="1.5" />

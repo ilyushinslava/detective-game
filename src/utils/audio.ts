@@ -76,11 +76,27 @@ class SoundController {
       const savedSfx = safeLocalStorage.getItem('crime_city_sfx');
       if (savedSfx !== null) this.isSfxEnabled = savedSfx === 'true';
 
-      // Глобальный триггер разблокировки AudioContext при первом касании/клике
-      this.unlockHandler = () => this.unlockAudioContext();
-      for (const event of ['touchstart', 'pointerdown', 'keydown']) {
-        window.addEventListener(event, this.unlockHandler, { passive: true, capture: true });
-      }
+      this.addUnlockListeners();
+      document.addEventListener('visibilitychange', this.recoverContext);
+      window.addEventListener('pageshow', this.recoverContext);
+    }
+  }
+
+  private recoverContext = (): void => {
+    if (!this.ctx) return;
+    if (this.ctx.state === 'running') {
+      this.removeUnlockListeners();
+      return;
+    }
+    this.addUnlockListeners();
+    if (!document.hidden) this.resumeContext();
+  };
+
+  private addUnlockListeners(): void {
+    if (this.unlockHandler) return;
+    this.unlockHandler = () => this.unlockAudioContext();
+    for (const event of ['touchstart', 'pointerdown', 'keydown']) {
+      window.addEventListener(event, this.unlockHandler, { passive: true, capture: true });
     }
   }
 
@@ -98,7 +114,9 @@ class SoundController {
     try {
       const AudioCtx = window.AudioContext || (window as any).webkitAudioContext;
       if (AudioCtx) {
-        this.ctx = new AudioCtx({ latencyHint: 'interactive' });
+        const ctx: AudioContext = new AudioCtx({ latencyHint: 'interactive' });
+        this.ctx = ctx;
+        ctx.onstatechange = this.recoverContext;
       }
     } catch (e) {
       console.warn('[Audio] Web Audio API не поддерживается:', e);
@@ -198,7 +216,7 @@ class SoundController {
       gain?.disconnect();
     };
     const stop = () => {
-      try { source.stop(); } finally { release(); }
+      try { source.stop(); } catch {} finally { release(); }
     };
     try {
       source.connect(gain ?? ctx.destination);
@@ -214,8 +232,8 @@ class SoundController {
 
   public stopJingles(): void {
     for (const type of JINGLE_SOUNDS) this.pending.delete(type);
-    for (const [stop, jingle] of this.active) {
-      if (jingle) stop();
+    for (const stop of [...this.active.keys()]) {
+      if (this.active.get(stop)) stop();
     }
   }
 
@@ -423,7 +441,7 @@ class SoundController {
     this.lastActionSoundTime = -Infinity;
     this.pending.clear();
     this.echoSuppressionUntil.clear();
-    for (const stop of this.active.keys()) stop();
+    for (const stop of [...this.active.keys()]) stop();
   }
 
   public toggleSfx(): boolean {

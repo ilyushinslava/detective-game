@@ -13,6 +13,7 @@ interface DuelCandidatesSheetProps {
   allCharacters: DuelCharacter[];
   history: DuelHistoryEntry[];
   playerRole: Role;
+  selectedId?: string | null;
   onSelectCandidate?: (characterId: string) => void;
 }
 
@@ -31,6 +32,7 @@ export const DuelCandidatesSheet = ({
   allCharacters,
   history,
   playerRole,
+  selectedId,
   onSelectCandidate,
 }: DuelCandidatesSheetProps) => {
   const candidates = useMemo(() => {
@@ -89,7 +91,10 @@ export const DuelCandidatesSheet = ({
                 const num = char.id.replace("c", "").padStart(2, "0");
 
                 return (
-                  <div
+                  <button
+                    type="button"
+                    disabled={!onSelectCandidate}
+                    aria-pressed={selectedId === char.id}
                     key={char.id}
                     onClick={() => {
                       if (onSelectCandidate) {
@@ -97,7 +102,7 @@ export const DuelCandidatesSheet = ({
                         onClose();
                       }
                     }}
-                    className={`relative aspect-[3/4] rounded-neo-card overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
+                    className={`text-left focus-visible:ring-2 focus-visible:ring-inset relative aspect-[3/4] rounded-neo-card overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
                       onSelectCandidate ? "cursor-pointer hover:border-blue-500/60 hover:shadow-[0_0_15px_rgba(37,99,235,0.25)] transition-[border-color,box-shadow]" : ""
                     }`}
                   >
@@ -114,21 +119,21 @@ export const DuelCandidatesSheet = ({
                         className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500 pointer-events-none"
                       />
                     ) : (
-                      <div className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-[11px]">
+                      <span className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-[11px]">
                         Нет фото
-                      </div>
+                      </span>
                     )}
-                    <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
+                    <span className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
                     
-                    <div className="relative z-10 flex flex-col pointer-events-none">
+                    <span className="relative z-10 flex flex-col pointer-events-none">
                       <span className="text-[11px] font-mono text-blue-300 mb-0.5">
                         #{num}
                       </span>
                       <span className="text-[11px] font-black text-zinc-100 uppercase tracking-wider leading-tight whitespace-normal break-words">
                         {char.name}
                       </span>
-                    </div>
-                  </div>
+                    </span>
+                  </button>
                 );
               })}
             </div>

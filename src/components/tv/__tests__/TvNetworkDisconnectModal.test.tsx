@@ -76,6 +76,13 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
 
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onCancelMock).toHaveBeenCalledTimes(2);
+    for (const keyCode of [23, 66]) {
+      expect(fireEvent.keyDown(cancelBtn, { keyCode })).toBe(true);
+    }
+    for (const keyCode of [4, 8]) {
+      expect(fireEvent.keyDown(window, { keyCode })).toBe(false);
+    }
+    expect(onCancelMock).toHaveBeenCalledTimes(4);
   });
 
   it('PWA-03: renders reconnect button when onReconnect is provided and invokes it on click', () => {

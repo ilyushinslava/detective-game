@@ -23,7 +23,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex flex-col justify-between bg-background-main text-white select-none p-10 lg:p-16 overflow-hidden font-sans">
+    <div className="tv-root fixed inset-0 z-50 flex flex-col justify-between bg-background-main text-white select-none p-10 lg:p-16 overflow-hidden font-sans">
       {/* Кинематографичный многослойный градиент: от темно-бордового/винного к глубокому угольному */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 

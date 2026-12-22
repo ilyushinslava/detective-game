@@ -226,7 +226,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   }, [playerEntries.length]);
 
   return (
-    <div ref={lobbyRef} className="flex h-[100dvh] w-full flex-col justify-between bg-background-main text-white select-none px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-5 lg:p-6 overflow-hidden font-sans relative box-border">
+    <div ref={lobbyRef} className="tv-root flex h-[100dvh] w-full flex-col justify-between bg-background-main text-white select-none px-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] pb-[max(0.625rem,env(safe-area-inset-bottom))] sm:p-5 lg:p-6 overflow-hidden font-sans relative box-border">
       {/* Глубокий кинематографичный градиент: от темно-бордового к глубокому угольному */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 

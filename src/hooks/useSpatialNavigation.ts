@@ -21,7 +21,7 @@ export function useSpatialNavigation({
 }: SpatialNavigationOptions = {}) {
   const getFocusableElements = useCallback((): HTMLElement[] => {
     const root = containerRef?.current || document;
-    const selector = 'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]:not([disabled]), input:not([disabled]):not([tabindex="-1"]), [role="button"]:not([disabled]):not([tabindex="-1"])';
+    const selector = 'button:not([disabled]):not([tabindex="-1"]), [tabindex="0"]:not([disabled]), textarea:not([disabled]):not([tabindex="-1"]), input:not([disabled]):not([tabindex="-1"]), [role="button"]:not([disabled]):not([tabindex="-1"])';
     const elements = Array.from(root.querySelectorAll<HTMLElement>(selector));
     return elements.filter((el) => {
       const style = window.getComputedStyle(el);
@@ -30,7 +30,7 @@ export function useSpatialNavigation({
         style.visibility !== 'hidden' &&
         style.opacity !== '0' &&
         el.offsetParent !== null &&
-        !el.hasAttribute('disabled')
+        !el.hasAttribute('disabled') && !el.closest('[inert]')
       );
     });
   }, [containerRef]);
@@ -77,7 +77,7 @@ export function useSpatialNavigation({
         }
       }
       const focusables = getFocusableElements();
-      if (focusables.length > 0 && (!document.activeElement || document.activeElement === document.body)) {
+      if (focusables.length > 0 && !focusables.includes(document.activeElement as HTMLElement)) {
         focusables[0].focus({ preventScroll: preventInitialScroll });
         return true;
       }
@@ -100,7 +100,7 @@ export function useSpatialNavigation({
 
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
-      const target = e.target as HTMLElement | null;
+      const target = document.activeElement;
       const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
 
       const isUp = e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19;
@@ -113,26 +113,24 @@ export function useSpatialNavigation({
         return;
       }
 
-      if (isEnter) {
-        const active = document.activeElement as HTMLElement | null;
-        const container = containerRef?.current;
-        if (active && typeof active.click === 'function' && active !== document.body &&
-            (!containerRef || container?.contains(active))) {
-          e.preventDefault();
-          playClickSound();
-          active.click();
-        }
-        return;
-      }
-
-      if (isInput && (isLeft || isRight)) {
-        return;
-      }
+      if (isInput && (e.key === ' ' || isLeft || isRight)) return;
 
       const focusables = getFocusableElements();
-      if (focusables.length === 0) return;
+      if (!focusables.length) return;
+      const currentActive = document.activeElement as HTMLElement;
+      if (!focusables.includes(currentActive)) {
+        e.preventDefault();
+        focusables[0].focus();
+        return;
+      }
 
-      const currentActive = (document.activeElement as HTMLElement) || focusables[0];
+      if (isEnter) {
+        e.preventDefault();
+        playClickSound();
+        currentActive.click();
+        return;
+      }
+
       const currentRect = currentActive.getBoundingClientRect();
       const currentCenterX = currentRect.left + currentRect.width / 2;
       const currentCenterY = currentRect.top + currentRect.height / 2;

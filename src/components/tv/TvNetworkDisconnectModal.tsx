@@ -66,8 +66,8 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
     const blockAllInput = (e: Event) => {
       const target = e.target as HTMLElement | null;
       if (e.type === 'keydown') {
-        const key = (e as KeyboardEvent).key;
-        if (key === 'Escape') {
+        const { key, keyCode } = e as KeyboardEvent;
+        if (key === 'Escape' || keyCode === 4 || keyCode === 8) {
           e.preventDefault();
           e.stopPropagation();
           onCancel?.();
@@ -83,7 +83,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       }
 
       if (target?.closest?.('[data-emergency-exit="true"]') &&
-          (!(e instanceof KeyboardEvent) || e.key === 'Enter' || e.key === ' ')) return;
+          (!(e instanceof KeyboardEvent) || e.key === 'Enter' || e.key === ' ' || e.keyCode === 23 || e.keyCode === 66)) return;
 
       e.preventDefault();
       e.stopPropagation();

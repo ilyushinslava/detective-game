@@ -161,8 +161,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel/60 via-background-main to-background-main overflow-hidden relative w-full max-w-full">
       {/* Фоновые мягкие сферы для сетевого хаба */}
-      <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-600/12 blur-3xl pointer-events-none" />
-      <div className="absolute bottom-0 -right-24 w-80 h-80 rounded-full bg-rose-600/[0.07] blur-3xl pointer-events-none" />
+      <div className="absolute -top-24 -left-24 w-80 h-80 rounded-full bg-blue-600/12 hidden sm:block blur-3xl pointer-events-none" />
+      <div className="absolute bottom-0 -right-24 w-80 h-80 rounded-full bg-rose-600/[0.07] hidden sm:block blur-3xl pointer-events-none" />
 
       <TablesHeader
         onBack={onBack}
@@ -273,7 +273,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
             <div className="neo-dossier-folder neo-dossier-folder--law relative overflow-hidden w-full min-w-0">
               <span className="neo-dossier-folder-spine" />
               <div className="flex-1 min-w-0 w-full p-4 sm:p-5 flex flex-col gap-3 relative">
-                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full blur-2xl pointer-events-none" />
+                <div className="absolute top-0 right-0 w-32 h-32 bg-blue-500/10 rounded-full hidden sm:block blur-2xl pointer-events-none" />
 
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div className="w-8 h-8 rounded-xl bg-blue-500/15 border border-blue-500/30 flex items-center justify-center text-blue-400 shrink-0">

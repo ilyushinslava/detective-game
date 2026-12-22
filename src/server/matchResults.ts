@@ -1,3 +1,7 @@
+import type { RecoveredMatch } from "../types/profile";
+
+export type { RecoveredMatch };
+
 export type MatchDeliveryFormat = "standalone_online" | "standalone_rematch";
 
 export interface MatchResult {
@@ -38,7 +42,3 @@ export type MatchIdentity =
   | { status: "verified"; profileId: string; expiresAt: number }
   | { status: "guest" | "invalid" | "unavailable" };
 export type VerifyMatchIdentity = (token: string, signal?: AbortSignal) => Promise<MatchIdentity>;
-
-export type RecoveredMatch = Omit<MatchResult, "seats" | "startedAt" | "format"> & {
-  seat: Omit<MatchResult["seats"][number], "keyHash">;
-};

@@ -84,7 +84,7 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
         skipWaiting: false,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,mp3,wav,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,wav,woff2}"],
         globIgnores: ["**/og-image.png", "**/design-preview.html"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией
@@ -102,6 +102,20 @@ export default defineConfig(({ mode }) => {
             urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:api|parties|party|ws|health|rooms)(?:\/|$|\?)/,
             handler: "NetworkOnly",
           },
+          {
+            urlPattern: /\.mp3(?:\?.*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "audio-sfx-cache",
+              expiration: {
+                maxEntries: 64,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
         ],
       },
     }),
@@ -117,7 +131,8 @@ export default defineConfig(({ mode }) => {
       resolveDependencies: (_filename, deps) => {
         return deps.filter(
           (dep) =>
-            !dep.includes('tv-party') &&
+            !dep.includes('tv-display') &&
+            !dep.includes('tv-controller') &&
             !dep.includes('vendor-qr-scanner') &&
             !dep.includes('RulesModal') &&
             !dep.includes('TutorialScreen') &&
@@ -149,16 +164,24 @@ export default defineConfig(({ mode }) => {
           }
           if (
             id.includes('node_modules/qrcode.react') ||
-            id.includes('src/components/tv/') ||
-            (id.includes('src/components/controller/') && !id.includes('DetectiveNotebookModal'))
+            id.includes('src/components/tv/')
           ) {
-            return 'tv-party';
+            return 'tv-display';
+          }
+          if (
+            id.includes('src/components/controller/') &&
+            !id.includes('DetectiveNotebookModal')
+          ) {
+            return 'tv-controller';
           }
           if (id.includes('src/components/ui/Icons') || id.includes('src/components/ui/ActionIcons')) {
             return 'icons';
           }
           if (
             id.includes('src/components/CharacterCard') ||
+            id.includes('src/components/CaseChronicle') ||
+            id.includes('src/components/board/ShiftTrailCell') ||
+            id.includes('src/hooks/useWakeLock') ||
             id.includes('src/constants/') ||
             id.includes('src/utils/')
           ) {

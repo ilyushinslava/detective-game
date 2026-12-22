@@ -1,5 +1,5 @@
 import type { MatchHistoryEntry, UserProfile } from "../types/profile";
-import type { RecoveredMatch } from "../server/matchResults";
+import type { RecoveredMatch } from "../types/profile";
 import { calculateMatchCashReward, calculateMmrDelta, getLocalMatchRank } from "./matchRewards";
 import { evaluateAchievements } from "./achievementEngine";
 

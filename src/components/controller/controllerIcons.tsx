@@ -76,4 +76,10 @@ export const ControllerIcons = {
       <path d="M10 15V9.5a2.5 2.5 0 1 1 4 0V15" />
     </svg>
   ),
+  Lock: ({ className = 'w-3.5 h-3.5' }: { className?: string }) => (
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className={className}>
+      <rect x="4" y="11" width="16" height="10" rx="2" />
+      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+    </svg>
+  ),
 };

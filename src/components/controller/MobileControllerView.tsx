@@ -247,54 +247,76 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
     Boolean(myCharacter && !isPeekingCharacter && !gameState.winner)
   );
 
-  // Обновление и трансляция подсветки линии на ТВ
+  // Обновление и трансляция подсветки линии на ТВ с сетевой экономией
   const updateLinePreview = (
     line: { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null,
-    options?: { silent?: boolean }
+    options?: { silent?: boolean; kind?: 'LINE' | 'SHIFT' | 'CLEAR' }
   ) => {
     if (!options?.silent) {
       triggerHaptic('light');
     }
     onSelectLinePreview?.(line);
+    if (!line || options?.kind === 'CLEAR') {
+      onDispatchAction({
+        type: 'LINE_PREVIEW',
+        payload: { line: null },
+      });
+      return;
+    }
+    const kind = options?.kind ?? (line.direction ? 'SHIFT' : 'LINE');
+    if (kind === 'SHIFT') {
+      onDispatchAction({
+        type: 'PREVIEW_SHIFT',
+        payload: { type: line.type, index: line.index, direction: line.direction },
+      });
+      return;
+    }
     onDispatchAction({
       type: 'LINE_PREVIEW',
       payload: { line },
-    });
-    onDispatchAction({
-      type: 'PREVIEW_SHIFT',
-      payload: line ? { type: line.type, index: line.index, direction: line.direction } : null,
     });
   };
 
   const handleResetShift = () => {
     setShiftStep('IDLE');
-    updateLinePreview(null);
+    updateLinePreview(null, { silent: true, kind: 'CLEAR' });
   };
 
   // Проверка правила Anti-Undo для конкретного направления
-  const isDirUndo = (dir: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN') => {
+  const isDirUndo = (
+    dir: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN',
+    explicitLine?: { type: 'ROW' | 'COL'; index: number }
+  ) => {
     if (!gameState.lastShift) return false;
+    const axis = explicitLine?.type ?? selectedAxis;
+    const index = explicitLine?.index ?? selectedIndex;
     const direction = (dir === 'LEFT' || dir === 'UP') ? 'BACKWARD' : 'FORWARD';
     return (
-      gameState.lastShift.type === selectedAxis &&
-      gameState.lastShift.index === selectedIndex &&
+      gameState.lastShift.type === axis &&
+      gameState.lastShift.index === index &&
       gameState.lastShift.direction !== direction
     );
   };
 
-  // Немедленное выполнение маневра по нажатию стрелки направления (Этап 2)
-  const handleExecuteShift = (dir: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN') => {
+  // Немедленное выполнение маневра по завершении свайпа
+  const handleExecuteShift = (
+    dir: 'LEFT' | 'RIGHT' | 'UP' | 'DOWN',
+    explicitLine?: { type: 'ROW' | 'COL'; index: number }
+  ) => {
+    if (isAwaitingTurnEnd || isSubmittingAction) return;
+    const axis = explicitLine?.type ?? selectedAxis;
+    const index = explicitLine?.index ?? selectedIndex;
     playLocalSound('slide');
     triggerHaptic('success');
     const direction = (dir === 'LEFT' || dir === 'UP') ? 'BACKWARD' : 'FORWARD';
 
     // После SHIFT_BOARD очередь уже принадлежит следующему игроку.
-    updateLinePreview(null);
+    updateLinePreview(null, { silent: true, kind: 'CLEAR' });
     onDispatchAction({
       type: 'SHIFT_BOARD',
       payload: {
-        shiftType: selectedAxis,
-        index: selectedIndex,
+        shiftType: axis,
+        index,
         direction,
       },
     });
@@ -608,14 +630,16 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           onFlashErrorTarget={flashErrorTarget}
         />
 
-        {/* Компактная панель маневра (Вариант Б) */}
+        {/* Тактическая панель манёвра (Рельсы / Перекрёсток) */}
         <ControllerShiftPanel
           shiftStep={shiftStep}
           selectedAxis={selectedAxis}
           selectedIndex={selectedIndex}
           selectedDir={selectedDir}
           boardSize={boardSize}
+          lastShift={gameState.lastShift}
           isUndoMove={isUndoMove}
+          isSubmitting={isAwaitingTurnEnd || isSubmittingAction}
           setShiftStep={setShiftStep}
           setSelectedAxis={setSelectedAxis}
           setSelectedIndex={setSelectedIndex}

@@ -241,6 +241,7 @@ describe("MobileControllerView Component", () => {
   });
 
   it("dispatches canonical SHIFT_BOARD with BACKWARD direction when shifting left", () => {
+    window.localStorage.clear();
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
     const dispatchSpy = vi.fn();
@@ -253,16 +254,14 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    // Click on Shift action button
+    // Открываем панель манёвра (по умолчанию — «Рельсы», ось «РЯД»)
     const shiftButton = screen.getByRole("button", { name: /Маневр/i });
     fireEvent.click(shiftButton);
 
-    // Этап 1: Select ROW & Row 1 (Ряд #1)
-    fireEvent.click(screen.getByText(/Горизонталь/i));
-    fireEvent.click(screen.getByText(/РЯД #1/i));
-
-    // Этап 2: Select Direction Left (Влево) -> маневр немедленно выполняется в 1 клик
-    fireEvent.click(screen.getByText(/ВЛЕВО/i));
+    const row0Track = screen.getByTestId("shift-rail-track-0");
+    fireEvent.pointerDown(row0Track, { pointerId: 1, clientX: 140, clientY: 24, button: 0 });
+    fireEvent.pointerMove(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
+    fireEvent.pointerUp(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
 
     expect(dispatchSpy).toHaveBeenLastCalledWith({
       type: "SHIFT_BOARD",
@@ -274,7 +273,8 @@ describe("MobileControllerView Component", () => {
     });
   });
 
-  it("dispatches PREVIEW_SHIFT when line is selected in step 2", () => {
+  it("dispatches LINE_PREVIEW on pointerdown and PREVIEW_SHIFT when dragging rail track", () => {
+    window.localStorage.clear();
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
     const dispatchSpy = vi.fn();
@@ -289,28 +289,36 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    // Этап 1: open wizard and select COL (Вертикаль)
+    // Открываем панель и переключаем ось на СТОЛБЕЦ
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    fireEvent.click(screen.getByText(/Вертикаль/i));
+    fireEvent.click(screen.getByTestId("shift-axis-col"));
 
-    // Select Column 3 (Столбец #3)
-    fireEvent.click(screen.getByText(/СТОЛБЕЦ #3/i));
+    const col2Track = screen.getByTestId("shift-rail-track-2");
+    fireEvent.pointerDown(col2Track, { pointerId: 1, clientX: 24, clientY: 120, button: 0 });
 
     expect(dispatchSpy).toHaveBeenCalledWith({
-      type: "PREVIEW_SHIFT",
-      payload: {
-        type: "COL",
-        index: 2,
-        direction: undefined,
-      },
+      type: "LINE_PREVIEW",
+      payload: { line: { type: "COL", index: 2 } },
     });
     expect(previewSpy).toHaveBeenCalledWith({
       type: "COL",
       index: 2,
     });
+
+    // Потягивание вниз включает PREVIEW_SHIFT
+    fireEvent.pointerMove(col2Track, { pointerId: 1, clientX: 24, clientY: 145 });
+    expect(dispatchSpy).toHaveBeenCalledWith({
+      type: "PREVIEW_SHIFT",
+      payload: {
+        type: "COL",
+        index: 2,
+        direction: "FORWARD",
+      },
+    });
   });
 
-  it("supports back button navigation across wizard steps", () => {
+  it("closes shift panel and cancels preview on cancel button click", () => {
+    window.localStorage.clear();
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
 
@@ -322,52 +330,50 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    // Open shift panel -> Этап 1
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    expect(screen.getByText(/ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА/i)).toBeDefined();
+    expect(screen.getByTestId("controller-shift-panel")).toBeDefined();
+    expect(screen.getByTestId("shift-mode-tab-rails")).toBeDefined();
+    expect(screen.getByTestId("shift-mode-tab-crosshair")).toBeDefined();
 
-    // Select Row 1 -> Этап 2
-    fireEvent.click(screen.getByText(/РЯД #1/i));
-    expect(screen.getByText(/ЭТАП 2 • НАПРАВЛЕНИЕ ДЛЯ РЯДА #1/i)).toBeDefined();
-
-    // Go back to Этап 1
-    fireEvent.click(screen.getByRole("button", { name: /К выбору линии/i }));
-    expect(screen.getByText(/ЭТАП 1 • ВЫБЕРИТЕ ЛИНИЮ ДЛЯ МАНЕВРА/i)).toBeDefined();
-
-    // Cancel -> returns to main screen
-    fireEvent.click(screen.getByRole("button", { name: /Назад к пульту/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Отмена/i }));
+    expect(screen.queryByTestId("controller-shift-panel")).toBeNull();
     expect(screen.getByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeDefined();
   });
 
-  it("disables confirmation button and displays warning on Anti-Undo move", () => {
+  it("blocks Anti-Undo rail gesture and displays Anti-Undo seal", () => {
+    window.localStorage.clear();
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
-    // Opponent last shifted ROW 0 FORWARD
+    // Opponent last shifted ROW 0 FORWARD -> LEFT is blocked
     state.lastShift = {
       type: "ROW",
       index: 0,
       direction: "FORWARD",
     };
+    const dispatchSpy = vi.fn();
 
     render(
       <MobileControllerView
         gameState={state}
         playerRole="KILLER"
-        onDispatchAction={vi.fn()}
+        onDispatchAction={dispatchSpy}
       />
     );
 
-    // Этап 1: ROW & Row 1 (index 0)
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    fireEvent.click(screen.getByText(/РЯД #1/i));
+    expect(screen.getByTestId("shift-rail-anti-undo-0-LEFT")).toBeDefined();
 
-    // Этап 2: Direction screen displays Anti-Undo warning and disables LEFT button
-    expect(screen.getByText(/Anti-Undo: ход отменяет предыдущий маневр соперника/i)).toBeDefined();
-    const leftButton = screen.getByRole("button", { name: /ВЛЕВО/i });
-    expect(leftButton).toHaveProperty("disabled", true);
+    const row0Track = screen.getByTestId("shift-rail-track-0");
+    fireEvent.pointerDown(row0Track, { pointerId: 1, clientX: 140, clientY: 24, button: 0 });
+    fireEvent.pointerMove(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
+    expect(row0Track.getAttribute("data-blocked")).toBe("true");
+    fireEvent.pointerUp(row0Track, { pointerId: 1, clientX: 80, clientY: 24 });
+
+    expect(dispatchSpy).not.toHaveBeenCalledWith(expect.objectContaining({ type: "SHIFT_BOARD" }));
   });
 
   it("locks controller into waiting screen immediately after shift execution (Step 6)", () => {
+    window.localStorage.clear();
     const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
     state.currentTurn = "KILLER";
 
@@ -379,10 +385,12 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    // Execute valid shift (Этап 1: линия -> Этап 2: стрелка с мгновенным выполнением)
+    // Выполняем сдвиг ряда #2 вправо свайпом по дорожке
     fireEvent.click(screen.getByRole("button", { name: /Маневр/i }));
-    fireEvent.click(screen.getByText(/РЯД #2/i));
-    fireEvent.click(screen.getByText(/ВПРАВО/i));
+    const row1Track = screen.getByTestId("shift-rail-track-1");
+    fireEvent.pointerDown(row1Track, { pointerId: 1, clientX: 100, clientY: 24, button: 0 });
+    fireEvent.pointerMove(row1Track, { pointerId: 1, clientX: 160, clientY: 24 });
+    fireEvent.pointerUp(row1Track, { pointerId: 1, clientX: 160, clientY: 24 });
 
     // Controller should instantly show waiting screen with live TV sync status
     expect(screen.getByRole("heading", { name: /ОЖИДАНИЕ/i })).toBeDefined();

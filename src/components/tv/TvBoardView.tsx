@@ -613,86 +613,150 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               showRejectNotice={showRejectNotice}
             />
 
-            <div className="relative w-full h-full">
-              <TvBoardGridOverlays
-                activeSuspenseClimax={activeSuspenseClimax}
-                selectedLine={selectedLine}
-                showShiftPreviewBackward={showShiftPreviewBackward}
-                showShiftPreviewForward={showShiftPreviewForward}
-                selectedLineDir={selectedLineDir}
-                boardSize={boardSize}
-              />
-
+            <div className="grid grid-cols-[20px_minmax(0,1fr)] sm:grid-cols-[24px_minmax(0,1fr)] grid-rows-[20px_minmax(0,1fr)] sm:grid-rows-[24px_minmax(0,1fr)] gap-1 sm:gap-1.5 w-full h-full">
+              {/* Номера столбцов 1..N по верхнему краю поля */}
               <div
-                className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
-                style={{
-                  gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
-                  gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
-                }}
+                data-testid="tv-board-col-indices"
+                aria-hidden="true"
+                className="col-start-2 row-start-1 grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full pointer-events-none select-none"
+                style={{ gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))` }}
               >
-                {flatCards.map((char, index) => {
-                  const row = Math.floor(index / boardSize);
-                  const col = index % boardSize;
-                  const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
-                  const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
-                  const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
-                  const active = isActiveCharacter(char);
-                  const inRadarArea = active && isRadarCell(row, col);
-                  const inRadarCenter = active && isRadarCenter(row, col);
-                  const isWrappingCell = Boolean(
-                    gameState?.lastShift &&
-                      ((gameState.lastShift.type === "ROW" &&
-                        gameState.lastShift.index === row &&
-                        (gameState.lastShift.direction === "FORWARD" ? col === 0 : col === boardSize - 1)) ||
-                       (gameState.lastShift.type === "COL" &&
-                        gameState.lastShift.index === col &&
-                        (gameState.lastShift.direction === "FORWARD" ? row === 0 : row === boardSize - 1)))
+                {Array.from({ length: boardSize }, (_, idx) => {
+                  const isActiveCol = Boolean(
+                    !activeSuspenseClimax &&
+                    selectedLine?.type === 'COL' &&
+                    selectedLine.index === idx
                   );
-                  const cellZIndex = isSuspenseSpotlight
-                    ? "z-40"
-                    : isSuspenseDimmed
-                      ? "z-0"
-                      : isWrappingCell
-                        ? "z-0"
-                        : isLineActive
-                          ? "z-30"
-                          : inRadarCenter
-                            ? "z-board-overlay"
-                            : inRadarArea
-                              ? "z-20"
-                              : "z-10";
-
                   return (
-                    <motion.div
-                      key={char.id || `cell_${index}`}
-                      layout
-                      style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
-                      animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
-                      transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
-                      className={`w-full h-full relative ${cellZIndex}`}
+                    <div
+                      key={`tv-col-idx-${idx}`}
+                      data-active={isActiveCol ? 'true' : 'false'}
+                      className={`flex items-center justify-center rounded-md font-mono text-[11px] sm:text-xs font-bold border ${
+                        isActiveCol
+                          ? 'bg-[#2563EB] text-white border-blue-300/80 shadow-[0_0_12px_rgba(37,99,235,0.85)]'
+                          : selectedLine
+                            ? 'bg-[#0E1117]/90 text-zinc-200 border-white/15'
+                            : 'bg-[#07080B]/80 text-zinc-400 border-white/10'
+                      }`}
                     >
-                      <TvCell
-                        char={char}
-                        index={index}
-                        isLineActive={isLineActive}
-                        inRadarCenter={inRadarCenter}
-                        inRadarArea={inRadarArea}
-                        isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
-                        isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
-                        mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
-                        boardSize={boardSize}
-                        row={row}
-                        col={col}
-                        isError={char.id === errorCardId}
-                        shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
-                        isSuspenseSpotlight={isSuspenseSpotlight}
-                        isSuspenseDimmed={isSuspenseDimmed}
-                        suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
-                        suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
-                      />
-                    </motion.div>
+                      {idx + 1}
+                    </div>
                   );
                 })}
+              </div>
+
+              {/* Номера строк 1..N по левому краю поля */}
+              <div
+                data-testid="tv-board-row-indices"
+                aria-hidden="true"
+                className="col-start-1 row-start-2 grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full pointer-events-none select-none"
+                style={{ gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))` }}
+              >
+                {Array.from({ length: boardSize }, (_, idx) => {
+                  const isActiveRow = Boolean(
+                    !activeSuspenseClimax &&
+                    selectedLine?.type === 'ROW' &&
+                    selectedLine.index === idx
+                  );
+                  return (
+                    <div
+                      key={`tv-row-idx-${idx}`}
+                      data-active={isActiveRow ? 'true' : 'false'}
+                      className={`flex items-center justify-center rounded-md font-mono text-[11px] sm:text-xs font-bold border ${
+                        isActiveRow
+                          ? 'bg-[#2563EB] text-white border-blue-300/80 shadow-[0_0_12px_rgba(37,99,235,0.85)]'
+                          : selectedLine
+                            ? 'bg-[#0E1117]/90 text-zinc-200 border-white/15'
+                            : 'bg-[#07080B]/80 text-zinc-400 border-white/10'
+                      }`}
+                    >
+                      {idx + 1}
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="col-start-2 row-start-2 relative w-full h-full">
+                <TvBoardGridOverlays
+                  activeSuspenseClimax={activeSuspenseClimax}
+                  selectedLine={selectedLine}
+                  showShiftPreviewBackward={showShiftPreviewBackward}
+                  showShiftPreviewForward={showShiftPreviewForward}
+                  selectedLineDir={selectedLineDir}
+                  boardSize={boardSize}
+                />
+
+                <div
+                  className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
+                  style={{
+                    gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
+                    gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
+                  }}
+                >
+                  {flatCards.map((char, index) => {
+                    const row = Math.floor(index / boardSize);
+                    const col = index % boardSize;
+                    const isSuspenseSpotlight = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId === char.id);
+                    const isSuspenseDimmed = Boolean(activeSuspenseClimax && activeSuspenseClimax.targetId !== char.id);
+                    const isLineActive = !activeSuspenseClimax && isLineSelected(row, col);
+                    const active = isActiveCharacter(char);
+                    const inRadarArea = active && isRadarCell(row, col);
+                    const inRadarCenter = active && isRadarCenter(row, col);
+                    const isWrappingCell = Boolean(
+                      gameState?.lastShift &&
+                        ((gameState.lastShift.type === "ROW" &&
+                          gameState.lastShift.index === row &&
+                          (gameState.lastShift.direction === "FORWARD" ? col === 0 : col === boardSize - 1)) ||
+                         (gameState.lastShift.type === "COL" &&
+                          gameState.lastShift.index === col &&
+                          (gameState.lastShift.direction === "FORWARD" ? row === 0 : row === boardSize - 1)))
+                    );
+                    const cellZIndex = isSuspenseSpotlight
+                      ? "z-40"
+                      : isSuspenseDimmed
+                        ? "z-0"
+                        : isWrappingCell
+                          ? "z-0"
+                          : isLineActive
+                            ? "z-30"
+                            : inRadarCenter
+                              ? "z-board-overlay"
+                              : inRadarArea
+                                ? "z-20"
+                                : "z-10";
+
+                    return (
+                      <motion.div
+                        key={char.id || `cell_${index}`}
+                        layout
+                        style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
+                        animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
+                        transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
+                        className={`w-full h-full relative ${cellZIndex}`}
+                      >
+                        <TvCell
+                          char={char}
+                          index={index}
+                          isLineActive={isLineActive}
+                          inRadarCenter={inRadarCenter}
+                          inRadarArea={inRadarArea}
+                          isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
+                          isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
+                          mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
+                          boardSize={boardSize}
+                          row={row}
+                          col={col}
+                          isError={char.id === errorCardId}
+                          shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
+                          isSuspenseSpotlight={isSuspenseSpotlight}
+                          isSuspenseDimmed={isSuspenseDimmed}
+                          suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
+                          suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
+                        />
+                      </motion.div>
+                    );
+                  })}
+                </div>
               </div>
             </div>
           </div>

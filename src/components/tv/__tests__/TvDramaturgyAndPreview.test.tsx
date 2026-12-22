@@ -146,10 +146,13 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
     const state = createInitialState('MANIAC_VS_OPERATIVE', 'ONLINE', 'KILLER');
     state.lastShift = null;
 
-    // 1. Выбран ряд #2 без явного направления — видны обе стрелки (влево и вправо)
+    // 1. Выбран ряд #2 без явного направления — видны обе стрелки (влево и вправо) и подсвечен номер ряда 2
     const { rerender } = render(
       <TvBoardView gameState={state} selectedLine={{ type: 'ROW', index: 1 }} />
     );
+    expect(screen.getByTestId('tv-board-row-indices').children).toHaveLength(5);
+    expect(screen.getByTestId('tv-board-col-indices').children).toHaveLength(5);
+    expect(screen.getByTestId('tv-board-row-indices').children[1].getAttribute('data-active')).toBe('true');
     expect(screen.getByTestId('tv-shift-preview-arrows')).toBeDefined();
     expect(screen.getByTestId('tv-shift-preview-arrow-left')).toBeDefined();
     expect(screen.getByTestId('tv-shift-preview-arrow-right')).toBeDefined();

@@ -5,9 +5,33 @@ export function createMatchOps({
 }) {
   const { isKnownMode, normalizeRole } = rewards;
 
+  function reservation(matchId, seat) {
+    const tx = stmts.findLedgerTx.get(`stake:${matchId}:${seat.seatNo}`);
+    return tx?.kind === 'RESERVE_BET' && tx.profile_id === seat.profileId ? -tx.amount : 0;
+  }
+
+  function getReservedPot({ matchId, seats, winnerRole }) {
+    if (!winnerRole || winnerRole === 'DRAW' || seats.length < 2 ||
+        seats.filter(s => s.outcome === 'win').length !== 1 ||
+        seats.some(s => !s.profileId || !['win', 'loss'].includes(s.outcome)) ||
+        new Set(seats.map(s => s.profileId)).size !== seats.length ||
+        new Set(seats.map(s => s.seatNo)).size !== seats.length) return 0;
+    const stake = reservation(matchId, seats[0]);
+    if (!stake || stake * seats.length > 10_000 || seats.some(seat =>
+      reservation(matchId, seat) !== stake || stmts.findLedgerTx.get(`refund_${matchId}_${seat.seatNo}`)
+    )) return 0;
+    return stake * seats.length;
+  }
+
   return {
-    applyEconomyAction({ sessionToken, playerId, action, amount, txId, verifiedServerReceipt = false } = {}) {
-      const cleanTxId = String(txId || '').trim();
+    paidPot(matchId) {
+      const tx = stmts.findLedgerTx.get(`pot_${matchId}`);
+      return tx?.kind === 'AWARD_POT' ? tx.amount : 0;
+    },
+    refundableStake: reservation,
+    applyEconomyAction({ sessionToken, playerId, action, amount, txId, stakeSeat, verifiedServerReceipt = false } = {}) {
+      const cleanTxId = action === 'RESERVE_BET' && stakeSeat
+        ? `stake:${stakeSeat.matchId}:${stakeSeat.seatNo}` : String(txId || '').trim();
       if (!cleanTxId || cleanTxId.length > 128) {
         return { ok: false, status: 400, error: 'txId обязателен для идемпотентности транзакции' };
       }
@@ -23,6 +47,13 @@ export function createMatchOps({
         }
 
         const row = resolved.row;
+        if (action === 'RESERVE_BET' && (!stakeSeat || stakeSeat.profileId !== row.id ||
+            stakeSeat.amount !== amount || !Number.isSafeInteger(amount))) {
+          return { ok: false, status: 403, error: 'Ставка не соответствует месту активного матча' };
+        }
+        if (action === 'TUTORIAL_REWARD' && /^(stake:|pot_|refund_)/.test(cleanTxId)) {
+          return { ok: false, status: 400, error: 'Служебный идентификатор транзакции' };
+        }
         const existingTx = stmts.findLedgerTx.get(cleanTxId);
         if (existingTx) {
           const value = action === 'TUTORIAL_REWARD' && amount == null ? 500 : Math.round(Number(amount));
@@ -184,11 +215,26 @@ export function createMatchOps({
     },
 
     recordFinalizedServerMatch(matchResult, { isTvParty = false } = {}) {
-      if (!matchResult || !Array.isArray(matchResult.seats) || !matchResult.winnerRole) {
+      if (!matchResult || !Array.isArray(matchResult.seats)) {
         return [];
       }
 
       return transaction(() => {
+        const { matchId } = matchResult;
+        const pot = getReservedPot(matchResult);
+        // При ничьей, отмене или неполном банке возвращаем только реальные списания.
+        if (!pot && !stmts.findLedgerTx.get(`pot_${matchId}`)) {
+          for (const seat of matchResult.seats) {
+            const amount = reservation(matchId, seat);
+            const txId = `refund_${matchId}_${seat.seatNo}`;
+            if (!amount || stmts.findLedgerTx.get(txId)) continue;
+            const row = stmts.findProfileById.get(seat.profileId);
+            const now = new Date().toISOString();
+            stmts.insertLedgerTx.run(txId, row.id, 'REFUND_BET', amount, now);
+            stmts.updateCashAndTutorial.run(row.cash + amount, row.tutorial_reward_claimed, now, row.id);
+          }
+        }
+        if (!matchResult.winnerRole) return [];
         const boundProfileIds = matchResult.seats
           .map((s) => s.profileId)
           .filter(Boolean);
@@ -212,13 +258,13 @@ export function createMatchOps({
             finishedAt: matchResult.finishedAt,
             finishReason: matchResult.reason,
             seatNo: seat.seatNo,
-            matchPot: matchResult.matchPot || 0,
             isOnline: !isTvParty,
             isTvParty: Boolean(isTvParty),
             isFlawless: Boolean(seat.isFlawless),
             resultSource: 'server',
             competitive: !isSelfPlay,
-          });
+          }, pot);
+          if (!applied.ok) throw new Error(applied.error);
           outcomes.push({ seatNo: seat.seatNo, profileId: seat.profileId, ...applied });
         }
         return outcomes;

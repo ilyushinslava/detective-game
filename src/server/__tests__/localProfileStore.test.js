@@ -115,10 +115,15 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
   it("повтор txId требует того же владельца, действия и суммы", () => {
     const first = store.initOrLoadProfile({ playerId: "agent_first_001", agentName: "Первый" });
     const second = store.initOrLoadProfile({ playerId: "agent_second_002", agentName: "Второй" });
-    const tx = { sessionToken: first.sessionToken, action: "RESERVE_BET", amount: 250, txId: "bet-1" };
+    const stakeSeat = { matchId: "m", seatNo: 0, amount: 250, profileId: first.profile.id };
+    const tx = { sessionToken: first.sessionToken, action: "RESERVE_BET", amount: 250, txId: "stake:m:0", stakeSeat };
+    expect(store.applyEconomyAction({ ...tx, stakeSeat: undefined }).status).toBe(403);
     expect(store.applyEconomyAction(tx).ok).toBe(true);
-    expect(store.applyEconomyAction(tx).idempotent).toBe(true);
-    for (const change of [{ sessionToken: second.sessionToken }, { action: "REFUND_BET" }, { amount: 500 }]) {
+    expect(store.applyEconomyAction({ ...tx, txId: "different" }).idempotent).toBe(true);
+    for (const change of [{ sessionToken: second.sessionToken }, { amount: 500 }]) {
+      expect(store.applyEconomyAction({ ...tx, ...change }).status).toBe(403);
+    }
+    for (const change of [{ action: "REFUND_BET" }, { amount: 500, stakeSeat: { ...stakeSeat, amount: 500 } }]) {
       expect(store.applyEconomyAction({ ...tx, ...change }).status).toBe(409);
     }
     expect(store.getProfile({ sessionToken: first.sessionToken }).profile.cash).toBe(first.profile.cash - 250);
@@ -126,6 +131,10 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
   it.each([2, 4, undefined])("возврат за одно место при числе участников %s", async seatCount => {
     const { sessionToken, profile } = store.initOrLoadProfile({ playerId: "refund_agent_01", agentName: "Первый" });
+    if (seatCount) {
+      const stakeSeat = { matchId: "m", seatNo: 0, amount: 150, profileId: profile.id };
+      expect(store.applyEconomyAction({ sessionToken, action: "RESERVE_BET", amount: 150, stakeSeat }).ok).toBe(true);
+    }
     const handler = createProfileHandler({
       profileStore: store, SlidingWindowRateLimiter: class {},
       readJsonBody: async () => ({ action: "REFUND_BET", matchId: "m", seatNo: 0, amount: 9999 }),
@@ -135,7 +144,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     const res = { writeHead(status) { this.status = status; }, end() {} };
     for (let i = 0; i < 2; i++) await handler(req, res, { apiPath: "/api/profile/economy", sessionToken });
     expect(res.status).toBe(seatCount ? 200 : 403);
-    expect(store.getProfile({ sessionToken }).profile.cash).toBe(profile.cash + (seatCount ? 1000 / seatCount : 0));
+    expect(store.getProfile({ sessionToken }).profile.cash).toBe(profile.cash);
   });
 
   it("создаёт профиль агента по playerId и позывному, обновляет публичные поля и блокирует накрутку монет/MMR (403)", () => {
@@ -367,8 +376,12 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(afterP3.stats.wins).toBe(1);
     expect(afterP3.unlockedAchievements).toContain("spy_undercover");
     expect(afterP3.unlockedAchievements).toContain("special_tv_syndicate");
-    // 1500 база + 100 награда за победу + 250 matchPot + награды за достижения
-    expect(afterP3.cash).toBeGreaterThanOrEqual(1850);
+    // Указанный в результате банк без резервов не выплачивается.
+    const { db } = openDatabase(dbPath);
+    try {
+      expect(db.prepare("SELECT count(*) AS n FROM local_reward_ledger WHERE kind = 'AWARD_POT'").get().n).toBe(0);
+    } finally { db.close(); }
+    expect(afterP3.cash).toBe(1500 + outcomes[2].cashAwarded);
   });
 
   it("закрывает IDOR: без sessionToken запрещает чтение, обновление, экономику, матчи и удаление существующего профиля по playerId", () => {
@@ -614,7 +627,8 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
 
   it("запрещает повторную выплату банка (AWARD_POT), чужой seat.profileId и повторное использование места другим профилем", () => {
     const dir = mkdtempSync(resolve(baseTempDir, "seat-guard-"));
-    store = openProfileStore(resolve(dir, "dossier.sqlite"));
+    const dbPath = resolve(dir, "dossier.sqlite");
+    store = openProfileStore(dbPath);
     const ownerA = store.initOrLoadProfile({ playerId: "seat_owner_a", agentName: "Агент Альфа" });
     const ownerB = store.initOrLoadProfile({ playerId: "seat_owner_b", agentName: "Агент Бета" });
     const matchId = "88888888-8888-4888-8888-888888888888";
@@ -689,7 +703,11 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     expect(firstRecord.ok).toBe(true);
     expect(firstRecord.idempotent).toBe(false);
     const cashAfterFirst = firstRecord.profile.cash;
-    expect(cashAfterFirst).toBeGreaterThanOrEqual(1500 + 100 + 300);
+    expect(cashAfterFirst).toBe(1500 + firstRecord.cashAwarded);
+    const { db } = openDatabase(dbPath);
+    try {
+      expect(db.prepare("SELECT count(*) AS n FROM local_reward_ledger WHERE kind = 'AWARD_POT'").get().n).toBe(0);
+    } finally { db.close(); }
 
     // Повторная запись того же места тем же владельцем идемпотентна
     const repeatOwnerA = store.recordMatchResult({

@@ -62,7 +62,7 @@ export function createMatchStats({ stmts, achievements, rewards }) {
     });
   }
 
-  function applyMatchToProfileRow(row, params) {
+  function applyMatchToProfileRow(row, params, reservedPot = 0) {
     const nowIso = params.finishedAt || new Date().toISOString();
     const mode = normalizeMode(params.mode);
     const rawRole = normalizeRole(params.role) || 'DETECTIVE';
@@ -140,12 +140,9 @@ export function createMatchStats({ stmts, achievements, rewards }) {
 
     const resolvedOutcome = isDraw ? 'draw' : isWinner ? 'win' : 'loss';
     const mmrDelta = isDraw || isNonCompetitive ? 0 : calculateMmrDelta(isWinner);
-    const potTxId = hasSeatNo ? `pot_${matchId}_${seatNoInt}` : `pot_${matchId}`;
-    const rawPotBonus =
-      !isNonCompetitive && isWinner
-        ? Math.max(0, Math.min(10_000, Math.round(Number(params.matchPot) || 0)))
-        : 0;
-    const potBonus = rawPotBonus > 0 && !stmts.findLedgerTx.get(potTxId) ? rawPotBonus : 0;
+    const potTxId = `pot_${matchId}`;
+    const potBonus = !isNonCompetitive && isWinner && reservedPot > 0 &&
+      !stmts.findLedgerTx.get(potTxId) ? reservedPot : 0;
     const baseCashReward = isDraw || isNonCompetitive ? 0 : calculateMatchCashReward(isWinner);
     const xpAwarded = isNonCompetitive ? 0 : isDraw ? 15 : isWinner ? 50 : 15;
 

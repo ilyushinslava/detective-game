@@ -127,7 +127,8 @@ export function finishMatch(
     durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (ctx.matchStartedAt ?? finishedAt.getTime())) / 1000)),
     reason,
     winnerRole,
-    matchPot: nextState?.matchPot ?? ctx.state.gameState?.matchPot ?? 0,
+    // Только адаптер с подтверждёнными списаниями может указать ненулевой банк в квитанции.
+    matchPot: 0,
     ...(ctx.matchFormat && ctx.matchStartedAt !== null
       ? { startedAt: new Date(ctx.matchStartedAt).toISOString(), format: ctx.matchFormat }
       : {}),
@@ -203,8 +204,9 @@ export async function claimMatch(
     if (identity.status !== "verified") return respond(401, identity.status);
     const status = await ctx.resultStore.claim(matchId, Number(seatNo), key, identity.profileId);
     return respond(status === "not_found" ? 404 : status === "conflict" ? 409 : 200, status);
-  } catch {
-    return respond(503, "unavailable");
+  } catch (error) {
+    return respond(503, error instanceof Error && "code" in error && error.code === "PROFILE_SYNC_PENDING"
+      ? "profile_sync_pending" : "unavailable");
   }
 }
 
@@ -223,6 +225,9 @@ export async function recoverMatch(
     const result = key && /^[0-9a-f-]{36}$/i.test(matchId) && /^\d{1,2}$/.test(seatNo)
       ? await ctx.resultStore?.recover(matchId, Number(seatNo), key)
       : null;
+    if (result && "profileSync" in result && result.profileSync === "pending") {
+      return Response.json({ code: "PROFILE_SYNC_PENDING", retryable: true }, { status: 503, headers });
+    }
     if (result) return new Response(JSON.stringify(result), { headers });
     // Фоновая проверка не различает отсутствующий и ещё не готовый результат.
     // Прямое получение по ключу сохраняет прежний контракт 404.

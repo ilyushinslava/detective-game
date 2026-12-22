@@ -55,6 +55,7 @@ function getNodeClientIp(req) {
 export function createProfileHandler({
   profileStore,
   matchResults,
+  resolveStakeSeat,
   readJsonBody,
   SlidingWindowRateLimiter,
 }) {
@@ -156,6 +157,9 @@ export function createProfileHandler({
       let verifiedServerReceipt = false;
       let resolvedAmount = body.amount;
       let resolvedTxId = body.txId;
+      const stakeSeat = body.action === 'RESERVE_BET'
+        ? resolveStakeSeat?.(body.matchId, body.seatNo, req.headers['x-match-recovery-key'])
+        : undefined;
 
       if (body.action === 'AWARD_POT') {
         sendJson(
@@ -208,9 +212,7 @@ export function createProfileHandler({
           return;
         }
         const isRefundable = recovered.seat?.outcome === 'annulled' || recovered.seat?.outcome === 'draw';
-        const maxRefund = Number.isInteger(recovered.seatCount) && recovered.seatCount >= 2
-          ? Math.floor((Number(recovered.matchPot) || 0) / recovered.seatCount)
-          : 0;
+        const maxRefund = profileStore.refundableStake(recovered.matchId, recovered.seat);
         if (!isRefundable || maxRefund <= 0) {
           sendJson(
             res,
@@ -231,6 +233,7 @@ export function createProfileHandler({
         action: body.action,
         amount: resolvedAmount,
         txId: resolvedTxId,
+        stakeSeat,
         verifiedServerReceipt,
       });
       sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);

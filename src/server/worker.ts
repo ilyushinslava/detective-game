@@ -93,11 +93,16 @@ export class Main extends Server<Env> {
     table.sockets.delete(conn.id);
     table.game.onClose(conn);
     if (!table.sockets.size) {
-      table.cleanup = setTimeout(() => {
+      const cleanup = () => {
         if (table.sockets.size || this.tables.get(id) !== table) return;
+        if (table.game.hasPendingResult) {
+          table.cleanup = setTimeout(cleanup, EMPTY_ROOM_MS);
+          return;
+        }
         table.game.dispose();
         this.tables.delete(id);
-      }, EMPTY_ROOM_MS);
+      };
+      table.cleanup = setTimeout(cleanup, EMPTY_ROOM_MS);
     }
   }
 }

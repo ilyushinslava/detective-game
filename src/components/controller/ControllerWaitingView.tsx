@@ -179,6 +179,16 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           <div className="absolute inset-0 flex items-center justify-center">
             <div className="h-full w-px bg-white/5" />
           </div>
+          <div
+            aria-hidden="true"
+            data-testid="waiting-radar-sweep"
+            className="pointer-events-none absolute inset-0 rounded-full animate-[spin_5s_linear_infinite] motion-reduce:animate-none"
+            style={{
+              background: isKiller
+                ? "conic-gradient(from 0deg, transparent 0deg, transparent 275deg, rgba(225, 29, 72, 0.28) 355deg, rgba(251, 113, 133, 0.65) 360deg)"
+                : "conic-gradient(from 0deg, transparent 0deg, transparent 275deg, rgba(37, 99, 235, 0.28) 355deg, rgba(96, 165, 250, 0.65) 360deg)",
+            }}
+          />
 
           <div
             className={`w-9 h-9 sm:w-12 sm:h-12 rounded-xl bg-zinc-950 border border-white/15 flex items-center justify-center z-10 shadow-2xl ${

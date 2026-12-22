@@ -19,7 +19,7 @@ export const Button = React.forwardRef<HTMLButtonElement, ButtonProps>(({
   ...props
 }, ref) => {
   const baseClasses =
-    'neo-control touch-manipulation h-12 min-h-[44px] min-w-[44px] font-semibold flex items-center justify-center px-4 select-none cursor-pointer enabled:active:scale-[0.98] disabled:cursor-not-allowed';
+    'neo-control touch-manipulation h-12 min-h-[44px] min-w-[44px] font-semibold flex items-center justify-center px-4 select-none cursor-pointer enabled:active:scale-[0.98] disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-2 focus-visible:ring-offset-background-main';
 
   const variantClasses: Record<ButtonVariant, string> = {
     'primary': 'neo-button-primary',

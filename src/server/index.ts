@@ -97,23 +97,6 @@ export { normalizeMorse };
 export { EMPTY_ROOM_MS, DISCONNECT_GRACE_PERIOD_MS };
 export { pickRandomSpyIdentity };
 
-/**
- * Пространственные действия, которые обязаны изменить состояние игры.
- * Если gameReducer вернул тот же объект состояния — действие фактически не применилось
- * (например, цель уже помилована или проверка внутри редьюсера не прошла).
- */
-const SPATIAL_ACTIONS = new Set<string>([
-  "KILL_CHARACTER",
-  "TARGET_KILL",
-  "ROB_NEIGHBOR",
-  "ROB",
-  "STEAL",
-  "ACCUSE",
-  "ARREST",
-  "CAPTURE_SPY",
-  "INTERROGATE",
-]);
-
 const TV_ALLOWED_ACTIONS = [
   "START_MATCH",
   "CHANGE_SETTINGS",
@@ -196,7 +179,9 @@ export interface ServerRoomState {
 const defer = (fn: () => void) => {
   try {
     fn();
-  } catch (_) {}
+  } catch (err) {
+    console.error("[GameRoomServer] Deferred task failed:", err);
+  }
 };
 
 /**
@@ -1018,6 +1003,7 @@ export default class GameRoomServer implements RoomContext {
         const remainingTvCount = Object.keys(this.state.tvDisplays).length;
         const remainingPlayersCount = Object.keys(this.state.players).length;
         if (this.isTvParty && (this.state.status === "WAITING" || this.state.status === "READY_TO_START")) {
+          clearTimeout(this.tvLobbyDisconnectTimer);
           this.tvLobbyDisconnectTimer = setTimeout(() => this.closeTvLobby(), DISCONNECT_GRACE_PERIOD_MS);
           this.broadcastStatus();
         } else if (remainingTvCount === 0 && remainingPlayersCount === 0) {
@@ -1298,7 +1284,7 @@ export default class GameRoomServer implements RoomContext {
           }
           this.broadcastState();
         }
-      } else if (SPATIAL_ACTIONS.has(action.type)) {
+      } else {
         try {
           sender.send(JSON.stringify({ type: "SYNC_ERROR", reason: "ACTION_NOT_APPLIED", actionType: action.type }));
           sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "ACTION_NOT_APPLIED" }));

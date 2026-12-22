@@ -87,9 +87,7 @@ export function validateAction(
     return { valid: false, reason: "PROHIBITED_ACTION" };
   }
 
-  const isSoloTvPassAndPlay =
-    state.isPassAndPlay === true ||
-    (Object.keys(state.players).length === 1 && Object.keys(state.tvDisplays).length > 0);
+  const isSoloTvPassAndPlay = state.isPassAndPlay === true;
 
   // 1. Проверка очередности хода
   if (!isSoloTvPassAndPlay && player) {
@@ -212,13 +210,15 @@ export function validateAction(
         spatialTargetId === state.gameState.killerSecretId;
     } else if (action.type === "ACCUSE" || action.type === "ARREST") {
       const activeMode = state.gameState.mode || state.mode;
-      allowed = isPoliceAccuseTargetInRange(
-        board,
-        activeMode,
-        state.gameState.detectiveSecretId,
-        state.gameState.uniformedOfficers,
-        spatialTargetId,
-      );
+      allowed = activeMode === "LINE_UP"
+        ? true
+        : isPoliceAccuseTargetInRange(
+            board,
+            activeMode,
+            state.gameState.detectiveSecretId,
+            state.gameState.uniformedOfficers,
+            spatialTargetId,
+          );
     } else if (action.type === "CAPTURE_SPY") {
       const actorSecretId = resolveSpyActorSecretId(state.gameState);
       allowed =

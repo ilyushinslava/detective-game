@@ -76,7 +76,15 @@ export function createProfileHandler({
     }
 
     if (req.method === 'GET' && (apiPath === '/api/profile' || apiPath.startsWith('/api/profile/'))) {
-      const subPath = apiPath === '/api/profile' ? '' : decodeURIComponent(apiPath.slice('/api/profile/'.length));
+      let subPath = '';
+      if (apiPath !== '/api/profile') {
+        try {
+          subPath = decodeURIComponent(apiPath.slice('/api/profile/'.length));
+        } catch {
+          sendJson(res, 400, { ok: false, error: 'Bad Request' }, corsHeaders);
+          return;
+        }
+      }
       if (subPath && subPath.includes('/')) {
         sendJson(res, 404, { ok: false, error: 'Not Found' }, corsHeaders);
         return;

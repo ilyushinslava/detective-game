@@ -5,7 +5,9 @@ import { fileURLToPath } from 'node:url';
 import { dirname } from 'node:path';
 import { loadEnvFiles } from './server-env.mjs';
 
-import { createHttpHelpers, createLocalApiHandler, handlePartyRequest, attachUpgradeHandler } from './server/standalone/httpHelpers.mjs';
+import {
+  createHttpHelpers, createLocalApiHandler, handlePartyRequest, attachUpgradeHandler, parseRequestUrl, sendJson,
+} from './server/standalone/httpHelpers.mjs';
 import { openStorage, createProfileHandler } from './server/standalone/profileRoutes.mjs';
 import {
   createRooms, joinRoom, StandaloneRoomContext, handleMatchResult, handleMatchRecovery, startDelivery,
@@ -66,7 +68,11 @@ const handleLocalApiRequest = createLocalApiHandler({
 });
 
 const server = http.createServer(async (req, res) => {
-  const recoveryUrl = new URL(req.url, 'http://localhost');
+  const recoveryUrl = parseRequestUrl(req, PORT, 'http://localhost');
+  if (!recoveryUrl) {
+    sendJson(res, 400, { ok: false, error: 'Bad Request' });
+    return;
+  }
   if (recoveryUrl.pathname === '/health' && ['GET', 'HEAD', 'OPTIONS'].includes(req.method)) {
     sendHealth(req, res, server, PORT, isCloudSupabaseEnabled, buildApiCorsHeaders);
     return;
@@ -87,14 +93,18 @@ const server = http.createServer(async (req, res) => {
   });
 });
 
-const wss = new WebSocketServer({ noServer: true });
+const WS_MAX_PAYLOAD_BYTES = 512 * 1024;
+const MATCHMAKER_MAX_PAYLOAD_BYTES = 128 * 1024;
+const wss = new WebSocketServer({ noServer: true, maxPayload: WS_MAX_PAYLOAD_BYTES });
 
 attachUpgradeHandler(server, wss, { PORT, isOriginAllowed, resolveAllowedOrigins });
 
 wss.on('connection', (ws, req) => {
-  const hostHeader = req.headers.host || `localhost:${PORT}`;
-  const protocol = req.headers['x-forwarded-proto'] || 'http';
-  const reqUrl = new URL(req.url, `${protocol}://${hostHeader}`);
+  const reqUrl = parseRequestUrl(req, PORT);
+  if (!reqUrl) {
+    ws.close(1008, 'INVALID_URL');
+    return;
+  }
 
   const connId = `conn_${Date.now()}_${Math.random().toString(36).substring(2, 8)}`;
   const connProxy = {
@@ -125,6 +135,15 @@ wss.on('connection', (ws, req) => {
 
     ws.on('message', (data) => {
       try {
+        const rawBytes = typeof data === 'string'
+          ? Buffer.byteLength(data, 'utf-8')
+          : Array.isArray(data)
+            ? data.reduce((sum, buf) => sum + buf.length, 0)
+            : data.byteLength;
+        if (rawBytes > MATCHMAKER_MAX_PAYLOAD_BYTES) {
+          ws.close(1009, 'PAYLOAD_TOO_LARGE');
+          return;
+        }
         const message = typeof data === 'string' ? data : data.toString('utf-8');
         matchmakerServer.onMessage(message, connProxy);
       } catch (err) {
@@ -169,7 +188,12 @@ wss.on('connection', (ws, req) => {
   }
 
   // В: Маршрутизация WebSocket к GameRoom Party
-  const { entry, roomId } = joinRoom(reqUrl, connId, connProxy, getOrCreateRoom);
+  const joined = joinRoom(reqUrl, connId, connProxy, getOrCreateRoom);
+  if (!joined) {
+    ws.close(1008, 'INVALID_ROOM_ID');
+    return;
+  }
+  const { entry, roomId } = joined;
   const { roomCtx, server: roomServer } = entry;
 
   try {

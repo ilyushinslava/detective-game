@@ -302,6 +302,7 @@ export function handlePlayerLeftExplicit(
   const remainingPlayersCount = remainingPlayers.length;
 
   if (remainingPlayersCount === 0) {
+    ctx.clearTurnTimer();
     const hasTv = Object.keys(ctx.state.tvDisplays).length > 0 || Boolean(ctx.tvLobbyDisconnectTimer);
     ctx.state.status = hasTv ? "WAITING" : "EMPTY";
     ctx.state.gameState = null;
@@ -550,6 +551,7 @@ export function handleStartMatch(
     } catch (_err) {}
     return;
   }
+  ctx.pausedByTv = false;
   ctx.state.status = "PLAYING";
   ctx.state.isPassAndPlay = isPassAndPlay;
   const playerKeys = Object.keys(ctx.state.players);
@@ -592,7 +594,8 @@ export function handlePlayerReady(
       if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length > 0) {
         ctx.state.status = "READY_TO_START";
       } else {
-        ctx.state.status = "PLAYING";
+        ctx.pausedByTv = false;
+  ctx.state.status = "PLAYING";
         ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
         publicRoomsRegistry.delete(ctx.getRoomCode());
         // Запускаем серверный таймер хода при переходе в PLAYING по готовности

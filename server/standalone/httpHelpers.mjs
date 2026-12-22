@@ -1,3 +1,31 @@
+const ROOM_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
+
+export function parseRequestUrl(req, port, fallbackOrigin = null) {
+  try {
+    if (fallbackOrigin) {
+      return new URL(req.url || '/', fallbackOrigin);
+    }
+    const hostHeader = req.headers?.host || `localhost:${port}`;
+    const protocol = req.headers?.['x-forwarded-proto'] || 'http';
+    return new URL(req.url || '/', `${protocol}://${hostHeader}`);
+  } catch {
+    return null;
+  }
+}
+
+export function extractValidRoomId(pathname) {
+  const partyMatch = pathname.match(/^\/party\/([^\/]+)/);
+  const partiesMainMatch = pathname.match(/^\/parties\/main\/([^\/]+)/);
+  const rawSegment = partyMatch?.[1] ?? partiesMainMatch?.[1];
+  if (rawSegment === undefined) return 'default';
+  try {
+    const decoded = decodeURIComponent(rawSegment);
+    return ROOM_ID_PATTERN.test(decoded) ? decoded : null;
+  } catch {
+    return null;
+  }
+}
+
 function isSameOrigin(origin, hostHeader) {
   if (!origin || !hostHeader) return false;
   try {
@@ -167,9 +195,11 @@ export async function handlePartyRequest(req, res, recoveryUrl, {
     }
   }
 
-  const hostHeader = req.headers.host || `localhost:${PORT}`;
-  const protocol = req.headers['x-forwarded-proto'] || 'http';
-  const reqUrl = new URL(req.url, `${protocol}://${hostHeader}`);
+  const reqUrl = parseRequestUrl(req, PORT);
+  if (!reqUrl) {
+    sendJson(res, 400, { ok: false, error: 'Bad Request' });
+    return;
+  }
 
   const standardReq = new Request(reqUrl.toString(), {
     method: req.method,
@@ -230,9 +260,12 @@ export function attachUpgradeHandler(server, wss, {
       }
     }
 
-    const hostHeader = req.headers.host || `localhost:${PORT}`;
-    const protocol = req.headers['x-forwarded-proto'] || 'http';
-    const reqUrl = new URL(req.url, `${protocol}://${hostHeader}`);
+    const reqUrl = parseRequestUrl(req, PORT);
+    if (!reqUrl) {
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
+      socket.destroy();
+      return;
+    }
 
     const isPartyPath =
       reqUrl.pathname.startsWith('/party/') ||
@@ -240,6 +273,15 @@ export function attachUpgradeHandler(server, wss, {
 
     if (!isPartyPath) {
       socket.write('HTTP/1.1 404 Not Found\r\n\r\n');
+      socket.destroy();
+      return;
+    }
+
+    const isGameRoomPath =
+      reqUrl.pathname.startsWith('/party/') ||
+      reqUrl.pathname.startsWith('/parties/main/');
+    if (isGameRoomPath && extractValidRoomId(reqUrl.pathname) === null) {
+      socket.write('HTTP/1.1 400 Bad Request\r\n\r\n');
       socket.destroy();
       return;
     }

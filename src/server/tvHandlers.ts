@@ -284,6 +284,7 @@ export function handleTvControlAction(
       return true;
     }
     ctx.clearTurnTimer();
+    ctx.pausedByTv = false;
     ctx.matchStartedAt = null;
     ctx.rematchReady = false;
     ctx.matchId = undefined;

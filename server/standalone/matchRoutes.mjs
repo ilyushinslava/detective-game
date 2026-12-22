@@ -1,5 +1,5 @@
 import { createMatchResultSender, startMatchResultDelivery } from '../../server-match-delivery.mjs';
-import { sendHandlerResponse, sendJson } from './httpHelpers.mjs';
+import { extractValidRoomId, sendHandlerResponse, sendJson } from './httpHelpers.mjs';
 
 export function createRooms({
   GameRoomServer,
@@ -128,13 +128,9 @@ export class StandaloneRoomContext {
 }
 
 export function joinRoom(reqUrl, connId, connProxy, getOrCreateRoom) {
-  let roomId = 'default';
-  const partyMatch = reqUrl.pathname.match(/^\/party\/([^\/]+)/);
-  const partiesMainMatch = reqUrl.pathname.match(/^\/parties\/main\/([^\/]+)/);
-  if (partyMatch) {
-    roomId = decodeURIComponent(partyMatch[1]);
-  } else if (partiesMainMatch) {
-    roomId = decodeURIComponent(partiesMainMatch[1]);
+  const roomId = extractValidRoomId(reqUrl.pathname);
+  if (!roomId) {
+    return null;
   }
 
   const entry = getOrCreateRoom(roomId);

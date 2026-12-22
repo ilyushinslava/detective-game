@@ -229,6 +229,7 @@ export function createMatchOps({
             const txId = `refund_${matchId}_${seat.seatNo}`;
             if (!amount || stmts.findLedgerTx.get(txId)) continue;
             const row = stmts.findProfileById.get(seat.profileId);
+            if (!row) continue;
             const now = new Date().toISOString();
             stmts.insertLedgerTx.run(txId, row.id, 'REFUND_BET', amount, now);
             stmts.updateCashAndTutorial.run(row.cash + amount, row.tutorial_reward_claimed, now, row.id);

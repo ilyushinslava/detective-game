@@ -41,6 +41,9 @@ import { TvBoardSidebar } from './TvBoardSidebar';
 
 // Длительность показа причины отказа действия на ТВ (10-foot UI).
 // Чуть больше, чем на мобильном (5000 мс), чтобы текст успели прочитать с дивана.
+const RESULT_TRANSITION = { duration: 0.35, ease: 'easeOut' } as const;
+const ERROR_TRANSITION = { duration: 0.4 };
+const CELL_TRANSITION = { type: 'spring', bounce: 0.2, duration: 0.5 } as const;
 const TV_REJECT_NOTICE_MS = 5500;
 
 export interface TvBoardViewProps {
@@ -552,7 +555,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       <motion.div
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
+        transition={RESULT_TRANSITION}
         className="w-full h-full"
       >
         <TvVictoryScreen
@@ -735,7 +738,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                             : undefined
                         }
                         animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
-                        transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
+                        transition={char.id === errorCardId ? ERROR_TRANSITION : CELL_TRANSITION}
                         className={`w-full h-full relative ${cellZIndex}`}
                       >
                         <TvCell

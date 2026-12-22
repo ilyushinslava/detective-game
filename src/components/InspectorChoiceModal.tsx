@@ -20,6 +20,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
   selectedId: controlledSelectedId,
   onSelectId,
 }) => {
+  const titleId = React.useId();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [isMinimized, setIsMinimized] = useState(false);
   const [isPassConfirmed, setIsPassConfirmed] = useState(false);
@@ -46,7 +47,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
     <div className="fixed inset-0 z-popover flex flex-col items-center justify-center p-3 sm:p-4 select-none pointer-events-none overflow-hidden">
       {isPVP && !isPassConfirmed ? (
         <div className="absolute inset-0 bg-neo-scrim/90 sm:backdrop-blur-xl flex items-center justify-center p-3 sm:p-4 pointer-events-auto">
-          <div className="w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 text-center flex flex-col justify-between items-center relative overflow-hidden">
+          <div role="dialog" aria-modal="true" aria-labelledby={titleId} className="w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 text-center flex flex-col justify-between items-center relative overflow-hidden">
             <div className="neo-modal-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-y-auto custom-scrollbar">
               <div
@@ -67,7 +68,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                   Секретные данные
                 </span>
               </div>
-              <h2 className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
+              <h2 id={titleId} className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
                 Передайте экран Оперативнику
               </h2>
               <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 uppercase leading-relaxed max-w-xs">
@@ -99,6 +100,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
 
           <div
             aria-hidden={!isMinimized}
+            {...(!isMinimized ? { inert: "" } : {})}
             className={`absolute bottom-8 transition-[transform,opacity] duration-500 ease-out transform pointer-events-auto flex items-center gap-2 ${
               isMinimized ? "translate-y-0 opacity-100" : "translate-y-20 opacity-0 pointer-events-none"
             }`}
@@ -129,7 +131,10 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
 
           <div
             role="dialog"
+            aria-modal="true"
+            aria-labelledby={titleId}
             aria-hidden={isMinimized}
+            {...(isMinimized ? { inert: "" } : {})}
             className={`relative w-full max-w-md h-[min(560px,calc(100dvh-2rem))] neo-modal-dossier rounded-neo-panel p-5 sm:p-6 flex flex-col justify-between text-center overflow-hidden transition-[transform,opacity] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)] transform pointer-events-auto ${
               isMinimized ? "translate-y-[110%] opacity-0" : "translate-y-0 opacity-100"
             }`}
@@ -152,7 +157,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                   Осмотреть поле
                 </button>
               </div>
-              <h2 className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5 shrink-0">
+              <h2 id={titleId} className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5 shrink-0">
                 Выберите тайную личность (1 из 4)
               </h2>
               <p className="text-[11px] font-medium tracking-normal text-zinc-300 mb-4 uppercase shrink-0">

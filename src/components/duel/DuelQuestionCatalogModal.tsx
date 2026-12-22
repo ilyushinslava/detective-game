@@ -163,28 +163,28 @@ export const DuelQuestionCatalogModal = ({
             filteredQuestions.map((q) => {
               const isSelected = pendingQuestionId === q.id;
               return (
-                <div
+                <button type="button" aria-pressed={isSelected}
                   key={q.id}
                   onClick={() => setPendingQuestionId(q.id)}
-                  className={`neo-dossier-folder cursor-pointer transition-[transform,border-color,box-shadow] ${
+                  className={`w-full text-left focus-visible:ring-2 focus-visible:ring-inset neo-dossier-folder cursor-pointer transition-[transform,border-color,box-shadow] ${
                     isSelected
                       ? "neo-dossier-folder--law shadow-[0_0_15px_rgba(37,99,235,0.2)]"
                       : "hover:border-white/25"
                   }`}
                 >
                   {isSelected && <span className="neo-dossier-folder-spine" />}
-                  <div className="flex-1 p-3.5 flex flex-col gap-2 min-w-0">
-                    <div className="flex items-start justify-between gap-3">
+                  <span className="flex-1 p-3.5 flex flex-col gap-2 min-w-0">
+                    <span className="flex items-start justify-between gap-3">
                       <span className={`text-sm font-bold leading-snug ${isSelected ? "text-blue-100" : "text-zinc-200"}`}>
                         {q.text}
                       </span>
                       {isSelected && (
-                        <div className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.8)]">
+                        <span className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.8)]">
                           <Icons.Check />
-                        </div>
+                        </span>
                       )}
-                    </div>
-                    <div className="flex flex-wrap items-center gap-1.5">
+                    </span>
+                    <span className="flex flex-wrap items-center gap-1.5">
                       <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded-neo-badge border border-white/15">
                         {CATEGORY_LABELS[q.category]}
                       </span>
@@ -193,9 +193,9 @@ export const DuelQuestionCatalogModal = ({
                           #{tag}
                         </span>
                       ))}
-                    </div>
-                  </div>
-                </div>
+                    </span>
+                  </span>
+                </button>
               );
             })
           )}

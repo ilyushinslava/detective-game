@@ -464,6 +464,8 @@ export default function App() {
     ? profile.recentMatches?.find(match => match.matchId === activeSeat.matchId && match.seatNo === activeSeat.seatNo)
     : undefined;
 
+  const isTvDisplay = isAndroidTv || clientTypeParam === "TV_DISPLAY" || tvPartyState.startsWith("TV_");
+
   return (
     <MotionConfig reducedMotion="user">
     <BannerViewerProvider>
@@ -484,7 +486,7 @@ export default function App() {
         )}
 
       {/* Анимированный Liquid-фон для всех игровых экранов и режимов (вне Главного меню) */}
-      {!isLobbyOpen && <LiquidBackground />}
+      {!isLobbyOpen && !isTvDisplay && <LiquidBackground />}
 
       <div
         className="w-full max-w-full mx-auto h-full relative flex flex-col overflow-hidden"

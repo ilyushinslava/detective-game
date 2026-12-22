@@ -63,7 +63,7 @@ export function useTvBoardDerivedState({
   const detectiveRoleName = getDetectiveRoleName(gameState?.mode);
 
   const boardSize = gameState?.board?.length || BOARD_GRID_SIZE;
-  const flatCards = (gameState?.board || []).flat();
+  const flatCards = useMemo(() => gameState?.board?.flat() ?? [], [gameState?.board]);
 
   const log = gameState?.log ?? [];
   const initialLogCount = log[1] === "Раунд 1: Первый ход." ? 2 : 0;

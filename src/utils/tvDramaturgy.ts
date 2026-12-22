@@ -1,3 +1,4 @@
+import { triggerHaptic } from './haptics';
 import type { GameState } from '../types/game';
 
 /** Длительность кинематографичной паузы саспенса перед экраном итогов (1.2–1.5 с). */
@@ -158,16 +159,6 @@ export function resolveAccusationSuspenseClimax(params: {
   return null;
 }
 
-/**
- * Безопасный лёгкий виброотклик на мобильном контроллере (если поддерживается браузером).
- */
-export function triggerClimaxVibration(): boolean {
-  try {
-    if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      return Boolean(navigator.vibrate([35, 45, 75]));
-    }
-  } catch {
-    // Игнорируем ограничения WebKit / политику автовоспроизведения
-  }
-  return false;
+export function triggerClimaxVibration(): void {
+  triggerHaptic('heavy');
 }

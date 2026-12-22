@@ -578,6 +578,7 @@ export const DuelScreen = ({
       />
 
       <DuelCandidatesSheet
+        selectedId={accuseTarget?.id}
         isOpen={isCandidatesOpen}
         onClose={() => setIsCandidatesOpen(false)}
         allCharacters={state.board}

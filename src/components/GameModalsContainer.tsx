@@ -184,6 +184,7 @@ export const GameModalsContainer: React.FC<GameModalsContainerProps> = ({
       />
 
       <DuelCandidatesSheet
+        selectedId={selectedId}
         isOpen={isCandidatesSheetOpen}
         onClose={onCloseCandidatesSheet}
         allCharacters={DUEL_CHARACTERS}

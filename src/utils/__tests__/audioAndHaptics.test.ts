@@ -41,6 +41,61 @@ describe("Звуковая система и тактильный отклик (
   });
 
   describe("soundManager", () => {
+    it("повторяет resume после прерывания, возврата на страницу и жеста", async () => {
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const warmedUp = manager.warmedUp;
+      const ctx = {
+        state: "running",
+        onstatechange: () => {},
+        resume: vi.fn().mockRejectedValue(new Error("gesture required")),
+      };
+      vi.stubGlobal("AudioContext", class { constructor() { return ctx; } });
+      try {
+        manager.warmedUp = true;
+        manager.ctx = null;
+        soundManager.unlockAudioContext();
+        ctx.state = "interrupted";
+        ctx.onstatechange();
+        await vi.waitFor(() => expect(manager.resumePending).toBe(false));
+        expect(ctx.resume).toHaveBeenCalledTimes(1);
+        for (const [target, event] of [
+          [document, "visibilitychange"], [window, "pageshow"], [window, "pointerdown"],
+        ] as const) {
+          ctx.resume.mockClear();
+          target.dispatchEvent(new Event(event));
+          expect(ctx.resume).toHaveBeenCalledTimes(1);
+          await vi.waitFor(() => expect(manager.resumePending).toBe(false));
+        }
+        ctx.state = "running";
+        ctx.onstatechange();
+        expect(manager.unlockHandler).toBeNull();
+      } finally {
+        manager.ctx = previous;
+        manager.warmedUp = warmedUp;
+        manager.addUnlockListeners();
+        vi.unstubAllGlobals();
+      }
+    });
+
+    it.each(["stopJingles", "stopAll"] as const)("%s продолжает остановку после InvalidStateError", (method) => {
+      const manager = soundManager as any;
+      const sources = [true, true, false].map((jingle) => {
+        const source = { start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn() };
+        manager.startSource({}, source, jingle);
+        return source;
+      });
+      sources[0].stop.mockImplementation(() => { throw new DOMException("", "InvalidStateError"); });
+      try {
+        soundManager[method]();
+        expect(sources[0].disconnect).toHaveBeenCalledOnce();
+        expect(sources[1].stop).toHaveBeenCalledOnce();
+        expect(sources[2].stop).toHaveBeenCalledTimes(method === "stopAll" ? 1 : 0);
+      } finally {
+        soundManager.stopAll();
+      }
+    });
+
     it("фильтрует тихий тик по SFX, громкости и интервалу 85 мс", () => {
       const start = vi.fn();
       const ramp = vi.fn();

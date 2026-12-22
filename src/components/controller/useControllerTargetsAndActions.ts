@@ -492,9 +492,7 @@ export function useControllerNetworkAndSuspense({
           clearTimeout(suspenseTimerRef.current);
         }
         setSuspenseClimax(climax);
-        if (!triggerClimaxVibration()) {
-          triggerHaptic('medium');
-        }
+        triggerClimaxVibration();
         suspenseTimerRef.current = setTimeout(() => {
           suspenseTimerRef.current = null;
           setSuspenseClimax(null);

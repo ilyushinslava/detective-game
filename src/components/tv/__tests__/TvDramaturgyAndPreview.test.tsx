@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+import { Capacitor } from '@capacitor/core';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
 import { TvBoardView } from '../TvBoardView';
@@ -103,6 +104,7 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
 
   it('на мобильном контроллере вызывает navigator.vibrate и выдерживает паузу саспенса перед экраном итога', () => {
     vi.useFakeTimers();
+    vi.spyOn(Capacitor, 'isPluginAvailable').mockReturnValue(false);
     const vibrateMock = vi.fn(() => true);
     Object.defineProperty(navigator, 'vibrate', {
       value: vibrateMock,
@@ -131,6 +133,7 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
     });
 
     expect(vibrateMock).toHaveBeenCalledTimes(1);
+    expect(vibrateMock).toHaveBeenCalledWith(100);
     expect(screen.getByTestId('controller-suspense-climax')).toBeDefined();
     expect(screen.queryByText(/ВАША ПОБЕДА/i)).toBeNull();
 

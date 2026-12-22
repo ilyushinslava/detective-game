@@ -90,7 +90,6 @@ async function reloadClient(client) {
 async function targetCard(page, card, action) {
   await page.getByTestId("controller-locator").getByRole("button", { name: card.name, exact: true }).tap();
   await button(page, action).tap();
-  await button(page, "Подтвердить").tap();
 }
 
 async function checkResult(tv, players, winner) {
@@ -166,19 +165,23 @@ async function runDuel(tv, players) {
 
 async function shiftLine(page, row, index) {
   await button(page, "Маневр").tap();
-  await button(page, row ? "Горизонталь" : "Вертикаль").tap();
-  await page.getByText((row ? "РЯД #" : "СТОЛБЕЦ #") + (index + 1), { exact: true }).tap();
-  await button(page, row ? "ВПРАВО" : "ВНИЗ").tap();
+  await page.getByTestId(row ? "shift-axis-row" : "shift-axis-col").tap();
+  await page.getByTestId("shift-track-" + index).press(row ? "ArrowRight" : "ArrowDown");
 }
 
 async function runSpies(tv, players) {
   await startMatch(tv, players, "SECRET_SERVICE");
+  const count = players.length;
+  const last = count - 1;
+  const goal = count === 3 ? 4 : 3;
   const agents = players.map((p) => p.connection.state.spies.findIndex((s) => s.secretId));
-  expect(agents).toEqual([0, 1, 2, 3]);
-  expect(tv.connection.state.spyTargetTrophies).toBe(3);
+  expect(agents).toEqual(players.map((_, i) => i));
+  expect(tv.connection.state.spyTargetTrophies).toBe(goal);
 
-  for (let turn = 0; turn < 32; turn++) {
+  for (let turn = 0; turn < 48; turn++) {
     const { board, activeSpyIndex, spies } = tv.connection.state;
+    expect(activeSpyIndex).toBe(turn % count);
+    expect(spies[last].trophies).toBeLessThan(goal);
     expect(spies.every((s) => !s.secretId)).toBe(true);
     const position = (index) => {
       const own = players[index].connection.state.spies;
@@ -187,13 +190,13 @@ async function runSpies(tv, players) {
       const c = board[r].findIndex((card) => card.id === own[index].secretId);
       return { r, c, card: board[r][c] };
     };
-    const agent = position(3);
+    const agent = position(last);
     const victim = position(0);
     const dr = Math.abs(agent.r - victim.r);
     const dc = Math.abs(agent.c - victim.c);
     const page = players[activeSpyIndex].page;
     if (dr <= 1 && dc <= 1) {
-      if (activeSpyIndex === 3) {
+      if (activeSpyIndex === last) {
         await targetCard(page, victim.card, "Разоблачение");
       } else {
         await shiftLine(page, true, board.findIndex((_, i) => i !== agent.r && i !== victim.r));
@@ -204,7 +207,7 @@ async function runSpies(tv, players) {
       await shiftLine(page, true, victim.r);
     }
     for (const client of [tv, ...players]) {
-      await expect.poll(() => client.connection.state.activeSpyIndex).toBe((activeSpyIndex + 1) % 4);
+      await expect.poll(() => client.connection.state.activeSpyIndex).toBe((turn + 1) % count);
     }
     if (turn === 0) {
       await reloadClient(players[1]);
@@ -212,9 +215,9 @@ async function runSpies(tv, players) {
     }
     if (tv.connection.state.winner) break;
   }
-  expect(tv.connection.state.spies.map((s) => s.trophies)).toEqual([0, 0, 0, 3]);
-  await checkResult(tv, players, players[3]);
-  await expect(tv.page.getByRole("heading", { name: /ПОБЕДА/ })).toContainText(tv.connection.state.spies[3].name);
+  expect(tv.connection.state.spies.map((s) => s.trophies)).toEqual(players.map((_, i) => i === last ? goal : 0));
+  await checkResult(tv, players, players[last]);
+  await expect(tv.page.getByRole("heading", { name: /ПОБЕДА/ })).toContainText(tv.connection.state.spies[last].name);
   for (const [index, player] of players.entries()) {
     expect(player.connection.state.mySpyIndex).toBe(index);
     await expect(player.page.getByText(tv.connection.state.spies[index].name, { exact: true })).toBeVisible();
@@ -222,6 +225,7 @@ async function runSpies(tv, players) {
 }
 
 export async function runFullMatch({ browser, baseURL }, {
+  playerCount = 4,
   nicknames = [],
   serviceWorkers = "allow",
   prepareTV,
@@ -233,7 +237,7 @@ export async function runFullMatch({ browser, baseURL }, {
   const errors = [];
   const contexts = [];
   try {
-    for (let i = 0; i < 5; i++) {
+    for (let i = 0; i <= playerCount; i++) {
       contexts.push(
         await browser.newContext({
           ...(i ? devices["Pixel 5"] : {}),
@@ -269,7 +273,7 @@ export async function runFullMatch({ browser, baseURL }, {
       await expect.poll(() => tv.lobby?.status).toBe("WAITING");
     });
 
-    await test.step("Секретная служба (4 телефона + F5)", async () => {
+    await test.step(`Секретная служба (${playerCount} телефона + F5)`, async () => {
       await tv.page.getByRole("button", { name: /ШПИОНЫ/ }).click();
       await expect.poll(() => tv.lobby?.mode).toBe("SECRET_SERVICE");
       for (const phone of phones.slice(2)) await joinPhone(phone);

@@ -1,6 +1,8 @@
 import { expect, test } from "@playwright/test";
 import WebSocket from "ws";
-import { getOrigin } from "./_helpers.mjs";
+import { fork } from "node:child_process";
+import { once } from "node:events";
+import { calculateMatchCashReward } from "../../src/utils/matchRewards.ts";
 
 function openRawWs(url, origin) {
   return new Promise((resolve, reject) => {
@@ -18,9 +20,32 @@ function openRawWs(url, origin) {
 
 test("8. Безопасность сервера и /health: CORS, no-store, 403 AWARD_POT & /api/match-result, PASS_AND_PLAY_FORBIDDEN, __proto__", async ({
   request,
-  baseURL,
-}) => {
-  const origin = getOrigin(baseURL);
+}, testInfo) => {
+  const child = fork(new URL("./_isolated-server.mjs", import.meta.url), {
+    env: {
+      ...process.env,
+      NODE_ENV: "development",
+      PORT: "0",
+      STANDALONE_HOST: "127.0.0.1",
+      STANDALONE_OPEN_BROWSER: "0",
+      MATCH_RESULTS_DB_PATH: testInfo.outputPath("results.sqlite"),
+      PROFILE_DB_PATH: testInfo.outputPath("profiles.sqlite"),
+      VITE_SUPABASE_URL: "", VITE_SUPABASE_ANON_KEY: "",
+      SUPABASE_URL: "", SUPABASE_ANON_KEY: "", SUPABASE_SERVICE_ROLE_KEY: "",
+    },
+  });
+  try {
+    const [port] = await once(child, "message");
+    await checkServer(request, "http://127.0.0.1:" + port);
+    const reply = once(child, "message");
+    child.send(["pollutedWs", "pollutedWs2", "pollutedNested", "pollutedHttp", "pollutedHttp2"]);
+    expect((await reply)[0]).toEqual([]);
+  } finally {
+    child.kill();
+  }
+});
+
+async function checkServer(request, origin) {
   const deniedOrigin = "https://evil-attacker.example";
 
   // 1) /health: GET, HEAD, OPTIONS + CORS + Cache-Control: no-store + Vary: Origin
@@ -64,7 +89,7 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
   // 3) 403 на POST /api/profile/economy с AWARD_POT без серверного recoveryKey
   const initRes = await request.post(`${origin}/api/profile/init`, { data: {} });
   expect(initRes.status()).toBe(201);
-  const { sessionToken } = await initRes.json();
+  const { sessionToken, profile: initial } = await initRes.json();
   expect(sessionToken).toBeTruthy();
 
   const awardPotNoKey = await request.post(`${origin}/api/profile/economy`, {
@@ -98,7 +123,7 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
   });
   expect(forgedOnlineResult.status()).toBe(403);
 
-  // 4b) Реальный завершённый матч -> /api/match-result (200) -> повторная выплата банка AWARD_POT отклоняется (403)
+  // 4b) Сервер записывает результат при завершении матча до выдачи квитанции.
   const potRoomId = `room_pot_${Date.now().toString(36)}`;
   const wsBase = origin.replace(/^http/, "ws");
   const potHost = await openRawWs(
@@ -152,33 +177,27 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
       .toBe(true);
 
     const hostRecovery = potHost.packets.find((p) => p.type === "MATCH_RECOVERY");
-    const claimMatchResultRes = await request.post(`${origin}/api/match-result`, {
-      headers: {
-        Authorization: `Bearer ${sessionToken}`,
-        "X-Match-Recovery-Key": hostRecovery.key,
-      },
-      data: {
-        matchId: hostRecovery.matchId,
-        seatNo: hostRecovery.seatNo,
-      },
-    });
-    expect(claimMatchResultRes.status()).toBe(200);
-    const claimJson = await claimMatchResultRes.json();
-    expect(claimJson.ok).toBe(true);
+    const headers = { Authorization: `Bearer ${sessionToken}` };
+    const readProfile = async () => {
+      const res = await request.get(`${origin}/api/profile`, { headers });
+      expect(res.status()).toBe(200);
+      return (await res.json()).profile;
+    };
+    const credited = await readProfile();
+    expect(credited.matchesPlayed).toBe(initial.matchesPlayed + 1);
+    expect(credited.cash).toBe(initial.cash + calculateMatchCashReward(activeClient === potHost));
 
-    const doubleAwardRes = await request.post(`${origin}/api/profile/economy`, {
-      headers: {
-        Authorization: `Bearer ${sessionToken}`,
-        "X-Match-Recovery-Key": hostRecovery.key,
-      },
-      data: {
-        action: "AWARD_POT",
-        amount: 500,
-        matchId: hostRecovery.matchId,
-        seatNo: hostRecovery.seatNo,
-      },
+    const claim = () => request.post(`${origin}/api/match-result`, {
+      headers: { ...headers, "X-Match-Recovery-Key": hostRecovery.key },
+      data: { matchId: hostRecovery.matchId, seatNo: hostRecovery.seatNo },
     });
-    expect(doubleAwardRes.status()).toBe(403);
+    for (const res of await Promise.all([claim(), claim()])) {
+      expect(res.status()).toBe(200);
+      expect(await res.json()).toMatchObject({
+        ok: true, idempotent: true, matchId: hostRecovery.matchId, cashAwarded: 0, mmrDelta: 0,
+      });
+    }
+    expect(await readProfile()).toEqual(credited);
   } finally {
     potHost.ws.close();
     potGuest.ws.close();
@@ -214,10 +233,4 @@ test("8. Безопасность сервера и /health: CORS, no-store, 403
     data: '{"agentName":"SafeAgent","__proto__":{"pollutedHttp":true},"constructor":{"prototype":{"pollutedHttp2":true}}}',
   });
   expect(protoHttpRes.status()).toBe(200);
-  // Сервер по-прежнему жив и не отравлен
-  const healthAfter = await request.get(`${origin}/health`);
-  expect(healthAfter.status()).toBe(200);
-  const healthJson = await healthAfter.json();
-  expect(healthJson.pollutedHttp).toBeUndefined();
-  expect(healthJson.pollutedWs).toBeUndefined();
-});
+}

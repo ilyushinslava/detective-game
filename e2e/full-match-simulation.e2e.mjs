@@ -11,6 +11,8 @@ async function sendAction(page, action) {
   }, action);
 }
 
-test("ТВ и четыре телефона: LINE_UP вдвоём, затем SECRET_SERVICE вчетвером с F5", async ({ browser, baseURL }) => {
-  await runFullMatch({ browser, baseURL }, { serviceWorkers: "block", sendAction });
-});
+for (const playerCount of [3, 4]) {
+  test(`ТВ и ${playerCount} телефона — LINE_UP вдвоём и SECRET_SERVICE с F5`, async ({ browser, baseURL }) => {
+    await runFullMatch({ browser, baseURL }, { playerCount, serviceWorkers: "block", sendAction });
+  });
+}

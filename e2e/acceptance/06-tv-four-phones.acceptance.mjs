@@ -33,12 +33,15 @@ async function checkLobby(page, players) {
   expect(tvNameIssues, "Длинные позывные на ТВ").toEqual([]);
 }
 
-test("6. ТВ и четыре телефона: 25 карточек 5x5 в LINE_UP, длинные позывные 16-20 символов и SECRET_SERVICE с F5", async ({ browser, baseURL }) => {
-  await runFullMatch({ browser, baseURL }, {
-    nicknames: LONG_NICKNAMES,
-    prepareTV: installSocketHook,
-    sendAction: sendOverRoomSocket,
-    checkLobby,
-    expectedBoardSize: 5,
+for (const playerCount of [3, 4]) {
+  test(`ТВ и ${playerCount} телефона — LINE_UP вдвоём и SECRET_SERVICE с F5`, async ({ browser, baseURL }) => {
+    await runFullMatch({ browser, baseURL }, {
+      playerCount,
+      nicknames: LONG_NICKNAMES,
+      prepareTV: installSocketHook,
+      sendAction: sendOverRoomSocket,
+      checkLobby,
+      expectedBoardSize: 5,
+    });
   });
-});
+}

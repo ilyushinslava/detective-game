@@ -103,24 +103,23 @@ test("1. Холодный старт, PWA, #07080B фон, 100dvh, >= 44x44 px, 
       // Проверка input >= 16px (защита от автозума iOS) — открываем профиль/вход на 390x844
       if (vp.name === "390x844") {
         const profileNav = page.getByRole("navigation").getByRole("button", { name: /Профиль/i });
-        if (await profileNav.isVisible()) {
-          await profileNav.click();
-          const loginBtn = page.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ|Войти в аккаунт/i });
-          if (await loginBtn.isVisible()) {
-            await loginBtn.click();
-            const inputSizes = await page.evaluate(() =>
-              [...document.querySelectorAll("input, textarea")]
-                .filter((el) => el.getClientRects().length > 0 && el.type !== "checkbox" && el.type !== "radio")
-                .map((el) => ({
-                  placeholder: el.getAttribute("placeholder") || el.type,
-                  fontSize: parseFloat(getComputedStyle(el).fontSize),
-                }))
-            );
-            expect(inputSizes.length).toBeGreaterThan(0);
-            for (const inp of inputSizes) {
-              expect(inp.fontSize, `input ${inp.placeholder} < 16px`).toBeGreaterThanOrEqual(16);
-            }
-          }
+        await expect(profileNav).toBeVisible();
+        await profileNav.click();
+        const loginBtn = page.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ|Войти в аккаунт/i });
+        await expect(loginBtn).toBeVisible();
+        await loginBtn.click();
+        await expect(page.locator("input:visible").first()).toBeVisible();
+        const inputSizes = await page.evaluate(() =>
+          [...document.querySelectorAll("input, textarea")]
+            .filter((el) => el.getClientRects().length > 0 && el.type !== "checkbox" && el.type !== "radio")
+            .map((el) => ({
+              placeholder: el.getAttribute("placeholder") || el.type,
+              fontSize: parseFloat(getComputedStyle(el).fontSize),
+            }))
+        );
+        expect(inputSizes.length).toBeGreaterThan(0);
+        for (const inp of inputSizes) {
+          expect(inp.fontSize, `input ${inp.placeholder} < 16px`).toBeGreaterThanOrEqual(16);
         }
       }
 
@@ -129,4 +128,30 @@ test("1. Холодный старт, PWA, #07080B фон, 100dvh, >= 44x44 px, 
       await context.close();
     }
   }
+});
+
+test("PWA — ход в локальной дуэли после перезагрузки без сети", async ({ page, context }) => {
+  await routeLocalOnly(context);
+  await page.goto("./");
+  await enterLobby(page);
+  await page.evaluate(async () => navigator.serviceWorker.ready.then(() => true));
+  await page.waitForFunction(() => navigator.serviceWorker.controller?.state === "activated");
+  await context.setOffline(true);
+  const response = await page.reload();
+  expect(response.fromServiceWorker()).toBe(true);
+  expect(await page.evaluate(() => navigator.onLine)).toBe(false);
+
+  await enterLobby(page);
+  const button = (name) => page.getByRole("button", { name });
+  await button(/ОДИНОЧНАЯ ИГРА/i).click();
+  await button(/Очная ставка/i).first().click();
+  await button(/НАЧАТЬ ИГРУ/i).click();
+  await button(/Начать операцию/i).click();
+  await button(/Задать вопрос/i).click();
+  const catalog = page.getByRole("dialog").filter({ hasText: "Каталог вопросов" });
+  await catalog.getByText("Это женщина?", { exact: true }).click();
+  await catalog.getByRole("button", { name: /Задать|Подтвердить/i }).click();
+  await expect(catalog).toHaveCount(0);
+  await button(/^Досье$/).click();
+  await expect(page.getByRole("dialog").getByText(/Кандидаты:/)).toHaveText(/Кандидаты: (12|13) из 25/);
 });

@@ -563,7 +563,7 @@ export function useMultiplayer({
     setSessionSupersededMessage(null);
     setIsMatchAnnulled(false);
     setMatchAnnulledMessage(null);
-    setGameState(createInitialState("MANIAC_VS_OPERATIVE", "AI", "DETECTIVE", 3, 3, 16, profile.nickname));
+    setGameState(createInitialState("MANIAC_VS_OPERATIVE", "AI", "DETECTIVE", undefined, undefined, undefined, profile.nickname));
   };
 
   const reconnectToRoom = () => {

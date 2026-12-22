@@ -1,3 +1,4 @@
+import { DEFAULT_BET } from "../constants/gameRules";
 // src/server/matchmaker.ts
 import type { GameModeType, Role } from "../types/game";
 import { buildCorsHeaders, buildPreflightResponse, resolveAllowedOrigins } from "./cors";
@@ -131,7 +132,7 @@ export default class MatchmakerServer {
     const bet =
       typeof payload.bet === "number" && Number.isFinite(payload.bet)
         ? Math.min(100000, Math.max(0, Math.round(payload.bet)))
-        : 250;
+        : DEFAULT_BET;
     const nickname = sanitizePlayerName(payload.nickname || "Агент") || "Агент";
 
     const ticket: MatchmakingTicket = {

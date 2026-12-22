@@ -41,6 +41,8 @@ export interface MorseCandidate {
   isPrivate?: boolean;
 }
 
+type LinePreview = { type: "ROW" | "COL"; index: number; direction?: "FORWARD" | "BACKWARD" };
+
 export type BaseGameAction = {
   senderId?: string;
   timestamp?: number;
@@ -83,7 +85,8 @@ export type GameAction = BaseGameAction & (
   | { type: "SET_INSPECTOR_ROLE"; payload: { chosenId: string } }
   | { type: "DUEL_ASK_QUESTION"; payload: { questionId: string }; senderId?: string }
   | { type: "DUEL_ACCUSE"; payload: { targetId: string }; senderId?: string }
-  | { type: "PREVIEW_SHIFT"; payload: { type: "ROW" | "COL"; index: number } | null }
+  | { type: "LINE_PREVIEW"; payload: { line: LinePreview | null } }
+  | { type: "PREVIEW_SHIFT"; payload: LinePreview | null }
   | { type: "START_GAME"; payload?: any }
   | { type: "START_MATCH"; payload?: { mode?: GameModeType; isPassAndPlay?: boolean } }
   | { type: "CHANGE_SETTINGS"; payload?: { mode?: GameModeType; roleDistribution?: "RANDOM" | "HOST_KILLER" | "HOST_DETECTIVE" } }

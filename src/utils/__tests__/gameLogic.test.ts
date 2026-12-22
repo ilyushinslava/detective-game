@@ -1,6 +1,6 @@
 import { describe, it, expect, vi } from "vitest";
 import {
-  robNeighbor, killCharacter,
+  robNeighbor, killCharacter, spyCatch,
   isOppositeShift,
   getAdjacentCharacters,
   createInitialState,
@@ -92,6 +92,27 @@ describe("Ядро правил игры (gameLogic)", () => {
     });
   });
 
+  it("не применяет действия другого режима даже при наличии цели", () => {
+    const thief = createInitialState("THIEF_HUNT", "ONLINE");
+    const maniac = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE");
+    const neighbor = getAdjacentCharacters(thief.board, thief.killerSecretId)[0];
+    expect(gameReducer(thief, { type: "KILL_CHARACTER", payload: { targetId: neighbor.id } })).toBe(thief);
+    expect(gameReducer(thief, { type: "DISGUISE" })).toBe(thief);
+    expect(gameReducer(maniac, { type: "FAST_DISGUISE", payload: { targetId: neighbor.id } })).toBe(maniac);
+  });
+
+  it("цель сценария имеет приоритет, агент не разоблачает себя, раскрытая карта уплотняется один раз", () => {
+    const state = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 3, 3);
+    expect(state.spyTargetTrophies).toBe(3);
+    expect(spyCatch(state, state.spies![0].secretId)).toBe(state);
+    const card = state.board[0][0];
+    card.unmaskedSpyIndex = 0;
+    const next = cleanupDeadCharacters(state);
+    expect(next.board.flat().at(-1)).toBe(card);
+    expect(next.activeSpyIndex).toBe(1);
+    expect(cleanupDeadCharacters(next)).toBe(next);
+  });
+
   it("cleanupDeadCharacters смещает убитых в конец поля без добора карт", () => {
     const board: Character[][] = Array(5).fill(null).map((_, r) =>
       Array(5).fill(null).map((__, c) => createMockChar(`c_${r}_${c}`, `Персонаж ${r}_${c}`))
@@ -106,7 +127,8 @@ describe("Ядро правил игры (gameLogic)", () => {
       log: [], lastShift: null, lastInterrogation: null,
     };
 
-    const nextState = cleanupDeadCharacters(state);
+    expect(cleanupDeadCharacters(state)).toBe(state);
+    const nextState = cleanupDeadCharacters({ ...state, currentTurn: "KILLER" });
 
     expect(nextState.evidenceDeck).toEqual(["c25"]);
     expect(nextState.board.flat().length).toBe(25);

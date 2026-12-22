@@ -1,7 +1,10 @@
 import { ALL_CHARACTERS } from "../../constants/characters";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
 import { getCanonicalGameModeName } from "../../constants/gameMeta";
-import { spyGoal } from "../../constants/gameRules";
+import {
+  BOARD_GRID_SIZE, DEFAULT_MAX_TURNS, EXTENDED_BOARD_GRID_SIZE, GAME_RULES,
+  MAX_AGENTS, spyGoal,
+} from "../../constants/gameRules";
 import type { Character, GameModeType, GameState, OpponentType, Role, SpyPlayer } from "../../types/game";
 import { getAdjacentCharacters, shuffle } from "./boardCore";
 
@@ -9,7 +12,7 @@ import { getAdjacentCharacters, shuffle } from "./boardCore";
  * Генерация классической открытой сетки игрового поля.
  * Создает матрицу size x size с открытыми подозреваемыми.
  */
-export function createGameBoard(size: number = 5, mode?: GameModeType): Character[][] {
+export function createGameBoard(size: number = BOARD_GRID_SIZE, mode?: GameModeType): Character[][] {
   const sourcePool = mode === "LINE_UP" ? DUEL_CHARACTERS : ALL_CHARACTERS;
   const shuffledCharacters = shuffle(sourcePool);
   const totalCells = size * size;
@@ -49,21 +52,13 @@ export function createInitialState(
   opponent: OpponentType,
   playerRole: Role = "DETECTIVE",
   playerCount: number = 3,
-  targetTrophies: number = 3,
-  maxTurns: number = 16,
+  targetTrophies?: number,
+  maxTurns: number = DEFAULT_MAX_TURNS,
   playerName?: string,
 ): GameState {
-  let boardSize = 5;
-  if (mode === "SECRET_SERVICE") {
-    const count = playerCount || 2;
-    if (count >= 8) {
-      boardSize = 7;
-    } else if (count >= 5) {
-      boardSize = 6;
-    } else {
-      boardSize = 5;
-    }
-  }
+  const count = Math.min(Math.max(playerCount || 2, 2), MAX_AGENTS);
+  const boardSize = mode === "SECRET_SERVICE" && count >= 5
+    ? EXTENDED_BOARD_GRID_SIZE : BOARD_GRID_SIZE;
 
   const board = createGameBoard(boardSize, mode);
   const boardCharacters = board.flat();
@@ -108,7 +103,7 @@ export function createInitialState(
     const potentialVictims = boardCharacters
       .filter((c) => !excludedVictims.has(c.id))
       .map((c) => c.id);
-    victimList = shuffle(potentialVictims).slice(0, 4);
+    victimList = shuffle(potentialVictims).slice(0, GAME_RULES.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED);
   } else if (mode === "THIEF_HUNT") {
     const thiefCandidate =
       candidatePool[Math.floor(Math.random() * candidatePool.length)];
@@ -137,7 +132,6 @@ export function createInitialState(
   } else if (mode === "SECRET_SERVICE") {
     deck = shuffle(boardCharacters.map((c) => c.id));
     const DEFAULT_SPY_CALLSIGNS = ["Зенит", "Дамаск", "Филин", "Вектор", "Агат", "Норд"];
-    const count = Math.min(Math.max(playerCount || 2, 2), 6);
     const cleanPlayerName = typeof playerName === "string" ? playerName.trim() : "";
     const hostName = opponent !== "PVP" && cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : DEFAULT_SPY_CALLSIGNS[0];
 
@@ -155,7 +149,7 @@ export function createInitialState(
     });
 
     const defaultTrophies = spyGoal(count);
-    spyTargetTrophies = (targetTrophies && targetTrophies !== 3) ? targetTrophies : defaultTrophies;
+    spyTargetTrophies = targetTrophies && targetTrophies > 0 ? targetTrophies : defaultTrophies;
     activeSpyIndex = 0;
     detectiveSecretId = spies[0].secretId;
     killerSecretId = spies[1].secretId;
@@ -224,7 +218,7 @@ export function createInitialState(
     duelPenalties: mode === "LINE_UP" ? { DETECTIVE: 0, KILLER: 0 } : undefined,
     accusedTargets: mode === "LINE_UP" ? { DETECTIVE: [], KILLER: [] } : undefined,
     duelAccusations: mode === "LINE_UP" ? [] : undefined,
-    maxAccusations: mode === "LINE_UP" ? 3 : undefined,
+    maxAccusations: mode === "LINE_UP" ? GAME_RULES.LINE_UP.MAX_ACCUSATIONS : undefined,
     isHotseatCoverOpen: opponent === "PVP",
     isPrivacyScreenActive: opponent === "PVP",
     log: mode === "LINE_UP"

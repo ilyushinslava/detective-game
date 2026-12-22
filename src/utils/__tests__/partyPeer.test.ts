@@ -992,6 +992,18 @@ describe("PartyService Network Client", () => {
 describe("CommandQueue", () => {
   const peer = { roomCode: "TEST", socket: null } as Parameters<CommandQueue["send"]>[0];
 
+  it("отправляет превью сразу, пропускает только парный дубль и сохраняет сброс", () => {
+    const queue = new CommandQueue();
+    const send = vi.fn();
+    const connected = { ...peer, socket: { readyState: WebSocket.OPEN, send } as unknown as WebSocket };
+    const line = { type: "COL", index: 1 } as const;
+    queue.send(connected, { type: "LINE_PREVIEW", payload: { line } });
+    expect(send).toHaveBeenCalledTimes(1);
+    queue.send(connected, { type: "PREVIEW_SHIFT", payload: { ...line } });
+    queue.send(connected, { type: "PREVIEW_SHIFT", payload: null });
+    expect(send.mock.calls.map(([packet]) => JSON.parse(packet).type)).toEqual(["LINE_PREVIEW", "PREVIEW_SHIFT"]);
+  });
+
   it.each([249, 250, 251])("повтор через %i мс", delay => {
     const queue = new CommandQueue();
     const clock = vi.spyOn(Date, "now").mockReturnValue(1000);

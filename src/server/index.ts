@@ -1,4 +1,4 @@
-import { TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import { DEFAULT_BET, MAX_ONLINE_AGENTS, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import { GAME_MODES } from "../constants/gameMeta";
 import type { GameModeType, GameState, Role } from "../types/game";
 import type { ClientDeviceType } from "../types/multiplayer";
@@ -261,6 +261,7 @@ export default class GameRoomServer implements RoomContext {
   private processedActionIds: string[] = [];
   private readonly actorIds = new WeakMap<PlayerInfo, number>();
   private nextActorId = 0;
+  readonly singleStateConnections = new Set<string>();
   readonly heartbeats = new Map<string, ReturnType<typeof setTimeout>>();
   readonly resultStore?: MatchResultStore;
   readonly verifyIdentity?: VerifyMatchIdentity;
@@ -286,12 +287,12 @@ export default class GameRoomServer implements RoomContext {
       mode: "MANIAC_VS_OPERATIVE",
       readyClients: new Set(),
       isPassAndPlay: false,
-      bet: 250,
+      bet: DEFAULT_BET,
     };
   }
 
   getMaxPlayersForMode(mode: GameModeType): number {
-    if (mode === "SECRET_SERVICE") return 4;
+    if (mode === "SECRET_SERVICE") return MAX_ONLINE_AGENTS;
     return 2;
   }
 
@@ -538,6 +539,7 @@ export default class GameRoomServer implements RoomContext {
     touchHeartbeat(this, conn);
     try {
       const url = new URL(ctx.request?.url || "", "http://localhost");
+      if (url.searchParams.get("stateFormat") === "single") this.singleStateConnections.add(conn.id);
       const clientId = url.searchParams.get("clientId") || conn.id;
       const incomingNickname = url.searchParams.get("nickname") || "Игрок";
       const isHost = url.searchParams.get("isHost") === "true";
@@ -548,7 +550,7 @@ export default class GameRoomServer implements RoomContext {
       const clientType = (url.searchParams.get("clientType") as ClientDeviceType) || "PLAYER";
       // Настройка стола задаёт цену места. Выплата рассчитывается отдельно по журналу списаний.
       const rawBet = Number(url.searchParams.get("bet"));
-      const incomingBet = Number.isSafeInteger(rawBet) && rawBet > 0 && rawBet <= 10_000 ? rawBet : 250;
+      const incomingBet = Number.isSafeInteger(rawBet) && rawBet > 0 && rawBet <= 10_000 ? rawBet : DEFAULT_BET;
       const roomCode = this.getRoomCode();
 
       let incomingAuthToken = url.searchParams.get("authToken");
@@ -792,11 +794,11 @@ export default class GameRoomServer implements RoomContext {
           "KILLER",
           activePlayersCount + 1,
           undefined,
-          16,
+          undefined,
           nickname
         );
         const existingRoom = publicRoomsRegistry.get(roomCode);
-        const roomBet = existingRoom?.bet || this.state.bet || incomingBet || 250;
+        const roomBet = existingRoom?.bet || this.state.bet || incomingBet || DEFAULT_BET;
         this.state.bet = roomBet;
         this.state.gameState.matchBet = roomBet;
         this.state.gameState.matchPot = roomBet * (activePlayersCount + 1);
@@ -1006,6 +1008,7 @@ export default class GameRoomServer implements RoomContext {
     if (conn?.id) {
       clearTimeout(this.heartbeats.get(conn.id));
       this.heartbeats.delete(conn.id);
+      this.singleStateConnections.delete(conn.id);
       this.wsRateLimiter.delete(conn.id);
       this.resolveRateLimiter.delete(conn.id);
     }

@@ -1,3 +1,5 @@
+import type { GameModeType } from "../types/game";
+
 /**
  * src/constants/gameRules.ts
  * Единый источник истины (SSoT) для правил игры, числовых констант и лимитов.
@@ -24,6 +26,12 @@ export const MATCH_LINE_UP_MAX_DURATION_SECONDS = 1800;
 
 // Параметры поля
 export const BOARD_GRID_SIZE = 5;
+export const DEFAULT_MAX_TURNS = 16;
+export const MAX_ONLINE_AGENTS = 4;
+export const MAX_AGENTS = 6;
+export const EXTENDED_BOARD_GRID_SIZE = 6;
+export const MANIAC_ESCAPE_MIN_CARDS = 2;
+export const DUEL_MATCH_LIMIT_SECONDS = 8 * 60;
 
 // Системные тайминги UI и сети (в миллисекундах)
 export const TIMINGS = {
@@ -60,3 +68,27 @@ export const GAME_RULES = WIN_CONDITIONS;
 
 export const TROPHIES_REQUIRED = WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED;
 export const spyGoal = (count = 2) => count === 3 ? 4 : WIN_CONDITIONS.SECRET_SERVICE.DEFAULT_TROPHIES_REQUIRED;
+
+const MODE_RESTRICTED_ACTIONS: Readonly<Record<string, readonly GameModeType[]>> = {
+  CAPTURE_SPY: ["SECRET_SERVICE"],
+  INTERROGATE: ["SECRET_SERVICE"],
+  TARGET_KILL: ["MANIAC_VS_OPERATIVE"],
+  ROB_NEIGHBOR: ["THIEF_HUNT"],
+  ROB: ["THIEF_HUNT"],
+  STEAL: ["THIEF_HUNT"],
+  DUEL_ASK_QUESTION: ["LINE_UP"],
+  DUEL_ACCUSE: ["LINE_UP"],
+  ASK_QUESTION: ["LINE_UP"],
+  KILL_CHARACTER: ["MANIAC_VS_OPERATIVE"],
+  CLEANUP: ["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"],
+  SWEAR_IN_OFFICER: ["THIEF_HUNT"],
+  SET_INSPECTOR_ROLE: ["MANIAC_VS_OPERATIVE"],
+  DISGUISE: ["MANIAC_VS_OPERATIVE"],
+  EXONERATE: ["MANIAC_VS_OPERATIVE"],
+  ESCAPE_MANIAC: ["MANIAC_VS_OPERATIVE"],
+  FAST_DISGUISE: ["THIEF_HUNT"],
+};
+
+export function matchesActionMode(mode: GameModeType, type: string): boolean {
+  return MODE_RESTRICTED_ACTIONS[type]?.includes(mode) ?? true;
+}

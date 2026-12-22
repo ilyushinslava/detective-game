@@ -1,4 +1,4 @@
-import { spyGoal } from "../constants/gameRules";
+import { DEFAULT_MAX_TURNS, MANIAC_ESCAPE_MIN_CARDS, spyGoal } from "../constants/gameRules";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { useRef, useMemo, useEffect, type Dispatch, type SetStateAction } from "react";
 import type { GameState, Role, Character, GameModeType } from "../types/game";
@@ -6,7 +6,7 @@ import type { GameAction } from "../types/multiplayer";
 import { partyService } from "../utils/partyPeer";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
-import { getAdjacentCharacters, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
+import { canCleanup, getAdjacentCharacters, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
 import { DUEL_CHARACTERS } from "../constants/duelCharacters";
 import { filterCandidates } from "../utils/duelLogic";
 
@@ -23,6 +23,9 @@ export function getAvailableActionDescriptors(
   role: Role
 ): ActionDescriptor[] {
   if (!gameState) return [];
+  const cleanup = canCleanup(gameState)
+    ? [{ id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" }]
+    : [];
   const isKiller = role === "KILLER";
   const isSecretService = gameState.mode === "SECRET_SERVICE";
 
@@ -37,7 +40,7 @@ export function getAvailableActionDescriptors(
     return [
       { id: "CAPTURE_SPY", label: "Разоблачение", icon: "[TARGET]", isRed: true, requiresTarget: true },
       { id: "INTERROGATE", label: "Опрос свидетелей", icon: "[RADAR]", requiresTarget: true },
-      { id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" },
+      ...cleanup,
     ];
   }
 
@@ -55,7 +58,7 @@ export function getAvailableActionDescriptors(
       );
       if (gameState.mode === "MANIAC_VS_OPERATIVE") {
         list.push(
-          { id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" },
+          ...cleanup,
           { id: "ESCAPE_MANIAC", label: "Конспирация", icon: "[ESCAPE]" }
         );
       }
@@ -344,7 +347,7 @@ export function useGameActions({
   };
 
   const handleCleanup = () => {
-    if (!isCleanupAvailable || isFirstTurnKiller || !isHumanTurn) return;
+    if (!canCleanup(gameState) || !isCleanupAvailable || isFirstTurnKiller || !isHumanTurn) return;
     soundManager.play("slide");
     triggerHaptic("medium");
     dispatchAction({
@@ -422,7 +425,7 @@ export function useGameActions({
         gameState.playerRole,
         gameState.spies?.length ?? 3,
         gameState.spyTargetTrophies ?? spyGoal(gameState.spies?.length),
-        gameState.maxTurns ?? 16
+        gameState.maxTurns ?? DEFAULT_MAX_TURNS
       );
     }
   };
@@ -602,7 +605,7 @@ export function useGameActions({
         }
 
         if (gameState.mode === "MANIAC_VS_OPERATIVE") {
-          const canEscapeManiac = gameState.canEscapeManiac ?? gameState.evidenceDeck.length >= 2;
+          const canEscapeManiac = gameState.canEscapeManiac ?? gameState.evidenceDeck.length >= MANIAC_ESCAPE_MIN_CARDS;
           actions.push({
             id: "escape_maniac",
             label: "Конспирация",

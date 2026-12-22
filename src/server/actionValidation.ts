@@ -1,5 +1,6 @@
+import { BOARD_GRID_SIZE, matchesActionMode } from "../constants/gameRules";
 import type { GameModeType, GameState, Role } from "../types/game";
-import { areAdjacent, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
+import { canCleanup, areAdjacent, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
 import { SECRET_SERVICE_FORBIDDEN_ACTIONS } from "../utils/gameReducer";
 import type { PlayerInfo, ServerRoomState } from "./index";
 
@@ -21,23 +22,6 @@ export const PROHIBITED_ACTIONS = new Set<string>([
 ]);
 
 /**
- * P0-3: Карта режимных ограничений для игровых действий.
- * Действие, отсутствующее в карте, считается универсальным и разрешено в любом режиме.
- * CLEANUP дополнительно разрешён в SECRET_SERVICE, так как «Зачистка» является
- * штатным действием этого режима (см. getAvailableActionDescriptors).
- */
-const MODE_RESTRICTED_ACTIONS: Record<string, GameModeType[]> = {
-  DUEL_ASK_QUESTION: ["LINE_UP"],
-  DUEL_ACCUSE: ["LINE_UP"],
-  ASK_QUESTION: ["LINE_UP"],
-  KILL_CHARACTER: ["MANIAC_VS_OPERATIVE"],
-  CLEANUP: ["MANIAC_VS_OPERATIVE", "SECRET_SERVICE"],
-  SWEAR_IN_OFFICER: ["THIEF_HUNT"],
-  SET_INSPECTOR_ROLE: ["MANIAC_VS_OPERATIVE"],
-  DISGUISE: ["MANIAC_VS_OPERATIVE"],
-};
-
-/**
  * Проверяет, допустимо ли действие в текущем режиме комнаты.
  * Используется серверным guard-ом, чтобы клиент не мог применить
  * действие чужого режима и смутировать состояние комнаты.
@@ -47,9 +31,7 @@ export function isActionAllowedForMode(mode: GameModeType, actionType: string): 
     return ["DUEL_ASK_QUESTION", "ASK_QUESTION", "DUEL_ACCUSE", "ACCUSE", "ARREST"].includes(actionType);
   }
   if (mode === "SECRET_SERVICE" && SECRET_SERVICE_FORBIDDEN_ACTIONS.has(actionType)) return false;
-  const allowedModes = MODE_RESTRICTED_ACTIONS[actionType];
-  if (!allowedModes) return true;
-  return allowedModes.includes(mode);
+  return matchesActionMode(mode, actionType);
 }
 
 const ROLE_RESTRICTED_ACTIONS = new Map<string, Role>([
@@ -146,7 +128,7 @@ export function validateAction(
     if (shiftType !== "ROW" && shiftType !== "COL") {
       return { valid: false, reason: "INVALID_SHIFT_TYPE" };
     }
-    const boardSize = state.gameState.board?.length || 5;
+    const boardSize = state.gameState.board?.length || BOARD_GRID_SIZE;
     if (typeof index !== "number" || !Number.isInteger(index) || index < 0 || index >= boardSize) {
       return { valid: false, reason: "INDEX_OUT_OF_BOUNDS" };
     }
@@ -170,20 +152,8 @@ export function validateAction(
     }
   }
 
-  if (action.type === "CAPTURE_SPY" || action.type === "INTERROGATE") {
-    if (state.mode !== "SECRET_SERVICE") {
-      return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-    }
-  }
-  if (action.type === "TARGET_KILL") {
-    if (state.mode !== "MANIAC_VS_OPERATIVE") {
-      return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-    }
-  }
-  if (action.type === "STEAL" || action.type === "ROB_NEIGHBOR" || action.type === "ROB") {
-    if (state.mode !== "THIEF_HUNT") {
-      return { valid: false, reason: "INVALID_ACTION_FOR_MODE" };
-    }
+  if (action.type === "CLEANUP" && !canCleanup(state.gameState)) {
+    return { valid: false, reason: "CLEANUP_UNAVAILABLE" };
   }
 
   // 3. Валидация целевых действий

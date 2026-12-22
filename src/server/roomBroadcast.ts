@@ -15,6 +15,7 @@ export interface TurnTimerState {
 }
 
 export interface RoomContext {
+  singleStateConnections?: ReadonlySet<string>;
   room: any;
   state: ServerRoomState;
   isTvParty: boolean;
@@ -216,75 +217,35 @@ export function broadcastStatus(ctx: RoomContext): void {
 }
 
 export function broadcastState(ctx: RoomContext): void {
-  if (!ctx.state.gameState) return;
+  const game = ctx.state.gameState;
+  if (!game) return;
 
-  const connections = getRoomConnections(ctx.room);
-
-  for (const conn of connections) {
-    // Проверяем, ТВ ли это
-    const isTv = Object.values(ctx.state.tvDisplays).some(
-      (tv) => tv.connectionId === conn.id
-    );
-
-    if (isTv) {
-      const tvMaskedState = ctx.maskStateForTv(ctx.state.gameState);
-      try {
-        conn.send(
-          JSON.stringify({
-            type: "STATE_UPDATE",
-            state: tvMaskedState,
-            gameState: tvMaskedState,
-            role: "SPECTATOR",
-            status: ctx.state.status,
-            isPassAndPlay: Boolean(ctx.state.isPassAndPlay),
-          })
-        );
-        conn.send(
-          JSON.stringify({
-            type: "SYNC_STATE",
-            state: tvMaskedState,
-            gameState: tvMaskedState,
-            role: "SPECTATOR",
-            status: ctx.state.status,
-            isPassAndPlay: Boolean(ctx.state.isPassAndPlay),
-          })
-        );
-      } catch (_err) {}
-      continue;
-    }
-
-    const clientId = ctx.getClientIdByConnId(conn.id);
+  const displays = new Set(Object.values(ctx.state.tvDisplays).map(tv => tv.connectionId));
+  let tvState: GameState | undefined;
+  for (const conn of getRoomConnections(ctx.room)) {
+    const isTv = displays.has(conn.id);
+    const clientId = isTv ? null : ctx.getClientIdByConnId(conn.id);
     const player = clientId ? ctx.state.players[clientId] : null;
-    const playerIndex = clientId ? ctx.playerIndex(clientId) : -1;
-    const maskedState = ctx.maskStateForPlayer(
-      ctx.state.gameState,
-      player?.role,
-      player?.isHost,
-      ctx.state.isPassAndPlay,
-      playerIndex
-    );
-
+    const state = isTv
+      ? (tvState ??= ctx.maskStateForTv(game))
+      : ctx.maskStateForPlayer(game, player?.role, player?.isHost, ctx.state.isPassAndPlay,
+          clientId ? ctx.playerIndex(clientId) : -1);
+    const update = {
+      type: "STATE_UPDATE",
+      state,
+      role: isTv ? "SPECTATOR" : player?.role,
+      status: ctx.state.status,
+      isPassAndPlay: Boolean(ctx.state.isPassAndPlay),
+    };
     try {
-      conn.send(
-        JSON.stringify({
-          type: "STATE_UPDATE",
-          state: maskedState,
-          gameState: maskedState,
-          role: player?.role,
-          status: ctx.state.status,
-          isPassAndPlay: Boolean(ctx.state.isPassAndPlay),
-        })
-      );
-      conn.send(
-        JSON.stringify({
-          type: "SYNC_STATE",
-          state: maskedState,
-          gameState: maskedState,
-          role: player?.role,
-          status: ctx.state.status,
-          isPassAndPlay: Boolean(ctx.state.isPassAndPlay),
-        })
-      );
-    } catch (_err) {}
+      if (ctx.singleStateConnections?.has(conn.id)) {
+        conn.send(JSON.stringify(update));
+      } else {
+        // Старые клиенты читают разные типы сообщений и имена поля.
+        const legacy = { ...update, gameState: state };
+        conn.send(JSON.stringify(legacy));
+        conn.send(JSON.stringify({ ...legacy, type: "SYNC_STATE" }));
+      }
+    } catch { /* Один отключившийся клиент не прерывает рассылку. */ }
   }
 }

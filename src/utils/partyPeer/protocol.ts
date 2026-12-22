@@ -199,6 +199,7 @@ export function dispatchRoomPacket(peer: RoomState, data: any, onRoomStatus: () 
 }
 
 export class CommandQueue {
+  private previewAlias?: string;
   private queuedActions: GameAction[] = [];
   private lastCommand?: { body: string; at: number; id: string };
 
@@ -217,6 +218,16 @@ export class CommandQueue {
   }
 
   send(peer: RoomState & { socket: WebSocket | null; roomCode: string }, action: GameAction): void {
+    // Пульт синхронно вызывает оба варианта превью. Первый отправляем сразу.
+    const alias = this.previewAlias;
+    this.previewAlias = undefined;
+    if (action.type === "LINE_PREVIEW") {
+      this.previewAlias = JSON.stringify(action.payload.line);
+      queueMicrotask(() => { this.previewAlias = undefined; });
+    } else if (action.type === "PREVIEW_SHIFT" && alias && alias === JSON.stringify(action.payload)) {
+      return;
+    }
+
     // Stamp before buffering so a reconnect cannot silently move an action to another turn.
     if (!("actionId" in action || "requestId" in action || "idempotencyKey" in action)) {
       const expectedTurn = action.expectedTurn ?? (peer.lastSyncedState ? peer.lastSyncedState.turnCount ?? 0 : undefined);

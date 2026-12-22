@@ -155,6 +155,7 @@ export abstract class PartySession extends PartyGateway {
     wsUrl.pathname = `/parties/main/${encodeURIComponent(roomCode)}`;
     const params = new URLSearchParams({
       clientId: this.myClientId,
+      stateFormat: "single",
       nickname: this.nick,
       isHost: String(this.isHost),
       mode: this.mode,

@@ -1,5 +1,5 @@
 import { GAME_MODES } from "../constants/gameMeta";
-import { spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import { DEFAULT_BET, spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
 import { guestRegistry } from "../utils/guestManager";
@@ -335,8 +335,8 @@ function dealLobbyMatch(ctx: RoomContext): GameState {
   // До следующего beginMatch маскировка использует порядок нового состава.
   ctx.seats.clear();
   ctx.state.readyClients.clear();
-  const game = createInitialState(ctx.state.mode, "ONLINE", "KILLER", count, undefined, 16);
-  game.matchBet = ctx.state.bet ?? 250;
+  const game = createInitialState(ctx.state.mode, "ONLINE", "KILLER", count);
+  game.matchBet = ctx.state.bet ?? DEFAULT_BET;
   game.matchPot = game.matchBet * count;
   return game;
 }
@@ -560,10 +560,10 @@ export function handleStartMatch(
     "KILLER",
     Math.max(2, playerKeys.length),
     undefined,
-    16,
+    undefined,
     p2Name
   );
-  const currentBet = ctx.state.bet || 250;
+  const currentBet = ctx.state.bet || DEFAULT_BET;
   const playersCount = Math.max(2, playerKeys.length);
   ctx.state.gameState.matchBet = currentBet;
   ctx.state.gameState.matchPot = currentBet * playersCount;

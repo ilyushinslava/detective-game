@@ -30,7 +30,57 @@ describe("useTvPartySession", () => {
   });
 
   afterEach(() => {
+    vi.useRealTimers();
     vi.restoreAllMocks();
+  });
+
+  it("открывает создание комнаты на чистом Android TV", () => {
+    const { result } = renderHook(() => useTvPartySession(createBaseParams({ isAndroidTv: true })));
+    expect(result.current.tvPartyState).toBe("TV_HOME");
+    expect(partyService.connect).not.toHaveBeenCalled();
+    act(() => {
+      result.current.setTvRoomCode("12345");
+      result.current.setTvPartyState("TV_LOBBY");
+    });
+    expect(partyService.connect).toHaveBeenCalledWith("12345", "TV_HOST", true, "MANIAC_VS_OPERATIVE", "tv_12345", "TV_DISPLAY");
+  });
+
+  const openTv = () => renderHook(() =>
+    useTvPartySession(createBaseParams({ clientTypeParam: "TV_DISPLAY", roomParam: "12345" }))
+  );
+
+  it("ловит ошибку шлюза даже внутри connect без события action", () => {
+    vi.mocked(partyService.connect).mockImplementationOnce(() => {
+      partyService.emit("error", { type: "ERROR", message: "GATEWAY_UNAVAILABLE" });
+    });
+    const { result } = openTv();
+    expect(result.current.isTvDisconnected).toBe(true);
+    expect(result.current.tvConnectionFailure).toContain("Шлюз недоступен");
+  });
+
+  it.each([null, "..-"])("ограничивает ожидание без корректного кода (%s)", (morseCode) => {
+    vi.useFakeTimers();
+    const { result } = openTv();
+    act(() => {
+      if (morseCode) partyService.emit("roomStatus", { status: "WAITING", morseCode });
+      vi.advanceTimersByTime(15_000);
+    });
+    expect(result.current.tvConnectionFailure).toContain("код Морзе");
+    expect(result.current.isTvDisconnected).toBe(true);
+  });
+
+  it("принимает код после пробуждения шлюза и отменяет таймер", () => {
+    vi.useFakeTimers();
+    const { result } = openTv();
+    act(() => {
+      partyService.emit("gatewayWaking", true);
+      vi.advanceTimersByTime(30_000);
+      partyService.emit("gatewayWaking", false);
+      partyService.emit("roomStatus", { status: "WAITING", morseCode: ".--..-." });
+      vi.advanceTimersByTime(70_000);
+    });
+    expect(result.current.tvMorseCode).toBe(".--..-.");
+    expect(result.current.tvConnectionFailure).toBeNull();
   });
 
   it("восстанавливает tv_session_room_code и tv_session_party_state из localStorage для CONTROLLER", () => {

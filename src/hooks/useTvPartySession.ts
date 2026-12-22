@@ -71,7 +71,7 @@ export function useTvPartySession({
         }
       } catch {}
     }
-    if (isAndroidTv) return "TV_LOBBY";
+    if (isAndroidTv) return "TV_HOME";
     return "NONE";
   });
 
@@ -308,16 +308,43 @@ export function useTvPartySession({
   useEffect(() => {
     if (!isTvPartyActive || !tvRoomCode) return;
 
-    partyService.connect(tvRoomCode, "TV_HOST", true, "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
+    setTvMorseCode("");
+    setTvConnectionFailure(null);
+    setIsTvDisconnected(false);
+    let failed = false;
+    let awaitingCode = true;
+    const stopWaiting = () => {
+      awaitingCode = false;
+      clearTimeout(codeTimer);
+    };
+    const fail = (message: string) => {
+      if (failed) return;
+      failed = true;
+      stopWaiting();
+      partyService.disconnect();
+      setIsTvDisconnected(true);
+      setTvConnectionFailure(message);
+    };
+    const gatewayFailure = () => fail("Шлюз недоступен. Создайте комнату заново, выберите другой шлюз на ТВ и телефоне (?gateway=…) или запустите локальный сервер.");
+    const missingCode = () => fail("Сервер не прислал код Морзе. Вернитесь в меню и создайте комнату заново.");
+    // Открытый сокет с PONG ещё не подтверждает выдачу кода комнаты.
+    let codeTimer = setTimeout(missingCode, 15_000);
+    const unsubWaking = partyService.subscribe("gatewayWaking", (waking: boolean) => {
+      if (waking && awaitingCode) {
+        clearTimeout(codeTimer);
+        codeTimer = setTimeout(missingCode, 65_000);
+      }
+    });
+    const unsubError = partyService.subscribe("error", (error: { message: string }) => {
+      if (error.message === "GATEWAY_UNAVAILABLE") gatewayFailure();
+    });
 
     const unsubConn = partyService.subscribe("connectionStateChange", (st: any) => {
       if (st.isReconnecting) {
         setIsTvDisconnected(true);
         setTvReconnectAttempt(st.attempt || 1);
       } else if (!st.isConnected && st.attempt >= st.maxAttempts) {
-        partyService.disconnect();
-        setIsTvDisconnected(true);
-        setTvConnectionFailure("Сервер недоступен. Проверьте связь и создайте комнату заново.");
+        gatewayFailure();
       }
     });
 
@@ -327,8 +354,9 @@ export function useTvPartySession({
         setTvPlayers(data.players);
         setTvDisconnectedPlayers((prev) => syncDisconnectedPlayersFromRoomStatus(prev, data.players));
       }
-      if (data?.morseCode) {
-        setTvMorseCode(data.morseCode);
+      if (typeof data?.morseCode === "string" && /^[.-]{7}$/.test(data.morseCode.trim())) {
+        stopWaiting();
+        setTvMorseCode(data.morseCode.trim());
       }
       if (data?.readyClients) {
         setTvReadyClients(new Set(data.readyClients));
@@ -355,6 +383,7 @@ export function useTvPartySession({
         setTvTurnDeadline(clock && !clock.paused ? Date.now() + clock.remainingMs : null);
         setGameState(state);
         if (status === "PLAYING" || status === "FINISHED") {
+          stopWaiting();
           setTvPartyState((prev) => (prev === "TV_LOBBY" ? "TV_BOARD" : prev));
           setControllerRoomStatus(status);
         }
@@ -366,9 +395,7 @@ export function useTvPartySession({
 
     const unsubAction = partyService.subscribe("action", (action: any) => {
       if (action?.type === "ERROR") {
-        partyService.disconnect();
-        setIsTvDisconnected(true);
-        setTvConnectionFailure("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
+        fail("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
       } else if (action?.type === "TURN_TIMER_PAUSED" || action?.type === "TURN_TIMER_RESUMED") {
         setTvTurnDeadline(action.type === "TURN_TIMER_PAUSED" ? null : Date.now() + action.remainingMs);
       } else if (action?.type === "LINE_PREVIEW") {
@@ -394,7 +421,11 @@ export function useTvPartySession({
       }
     });
 
+    partyService.connect(tvRoomCode, "TV_HOST", true, "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
     return () => {
+      clearTimeout(codeTimer);
+      unsubError();
+      unsubWaking();
       unsubConn();
       unsubRoomStatus();
       unsubSyncState();

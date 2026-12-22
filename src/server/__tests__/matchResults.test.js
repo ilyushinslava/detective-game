@@ -5,6 +5,12 @@ import { mkdirSync, mkdtempSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openMatchResultStore } from "../../../server-match-results.mjs";
+import { openProfileStore } from "../../../server-profile-store.mjs";
+import { createRooms, handleMatchResult } from "../../../server/standalone/matchRoutes.mjs";
+import { createProfileHandler } from "../../../server/standalone/profileRoutes.mjs";
+import { Main } from "../worker";
+import { EMPTY_ROOM_MS } from "../index";
+vi.mock("partyserver", () => ({ Server: class {} }));
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../index";
 import { TURN_TIME_LIMIT_MS } from "../../constants/gameRules";
 
@@ -90,6 +96,107 @@ describe("Standalone match results", () => {
     vi.useRealTimers();
     store.close();
     vi.restoreAllMocks();
+  });
+
+  it("Worker сохраняет пустую комнату до завершения отложенной записи", () => {
+    const game = { onClose: vi.fn(), dispose: vi.fn(), hasPendingResult: true };
+    const table = { game, sockets: new Map([["socket", {}]]) };
+    const main = { seats: new Map([["socket", "room"]]), tables: new Map([["room", table]]) };
+    Main.prototype.onClose.call(main, { id: "socket" });
+    vi.advanceTimersByTime(EMPTY_ROOM_MS * 2);
+    expect(game.dispose).not.toHaveBeenCalled();
+    expect(main.tables.get("room")).toBe(table);
+    game.hasPendingResult = false;
+    vi.advanceTimersByTime(EMPTY_ROOM_MS);
+    expect(game.dispose).toHaveBeenCalledOnce();
+    expect(main.tables.size).toBe(0);
+  });
+
+  it.each([0, 1, 2])("выплачивает только полностью собранный банк, резервов %i", async (paid) => {
+    const profiles = openProfileStore(path + ".profiles");
+    const ledger = new DatabaseSync(path + ".profiles", { readOnly: true });
+    try {
+      const accounts = [firstProfile, secondProfile].map((playerId, i) =>
+        profiles.initOrLoadProfile({ playerId, agentName: i ? "Второй" : "Первый" }));
+      const rooms = createRooms({ GameRoomServer, matchResults: store, profileStore: profiles, verifyIdentity: verify });
+      server.close();
+      const entry = rooms.getOrCreateRoom("results-test");
+      server = entry.server;
+      const host = connect(0);
+      const guest = connect(1);
+      for (const conn of players) entry.roomCtx._connectionsMap.set(conn.id, conn);
+      await prepareIdentity(host, "first");
+      await prepareIdentity(guest, "second");
+      const seats = start(host);
+      const reserve = async (i, amount = 250, key = seats[i].key, account = accounts[i]) => {
+        const { matchId, seatNo } = seats[i];
+        const handler = createProfileHandler({
+          profileStore: profiles, matchResults: store, SlidingWindowRateLimiter: class {},
+          resolveStakeSeat: rooms.resolveStakeSeat,
+          readJsonBody: async () => ({ matchId, seatNo, action: "RESERVE_BET", amount, txId: "client-id" }),
+        });
+        const res = { writeHead(status) { this.status = status; }, end() {} };
+        await handler({ method: "POST", headers: { "x-match-recovery-key": key } }, res,
+          { apiPath: "/api/profile/economy", sessionToken: account.sessionToken });
+        return res.status;
+      };
+      expect(await reserve(0, 9999)).toBe(403);
+      expect(await reserve(0, 250, seats[1].key)).toBe(403);
+      expect(await reserve(0, 250, seats[0].key, accounts[1])).toBe(403);
+      for (let i = 0; i < paid; i++) {
+        expect(await reserve(i)).toBe(200);
+        expect(await reserve(i)).toBe(200);
+        expect(profiles.getProfile({ sessionToken: accounts[i].sessionToken }).profile.cash).toBe(1250);
+      }
+      server.state.gameState.matchPot = 9999;
+      finish();
+      expect(await reserve(0)).toBe(403);
+      expect((await (await recover(seats[0])).json()).matchPot).toBe(paid === 2 ? 500 : 0);
+      const credits = ledger.prepare("SELECT kind, amount FROM local_reward_ledger WHERE amount > 0").all();
+      expect(credits).toEqual(paid === 2 ? [{ kind: "AWARD_POT", amount: 500 }]
+        : paid === 1 ? [{ kind: "REFUND_BET", amount: 250 }] : []);
+    } finally { ledger.close(); profiles.close(); }
+  });
+
+  it("после сбоя SQLite восстанавливает запись с диска и не начисляет награду дважды", async () => {
+    const profiles = openProfileStore(path + ".profiles");
+    const account = profiles.initOrLoadProfile({ playerId: firstProfile, agentName: "Первый" });
+    try {
+      const create = () => createRooms({ GameRoomServer, matchResults: store, profileStore: profiles });
+      const room = create().getOrCreateRoom("results-test").server;
+      const adapter = room.resultStore;
+      const result = decisiveResult();
+      const { key, keyHash } = store.createCredentials();
+      Object.assign(result.seats[0], { profileId: firstProfile, keyHash });
+      const write = vi.spyOn(profiles, "recordFinalizedServerMatch");
+      write.mockImplementationOnce(() => { throw new Error("SQLITE_BUSY"); });
+      expect(() => adapter.finalize(result)).toThrow(expect.objectContaining({ code: "PROFILE_SYNC_PENDING" }));
+      expect(store.recover(result.matchId, 0, key).profileSync).toBe("pending");
+      const pending = await room.onRequest(new Request(
+        `http://localhost/parties/main/match-result?matchId=${result.matchId}&seatNo=0`,
+        { headers: { Authorization: `Bearer ${key}` } },
+      ));
+      expect(pending.status).toBe(503);
+      expect(await pending.json()).toMatchObject({ code: "PROFILE_SYNC_PENDING", retryable: true });
+      const res = { writeHead(status) { this.status = status; }, end(body) { this.body = JSON.parse(body); } };
+      await handleMatchResult({ headers: { "x-match-recovery-key": key } }, res, {
+        matchResults: store, profileStore: profiles, readJsonBody: async () => ({ matchId: result.matchId, seatNo: 0 }),
+      });
+      expect(res).toMatchObject({ status: 503, body: { code: "PROFILE_SYNC_PENDING", retryable: true } });
+      store.close();
+      store = openMatchResultStore(path);
+      expect(store.pendingProfileIds()).toEqual([result.matchId]);
+      const restored = create();
+      const ack = vi.spyOn(store, "completeProfiles").mockImplementationOnce(() => { throw new Error("SQLITE_BUSY"); });
+      restored.retryProfileWrites();
+      const snapshot = () => profiles.getProfile({ sessionToken: account.sessionToken }).profile;
+      const once = snapshot();
+      expect(once.matchesPlayed).toBe(1);
+      restored.retryProfileWrites();
+      expect(ack).toHaveBeenCalledTimes(2);
+      expect(store.pendingProfileIds()).toEqual([]);
+      expect(snapshot()).toEqual(once);
+    } finally { profiles.close(); }
   });
 
   it("preserves the TV result before allowing the TV session to start a new match", async () => {

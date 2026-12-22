@@ -546,8 +546,9 @@ export default class GameRoomServer implements RoomContext {
       const mode = Object.values(GAME_MODES).includes(requestedMode) ? requestedMode : "MANIAC_VS_OPERATIVE";
       const randomRoles = url.searchParams.get("randomRoles") === "true";
       const clientType = (url.searchParams.get("clientType") as ClientDeviceType) || "PLAYER";
-      const rawBet = parseInt(url.searchParams.get("bet") || "", 10);
-      const incomingBet = !isNaN(rawBet) && rawBet > 0 ? rawBet : 250;
+      // Настройка стола задаёт цену места. Выплата рассчитывается отдельно по журналу списаний.
+      const rawBet = Number(url.searchParams.get("bet"));
+      const incomingBet = Number.isSafeInteger(rawBet) && rawBet > 0 && rawBet <= 10_000 ? rawBet : 250;
       const roomCode = this.getRoomCode();
 
       let incomingAuthToken = url.searchParams.get("authToken");

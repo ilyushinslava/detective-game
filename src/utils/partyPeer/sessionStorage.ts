@@ -42,7 +42,7 @@ export abstract class PartySession extends PartyGateway {
   protected clientType?: string | null;
   public bet?: number;
   private recoveryGuest = false;
-  activeMatchSeat: { matchId: string; seatNo: number } | null = null;
+  activeMatchSeat: { matchId: string; seatNo: number; endpoint: string; recoveryKey: string } | null = null;
 
   abstract ensureConnection(): void;
 
@@ -98,6 +98,7 @@ export abstract class PartySession extends PartyGateway {
   }
 
   protected clearRoomSession(): void {
+    this.activeMatchSeat = null;
     forgetRoomGateway();
     if (!this.clientType) safeSessionStorage.removeItem("mp_session");
     if (this.roomCode) safeSessionStorage.removeItem(`crime_city_auth_${this.roomCode}`);
@@ -240,9 +241,11 @@ export abstract class PartySession extends PartyGateway {
           /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i.test(data.matchId) &&
           Number.isInteger(data.seatNo) && data.seatNo >= 0 && data.seatNo <= 99 &&
           typeof data.key === "string" && /^[A-Za-z0-9_-]{43}$/.test(data.key)) {
-        this.activeMatchSeat = { matchId: data.matchId, seatNo: data.seatNo };
         const endpoint = new URL(ws.url);
         endpoint.protocol = endpoint.protocol === "wss:" ? "https:" : "http:";
+        this.activeMatchSeat = {
+          matchId: data.matchId, seatNo: data.seatNo, endpoint: endpoint.origin, recoveryKey: data.key,
+        };
         void rememberMatchSeat({
           endpoint: endpoint.origin,
           matchId: data.matchId,

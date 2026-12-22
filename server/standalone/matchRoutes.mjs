@@ -9,54 +9,53 @@ export function createRooms({
   profileStore,
   isCloudSupabaseEnabled,
 }) {
+  // Запись задания и результата атомарна. После сбоя читаем именно первый сохранённый итог.
+  function syncProfiles(matchId) {
+    const result = matchResults.pendingProfileResult(matchId);
+    if (!result) return;
+    try {
+      profileStore.recordFinalizedServerMatch(result, { isTvParty: !result.format });
+      matchResults.completeProfiles(matchId, profileStore.paidPot(matchId));
+    } catch (cause) {
+      throw Object.assign(new Error('Результат сохранён, запись профиля ожидает повтора', { cause }), {
+        code: 'PROFILE_SYNC_PENDING',
+      });
+    }
+  }
+
   const roomResultStore = {
     createMatchId: () => matchResults.createMatchId(),
     createCredentials: () => matchResults.createCredentials(),
     recover: (matchId, seatNo, key) => matchResults.recover(matchId, seatNo, key),
     finalize(result) {
-      matchResults.finalize(result);
-      if (!isCloudSupabaseEnabled) {
-        try {
-          profileStore.recordFinalizedServerMatch(result, {
-            isTvParty: !result.format,
-          });
-        } catch (err) {
-          console.warn('[Standalone Server] Local SQLite profile finalize warning:', err?.message || err);
-        }
-      }
+      matchResults.finalize({ ...result, matchPot: 0 }, !isCloudSupabaseEnabled);
+      if (!isCloudSupabaseEnabled) syncProfiles(result.matchId);
     },
     claim(matchId, seatNo, key, profileId) {
-      const status = matchResults.claim(matchId, seatNo, key, profileId);
+      const status = matchResults.claim(matchId, seatNo, key, profileId, !isCloudSupabaseEnabled);
       if (!isCloudSupabaseEnabled && (status === 'bound' || status === 'already_bound')) {
-        try {
-          const recovered = matchResults.recover(matchId, seatNo, key);
-          if (recovered && recovered.winnerRole && recovered.seat.outcome !== 'annulled') {
-            profileStore.recordMatchResult({
-              internalServerCall: true,
-              resultSource: 'server',
-              playerId: profileId,
-              matchId,
-              seatNo,
-              mode: recovered.mode,
-              role: recovered.seat.role,
-              winnerRole: recovered.winnerRole,
-              outcome: recovered.seat.outcome,
-              isWinner: recovered.seat.outcome === 'win',
-              durationSeconds: recovered.durationSeconds,
-              finishedAt: recovered.finishedAt,
-              finishReason: recovered.reason,
-              matchPot: recovered.matchPot || 0,
-              isFlawless: Boolean(recovered.seat.isFlawless),
-              isOnline: true,
-            });
-          }
-        } catch (err) {
-          console.warn('[Standalone Server] Local SQLite claim sync warning:', err?.message || err);
-        }
+        syncProfiles(matchId);
       }
       return status;
     },
   };
+
+  function retryProfileWrites() {
+    let pending;
+    try {
+      pending = matchResults.pendingProfileIds();
+    } catch (error) {
+      console.error('[Standalone Server] PROFILE_QUEUE_UNAVAILABLE', error.message);
+      return;
+    }
+    for (const id of pending) {
+      try {
+        syncProfiles(id);
+      } catch (error) {
+        console.error('[Standalone Server] PROFILE_SYNC_PENDING', id, error.message);
+      }
+    }
+  }
 
   const rooms = new Map();
 
@@ -99,7 +98,22 @@ export function createRooms({
     }, EMPTY_ROOM_CLEANUP_DELAY_MS);
   }
 
-  return { rooms, getOrCreateRoom, scheduleRoomCleanup };
+  function resolveStakeSeat(matchId, seatNo, key) {
+    if (isCloudSupabaseEnabled || !matchId || !key || !Number.isInteger(seatNo)) return null;
+    for (const { server } of rooms.values()) {
+      if (server.matchId !== matchId || server.state.status !== 'PLAYING' || server.hasPendingResult) continue;
+      const seats = [...server.seats.values()];
+      const amount = server.state.gameState?.matchBet;
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount * seats.length > 10_000 ||
+          seats.length < 2 || seats.some(s => !s.profileId) ||
+          new Set(seats.map(s => s.profileId)).size !== seats.length) return null;
+      const seat = seats.find(s => s.seatNo === seatNo && s.key === key);
+      return seat ? { matchId, seatNo, profileId: seat.profileId, amount } : null;
+    }
+    return null;
+  }
+
+  return { rooms, getOrCreateRoom, scheduleRoomCleanup, retryProfileWrites, resolveStakeSeat };
 }
 
 export class StandaloneRoomContext {
@@ -157,6 +171,10 @@ export async function handleMatchResult(req, res, {
     const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey);
     if (!recovered) {
       sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден', storageMode }, corsHeaders);
+      return;
+    }
+    if (recovered.profileSync === 'pending') {
+      sendJson(res, 503, { ok: false, code: 'PROFILE_SYNC_PENDING', retryable: true, storageMode }, corsHeaders);
       return;
     }
     if (!recovered.winnerRole || recovered.seat.outcome === 'annulled') {

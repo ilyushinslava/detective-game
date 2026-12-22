@@ -45,7 +45,7 @@ const { supabaseConfig, profileStore, matchResults, isCloudSupabaseEnabled, veri
 
 const EMPTY_ROOM_CLEANUP_DELAY_MS = GameRoomServerModule.EMPTY_ROOM_MS;
 const stores = { matchResults, profileStore, isCloudSupabaseEnabled };
-const { rooms, getOrCreateRoom, scheduleRoomCleanup } = createRooms({
+const { rooms, getOrCreateRoom, scheduleRoomCleanup, retryProfileWrites, resolveStakeSeat } = createRooms({
   ...stores, GameRoomServer, EMPTY_ROOM_CLEANUP_DELAY_MS, verifyIdentity,
 });
 export { scheduleRoomCleanup };
@@ -61,7 +61,7 @@ const handleLocalApiRequest = createLocalApiHandler({
   buildApiCorsHeaders,
   isCloudSupabaseEnabled,
   sendStorageStatus,
-  handleProfile: createProfileHandler({ ...stores, readJsonBody, SlidingWindowRateLimiter }),
+  handleProfile: createProfileHandler({ ...stores, readJsonBody, SlidingWindowRateLimiter, resolveStakeSeat }),
   handleMatchResult: (req, res, context) => handleMatchResult(req, res, { ...stores, readJsonBody, ...context }),
 });
 
@@ -204,11 +204,18 @@ wss.on('connection', (ws, req) => {
 });
 
 if (process.env.NODE_ENV !== 'test') {
+  let profileRetryTimer;
+  if (!isCloudSupabaseEnabled) {
+    retryProfileWrites();
+    profileRetryTimer = setInterval(retryProfileWrites, 30_000);
+    profileRetryTimer.unref();
+  }
   let stopDelivery;
   let shuttingDown = false;
   async function shutdown() {
     if (shuttingDown) return;
     shuttingDown = true;
+    clearInterval(profileRetryTimer);
     const stopped = stopDelivery?.();
     const closed = new Promise((resolve) => server.close(resolve));
     for (const socket of wss.clients) socket.terminate();

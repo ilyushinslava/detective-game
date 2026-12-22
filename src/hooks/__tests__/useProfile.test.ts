@@ -1,5 +1,7 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { localProfileApi } from "../../lib/localProfileApi";
+import { partyService } from "../../utils/partyPeer";
 import { renderHook, act } from "@testing-library/react";
 import { flushProfile, pendingProfile, queueProfile } from "../../lib/profileQueue";
 import { useProfile } from "../useProfile";
@@ -88,21 +90,59 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     expect(result.current.profile.cash).toBe(1750);
   });
 
-  it("корректно списывает и возвращает ставку", () => {
+  afterEach(() => {
+    vi.restoreAllMocks();
+    partyService.activeMatchSeat = null;
+  });
+
+  it("ждёт подтверждения резерва для конкретного места и не начисляет банк с клиента", async () => {
     const { result } = renderHook(() => useProfile());
-
-    let reserved = false;
-    act(() => {
-      reserved = result.current.reserveBet(500);
+    const profile = result.current.profile;
+    partyService.activeMatchSeat = { matchId: "match-1", seatNo: 1, recoveryKey: "a".repeat(43), endpoint: "http://localhost" };
+    let confirm!: () => void;
+    const api = vi.spyOn(localProfileApi, "applyEconomy").mockImplementation(() => new Promise(resolve => {
+      confirm = () => resolve({ reachable: true, data: { ok: true, profile: { ...profile, cash: 1000 } } });
+    }));
+    const pending = result.current.reserveBet(500);
+    expect(api).toHaveBeenCalledWith(expect.objectContaining({ action: "RESERVE_BET", matchId: "match-1", seatNo: 1, amount: 500 }));
+    expect(result.current.profile.cash).toBe(1500);
+    await act(async () => {
+      confirm();
+      expect(await pending).toBe(true);
     });
-
-    expect(reserved).toBe(true);
     expect(result.current.profile.cash).toBe(1000);
-
-    act(() => {
-      result.current.refundBet(500);
+    await act(async () => {
+      result.current.awardPrize(9999);
     });
+    expect(result.current.profile.cash).toBe(1000);
+  });
 
+  it("без квитанции, при отказе и сетевом сбое не считает ставку оплаченной", async () => {
+    const { result } = renderHook(() => useProfile());
+    const api = vi.spyOn(localProfileApi, "applyEconomy")
+      .mockResolvedValueOnce({ reachable: true, data: { ok: false, status: 409 } })
+      .mockRejectedValueOnce(new Error("offline"))
+      .mockResolvedValueOnce({ reachable: false, data: null });
+    expect(await result.current.reserveBet(500)).toBe(false);
+    expect(api).not.toHaveBeenCalled();
+    partyService.activeMatchSeat = { matchId: "match-1", seatNo: 1, recoveryKey: "b".repeat(43), endpoint: "http://localhost" };
+    expect(await result.current.reserveBet(500)).toBe(false);
+    expect(await result.current.reserveBet(500)).toBe(false);
+    expect(await result.current.refundBet(500)).toBe(false);
+    expect(api.mock.calls[0][0].txId).toBe(api.mock.calls[1][0].txId);
+    expect(result.current.profile.cash).toBe(1500);
+  });
+
+  it("игнорирует запоздалое подтверждение предыдущего матча", async () => {
+    const { result } = renderHook(() => useProfile());
+    const seat = { matchId: "old", seatNo: 0, recoveryKey: "a".repeat(43), endpoint: "http://localhost" };
+    partyService.activeMatchSeat = seat;
+    vi.spyOn(localProfileApi, "applyEconomy").mockResolvedValue({
+      reachable: true, data: { ok: true, profile: { ...result.current.profile, cash: 1000 } },
+    });
+    const pending = result.current.reserveBet(500);
+    partyService.activeMatchSeat = { ...seat, matchId: "new" };
+    expect(await pending).toBe(false);
     expect(result.current.profile.cash).toBe(1500);
   });
 

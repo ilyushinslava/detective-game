@@ -70,6 +70,9 @@ export function openMatchResultStore(path) {
           profile_id TEXT NOT NULL,
           PRIMARY KEY (match_id, seat_no)
         );
+        CREATE TABLE IF NOT EXISTS pending_profile_writes (
+          match_id TEXT PRIMARY KEY REFERENCES match_results(match_id)
+        );
         CREATE TABLE IF NOT EXISTS match_sync_jobs (
           match_id TEXT NOT NULL PRIMARY KEY REFERENCES match_results(match_id),
           status TEXT NOT NULL CHECK (status IN (
@@ -108,6 +111,12 @@ export function openMatchResultStore(path) {
     throw error;
   }
   const insert = db.prepare('INSERT INTO match_results VALUES (?, ?) ON CONFLICT DO NOTHING');
+  const queueProfiles = db.prepare('INSERT INTO pending_profile_writes VALUES (?) ON CONFLICT DO NOTHING');
+  const pendingProfiles = db.prepare('SELECT match_id FROM pending_profile_writes');
+  const pendingResult = db.prepare(`SELECT result FROM match_results JOIN pending_profile_writes USING (match_id)
+    WHERE match_id = ?`);
+  const finishProfiles = db.prepare('DELETE FROM pending_profile_writes WHERE match_id = ?');
+  const setPaidPot = db.prepare("UPDATE match_results SET result = json_set(result, '$.matchPot', ?) WHERE match_id = ?");
   const enqueue = db.prepare("INSERT INTO match_sync_jobs (match_id, status) VALUES (?, 'awaiting_profiles')");
   const awaiting = db.prepare("SELECT 1 FROM match_sync_jobs WHERE match_id = ? AND status = 'awaiting_profiles'");
   const freeze = db.prepare(`
@@ -164,11 +173,27 @@ export function openMatchResultStore(path) {
       const key = randomBytes(32).toString('base64url');
       return { key, keyHash: hash(key) };
     },
-    finalize(result) {
+    pendingProfileIds: () => pendingProfiles.all().map(row => row.match_id),
+    pendingProfileResult(matchId) {
+      const row = pendingResult.get(matchId);
+      if (!row) return null;
+      const result = JSON.parse(row.result);
+      for (const seat of result.seats) {
+        seat.profileId = selectOwner.get(matchId, seat.seatNo)?.profile_id;
+      }
+      return result;
+    },
+    completeProfiles(matchId, paidPot) {
+      transaction(() => {
+        if (finishProfiles.run(matchId).changes) setPaidPot.run(paidPot, matchId);
+      });
+    },
+    finalize(result, syncProfiles = false) {
       transaction(() => {
         const seats = result.seats.map(({ profileId, ...seat }) => seat);
         const inserted = insert.run(result.matchId, JSON.stringify({ ...result, seats })).changes;
         if (!inserted) return;
+        if (syncProfiles) queueProfiles.run(result.matchId);
         for (const seat of result.seats) {
           if (seat.profileId) bind.run(result.matchId, seat.seatNo, seat.profileId);
         }
@@ -184,12 +209,14 @@ export function openMatchResultStore(path) {
       if (!result) return null;
       const owner = selectOwner.get(matchId, seatNo);
       if (owner) result.seat.profileId = owner.profile_id;
+      if (pendingResult.get(matchId)) result.profileSync = 'pending';
       return result;
     },
-    claim(matchId, seatNo, key, profileId) {
+    claim(matchId, seatNo, key, profileId, syncProfiles = false) {
       return transaction(() => {
         if (!recoverSeat(matchId, seatNo, key)) return 'not_found';
         if (bind.run(matchId, seatNo, profileId).changes) {
+          if (syncProfiles) queueProfiles.run(matchId);
           if (awaiting.get(matchId)) {
             const result = JSON.parse(select.get(matchId).result);
             prepareDelivery(result, deliverySeats(result));

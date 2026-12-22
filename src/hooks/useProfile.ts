@@ -6,6 +6,7 @@ import type { UserProfile, MatchHistoryEntry } from "../types/profile";
 import { flushProfile, pendingProfile, queueProfile } from "../lib/profileQueue";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { localProfileApi } from "../lib/localProfileApi";
+import { partyService } from "../utils/partyPeer";
 import { useAuth } from "../contexts/AuthContext";
 import { storage, safeLocalStorage } from "../utils/storage";
 import { guestRegistry } from "../utils/guestManager";
@@ -645,50 +646,34 @@ export function useProfile() {
     return result;
   }, [profileKey, setProfile, isCloudConnected, owner, profile.id, profile.agentName, profile.nickname, profile.rank, profile.mmr]);
 
-  const awardPrize = useCallback((pot: number) => {
-    if (pot <= 0) return;
-    const activeId = owner ?? profile.id;
-    setProfile((prev) => ({ ...prev, cash: prev.cash + pot }));
-    if (!isCloudConnected) {
-      void localProfileApi.applyEconomy({
-        playerId: activeId,
-        action: "AWARD_POT",
-        amount: pot,
-        txId: `pot:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
-      });
-    }
-  }, [setProfile, isCloudConnected, owner, profile.id]);
+  // Банк выплачивается при финализации. Клиент может только перечитать баланс.
+  const awardPrize = useCallback((_pot: number) => {
+    if (!isCloudConnected) void syncWithLocalServer();
+  }, [isCloudConnected, syncWithLocalServer]);
 
-  const reserveBet = useCallback((amount: number): boolean => {
-    if (amount <= 0) return true;
-    if (profile.cash < amount) return false;
-    const activeId = owner ?? profile.id;
-    const next = { ...profile, cash: profile.cash - amount };
-    setProfile(() => next);
-    if (!isCloudConnected) {
-      void localProfileApi.applyEconomy({
-        playerId: activeId,
-        action: "RESERVE_BET",
-        amount,
-        txId: `bet:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
+  const submitBet = useCallback(async (action: "RESERVE_BET" | "REFUND_BET", amount: number) => {
+    const seat = partyService.activeMatchSeat;
+    const playerId = owner ?? profile.id;
+    if (!seat || !playerId || isCloudConnected || currentKey.current !== profileKey ||
+        !Number.isSafeInteger(amount) || amount <= 0 || amount > 10_000) return false;
+    try {
+      const res = await localProfileApi.applyEconomy({
+        playerId, action, amount, ...seat,
+        txId: `${action}:${seat.matchId}:${seat.seatNo}`,
       });
+      const confirmed = res.data?.profile;
+      if (!res.reachable || !res.data?.ok || !confirmed || confirmed.id !== playerId ||
+          currentKey.current !== profileKey || partyService.activeMatchSeat?.matchId !== seat.matchId ||
+          partyService.activeMatchSeat.seatNo !== seat.seatNo) return false;
+      setProfile(prev => ({ ...prev, cash: confirmed.cash }));
+      return true;
+    } catch {
+      return false;
     }
-    return true;
-  }, [profile, setProfile, isCloudConnected, owner]);
+  }, [owner, profile.id, profileKey, isCloudConnected, setProfile]);
 
-  const refundBet = useCallback((amount: number) => {
-    if (amount <= 0) return;
-    const activeId = owner ?? profile.id;
-    setProfile((prev) => ({ ...prev, cash: prev.cash + amount }));
-    if (!isCloudConnected) {
-      void localProfileApi.applyEconomy({
-        playerId: activeId,
-        action: "REFUND_BET",
-        amount,
-        txId: `refund:${activeId}:${Date.now()}:${Math.random().toString(36).slice(2, 7)}`,
-      });
-    }
-  }, [setProfile, isCloudConnected, owner, profile.id]);
+  const reserveBet = useCallback((amount: number) => submitBet("RESERVE_BET", amount), [submitBet]);
+  const refundBet = useCallback((amount: number) => submitBet("REFUND_BET", amount), [submitBet]);
 
   const cash = profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
   const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);

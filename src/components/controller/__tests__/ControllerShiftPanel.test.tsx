@@ -117,6 +117,37 @@ describe('ControllerShiftPanel — Манёвр', () => {
     expect(props.handleExecuteShift).not.toHaveBeenCalled();
   });
 
+  it('сбрасывает активный свайп и превью при lostpointercapture и window.blur', () => {
+    const { props } = renderPanel({ selectedAxis: 'ROW', boardSize: 5 });
+    const track = screen.getByTestId('shift-track-2');
+
+    // lostpointercapture
+    fireEvent.pointerDown(track, { pointerId: 1, clientX: 120, clientY: 24, button: 0 });
+    fireEvent.pointerMove(track, { pointerId: 1, clientX: 170, clientY: 24 });
+    fireEvent.lostPointerCapture(track, { pointerId: 1, clientX: 170, clientY: 24 });
+    expect(props.updateLinePreview).toHaveBeenLastCalledWith(null, { silent: true, kind: 'CLEAR' });
+    expect(props.handleExecuteShift).not.toHaveBeenCalled();
+
+    // window.blur
+    fireEvent.pointerDown(track, { pointerId: 2, clientX: 120, clientY: 24, button: 0 });
+    fireEvent.pointerMove(track, { pointerId: 2, clientX: 170, clientY: 24 });
+    fireEvent(window, new Event('blur'));
+    expect(props.updateLinePreview).toHaveBeenLastCalledWith(null, { silent: true, kind: 'CLEAR' });
+    expect(props.handleExecuteShift).not.toHaveBeenCalled();
+  });
+
+  it('коммитит быстрый флик в одном кадре через trackDragRef', () => {
+    const { props } = renderPanel({ selectedAxis: 'ROW', boardSize: 5 });
+    const track = screen.getByTestId('shift-track-3');
+
+    fireEvent.pointerDown(track, { pointerId: 9, clientX: 100, clientY: 20, button: 0 });
+    fireEvent.pointerMove(track, { pointerId: 9, clientX: 165, clientY: 20 });
+    fireEvent.pointerUp(track, { pointerId: 9, clientX: 165, clientY: 20 });
+
+    expect(props.handleExecuteShift).toHaveBeenCalledTimes(1);
+    expect(props.handleExecuteShift).toHaveBeenCalledWith('RIGHT', { type: 'ROW', index: 3 });
+  });
+
   it.each([
     { size: 5 },
     { size: 6 },

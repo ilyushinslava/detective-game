@@ -151,6 +151,7 @@ class SoundController {
     const decodePromise = (async () => {
       try {
         const response = await fetch(path);
+        if (!response.ok) return null;
         const arrayBuffer = await response.arrayBuffer();
         if (!this.ctx) return null;
         const decoded = await this.ctx.decodeAudioData(arrayBuffer);

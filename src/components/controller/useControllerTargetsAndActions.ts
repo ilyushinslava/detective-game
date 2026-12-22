@@ -556,7 +556,7 @@ export function useControllerNetworkAndSuspense({
 
   useEffect(() => {
     const handleConn = (st: { isConnected: boolean; isReconnecting: boolean; attempt: number }) => {
-      setInternalLocalDisconnected(!st.isConnected && st.isReconnecting);
+      setInternalLocalDisconnected(!st.isConnected);
       setInternalReconnectAttempt(st.attempt);
     };
     const handleDisc = (info: { graceTimeoutSec: number }) => {

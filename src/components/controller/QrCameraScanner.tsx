@@ -247,6 +247,12 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     [flushPendingZoom]
   );
 
+  const handleTouchCancel = useCallback(() => {
+    pinchStateRef.current = null;
+    cancelPendingZoomRaf();
+    pendingZoomValueRef.current = null;
+  }, [cancelPendingZoomRaf]);
+
   const stopMediaTracks = useCallback(() => {
     try {
       const track = videoTrackRef.current;
@@ -313,22 +319,12 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   );
 
   useEffect(() => {
-    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
-      return;
-    }
-
-    isStoppedRef.current = false;
-    hasScannedRef.current = false;
-    videoTrackRef.current = null;
-    activeStreamRef.current = null;
-    setIsInitializing(true);
-    setCameraError(null);
-    setScanHint(null);
-    setZoomCapabilities(null);
+    let cancelled = false;
     let html5QrCode: Html5Qrcode | null = null;
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
+        cancelled = true;
         isStoppedRef.current = true;
         cancelPendingZoomRaf();
         pendingZoomValueRef.current = null;
@@ -340,6 +336,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     };
 
     const handlePageHide = () => {
+      cancelled = true;
       isStoppedRef.current = true;
       cancelPendingZoomRaf();
       stopScannerInstance(html5QrCode ?? scannerRef.current);
@@ -347,6 +344,23 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
     window.addEventListener("pagehide", handlePageHide);
+
+    if (typeof document !== "undefined" && document.visibilityState === "hidden") {
+      return () => {
+        cancelled = true;
+        document.removeEventListener("visibilitychange", handleVisibilityChange);
+        window.removeEventListener("pagehide", handlePageHide);
+      };
+    }
+
+    isStoppedRef.current = false;
+    hasScannedRef.current = false;
+    videoTrackRef.current = null;
+    activeStreamRef.current = null;
+    setIsInitializing(true);
+    setCameraError(null);
+    setScanHint(null);
+    setZoomCapabilities(null);
 
     try {
       // Отключаем экспериментальный BarcodeDetector: на iOS Safari и ряде Android WebView
@@ -375,9 +389,10 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           { facingMode: "environment" },
           config,
           (decodedText) => {
-            if (isStoppedRef.current) return;
+            if (cancelled || isStoppedRef.current) return;
             const roomCode = parseQrRoomCode(decodedText);
             if (roomCode) {
+              cancelled = true;
               isStoppedRef.current = true;
               hasScannedRef.current = true;
               soundManager.play("impact");
@@ -402,7 +417,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           }
         )
         .then(() => {
-          if (isStoppedRef.current) {
+          if (cancelled || isStoppedRef.current) {
             stopScannerInstance(html5QrCode);
             return;
           }
@@ -452,7 +467,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           setIsInitializing(false);
         })
         .catch((err) => {
-          if (isStoppedRef.current) return;
+          if (cancelled || isStoppedRef.current) return;
           console.warn("[QrCameraScanner] Camera start error:", err);
           setIsInitializing(false);
           setCameraError("Камера недоступна или нет разрешения");
@@ -464,6 +479,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     }
 
     return () => {
+      cancelled = true;
       isStoppedRef.current = true;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
@@ -487,7 +503,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
       onTouchStart={handleTouchStart}
       onTouchMove={handleTouchMove}
       onTouchEnd={handleTouchEnd}
-      onTouchCancel={handleTouchEnd}
+      onTouchCancel={handleTouchCancel}
       className={`relative w-full h-full aspect-square flex flex-col items-center justify-center overflow-hidden rounded-2xl bg-black border border-white/10 select-none touch-none ${className}`}
     >
       {/* HTML5 QR Code Container */}

@@ -222,5 +222,58 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
         expect(mockClear).toHaveBeenCalled();
       });
     });
+
+    it("стартует камеру после возврата из visibilityState=hidden при монтировании в фоне", async () => {
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      mockStart.mockResolvedValue(undefined);
+
+      const { unmount } = render(<QrCameraScanner onScanSuccess={vi.fn()} />);
+      expect(mockStart).not.toHaveBeenCalled();
+
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      await waitFor(() => {
+        expect(mockStart).toHaveBeenCalledTimes(1);
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+      });
+      unmount();
+    });
+
+    it("останавливает устаревший экземпляр камеры при быстром hidden -> visible до резолва первого start()", async () => {
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      let resolveFirstStart: (() => void) | null = null;
+      let startCalls = 0;
+      mockStart.mockImplementation(() => {
+        startCalls += 1;
+        if (startCalls === 1) {
+          return new Promise<void>((res) => {
+            resolveFirstStart = res;
+          });
+        }
+        return Promise.resolve();
+      });
+
+      const { unmount } = render(<QrCameraScanner onScanSuccess={vi.fn()} />);
+      expect(startCalls).toBe(1);
+
+      // Быстро скрываем и возвращаем вкладку до резолва первого start()
+      Object.defineProperty(document, "visibilityState", { value: "hidden", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+      Object.defineProperty(document, "visibilityState", { value: "visible", configurable: true });
+      document.dispatchEvent(new Event("visibilitychange"));
+
+      await waitFor(() => {
+        expect(startCalls).toBe(2);
+      });
+
+      mockStop.mockClear();
+      // Первый запоздалый start() резолвится — должен быть немедленно остановлен
+      resolveFirstStart?.();
+      await waitFor(() => {
+        expect(mockStop).toHaveBeenCalled();
+      });
+      unmount();
+    });
   });
 });

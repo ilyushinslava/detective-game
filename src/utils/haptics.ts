@@ -59,8 +59,19 @@ const applyOffscreenHiddenStyles = (el: HTMLElement) => {
   el.style.overflow = 'hidden';
 };
 
+const isIosWebKit = (): boolean => {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  const isAppleMobile = /iPhone|iPad|iPod/i.test(ua);
+  const isIpadOsDesktopUa =
+    navigator.platform === 'MacIntel' &&
+    typeof navigator.maxTouchPoints === 'number' &&
+    navigator.maxTouchPoints > 1;
+  return isAppleMobile || isIpadOsDesktopUa;
+};
+
 const triggerIosSwitchFallback = (): boolean => {
-  if (typeof document === 'undefined' || !document.body) return false;
+  if (typeof document === 'undefined' || !document.body || !isIosWebKit()) return false;
 
   const now = Date.now();
   if (lastIosSwitchTickAt > 0 && now - lastIosSwitchTickAt < IOS_SWITCH_THROTTLE_MS) {
@@ -91,8 +102,14 @@ const triggerIosSwitchFallback = (): boolean => {
       document.body.appendChild(tickLabel);
     }
 
+    const prevActive = document.activeElement instanceof HTMLElement ? document.activeElement : null;
     lastIosSwitchTickAt = now;
     tickLabel.click();
+    if (prevActive && document.activeElement !== prevActive && prevActive.isConnected) {
+      try {
+        prevActive.focus({ preventScroll: true });
+      } catch {}
+    }
     return true;
   } catch {
     return false;

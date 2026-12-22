@@ -729,7 +729,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       <motion.div
                         key={char.id || `cell_${index}`}
                         layout
-                        style={{ willChange: 'transform, opacity', transform: 'translateZ(0)' }}
+                        style={
+                          isLineActive || char.id === errorCardId
+                            ? { willChange: 'transform, opacity', transform: 'translateZ(0)' }
+                            : undefined
+                        }
                         animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
                         transition={char.id === errorCardId ? { duration: 0.4 } : { type: "spring", bounce: 0.2, duration: 0.5 }}
                         className={`w-full h-full relative ${cellZIndex}`}

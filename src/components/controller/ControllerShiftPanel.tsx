@@ -94,7 +94,17 @@ export function ControllerShiftPanel({
 
   // Состояние активного свайпа по дорожке манёвра
   const [trackDrag, setTrackDrag] = useState<TrackDragState | null>(null);
+  const trackDragRef = useRef<TrackDragState | null>(null);
   const [shakeTrackIndex, setShakeTrackIndex] = useState<number | null>(null);
+
+  const setTrackDragSynced = useCallback(
+    (next: TrackDragState | null | ((prev: TrackDragState | null) => TrackDragState | null)) => {
+      const resolved = typeof next === 'function' ? next(trackDragRef.current) : next;
+      trackDragRef.current = resolved;
+      setTrackDrag(resolved);
+    },
+    []
+  );
 
   const submittedRef = useRef(false);
   const lastSentLineKeyRef = useRef<string | null>(null);
@@ -122,13 +132,19 @@ export function ControllerShiftPanel({
       submittedRef.current = false;
       lastSentLineKeyRef.current = null;
       lastSentShiftKeyRef.current = null;
-      setTrackDrag(null);
+      setTrackDragSynced(null);
       setStatusText(null);
       setStatusTone('neutral');
       return;
     }
     submittedRef.current = false;
-  }, [shiftStep]);
+  }, [shiftStep, setTrackDragSynced]);
+
+  useEffect(() => {
+    if (!isSubmitting) {
+      submittedRef.current = false;
+    }
+  }, [isSubmitting]);
 
   useEffect(() => {
     return () => {
@@ -186,6 +202,31 @@ export function ControllerShiftPanel({
     updateLinePreview(null, { silent: true, kind: 'CLEAR' });
   }, [updateLinePreview]);
 
+  const cancelActiveDrag = useCallback(() => {
+    if (!trackDragRef.current) return;
+    setTrackDragSynced(null);
+    blockedFiredRef.current = false;
+    armedRef.current = false;
+    emitPreviewCancel();
+    setStatusText(null);
+    setStatusTone('neutral');
+  }, [setTrackDragSynced, emitPreviewCancel]);
+
+  useEffect(() => {
+    if (shiftStep === 'IDLE') return;
+    const handleVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        cancelActiveDrag();
+      }
+    };
+    window.addEventListener('blur', cancelActiveDrag);
+    document.addEventListener('visibilitychange', handleVisibilityChange);
+    return () => {
+      window.removeEventListener('blur', cancelActiveDrag);
+      document.removeEventListener('visibilitychange', handleVisibilityChange);
+    };
+  }, [shiftStep, cancelActiveDrag]);
+
   const triggerBlockedShake = useCallback((trackIndex: number) => {
     hapticError();
     if (shakeTimerRef.current) clearTimeout(shakeTimerRef.current);
@@ -217,7 +258,7 @@ export function ControllerShiftPanel({
     if (nextAxis === selectedAxis) return;
     hapticSelection();
     setSelectedAxis(nextAxis);
-    setTrackDrag(null);
+    setTrackDragSynced(null);
     setStatusText(null);
     setStatusTone('neutral');
     emitPreviewCancel();
@@ -239,7 +280,7 @@ export function ControllerShiftPanel({
     armedRef.current = false;
 
     setSelectedIndex(index);
-    setTrackDrag({
+    setTrackDragSynced({
       index,
       pointerId: e.pointerId,
       startCoord,
@@ -256,11 +297,12 @@ export function ControllerShiftPanel({
   };
 
   const handleTrackPointerMove = (index: number, e: React.PointerEvent<HTMLDivElement>) => {
-    if (!trackDrag || trackDrag.index !== index || trackDrag.pointerId !== e.pointerId) return;
+    const currentDrag = trackDragRef.current;
+    if (!currentDrag || currentDrag.index !== index || currentDrag.pointerId !== e.pointerId) return;
     if (submittedRef.current || isSubmitting) return;
 
     const coord = selectedAxis === 'ROW' ? e.clientX : e.clientY;
-    const rawDelta = coord - trackDrag.startCoord;
+    const rawDelta = coord - currentDrag.startCoord;
     const absDelta = Math.abs(rawDelta);
     const negDir: ShiftDirection = selectedAxis === 'ROW' ? 'LEFT' : 'UP';
     const posDir: ShiftDirection = selectedAxis === 'ROW' ? 'RIGHT' : 'DOWN';
@@ -273,13 +315,13 @@ export function ControllerShiftPanel({
         blockedFiredRef.current = true;
         armedRef.current = false;
         triggerBlockedShake(index);
-        if (trackDrag.activeDir) {
+        if (currentDrag.activeDir) {
           emitLinePreview(selectedAxis, index);
         }
         setStatusText('Блок · Anti-Undo');
         setStatusTone('threat');
       }
-      setTrackDrag((prev) =>
+      setTrackDragSynced((prev) =>
         prev
           ? {
               ...prev,
@@ -296,12 +338,12 @@ export function ControllerShiftPanel({
     if (absDelta < SHIFT_PREVIEW_THRESHOLD_PX) {
       blockedFiredRef.current = false;
       armedRef.current = false;
-      if (trackDrag.activeDir) {
+      if (currentDrag.activeDir) {
         emitPreviewCancel();
         setStatusText('Отмена превью');
         setStatusTone('neutral');
       }
-      setTrackDrag((prev) =>
+      setTrackDragSynced((prev) =>
         prev
           ? {
               ...prev,
@@ -319,7 +361,7 @@ export function ControllerShiftPanel({
     const clampedOffset = Math.max(-SHIFT_MAX_OFFSET_PX, Math.min(SHIFT_MAX_OFFSET_PX, rawDelta));
     const nextArmed = absDelta >= SHIFT_COMMIT_THRESHOLD_PX;
 
-    if (trackDrag.activeDir !== dir) {
+    if (currentDrag.activeDir !== dir) {
       hapticImpactLight();
       emitShiftPreview(selectedAxis, index, dir);
     }
@@ -335,7 +377,7 @@ export function ControllerShiftPanel({
     );
     setStatusTone('law');
 
-    setTrackDrag((prev) =>
+    setTrackDragSynced((prev) =>
       prev
         ? {
             ...prev,
@@ -349,17 +391,18 @@ export function ControllerShiftPanel({
   };
 
   const finishTrackDrag = (index: number, e: React.PointerEvent<HTMLDivElement>, cancelled: boolean) => {
-    if (!trackDrag || trackDrag.index !== index || trackDrag.pointerId !== e.pointerId) return;
+    const currentDrag = trackDragRef.current;
+    if (!currentDrag || currentDrag.index !== index || currentDrag.pointerId !== e.pointerId) return;
 
     const shouldCommit =
       !cancelled &&
-      trackDrag.armed &&
-      trackDrag.activeDir !== null &&
-      !trackDrag.blocked &&
-      !checkLineDirUndo(selectedAxis, index, trackDrag.activeDir);
-    const commitDir = trackDrag.activeDir;
+      currentDrag.armed &&
+      currentDrag.activeDir !== null &&
+      !currentDrag.blocked &&
+      !checkLineDirUndo(selectedAxis, index, currentDrag.activeDir);
+    const commitDir = currentDrag.activeDir;
 
-    setTrackDrag(null);
+    setTrackDragSynced(null);
     blockedFiredRef.current = false;
     armedRef.current = false;
 
@@ -409,7 +452,9 @@ export function ControllerShiftPanel({
             ? { duration: 0 }
             : { type: 'spring', damping: 28, stiffness: 300 }
         }
-        className="neo-modal-dossier w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] p-3 sm:p-4 pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden bg-[#0E1117]"
+        className={`neo-modal-dossier w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] ${
+          !isRowAxis && boardSize >= 7 ? 'px-2 py-3 sm:p-4' : 'p-3 sm:p-4'
+        } pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden bg-[#0E1117]`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
 
@@ -493,7 +538,7 @@ export function ControllerShiftPanel({
               className={
                 isRowAxis
                   ? 'flex flex-col gap-1.5 w-full'
-                  : 'grid gap-1.5 w-full h-[236px] sm:h-[268px]'
+                  : `grid ${boardSize >= 7 ? 'gap-1' : 'gap-1.5'} w-full h-[236px] sm:h-[268px]`
               }
               style={
                 isRowAxis
@@ -540,6 +585,7 @@ export function ControllerShiftPanel({
                     onPointerMove={(e) => handleTrackPointerMove(i, e)}
                     onPointerUp={(e) => finishTrackDrag(i, e, false)}
                     onPointerCancel={(e) => finishTrackDrag(i, e, true)}
+                    onLostPointerCapture={(e) => finishTrackDrag(i, e, true)}
                     onKeyDown={(e) => handleTrackKeyDown(i, e)}
                     animate={
                       isShaking && !shouldReduceMotion

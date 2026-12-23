@@ -85,6 +85,11 @@ export const ModesList: React.FC<ModesListProps> = ({
                     <h3 className="font-display font-black text-base sm:text-lg text-zinc-100 uppercase tracking-wide whitespace-normal leading-tight group-hover:text-white transition-colors">
                       {mode.title}
                     </h3>
+                    {(mode.shortDesc || mode.description) && (
+                      <p className="mt-1 text-xs font-sans text-zinc-400 group-hover:text-zinc-300 transition-colors leading-snug whitespace-normal">
+                        {mode.shortDesc || mode.description}
+                      </p>
+                    )}
                   </div>
                 </div>
               </button>

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
 import { GameOverModal } from "../GameOverModal";
 
 describe("GameOverModal", () => {
@@ -158,5 +158,64 @@ describe("GameOverModal", () => {
 
     expect(screen.getByText("Зенит")).toBeDefined();
     expect(screen.getByText("Дамаск")).toBeDefined();
+  });
+
+  it("отображает нуарный титул матча и количество ходов", () => {
+    render(
+      <GameOverModal
+        winner="DETECTIVE"
+        playerRole="DETECTIVE"
+        mode="MANIAC_VS_OPERATIVE"
+        elapsedTime="03:12"
+        turnCount={8}
+        falseAccusations={0}
+        onRestart={mockOnRestart}
+      />
+    );
+
+    const badge = screen.getByTestId("game-over-match-title");
+    expect(badge.textContent).toContain("Хирург");
+    expect(screen.getByText(/Ходов:/)).toBeDefined();
+    expect(screen.getByText("8")).toBeDefined();
+  });
+
+  it("копирует карточку дела без спойлеров при клике на «Поделиться делом»", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "share", { value: undefined, configurable: true });
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    render(
+      <GameOverModal
+        winner="KILLER"
+        playerRole="KILLER"
+        mode="THIEF_HUNT"
+        killer={{ id: "c1", name: "Секретный Вор", isAlive: true, isExonerated: false }}
+        detective={{ id: "c2", name: "Секретный Коп", isAlive: true, isExonerated: false }}
+        elapsedTime="05:00"
+        turnCount={14}
+        onRestart={mockOnRestart}
+      />
+    );
+
+    const shareBtn = screen.getByTestId("share-case-button");
+    fireEvent.click(shareBtn);
+
+    await waitFor(() => {
+      expect(writeText).toHaveBeenCalledTimes(1);
+    });
+
+    const sharedText = writeText.mock.calls[0][0] as string;
+    expect(sharedText).toContain("Под подозрением — ОЦЕПЛЕНИЕ");
+    expect(sharedText).toContain("Титул: Призрак");
+    expect(sharedText).toContain("Время: 05:00 • Ходов: 14");
+    expect(sharedText).not.toContain("Секретный Вор");
+    expect(sharedText).not.toContain("Секретный Коп");
+
+    await waitFor(() => {
+      expect(shareBtn.textContent).toContain("Дело скопировано");
+    });
   });
 });

@@ -47,6 +47,7 @@ export interface GameModeMeta {
   id: GameModeType;
   title: { ru: string; en: string };
   shortTitle: { ru: string; en: string };
+  shortDesc?: { ru: string; en: string };
   description?: { ru: string; en: string };
   tags?: { ru: string[]; en: string[] };
   players?: { ru: string; en: string };
@@ -95,7 +96,11 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     },
     shortTitle: {
       ru: 'ПОЧЕРК УБИЙЦЫ',
-      en: 'Signature',
+      en: "Killer's Signature",
+    },
+    shortDesc: {
+      ru: 'Вычисли маньяка по следу убийств в радиусе 3×3',
+      en: 'Track the killer by crime trails in a 3×3 radius',
     },
     description: {
       ru: 'Смертельная дуэль сыщика и маньяка. Вычислите логово по радиусу преступлений.',
@@ -103,7 +108,7 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     },
     tags: {
       ru: ['2 ИГРОКА', 'АСИММЕТРИЯ', 'ПОЧЕРК УБИЙЦЫ'],
-      en: ['2 PLAYERS', 'ASYMMETRIC', 'KILLER VS DETECTIVE'],
+      en: ['2 PLAYERS', 'ASYMMETRIC', "KILLER'S SIGNATURE"],
     },
     players: { ru: '2 игрока', en: '2 players' },
     time: { ru: '20 мин', en: '20 min' },
@@ -128,6 +133,10 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     shortTitle: {
       ru: 'ОЦЕПЛЕНИЕ',
       en: 'Cordon',
+    },
+    shortDesc: {
+      ru: 'Поймай вора в оцеплении, пока он меняет маски',
+      en: 'Corner the shifting thief before they rob the city',
     },
     description: {
       ru: 'Ловите дерзкого вора в кварталах города, пока полиция стягивает патрули.',
@@ -161,6 +170,10 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
       ru: 'ДИРЕКТИВА «НОЛЬ»',
       en: 'Directive Zero',
     },
+    shortDesc: {
+      ru: 'Собери компромат и раскрой чужих агентов в толпе',
+      en: 'Gather intel and unmask rival agents in the crowd',
+    },
     description: {
       ru: 'Битва спецслужб на улицах мегаполиса. Опрашивайте свидетелей и вскрывайте резидентов.',
       en: 'Intelligence battle on city streets. Interrogate witnesses and expose handlers.',
@@ -192,6 +205,10 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     shortTitle: {
       ru: 'ОЧНАЯ СТАВКА',
       en: 'Line-Up',
+    },
+    shortDesc: {
+      ru: 'Чистая дедукция: отсекай улики и назови цель первым',
+      en: 'Pure deduction: narrow the clues and name the rival first',
     },
     description: {
       ru: 'Классическая детективная дуэль. Задавайте вопросы по каталогу и найдите соперника.',
@@ -232,6 +249,7 @@ export interface GameModeCardData {
   id: GameModeType;
   title: string;
   shortTitle: string;
+  shortDesc: string;
   players: string;
   time: string;
   difficulty: string;
@@ -252,14 +270,16 @@ export function getGameModesList(lang: 'ru' | 'en' = 'ru'): GameModeCardData[] {
   ];
   return modes.map((id) => {
     const meta = GAME_MODES_META[id];
+    const description = meta.description?.[lang] || meta.description?.ru || '';
     return {
       id,
       title: meta.title[lang] || meta.title.ru,
       shortTitle: meta.shortTitle[lang] || meta.shortTitle.ru,
+      shortDesc: meta.shortDesc?.[lang] || meta.shortDesc?.ru || description,
       players: meta.players?.[lang] || meta.players?.ru || '2 игрока',
       time: meta.time?.[lang] || meta.time?.ru || '20 мин',
       difficulty: meta.difficulty?.[lang] || meta.difficulty?.ru || 'Средняя',
-      description: meta.description?.[lang] || meta.description?.ru || '',
+      description,
       tags: meta.tags?.[lang] || meta.tags?.ru || [],
       isAvailable: true,
       killerRoleName: meta.killerRoleName?.[lang] || meta.killerRoleName?.ru || '',
@@ -270,13 +290,15 @@ export function getGameModesList(lang: 'ru' | 'en' = 'ru'): GameModeCardData[] {
 }
 
 export function getKillerRoleName(mode?: GameModeType | string | null, lang: 'ru' | 'en' = 'ru'): string {
-  if (!mode || !(mode in GAME_MODES_META)) return 'Маньяк';
-  return GAME_MODES_META[mode as GameModeType].killerRoleName?.[lang] || 'Маньяк';
+  const fallback = lang === 'en' ? 'Killer' : 'Маньяк';
+  if (!mode || !(mode in GAME_MODES_META)) return fallback;
+  return GAME_MODES_META[mode as GameModeType].killerRoleName?.[lang] || fallback;
 }
 
 export function getDetectiveRoleName(mode?: GameModeType | string | null, lang: 'ru' | 'en' = 'ru'): string {
-  if (!mode || !(mode in GAME_MODES_META)) return 'Оперативник';
-  return GAME_MODES_META[mode as GameModeType].detectiveRoleName?.[lang] || 'Оперативник';
+  const fallback = lang === 'en' ? 'Operative' : 'Оперативник';
+  if (!mode || !(mode in GAME_MODES_META)) return fallback;
+  return GAME_MODES_META[mode as GameModeType].detectiveRoleName?.[lang] || fallback;
 }
 
 export function getRoleName(mode: GameModeType | string | undefined | null, role: Role, lang: 'ru' | 'en' = 'ru'): string {

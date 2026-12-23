@@ -14,6 +14,11 @@ import {
   GameOverRoleCard,
   GameOverActions,
 } from './gameOver';
+import {
+  computeMatchTitleId,
+  buildCaseSharePayload,
+  shareOrCopyCase,
+} from '../utils/matchSummary';
 
 export interface GameOverModalProps {
   winner: Role | "DRAW";
@@ -22,6 +27,8 @@ export interface GameOverModalProps {
   killer?: Character;
   detective?: Character;
   elapsedTime: string;
+  turnCount?: number;
+  falseAccusations?: number;
   isMultiplayer?: boolean;
   characterImages?: Record<string, { default: string }>;
   rating?: number;
@@ -62,6 +69,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   killer,
   detective,
   elapsedTime,
+  turnCount,
+  falseAccusations,
   isMultiplayer = false,
   characterImages,
   rating,
@@ -75,7 +84,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const modalContentRef = useRef<HTMLDivElement>(null);
   const lightboxCloseRef = useRef<HTMLButtonElement>(null);
   const prevFocusedRef = useRef<HTMLElement | null>(null);
+  const shareResetTimerRef = useRef<number | null>(null);
   const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
 
   useSpatialNavigation({
     containerRef: modalContentRef,
@@ -113,11 +124,52 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     };
   }, [selectedPhotoChar]);
 
+  useEffect(() => {
+    return () => {
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+    };
+  }, []);
+
   const isVictory = playerRole ? winner === playerRole : true;
   const isKillerWinner = winner === 'KILLER';
 
   const killerTitle = getKillerRoleName(mode, lang);
   const detectiveTitle = getDetectiveRoleName(mode, lang);
+
+  const matchTitleId = computeMatchTitleId({
+    winner,
+    playerRole,
+    mode,
+    turnCount,
+    falseAccusations,
+  });
+  const matchTitle = go.titles[matchTitleId];
+
+  const handleShareCase = async () => {
+    const payload = buildCaseSharePayload({
+      lang,
+      mode,
+      elapsedTime,
+      turnCount,
+      matchTitle,
+      titleLabel: go.matchTitleLabel,
+      timeLabel: go.operationTime,
+      turnsLabel: go.turnsCount,
+    });
+    const result = await shareOrCopyCase(payload);
+    if (result === 'copied' || result === 'shared') {
+      setShareStatus(result);
+      if (shareResetTimerRef.current !== null) {
+        window.clearTimeout(shareResetTimerRef.current);
+      }
+      shareResetTimerRef.current = window.setTimeout(() => {
+        setShareStatus('idle');
+        shareResetTimerRef.current = null;
+      }, 2200);
+    }
+  };
 
   const headlineText = isKillerWinner
     ? `${go.victoryPrefix} ${killerTitle.toUpperCase()}`
@@ -255,8 +307,19 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: shouldReduceMotion ? 0 : 0.22, delay: shouldReduceMotion ? 0 : 0.14, ease: NEO_MODAL_EASE }}
-            className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1"
+            className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1.5"
           >
+            <div
+              data-testid="game-over-match-title"
+              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono uppercase tracking-wider ${
+                isKillerWinner
+                  ? 'border-rose-500/40 bg-rose-950/45 text-rose-200'
+                  : 'border-blue-500/40 bg-blue-950/45 text-blue-200'
+              }`}
+            >
+              <span className="text-zinc-400">{go.matchTitleLabel}</span>
+              <span className="font-bold text-zinc-100">{matchTitle}</span>
+            </div>
             <RatingDeltaBadge
               label={go.rating}
               rating={rating}
@@ -264,6 +327,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             />
             <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
               {go.operationTime} <span className="font-mono font-bold tabular-nums text-zinc-100">{elapsedTime}</span>
+              {typeof turnCount === 'number' && turnCount > 0 && (
+                <>
+                  {' • '}
+                  {go.turnsCount} <span className="font-mono font-bold tabular-nums text-zinc-100">{turnCount}</span>
+                </>
+              )}
             </p>
           </motion.div>
         </motion.div>
@@ -314,6 +383,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             onRematchSwap={onRematchSwap}
             onRematchRandom={onRematchRandom}
             onRematchSame={onRematchSame}
+            onShareCase={handleShareCase}
+            shareStatus={shareStatus}
             translations={go}
           />
         </div>

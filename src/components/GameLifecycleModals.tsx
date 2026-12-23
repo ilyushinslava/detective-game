@@ -193,6 +193,8 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           detective={detectiveChar}
           characterImages={characterImages}
           elapsedTime={formatTimer(secondsElapsed)}
+          turnCount={gameState.turnCount}
+          falseAccusations={gameState.falseAccusations}
           onRestart={handleReset}
           onExitToMenu={handleExitToMenu}
           playerRole={gameState.opponent === "PVP" ? undefined : gameState.playerRole}

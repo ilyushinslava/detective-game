@@ -1,5 +1,6 @@
 import React from 'react';
 import { Button } from '../ui/Button';
+import { Icons } from '../ui/Icons';
 
 export interface GameOverActionsProps {
   isMultiplayer: boolean;
@@ -8,12 +9,17 @@ export interface GameOverActionsProps {
   onRematchSwap?: () => void;
   onRematchRandom?: () => void;
   onRematchSame?: () => void;
+  onShareCase?: () => void;
+  shareStatus?: 'idle' | 'copied' | 'shared';
   translations: {
     rematchSwap: string;
     rematchRandom: string;
     rematchSame: string;
     restart: string;
     exitToMenu: string;
+    shareCase: string;
+    shareCopied: string;
+    shareShared: string;
   };
 }
 
@@ -24,8 +30,16 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
   onRematchSwap,
   onRematchRandom,
   onRematchSame,
+  onShareCase,
+  shareStatus = 'idle',
   translations: go,
 }) => {
+  const shareLabel =
+    shareStatus === 'shared'
+      ? go.shareShared
+      : shareStatus === 'copied'
+        ? go.shareCopied
+        : go.shareCase;
   return (
     <>
       {isMultiplayer ? (
@@ -77,6 +91,24 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
             <line x1="5" y1="12" x2="19" y2="12" />
             <polyline points="12 5 19 12 12 19" />
           </svg>
+        </Button>
+      )}
+
+      {onShareCase && (
+        <Button
+          variant="secondary"
+          fullWidth
+          tabIndex={0}
+          data-testid="share-case-button"
+          onClick={onShareCase}
+          className="min-h-[44px] mt-2.5 text-xs font-display font-bold uppercase tracking-wider gap-2 whitespace-normal leading-tight"
+        >
+          {shareStatus === 'idle' ? (
+            <Icons.Share className="w-4 h-4 shrink-0" />
+          ) : (
+            <Icons.Check className="w-4 h-4 shrink-0 text-blue-300" />
+          )}
+          <span>{shareLabel}</span>
         </Button>
       )}
 

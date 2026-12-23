@@ -1,3 +1,4 @@
+import { nextAgentIndex } from "../utils/gameLogic/boardCore";
 import { GAME_MODES } from "../constants/gameMeta";
 import { DEFAULT_BET, spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState } from "../types/game";
@@ -73,7 +74,9 @@ export function beginMatch(ctx: RoomContext, online = false): void {
   ctx.turnTimerState.pausedMatchMs = 0;
   ctx.turnTimerState.pausedAt = undefined;
   const players = Object.values(ctx.state.players);
-  const ordinaryOnline = online && !ctx.state.isPassAndPlay && players.length === 2 &&
+  players.forEach((player, index) => { player.matchIndex = index; });
+  const ordinaryOnline = online && !ctx.state.isPassAndPlay &&
+    (players.length === 2 || (ctx.state.mode === "SECRET_SERVICE" && [3, 4].includes(players.length))) &&
     players.every(({ clientType }) => clientType === "PLAYER") && Object.keys(ctx.state.tvDisplays).length === 0;
   ctx.matchFormat = ordinaryOnline
     ? (ctx.rematchReady ? "standalone_rematch" : "standalone_online")
@@ -199,7 +202,8 @@ export function finishMatch(
       return {
         seatNo, role, keyHash, ...(profileId ? { profileId } : {}),
         outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss",
-        isFlawless: won && (role !== "DETECTIVE" || (nextState?.killCount ?? 0) === 0),
+        shiftsCount: nextState?.shiftsCount ?? 0,
+        isFlawless: won && !nextState?.falseAccusations && !nextState?.lostClues && (role !== "DETECTIVE" || (nextState?.killCount ?? 0) === 0),
       };
     }),
   } : undefined;
@@ -376,7 +380,10 @@ export function handlePlayerLeftExplicit(
   ctx: RoomContext,
   senderClientId: string | undefined
 ): void {
-  if (!senderClientId) return;
+  if (!senderClientId || !ctx.state.players[senderClientId]) return;
+  const leaving = ctx.state.players[senderClientId];
+  const index = ctx.playerIndex(senderClientId);
+  const game = ctx.state.gameState;
   removeRoomPlayer(ctx, senderClientId);
   if (ctx.state.status === "READY_TO_START" && ctx.state.readyClients.size < 2) {
     ctx.state.status = "WAITING";
@@ -399,6 +406,30 @@ export function handlePlayerLeftExplicit(
   }
 
   if (ctx.state.status === "PLAYING") {
+    if (game?.mode === "SECRET_SERVICE" && game.spies && game.spies.length > 2 && game.spies[index]) {
+      // Не сдвигаем места: квитанции, маскирование и отметки на поле используют исходные индексы.
+      leaving.isDisconnected = true;
+      const spies = game.spies.map((spy, i) => i === index ? { ...spy, departed: true, secretId: "" } : spy);
+      const active = remainingPlayers.filter(p => !p.isDisconnected);
+      if (active.length === 1) {
+        const survivor = ctx.playerIndex(active[0].clientId);
+        const winner = survivor === 0 ? "KILLER" : "DETECTIVE";
+        ctx.finishMatch({ ...game, spies, winner, winningSpyIndex: survivor, gameEndReason: "OPPONENT_ABANDONED" },
+          "OPPONENT_ABANDONED", () => { ctx.broadcastStatus(); ctx.broadcastState(); }, leaving);
+        return;
+      }
+      const passed = index === (game.activeSpyIndex ?? 0);
+      const activeSpyIndex = passed ? nextAgentIndex({ ...game, spies }) : game.activeSpyIndex ?? 0;
+      ctx.state.gameState = { ...game, spies, activeSpyIndex, detectiveSecretId: spies[activeSpyIndex].secretId,
+        ...(passed && { lastShift: null, blockedShift: null, turnCount: (game.turnCount ?? 0) + 1 }) };
+      if (passed) {
+        ctx.startTurnTimer(game.currentTurn, ctx.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS);
+        if (ctx.pausedByTv) ctx.pauseTurnTimer();
+      }
+      ctx.broadcastStatus();
+      ctx.broadcastState();
+      return;
+    }
     ctx.finishMatch(ctx.state.gameState, "PLAYER_LEFT_EXPLICIT", () => {
       ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
       ctx.broadcastStatus();
@@ -414,6 +445,7 @@ export function handlePlayerLeftExplicit(
 
 function dealLobbyMatch(ctx: RoomContext): GameState {
   const count = Math.max(2, Object.keys(ctx.state.players).length);
+  for (const player of Object.values(ctx.state.players)) delete player.matchIndex;
   // До следующего beginMatch маскировка использует порядок нового состава.
   ctx.seats.clear();
   ctx.state.readyClients.clear();

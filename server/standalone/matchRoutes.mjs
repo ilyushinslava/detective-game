@@ -196,6 +196,7 @@ export async function handleMatchResult(req, res, {
       finishReason: recovered.reason,
       matchPot: recovered.matchPot || 0,
       isFlawless: Boolean(recovered.seat.isFlawless),
+      shiftsCount: recovered.seat.shiftsCount,
       isOnline: !body.isTvParty,
       isTvParty: Boolean(body.isTvParty),
       resultSource: 'server',

@@ -229,6 +229,7 @@ export function applyRecoveredRewards(
       durationSeconds: match.durationSeconds,
       isOnline: true,
       isFlawless: seat.isFlawless,
+      shiftsCount: seat.shiftsCount,
     }).updatedProfile;
   }
   return profile;

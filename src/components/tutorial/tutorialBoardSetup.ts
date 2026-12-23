@@ -251,7 +251,8 @@ export const createTutorialGameState = (module: TutorialModule): GameState => {
     detectiveSecretId: "c1",
     killerHand: ["c7", "c9"],
     uniformedOfficers: ["c16"],
-    evidenceDeck: ["c8", "c20", "c21"],
+    // Смена маски расходует c20, патруль получает c8 рядом с новой личностью.
+    evidenceDeck: ["c20", "c8", "c21"],
   });
 };
 

@@ -21,6 +21,7 @@ export interface RecoveredMatchSeat {
   profileId?: string;
   outcome: "win" | "loss" | "draw" | "annulled";
   isFlawless?: boolean;
+  shiftsCount?: number;
 }
 
 export interface RecoveredMatch {

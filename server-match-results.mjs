@@ -22,9 +22,9 @@ function deliverySeats(result) {
       !Number.isFinite(start) || !Number.isFinite(finish) || finish < start ||
       new Date(start).toISOString() !== startedAt || new Date(finish).toISOString() !== finishedAt ||
       durationSeconds !== Math.floor((finish - start) / 1000) || durationSeconds > 2147483647 ||
-      seats.length !== 2) return null;
+      (seats.length !== 2 && !(mode === 'SECRET_SERVICE' && [3, 4].includes(seats.length)))) return null;
 
-  const ordered = [seats.find(({ seatNo }) => seatNo === 0), seats.find(({ seatNo }) => seatNo === 1)];
+  const ordered = seats.map((_, index) => seats.find(({ seatNo }) => seatNo === index));
   if (!ordered.every((seat) => seat && roles.has(seat.role))) return null;
   if (winnerRole === 'DRAW') {
     return reason !== 'OPPONENT_ABANDONED' && ordered.every(({ outcome }) => outcome === 'draw')
@@ -32,7 +32,8 @@ function deliverySeats(result) {
   }
   const winner = ordered.find(({ outcome }) => outcome === 'win');
   return reason !== 'TIE_BREAK_DRAW' && roles.has(winnerRole) && winner &&
-    ordered[1 - winner.seatNo].outcome === 'loss' ? ordered : null;
+    ordered.every(s => s === winner || s.outcome === 'loss' ||
+      (ordered.length > 2 && reason === 'OPPONENT_ABANDONED' && s.outcome === 'win')) ? ordered : null;
 }
 
 export function openMatchResultStore(path) {
@@ -145,17 +146,24 @@ export function openMatchResultStore(path) {
   const bind = db.prepare('INSERT INTO match_seat_owners VALUES (?, ?, ?) ON CONFLICT DO NOTHING');
   const selectOwner = db.prepare('SELECT profile_id FROM match_seat_owners WHERE match_id = ? AND seat_no = ?');
   function prepareDelivery(result, seats) {
-    const [first, second] = seats.map(({ seatNo }) => selectOwner.get(result.matchId, seatNo)?.profile_id);
-    if (!uuid.test(first) || !uuid.test(second)) return;
+    const profiles = seats.map(({ seatNo }) => selectOwner.get(result.matchId, seatNo)?.profile_id);
+    if (!profiles.every(id => uuid.test(id))) return;
+    const [first, second] = profiles;
     const [seat0, seat1] = seats;
     const payload = {
       p_match_id: result.matchId, p_format: result.format, p_mode: result.mode,
       p_finish_reason: result.reason, p_started_at: result.startedAt, p_finished_at: result.finishedAt,
       p_duration_seconds: result.durationSeconds,
+    };
+    if (seats.length > 2) {
+      payload.p_profiles = profiles;
+      payload.p_roles = seats.map(s => s.role);
+      payload.p_outcomes = seats.map(s => s.outcome);
+    } else Object.assign(payload, {
       p_winning_seat: result.winnerRole === 'DRAW' ? null : seat0.outcome === 'win' ? 0 : 1,
       p_profile_0: first, p_role_0: seat0.role, p_outcome_0: seat0.outcome,
       p_profile_1: second, p_role_1: seat1.role, p_outcome_1: seat1.outcome,
-    };
+    });
     freeze.run(JSON.stringify(payload), Date.now(), result.matchId);
   }
   function recoverSeat(matchId, seatNo, key) {

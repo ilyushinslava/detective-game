@@ -1,3 +1,6 @@
+import { TROPHIES_REQUIRED } from "../../constants/gameRules";
+import { gameReducer } from "../gameReducer";
+import { applyTurnAction } from "../../server/roomTimers";
 import { describe, it, expect } from "vitest";
 import {
   createInitialState,
@@ -9,6 +12,21 @@ import {
 } from "../gameLogic";
 
 describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
+  it.each(["THIEF_HUNT", "MANIAC_VS_OPERATIVE"] as const)("counts pairs and shifts separately in %s", mode => {
+    const state = { ...createInitialState(mode, "PVP", "KILLER"), maxTurns: 1 };
+    const moved = gameReducer(state, { type: "SHIFT_BOARD", payload: { shiftType: "ROW", index: 0, direction: "FORWARD" } });
+    expect(moved).toMatchObject({ winner: null, shiftsCount: 1, turnCount: 1 });
+    expect(gameReducer(moved, { type: "TURN_TIMEOUT" })).toMatchObject({ winner: "DRAW", turnCount: 2, shiftsCount: 1 });
+    const online = { ...state, opponent: "ONLINE" as const, turnCount: 31, maxTurns: 0 };
+    expect(applyTurnAction(online, { type: "TURN_TIMEOUT" })).toMatchObject({ winner: "DRAW", turnCount: 32 });
+  });
+
+  it("сохраняет победу на последнем ходу", () => {
+    const state = { ...createInitialState("THIEF_HUNT", "PVP", "KILLER"), currentTurn: "KILLER" as const,
+      maxTurns: 1, turnCount: 1, trophiesKiller: TROPHIES_REQUIRED - 1 };
+    expect(gameReducer(state, { type: "ROB_NEIGHBOR", payload: { targetId: state.killerSecretId } }).winner).toBe("KILLER");
+  });
+
   it("Кража у соседа (robNeighbor): увеличение трофеев, личность НЕ меняется", () => {
     const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
     const startKiller = state.killerSecretId;
@@ -22,14 +40,14 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
     expect(nextState.currentTurn).toBe("DETECTIVE");
   });
 
-  it("Победа Вора при 5 кражах", () => {
+  it("Победа Вора при достижении цели", () => {
     const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
-    state.trophiesKiller = 9;
+    state.trophiesKiller = TROPHIES_REQUIRED - 1;
     const target = getAdjacentCharacters(state.board, state.killerSecretId)[0];
     
     const nextState = robNeighbor(state, target.id);
 
-    expect(nextState.trophiesKiller).toBe(10);
+    expect(nextState.trophiesKiller).toBe(TROPHIES_REQUIRED);
     expect(nextState.winner).toBe("KILLER");
   });
 
@@ -40,6 +58,9 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
 
     const nextState = fastDisguise(state, maskToUse);
 
+    expect(nextState.evidenceDeck).toEqual(state.evidenceDeck.slice(1));
+    const empty = { ...nextState, evidenceDeck: [] };
+    expect(fastDisguise(empty, initialKillerId)).toBe(empty);
     expect(nextState.killerSecretId).toBe(maskToUse);
     expect(nextState.killerHand).not.toContain(maskToUse);
     expect(nextState.killerHand).toContain(initialKillerId);
@@ -53,6 +74,8 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
     state.uniformedOfficers = [state.board[0][0].id, state.board[0][4].id];
     state.killerSecretId = state.board[0][1].id;
 
+    const wrong = accuseCharacter(state, state.board[1][1].id);
+    expect(wrong.falseAccusations).toBe(1);
     const nextState = accuseCharacter(state, state.killerSecretId);
 
     expect(nextState.winner).toBe("DETECTIVE");

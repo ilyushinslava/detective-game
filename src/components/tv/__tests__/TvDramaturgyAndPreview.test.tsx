@@ -2,11 +2,20 @@
 import { Capacitor } from '@capacitor/core';
 import { afterEach, describe, it, expect, vi } from 'vitest';
 import { cleanup, render, screen, act } from '@testing-library/react';
+import { isThreatLogEntry } from '../TvBoardSidebar';
 import { TvBoardView } from '../TvBoardView';
 import { MobileControllerView } from '../../controller/MobileControllerView';
 import { createInitialState } from '../../../utils/gameLogic';
 import { TV_SUSPENSE_CLIMAX_MS } from '../../../utils/tvDramaturgy';
 import type { GameState } from '../../../types/game';
+
+it("distinguishes cleanup and neutral text from failed investigations", () => {
+  expect(isThreatLogEntry("Зачистка поля: ликвидированные (2)")).toBe(false);
+  expect(isThreatLogEntry("Cleanup: eliminated characters")).toBe(false);
+  expect(isThreatLogEntry("Mission " + "x".repeat(4096))).toBe(false);
+  expect(isThreatLogEntry("False lead: A")).toBe(true);
+  expect(isThreatLogEntry("Investigation error: B")).toBe(true);
+});
 
 function createArrestedWinState(base: GameState): GameState {
   const killerId = base.killerSecretId;

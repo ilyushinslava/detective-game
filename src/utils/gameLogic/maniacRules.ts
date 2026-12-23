@@ -140,6 +140,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
     victimList: newVictimList,
     evidenceDeck: newEvidenceDeck,
     detectiveHand: newDetectiveHand,
+    lostClues: state.lostClues || newDetectiveHand.length < state.detectiveHand.length,
     inspectorChoices: newInspectorChoices,
     detectiveSecretId: newDetectiveSecretId,
     killCount: newKillCount,

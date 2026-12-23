@@ -219,6 +219,18 @@ describe("useMultiplayer Hook", () => {
       expect(result.current.opponentDisconnectedNotice).toBe(false);
     });
 
+    it("сохраняет баннер при частичном возвращении агентов", () => {
+      const { result } = renderHook(() => useMultiplayer(mockParams));
+      act(() => {
+        partyService.onAction?.({ type: "PLAYER_DISCONNECTED", clientId: "a" });
+        partyService.onAction?.({ type: "PLAYER_RECONNECTED", clientId: "b", connected: false });
+        partyService.onRoomStatus?.({ status: "PLAYING", players: { a: { isDisconnected: true }, b: {} } } as any);
+      });
+      expect(result.current.opponentDisconnectedNotice).toBe(true);
+      act(() => { partyService.onAction?.({ type: "PLAYER_RECONNECTED", clientId: "a" }); });
+      expect(result.current.opponentDisconnectedNotice).toBe(false);
+    });
+
     it("повторные TURN_TIMEOUT не отправляют ход и не меняют состояние до серверного снимка", () => {
       renderHook(() => useMultiplayer(mockParams));
       vi.mocked(mockParams.setGameState).mockClear();

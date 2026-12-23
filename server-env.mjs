@@ -90,7 +90,6 @@ function isPlaceholderSupabaseUrl(url) {
  */
 export function resolveServerSupabaseConfig(env = process.env) {
   const rawStandaloneUrl = cleanEnvValue(env.STANDALONE_SUPABASE_URL);
-  const rawViteUrl = cleanEnvValue(env.VITE_SUPABASE_URL);
 
   const publicKey =
     cleanEnvValue(env.STANDALONE_SUPABASE_PUBLIC_KEY) ||
@@ -100,16 +99,11 @@ export function resolveServerSupabaseConfig(env = process.env) {
     cleanEnvValue(env.STANDALONE_SUPABASE_SERVICE_ROLE_KEY) ||
     cleanEnvValue(env.SUPABASE_SERVICE_ROLE_KEY);
 
-  const candidateUrl = !isPlaceholderSupabaseUrl(rawStandaloneUrl)
-    ? rawStandaloneUrl
-    : !isPlaceholderSupabaseUrl(rawViteUrl)
-      ? rawViteUrl
-      : '';
-
-  const isConfigured = Boolean(candidateUrl && (publicKey || serviceRoleKey));
+  // Привилегированный ключ можно отправлять только на явно заданный серверный адрес.
+  const isConfigured = Boolean(serviceRoleKey && !isPlaceholderSupabaseUrl(rawStandaloneUrl));
 
   return {
-    url: isConfigured ? candidateUrl : '',
+    url: isConfigured ? rawStandaloneUrl : '',
     publicKey: isConfigured ? publicKey : '',
     serviceRoleKey: isConfigured ? serviceRoleKey : '',
     isConfigured,

@@ -75,7 +75,7 @@ export function getThiefAIMove(state: GameState): GameState {
       livingIds.has(id) &&
       !inArrestRange(state.board, id),
     );
-    if (maskId) return fastDisguise(state, maskId);
+    if (maskId && state.evidenceDeck.length) return fastDisguise(state, maskId);
   }
 
   // 3. ТАКТИЧЕСКИЙ СДВИГ ВОРА

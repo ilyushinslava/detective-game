@@ -30,6 +30,11 @@ interface TvBoardSidebarProps {
   log: string[] | undefined;
 }
 
+export function isThreatLogEntry(entry: string): boolean {
+  if (/^\s*(?:Зачистка поля|Cleanup)\s*:/i.test(entry)) return false;
+  return /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож|ложная проверка|\b(?:kill(?:ed)?|eliminat(?:ed|ion)|stole|theft|arrest|exposed|miss|wrong|mistake|failed|victim|threat|false lead|investigation error)\b/i.test(entry);
+}
+
 export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   activeAIThinking,
   activeTurnName,
@@ -214,7 +219,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
             {log && log.length > 0 ? (
               log.slice(-8).map((entry, idx) => {
-                const isThreatEvent = /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож|kill|eliminat|stole|theft|arrest|expos|miss|wrong|mistake|fail|victim|threat/i.test(entry);
+                const isThreatEvent = isThreatLogEntry(entry);
                 return (
                   <div
                     key={idx}

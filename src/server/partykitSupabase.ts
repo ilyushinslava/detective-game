@@ -85,9 +85,10 @@ function normalizeSupabaseUrl(raw?: string): string | undefined {
 }
 
 export function resolvePartykitSupabaseEnv(env?: Record<string, unknown> | null): PartykitSupabaseEnvConfig {
-  const url = normalizeSupabaseUrl(readEnvString(env, ["SUPABASE_URL", "VITE_SUPABASE_URL"]));
+  const serverUrl = normalizeSupabaseUrl(readEnvString(env, ["SUPABASE_URL"]));
+  const url = serverUrl ?? normalizeSupabaseUrl(readEnvString(env, ["VITE_SUPABASE_URL"]));
   const publicKey = readEnvString(env, ["SUPABASE_ANON_KEY", "VITE_SUPABASE_ANON_KEY", "SUPABASE_PUBLIC_KEY"]);
-  const serviceRoleKey = readEnvString(env, ["SUPABASE_SERVICE_ROLE_KEY"]);
+  const serviceRoleKey = serverUrl && readEnvString(env, ["SUPABASE_SERVICE_ROLE_KEY"]);
   return { url, publicKey, serviceRoleKey };
 }
 
@@ -247,9 +248,25 @@ function buildTrustedMatchPayload(
     new Date(finish).toISOString() !== finishedAt ||
     durationSeconds !== Math.floor((finish - start) / 1000) ||
     durationSeconds > 2147483647 ||
-    !Array.isArray(seats) || seats.length !== 2 || seats.some(seat => !seat)
+    !Array.isArray(seats) || seats.some(seat => !seat)
   ) {
     return null;
+  }
+
+  if (seats.length !== 2) {
+    if (mode !== "SECRET_SERVICE" || ![3, 4].includes(seats.length) ||
+        !winnerRole || !ALLOWED_ROLES.has(winnerRole)) return null;
+    const ordered = [...seats].sort((a, b) => a.seatNo - b.seatNo);
+    const profiles = ordered.map(s => owners[String(s.seatNo)]);
+    const winners = ordered.filter(s => s.outcome === "win").length;
+    if (!winners || winners === ordered.length || (winners > 1 && reason !== "OPPONENT_ABANDONED") ||
+        ordered.some((s, i) => s.seatNo !== i || !UUID_RE.test(profiles[i]) ||
+          !ALLOWED_ROLES.has(s.role) || !["win", "loss"].includes(s.outcome))) return null;
+    return {
+      p_match_id: matchId, p_format: format, p_mode: mode, p_finish_reason: reason,
+      p_started_at: startedAt, p_finished_at: finishedAt, p_duration_seconds: durationSeconds,
+      p_profiles: profiles, p_roles: ordered.map(s => s.role), p_outcomes: ordered.map(s => s.outcome),
+    };
   }
 
   const seat0 = seats.find((seat) => seat.seatNo === 0);
@@ -463,7 +480,8 @@ export function createPartykitSupabaseMatchStore(options: {
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
       try {
-        const response = await fetchFn(rpcEndpoint, {
+        const target = payload.p_profiles ? projectUrl + "/rest/v1/rpc/record_trusted_agent_result" : rpcEndpoint;
+        const response = await fetchFn(target, {
           method: "POST",
           headers: {
             apikey: serviceRoleKey,

@@ -107,6 +107,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
   return {
     ...state,
     board: newBoard,
+    falseAccusations: (state.falseAccusations ?? 0) + 1,
     victimList: nextVictims,
     evidenceDeck: nextDeck,
     winner: nextWinner,
@@ -121,7 +122,7 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
 
 export function fastDisguise(state: GameState, handCardId: string): GameState {
   if (state.winner || state.mode !== "THIEF_HUNT") return state;
-  if (!state.killerHand?.includes(handCardId)) return state;
+  if (!state.evidenceDeck.length || !state.killerHand?.includes(handCardId)) return state;
 
   const targetChar = state.board.flat().find((c) => c.id === handCardId);
   if (!targetChar || !isActiveCharacter(targetChar) || handCardId === state.detectiveSecretId) {
@@ -140,6 +141,7 @@ export function fastDisguise(state: GameState, handCardId: string): GameState {
     ...state,
     killerSecretId: handCardId,
     killerHand: newHand,
+    evidenceDeck: state.evidenceDeck.slice(1),
     currentTurn: "DETECTIVE",
     blockedShift: null,
     ...EMPTY_INTERROGATION,

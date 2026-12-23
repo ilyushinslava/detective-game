@@ -21,7 +21,7 @@ describe("PartyKit Edge Supabase adapters", () => {
   const profile0 = "11111111-1111-4111-8111-111111111111";
   const profile1 = "22222222-2222-4222-8222-222222222222";
 
-  it("читает переменные окружения Supabase с fallback на VITE_*", () => {
+  it("разрешает VITE_* только для публичной проверки личности", () => {
     const resolved = resolvePartykitSupabaseEnv({
       VITE_SUPABASE_URL: `${supabaseUrl}/`,
       VITE_SUPABASE_ANON_KEY: anonKey,
@@ -30,7 +30,7 @@ describe("PartyKit Edge Supabase adapters", () => {
     expect(resolved).toEqual({
       url: supabaseUrl,
       publicKey: anonKey,
-      serviceRoleKey: serviceKey,
+      serviceRoleKey: undefined,
     });
   });
 
@@ -223,6 +223,14 @@ describe("PartyKit Edge Supabase adapters", () => {
     await expect(store!.claim(matchId, 1, cred1.key, profile1)).resolves.toBe("already_bound");
     await expect(store!.claim(matchId, 1, cred1.key, profile0)).resolves.toBe("conflict");
     expect(rpcCalls).toHaveLength(attempts);
+    const profiles = [profile0, profile1, store!.createMatchId()];
+    await store!.finalize({ ...result, matchId: store!.createMatchId(), mode: "SECRET_SERVICE",
+      seats: profiles.map((profileId, seatNo) => ({
+        seatNo, profileId, keyHash: store!.createCredentials().keyHash,
+        role: seatNo ? "DETECTIVE" : "KILLER", outcome: seatNo === 2 ? "win" : "loss",
+      })) });
+    expect(rpcCalls.at(-1)?.url).toBe(supabaseUrl + "/rest/v1/rpc/record_trusted_agent_result");
+    expect(rpcCalls.at(-1)?.body).toMatchObject({ p_profiles: profiles, p_outcomes: ["loss", "loss", "win"] });
   });
 
   it("GameRoomServer автоматически подключает Supabase из room.env в среде PartyKit", () => {

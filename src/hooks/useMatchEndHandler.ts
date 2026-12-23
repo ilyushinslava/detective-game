@@ -91,9 +91,8 @@ export function useMatchEndHandler({
         mmrDelta,
         isOnline: false,
         isTvParty: false,
-        isFlawless: isLocalWin && (gameState.playerRole === "DETECTIVE" ? (gameState.killCount || 0) === 0 : true),
-        // turnCount не входит в GameState, но может приходить из внешнего стора
-        shiftsCount: (gameState as GameState & { turnCount?: number }).turnCount || 0,
+        isFlawless: isLocalWin && !gameState.falseAccusations && !gameState.lostClues && (gameState.playerRole === "DETECTIVE" ? (gameState.killCount || 0) === 0 : true),
+        shiftsCount: gameState.shiftsCount ?? 0,
         matchId: createMatchId(),
       };
 

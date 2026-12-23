@@ -292,7 +292,7 @@ export function useControllerTargetsAndActions({
   const isCleanupAvailable = canCleanup(gameState);
   const targetError = (id: string) => {
     if (id === "CLEANUP" && !isCleanupAvailable) return ce.noEliminated;
-    if (id === "FAST_DISGUISE" && !handIds.length) return ce.noMasks;
+    if (id === "FAST_DISGUISE" && (!handIds.length || !(gameState.canCallPatrol ?? gameState.evidenceDeck.length))) return ce.noMasks;
     if (id === "KILL_CHARACTER" || id === "ROB_NEIGHBOR" || id === "CAPTURE_SPY" || id === "ACCUSE") {
       if (!selectedNeighbor) return ce.selectTarget;
       if (id === "CAPTURE_SPY" && selectedTargetId === mySecretId) return ce.selectNeighbor;

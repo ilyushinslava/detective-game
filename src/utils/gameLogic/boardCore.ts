@@ -308,7 +308,7 @@ export function cleanupDeadCharacters(state: GameState): GameState {
 
   let nextSpyIndex = state.activeSpyIndex;
   if (state.mode === "SECRET_SERVICE" && state.spies) {
-    nextSpyIndex = (state.activeSpyIndex! + 1) % state.spies.length;
+    nextSpyIndex = nextAgentIndex(state);
   }
 
   return {
@@ -324,6 +324,16 @@ export function cleanupDeadCharacters(state: GameState): GameState {
       `Зачистка поля: ликвидированные (${dead.length}) перемещены в конец сетки.`,
     ],
   };
+}
+
+export function nextAgentIndex(state: GameState): number {
+  const count = state.spies?.length ?? 0;
+  const current = state.activeSpyIndex ?? 0;
+  for (let step = 1; step <= count; step++) {
+    const index = (current + step) % count;
+    if (!state.spies?.[index].departed) return index;
+  }
+  return current;
 }
 
 export function didAdvanceTurn(previous: GameState, next: GameState): boolean {

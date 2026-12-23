@@ -38,6 +38,9 @@ describe("server-env (.env loader & Supabase fallback resolution)", () => {
     expect(targetEnv.EXISTING_VAR).toBe("keep_me");
     expect(targetEnv.PORT).toBe("2099");
 
+    expect(resolveServerSupabaseConfig(targetEnv)).toMatchObject({ isConfigured: false, serviceRoleKey: "", url: "" });
+    targetEnv.STANDALONE_SUPABASE_URL = "https://example-project.supabase.co";
+    expect(resolveServerSupabaseConfig({ ...targetEnv, SUPABASE_SERVICE_ROLE_KEY: "" }).isConfigured).toBe(false);
     const resolved = resolveServerSupabaseConfig(targetEnv);
     expect(resolved.isConfigured).toBe(true);
     expect(resolved.url).toBe("https://example-project.supabase.co");

@@ -47,6 +47,26 @@ function getInitialCallsign(): string {
   return guestRegistry.generateCallsign();
 }
 
+type LocalResult = Parameters<typeof localProfileApi.recordMatch>[0];
+
+// Записываем до отправки. Повтор с тем же matchId идемпотентен в SQLite.
+function offlineQueue(playerId: string) {
+  const key = "crime_city_pending_matches:" + playerId;
+  const read = () => safeLocalStorage.getJSON<LocalResult[]>(key, []);
+  return {
+    read,
+    add(result: LocalResult) {
+      const jobs = read();
+      if (!jobs.some(job => job.matchId === result.matchId)) safeLocalStorage.setJSON(key, [...jobs, result]);
+    },
+    acknowledge(matchId: string) {
+      const rest = read().filter(job => job.matchId !== matchId);
+      if (rest.length) safeLocalStorage.setJSON(key, rest);
+      else safeLocalStorage.removeItem(key);
+    },
+  };
+}
+
 function generateLocalId(): string {
   return "id_" + Date.now() + "_" + Math.random().toString(36).substring(2, 9);
 }
@@ -329,6 +349,15 @@ export function useProfile() {
       }
 
       let serverProfile = migrateProfileStats(initRes.data.profile);
+      if (owner && serverProfile.id !== owner) return;
+      const queue = offlineQueue(serverProfile.id);
+      for (const job of queue.read()) {
+        if (!isCurrent() || job.playerId !== serverProfile.id) return;
+        const replay = await localProfileApi.recordMatch(job);
+        if (!isCurrent() || !replay.data?.ok || replay.data.profile?.id !== serverProfile.id) return;
+        serverProfile = migrateProfileStats(replay.data.profile);
+        queue.acknowledge(job.matchId);
+      }
 
       // Если на устройстве есть восстановленные ТВ/онлайн-места (MATCH_RECOVERY), принадлежащие текущему профилю,
       // синхронизируем их криптографические квитанции на сервер.
@@ -356,7 +385,7 @@ export function useProfile() {
         }
       }
 
-      if (isCurrent()) {
+      if (isCurrent() && !queue.read().length) {
         setStored({ key: profileKey, profile: serverProfile });
       }
     } catch {
@@ -608,8 +637,9 @@ export function useProfile() {
     });
 
     if (!isCloudConnected) {
-      const serverRes = await localProfileApi.recordMatch({
-        playerId: owner ?? profile.id,
+      const playerId = owner ?? profile.id;
+      const job = {
+        playerId,
         agentName: profile.agentName || profile.nickname,
         matchId,
         mode,
@@ -621,16 +651,20 @@ export function useProfile() {
         isTvParty: Boolean(matchDetails?.isTvParty),
         isFlawless: Boolean(matchDetails?.isFlawless),
         shiftsCount: matchDetails?.shiftsCount,
-      });
-
-      if (serverRes.reachable && serverRes.data?.ok && serverRes.data.profile) {
+      };
+      const queue = offlineQueue(playerId);
+      queue.add(job);
+      ++syncGeneration.current;
+      const serverRes = await localProfileApi.recordMatch(job);
+      if (serverRes.reachable && serverRes.data?.ok && serverRes.data.profile?.id === playerId) {
+        queue.acknowledge(matchId);
         const synced = migrateProfileStats(serverRes.data.profile);
         finalMmr = synced.mmr;
         if (serverRes.data.newlyUnlocked && serverRes.data.newlyUnlocked.length > 0) {
           newlyUnlockedList = serverRes.data.newlyUnlocked;
           setLatestUnlockedAchievement(serverRes.data.newlyUnlocked[0]);
         }
-        setProfile(() => synced);
+        if (!queue.read().length) setProfile(() => synced);
       }
     }
 

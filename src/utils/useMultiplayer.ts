@@ -310,8 +310,11 @@ export function useMultiplayer({
         setGameState((prev) => ({ ...prev, opponent: "ONLINE" }));
       } else if (status === "PLAYING") {
         prevRoomReadyNotifiedRef.current = false;
-        setIsOpponentConnected(true);
-        setOpponentDisconnectedNotice(false);
+        if (data.players) {
+          const missing = Object.values(data.players).some((p: any) => p.isDisconnected);
+          setIsOpponentConnected(!missing);
+          setOpponentDisconnectedNotice(missing);
+        }
         setIsLobbyOpen(false);
         setHasStartedEver(true);
         setIsIntroPhase(false);
@@ -472,8 +475,8 @@ export function useMultiplayer({
         setIsOpponentConnected(false);
         setOpponentDisconnectedNotice(true);
       } else if (action.type === "PLAYER_RECONNECTED") {
-        setIsOpponentConnected(true);
-        setOpponentDisconnectedNotice(false);
+        setIsOpponentConnected(action.connected !== false);
+        setOpponentDisconnectedNotice(action.connected === false);
       } else if (action.type === "MATCH_OVER") {
         if (action.reason === "OPPONENT_ABANDONED") {
           setIsOpponentConnected(false);

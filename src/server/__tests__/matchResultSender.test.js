@@ -121,6 +121,20 @@ it.each([
   expect(await head.text()).toBe("");
 });
 
+it.each([3, 4])("delivers all %i agent seats in order", async count => {
+  const id = enqueue({ mode: "SECRET_SERVICE", winnerRole: "DETECTIVE",
+    seats: Array.from({ length: count }, (_, seatNo) => ({
+      seatNo, role: seatNo ? "DETECTIVE" : "KILLER", profileId: profile(seatNo),
+      outcome: seatNo === count - 1 ? "win" : "loss", keyHash: store.createCredentials().keyHash,
+    })).reverse() });
+  start();
+  await waitFor(() => job(id).status === "delivered");
+  expect(requests[0].path).toBe("/rest/v1/rpc/record_trusted_agent_result");
+  const payload = JSON.parse(job(id).payload);
+  expect(payload.p_profiles).toEqual(Array.from({ length: count }, (_, i) => profile(i)));
+  expect(payload.p_outcomes).toEqual([...Array(count - 1).fill("loss"), "win"]);
+});
+
 it("sends the frozen two-seat payload and leaves legacy results and future work local", async () => {
   const id = enqueue();
   const old = enqueue({ format: undefined, startedAt: undefined });

@@ -100,10 +100,11 @@ describe('Интеллект игрового бота (aiLogic)', () => {
     state.killerSecretId = state.board[1][1].id;
     const safeMask = state.board[0][4].id;
     state.killerHand = [state.board[0][1].id, safeMask];
-    state.evidenceDeck = [];
+    state.evidenceDeck = [state.board[2][2].id];
     state.board = state.board.map((row) => row.map((c) => ({ ...c, isRobbed: true })));
     const next = calculateNextAIMove(state);
     expect(next.killerSecretId).toBe(safeMask);
+    expect(next.evidenceDeck).toEqual([]);
     expect(next.currentTurn).toBe('DETECTIVE');
   });
 

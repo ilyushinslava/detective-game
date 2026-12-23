@@ -36,7 +36,8 @@ export function createMatchResultSender({ url, serviceRoleKey, timeoutMs = 10_00
     if (remaining <= 0) return { status: 'retryable_error', errorCode: 'LEASE_DEADLINE' };
     const deadline = AbortSignal.timeout(Math.min(timeoutMs, remaining));
     try {
-      const response = await fetch(endpoint, {
+      const target = job.payload.p_profiles ? new URL('/rest/v1/rpc/record_trusted_agent_result', project) : endpoint;
+      const response = await fetch(target, {
         method: 'POST', headers, body: JSON.stringify(job.payload), signal: deadline, redirect: 'manual',
       });
       if (response.status >= 500 || [408, 425, 429].includes(response.status)) {

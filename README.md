@@ -50,7 +50,7 @@
 
 Standalone хранит результаты и очередь в SQLite (`.match-data/results.sqlite`). Путь можно изменить через `MATCH_RESULTS_DB_PATH`. Для облачной доставки результатов используется Supabase. Серверные ключи хранятся вне клиентской сборки. При перезапуске процесса активные комнаты могут быть потеряны.
 
-Для Amvera используется корневой Dockerfile, порт 7860 и постоянное хранилище для `/home/node/app/.match-data`. Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
+Для Amvera используется корневой Dockerfile, порт 7860 и постоянный том `/data`. Каждую БД сервер ищет сначала в `/data`, затем в `/data/.match-data`. Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
 
 ## PWA и iPhone
 
@@ -77,7 +77,7 @@ npm run build
 
 При отсутствии `.env` игра и `server-standalone.mjs` работают автономно на локальной SQLite (`.match-data/dossier.sqlite` и `results.sqlite`). Для облачной конфигурации или кастомизации используются переменные из `.env.example`:
 
-- **Supabase:** `VITE_SUPABASE_URL`, `VITE_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`, а также опциональные серверные переопределения `STANDALONE_SUPABASE_URL`, `STANDALONE_SUPABASE_PUBLIC_KEY`, `STANDALONE_SUPABASE_SERVICE_ROLE_KEY`.
+- **Supabase** — клиент использует `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Для доставки обязательны `STANDALONE_SUPABASE_URL` и `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` (или `SUPABASE_SERVICE_ROLE_KEY`). Для проверки личности нужен `STANDALONE_SUPABASE_PUBLIC_KEY` либо публичный ключ клиента. Перед запуском примените миграцию `20261223_trusted_agent_result.sql` для 3–4 агентов.
 - **Standalone-сервер и SQLite:** `PORT` (по умолчанию `1999`), `STANDALONE_HOST`, `PROFILE_DB_PATH`, `MATCH_RESULTS_DB_PATH`, `ALLOWED_ORIGINS`.
 - **Клиент, шлюзы и LAN:** `VITE_BASE_PATH`, `VITE_WS_GATEWAY`, `VITE_WS_GATEWAYS`, `VITE_PARTYKIT_HOST`, `VITE_LOCAL_API_URL`, `VITE_DEV_LAN_HOST`.
 

@@ -262,6 +262,7 @@ export function createMatchOps({
             isOnline: !isTvParty,
             isTvParty: Boolean(isTvParty),
             isFlawless: Boolean(seat.isFlawless),
+            shiftsCount: seat.shiftsCount,
             resultSource: 'server',
             competitive: !isSelfPlay,
           }, pot);

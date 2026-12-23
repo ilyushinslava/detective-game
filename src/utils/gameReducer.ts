@@ -1,4 +1,5 @@
-import { GAME_RULES, matchesActionMode } from "../constants/gameRules";
+import { nextAgentIndex } from "./gameLogic/boardCore";
+import { DEFAULT_MAX_TURNS, GAME_RULES, matchesActionMode } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
 import { DUEL_QUESTIONS } from "../constants/duelQuestions";
@@ -120,7 +121,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.spies &&
         state.activeSpyIndex !== undefined
       ) {
-        nextSpyIndex = (state.activeSpyIndex + 1) % state.spies.length;
+        nextSpyIndex = nextAgentIndex(state);
         currentRoleName = state.spies[state.activeSpyIndex].name;
       }
 
@@ -202,7 +203,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         state.spies &&
         state.activeSpyIndex !== undefined
       ) {
-        nextSpyIndex = (state.activeSpyIndex + 1) % state.spies.length;
+        nextSpyIndex = nextAgentIndex(state);
         currentRoleName = state.spies[state.activeSpyIndex].name;
       }
 
@@ -346,7 +347,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "DUEL_TIMEOUT_PASS": {
       if (state.winner) return state;
       if (state.mode === "SECRET_SERVICE" && state.spies && state.spies.length > 0) {
-        const nextSpyIndex = ((state.activeSpyIndex ?? 0) + 1) % state.spies.length;
+        const nextSpyIndex = nextAgentIndex(state);
         const nextSpy = state.spies[nextSpyIndex];
         return {
           ...state,
@@ -513,9 +514,16 @@ export function finalizeTurn(state: GameState, computedState: GameState, type: G
   }
   const isAutomaticPass = type === "TURN_TIMEOUT" ||
     type === "TIMEOUT_PASS" || type === "DUEL_TIMEOUT_PASS";
-  if (advanced && state.opponent !== "ONLINE" && type !== "RESTART_DUEL" &&
+  if (advanced && type !== "RESTART_DUEL" &&
       (type === "SHIFT_BOARD" || !NON_GAMEPLAY_ACTIONS.has(type))) {
-    computedState = { ...computedState, turnCount: (state.turnCount ?? 0) + 1 };
+    const turns = (state.turnCount ?? 0) + 1;
+    const limited = state.mode === "THIEF_HUNT" || state.mode === "MANIAC_VS_OPERATIVE";
+    const limit = (state.maxTurns ?? 0) > 0 ? state.maxTurns! : DEFAULT_MAX_TURNS;
+    if (state.opponent !== "ONLINE") computedState = { ...computedState, turnCount: turns };
+    if (type === "SHIFT_BOARD") computedState = { ...computedState, shiftsCount: (state.shiftsCount ?? 0) + 1 };
+    if (limited && !computedState.winner && turns >= 2 * limit) {
+      computedState = { ...computedState, winner: "DRAW", gameResult: { winner: "DRAW", reason: "TURN_LIMIT" } };
+    }
   }
   return state.showLastShiftTrail && type !== "SHIFT_BOARD" &&
     !isAutomaticPass && advanced

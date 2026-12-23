@@ -34,6 +34,29 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     expect(pendingProfile("a")).toBeUndefined();
   });
 
+  it("повторяет офлайн-матч после перезапуска только для исходного профиля", async () => {
+    const init = vi.spyOn(localProfileApi, "initProfile").mockResolvedValue({ reachable: false, data: null });
+    const send = vi.spyOn(localProfileApi, "recordMatch").mockResolvedValue({ reachable: false, data: null });
+    const first = renderHook(() => useProfile());
+    await act(async () => {
+      await first.result.current.recordMatchResult(true, { mode: "THIEF_HUNT", role: "DETECTIVE", matchId: "offline-61" });
+    });
+    const profile = first.result.current.profile;
+    const key = "crime_city_pending_matches:" + profile.id;
+    expect(safeLocalStorage.getJSON(key, [])).toHaveLength(1);
+    first.unmount();
+    init.mockResolvedValue({ reachable: true, data: { ok: true, profile } });
+    send.mockResolvedValue({ reachable: true, data: { ok: true, profile } });
+    const second = renderHook(() => useProfile());
+    await act(async () => { await second.result.current.refetch(); });
+    expect(send.mock.calls.at(-1)?.[0]).toMatchObject({ playerId: profile.id, matchId: "offline-61" });
+    expect(safeLocalStorage.getItem(key)).toBeNull();
+    const calls = send.mock.calls.length;
+    await act(async () => { await second.result.current.refetch(); });
+    expect(send).toHaveBeenCalledTimes(calls);
+    second.unmount();
+  });
+
   it("возвращает дефолтный профиль агента при первичном запуске", () => {
     const { result } = renderHook(() => useProfile());
 

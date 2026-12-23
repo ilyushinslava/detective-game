@@ -39,6 +39,7 @@ export interface SpyPlayer {
   secretId: string;
   trophies: number;
   isAI: boolean;
+  departed?: boolean;
 }
 
 export interface GameState {
@@ -69,6 +70,9 @@ export interface GameState {
   gameEndReason?: string;
   log: string[];
   turnCount?: number;
+  shiftsCount?: number;
+  falseAccusations?: number;
+  lostClues?: boolean;
   tvClock?: { remainingMs: number; paused: boolean };
   lastShift: LastShift | null;
   showLastShiftTrail?: boolean;
@@ -80,6 +84,7 @@ export interface GameState {
   spies?: SpyPlayer[];
   /** Номер места получателя после раскрытия всех агентов. */
   mySpyIndex?: number;
+  winningSpyIndex?: number;
   activeSpyIndex?: number;
   spyTargetTrophies?: number;
   maxTurns?: number;

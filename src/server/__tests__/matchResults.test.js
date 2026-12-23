@@ -440,9 +440,56 @@ describe("Standalone match results", () => {
     const legacy = resolve(root, ".match-data");
     mkdirSync(legacy);
     new DatabaseSync(resolve(legacy, "dossier.sqlite")).close();
-    expect(resolveDataDir(root)).toBe(legacy);
+    expect(resolveDataDir(root, "dossier.sqlite")).toBe(legacy);
     new DatabaseSync(resolve(root, "results.sqlite")).close();
     expect(resolveDataDir(root)).toBe(root);
+    expect(resolveDataDir(root, "dossier.sqlite")).toBe(legacy);
+  });
+
+  it("keeps agent indices without a store and reports remaining disconnects", async () => {
+    server.resultStore = undefined;
+    const host = connect(0);
+    server.state.mode = "SECRET_SERVICE";
+    connect(1);
+    const third = connect(2);
+    const fourth = connect(3);
+    start(host);
+    const token = third.packets.findLast(m => m.type === "AUTH_TOKEN").authToken;
+    server.onClose(third);
+    server.onClose(fourth);
+    connect(2, token, "new-third");
+    await vi.advanceTimersByTimeAsync(1);
+    expect(server.playerIndex("new-third")).toBe(2);
+    expect(server.playerIndex("player-3")).toBe(3);
+    expect(host.packets.findLast(m => m.type === "PLAYER_RECONNECTED")).toMatchObject({ connected: false });
+  });
+
+  it("skips departed agents and settles the original seats for the survivor", () => {
+    const host = connect(0);
+    server.state.mode = "SECRET_SERVICE";
+    const second = connect(1);
+    connect(2);
+    start(host);
+    const leave = conn => server.onMessage(JSON.stringify({ type: "PLAYER_LEFT_EXPLICIT" }), conn);
+    leave(host);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.players["player-1"].isHost).toBe(true);
+    expect(server.state.gameState.activeSpyIndex).toBe(1);
+    expect(server.state.gameState.spies[0].secretId).toBe("");
+    vi.advanceTimersByTime(TURN_TIME_LIMIT_MS * 2);
+    expect(server.state.gameState.activeSpyIndex).toBe(1);
+    leave(second);
+    expect(results.mock.calls[0][0].seats.map(s => s.outcome)).toEqual(["loss", "loss", "win"]);
+  });
+
+  it("does not award flawless after a false accusation, and counts only shifts", () => {
+    const host = connect(0);
+    connect(1);
+    start(host);
+    server.finishMatch({ ...server.state.gameState, falseAccusations: 1, shiftsCount: 2,
+      turnCount: 8, winner: "DETECTIVE" }, "GAME_COMPLETED", () => {});
+    expect(results.mock.calls[0][0].seats.find(s => s.outcome === "win"))
+      .toMatchObject({ isFlawless: false, shiftsCount: 2 });
   });
 
   it("only connected agents win when two of three time out", () => {

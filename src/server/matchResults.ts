@@ -21,6 +21,7 @@ export interface MatchResult {
     profileId?: string;
     outcome: "win" | "loss" | "draw" | "annulled";
     isFlawless?: boolean;
+    shiftsCount?: number;
   }>;
 }
 

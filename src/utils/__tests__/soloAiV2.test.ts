@@ -1,3 +1,4 @@
+import { DEFAULT_MAX_TURNS } from "../../constants/gameRules";
 import { describe, it, expect, vi } from 'vitest';
 import { createInitialState, isOppositeShift } from '../gameLogic';
 import {
@@ -240,19 +241,22 @@ describe('Solo AI v2 — Умный бот одиночного режима', (
         return seed / 2 ** 32;
       });
       onTestFinished(() => random.mockRestore());
-      const stats = { DETECTIVE: 0, KILLER: 0, UNFINISHED: 0 };
+      const stats = { DETECTIVE: 0, KILLER: 0, DRAW: 0, UNFINISHED: 0 };
 
       for (let i = 1; i <= 20; i++) {
         const res = runSimulationMatch('MANIAC_VS_OPERATIVE', i, 250);
         if (res.winner === 'DETECTIVE') stats.DETECTIVE++;
         else if (res.winner === 'KILLER') stats.KILLER++;
-        else stats.UNFINISHED++;
+        else if (res.winner === 'DRAW') {
+          expect(res.turnsCount).toBe(2 * DEFAULT_MAX_TURNS);
+          stats.DRAW++;
+        } else stats.UNFINISHED++;
 
         expect(res.hadErrors).toBe(false);
         expect(res.illegalShiftsCount).toBe(0);
       }
 
-      // Все матчи обязаны завершаться победой одной из сторон без зависаний
+      // Ничья по лимиту также завершает матч
       expect(stats.UNFINISHED).toBe(0);
       // Обе стороны способны побеждать (живой баланс)
       expect(stats.DETECTIVE).toBeGreaterThan(0);
@@ -260,20 +264,23 @@ describe('Solo AI v2 — Умный бот одиночного режима', (
     });
 
     it('Симуляция 20 матчей THIEF_HUNT: 0 падений, 0 нелегальных сдвигов', () => {
-      const stats = { DETECTIVE: 0, KILLER: 0, UNFINISHED: 0 };
+      const stats = { DETECTIVE: 0, KILLER: 0, DRAW: 0, UNFINISHED: 0 };
 
       for (let i = 1; i <= 20; i++) {
         const res = runSimulationMatch('THIEF_HUNT', i, 120);
         if (res.winner === 'DETECTIVE') stats.DETECTIVE++;
         else if (res.winner === 'KILLER') stats.KILLER++;
-        else stats.UNFINISHED++;
+        else if (res.winner === 'DRAW') {
+          expect(res.turnsCount).toBe(2 * DEFAULT_MAX_TURNS);
+          stats.DRAW++;
+        } else stats.UNFINISHED++;
 
         expect(res.hadErrors).toBe(false);
         expect(res.illegalShiftsCount).toBe(0);
       }
 
       expect(stats.UNFINISHED).toBe(0);
-      expect(stats.DETECTIVE + stats.KILLER).toBe(20);
+      expect(stats.DETECTIVE + stats.KILLER + stats.DRAW).toBe(20);
     });
 
     it('Симуляция 20 матчей SECRET_SERVICE: 0 падений, 0 нелегальных сдвигов', () => {

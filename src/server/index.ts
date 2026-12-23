@@ -144,6 +144,7 @@ export interface PlayerInfo {
   previousAuthToken?: string;
   /** Метка (Date.now()) истечения окна совместимости предыдущего токена. */
   previousAuthTokenExpiresAt?: number;
+  matchIndex?: number;
   isDisconnected?: boolean;
   isBackground?: boolean;
   /**
@@ -355,7 +356,7 @@ export default class GameRoomServer implements RoomContext {
   }
 
   playerIndex(clientId: string): number {
-    return this.seats.get(this.state.players[clientId])?.seatNo ?? Object.keys(this.state.players).indexOf(clientId);
+    return this.state.players[clientId]?.matchIndex ?? this.seats.get(this.state.players[clientId])?.seatNo ?? Object.keys(this.state.players).indexOf(clientId);
   }
 
   ownsTurn(clientId: string): boolean {
@@ -973,8 +974,9 @@ export default class GameRoomServer implements RoomContext {
     this.sendRecovery(conn, existingPlayer);
     this.requestIdentity(conn);
     defer(() => {
-      this.broadcastRaw(JSON.stringify({ type: "PRESENCE_CHANGED", connected: true }));
-      this.broadcastRaw(JSON.stringify({ type: "PLAYER_RECONNECTED", clientId }));
+      const connected = Object.values(this.state.players).every(p => !p.isDisconnected);
+      this.broadcastRaw(JSON.stringify({ type: "PRESENCE_CHANGED", connected }));
+      this.broadcastRaw(JSON.stringify({ type: "PLAYER_RECONNECTED", clientId, ...(!connected && { connected }) }));
       this.broadcastStatus();
       this.broadcastState();
     });

@@ -1,11 +1,12 @@
 import { isActiveCharacter } from "../../constants/gameMeta";
 import { spyGoal } from "../../constants/gameRules";
 import type { GameState, Role, SpyPlayer } from "../../types/game";
-import { areAdjacent, EMPTY_INTERROGATION, shuffle } from "./boardCore";
+import { nextAgentIndex, areAdjacent, EMPTY_INTERROGATION, shuffle } from "./boardCore";
 
 /** Две сетевые роли не определяют победителя матча на три или четыре места. */
 export function getWinningSpy(state: GameState): SpyPlayer | undefined {
   if (state.mode !== "SECRET_SERVICE" || !state.winner || state.winner === "DRAW") return;
+  if (state.winningSpyIndex !== undefined) return state.spies?.[state.winningSpyIndex];
   return state.spies?.find((spy) => spy.trophies >= (state.spyTargetTrophies ?? spyGoal(state.spies?.length)))
     ?? state.spies?.find((spy) => spy.id === state.winner)
     ?? state.spies?.[state.winner === "KILLER" ? 0 : 1];
@@ -40,7 +41,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
   }
 
   const isAdjacent = areAdjacent(state.board, secretId, targetId);
-  const nextIndex = (state.activeSpyIndex + 1) % state.spies.length;
+  const nextIndex = nextAgentIndex(state);
 
   if (!isAdjacent || secretId === targetId) {
     return state;
@@ -158,7 +159,7 @@ export function spyInterrogate(state: GameState, targetId: string): GameState {
 
   const isAdjacent = areAdjacent(state.board, secretId, targetId);
   const isSelf = secretId === targetId;
-  const nextIndex = (state.activeSpyIndex + 1) % state.spies.length;
+  const nextIndex = nextAgentIndex(state);
 
   if (!isAdjacent && !isSelf) {
     return state;
@@ -170,6 +171,7 @@ export function spyInterrogate(state: GameState, targetId: string): GameState {
 
   const raisedHands: string[] = [];
   for (const spy of state.spies) {
+    if (spy.departed) continue;
     const isNear = areAdjacent(state.board, spy.secretId, targetId);
     const isTarget = spy.secretId === targetId;
     if (isNear || isTarget) {

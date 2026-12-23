@@ -1,22 +1,24 @@
 import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { openMatchResultStore } from '../../server-match-results.mjs';
+import { createMatchResultSender } from '../../server-match-delivery.mjs';
 import { createSupabaseIdentityVerifier } from '../../server-supabase-identity.mjs';
 import { resolveServerSupabaseConfig } from '../../server-env.mjs';
 import { openProfileStore } from '../../server-profile-store.mjs';
 import { sendJson } from './httpHelpers.mjs';
 
-export function resolveDataDir(dir = '.match-data') {
-  const hasDatabase = root => ['results.sqlite', 'dossier.sqlite'].some(file => existsSync(resolve(root, file)));
+export function resolveDataDir(dir = '.match-data', file = 'results.sqlite') {
+  const hasDatabase = root => existsSync(resolve(root, file));
   const legacy = resolve(dir, '.match-data');
   return !hasDatabase(dir) && hasDatabase(legacy) ? legacy : dir;
 }
 
 export function openStorage() {
   const supabaseConfig = resolveServerSupabaseConfig(process.env);
-  const dataDir = resolveDataDir(process.env.MATCH_DATA_DIR || undefined);
-  const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || resolve(dataDir, 'results.sqlite'));
-  const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(dirname(matchDbPath), 'dossier.sqlite'));
+  const dir = process.env.MATCH_DATA_DIR || undefined;
+  const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || resolve(resolveDataDir(dir), 'results.sqlite'));
+  const profileRoot = process.env.MATCH_RESULTS_DB_PATH && !dir ? dirname(matchDbPath) : dir;
+  const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(resolveDataDir(profileRoot, 'dossier.sqlite'), 'dossier.sqlite'));
   mkdirSync(dirname(matchDbPath), { recursive: true });
   mkdirSync(dirname(profileDbPath), { recursive: true });
   const matchResults = openMatchResultStore(matchDbPath);
@@ -30,7 +32,7 @@ export function openStorage() {
         url: supabaseConfig.url,
         publicKey: supabaseConfig.publicKey,
       });
-      if (cloudVerifier) {
+      if (cloudVerifier && createMatchResultSender(supabaseConfig)) {
         verifyIdentity = cloudVerifier;
         isCloudSupabaseEnabled = true;
       }

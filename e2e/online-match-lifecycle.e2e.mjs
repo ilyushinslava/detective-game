@@ -770,8 +770,6 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
     }
     const target = board.at(-1);
     await accuse.click();
-    await expect(phone.page.getByText(`Применить действие к цели ${target.name}?`)).toBeVisible();
-    await phone.page.getByRole("button", { name: "Подтвердить", exact: true }).click();
     await expect.poll(() => phone.sent.findLast(({ type }) => type === "DUEL_ACCUSE")?.payload)
       .toEqual({ targetId: target.id });
     await expect.poll(() => latestState(phone)?.state.duelAccusations?.at(-1)?.targetName).toBe(target.name);

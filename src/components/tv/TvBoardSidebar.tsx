@@ -49,9 +49,9 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   roundNumber,
   log,
 }) => (
-  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 min-w-0 min-h-0 overflow-hidden">
+  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5 min-w-0 min-h-0 overflow-hidden">
     {/* Индикатор раздумий AI-бота */}
-    <div className="h-8 shrink-0">
+    <div className="h-8 [@media(max-height:760px)]:h-6 shrink-0">
       {activeAIThinking && <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" className="shrink-0" />}
     </div>
 
@@ -66,7 +66,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       }`}
     >
       <div className="neo-clearance-spine" aria-hidden="true" />
-      <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 min-w-0 flex-1">
+      <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 [@media(max-height:760px)]:py-1.5 min-w-0 flex-1">
         <div
           aria-hidden="true"
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center shrink-0 border ${
@@ -105,9 +105,9 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       } flex-1 min-h-20 sm:min-h-0`}
     >
       <div className="neo-dossier-folder-spine" aria-hidden="true" />
-      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 flex flex-col gap-1.5 overflow-hidden">
+      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 [@media(max-height:760px)]:py-1.5 flex flex-col gap-1.5 [@media(max-height:760px)]:gap-1 overflow-hidden">
         {/* Блок «Выбранная линия» */}
-        <div className="h-14 xl:h-10 shrink-0">
+        <div className="h-14 xl:h-10 [@media(max-height:760px)]:h-9 shrink-0">
           {selectedLine && (
             <div className="neo-clearance-tag neo-clearance-tag--law shrink-0">
               <div className="neo-clearance-spine" aria-hidden="true" />
@@ -142,7 +142,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
         {/* Список действий со скроллом */}
         <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
           {/* Маневр поля */}
-          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
+          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
             selectedLine ? 'bg-blue-950/35' : ''
           }`}>
             <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
@@ -179,7 +179,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
                     : 'bg-blue-600';
 
             return (
-              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
+              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2">
                 <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
                   <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
                   <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">

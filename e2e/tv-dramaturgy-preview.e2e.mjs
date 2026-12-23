@@ -28,9 +28,14 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
     await expect(tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ })).toBeVisible();
     await expect(phone.getByRole("button", { name: "Маневр", exact: true })).toBeVisible();
 
-    // 1. Выбор ряда #1 на смартфоне -> на ТВ подсвечена линия и видны левая/правая стрелки по краям
+    // 1. Выбор ряда #1 на смартфоне (дорожка 0) -> на ТВ подсвечена линия и видны левая/правая стрелки по краям
     await phone.getByRole("button", { name: "Маневр", exact: true }).click();
-    await phone.getByRole("button", { name: /РЯД #1/ }).click();
+    const rowTrack0 = phone.getByTestId("shift-track-0");
+    await expect(rowTrack0).toBeVisible();
+    const rowBox = await rowTrack0.boundingBox();
+    expect(rowBox).not.toBeNull();
+    await phone.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+    await phone.mouse.down();
 
     await expect(tv.getByText("ВЫБРАННАЯ ЛИНИЯ", { exact: true })).toBeVisible();
     await expect(tv.getByTestId("tv-shift-preview-arrows")).toBeVisible();
@@ -58,10 +63,18 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
     }));
     expect(phoneScroll.sw).toBeLessThanOrEqual(phoneScroll.iw);
 
-    // 2. Переключаемся на вертикаль (столбец #2) -> на ТВ видны верхняя и нижняя стрелки
-    await phone.getByRole("button", { name: /К выбору линии/i }).click();
-    await phone.getByRole("button", { name: /Вертикаль/i }).click();
-    await phone.getByRole("button", { name: /СТОЛБЕЦ #2/ }).click();
+    await phone.mouse.up();
+
+    // 2. Переключаемся на вертикаль (столбец #2, дорожка 1) -> на ТВ видны верхняя и нижняя стрелки
+    await phone.getByTestId("shift-axis-col").click();
+    const colTrack1 = phone.getByTestId("shift-track-1");
+    await expect(colTrack1).toBeVisible();
+    const colBox = await colTrack1.boundingBox();
+    expect(colBox).not.toBeNull();
+    const colCenterX = colBox.x + colBox.width / 2;
+    const colCenterY = colBox.y + colBox.height / 2;
+    await phone.mouse.move(colCenterX, colCenterY);
+    await phone.mouse.down();
 
     await expect(tv.getByTestId("tv-shift-preview-arrow-up")).toBeVisible();
     await expect(tv.getByTestId("tv-shift-preview-arrow-down")).toBeVisible();
@@ -71,7 +84,8 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
     await tv.screenshot({ path: testInfo.outputPath("tv-shift-preview-col-1920x1080.png") });
 
     // 3. Выполняем сдвиг вниз -> стрелки предпросмотра снимаются
-    await phone.getByRole("button", { name: /ВНИЗ/i }).click();
+    await phone.mouse.move(colCenterX, colCenterY + 80, { steps: 6 });
+    await phone.mouse.up();
     await expect(tv.getByTestId("tv-shift-preview-arrows")).toHaveCount(0);
   } finally {
     await controller.close();

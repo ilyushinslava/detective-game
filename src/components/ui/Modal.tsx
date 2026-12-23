@@ -9,6 +9,8 @@ interface OpenModalEntry {
   id: symbol;
   onClose?: () => void;
   pushedHistory: boolean;
+  historyId?: number;
+  pushedHref?: string;
 }
 
 const openModalStack: OpenModalEntry[] = [];
@@ -69,6 +71,8 @@ export const registerOpenModal = (id: symbol, onClose?: () => void): void => {
   lockBodyScroll();
 
   let pushedHistory = false;
+  let historyId: number | undefined;
+  let pushedHref: string | undefined;
   if (onClose && typeof window !== 'undefined' && typeof window.history?.pushState === 'function') {
     ensurePopStateListener();
     try {
@@ -76,17 +80,21 @@ export const registerOpenModal = (id: symbol, onClose?: () => void): void => {
         window.history.state && typeof window.history.state === 'object'
           ? window.history.state
           : {};
+      historyId = ++modalHistorySeq;
+      pushedHref = window.location.href;
       window.history.pushState(
-        { ...currentState, __neoModalId: ++modalHistorySeq },
+        { ...currentState, __neoModalId: historyId },
         ''
       );
       pushedHistory = true;
     } catch {
       pushedHistory = false;
+      historyId = undefined;
+      pushedHref = undefined;
     }
   }
 
-  openModalStack.push({ id, onClose, pushedHistory });
+  openModalStack.push({ id, onClose, pushedHistory, historyId, pushedHref });
 };
 
 export const unregisterOpenModal = (id: symbol): void => {
@@ -99,7 +107,9 @@ export const unregisterOpenModal = (id: symbol): void => {
   if (
     removed.pushedHistory &&
     typeof window !== 'undefined' &&
-    typeof window.history?.back === 'function'
+    typeof window.history?.back === 'function' &&
+    window.history.state?.__neoModalId === removed.historyId &&
+    window.location.href === removed.pushedHref
   ) {
     pendingHistoryBacks += 1;
     try {
@@ -198,7 +208,7 @@ export const Modal: React.FC<ModalProps> = ({
     const rafId = window.requestAnimationFrame(() => {
       const dialog = dialogRef.current;
       if (!dialog) return;
-      if (document.activeElement && dialog.contains(document.activeElement)) return;
+      if (document.activeElement && document.activeElement !== dialog && dialog.contains(document.activeElement)) return;
       const focusables = getFocusableElements(dialog);
       if (focusables.length > 0) {
         focusables[0].focus({ preventScroll: true });

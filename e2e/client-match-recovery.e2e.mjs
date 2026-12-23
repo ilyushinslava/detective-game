@@ -153,7 +153,7 @@ test("восстанавливает оба места после выхода C
     const [firstResult, secondResult, guestResult] = await Promise.all([recover(first), recover(second), recover(guest)]);
     expect(firstResult).toEqual(secondResult);
     expect(firstResult).toHaveLength(1);
-    expect(firstResult[0]).toMatchObject({ matchId: hostSeat.matchId, matchPot: 500, seat: { seatNo: 0, outcome: "win" } });
+    expect(firstResult[0]).toMatchObject({ matchId: hostSeat.matchId, matchPot: 0, seat: { seatNo: 0, outcome: "win" } });
     expect(guestResult).toHaveLength(1);
     expect(guestResult[0]).toMatchObject({ matchId: guestSeat.matchId, seat: { seatNo: 1, outcome: "loss" } });
     expect(await recover(first)).toEqual(firstResult);

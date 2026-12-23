@@ -1,4 +1,5 @@
 import type { GameModeType, Role } from "../../types/game";
+import type { Language } from "../../i18n/types";
 
 export type CanonicalTutorialModule =
   | "BASICS"
@@ -38,8 +39,16 @@ export type TutorialHandSource =
   | "KILLER_HAND"
   | "UNIFORMED_OFFICERS";
 
-export const OUT_OF_RANGE_3X3_HINT =
-  "Выберите соседнюю клетку в зоне 3×3, в том числе по диагонали.";
+export const OUT_OF_RANGE_3X3_HINT_BY_LANG: Record<Language, string> = {
+  ru: "Выберите соседнюю клетку в зоне 3×3, в том числе по диагонали.",
+  en: "Select an adjacent cell within the 3×3 zone, including diagonals.",
+};
+
+export const OUT_OF_RANGE_3X3_HINT = OUT_OF_RANGE_3X3_HINT_BY_LANG.ru;
+
+export function getOutOfRange3x3Hint(lang: Language = "ru"): string {
+  return OUT_OF_RANGE_3X3_HINT_BY_LANG[lang] ?? OUT_OF_RANGE_3X3_HINT_BY_LANG.ru;
+}
 
 export interface TutorialStepConfig {
   instruction: string;

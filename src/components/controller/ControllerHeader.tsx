@@ -3,7 +3,7 @@ import React from 'react';
 import type { Character } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { hapticSelection, hapticImpactLight, hapticImpactMedium } from '../../utils/haptics';
-import { ONBOARDING_TIP_COPY } from '../../utils/onboardingTips';
+import { getOnboardingTipCopy } from '../../utils/onboardingTips';
 import { OnboardingTooltip } from '../ui/OnboardingTooltip';
 import { Icons as UiIcons } from '../ui/Icons';
 import { ControllerIcons as Icons } from './controllerIcons';
@@ -44,7 +44,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
   onOpenTvRemote,
   onExit,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   return (
   <div className="flex flex-col gap-1.5 relative z-20 shrink-0">
     <div className="controller-header flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2">
@@ -233,7 +233,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
     </div>
     {roleHoldTip.isVisible && (
       <OnboardingTooltip
-        message={ONBOARDING_TIP_COPY.role_hold_peek}
+        message={getOnboardingTipCopy('role_hold_peek', lang)}
         onDismiss={roleHoldTip.dismiss}
         placement="inline"
         tone={isKiller ? 'threat' : 'law'}

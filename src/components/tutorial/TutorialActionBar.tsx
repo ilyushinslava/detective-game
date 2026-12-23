@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../i18n/context";
 import { Button } from "../ui";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
 import type { Character } from "../../types/game";
@@ -23,6 +24,8 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
   onActionButtonClick,
   onFinishModuleClick,
 }) => {
+  const { lang } = useTranslation();
+  const isEn = lang === "en";
   const variant =
     stepConfig.buttonVariant === "danger"
       ? "danger"
@@ -82,8 +85,12 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
       {showIdleHint && (
         <p className="text-xs text-zinc-400 font-medium text-center px-2">
           {stepConfig.actionType === "SHIFT"
-            ? "Нажмите подсвеченную стрелку сдвига на краю поля"
-            : "Выберите нужного персонажа на поле"}
+            ? isEn
+              ? "Tap the highlighted shift arrow at the edge of the board"
+              : "Нажмите подсвеченную стрелку сдвига на краю поля"
+            : isEn
+              ? "Select the target character on the board"
+              : "Выберите нужного персонажа на поле"}
         </p>
       )}
 
@@ -96,7 +103,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
               onClick={onFinishModuleClick}
               className="min-h-[44px] h-11 sm:h-12 touch-manipulation text-xs font-bold tracking-wider uppercase"
             >
-              Завершить урок
+              {isEn ? "Finish Lesson" : "Завершить урок"}
             </Button>
           ) : (
             <Button

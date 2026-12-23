@@ -1,4 +1,5 @@
 import React from "react";
+import { useTranslation } from "../../i18n/context";
 import type { TutorialStepConfig } from "./tutorialTypes";
 
 export interface TutorialGuidePanelProps {
@@ -16,6 +17,8 @@ export const TutorialGuidePanel: React.FC<TutorialGuidePanelProps> = ({
   radarSignalText,
   radarSignalTone,
 }) => {
+  const { lang } = useTranslation();
+
   return (
     <div
       data-testid="tutorial-guide-panel"
@@ -25,7 +28,9 @@ export const TutorialGuidePanel: React.FC<TutorialGuidePanelProps> = ({
       <div className="w-full max-w-xl">
         {isModuleFinished ? (
           <p className="text-blue-300 font-semibold">
-            Дело закрыто. Нажмите «Завершить урок».
+            {lang === "en"
+              ? 'Case closed. Tap "Finish Lesson".'
+              : "Дело закрыто. Нажмите «Завершить урок»."}
           </p>
         ) : errorHint ? (
           <p role="alert" data-testid="tutorial-error-hint" className="text-rose-300 font-medium">

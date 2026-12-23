@@ -1,4 +1,5 @@
 import React, { useState } from "react";
+import { useTranslation } from "../../i18n/context";
 import { Button } from "../ui/Button";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
@@ -41,6 +42,8 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
   login,
   onComplete,
 }) => {
+  const { lang } = useTranslation();
+  const isEn = lang === "en";
   const [copied, setCopied] = useState(false);
 
   const handleCopy = async () => {
@@ -80,10 +83,16 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         </div>
         <div>
           <h3 className="text-sm font-black uppercase tracking-wider text-white">
-            ПРОФИЛЬ АКТИВИРОВАН
+            {isEn ? "PROFILE ACTIVATED" : "ПРОФИЛЬ АКТИВИРОВАН"}
           </h3>
           <p className="text-[11px] font-mono text-zinc-400">
-            {login ? `Агент: ${login}` : "Гостевой прогресс привязан"}
+            {login
+              ? isEn
+                ? `Agent: ${login}`
+                : `Агент: ${login}`
+              : isEn
+                ? "Guest progress linked"
+                : "Гостевой прогресс привязан"}
           </p>
         </div>
       </div>
@@ -97,7 +106,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2 border-b border-white/[0.08] pb-1.5">
           <span className="flex items-center gap-1.5 text-blue-400">
             <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-            РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА
+            {isEn ? "BACKUP RECOVERY KEY" : "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
           </span>
           <span className="text-zinc-400 font-bold">128-BIT NOIR</span>
         </div>
@@ -108,12 +117,20 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
             {recoveryKey}
           </div>
           <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mt-1">
-            Секретный код восстановления
+            {isEn ? "Secret recovery code" : "Секретный код восстановления"}
           </div>
         </div>
 
         <p className="text-[11px] font-mono text-zinc-300 leading-relaxed bg-white/[0.02] border border-white/5 rounded-xl p-2.5">
-          <strong className="text-amber-400 uppercase">Внимание:</strong> мы не запрашиваем вашу почту ради конфиденциальности. Сохраните этот ключ в заметки — он позволит восстановить доступ к делу при утере пароля.
+          {isEn ? (
+            <>
+              <strong className="text-amber-400 uppercase">Important:</strong> we do not ask for your email to protect your privacy. Save this key in your notes — it lets you restore access to your case file if you forget your password.
+            </>
+          ) : (
+            <>
+              <strong className="text-amber-400 uppercase">Внимание:</strong> мы не запрашиваем вашу почту ради конфиденциальности. Сохраните этот ключ в заметки — он позволит восстановить доступ к делу при утере пароля.
+            </>
+          )}
         </p>
       </div>
 
@@ -135,7 +152,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4 text-blue-400">
                 <polyline points="20 6 9 17 4 12" />
               </svg>
-              <span>КЛЮЧ СКОПИРОВАН В БУФЕР</span>
+              <span>{isEn ? "KEY COPIED TO CLIPBOARD" : "КЛЮЧ СКОПИРОВАН В БУФЕР"}</span>
             </>
           ) : (
             <>
@@ -143,7 +160,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
                 <rect x="9" y="9" width="13" height="13" rx="2" ry="2" />
                 <path d="M5 15H4a2 2 0 0 1-2-2V4a2 2 0 0 1 2-2h9a2 2 0 0 1 2 2v1" />
               </svg>
-              <span>СКОПИРОВАТЬ КЛЮЧ</span>
+              <span>{isEn ? "COPY KEY" : "СКОПИРОВАТЬ КЛЮЧ"}</span>
             </>
           )}
         </Button>
@@ -155,7 +172,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           onClick={onComplete}
           className="min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer"
         >
-          В ГЛАВНОЕ МЕНЮ (ПРОДОЛЖИТЬ)
+          {isEn ? "TO MAIN MENU (CONTINUE)" : "В ГЛАВНОЕ МЕНЮ (ПРОДОЛЖИТЬ)"}
         </Button>
       </div>
     </div>

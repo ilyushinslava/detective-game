@@ -52,7 +52,8 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
       <div className="absolute inset-0 z-0 pointer-events-none overflow-hidden select-none">
         <img
           src={lobbyBg}
-          alt="Wicked City Noir"
+          alt=""
+          aria-hidden="true"
           decoding="async"
           className="w-full h-full object-cover object-center opacity-50 scale-100 transition-opacity duration-700"
         />

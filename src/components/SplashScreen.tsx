@@ -137,7 +137,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] leading-none">
             {t.menu.title}
           </h1>
-          <p className="mt-1.5 text-xs sm:text-sm font-sans font-medium tracking-widest uppercase text-zinc-300/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
+          <p className="mt-2 max-w-md sm:max-w-xl text-xs sm:text-sm font-sans font-medium tracking-wide leading-snug text-zinc-200/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
             {t.menu.tagline}
           </p>
         </div>

@@ -69,7 +69,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight">
             {menuTitle}
           </h1>
-          <p className="text-xs font-sans text-zinc-400 tracking-wide mt-1">
+          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-xl leading-snug">
             {tagline}
           </p>
         </div>
@@ -103,7 +103,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             {menuTitle}
           </h1>
 
-          <p className="text-xs sm:text-sm font-sans text-zinc-400 tracking-wide mt-1 h-compact:hidden">
+          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-xs sm:max-w-md leading-snug h-compact:hidden">
             {tagline}
           </p>
         </div>

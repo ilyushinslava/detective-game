@@ -66,7 +66,7 @@ const TUTORIAL_MODULES_LIST_EN: TutorialModuleMeta[] = [
   {
     id: "SPECIAL_MODES",
     caseNumber: "CASE #04",
-    title: "Lockdown & Directive Zero",
+    title: "Cordon & Directive Zero",
     subtitle: "Theft, patrol, and witness interviews",
   },
 ];

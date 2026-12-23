@@ -187,11 +187,11 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Icons.Filter className="text-zinc-400" />
+              <Icons.Filter className="w-4 h-4 shrink-0 text-zinc-400" />
               <span className="text-zinc-400 font-semibold shrink-0">{tb.modePrefix}</span>
               <span className="text-white font-extrabold whitespace-normal break-words leading-tight text-left">{currentFilter.label}</span>
             </div>
-            <Icons.ChevronDown className={`text-zinc-400 transition-transform duration-300 ease-out ${isDropdownOpen ? "rotate-180 text-white" : ""}`} />
+            <Icons.ChevronDown className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform duration-300 ease-out ${isDropdownOpen ? "rotate-180 text-white" : ""}`} />
           </button>
 
           {/* Выпадающий список режимов */}

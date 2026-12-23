@@ -330,13 +330,22 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
         </div>
       )}
 
-      {/* Потоковая строка показаний / цели на портретных экранах (над полем, без перекрытия верхних стрелок сдвига и номеров карт) */}
-      {hasActiveDetail && !isDetailCollapsed && (
-        <div
-          data-testid="interrogation-overlay"
-          className="match-status-detail w-full px-2 sm:px-4 md:px-6 py-1 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center"
-        >
-          <ActiveDetailBanner gameState={gameState} allChars={allChars} variant="overlay" />
+      {/* Фиксированный компактный слот показаний / цели на портретных экранах (стабильная высота поля без скачков) */}
+      {hasActiveDetail && (
+        <div className="match-status-detail w-full min-h-[38px] px-2 sm:px-4 md:px-6 py-1 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center">
+          {!isDetailCollapsed ? (
+            <div data-testid="interrogation-overlay" className="w-full flex items-center justify-center">
+              <ActiveDetailBanner gameState={gameState} allChars={allChars} variant="overlay" />
+            </div>
+          ) : (
+            <button
+              type="button"
+              onClick={() => setIsDetailCollapsed(false)}
+              className="w-full max-w-xl h-7 px-3 rounded-neo-badge border border-white/10 bg-background-panel/70 hover:bg-background-panel text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300 hover:text-white flex items-center justify-center gap-1.5 transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
+            >
+              <span>{g.showInterviewResult}</span>
+            </button>
+          )}
         </div>
       )}
     </div>

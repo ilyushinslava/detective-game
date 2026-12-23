@@ -51,7 +51,6 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
       <div className="relative flex-1 min-w-0">
         <div
           data-testid="controller-secret-role-card"
-        style={{ '--neo-vf-color': isKiller ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         className={`neo-dossier-folder ${
           isKiller ? 'neo-dossier-folder--threat' : 'neo-dossier-folder--law'
         } min-w-0 select-none`}

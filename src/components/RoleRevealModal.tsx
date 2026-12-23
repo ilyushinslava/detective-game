@@ -435,7 +435,6 @@ export const RoleRevealModal = ({
             <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div className="my-auto w-full flex flex-col items-center">
               <div
-                style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
@@ -508,7 +507,6 @@ export const RoleRevealModal = ({
             <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div className="my-auto w-full flex flex-col items-center">
               <div
-                style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
@@ -671,7 +669,6 @@ export const RoleRevealModal = ({
             <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div className="my-auto w-full flex flex-col items-center">
               <div
-                style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
@@ -743,7 +740,6 @@ export const RoleRevealModal = ({
             <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
               <div className="my-auto w-full flex flex-col items-center">
               <div
-                style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />

@@ -3,6 +3,8 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Icons } from "../ui/Icons";
 import { soundManager } from "../../utils/audio";
+import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 
 export type LegalTab = "terms" | "privacy" | "licenses";
 
@@ -13,11 +15,7 @@ interface LegalModalProps {
   zIndexClass?: string;
 }
 
-const LEGAL_TABS: { id: LegalTab; label: string }[] = [
-  { id: "terms", label: "Соглашение" },
-  { id: "privacy", label: "Приватность" },
-  { id: "licenses", label: "Лицензии" },
-];
+const LEGAL_TAB_IDS: LegalTab[] = ["terms", "privacy", "licenses"];
 
 export const LegalModal: React.FC<LegalModalProps> = ({
   isOpen,
@@ -25,6 +23,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
   initialTab = "terms",
   zIndexClass = "z-[75]",
 }) => {
+  const { t } = useTranslation();
+  const l = t?.legal ?? ru.legal;
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
 
   useEffect(() => {
@@ -56,17 +56,17 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <div className="min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
               <h2 className="text-sm font-black uppercase tracking-wider text-white leading-tight">
-                Правовая информация
+                {l.title}
               </h2>
               <span
-                aria-label="Возрастное ограничение 16+"
+                aria-label={l.ageRatingAria}
                 className="px-1.5 py-0.5 rounded-neo-badge bg-amber-500/15 border border-amber-500/40 text-amber-300 text-[11px] font-mono font-black tracking-wider shrink-0"
               >
                 16+
               </span>
             </div>
             <p className="text-xs font-sans text-zinc-300 leading-snug">
-              Пользовательское соглашение, приватность и лицензии
+              {l.subtitle}
             </p>
           </div>
         </div>
@@ -75,20 +75,20 @@ export const LegalModal: React.FC<LegalModalProps> = ({
       {/* Вкладки документов */}
       <div
         role="tablist"
-        aria-label="Разделы правовой информации"
+        aria-label={l.tabsAriaLabel}
         className="grid grid-cols-3 gap-1 p-1 mt-3 rounded-neo-control bg-background-surface/60 border border-white/10 shrink-0"
       >
-        {LEGAL_TABS.map((tab) => {
-          const isActive = activeTab === tab.id;
+        {LEGAL_TAB_IDS.map((tabId) => {
+          const isActive = activeTab === tabId;
           return (
             <button
-              key={tab.id}
+              key={tabId}
               type="button"
               role="tab"
               aria-selected={isActive}
               onClick={() => {
                 soundManager.play("click");
-                setActiveTab(tab.id);
+                setActiveTab(tabId);
               }}
               className={`min-h-[44px] py-2 px-2 rounded-neo-card-compact text-[11px] font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                 isActive
@@ -96,7 +96,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   : "text-zinc-400 hover:text-zinc-200 border border-transparent"
               }`}
             >
-              {tab.label}
+              {l.tabs[tabId]}
             </button>
           );
         })}
@@ -111,11 +111,12 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <span className="px-1.5 py-0.5 rounded-neo-badge bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono">
                   16+
                 </span>
-                Пользовательское соглашение (Terms)
+                {l.terms.header}
               </h3>
               <p className="text-zinc-200">
-                Игра «Под подозрением» (Prime Suspect) предназначена для пользователей в возрасте{" "}
-                <strong className="text-white">16 лет и старше (16+)</strong>. Сюжет и механики выполнены в жанре детективного нуар-триллера без сцен натуралистического насилия.
+                {l.terms.ageIntroBefore}
+                <strong className="text-white">{l.terms.ageStrong}</strong>
+                {l.terms.ageIntroAfter}
               </p>
             </div>
 
@@ -123,39 +124,29 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                1. Вымышленность событий и персонажей
+                {l.terms.fictionTitle}
               </h3>
-              <p>
-                Игра «Под подозрением» (Prime Suspect) является художественным интерактивным произведением в жанре детективной стратегии в стиле Neo-Noir. Все имена персонажей, позывные, портреты, диалоги, биографии и события являются полностью вымышленными.
-              </p>
-              <p>
-                Любые совпадения с реальными людьми (живущими или умершими), сотрудниками правоохранительных органов, организациями или реальными инцидентами носят случайный характер.
-              </p>
+              <p>{l.terms.fictionP1}</p>
+              <p>{l.terms.fictionP2}</p>
             </div>
 
             {/* 2. Статус игровой валюты */}
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                2. Внутриигровая валюта и статус проекта
+                {l.terms.currencyTitle}
               </h3>
-              <p>
-                Виртуальные ресурсы игры (монеты и рейтинг) представляют собой исключительно внутриигровые очки прогресса.
-              </p>
-              <p>
-                Внутриигровая валюта не имеет реальной финансовой стоимости, не подлежит обмену на фиатные средства, криптовалюту или материальные ценности. Игра не является азартной игрой, не содержит механик тотализатора, ставок или игры на реальные деньги.
-              </p>
+              <p>{l.terms.currencyP1}</p>
+              <p>{l.terms.currencyP2}</p>
             </div>
 
             {/* 3. Ограничение ответственности */}
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                3. Ограничение ответственности
+                {l.terms.liabilityTitle}
               </h3>
-              <p>
-                Программное обеспечение предоставляется по принципу «как есть» (AS IS). Разработчики не несут ответственности за перебои в работе сторонних каналов связи, облачных сервисов или задержки синхронизации при игре в мультиплеере.
-              </p>
+              <p>{l.terms.liabilityP1}</p>
             </div>
           </>
         )}
@@ -165,42 +156,60 @@ export const LegalModal: React.FC<LegalModalProps> = ({
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                1. Политика конфиденциальности и минимизация данных
+                {l.privacy.minimizationTitle}
               </h3>
               <p>
-                Мы не собираем реальные адреса электронной почты, номера телефонов, геолокацию или платёжные реквизиты. При создании профиля логин преобразуется во внутренний технический идентификатор (<code className="text-xs font-mono text-blue-300">@noir.local</code>).
+                {l.privacy.minimizationP1Before}
+                <code className="text-xs font-mono text-blue-300">@noir.local</code>
+                {l.privacy.minimizationP1After}
               </p>
             </div>
 
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                2. Локальное хранилище (localStorage и IndexedDB)
+                {l.privacy.infraTitle}
+              </h3>
+              <p>{l.privacy.infraP1}</p>
+            </div>
+
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
+                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+                {l.privacy.localStorageTitle}
               </h3>
               <p>
-                На вашем устройстве локально сохраняются настройки звука, тактильного отклика, выбранный язык, кэш профиля и сессии (<code className="text-xs font-mono text-zinc-300">noir_*</code>, <code className="text-xs font-mono text-zinc-300">crime_city_*</code>), а также офлайн-кэш приложения (IndexedDB / PWA). Вы можете в любой момент очистить эти данные в Настройках («Сбросить локальные данные»).
+                {l.privacy.localStorageP1Before}
+                <code className="text-xs font-mono text-zinc-300">noir_*</code>,{" "}
+                <code className="text-xs font-mono text-zinc-300">crime_city_*</code>
+                {l.privacy.localStorageP1After}
               </p>
             </div>
 
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-                3. Данные при отправке отзыва
+                {l.privacy.feedbackTitle}
               </h3>
               <p>
-                Технические данные устройства — идентификатор пользователя (<code className="text-xs font-mono text-zinc-300">user_id</code>), строка браузера (<code className="text-xs font-mono text-zinc-300">userAgent</code>) и разрешение экрана — передаются на сервер{" "}
-                <strong className="text-white">только при добровольной отправке отзыва</strong> через форму обратной связи для диагностики ошибок.
+                {l.privacy.feedbackP1Before}
+                <code className="text-xs font-mono text-zinc-300">user_id</code>
+                {l.privacy.feedbackP1Version}
+                <code className="text-xs font-mono text-zinc-300">app_version</code>
+                {l.privacy.feedbackP1Ua}
+                <code className="text-xs font-mono text-zinc-300">userAgent</code>
+                {l.privacy.feedbackP1After}
+                <strong className="text-white">{l.privacy.feedbackP1Strong}</strong>
+                {l.privacy.feedbackP1End}
               </p>
             </div>
 
             <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
                 <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
-                4. Удаление аккаунта и данных
+                {l.privacy.deletionTitle}
               </h3>
-              <p>
-                В соответствии с 152-ФЗ и требованиями площадок распространения вы можете полностью удалить свой аккаунт и связанные с ним данные в разделе «Профиль» с помощью кнопки «Удалить аккаунт и данные».
-              </p>
+              <p>{l.privacy.deletionP1}</p>
             </div>
           </>
         )}
@@ -209,25 +218,25 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
             <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
               <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
-              Лицензии ассетов и шрифтов
+              {l.licenses.title}
             </h3>
             <ul className="space-y-2 pt-1">
               <li className="flex items-start gap-1.5">
                 <span className="text-blue-400 font-bold">•</span>
                 <span>
-                  <strong className="text-zinc-200">Аудиоматериалы:</strong> Звуковые эффекты и фоновый амбиент получены по лицензии Pixabay Content License (свободное коммерческое и некоммерческое использование).
+                  <strong className="text-zinc-200">{l.licenses.audioLabel}</strong> {l.licenses.audioDesc}
                 </span>
               </li>
               <li className="flex items-start gap-1.5">
                 <span className="text-blue-400 font-bold">•</span>
                 <span>
-                  <strong className="text-zinc-200">Портреты персонажей:</strong> Графические изображения подозреваемых и агентов созданы с использованием технологий генеративных нейросетей (AI-генерация) и адаптированы под стилистику Neo-Noir.
+                  <strong className="text-zinc-200">{l.licenses.portraitsLabel}</strong> {l.licenses.portraitsDesc}
                 </span>
               </li>
               <li className="flex items-start gap-1.5">
                 <span className="text-blue-400 font-bold">•</span>
                 <span>
-                  <strong className="text-zinc-200">Шрифты:</strong> В проекте используются шрифты Inter, Oswald и IBM Plex Mono, распространяемые по открытой лицензии SIL Open Font License, Version 1.1, без обращения к внешним CDN-серверам шрифтов.
+                  <strong className="text-zinc-200">{l.licenses.fontsLabel}</strong> {l.licenses.fontsDesc}
                 </span>
               </li>
             </ul>
@@ -241,7 +250,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
           onClick={handleClose}
           className="w-full"
         >
-          Понятно
+          {l.acknowledge}
         </Button>
       </div>
     </Modal>

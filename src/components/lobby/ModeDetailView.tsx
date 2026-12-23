@@ -7,7 +7,6 @@ import { triggerHaptic } from "../../utils/haptics";
 import { soundManager } from "../../utils/audio";
 import { useTranslation } from "../../i18n/context";
 import { formatPlural } from "../../i18n/plural";
-import { ru } from "../../i18n/ru";
 
 export interface ModeDetailViewProps {
   modeData: GameModeCardData;
@@ -25,19 +24,6 @@ export interface ModeDetailViewProps {
   onStartOffline: (effectiveCount: number, targetTrophies: number) => void;
 }
 
-const DEFAULT_MODE_ESSENCE: Record<string, string> = {
-  MANIAC_VS_OPERATIVE:
-    "Оперативник вычисляет и задерживает маньяка на поле 5×5. Маньяк охотится на 4 жертв в радиусе 3×3 и скрывается среди жителей.",
-  THIEF_HUNT:
-    "Грабитель похищает монеты у соседей в радиусе 3×3 и уходит от погони. Полиция расставляет оцепление и блокирует пути отхода.",
-  SECRET_SERVICE:
-    "2–6 агентов спецслужб под прикрытием. Собирайте компромат на соперников, сдвигайте поле и не раскрывайте своего резидента.",
-  LINE_UP:
-    "Классическая дедукция на сетке 5×5: задавайте вопросы по каталогу улик, сужайте круг подозреваемых и назовите цель первым.",
-  default:
-    "Тактическая дедуктивная партия на поле 5×5: сдвигайте линии, собирайте улики и вычисляйте соперника.",
-};
-
 export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   modeData,
   modeBanners,
@@ -54,12 +40,11 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   onStartOffline,
 }) => {
   const { t, lang } = useTranslation();
-  const md = t?.modeDetail;
-  const essenceMap = md?.essence || DEFAULT_MODE_ESSENCE;
+  const md = t.modeDetail;
+  const essenceMap = md.essence;
   const essence =
     essenceMap[modeData.id as keyof typeof essenceMap] ||
-    essenceMap.default ||
-    DEFAULT_MODE_ESSENCE.default;
+    essenceMap.default;
   const bannerPath = modeBanners[modeData.id];
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
   const modeBannerSrc = bannerPath ? `${base}${bannerPath.startsWith("/") ? bannerPath : "/" + bannerPath}` : null;
@@ -69,7 +54,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
       <div className="flex items-center justify-between px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 shrink-0 border-b border-border-subtle z-10 bg-background-main">
         <Button variant="ghost" onClick={onBack} className="h-11 min-h-[44px] px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
-          <span className="text-xs font-bold uppercase tracking-wider">{md?.back || "Назад"}</span>
+          <span className="text-xs font-bold uppercase tracking-wider">{md.back}</span>
         </Button>
 
         {onOpenRules && (
@@ -79,7 +64,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
             className="h-11 min-h-[44px] px-2.5 text-blue-400 hover:text-blue-300 gap-1.5"
           >
             <Icons.FileText className="w-4 h-4" />
-            <span className="text-xs font-bold uppercase tracking-wider">{md?.fullRules || "Полные правила"}</span>
+            <span className="text-xs font-bold uppercase tracking-wider">{md.fullRules}</span>
           </Button>
         )}
       </div>
@@ -92,7 +77,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               <div
                 onClick={(e) => onOpenBanner(e, modeBannerSrc, modeData.title)}
                 className="relative w-full h-[104px] sm:h-[124px] rounded-neo-panel overflow-hidden shrink-0 border border-white/10 cursor-pointer group select-none bg-zinc-950"
-                title={md?.openImage || "Открыть изображение"}
+                title={md.openImage}
               >
                 <img
                   src={modeBannerSrc}
@@ -123,7 +108,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           {/* Выбор формата партии */}
           <div className="flex flex-col gap-2">
             <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-              {md?.matchFormat || "Формат партии"}
+              {md.matchFormat}
             </h3>
             <div className="p-1 rounded-neo-control bg-background-surface border border-white/10 flex gap-1 w-full">
               {(["AI", "PVP", "ONLINE"] as OpponentType[]).map((opp) => {
@@ -143,7 +128,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                         : "text-zinc-400 bg-transparent border-transparent hover:text-zinc-200"
                     }`}
                   >
-                    {opp === "AI" ? (md?.vsAi || "Против ИИ") : opp === "PVP" ? (md?.local || "Локально") : (md?.online || "Онлайн")}
+                    {opp === "AI" ? md.vsAi : opp === "PVP" ? md.local : md.online}
                   </button>
                 );
               })}
@@ -154,7 +139,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           {selectedOpponent === "AI" && modeData.id !== "SECRET_SERVICE" && (
             <div className="flex flex-col gap-2">
               <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-                {md?.yourRole || "Ваша роль"}
+                {md.yourRole}
               </h3>
               <div className="grid grid-cols-2 gap-2.5">
                 <button
@@ -190,7 +175,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
             <div className="flex flex-col gap-2 w-full">
               <div className="flex items-center justify-between gap-2">
                 <h3 className="text-xs font-bold text-zinc-400 uppercase tracking-wider">
-                  {md?.agentsCount || "Количество агентов"}
+                  {md.agentsCount}
                 </h3>
                 <span className="text-xs font-mono text-zinc-400">
                   {playerCount >= 5 ? "6×6" : "5×5"}
@@ -221,13 +206,13 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
               </div>
               <p className="text-xs text-zinc-400">
                 {selectedOpponent === "AI"
-                  ? (md?.aiAgentsDesc || ru.modeDetail.aiAgentsDesc).replace(
+                  ? md.aiAgentsDesc.replace(
                       "{agents}",
-                      formatPlural(playerCount - 1, t?.plurals?.aiAgents ?? ru.plurals.aiAgents, lang)
+                      formatPlural(playerCount - 1, t.plurals.aiAgents, lang)
                     )
-                  : (md?.localAgentsDesc || ru.modeDetail.localAgentsDesc).replace(
+                  : md.localAgentsDesc.replace(
                       "{players}",
-                      formatPlural(playerCount, t?.plurals?.players ?? ru.plurals.players, lang)
+                      formatPlural(playerCount, t.plurals.players, lang)
                     )}
               </p>
             </div>
@@ -253,7 +238,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
             }}
             className="h-12 flex items-center justify-center gap-2 text-xs sm:text-sm font-black tracking-widest uppercase cursor-pointer"
           >
-            <span>{md?.startGame || "НАЧАТЬ ИГРУ"}</span>
+            <span>{md.startGame}</span>
             <Icons.ArrowRight className="w-4 h-4" />
           </Button>
         </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import type { ModeInfo } from "./rulesData";
+import { useTranslation } from "../../i18n/context";
 
 export interface RuleModeDetailProps {
   currentMode: ModeInfo;
@@ -14,6 +15,9 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
   onOpenBanner,
   onBannerError,
 }) => {
+  const { t } = useTranslation();
+  const r = t.rules;
+
   return (
     <>
       <div
@@ -23,7 +27,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
           }
         }}
         className={`relative w-full h-[100px] sm:h-[130px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-background-main bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-background-surface/70 to-transparent"}`}
-        title="Открыть изображение"
+        title={r.openImage}
       >
         <span className="neo-vf-corner neo-vf-tl" />
         <span className="neo-vf-corner neo-vf-tr" />
@@ -76,7 +80,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
 
         <div className="space-y-1.5">
           <span className="font-mono font-bold text-zinc-400 block text-[11px] uppercase tracking-widest">
-            ЦЕЛИ И ЗАДАЧИ СТОРОН
+            {r.goalsHeader}
           </span>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2">
             <div className="neo-dossier-folder flex-col p-3 space-y-1.5">
@@ -104,7 +108,7 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
 
         <div className="neo-dossier-perforation space-y-1.5 pt-3">
           <span className="font-mono font-bold text-zinc-400 block text-[11px] uppercase tracking-widest">
-            РЕГЛАМЕНТ И МЕХАНИКИ ХОДА
+            {r.mechanicsHeader}
           </span>
           <div className="space-y-2">
             {currentMode.mechanics.map((m, idx) => (

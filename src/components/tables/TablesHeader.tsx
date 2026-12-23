@@ -3,6 +3,7 @@ import { activeGateway, subscribeGateway } from "../../config/gatewaySession";
 import React, { useSyncExternalStore, useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { useTranslation } from "../../i18n/context";
 
 const Icons = {
   ChevronLeft: () => (
@@ -84,11 +85,13 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
   onToggleMockRooms,
   useMockRooms,
 }) => {
+  const { t } = useTranslation();
+  const tb = t.tables;
   const gateway = useSyncExternalStore(subscribeGateway, activeGateway);
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const currentFilter = roomFilters.find((f) => f.id === roomFilter) || roomFilters[0] || { id: "ALL", label: "Все" };
+  const currentFilter = roomFilters.find((f) => f.id === roomFilter) || roomFilters[0] || { id: "ALL", label: t.menu.filterAll };
   const showDemoButton = import.meta.env.DEV && Boolean(onToggleMockRooms);
 
   useEffect(() => {
@@ -123,12 +126,12 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               <Button
                 variant="ghost"
                 onClick={onBack}
-                aria-label="Назад в главное меню"
+                aria-label={tb.backToMenu}
                 className="min-h-11 min-w-11 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-neo-card-compact"
-                title="Назад в главное меню"
+                title={tb.backToMenu}
               >
                 <Icons.ChevronLeft />
-                <span className={gateway ? "hidden lg:inline" : "hidden md:inline"}>Меню</span>
+                <span className={gateway ? "hidden lg:inline" : "hidden md:inline"}>{tb.menu}</span>
               </Button>
             )}
 
@@ -144,7 +147,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 className="neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
               >
                 <Icons.Radar className={`w-3.5 h-3.5 ${networkTab === "TABLES" ? "text-blue-400" : ""}`} />
-                <span>Столы</span>
+                <span>{tb.tabTables}</span>
               </button>
 
               <button
@@ -157,7 +160,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 className="neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
               >
                 <Icons.Users className={`w-3.5 h-3.5 ${networkTab === "FRIENDS" ? "text-blue-400" : ""}`} />
-                <span>Друзья</span>
+                <span>{tb.tabFriends}</span>
               </button>
             </div>
           </div>
@@ -172,9 +175,9 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   ? "bg-blue-500/20 text-blue-300 border-blue-400/40"
                   : "bg-white/5 text-zinc-400 border-white/10 hover:text-white"
               }`}
-              title="Переключить тестовые столы"
+              title={tb.toggleMockTitle}
             >
-              {useMockRooms ? "Демо: 12" : "Демо"}
+              {useMockRooms ? tb.demoCount : tb.demo}
             </button>
           )}
         </div>
@@ -192,7 +195,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               className="neo-tab min-h-11 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Globe className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PUBLIC" ? "text-blue-400" : ""}`} />
-              <span className={`whitespace-normal leading-tight ${lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>Открытые</span>
+              <span className={`whitespace-normal leading-tight ${lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>{tb.publicRooms}</span>
               <Badge pill variant={lobbyTab === "PUBLIC" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {openRoomsCount}
               </Badge>
@@ -208,7 +211,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               className="neo-tab min-h-11 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
             >
               <Icons.Lock className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PRIVATE" ? "text-blue-400" : ""}`} />
-              <span className={`whitespace-normal leading-tight ${lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>Приватные</span>
+              <span className={`whitespace-normal leading-tight ${lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>{tb.privateRooms}</span>
               <Badge pill variant={lobbyTab === "PRIVATE" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {privateRoomsCount}
               </Badge>
@@ -231,7 +234,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
           >
             <div className="flex items-center gap-2 min-w-0">
               <Icons.Filter className="text-zinc-400" />
-              <span className="text-zinc-400 font-semibold shrink-0">РЕЖИМ:</span>
+              <span className="text-zinc-400 font-semibold shrink-0">{tb.modePrefix}</span>
               <span className="text-white font-extrabold whitespace-normal break-words leading-tight text-left">{currentFilter.label}</span>
             </div>
             <Icons.ChevronDown className={`text-zinc-400 transition-transform duration-300 ease-out ${isDropdownOpen ? "rotate-180 text-white" : ""}`} />

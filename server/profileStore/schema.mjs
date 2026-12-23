@@ -167,7 +167,7 @@ export function openDatabase(dbPath) {
     `),
     updatePasswordHash: db.prepare(`
       UPDATE local_profiles
-      SET password_hash = ?, updated_at = ?
+      SET password_hash = ?, recovery_key_hash = ?, updated_at = ?
       WHERE id = ?
     `),
     updateStatsAfterMatch: db.prepare(`

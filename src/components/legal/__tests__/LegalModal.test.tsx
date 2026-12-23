@@ -30,7 +30,7 @@ describe("LegalModal Component", () => {
 
     // Вкладка Приватность
     fireEvent.click(screen.getByRole("tab", { name: "Приватность" }));
-    expect(screen.getByText(/localStorage и IndexedDB/i)).toBeDefined();
+    expect(screen.getByText(/localStorage и sessionStorage/i)).toBeDefined();
     expect(screen.getByText(/user_id/i)).toBeDefined();
     expect(screen.getByText(/userAgent/i)).toBeDefined();
 

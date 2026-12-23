@@ -181,7 +181,8 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <p>
                 {l.privacy.localStorageP1Before}
                 <code className="text-xs font-mono text-zinc-300">noir_*</code>,{" "}
-                <code className="text-xs font-mono text-zinc-300">crime_city_*</code>
+                <code className="text-xs font-mono text-zinc-300">crime_city_*</code>,{" "}
+                <code className="text-xs font-mono text-zinc-300">requiem_*, prime_suspect_*, tv_*, ws_*</code>
                 {l.privacy.localStorageP1After}
               </p>
             </div>
@@ -210,6 +211,14 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 {l.privacy.deletionTitle}
               </h3>
               <p>{l.privacy.deletionP1}</p>
+            </div>
+
+            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
+                {l.privacy.operatorTitle}
+              </h3>
+              <p>{l.privacy.operatorContact}</p>
+              <p>{l.privacy.retention}</p>
             </div>
           </>
         )}

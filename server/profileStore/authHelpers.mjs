@@ -137,8 +137,13 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
           return { ok: false, status: 401, error: 'Неверный идентификатор агента или резервный ключ доступа' };
         }
 
+        let replacementKey;
         if (typeof newPassword === 'string' && newPassword.length >= 6) {
-          stmts.updatePasswordHash.run(hashSecret(newPassword), new Date().toISOString(), row.id);
+          replacementKey = generateServerRecoveryKey();
+          stmts.updatePasswordHash.run(
+            hashSecret(newPassword), hashSecret(normalizeRecoveryKey(replacementKey)),
+            new Date().toISOString(), row.id,
+          );
         }
 
         // Инвалидируем все предыдущие сессии аккаунта при восстановлении доступа
@@ -150,6 +155,7 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
           ok: true,
           status: 200,
           sessionToken: session.token,
+          recoveryKey: replacementKey,
           isAnonymous: false,
           user: buildAuthUser(refreshed),
           profile: rowToUserProfile(refreshed),

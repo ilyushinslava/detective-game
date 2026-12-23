@@ -26,7 +26,7 @@ const FORBIDDEN_UPDATE_FIELDS = new Set([
 ]);
 
 export function createProfileOps({
-  stmts, transaction, rowToUserProfile, issueSession, resolveAuthenticatedRow, sessionOps,
+  stmts, matchResults, transaction, rowToUserProfile, issueSession, resolveAuthenticatedRow, sessionOps,
   createDefaultDetailedStats, sanitizePlayerName, validatePlayerName,
 }) {
   function generateDefaultCallsign() {
@@ -269,6 +269,7 @@ export function createProfileOps({
           return { ok: false, status: 401, error: 'Недостаточно прав для удаления профиля' };
         }
         stmts.deleteProfile.run(resolved.row.id);
+        matchResults?.removeProfile(resolved.row.id);
         return { ok: true, status: 200 };
       });
     },

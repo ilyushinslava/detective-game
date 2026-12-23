@@ -100,25 +100,55 @@ function localizeAuthError(
   return msg;
 }
 
-export function clearLocalAppData(options: { includeProfileKeys?: boolean } = {}): void {
+export function removeLegacyRecoveryKeys(): void {
   try {
-    if (typeof window === "undefined" || !window.localStorage) return;
-    const keysToRemove: string[] = [];
-    for (let i = 0; i < window.localStorage.length; i += 1) {
-      const key = window.localStorage.key(i);
-      if (!key) continue;
-      if (key.startsWith("noir_") || key === "crime_city_auth_user") {
-        keysToRemove.push(key);
-      } else if (options.includeProfileKeys && key.startsWith("crime_city_")) {
-        keysToRemove.push(key);
-      }
-    }
-    for (const key of keysToRemove) {
-      safeLocalStorage.removeItem(key);
+    for (const key of Object.keys(window.localStorage)) {
+      if (/^noir_recovery_key(?:_|$)/.test(key)) window.localStorage.removeItem(key);
     }
   } catch {
-    // Игнорируем ошибки доступа к storage (Private Mode / sandbox)
+    // Storage may be disabled.
   }
+}
+
+async function clearWebStorage() {
+  const url = import.meta.env.VITE_SUPABASE_URL;
+  const authKey = isSupabaseConfigured && url ? "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token" : null;
+  for (const key of Object.keys(window.localStorage)) {
+    if (key === "controller_sfx_enabled" || /^(crime_city|noir|requiem|prime_suspect|tv|ws)_/.test(key) ||
+        (authKey && (key === authKey || key.startsWith(authKey + "-")))) {
+      window.localStorage.removeItem(key);
+    }
+  }
+}
+
+function deleteDatabase(name: string) {
+  return new Promise<void>((resolve, reject) => {
+    if (!window.indexedDB) return resolve();
+    const request = window.indexedDB.deleteDatabase(name);
+    request.onsuccess = () => resolve();
+    request.onerror = () => reject(request.error);
+    request.onblocked = () => reject(new Error("Database still open"));
+  });
+}
+
+async function clearAppCaches() {
+  if (!window.caches) return;
+  const names = await window.caches.keys();
+  const results = await Promise.allSettled(names
+    .filter(name => name.startsWith("workbox-") || name === "audio-sfx-cache")
+    .map(name => window.caches.delete(name)));
+  if (results.some(result => result.status === "rejected")) throw new Error("Cache deletion failed");
+}
+
+export async function clearLocalAppData(): Promise<boolean> {
+  const results = await Promise.allSettled([
+    clearWebStorage(),
+    Promise.resolve().then(() => window.sessionStorage.clear()),
+    deleteDatabase("requiem_game_db"),
+    deleteDatabase("crime_city_match_recovery"),
+    clearAppCaches(),
+  ]);
+  return results.every(result => result.status === "fulfilled");
 }
 
 export interface AuthResult {
@@ -511,7 +541,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (data.profile) {
       persistSyncedLocalProfile(recoveredUser.id, data.profile);
     }
-    return { success: true };
+    return { success: true, recoveryKey: data.recoveryKey };
   };
 
   const signOut = async () => {
@@ -559,7 +589,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       setSession(null);
       setUser(null);
-      clearLocalAppData({ includeProfileKeys: true });
+      if (!await clearLocalAppData()) {
+        return { success: false, error: lang === "en"
+          ? "Account deleted. Close other tabs and retry local data reset in Settings."
+          : "Аккаунт удалён. Закройте другие вкладки и повторите сброс данных в настройках." };
+      }
       return { success: true };
     } catch (err: any) {
       return {

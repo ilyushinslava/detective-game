@@ -1,5 +1,5 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
 import {
@@ -7,11 +7,53 @@ import {
 } from "../../lib/localProfileApi";
 import {
   AuthProvider,
+  clearLocalAppData,
+  removeLegacyRecoveryKeys,
   useAuth,
   loginToEmail,
   validateLogin,
   validatePassword,
 } from "../AuthContext";
+
+describe("Локальная приватность", () => {
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    localStorage.clear();
+    sessionStorage.clear();
+  });
+
+  it("удаляет старые ключи без сброса сессии", () => {
+    localStorage.setItem("noir_recovery_key", "secret");
+    localStorage.setItem("noir_recovery_key_login", "secret");
+    localStorage.setItem("noir_local_session_token", "session");
+    removeLegacyRecoveryKeys();
+    expect(Object.keys(localStorage)).toEqual(["noir_local_session_token"]);
+  });
+
+  it.each([true, false])("проверяет все хранилища при сбросе, блокировка базы %s", async (blocked) => {
+    for (const prefix of ["crime_city", "noir", "requiem", "prime_suspect", "tv", "ws"]) {
+      localStorage.setItem(prefix + "_test", "data");
+    }
+    localStorage.setItem("other", "keep");
+    sessionStorage.setItem("session", "data");
+    const deleteDatabase = vi.fn((name: string) => {
+      const request = new EventTarget() as IDBOpenDBRequest;
+      queueMicrotask(() => {
+        if (blocked && name === "requiem_game_db") request.onblocked?.call(request, new Event("blocked") as IDBVersionChangeEvent);
+        else request.onsuccess?.call(request, new Event("success"));
+      });
+      return request;
+    });
+    vi.stubGlobal("indexedDB", { deleteDatabase });
+    const remove = vi.fn(async () => true);
+    vi.stubGlobal("caches", { keys: async () => ["workbox-precache-v2", "audio-sfx-cache", "other"], delete: remove });
+    expect(await clearLocalAppData()).toBe(!blocked);
+    expect(Object.keys(localStorage)).toEqual(["other"]);
+    expect(sessionStorage.length).toBe(0);
+    expect(deleteDatabase.mock.calls.flat()).toEqual(["requiem_game_db", "crime_city_match_recovery"]);
+    expect(remove.mock.calls.flat()).toEqual(["workbox-precache-v2", "audio-sfx-cache"]);
+  });
+});
 
 describe("AuthContext - Классическая система Логин/Пароль (без сбора Email)", () => {
   beforeEach(() => {

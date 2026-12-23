@@ -21,7 +21,14 @@ function openDatabase() {
   database ??= new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("crime_city_match_recovery", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("seats");
-    request.onsuccess = () => resolve(request.result);
+    request.onsuccess = () => {
+      const db = request.result;
+      db.onversionchange = () => {
+        db.close();
+        database = undefined;
+      };
+      resolve(db);
+    };
     request.onerror = () => reject(request.error);
   });
   return database;

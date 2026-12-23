@@ -4,6 +4,15 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, fireEvent, cleanup } from "@testing-library/react";
 import { TvErrorBoundary } from "../TvErrorBoundary";
 
+const insert = vi.hoisted(() => vi.fn().mockResolvedValue({ error: null }));
+vi.mock("../../lib/supabase", () => ({
+  isSupabaseConfigured: true,
+  supabase: {
+    auth: { getSession: async () => ({ data: { session: null } }) },
+    from: () => ({ insert }),
+  },
+}));
+
 const BuggyComponent: React.FC<{ shouldThrow?: boolean; errorMessage?: string }> = ({
   shouldThrow = true,
   errorMessage = "Тестовый сбой рендера",
@@ -32,6 +41,15 @@ describe("TvErrorBoundary (Защита от белого экрана смер�
       href: "http://localhost:5173",
       search: "",
     };
+  });
+
+  it("отправляет только по нажатию, без текста ошибки", async () => {
+    insert.mockClear();
+    render(<TvErrorBoundary><BuggyComponent errorMessage="private-token" /></TvErrorBoundary>);
+    expect(insert).not.toHaveBeenCalled();
+    await act(async () => { fireEvent.click(screen.getByRole("button", { name: /Отправить отчёт/i })); });
+    expect(insert).toHaveBeenCalledOnce();
+    expect(JSON.stringify(insert.mock.calls)).not.toContain("private-token");
   });
 
   afterEach(() => {

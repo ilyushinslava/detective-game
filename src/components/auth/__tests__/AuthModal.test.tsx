@@ -74,7 +74,7 @@ describe("AuthModal", () => {
   });
 
   it("в режиме CREATE_PROFILE вызывает linkAccount и переключается на экран RecoveryKeyView", async () => {
-    mockLinkAccount.mockResolvedValueOnce({ success: true });
+    mockLinkAccount.mockResolvedValueOnce({ success: true, recoveryKey: "NOIR-AAAA-BBBB-CCCC-DDDD" });
 
     render(
       <AuthModal
@@ -96,6 +96,8 @@ describe("AuthModal", () => {
 
     await waitFor(() => {
       expect(mockLinkAccount).toHaveBeenCalledWith("agent_shadow", "password777");
+      expect(localStorage.getItem("noir_recovery_key")).toBeNull();
+      expect(localStorage.getItem("noir_recovery_key_agent_shadow")).toBeNull();
       expect(screen.getByText("ПРОФИЛЬ АКТИВИРОВАН")).toBeDefined();
       expect(screen.getByText(/РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА/i)).toBeDefined();
     });

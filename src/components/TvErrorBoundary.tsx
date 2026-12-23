@@ -4,8 +4,6 @@ import { Component, type ErrorInfo, type ReactNode } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { GAME_CONFIG } from "../config/gameConfig";
 
-const CRASH_REPORT_SESSION_KEY = "tv_crash_reported_v1";
-
 interface TvErrorBoundaryProps {
   children: ReactNode;
   fallback?: (error: Error, reset: () => void) => ReactNode;
@@ -18,6 +16,7 @@ interface TvErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
   countdown: number;
+  report?: "sending" | "sent" | "failed";
 }
 
 export class TvErrorBoundary extends Component<
@@ -47,49 +46,29 @@ export class TvErrorBoundary extends Component<
 
   componentDidCatch(error: Error, errorInfo: ErrorInfo): void {
     console.error("[TvErrorBoundary] Uncaught application error:", error, errorInfo);
-    this.reportCrashToSupabase(error, errorInfo);
     this.startCountdown();
   }
 
-  private reportCrashToSupabase(error: Error, errorInfo: ErrorInfo): void {
+  private sendReport = async () => {
+    if (!isSupabaseConfigured || this.state.report === "sending" || this.state.report === "sent") return;
+    this.setState({ report: "sending" });
     try {
-      if (!isSupabaseConfigured) return;
-
-      if (typeof window !== "undefined" && window.sessionStorage) {
-        if (window.sessionStorage.getItem(CRASH_REPORT_SESSION_KEY) === "1") {
-          return;
-        }
-        window.sessionStorage.setItem(CRASH_REPORT_SESSION_KEY, "1");
-      }
-
-      const rawDetails = [
-        `[TvErrorBoundary] ${error?.name || "Error"}: ${error?.message || "Unknown error"}`,
-        errorInfo?.componentStack ? `ComponentStack:${errorInfo.componentStack}` : "",
-      ]
-        .filter(Boolean)
-        .join("\n");
-
-      const payload = {
-        user_id: null,
-        category: "bug" as const,
-        message: rawDetails.slice(0, 1500),
+      const { data } = await supabase.auth.getSession();
+      // Exception messages, URLs and stacks may contain private data.
+      const error = this.state.error;
+      const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
+      const result = await supabase.from("feedback").insert({
+        user_id: data.session?.user.id ?? null,
+        category: "bug",
+        message: "[TvErrorBoundary] " + kind,
         app_version: GAME_CONFIG.VERSION,
-        metadata: {
-          source: "TvErrorBoundary",
-          userAgent: typeof navigator !== "undefined" ? navigator.userAgent : "unknown",
-          screenWidth: typeof window !== "undefined" ? window.innerWidth : 0,
-          screenHeight: typeof window !== "undefined" ? window.innerHeight : 0,
-          pathname: typeof window !== "undefined" && window.location ? window.location.pathname : "",
-        },
-      };
-
-      void Promise.resolve(supabase.from("feedback").insert(payload)).catch(() => {
-        // Игнорируем ошибки сети при фоновой отправке краша
+        metadata: { source: "TvErrorBoundary" },
       });
+      this.setState({ report: result.error ? "failed" : "sent" });
     } catch {
-      // Никогда не блокируем UI и перезагрузку экрана
+      this.setState({ report: "failed" });
     }
-  }
+  };
 
   componentWillUnmount(): void {
     this.stopCountdown();
@@ -209,7 +188,17 @@ export class TvErrorBoundary extends Component<
           </div>
 
           {/* Кнопка немедленной ручной перезагрузки */}
-          <div className="neo-dossier-perforation w-full pt-5 flex justify-center">
+          <div className="neo-dossier-perforation w-full pt-5 flex flex-wrap gap-2 justify-center">
+            {isSupabaseConfigured && (
+              <button
+                type="button"
+                onClick={this.sendReport}
+                disabled={this.state.report === "sending" || this.state.report === "sent"}
+                className="min-h-[44px] px-4 rounded-neo-control border border-white/30 text-xs focus:ring-2 focus:ring-white"
+              >
+                {this.state.report === "sent" ? g.reportSent : this.state.report === "failed" ? g.retryReport : g.sendReport}
+              </button>
+            )}
             <button
               type="button"
               onClick={this.handleManualReset}

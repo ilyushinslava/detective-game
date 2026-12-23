@@ -370,6 +370,8 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     });
     expect(recovered.ok).toBe(true);
     expect(recovered.profile.id).toBe("guest_upgrade_01");
+    expect(recovered.recoveryKey).toMatch(/^NOIR-/);
+    expect(store.recoverAccount({ identifier: "agent_morrow", recoveryKey: reg.recoveryKey }).ok).toBe(false);
 
     // Новый пароль работает, старый — больше нет
     expect(store.loginAccount({ login: "agent_morrow", password: "secretPassword99" }).ok).toBe(false);

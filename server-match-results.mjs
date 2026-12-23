@@ -176,6 +176,15 @@ export function openMatchResultStore(path) {
     return { ...result, seatCount: seats.length, seat: publicSeat };
   }
   return {
+    removeProfile(profileId) {
+      transaction(() => {
+        // Frozen jobs contain profile IDs. Drop them before removing the lookup rows.
+        db.prepare(`DELETE FROM match_sync_jobs WHERE match_id IN (
+          SELECT match_id FROM match_seat_owners WHERE profile_id = ?
+        )`).run(profileId);
+        db.prepare('DELETE FROM match_seat_owners WHERE profile_id = ?').run(profileId);
+      });
+    },
     createMatchId: randomUUID,
     createCredentials() {
       const key = randomBytes(32).toString('base64url');

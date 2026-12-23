@@ -8,7 +8,7 @@ import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { LegalModal, type LegalTab } from "../legal/LegalModal";
-import { RecoveryKeyView, generateRecoveryKey } from "./RecoveryKeyView";
+import { RecoveryKeyView } from "./RecoveryKeyView";
 
 export interface AuthModalProps {
   isOpen: boolean;
@@ -134,12 +134,13 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   }, [currentCallsign, user, a.defaultAgent]);
 
   useEffect(() => {
+    setGeneratedKey("");
+    setRecoveryKeyInput("");
     if (isOpen) {
       setTab(initialTab);
       setError(null);
       setStep("AUTH");
       setIsRecoveryMode(false);
-      setRecoveryKeyInput("");
       setShowPassword(false);
       setIsConsentAccepted(false);
       setLegalTab(null);
@@ -182,12 +183,18 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       try {
         const res = recoverAccount
           ? await recoverAccount(login.trim(), recoveryKeyInput.trim(), password || undefined)
-          : { success: false, error: a.errors.recoveryUnavailable || "Функция восстановления недоступна" };
+          : { success: false, recoveryKey: undefined, error: a.errors.recoveryUnavailable || "Функция восстановления недоступна" };
         if (res.success) {
           soundManager.play("confirm");
           triggerHaptic("success");
-          onSuccess?.();
-          onClose();
+          setRecoveryKeyInput("");
+          if (res.recoveryKey) {
+            setGeneratedKey(res.recoveryKey);
+            setStep("RECOVERY_KEY");
+          } else {
+            onSuccess?.();
+            onClose();
+          }
         } else {
           setError({
             field: "general",
@@ -246,15 +253,15 @@ export const AuthModal: React.FC<AuthModalProps> = ({
         // Ленивая регистрация: привязка текущего гостя к логину и паролю
         const res = await linkAccount(login, password);
         if (res.success) {
-          const key = res.recoveryKey || generateRecoveryKey();
-          setGeneratedKey(key);
-          try {
-            safeLocalStorage.setItem("noir_recovery_key", key);
-            safeLocalStorage.setItem(`noir_recovery_key_${login.trim().toLowerCase()}`, key);
-          } catch {}
           soundManager.play("confirm");
           triggerHaptic("success");
-          setStep("RECOVERY_KEY");
+          if (res.recoveryKey) {
+            setGeneratedKey(res.recoveryKey);
+            setStep("RECOVERY_KEY");
+          } else {
+            onSuccess?.();
+            onClose();
+          }
         } else {
           setError({
             field: "login",
@@ -288,6 +295,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   };
 
   const handleRecoveryKeyComplete = () => {
+    setGeneratedKey("");
     onSuccess?.();
     onClose();
   };

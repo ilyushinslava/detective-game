@@ -98,6 +98,25 @@ describe("Standalone match results", () => {
     vi.restoreAllMocks();
   });
 
+  it("удаляет привязку и задание доставки только после проверки сессии", () => {
+    const profiles = openProfileStore(path + ".profiles", store);
+    try {
+      const account = profiles.initOrLoadProfile({ playerId: firstProfile, agentName: "Первый" });
+      const result = decisiveResult();
+      result.seats[0].profileId = firstProfile;
+      result.seats[1].profileId = secondProfile;
+      store.finalize(result, true);
+      expect(profiles.deleteAccount({ playerId: firstProfile }).ok).toBe(false);
+      expect(rows(result.matchId).jobs).toHaveLength(1);
+      expect(profiles.deleteAccount({ sessionToken: account.sessionToken }).ok).toBe(true);
+      expect(rows(result.matchId).jobs).toHaveLength(0);
+      expect(store.pendingProfileResult(result.matchId).seats.map(s => s.profileId))
+        .toEqual([undefined, secondProfile]);
+    } finally {
+      profiles.close();
+    }
+  });
+
   it("Worker сохраняет пустую комнату до завершения отложенной записи", () => {
     const game = { onClose: vi.fn(), dispose: vi.fn(), hasPendingResult: true };
     const table = { game, sockets: new Map([["socket", {}]]) };

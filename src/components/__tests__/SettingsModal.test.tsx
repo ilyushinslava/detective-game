@@ -166,7 +166,7 @@ describe("SettingsModal (MainMenu)", () => {
     expect(screen.getByRole("heading", { name: "Правовая информация" })).toBeDefined();
   });
 
-  it("сбрасывает локальные данные при двухшаговом подтверждении", () => {
+  it("сбрасывает локальные данные при двухшаговом подтверждении", async () => {
     localStorage.setItem("noir_recovery_key", "TEST-KEY");
     render(<MainMenu {...defaultProps} />);
     fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
@@ -177,7 +177,7 @@ describe("SettingsModal (MainMenu)", () => {
     const resetButtons = screen.getAllByRole("button", { name: "Сбросить" });
     fireEvent.click(resetButtons[resetButtons.length - 1]);
     expect(localStorage.getItem("noir_recovery_key")).toBeNull();
-    expect(screen.getByText("Данные на устройстве очищены")).toBeDefined();
+    expect(await screen.findByText("Данные на устройстве очищены")).toBeDefined();
   });
 
   it("открывает FeedbackModal поверх SettingsModal через portal и закрывает по Escape только FeedbackModal", async () => {

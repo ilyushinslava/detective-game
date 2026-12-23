@@ -27,7 +27,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
-  const [isLocalDataCleared, setIsLocalDataCleared] = useState(false);
+  const [resetState, setResetState] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
     return safeLocalStorage.getItem("crime_city_haptics") !== "false";
@@ -162,7 +162,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     {s.localData}
                   </span>
                   <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                    {isLocalDataCleared ? s.localDataCleared : s.localDataDesc}
+                    {resetState === "done" ? s.localDataCleared : resetState === "failed" ? s.resetFailed : s.localDataDesc}
                   </span>
                 </div>
                 {!isResetConfirmOpen && (
@@ -172,7 +172,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     onClick={() => {
                       soundManager.play("tapMenu");
                       setIsResetConfirmOpen(true);
-                      setIsLocalDataCleared(false);
+                      setResetState("idle");
                     }}
                     className="min-h-[44px] px-3 rounded-neo-control border border-rose-500/30 bg-rose-950/20 hover:bg-rose-950/40 text-[11px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
                   >
@@ -201,12 +201,13 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     <Button
                       variant="danger"
                       type="button"
-                      onClick={() => {
-                        soundManager.play("confirm");
-                        triggerHaptic("success");
-                        clearLocalAppData({ includeProfileKeys: true });
+                      disabled={resetState === "busy"}
+                      onClick={async () => {
+                        setResetState("busy");
+                        const cleared = await clearLocalAppData();
                         setIsResetConfirmOpen(false);
-                        setIsLocalDataCleared(true);
+                        setResetState(cleared ? "done" : "failed");
+                        if (cleared) window.location.reload();
                       }}
                       className="min-h-[44px] min-w-[44px] px-3.5 rounded-neo-control text-[11px] font-bold uppercase tracking-wider touch-manipulation"
                     >

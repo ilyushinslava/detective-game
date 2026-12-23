@@ -45,6 +45,11 @@ class StorageService {
 
         req.onsuccess = () => {
           const db = req.result;
+          db.onversionchange = () => {
+            db.close();
+            this.dbPromise = null;
+            this.isMigrated = false;
+          };
           this.migrateFromLocalStorage(db).catch(() => {});
           resolve(db);
         };

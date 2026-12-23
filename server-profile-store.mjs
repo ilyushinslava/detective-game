@@ -16,7 +16,7 @@ const achievements = _load('./src/utils/achievementEngine.ts');
 const rewards = _load('./src/utils/matchRewards.ts');
 const { sanitizePlayerName, validatePlayerName } = _load('./src/utils/nameFilter.ts');
 
-export function openProfileStore(dbPath) {
+export function openProfileStore(dbPath, matchResults) {
   const { db, stmts, transaction } = openDatabase(dbPath);
   const { rowToUserProfile, applyMatchToProfileRow } = createMatchStats({ stmts, achievements, rewards });
   const store = { stmts, transaction, rowToUserProfile };
@@ -24,7 +24,7 @@ export function openProfileStore(dbPath) {
 
   return {
     ...createProfileOps({
-      ...store, issueSession, resolveAuthenticatedRow, sessionOps,
+      ...store, matchResults, issueSession, resolveAuthenticatedRow, sessionOps,
       createDefaultDetailedStats: achievements.createDefaultDetailedStats,
       sanitizePlayerName, validatePlayerName,
     }),

@@ -22,7 +22,7 @@ export function openStorage() {
   mkdirSync(dirname(matchDbPath), { recursive: true });
   mkdirSync(dirname(profileDbPath), { recursive: true });
   const matchResults = openMatchResultStore(matchDbPath);
-  const profileStore = openProfileStore(profileDbPath);
+  const profileStore = openProfileStore(profileDbPath, matchResults);
 
   let isCloudSupabaseEnabled = false;
   let verifyIdentity;

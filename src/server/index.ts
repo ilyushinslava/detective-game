@@ -225,6 +225,7 @@ export default class GameRoomServer implements RoomContext {
     controller: AbortController;
     identity?: MatchIdentity;
   }>();
+  readonly resultRetryDelays = [1000, 2000, 4000] as const;
   finalizing = false;
   get hasPendingResult(): boolean {
     return this.finalizing && !this.disposed;

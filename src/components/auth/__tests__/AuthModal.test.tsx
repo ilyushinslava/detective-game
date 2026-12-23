@@ -91,6 +91,7 @@ describe("AuthModal", () => {
 
     fireEvent.change(loginInput, { target: { value: "agent_shadow" } });
     fireEvent.change(passInput, { target: { value: "password777" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -118,6 +119,7 @@ describe("AuthModal", () => {
 
     fireEvent.change(loginInput, { target: { value: "agent_existing" } });
     fireEvent.change(passInput, { target: { value: "password777" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -145,6 +147,7 @@ describe("AuthModal", () => {
     fireEvent.change(passInput, { target: { value: "validpass123" } });
 
     const submitBtn = screen.getByRole("button", { name: "Войти" });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {
@@ -154,6 +157,16 @@ describe("AuthModal", () => {
       expect(errorMsg.className).toContain("break-words");
       expect(errorMsg.className).not.toContain("truncate");
     });
+  });
+
+  it("при повторном открытии снова требует явное согласие", () => {
+    const modal = (isOpen: boolean) => <AuthModal isOpen={isOpen} onClose={mockOnClose} onSuccess={mockOnSuccess} />;
+    const { rerender } = render(modal(true));
+    fireEvent.click(screen.getByRole("checkbox"));
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(true);
+    rerender(modal(false));
+    rerender(modal(true));
+    expect((screen.getByRole("checkbox") as HTMLInputElement).checked).toBe(false);
   });
 
   it("блокирует отправку при снятии согласия с Пользовательским соглашением и Политикой конфиденциальности", () => {
@@ -167,6 +180,8 @@ describe("AuthModal", () => {
     );
 
     const checkbox = screen.getByRole("checkbox") as HTMLInputElement;
+    expect(checkbox.checked).toBe(false);
+    fireEvent.click(checkbox);
     expect(checkbox.checked).toBe(true);
     fireEvent.click(checkbox);
     expect(checkbox.checked).toBe(false);

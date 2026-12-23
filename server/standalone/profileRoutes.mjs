@@ -60,6 +60,7 @@ export function createProfileHandler({
   readJsonBody,
   SlidingWindowRateLimiter,
 }) {
+  const authRegisterRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
   const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
 
@@ -112,6 +113,10 @@ export function createProfileHandler({
     }
 
     if (req.method === 'POST' && apiPath === '/api/profile/register') {
+      if (!authRegisterRateLimiter.allow(getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много попыток регистрации. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const result = profileStore.registerAccount({
         playerId: body.playerId,

@@ -111,7 +111,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const [showPassword, setShowPassword] = useState(false);
   const [error, setError] = useState<AuthFormError | null>(null);
   const [isLoading, setIsLoading] = useState(false);
-  const [isConsentAccepted, setIsConsentAccepted] = useState(true);
+  const [isConsentAccepted, setIsConsentAccepted] = useState(false);
   const [legalTab, setLegalTab] = useState<LegalTab | null>(null);
 
   // Шаг модального окна: AUTH (форма) или RECOVERY_KEY (финальный ключ)
@@ -141,7 +141,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       setIsRecoveryMode(false);
       setRecoveryKeyInput("");
       setShowPassword(false);
-      setIsConsentAccepted(true);
+      setIsConsentAccepted(false);
       setLegalTab(null);
     }
   }, [isOpen, initialTab]);

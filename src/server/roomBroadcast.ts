@@ -37,6 +37,7 @@ export interface RoomContext {
     controller: AbortController;
     identity?: MatchIdentity;
   }>;
+  readonly resultRetryDelays: readonly number[];
   finalizing: boolean;
   disposed: boolean;
   commitTimer?: ReturnType<typeof setTimeout>;

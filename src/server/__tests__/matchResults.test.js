@@ -434,6 +434,28 @@ describe("Standalone match results", () => {
     }
   });
 
+  it("releases the room after three retries and delivers the original result after disposal", async () => {
+    const host = connect(0);
+    connect(1);
+    const [seat] = start(host);
+    results.mockRejectedValue(new Error("storage offline"));
+    const publish = vi.fn();
+    server.finishMatch({ ...server.state.gameState, winner: "KILLER" }, "GAME_COMPLETED", publish);
+    await vi.advanceTimersByTimeAsync(6999);
+    expect(server.hasPendingResult).toBe(true);
+    await vi.advanceTimersByTimeAsync(1);
+    expect(server.hasPendingResult).toBe(false);
+    expect(server.state.status).toBe("FINISHED");
+    expect(results).toHaveBeenCalledTimes(4);
+    server.dispose();
+    results.mockImplementation(finalize);
+    await vi.advanceTimersByTimeAsync(60_000);
+    expect(results).toHaveBeenCalledTimes(5);
+    expect(results.mock.calls[4][0]).toBe(results.mock.calls[0][0]);
+    expect(rows(seat.matchId).matches).toHaveLength(1);
+    expect(publish).toHaveBeenCalledTimes(1);
+  });
+
   it("withholds annulment while the durable write fails, then retries the original result", async () => {
     const host = connect(0);
     connect(1);

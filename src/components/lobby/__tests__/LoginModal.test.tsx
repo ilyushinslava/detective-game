@@ -62,6 +62,7 @@ describe("LoginModal", () => {
 
     fireEvent.change(loginInput, { target: { value: "agent_cyber" } });
     fireEvent.change(passInput, { target: { value: "password123" } });
+    fireEvent.click(screen.getByRole("checkbox"));
     fireEvent.click(submitBtn);
 
     await waitFor(() => {

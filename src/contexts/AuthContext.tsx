@@ -261,7 +261,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const email = loginToEmail(login);
 
     if (!isSupabaseConfigured) {
-      // Автономный режим: локальный SQLite сервер server-standalone.mjs с fallback на localStorage
+      // Автономный режим: локальный SQLite сервер server-standalone.mjs
       const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
       const currentCallsign =
         safeLocalStorage.getItem("crime_city_callsign") ||
@@ -338,7 +338,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const email = loginToEmail(login);
 
     if (!isSupabaseConfigured) {
-      // Автономный режим: вход через локальный SQLite сервер с fallback на localStorage
+      // Автономный режим: вход через локальный SQLite сервер
       const { data } = await localProfileApi.loginAccount({
         login: login.trim(),
         password,
@@ -460,7 +460,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         await supabase.auth.signOut();
       } else {
         const { reachable, data } = await localProfileApi.deleteAccount(user?.id);
-        if (!reachable || data?.ok !== true) {
+        if (data?.ok !== true || (!reachable && !data.localOnly)) {
           return { success: false, error: data?.error || "Сервер не подтвердил удаление аккаунта. Повторите попытку." };
         }
       }

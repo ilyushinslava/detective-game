@@ -4,9 +4,24 @@ import type { GameState } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
 import { guestRegistry } from "../utils/guestManager";
 import { publicRoomsRegistry, restoreWaitingListing, unregisterRoom } from "./lobby";
-import type { MatchIdentity, MatchResult } from "./matchResults";
+import type { MatchIdentity, MatchResult, MatchResultStore } from "./matchResults";
 import { getRoomConnections, type RoomContext } from "./roomBroadcast";
 import type { PlayerInfo } from "./index";
+
+// До первой успешной записи в журнал повторяем тот же итог без ссылки на комнату.
+function deferResult(store: MatchResultStore, result: MatchResult): void {
+  setTimeout(async () => {
+    try {
+      await store.finalize(result);
+    } catch (error) {
+      if (!isJournaled(error)) deferResult(store, result);
+    }
+  }, 30_000);
+}
+
+function isJournaled(error: unknown): boolean {
+  return error instanceof Error && "resultJournaled" in error && error.resultJournaled === true;
+}
 
 /** Случайный выбор новой личности шпиона из списка валидных id. */
 export function pickRandomSpyIdentity(ids: string[], rng: () => number = Math.random): string | null {
@@ -153,6 +168,7 @@ export function finishMatch(
     if (ctx.disposed) return;
     ctx.state.gameState = nextState;
     ctx.state.status = "FINISHED";
+    ctx.commitTimer = undefined;
     ctx.finalizing = false;
     for (const conn of getRoomConnections(ctx.room)) {
       if (ctx.getClientIdByConnId(conn.id)) ctx.requestIdentity(conn);
@@ -163,7 +179,13 @@ export function finishMatch(
   const retry = (error: unknown) => {
     if (ctx.disposed) return;
     console.error("[GameRoomServer] Match result write failed:", error);
-    ctx.commitTimer = setTimeout(commit, Math.min(30_000, 1000 * 2 ** failures++));
+    const delay = ctx.resultRetryDelays[failures++];
+    if (delay !== undefined) {
+      ctx.commitTimer = setTimeout(commit, delay);
+      return;
+    }
+    if (result && ctx.resultStore && !isJournaled(error)) deferResult(ctx.resultStore, result);
+    complete();
   };
   const commit = () => {
     let pending: void | Promise<void>;

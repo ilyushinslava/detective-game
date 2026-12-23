@@ -19,6 +19,7 @@ export function createRooms({
     } catch (cause) {
       throw Object.assign(new Error('Результат сохранён, запись профиля ожидает повтора', { cause }), {
         code: 'PROFILE_SYNC_PENDING',
+        resultJournaled: true,
       });
     }
   }
@@ -86,7 +87,7 @@ export function createRooms({
       entry.cleanupTimer = null;
       entry.cleanupScheduledAt = null;
       if (entry.roomCtx._connectionsMap.size) return;
-      // После двойного отключения до очистки остаётся лишь 30 секунд на запись.
+      // Фоновая доставка после исчерпания попыток уже не удерживает комнату.
       if (entry.server.hasPendingResult) return scheduleRoomCleanup(roomId, entry);
       try {
         entry.server.dispose();

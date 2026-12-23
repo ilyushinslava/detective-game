@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { SlidingWindowRateLimiter } from "../rateLimit";
 import { createProfileHandler } from "../../../server/standalone/profileRoutes.mjs";
 import { createHttpHelpers } from "../../../server/standalone/httpHelpers.mjs";
 import { Readable } from "node:stream";
@@ -559,7 +560,7 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     store = null;
   });
 
-  it("синхронизирует создание профиля, регистрацию, восстановление и матчи по HTTP REST API и переключается на localStorage при отключении сервера", async () => {
+  it("синхронизирует создание профиля, регистрацию, восстановление и матчи по HTTP REST API и отклоняет регистрацию без сервера", async () => {
     const dir = mkdtempSync(resolve(baseTempDir, "api-http-test-"));
     store = openProfileStore(resolve(dir, "http-dossier.sqlite"));
 
@@ -640,30 +641,11 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
       password: "offlinePass123",
       agentName: "Статик Агент",
     });
-    expect(offlineReg.reachable).toBe(false);
-    expect(offlineReg.data.ok).toBe(true);
-    expect(offlineReg.data.recoveryKey).toMatch(/^NOIR-/);
-
-    // В offline-fallback неизвестный логин обязан возвращать 401 (не ok: true)
-    const unknownLogin = await localProfileApi.loginAccount({
-      login: "ghost_never_registered",
-      password: "anyPassword123",
-    });
-    expect(unknownLogin.reachable).toBe(false);
-    expect(unknownLogin.data.ok).toBe(false);
-    expect(unknownLogin.data.status).toBe(401);
-
-    // Пароль сохранён не в открытом виде (хэш sha256:...), но вход с верным паролем работает
-    const rawStored = safeLocalStorage.getJSON("noir_local_offline_accounts", {});
-    expect(rawStored.static_agent?.password).not.toBe("offlinePass123");
-    expect(rawStored.static_agent?.password).toMatch(/^sha256:/);
-
-    const validOfflineLogin = await localProfileApi.loginAccount({
-      login: "static_agent",
-      password: "offlinePass123",
-    });
-    expect(validOfflineLogin.data.ok).toBe(true);
-    expect(validOfflineLogin.data.user?.id).toBe(offlineReg.data.user?.id);
+    expect(offlineReg.data).toMatchObject({ ok: false, status: 503 });
+    expect(offlineReg.data.recoveryKey).toBeUndefined();
+    const login = await localProfileApi.loginAccount({ login: "static_agent", password: "offlinePass123" });
+    expect(login.data.ok).toBe(false);
+    expect(safeLocalStorage.getItem("noir_local_offline_accounts")).toBeNull();
   });
 
   it("запрещает повторную выплату банка (AWARD_POT), чужой seat.profileId и повторное использование места другим профилем", () => {
@@ -791,7 +773,7 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     expect(duplicateSeatOtherProfile.status).toBe(409);
   });
 
-  it("localProfileApi передаёт recoveryKey только в заголовке на исходный endpoint и хэширует пароль без Web Crypto", async () => {
+  it("localProfileApi передаёт recoveryKey только в заголовке на исходный endpoint и не меняет пароль офлайн", async () => {
     const calls = [];
     configureLocalProfileApi({
       enabled: true,
@@ -842,33 +824,29 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     expect(foreignRes.reachable).toBe(false);
     expect(calls).toHaveLength(1);
 
-    // Offline fallback без crypto.subtle всё равно сохраняет salted sha256, а не открытый пароль
     configureLocalProfileApi({ enabled: false, baseUrl: null, fetchImpl: null });
-    const origCrypto = globalThis.crypto;
-    Object.defineProperty(globalThis, "crypto", {
-      configurable: true,
-      value: { getRandomValues: origCrypto?.getRandomValues?.bind(origCrypto) },
+    const recovery = await localProfileApi.recoverAccount({
+      identifier: "static_agent", recoveryKey: "NOIR-AAAA-BBBB", newPassword: "secretPassword99",
     });
-    try {
-      const reg = await localProfileApi.registerAccount({
-        playerId: "no_subtle_01",
-        login: "no_subtle_user",
-        password: "secretPassword99",
-      });
-      expect(reg.data.ok).toBe(true);
-      const stored = safeLocalStorage.getJSON("noir_local_offline_accounts", {});
-      expect(stored.no_subtle_user?.password).toMatch(/^sha256:[a-z0-9]+:[0-9a-f]{64}$/);
-      expect(stored.no_subtle_user?.password).not.toContain("secretPassword99");
-
-      const loginOk = await localProfileApi.loginAccount({
-        login: "no_subtle_user",
-        password: "secretPassword99",
-      });
-      expect(loginOk.data.ok).toBe(true);
-    } finally {
-      Object.defineProperty(globalThis, "crypto", { configurable: true, value: origCrypto });
-    }
+    expect(recovery.data).toMatchObject({ ok: false, status: 503 });
+    expect(safeLocalStorage.getItem("noir_local_offline_accounts")).toBeNull();
   });
+});
+
+it("ограничивает регистрацию до пяти попыток в минуту отдельно для каждого IP", async () => {
+  const registerAccount = vi.fn(() => ({ ok: true }));
+  const handler = createProfileHandler({
+    profileStore: { registerAccount }, SlidingWindowRateLimiter, readJsonBody: async () => ({}),
+  });
+  const register = async (remoteAddress) => {
+    const res = { writeHead(status) { this.status = status; }, end() {} };
+    await handler({ method: "POST", socket: { remoteAddress } }, res, { apiPath: "/api/profile/register" });
+    return res.status;
+  };
+  for (let i = 0; i < 5; i++) expect(await register("127.0.0.1")).toBe(200);
+  expect(await register("127.0.0.1")).toBe(429);
+  expect(await register("127.0.0.2")).toBe(200);
+  expect(registerAccount).toHaveBeenCalledTimes(6);
 });
 
 it("HTTP ограничивает размер в байтах, отклоняет битый JSON и чужой Origin", async () => {

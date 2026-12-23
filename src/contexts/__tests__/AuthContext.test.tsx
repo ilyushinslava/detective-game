@@ -20,6 +20,25 @@ describe("AuthContext - Классическая система Логин/Па�
     vi.clearAllMocks();
   });
 
+  it("удаляет автономный аккаунт без API и очищает старые секреты", async () => {
+    localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: "local1", is_anonymous: false }));
+    localStorage.setItem("noir_local_offline_accounts", JSON.stringify({
+      agent: { id: "local1", password: "sha256:old", recoveryKey: "NOIR-OLD" },
+    }));
+    localStorage.setItem("crime_city_owned_profile:local1", "{}");
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => {});
+    expect(localStorage.getItem("noir_local_offline_accounts")).toBe('[{"id":"local1"}]');
+    await act(async () => {
+      expect((await result.current.deleteAccount()).success).toBe(true);
+    });
+    expect(result.current.user).toBeNull();
+    for (const key of ["crime_city_auth_user", "noir_local_offline_accounts", "crime_city_owned_profile:local1"]) {
+      expect(localStorage.getItem(key)).toBeNull();
+    }
+    unmount();
+  });
+
   it("DATA-02: сохраняет сессию до подтверждения удаления при повторе", async () => {
     const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
     await act(async () => {});
@@ -75,7 +94,7 @@ describe("AuthContext - Классическая система Логин/Па�
   });
 
   describe("Хук useAuth и операции linkAccount / signIn", () => {
-    it("linkAccount: валидирует данные и привязывает аккаунт без сбора реальной почты", async () => {
+    it("linkAccount: валидирует данные и требует сервер для регистрации", async () => {
       const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
         <AuthProvider>{children}</AuthProvider>
       );
@@ -90,16 +109,16 @@ describe("AuthContext - Классическая система Логин/Па�
       expect(linkRes.success).toBe(false);
       expect(linkRes.error).toBeDefined();
 
-      // Успешная привязка
+      // Без API регистрация недоступна
       await act(async () => {
         linkRes = await result.current.linkAccount("phantom_99", "secretPass");
       });
-      expect(linkRes.success).toBe(true);
-      expect(result.current.user?.email).toBe("phantom_99@noir.local");
-      expect(result.current.isAnonymous).toBe(false);
+      expect(linkRes.success).toBe(false);
+      expect(linkRes.error).toContain("подключение");
+      expect(result.current.isAnonymous).toBe(true);
     });
 
-    it("signIn: валидирует данные и осуществляет вход", async () => {
+    it("signIn: требует сервер для входа", async () => {
       const wrapper: React.FC<{ children: React.ReactNode }> = ({ children }) => (
         <AuthProvider>{children}</AuthProvider>
       );
@@ -111,9 +130,9 @@ describe("AuthContext - Классическая система Логин/Па�
         signInRes = await result.current.signIn("phantom_99", "secretPass");
       });
 
-      expect(signInRes.success).toBe(true);
-      expect(result.current.user?.email).toBe("phantom_99@noir.local");
-      expect(result.current.isAnonymous).toBe(false);
+      expect(signInRes.success).toBe(false);
+      expect(signInRes.error).toContain("подключение");
+      expect(result.current.isAnonymous).toBe(true);
     });
   });
 });

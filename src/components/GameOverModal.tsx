@@ -207,7 +207,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
               ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(225,29,72,0.18)]'
               : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(37,99,235,0.18)]'
           }`}
-          style={{ '--neo-vf-color': isKillerWinner ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         >
           <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-[0.22em] text-zinc-400 uppercase mb-3">
             {go.protocol}

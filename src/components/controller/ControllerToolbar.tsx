@@ -73,10 +73,11 @@ export const ControllerToolbar: React.FC<ControllerToolbarProps> = ({
           onOpenNotebook();
         }}
         aria-label={g.notebook}
-        className="h-11 min-w-[44px] min-h-[44px] rounded-neo-control justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
+        title={g.notebook}
+        className="h-11 min-w-[44px] min-h-[44px] rounded-neo-control justify-center px-2 sm:px-3 neo-btn neo-button-secondary text-[11px] sm:text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
       >
         <ControllerIcons.Notebook />
-        <span className={showNotebookLabelOnXs ? "hidden xs:inline sm:inline" : "hidden sm:inline"}>
+        <span className={showNotebookLabelOnXs ? "inline" : "hidden sm:inline"}>
           {g.notebookCaps}
         </span>
       </button>

@@ -4,16 +4,23 @@ export interface SwitchProps {
   checked: boolean;
   onChange: () => void;
   ariaLabel: string;
+  disabled?: boolean;
 }
 
-export const Switch: React.FC<SwitchProps> = ({ checked, onChange, ariaLabel }) => (
+export const Switch: React.FC<SwitchProps> = ({
+  checked,
+  onChange,
+  ariaLabel,
+  disabled = false,
+}) => (
   <button
     type="button"
     role="switch"
     aria-checked={checked}
     aria-label={ariaLabel}
+    disabled={disabled}
     onClick={onChange}
-    className="min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+    className="group min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
   >
     <span
       data-checked={checked ? "true" : "false"}
@@ -26,7 +33,7 @@ export const Switch: React.FC<SwitchProps> = ({ checked, onChange, ariaLabel }) 
           : "var(--neo-border-medium)",
         transform: "translateZ(0)",
       }}
-      className="w-12 h-6 rounded-full px-1 flex items-center border transition-colors duration-200"
+      className="w-12 h-6 rounded-full px-1 flex items-center border transition-[background-color,border-color,filter,transform] duration-200 group-enabled:group-hover:brightness-115 group-enabled:group-active:scale-[0.96]"
     >
       <span
         style={{

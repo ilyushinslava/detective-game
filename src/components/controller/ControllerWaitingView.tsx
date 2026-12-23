@@ -203,7 +203,6 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             />
           )}
         <div
-          style={{ '--neo-vf-color': isKiller ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
           className={`neo-dossier-folder ${
             isKiller ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
           } w-full text-left`}

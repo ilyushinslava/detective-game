@@ -22,14 +22,15 @@ export const ModesList: React.FC<ModesListProps> = ({
 
   return (
     <div className="flex-1 flex flex-col bg-background-main overflow-hidden w-full h-full">
-      <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-main relative">
-        <Button variant="ghost" onClick={onBack} className="h-11 min-h-[44px] px-2 text-zinc-400 hover:text-white gap-1">
-          <Icons.ChevronLeft />
-          <span className="text-[11px] font-black uppercase tracking-widest">{t.modeDetail.back}</span>
+      <div className="grid grid-cols-[minmax(0,1fr)_auto_minmax(0,1fr)] items-center gap-2 px-3 sm:px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-main">
+        <Button variant="ghost" onClick={onBack} className="justify-self-start h-11 min-h-[44px] px-1.5 sm:px-2 text-zinc-400 hover:text-white gap-1 min-w-0">
+          <Icons.ChevronLeft className="w-5 h-5 shrink-0" />
+          <span className="text-[11px] font-black uppercase tracking-wider sm:tracking-widest">{t.modeDetail.back}</span>
         </Button>
-        <h2 className="absolute left-1/2 -translate-x-1/2 text-sm md:text-base font-black tracking-widest text-zinc-100 uppercase">
+        <h2 className="text-sm md:text-base font-black tracking-wider sm:tracking-widest text-zinc-100 uppercase text-center whitespace-nowrap">
           {t.modesList.title}
         </h2>
+        <div aria-hidden="true" />
       </div>
 
       <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-4 py-2 sm:py-6 min-h-0 overflow-y-auto custom-scrollbar">

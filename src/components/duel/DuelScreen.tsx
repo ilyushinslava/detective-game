@@ -237,7 +237,7 @@ export const DuelScreen = ({
   return (
     <div className="duel-screen h-[100dvh] min-h-[100dvh] max-h-[100dvh] bg-background-main text-zinc-100 flex flex-col justify-between px-3 pt-[max(0.5rem,env(safe-area-inset-top))] pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:px-3 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] select-none overflow-hidden relative">
       {/* Top Header Bar */}
-      <header className="duel-header w-full max-w-xl lg:max-w-3xl mx-auto flex items-center justify-between gap-1.5 sm:gap-2 shrink-0 pb-2 border-b border-white/10">
+      <header className="duel-header w-full max-w-xl lg:max-w-3xl mx-auto flex flex-wrap sm:flex-nowrap items-center justify-between gap-x-1.5 gap-y-1 sm:gap-2 shrink-0 pb-1.5 sm:pb-2 border-b border-white/10">
         <Button
           variant="secondary"
           onClick={() => setIsPauseOpen(true)}
@@ -248,9 +248,9 @@ export const DuelScreen = ({
         </Button>
 
         {/* Turn & Penalty Indicators */}
-        <div className="min-w-0 flex flex-col items-center justify-center text-center">
+        <div className="order-3 w-full sm:order-none sm:w-auto min-w-0 flex flex-row sm:flex-col items-center justify-between sm:justify-center gap-2 sm:gap-0 text-center pt-0.5 sm:pt-0">
           <div
-            className={`neo-clearance-tag ${
+            className={`neo-clearance-tag shrink-0 ${
               state.currentTurn === "DETECTIVE"
                 ? "neo-clearance-tag--law"
                 : "neo-clearance-tag--threat"
@@ -258,16 +258,24 @@ export const DuelScreen = ({
           >
             <span className="neo-clearance-spine" />
             <span
-              className={`text-[11px] lg:text-base font-black uppercase tracking-wide sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 ${
+              className={`text-[11px] lg:text-base font-black uppercase tracking-wide sm:tracking-widest px-1.5 sm:px-2.5 py-0.5 whitespace-nowrap ${
                 state.currentTurn === "DETECTIVE" ? "text-blue-200" : "text-rose-200"
               }`}
             >
               {state.currentTurn === "DETECTIVE" ? g.investigatorSTurn : g.suspectSTurn}
             </span>
           </div>
-          <div className="flex items-center gap-3 text-[11px] lg:text-sm font-mono text-zinc-400 mt-1">
-            <span className="text-blue-300">{g.inv} {state.penalties.DETECTIVE}</span>
-            <span className="text-rose-300">{g.sus} {state.penalties.KILLER}</span>
+          <div className="flex items-center gap-2 sm:gap-3 text-[11px] lg:text-sm font-mono text-zinc-400 sm:mt-1 shrink-0">
+            <span className="text-blue-300 whitespace-nowrap">
+              <span className="sm:hidden">{lang === "en" ? "Inv." : "След."}</span>
+              <span className="hidden sm:inline">{g.inv}</span>{" "}
+              {state.penalties.DETECTIVE}
+            </span>
+            <span className="text-rose-300 whitespace-nowrap">
+              <span className="sm:hidden">{lang === "en" ? "Sus." : "Под."}</span>
+              <span className="hidden sm:inline">{g.sus}</span>{" "}
+              {state.penalties.KILLER}
+            </span>
           </div>
         </div>
 

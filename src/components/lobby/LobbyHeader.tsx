@@ -5,6 +5,8 @@ import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { useAuthSafe } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n/context";
 import { ru } from "../../i18n/ru";
+import { localizeGuestCallsign } from "../../utils/guestManager";
+import { localizeRank } from "../../utils/matchRewards";
 
 export interface LobbyHeaderProps {
   title?: string;
@@ -23,8 +25,10 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
   onOpenLogin,
 }) => {
   const { isAnonymous } = useAuthSafe();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const h = t?.lobbyHeader ?? ru.lobbyHeader;
+  const displayCallsign = localizeGuestCallsign(profile.agentName || profile.nickname, lang);
+  const displayRank = localizeRank(profile.rank || h.defaultRank, lang);
 
   return (
     <header className="flex items-center justify-end shrink-0 py-1.5 xl:py-2.5 px-3 [@media(max-width:359px)]:px-2 sm:px-6 lg:px-10 border-b border-white/[0.06] w-full max-w-full bg-background-surface/95 sm:bg-zinc-950/40 sm:backdrop-blur-md z-30">
@@ -54,11 +58,14 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
                 )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col leading-tight justify-center">
-                <span className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition whitespace-normal break-words leading-tight max-w-full sm:max-w-[168px]">
-                  {profile.agentName || profile.nickname}
+                <span
+                  title={displayCallsign}
+                  className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition [@media(max-width:359px)]:truncate whitespace-normal break-words leading-tight max-w-full sm:max-w-[168px]"
+                >
+                  {displayCallsign}
                 </span>
-                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase whitespace-normal break-words leading-tight">
-                  {profile.rank || h.defaultRank}
+                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase [@media(max-width:359px)]:truncate whitespace-normal break-words leading-tight">
+                  {displayRank}
                 </span>
               </div>
             </button>

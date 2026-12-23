@@ -147,7 +147,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                     soundManager.play("tapMenu");
                     signOut();
                   }}
-                  className="min-h-[44px] min-w-[44px] px-4 rounded-neo-control text-xs font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
+                  className="min-h-[44px] min-w-[44px] px-3.5 rounded-neo-control border border-rose-500/30 bg-rose-950/20 hover:bg-rose-950/40 text-xs font-black uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
                 >
                   {a.signOut}
                 </Button>
@@ -156,8 +156,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
             {/* Сброс локальных данных */}
             <div className="flex flex-col px-3.5 py-3 gap-2.5 text-left">
-              <div className="flex items-center justify-between gap-2.5 flex-wrap">
-                <div className="flex flex-col items-start text-left min-w-0">
+              <div className="flex items-center justify-between gap-2.5">
+                <div className="flex flex-col items-start text-left min-w-0 flex-1">
                   <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">
                     {s.localData}
                   </span>
@@ -174,7 +174,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                       setIsResetConfirmOpen(true);
                       setIsLocalDataCleared(false);
                     }}
-                    className="min-h-[44px] px-3 rounded-neo-control text-[11px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
+                    className="min-h-[44px] px-3 rounded-neo-control border border-rose-500/30 bg-rose-950/20 hover:bg-rose-950/40 text-[11px] font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 cursor-pointer shrink-0 touch-manipulation"
                   >
                     {s.reset}
                   </Button>

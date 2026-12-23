@@ -47,7 +47,7 @@ export const NetworkStatusBanner: React.FC<NetworkStatusBannerProps> = ({
           <button
             type="button"
             onClick={onReconnect}
-            className="min-h-[36px] sm:min-h-[40px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
+            className="min-h-[44px] min-w-[44px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 active:scale-[0.98] active:bg-blue-600/45 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-[background-color,transform] cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
           >
             {g.reconnect}
           </button>

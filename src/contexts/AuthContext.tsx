@@ -14,6 +14,8 @@ import {
   type LocalArchiveStatus,
 } from "../lib/localProfileApi";
 import { storage, safeLocalStorage } from "../utils/storage";
+import { getCurrentLanguage } from "../i18n/context";
+import type { Language } from "../i18n/types";
 import { partyService } from "../utils/partyPeer";
 import type { UserProfile } from "../types/profile";
 
@@ -30,19 +32,24 @@ export function loginToEmail(login: string): string {
 /**
  * Валидация логина (латиница, цифры, знак подчеркивания, 3-20 символов).
  */
-export function validateLogin(login: string): string | null {
+export function validateLogin(login: string, lang: Language = getCurrentLanguage()): string | null {
+  const isEn = lang === "en";
   const trimmed = login.trim();
   if (!trimmed) {
-    return "Введите логин";
+    return isEn ? "Enter login" : "Введите логин";
   }
   if (/[а-яА-ЯёЁ]/.test(trimmed)) {
-    return "Логин не должен содержать кириллицу (только латиница и цифры)";
+    return isEn
+      ? "Login must not contain Cyrillic (Latin letters and digits only)"
+      : "Логин не должен содержать кириллицу (только латиница и цифры)";
   }
   if (/\s/.test(trimmed)) {
-    return "Логин не должен содержать пробелы";
+    return isEn ? "Login must not contain spaces" : "Логин не должен содержать пробелы";
   }
   if (!LOGIN_REGEX.test(trimmed)) {
-    return "Логин может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)";
+    return isEn
+      ? "Login may only contain Latin letters, numbers, and underscores (3 to 20 characters)"
+      : "Логин может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)";
   }
   return null;
 }
@@ -50,14 +57,47 @@ export function validateLogin(login: string): string | null {
 /**
  * Валидация пароля (не менее 6 символов).
  */
-export function validatePassword(password: string): string | null {
+export function validatePassword(password: string, lang: Language = getCurrentLanguage()): string | null {
+  const isEn = lang === "en";
   if (!password) {
-    return "Введите пароль";
+    return isEn ? "Enter password" : "Введите пароль";
   }
   if (password.length < 6) {
-    return "Пароль должен содержать не менее 6 символов";
+    return isEn ? "Password must be at least 6 characters" : "Пароль должен содержать не менее 6 символов";
   }
   return null;
+}
+
+function localizeAuthError(
+  rawError: string | undefined | null,
+  fallbackRu: string,
+  fallbackEn: string,
+  lang: Language = getCurrentLanguage()
+): string {
+  const isEn = lang === "en";
+  const msg = (rawError || "").trim();
+  if (!msg) return isEn ? fallbackEn : fallbackRu;
+
+  const lower = msg.toLowerCase();
+  if (lower === "invalid login credentials" || lower.includes("неверный логин или пароль")) {
+    return isEn ? "Invalid login or password" : "Неверный логин или пароль";
+  }
+  if (lower.includes("логин уже занят") || lower.includes("already registered") || lower.includes("already exists")) {
+    return isEn ? "Login is already taken" : "Логин уже занят";
+  }
+  if (lower.includes("слишком много попыток") || lower.includes("too many requests") || lower.includes("rate limit")) {
+    return isEn ? "Too many attempts. Please try again later." : "Слишком много попыток. Повторите позже.";
+  }
+  if (lower.includes("сервер недоступен") || lower.includes("failed to fetch") || lower.includes("network")) {
+    return isEn ? "Server is unavailable" : "Сервер недоступен";
+  }
+  if (lower.includes("неверный идентификатор") || lower.includes("резервный ключ")) {
+    return isEn ? "Invalid identifier or backup recovery key" : "Неверный идентификатор или резервный ключ доступа";
+  }
+  if (isEn && /[а-яА-ЯёЁ]/.test(msg)) {
+    return fallbackEn;
+  }
+  return msg;
 }
 
 export function clearLocalAppData(options: { includeProfileKeys?: boolean } = {}): void {
@@ -252,10 +292,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Сохраняет профиль и прогресс без сбора почты.
    */
   const linkAccount = async (login: string, password: string): Promise<AuthResult> => {
-    const loginErr = validateLogin(login);
+    const lang = getCurrentLanguage();
+    const loginErr = validateLogin(login, lang);
     if (loginErr) return { success: false, error: loginErr };
 
-    const passErr = validatePassword(password);
+    const passErr = validatePassword(password, lang);
     if (passErr) return { success: false, error: passErr };
 
     const email = loginToEmail(login);
@@ -276,7 +317,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (!data.ok) {
-        return { success: false, error: data.error || "Ошибка создания профиля" };
+        return {
+          success: false,
+          error: localizeAuthError(data.error, "Ошибка создания профиля", "Failed to create profile", lang),
+        };
       }
 
       const updatedUser: any = data.user || {
@@ -306,7 +350,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
-        return { success: false, error: error.message };
+        return {
+          success: false,
+          error: localizeAuthError(error.message, "Ошибка привязки аккаунта", "Failed to link account", lang),
+        };
       }
 
       if (data?.user) {
@@ -321,7 +368,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err?.message || "Ошибка привязки аккаунта" };
+      return {
+        success: false,
+        error: localizeAuthError(err?.message, "Ошибка привязки аккаунта", "Failed to link account", lang),
+      };
     }
   };
 
@@ -329,10 +379,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Вход по логину и паролю на новом устройстве или после переустановки.
    */
   const signIn = async (login: string, password: string): Promise<AuthResult> => {
-    const loginErr = validateLogin(login);
+    const lang = getCurrentLanguage();
+    const loginErr = validateLogin(login, lang);
     if (loginErr) return { success: false, error: loginErr };
 
-    const passErr = validatePassword(password);
+    const passErr = validatePassword(password, lang);
     if (passErr) return { success: false, error: passErr };
 
     const email = loginToEmail(login);
@@ -344,7 +395,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         password,
       });
       if (!data.ok) {
-        return { success: false, error: data.error || "Неверный логин или пароль" };
+        return {
+          success: false,
+          error: localizeAuthError(data.error, "Неверный логин или пароль", "Invalid login or password", lang),
+        };
       }
       const localUser: any = data.user || {
         id: `user_${login.trim().toLowerCase()}`,
@@ -370,11 +424,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       });
 
       if (error) {
-        const errorMsg =
-          error.message === "Invalid login credentials"
-            ? "Неверный логин или пароль"
-            : error.message;
-        return { success: false, error: errorMsg };
+        return {
+          success: false,
+          error: localizeAuthError(error.message, "Неверный логин или пароль", "Invalid login or password", lang),
+        };
       }
 
       if (data?.session) {
@@ -385,7 +438,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err?.message || "Ошибка входа в аккаунт" };
+      return {
+        success: false,
+        error: localizeAuthError(err?.message, "Ошибка входа в аккаунт", "Failed to sign in", lang),
+      };
     }
   };
 
@@ -394,18 +450,37 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     recoveryKey: string,
     newPassword?: string
   ): Promise<AuthResult> => {
+    const lang = getCurrentLanguage();
+    const isEn = lang === "en";
     const cleanId = identifier.trim();
     const cleanKey = recoveryKey.trim();
-    if (!cleanId) return { success: false, error: "Укажите логин, позывной или ID агента" };
-    if (!cleanKey) return { success: false, error: "Введите резервный ключ доступа" };
+    if (!cleanId) {
+      return {
+        success: false,
+        error: isEn ? "Enter login, callsign, or agent ID" : "Укажите логин, позывной или ID агента",
+      };
+    }
+    if (!cleanKey) {
+      return {
+        success: false,
+        error: isEn ? "Enter backup recovery key" : "Введите резервный ключ доступа",
+      };
+    }
     if (newPassword && newPassword.length < 6) {
-      return { success: false, error: "Новый пароль должен содержать не менее 6 символов" };
+      return {
+        success: false,
+        error: isEn
+          ? "New password must be at least 6 characters"
+          : "Новый пароль должен содержать не менее 6 символов",
+      };
     }
 
     if (isSupabaseConfigured) {
       return {
         success: false,
-        error: "Восстановление по локальному резервному ключу доступно в автономном серверном режиме",
+        error: isEn
+          ? "Recovery with a local backup key is only available in standalone server mode"
+          : "Восстановление по локальному резервному ключу доступно в автономном серверном режиме",
       };
     }
 
@@ -416,7 +491,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     });
 
     if (!data.ok || !data.user) {
-      return { success: false, error: data.error || "Неверный идентификатор или резервный ключ доступа" };
+      return {
+        success: false,
+        error: localizeAuthError(
+          data.error,
+          "Неверный идентификатор или резервный ключ доступа",
+          "Invalid identifier or backup recovery key",
+          lang
+        ),
+      };
     }
 
     const recoveredUser = data.user as unknown as User;
@@ -451,6 +534,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
    * Вызывает RPC или очищает профиль и метаданные в Supabase, завершает сессию и чистит localStorage.
    */
   const deleteAccount = async (): Promise<AuthResult> => {
+    const lang = getCurrentLanguage();
     setIsLoading(true);
     try {
       if (isSupabaseConfigured && user?.id) {
@@ -461,7 +545,15 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } else {
         const { reachable, data } = await localProfileApi.deleteAccount(user?.id);
         if (data?.ok !== true || (!reachable && !data.localOnly)) {
-          return { success: false, error: data?.error || "Сервер не подтвердил удаление аккаунта. Повторите попытку." };
+          return {
+            success: false,
+            error: localizeAuthError(
+              data?.error,
+              "Сервер не подтвердил удаление аккаунта. Повторите попытку.",
+              "Server did not confirm account deletion. Please try again.",
+              lang
+            ),
+          };
         }
       }
 
@@ -470,7 +562,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       clearLocalAppData({ includeProfileKeys: true });
       return { success: true };
     } catch (err: any) {
-      return { success: false, error: err?.message || "Ошибка удаления аккаунта" };
+      return {
+        success: false,
+        error: localizeAuthError(err?.message, "Ошибка удаления аккаунта", "Failed to delete account", lang),
+      };
     } finally {
       setIsLoading(false);
     }

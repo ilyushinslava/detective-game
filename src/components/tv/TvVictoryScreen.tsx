@@ -65,6 +65,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
+      const activeEl = document.activeElement as HTMLElement | null;
+      if (
+        activeEl?.getAttribute('role') === 'radio' ||
+        activeEl?.closest('[role="radiogroup"]')
+      ) {
+        return;
+      }
       if (chronicleRef.current && (e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19)) {
         e.preventDefault();
         chronicleRef.current.focus({ preventScroll: true });

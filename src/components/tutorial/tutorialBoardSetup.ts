@@ -1,5 +1,7 @@
 import { BOARD_GRID_SIZE, WIN_CONDITIONS } from "../../constants/gameRules";
 import { ALL_CHARACTERS } from "../../constants/characters";
+import { getCurrentLanguage } from "../../i18n/context";
+import type { Language } from "../../i18n/types";
 import type { Character, GameModeType, GameState, Role, SpyPlayer } from "../../types/game";
 import type { TutorialModule, CanonicalTutorialModule } from "./tutorialTypes";
 
@@ -107,7 +109,9 @@ function makeBaseTutorialState(params: {
   };
 }
 
-export const createSpecialSecretServiceState = (): GameState => {
+export const createSpecialSecretServiceState = (
+  lang: Language = getCurrentLanguage()
+): GameState => {
   // Агент «Зенит» (c1) на [2][2], свидетель Алиса Смирнова (c9) на [1][1],
   // вражеский резидент «Дамаск» Марк Воронов (c2) на [1][2] — все строго в радиусе 3×3.
   const board = buildDeterministicBoard([
@@ -116,9 +120,10 @@ export const createSpecialSecretServiceState = (): GameState => {
     { id: "c2", row: 1, col: 2 },
   ]);
 
+  const isEn = lang === "en";
   const spies: SpyPlayer[] = [
-    { id: "p1", name: "Зенит", secretId: "c1", trophies: 0, isAI: false },
-    { id: "p2", name: "Дамаск", secretId: "c2", trophies: 0, isAI: true },
+    { id: "p1", name: isEn ? "Zenith" : "Зенит", secretId: "c1", trophies: 0, isAI: false },
+    { id: "p2", name: isEn ? "Damascus" : "Дамаск", secretId: "c2", trophies: 0, isAI: true },
   ];
 
   return makeBaseTutorialState({

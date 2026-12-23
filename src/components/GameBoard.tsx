@@ -81,6 +81,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     errorCardId = null,
     myCharacterId = null,
     isPVP = false,
+    isHumanTurn = true,
     myRoleColor,
     highlightedArrowId = null,
     dimUnreachableCells = false,
@@ -289,6 +290,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           direction="up"
           numCols={numCols}
           inBoardGrid={useSharedGrid}
+          disabled={!isHumanTurn}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}
@@ -305,6 +307,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
             direction="left"
             numRows={numRows}
             inBoardGrid={useSharedGrid}
+            disabled={!isHumanTurn}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -465,6 +468,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
             direction="right"
             numRows={numRows}
             inBoardGrid={useSharedGrid}
+            disabled={!isHumanTurn}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -481,6 +485,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           direction="down"
           numCols={numCols}
           inBoardGrid={useSharedGrid}
+          disabled={!isHumanTurn}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}

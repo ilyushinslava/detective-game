@@ -8,6 +8,9 @@
  * 4. Белый список легитимных слов (защита от ложных срабатываний).
  */
 
+import { getCurrentLanguage } from '../i18n/lang';
+import type { Language } from '../i18n/types';
+
 // Белый список безопасных слов и корней
 const SAFE_WHITELIST: RegExp[] = [
   /плох/i,        // плохой, плохо
@@ -160,19 +163,20 @@ export function normalizeEnglishWord(raw: string): string {
 /**
  * Проверяет позывной игрока на корректность и цензуру.
  */
-export function validatePlayerName(name: string): { isValid: boolean; error?: string } {
+export function validatePlayerName(name: string, lang: Language = getCurrentLanguage()): { isValid: boolean; error?: string } {
   const trimmed = (name || '').trim();
+  const isEn = lang === 'en';
 
   if (!trimmed) {
-    return { isValid: false, error: 'Позывной не может быть пустым' };
+    return { isValid: false, error: isEn ? 'Callsign cannot be empty' : 'Позывной не может быть пустым' };
   }
 
   if (trimmed.length < 2) {
-    return { isValid: false, error: 'Минимум 2 символа' };
+    return { isValid: false, error: isEn ? 'Minimum 2 characters' : 'Минимум 2 символа' };
   }
 
   if (trimmed.length > 20) {
-    return { isValid: false, error: 'Максимум 20 символов' };
+    return { isValid: false, error: isEn ? 'Maximum 20 characters' : 'Максимум 20 символов' };
   }
 
   // 1. Проверка на белый список (до любых преобразований)
@@ -188,7 +192,9 @@ export function validatePlayerName(name: string): { isValid: boolean; error?: st
     if (pattern.test(trimmed) || pattern.test(englishNormalized)) {
       return {
         isValid: false,
-        error: 'Позывной содержит недопустимые слова. Пожалуйста, выберите другое имя.',
+        error: isEn
+          ? 'Callsign contains prohibited words. Please choose another name.'
+          : 'Позывной содержит недопустимые слова. Пожалуйста, выберите другое имя.',
       };
     }
   }
@@ -207,7 +213,9 @@ export function validatePlayerName(name: string): { isValid: boolean; error?: st
     if (pattern.test(trimmed) || pattern.test(cyrillicNormalized)) {
       return {
         isValid: false,
-        error: 'Позывной содержит недопустимые слова. Пожалуйста, выберите другое имя.',
+        error: isEn
+          ? 'Callsign contains prohibited words. Please choose another name.'
+          : 'Позывной содержит недопустимые слова. Пожалуйста, выберите другое имя.',
       };
     }
   }
@@ -218,10 +226,10 @@ export function validatePlayerName(name: string): { isValid: boolean; error?: st
 /**
  * Санитизирует имя игрока: если имя не проходит цензуру, заменяет его на безопасное значение.
  */
-export function sanitizePlayerName(name: string, fallback = 'Агент'): string {
+export function sanitizePlayerName(name: string, fallback?: string): string {
   const check = validatePlayerName(name);
   if (!check.isValid) {
-    return fallback;
+    return fallback ?? (getCurrentLanguage() === 'en' ? 'Agent' : 'Агент');
   }
   // Защита от XSS и инъекций разметки
   return name.replace(/[<>'"&]/g, '').trim().slice(0, 20);

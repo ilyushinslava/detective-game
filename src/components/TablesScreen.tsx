@@ -233,6 +233,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 status={roomListStatus}
                 onRetry={onRetryRooms}
                 onCreateRoom={() => setIsCreateRoomOpen(true)}
+                hasActiveFilter={roomFilter !== "ALL"}
+                onResetFilter={() => setRoomFilter("ALL")}
                 onToggleMockRooms={toggleMockRooms}
                 useMockRooms={useMockRooms}
               />

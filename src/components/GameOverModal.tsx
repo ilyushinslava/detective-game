@@ -1,5 +1,5 @@
 
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../types/game';
@@ -98,7 +98,17 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   onRematchRandom,
   onRematchSame,
 }) => {
-  useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]', preventInitialScroll: true });
+  const modalContentRef = useRef<HTMLDivElement>(null);
+  const lightboxCloseRef = useRef<HTMLButtonElement>(null);
+  const prevFocusedRef = useRef<HTMLElement | null>(null);
+  const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
+
+  useSpatialNavigation({
+    containerRef: modalContentRef,
+    initialFocusSelector: '[data-dpad-primary="true"]',
+    preventInitialScroll: true,
+    enabled: !selectedPhotoChar,
+  });
   const shouldReduceMotion = useReducedMotion();
   const { t, lang } = useTranslation();
   const g = t.gameplay;
@@ -120,19 +130,31 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
     restart: g.newInvestigation,
     exitToMenu: g.mainMenu,
   };
-  const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
 
   useEffect(() => {
     if (!selectedPhotoChar) return;
+    prevFocusedRef.current = document.activeElement as HTMLElement | null;
+    const rafId = requestAnimationFrame(() => {
+      lightboxCloseRef.current?.focus({ preventScroll: true });
+    });
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.key === 'Escape') {
         e.preventDefault();
         e.stopPropagation();
         setSelectedPhotoChar(null);
+        return;
+      }
+      if (e.key === 'Tab') {
+        e.preventDefault();
+        lightboxCloseRef.current?.focus({ preventScroll: true });
       }
     };
     window.addEventListener('keydown', handleKeyDown, true);
-    return () => window.removeEventListener('keydown', handleKeyDown, true);
+    return () => {
+      cancelAnimationFrame(rafId);
+      window.removeEventListener('keydown', handleKeyDown, true);
+      prevFocusedRef.current?.focus?.({ preventScroll: true });
+    };
   }, [selectedPhotoChar]);
 
   const isVictory = playerRole ? winner === playerRole : true;
@@ -164,6 +186,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           onClick={() => setSelectedPhotoChar(null)}
         >
           <motion.button
+            ref={lightboxCloseRef}
             type="button"
             aria-label={t?.settings?.close || g.close}
             initial={{ opacity: 0, scale: 0.8 }}
@@ -220,6 +243,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         overlayClassName="bg-neo-scrim/92"
         className="game-over-screen items-center p-5 sm:p-8"
       >
+        <div ref={modalContentRef} className="w-full flex flex-col items-center">
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}
         <motion.div
           data-testid="game-over-outcome-card"
@@ -346,6 +370,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             onRematchSame={onRematchSame}
             translations={go}
           />
+        </div>
         </div>
       </Modal>
     </>

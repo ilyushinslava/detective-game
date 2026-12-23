@@ -1,4 +1,5 @@
 import { useTranslation } from "../i18n/context";
+import { localizeRank } from "../utils/matchRewards";
 import { activeGateway, subscribeGateway } from "../config/gatewaySession";
 import { useSyncExternalStore, useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
@@ -39,7 +40,10 @@ export interface UseLobbyNetworkOptions {
 }
 
 export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume }: UseLobbyNetworkOptions) {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t, lang } = useTranslation();
+  const g = t.gameplay;
+  const defaultNickname = t.profile?.defaultCallsign || (lang === "en" ? "Agent" : "Агент");
+  const defaultRank = lang === "en" ? "TRAINEE" : "СТАЖЁР";
   const [useMockRooms, setUseMockRooms] = useState<boolean>(() => {
     if (import.meta.env.DEV && typeof window !== "undefined") {
       return safeLocalStorage.getItem("crime_city_mock_tables") === "true";
@@ -232,6 +236,16 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     isPrivate: boolean = false,
     morseCode?: string
   ) => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setIsCreating(false);
+      setIsCreateRoomOpen(false);
+      setIsWaitingForOpponent(false);
+      soundManager.play("error");
+      triggerHaptic("error");
+      setNetworkError(g.networkFailure);
+      return;
+    }
+
     const cleanCode = String(code).trim();
     setPartyRoomCode(cleanCode);
     setActiveRoomMode(mode);
@@ -241,10 +255,17 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     clearNetworkError();
     setIsWaitingForOpponent(true);
 
-    partyService.connect(cleanCode, profile.nickname || "Агент", isHost, mode, undefined, undefined, isPrivate, morseCode, _bet);
+    partyService.connect(cleanCode, profile.nickname || defaultNickname, isHost, mode, undefined, undefined, isPrivate, morseCode, _bet);
   };
 
   const handleQuickPlay = async () => {
+    if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      setIsCreating(false);
+      soundManager.play("error");
+      triggerHaptic("error");
+      setNetworkError(g.networkFailure);
+      return;
+    }
     triggerHaptic("heavy");
     clearNetworkError();
     setIsCreating(true);
@@ -252,8 +273,8 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     const cancelFn = partyService.startMatchmaking(
       {
         mode: "MANIAC_VS_OPERATIVE",
-        nickname: profile.nickname || "Агент",
-        rank: profile.rank || "СТАЖЁР",
+        nickname: profile.nickname || defaultNickname,
+        rank: localizeRank(profile.rank, lang) || defaultRank,
         bet: DEFAULT_BET,
       },
       (event) => {

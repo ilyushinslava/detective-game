@@ -342,7 +342,11 @@ export const en: TranslationSchema = {
       shifted: "{0} shifted {1}.",
       skippedATurn: "{0} skipped a turn.",
       row: "row {0}",
+      rowRight: "row {0} right",
+      rowLeft: "row {0} left",
       column: "column {0}",
+      columnDown: "column {0} down",
+      columnUp: "column {0} up",
       thiefShifted: "Thief shifted {0}.",
       thiefLayLowAndSkippedA: "Thief lay low and skipped a turn.",
       policeShifted: "Police shifted {0}.",
@@ -1254,7 +1258,7 @@ export const en: TranslationSchema = {
     acknowledge: "Got it",
     terms: {
       header: "Terms of Use",
-      ageIntroBefore: "Prime Suspect («Под подозрением») is intended for users aged ",
+      ageIntroBefore: "Prime Suspect is intended for users aged ",
       ageStrong: "16 and older (16+)",
       ageIntroAfter: ". The story and mechanics are designed in the detective noir thriller genre without graphic violence.",
       fictionTitle: "1. Fictional Events and Characters",
@@ -1351,6 +1355,7 @@ export const en: TranslationSchema = {
       noPrivateDesc: "There are no private matches right now. Create a table with an access code.",
       retryLoad: "Retry",
       createFirst: "+ Create First Table",
+      resetFilter: "Reset Filter",
       devFillMock: "[DEV] Fill with demo tables (12)",
     },
     room: {

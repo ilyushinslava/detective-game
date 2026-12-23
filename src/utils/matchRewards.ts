@@ -1,5 +1,7 @@
 import type { GameState } from "../types/game";
 import { getWinningSpy } from "./gameLogic/secretServiceRules";
+import { getCurrentLanguage } from "../i18n/lang";
+import type { Language } from "../i18n/types";
 // src/utils/matchRewards.ts
 // P0-4: единые серверные правила награды/MMR и валидации матча.
 //
@@ -52,12 +54,32 @@ export function normalizeRole(role?: MatchRole | null): string {
   return (role || "").trim().toUpperCase();
 }
 
-export function getLocalMatchRank(mmr: number): string {
-  if (mmr >= 2000) return "Магистр";
-  if (mmr >= 1600) return "Шериф";
-  if (mmr >= 1300) return "Инспектор";
-  if (mmr >= 1100) return "Сыщик";
-  return "Стажёр";
+const RANK_TRANSLATIONS: ReadonlyArray<{ ru: string; en: string }> = [
+  { ru: "Магистр", en: "Master" },
+  { ru: "Шериф", en: "Sheriff" },
+  { ru: "Инспектор", en: "Inspector" },
+  { ru: "Сыщик", en: "Detective" },
+  { ru: "Стажёр", en: "Trainee" },
+];
+
+export function localizeRank(rank: string | null | undefined, lang: Language = getCurrentLanguage()): string {
+  const raw = (rank || "").trim();
+  if (!raw) return lang === "en" ? "Trainee" : "Стажёр";
+  const lower = raw.toLowerCase();
+  for (const entry of RANK_TRANSLATIONS) {
+    if (entry.ru.toLowerCase() === lower || entry.en.toLowerCase() === lower) {
+      return lang === "en" ? entry.en : entry.ru;
+    }
+  }
+  return raw;
+}
+
+export function getLocalMatchRank(mmr: number, lang: Language = getCurrentLanguage()): string {
+  if (mmr >= 2000) return lang === "en" ? "Master" : "Магистр";
+  if (mmr >= 1600) return lang === "en" ? "Sheriff" : "Шериф";
+  if (mmr >= 1300) return lang === "en" ? "Inspector" : "Инспектор";
+  if (mmr >= 1100) return lang === "en" ? "Detective" : "Сыщик";
+  return lang === "en" ? "Trainee" : "Стажёр";
 }
 
 export function isKnownMode(mode?: string | null): boolean {

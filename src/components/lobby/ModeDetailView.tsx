@@ -75,8 +75,17 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
           <div className="flex flex-col gap-3">
             {modeBannerSrc && (
               <div
+                role="button"
+                tabIndex={0}
+                aria-label={`${md.openImage}: ${modeData.title}`}
                 onClick={(e) => onOpenBanner(e, modeBannerSrc, modeData.title)}
-                className="relative w-full h-[104px] sm:h-[124px] rounded-neo-panel overflow-hidden shrink-0 border border-white/10 cursor-pointer group select-none bg-zinc-950"
+                onKeyDown={(e) => {
+                  if (e.key === "Enter" || e.key === " ") {
+                    e.preventDefault();
+                    onOpenBanner(e as unknown as React.MouseEvent<HTMLElement>, modeBannerSrc, modeData.title);
+                  }
+                }}
+                className="relative w-full h-[104px] sm:h-[124px] rounded-neo-panel overflow-hidden shrink-0 border border-white/10 cursor-pointer group select-none bg-zinc-950 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
                 title={md.openImage}
               >
                 <img

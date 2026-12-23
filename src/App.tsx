@@ -497,6 +497,7 @@ export default function App() {
 
       <div
         className="w-full max-w-full mx-auto h-full relative flex flex-col overflow-hidden"
+        {...(tvPartyState !== "NONE" ? { inert: "", "aria-hidden": true } : {})}
       >
         <AnimatePresence initial={false}>
         {isLobbyOpen && !isAndroidTv ? (

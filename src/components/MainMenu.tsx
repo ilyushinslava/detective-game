@@ -164,6 +164,7 @@ export const MainMenu = ({
       { id: "MANIAC_VS_OPERATIVE", label: getGameModeTitle("MANIAC_VS_OPERATIVE", lang) },
       { id: "THIEF_HUNT", label: getGameModeTitle("THIEF_HUNT", lang) },
       { id: "SECRET_SERVICE", label: getGameModeTitle("SECRET_SERVICE", lang) },
+      { id: "LINE_UP", label: getGameModeTitle("LINE_UP", lang) },
     ],
     [lang, menuText.filterAll]
   );

@@ -225,6 +225,7 @@ export class PartyService extends PartySession {
       ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopConnectTimer?.();
+          if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
           if (isBrowserOffline && !this.isExplicitDisconnect && !this.isSessionSuperseded && this.roomCode) {
             this.stopHeartbeat();
@@ -242,7 +243,6 @@ export class PartyService extends PartySession {
             });
             return;
           }
-          if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           this.stopHeartbeat();
           this.socket = null;
           this.onPresenceChanged?.(false);
@@ -266,6 +266,7 @@ export class PartyService extends PartySession {
 
       ws.onerror = (err) => {
         if (this.socket !== ws) return;
+        if (!opened && this.reconnectAttempts === 0) return this.failGateway();
         const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
         if (isBrowserOffline && this.roomCode && !this.isExplicitDisconnect) {
           this.onConnectionStateChange?.({
@@ -277,7 +278,6 @@ export class PartyService extends PartySession {
           });
           return;
         }
-        if (!opened && this.reconnectAttempts === 0) return this.failGateway();
         console.warn("[PartyService] WebSocket error:", err);
         if (this.roomCode && !this.isExplicitDisconnect) {
           this.onConnectionStateChange?.({

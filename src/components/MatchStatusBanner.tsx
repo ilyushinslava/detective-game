@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import { formatRemainingMs } from "../utils/serverEvents";
@@ -81,6 +82,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
   activeTurnLabel,
   activeTurnTone = "law",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const hasReject = Boolean(rejectMessage && rejectMessage.trim().length > 0);
   const hasTurnLabel = Boolean(activeTurnLabel && activeTurnLabel.trim().length > 0);
@@ -131,7 +133,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
                 <Button
                   variant="ghost"
                   onClick={onDismissReject}
-                  aria-label="Скрыть уведомление"
+                  aria-label={g.dismissNotification}
                   className="shrink-0 w-11 min-w-[44px] min-h-[44px] px-0 touch-manipulation pointer-events-auto -mr-1.5"
                 >
                   <CloseIcon />
@@ -156,7 +158,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
         : null;
     const timerText = isDual
       ? graceSeconds !== null
-        ? `${graceSeconds} с`
+        ? g.serverSeconds(graceSeconds)
         : null
       : formattedRemaining;
 
@@ -184,7 +186,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
                 {isDual ? <DisconnectIcon /> : <ClockIcon />}
               </span>
               <span className="font-display text-sm sm:text-base font-bold uppercase tracking-wider leading-tight break-words whitespace-normal text-white">
-                {isDual ? "Матч на паузе: оба игрока оффлайн" : "Таймер хода на паузе"}
+                {isDual ? g.matchPausedBothPlayersAreOffline : g.turnTimerPaused}
               </span>
             </div>
             {timerText && (
@@ -193,7 +195,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
                 className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
               >
                 <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
-                  {isDual ? "ОЖИДАНИЕ" : "ТАЙМЕР"}
+                  {isDual ? g.waiting : g.timer}
                 </span>
                 <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
                   {timerText}
@@ -252,7 +254,7 @@ export const MatchStatusBanner: React.FC<MatchStatusBannerProps> = ({
               className="neo-clearance-timer relative z-10 flex flex-col items-center justify-center px-3 py-1.5 min-w-[76px] shrink-0"
             >
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-400 leading-none">
-                ТАЙМЕР
+                {g.timer}
               </span>
               <span className="text-sm sm:text-base font-bold tabular-nums leading-tight mt-0.5">
                 {formattedTurnTimer}

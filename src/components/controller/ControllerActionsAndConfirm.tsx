@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType } from '../../types/game';
@@ -38,13 +39,14 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
   activePhase = 'ACTION',
   isSubmittingAction = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
 
   return (
   <div data-duel={isDuel || undefined} className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
     <div className="mb-1 flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-1.5">
       <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-        <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">ДОСТУПНЫЕ ДЕЙСТВИЯ</span>
+        <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">{g.availableActions}</span>
         <motion.span
           key={isSubmittingAction ? 'submitting' : activePhase}
           data-testid="controller-phase-badge"
@@ -75,10 +77,10 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
           />
           <span>
             {isSubmittingAction
-              ? 'Идёт отправка…'
+              ? g.sending
               : activePhase === 'SHIFT'
-                ? 'Сдвиг → Действие'
-                : 'Сдвиг · Действие'}
+                ? g.shiftAction
+                : g.shiftActionLabel}
           </span>
         </motion.span>
       </div>
@@ -91,12 +93,12 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
             onOpenHandSheet();
           }}
         >
-          {isMaskHand ? 'Маски' : 'Досье'} ({handIdsCount})
+          {isMaskHand ? g.masks : g.file} ({handIdsCount})
         </Button>
       )}
     </div>
     {activeAIThinking && (
-      <ThinkingBanner label="ХОД ПРОТИВНИКА" className="mb-2" />
+      <ThinkingBanner label={g.opponentTurnCaps} className="mb-2" />
     )}
     <div ref={actionsScrollRef} data-testid="controller-actions-scroll" className="min-h-0 space-y-2 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y">
       <AnimatePresence>
@@ -120,7 +122,7 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
                 </span>
                 <div className="flex flex-col gap-0.5 min-w-0">
                   <span className="font-display text-xs uppercase tracking-wider text-rose-300">
-                    ДЕЙСТВИЕ ОТКЛОНЕНО
+                    {g.actionRejected}
                   </span>
                   <span
                     data-testid="controller-reject-reason"
@@ -168,6 +170,7 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
   onCancel,
   onConfirm,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <Modal
       isOpen={Boolean(pendingAction)}
@@ -188,7 +191,7 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
               }}
               className="min-h-[44px] py-3.5 neo-btn neo-button-secondary text-xs font-display font-bold uppercase tracking-wider text-zinc-200 touch-manipulation select-none enabled:active:scale-[0.98] motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
-              Отмена
+              {g.cancel}
             </button>
             <button
               type="button"
@@ -208,10 +211,10 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
               {isAwaitingTurnEnd || isSubmittingAction ? (
                 <>
                   <span className="w-3.5 h-3.5 rounded-full border-2 border-white/30 border-t-white animate-spin" aria-hidden="true" />
-                  Отправка...
+                  {g.sendingLabel}
                 </>
               ) : (
-                'Подтвердить'
+                g.confirm
               )}
             </button>
           </div>
@@ -229,7 +232,7 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
           </div>
 
           <div className="relative z-10 font-display text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
-            ПОДТВЕРЖДЕНИЕ ДЕЙСТВИЯ
+            {g.confirmActionTitle}
           </div>
 
           <h3 className={`relative z-10 font-display text-lg font-black uppercase tracking-wider mb-3 ${pendingAction.isRed ? 'text-rose-400' : 'text-blue-400'}`}>
@@ -263,11 +266,11 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-mono text-zinc-400">
-                      ЦЕЛЬ #{pendingTargetCharacter.id.replace('c', '').padStart(2, '0')}
+                      {g.target}{pendingTargetCharacter.id.replace('c', '').padStart(2, '0')}
                     </span>
                     {marks[pendingTargetCharacter.id] === 'CLEARED' && (
                       <span className="neo-personal-alibi">
-                        АЛИБИ
+                        {g.alibi}
                       </span>
                     )}
                   </div>
@@ -281,8 +284,8 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
 
           <p className="relative z-10 text-xs text-zinc-400 mb-2 leading-relaxed">
             {pendingAction.requiresTarget && pendingTargetCharacter
-              ? `Применить действие к цели ${pendingTargetCharacter.name}?`
-              : `Подтвердите применение действия ${pendingAction.label}?`}
+              ? g.confirmTarget(pendingTargetCharacter.name)
+              : g.confirmAction(pendingAction.label)}
           </p>
         </div>
       )}

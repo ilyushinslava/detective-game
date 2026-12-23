@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import type { Character } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
@@ -42,7 +43,9 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
   isHost,
   onOpenTvRemote,
   onExit,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <div className="flex flex-col gap-1.5 relative z-20 shrink-0">
     <div className="controller-header flex flex-col sm:flex-row sm:items-center border-b border-white/10 pb-1.5 sm:pb-2.5 gap-2">
       <div className="relative flex-1 min-w-0">
@@ -117,8 +120,8 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
               type="button"
               data-testid="secret-role-toggle-btn"
               aria-pressed={isPeekingCharacter}
-              aria-label={isPeekingCharacter ? 'Скрыть роль' : 'Показать роль'}
-              title={isPeekingCharacter ? 'Скрыть роль' : 'Показать роль'}
+              aria-label={isPeekingCharacter ? g.hideRole : g.showRole}
+              title={isPeekingCharacter ? g.hideRole : g.showRole}
               onClick={() => {
                 hapticSelection();
                 if (!isPeekingCharacter && roleHoldTip.isVisible) {
@@ -147,7 +150,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           >
             <span className="whitespace-normal break-words">{winConditionLabel}</span>
             <span className={isPeekingCharacter ? (isKiller ? 'text-rose-300' : 'text-blue-300') : 'text-zinc-400'}>
-              {isPeekingCharacter ? 'РАСКРЫТО' : 'СЕКРЕТНО'}
+              {isPeekingCharacter ? g.revealed : g.secret}
             </span>
           </div>
         </div>
@@ -158,8 +161,8 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
       <button
         type="button"
         onClick={onToggleLocalSfx}
-        aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
-        title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл (Mute)"}
+        aria-label={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOffMuted}
+        title={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOffMuted}
         className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
           isLocalSfxEnabled
             ? 'neo-button-law text-blue-100'
@@ -176,8 +179,8 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           hapticImpactLight();
           onOpenRules();
         }}
-        aria-label="Правила и роли"
-        title="Правила и роли"
+        aria-label={g.rulesAndRoles}
+        title={g.rulesAndRoles}
         className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-secondary text-zinc-100 flex items-center justify-center font-display font-bold text-base touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
       >
         ?
@@ -190,11 +193,11 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           hapticImpactLight();
           onOpenNotebook();
         }}
-        aria-label="Блокнот"
+        aria-label={g.notebook}
         className="h-11 min-w-[44px] min-h-[44px] rounded-neo-control justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
       >
         <Icons.Notebook />
-        <span className="hidden sm:inline">БЛОКНОТ</span>
+        <span className="hidden sm:inline">{g.notebookCaps}</span>
       </button>
 
       {/* Кнопка [ ТВ ] для Хоста */}
@@ -206,7 +209,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
             hapticImpactMedium();
             onOpenTvRemote();
           }}
-          title="ТВ Пульт Хоста"
+          title={g.hostTvRemote}
           className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
         >
           <UiIcons.Tv className="w-4 h-4" />
@@ -223,7 +226,7 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
           }}
           className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
         >
-          Выход
+          {g.exit}
         </button>
       )}
     </div>
@@ -240,3 +243,4 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
     )}
   </div>
 );
+};

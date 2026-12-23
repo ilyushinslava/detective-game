@@ -1,3 +1,6 @@
+import { localizeEvent } from "../i18n/events";
+import { ru } from "../i18n/ru";
+import { useTranslation } from "../i18n/context";
 import React, { useState } from 'react';
 import type { GameState } from '../types/game';
 import { ArchiveState } from './ui/ArchiveState';
@@ -35,7 +38,7 @@ const NON_CHARACTER_PHRASES = new Set([
   'Сдвиг колонки',
 ]);
 
-export function parseChronicleEntry(raw: string): ParsedChronicleEntry {
+export function parseChronicleEntry(raw: string, g = ru.gameplay): ParsedChronicleEntry {
   const trimmed = raw.trim();
   let roundTag: string | null = null;
   let body = trimmed;
@@ -47,38 +50,38 @@ export function parseChronicleEntry(raw: string): ParsedChronicleEntry {
   }
 
   let kind: ChronicleEventKind = 'system';
-  let kindLabel = 'ХОД';
+  let kindLabel = g.turn;
 
   if (/разоблач/i.test(body)) {
     kind = 'exposure';
-    kindLabel = 'РАЗОБЛАЧЕНИЕ';
+    kindLabel = g.exposure;
   } else if (/обвин/i.test(body) && !/сняты обвинения/i.test(body)) {
     kind = 'accusation';
-    kindLabel = 'ОБВИНЕНИЕ';
+    kindLabel = g.accusation;
   } else if (/ликвидац|устран|убит|похит|краж|добыч|конспирац|сменил облик|провал/i.test(trimmed)) {
     kind = 'elimination';
     kindLabel = /похит|краж|добыч/i.test(trimmed)
-      ? 'КРАЖА'
+      ? g.theft
       : /конспирац|облик/i.test(trimmed)
-        ? 'МАСКИРОВКА'
-        : 'УСТРАНЕНИЕ';
+        ? g.disguise
+        : g.elimination;
   } else if (/алиби|сняты обвинения|оправдан/i.test(trimmed)) {
     kind = 'alibi';
-    kindLabel = 'АЛИБИ';
+    kindLabel = g.alibi;
   } else if (/опрос|свидетел|радар/i.test(trimmed)) {
     kind = 'interrogation';
-    kindLabel = 'ОПРОС';
+    kindLabel = g.interview;
   } else if (/задерж|арест|пойман/i.test(trimmed)) {
     kind = 'arrest';
-    kindLabel = 'АРЕСТ';
+    kindLabel = g.arrest;
   } else if (/побед/i.test(body)) {
-    kindLabel = 'ПОБЕДА';
+    kindLabel = g.victory;
   } else if (/сдвиг|сдвинул|смена ряда|смена колонки|манёвр|маневр/i.test(trimmed)) {
     kind = 'shift';
-    kindLabel = 'СДВИГ';
+    kindLabel = g.shift;
   }
 
-  return { kind, kindLabel, roundTag, body };
+  return { kind, kindLabel, roundTag: roundTag && localizeEvent(roundTag, g), body: localizeEvent(body, g) };
 }
 
 const KIND_STYLES: Record<Exclude<ChronicleEventKind, "exposure" | "accusation">, { badge: string; border: string; name: string }> = {
@@ -162,7 +165,8 @@ export function ChronicleEntryRow({
   compact?: boolean;
   dense?: boolean;
 }) {
-  const parsed = parseChronicleEntry(entry);
+  const { t } = useTranslation();
+  const parsed = parseChronicleEntry(entry, t.gameplay);
   const style = KIND_STYLES[parsed.kind === "exposure" || parsed.kind === "accusation" ? "arrest" : parsed.kind];
   const turnBadge = parsed.roundTag ?? (stepNumber !== undefined ? `#${String(stepNumber).padStart(2, '0')}` : null);
 
@@ -220,27 +224,28 @@ export function CaseChronicle({ summary, buttonRef }: {
   summary: CaseSummary;
   buttonRef?: React.Ref<HTMLButtonElement>;
 }) {
+  const { t: { gameplay: g } } = useTranslation();
   const [open, setOpen] = useState(false);
   return (
     <div className="relative w-full max-w-2xl shrink-0">
       <button type="button" ref={buttonRef} aria-expanded={open} onClick={() => setOpen(!open)}
         className="neo-panel w-full min-h-[44px] rounded-neo-control flex items-center justify-between px-4 font-display uppercase tracking-wider text-sm sm:text-lg text-zinc-100 focus-visible:ring-2 focus-visible:ring-blue-600">
-        Хроника дела
+        {g.caseTimeline}
         <svg aria-hidden="true" width="18" height="18" viewBox="0 0 18 18" className={open ? 'rotate-180' : ''}>
           <path d="M3 12l6-6 6 6" fill="none" stroke="currentColor" strokeWidth="2" />
         </svg>
       </button>
       {open && (
-        <section aria-label="Итоги партии" className="neo-panel absolute bottom-full mb-1 w-full max-h-[55dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-background-panel p-2.5 sm:p-3.5 text-left text-sm sm:text-lg text-zinc-100 shadow-neo-tv-panel">
+        <section aria-label={g.matchSummary} className="neo-panel absolute bottom-full mb-1 w-full max-h-[55dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-background-panel p-2.5 sm:p-3.5 text-left text-sm sm:text-lg text-zinc-100 shadow-neo-tv-panel">
           <div className="flex justify-between gap-2 font-display uppercase pb-1.5 border-b border-white/10">
-            <span className="font-mono text-xs sm:text-sm text-blue-200 bg-blue-950/60 border border-blue-500/40 px-2 py-0.5 rounded-neo-badge">Ходов {summary.turns}</span>
-            <span className="font-mono text-xs sm:text-sm text-zinc-200 bg-background-surface border border-white/15 px-2 py-0.5 rounded-neo-badge">Выжило {summary.survivors}</span>
+            <span className="font-mono text-xs sm:text-sm text-blue-200 bg-blue-950/60 border border-blue-500/40 px-2 py-0.5 rounded-neo-badge">{g.turns} {summary.turns}</span>
+            <span className="font-mono text-xs sm:text-sm text-zinc-200 bg-background-surface border border-white/15 px-2 py-0.5 rounded-neo-badge">{g.survivors} {summary.survivors}</span>
           </div>
           {summary.events.length === 0 ? (
             <ArchiveState
               compact
               variant="empty"
-              title="Записей пока нет"
+              title={g.noEntriesYet}
               className="mt-2 py-3"
             />
           ) : (

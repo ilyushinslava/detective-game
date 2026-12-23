@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import { SPY_COLORS, type GameModeType, type SpyPlayer } from '../../types/game';
 import { GAME_MODES } from '../../constants/gameMeta';
@@ -28,7 +29,9 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
   detectiveScore,
   detectiveTarget,
   onOpenPause,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <div className="neo-panel flex flex-col items-stretch justify-between gap-2 px-2 py-2 sm:flex-row sm:items-center sm:gap-4 sm:px-neo-panel rounded-neo-panel border-t-2 border-t-rose-500/50 shrink-0 z-10">
     {/* Статусы и счета участников */}
     <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1 sm:justify-start sm:gap-5 lg:gap-7 min-w-0">
@@ -51,7 +54,7 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
             <div className="leading-tight">
               <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{killerRoleName}</span>
               <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-rose-400">
-                {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {mode === GAME_MODES.THIEF_HUNT ? 'УКРАДЕНО' : mode === GAME_MODES.LINE_UP ? 'ШТРАФОВ' : 'ЖЕРТВ'}</span>
+                {killerScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {killerTarget} {mode === GAME_MODES.THIEF_HUNT ? g.stolen : mode === GAME_MODES.LINE_UP ? g.penaltiesCaps : g.victimsCaps}</span>
               </span>
             </div>
           </div>
@@ -62,7 +65,7 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
               <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{detectiveRoleName}</span>
               {mode === GAME_MODES.LINE_UP && (
                 <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-blue-400">
-                  {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} ШТРАФОВ</span>
+                  {detectiveScore} <span className="text-xs sm:text-sm text-zinc-200 font-display font-bold uppercase tracking-wider">/ {detectiveTarget} {g.penaltiesCaps}</span>
                 </span>
               )}
             </div>
@@ -81,8 +84,9 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
         className="neo-btn neo-btn-secondary min-w-0 px-2 sm:px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wide sm:tracking-wider gap-1 sm:gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
       >
         <Icons.Settings />
-        <span>МЕНЮ ПАУЗЫ [ESC]</span>
+        <span>{g.pauseMenuEsc}</span>
       </Button>
     </div>
   </div>
 );
+};

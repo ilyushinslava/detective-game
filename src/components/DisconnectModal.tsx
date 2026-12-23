@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
@@ -11,6 +12,7 @@ export const DisconnectModal: React.FC<DisconnectModalProps> = ({
   isOpen,
   onExitToMenu,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <Modal
       isOpen={isOpen}
@@ -27,11 +29,11 @@ export const DisconnectModal: React.FC<DisconnectModalProps> = ({
       </div>
 
       <h2 className="text-xl font-black uppercase tracking-wider text-zinc-100 mb-2">
-        Соперник покинул игру
+        {g.opponentLeftTheGame}
       </h2>
 
       <p className="text-xs text-zinc-400 mb-6 leading-relaxed">
-        Связь потеряна. Партия завершена.
+        {g.connectionLostMatchOver}
       </p>
 
       <Button
@@ -40,7 +42,7 @@ export const DisconnectModal: React.FC<DisconnectModalProps> = ({
         onClick={onExitToMenu}
         className="uppercase tracking-wider font-black text-xs h-12"
       >
-        В главное меню
+        {g.mainMenu}
       </Button>
     </Modal>
   );

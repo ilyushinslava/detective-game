@@ -137,8 +137,6 @@ export default defineConfig(({ mode }) => {
       resolveDependencies: (_filename, deps) => {
         return deps.filter(
           (dep) =>
-            !dep.includes('tv-display') &&
-            !dep.includes('tv-controller') &&
             !dep.includes('vendor-qr-scanner') &&
             !dep.includes('RulesModal') &&
             !dep.includes('TutorialScreen') &&
@@ -168,18 +166,7 @@ export default defineConfig(({ mode }) => {
           if (id.includes('node_modules/html5-qrcode')) {
             return 'vendor-qr-scanner';
           }
-          if (
-            id.includes('node_modules/qrcode.react') ||
-            id.includes('src/components/tv/')
-          ) {
-            return 'tv-display';
-          }
-          if (
-            id.includes('src/components/controller/') &&
-            !id.includes('DetectiveNotebookModal')
-          ) {
-            return 'tv-controller';
-          }
+          // Keep the lazy TV and controller entries independent. Rollup extracts shared modules.
           if (id.includes('src/components/ui/Icons') || id.includes('src/components/ui/ActionIcons')) {
             return 'icons';
           }

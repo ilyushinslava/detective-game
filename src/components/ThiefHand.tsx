@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import { ALL_CHARACTERS } from "../constants/characters";
 import { ArchiveState } from "./ui/ArchiveState";
@@ -36,6 +37,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
   onFastDisguise,
   characterImages,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const canView = isThiefTurn;
 
   // Безопасный список карт
@@ -44,7 +46,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
     const num = id?.replace("c", "").padStart(2, "0") ?? "--";
     return {
       id,
-      name: char?.name ?? id ?? "Неизвестный",
+      name: char?.name ?? id ?? g.unknown,
       num,
     };
   });
@@ -57,18 +59,18 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
       <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-dashed border-white/15">
         <span className="inline-flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-rose-200">
           <MaskIcon className="w-4 h-4 text-rose-400 shrink-0" />
-          <span>Маски вора</span>
+          <span>{g.thiefSMasks}</span>
         </span>
         {canView ? (
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-200 bg-background-surface px-2 py-0.5 rounded border border-rose-600/45 shrink-0">
-            {validCards.length} карт
+            {validCards.length} {g.cards}
           </span>
         ) : (
           <span
             data-testid="thief-closed-badge"
             className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300 bg-background-surface px-2 py-1 rounded border border-white/15 shrink-0"
           >
-            Закрыто (чужой ход)
+            {g.lockedOpponentSTurn}
           </span>
         )}
       </div>
@@ -79,13 +81,13 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
             compact
             variant="empty"
             tone="threat"
-            title="Маски закончились"
-            description="В руке больше нет доступных карт конспирации."
+            title={g.outOfMasks}
+            description={g.noDisguiseCardsLeftInYourHand}
           />
         ) : (
         <div>
           <div className="text-[11px] text-zinc-300 mb-3 font-mono uppercase tracking-wider">
-            Нажмите на карту, чтобы применить действие «Конспирация»:
+            {g.tapACardToUseDisguise}
           </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {validCards.map((card) => {
@@ -115,7 +117,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
                   {/* Основное поле карточки с двойной чернильной рамкой */}
                   <div className="neo-clue-body">
                     <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-rose-300">
-                      <span>Маска</span>
+                      <span>{g.mask}</span>
                       <span className="sr-only">{charNum}</span>
                     </div>
 
@@ -135,7 +137,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
                     </div>
 
                     <div className="relative z-10 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-rose-300 group-hover:text-rose-200">
-                      <span>Сменить маску</span>
+                      <span>{g.changeMask}</span>
                       <SwapIcon />
                     </div>
                   </div>

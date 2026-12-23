@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TIMINGS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import type { GameModeType, GameState, Role, ShiftPayload } from "../types/game";
@@ -43,6 +44,7 @@ export function useTvPartySession({
   clearLatestUnlockedAchievement,
   onCleanupMultiplayerRef,
 }: UseTvPartySessionParams) {
+  const { t: { gameplay: g } } = useTranslation();
   const [activeClientType, setActiveClientType] = useState<string | undefined>(clientTypeParam);
   const [activeRoomParam, setActiveRoomParam] = useState<string | null>(roomParam);
   const [activeTargetRoomParam, setActiveTargetRoomParam] = useState<string | null>(targetRoomParam);
@@ -150,7 +152,7 @@ export function useTvPartySession({
           "crime_city_last_room",
           JSON.stringify({
             roomCode: tvRoomCode,
-            playerName: profileNickname || "Агент",
+            playerName: profileNickname || g.agent,
             savedAt: Date.now(),
           })
         );
@@ -225,7 +227,7 @@ export function useTvPartySession({
           "crime_city_last_room",
           JSON.stringify({
             roomCode: tvRoomCode,
-            playerName: profileNickname || "Агент",
+            playerName: profileNickname || g.agent,
             savedAt: Date.now(),
           })
         );
@@ -255,7 +257,7 @@ export function useTvPartySession({
         setIsTvHostReconnecting(data?.tvReconnecting === true);
         if (data?.hasTvDisplay === false && !data.tvReconnecting &&
             (data.status ?? controllerRoomStatusRef.current) !== "PLAYING") {
-          handleLeaveControllerLobby("ТВ-хост отключился");
+          handleLeaveControllerLobby(g.tvHostDisconnected);
         }
       });
 
@@ -263,17 +265,17 @@ export function useTvPartySession({
         if (action?.type === "TV_DISCONNECTED") {
           if (controllerRoomStatusRef.current !== "PLAYING") {
             console.warn("[Controller] TV host disconnected event received");
-            handleLeaveControllerLobby("ТВ-хост отключился");
+            handleLeaveControllerLobby(g.tvHostDisconnected);
           }
         } else if (action?.type === "ERROR") {
           const notices: Record<string, string> = {
-            ROOM_NOT_FOUND: "Комната не найдена. Проверьте код приглашения на ТВ.",
-            ROOM_FULL: "Комната заполнена. Повторите вход, когда освободится место.",
-            ROOM_IN_PROGRESS: "Матч уже начался. Дождитесь возврата в лобби.",
-            TV_LOBBY_UNAVAILABLE: "ТВ восстанавливает связь. Повторите вход, когда он подключится.",
-            TV_LOBBY_CLOSED: "ТВ-хост отключился. Подключитесь по новому приглашению.",
-            UNAUTHORIZED_SESSION: "Сессия истекла. Подключитесь заново по приглашению с ТВ.",
-            SESSION_CONFLICT: "Подключитесь заново по приглашению с ТВ.",
+            ROOM_NOT_FOUND: g.roomNotFoundCheckTheInvitationCode,
+            ROOM_FULL: g.roomFullTryAgainWhenASpot,
+            ROOM_IN_PROGRESS: g.matchAlreadyStartedWaitForTheLobby,
+            TV_LOBBY_UNAVAILABLE: g.tvReconnectingTryAgainOnceItS,
+            TV_LOBBY_CLOSED: g.tvHostDisconnectedJoinWithANew,
+            UNAUTHORIZED_SESSION: g.sessionExpiredRejoinUsingTheTvInvitation,
+            SESSION_CONFLICT: g.rejoinUsingTheTvInvitation,
           };
           const notice = notices[action.message ?? action.error];
           if (typeof notice === "string") handleLeaveControllerLobby(notice);
@@ -286,7 +288,7 @@ export function useTvPartySession({
           setIsControllerReconnecting(true);
           setTvReconnectAttempt(state.attempt);
         } else if (!state.isConnected && state.attempt >= state.maxAttempts) {
-          handleLeaveControllerLobby("Сервер недоступен. Проверьте связь и попробуйте подключиться снова.");
+          handleLeaveControllerLobby(g.serverUnavailableCheckYourConnectionAndTry);
         }
       });
 
@@ -324,7 +326,7 @@ export function useTvPartySession({
         }
       });
 
-      partyService.connect(tvRoomCode, profileNickname || "Агент", false, "MANIAC_VS_OPERATIVE", controllerClientId || undefined, "CONTROLLER");
+      partyService.connect(tvRoomCode, profileNickname || g.agent, false, "MANIAC_VS_OPERATIVE", controllerClientId || undefined, "CONTROLLER");
 
       return () => {
         unsubRoomStatus();
@@ -367,10 +369,10 @@ export function useTvPartySession({
       setTvConnectionFailure(message);
     };
     const gatewayFailure = (preserveCredentials = false) => fail(
-      "Шлюз недоступен. Попробуйте переподключиться, выберите другой шлюз (?gateway=…) или создайте комнату заново.",
+      g.gatewayUnavailableReconnectChooseAnotherGatewayGateway,
       preserveCredentials
     );
-    const missingCode = () => fail("Сервер не прислал код Морзе. Вернитесь в меню и создайте комнату заново.");
+    const missingCode = () => fail(g.noMorseCodeReceivedReturnToThe);
     // Открытый сокет с PONG ещё не подтверждает выдачу кода комнаты.
     let codeTimer = setTimeout(missingCode, 15_000);
     const unsubWaking = partyService.subscribe("gatewayWaking", (waking: boolean) => {
@@ -396,7 +398,7 @@ export function useTvPartySession({
         clearTimeout(codeTimer);
         setIsTvOffline(true);
         setIsTvDisconnected(true);
-        setTvConnectionFailure("Нет подключения к Wi-Fi. Проверьте сеть и нажмите «Переподключиться».");
+        setTvConnectionFailure(g.noWiFiConnectionCheckYourNetwork);
         return;
       }
       setIsTvOffline(false);
@@ -464,7 +466,7 @@ export function useTvPartySession({
 
     const unsubAction = partyService.subscribe("action", (action: any) => {
       if (action?.type === "ERROR") {
-        fail("Не удалось открыть ТВ-сессию. Вернитесь в меню и создайте комнату заново.");
+        fail(g.couldnTOpenTvSessionReturnTo);
       } else if (action?.type === "TURN_TIMER_PAUSED" || action?.type === "TURN_TIMER_RESUMED") {
         setTvTurnDeadline(action.type === "TURN_TIMER_PAUSED" ? null : Date.now() + action.remainingMs);
       } else if (action?.type === "LINE_PREVIEW") {
@@ -529,7 +531,7 @@ export function useTvPartySession({
           "crime_city_last_room",
           JSON.stringify({
             roomCode: tvRoomCode,
-            playerName: profileNickname || "Агент",
+            playerName: profileNickname || g.agent,
             savedAt: Date.now(),
           })
         );

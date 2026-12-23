@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion";
 import type { GameState } from "../../types/game";
@@ -42,6 +43,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   onReset,
   isOpponentConnected,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const liveSeconds = useGameTimerDisplay();
   const displaySeconds = secondsElapsed !== undefined ? secondsElapsed : liveSeconds;
@@ -50,9 +52,9 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   const phaseLabel =
     gameState.winner === null
       ? gameState.phase === "SHIFT"
-        ? "Сдвиг"
+        ? g.shiftLabel
         : gameState.phase === "ACTION"
-          ? "Действие"
+          ? g.action
           : null
       : null;
 
@@ -63,8 +65,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           type="button"
           onClick={() => setIsMenuOpen(true)}
           className={headerTarget}
-          aria-label="Пауза и меню"
-          title="Пауза и меню"
+          aria-label={g.pauseAndMenu}
+          title={g.pauseAndMenu}
         >
           <span className={iconFace}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -77,8 +79,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           type="button"
           onClick={() => setIsNotebookOpen?.(true)}
           className={headerTarget}
-          aria-label="Блокнот"
-          title="Блокнот"
+          aria-label={g.notebook}
+          title={g.notebook}
         >
           <span className={iconFace}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -91,8 +93,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenRules}
-            aria-label="Правила и роли"
-            title="Правила и роли"
+            aria-label={g.rulesAndRoles}
+            title={g.rulesAndRoles}
             className={headerTarget}
           >
             <span className={iconFace}>
@@ -110,15 +112,15 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           const turnTitle =
             gameState.winner !== null
               ? gameState.winner === "KILLER"
-                ? "ПОБЕДА КРИМИНАЛА"
-                : "ПОБЕДА ЗАКОНА"
+                ? g.crimeWins
+                : g.lawWinsCaps
               : gameState.opponent === "ONLINE"
                 ? isHumanTurn
-                  ? "ВАШ ХОД"
-                  : "ХОД ВРАГА"
-                : currentRoleName.toUpperCase().startsWith("ХОД ")
+                  ? g.yourTurn
+                  : g.enemyTurn
+                : currentRoleName.toUpperCase().startsWith(g.turnCaps)
                   ? currentRoleName.toUpperCase()
-                  : `ХОД: ${currentRoleName.toUpperCase()}`;
+                  : g.turnName(currentRoleName.toUpperCase());
 
           return (
             <div
@@ -133,8 +135,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                 {isOnline && (
                   <span
                     role="img"
-                    aria-label={isConnected ? "В сети" : "Переподключение"}
-                    title={isConnected ? "В сети" : "Переподключение"}
+                    aria-label={isConnected ? g.onlineLabel : g.reconnectingLabel}
+                    title={isConnected ? g.onlineLabel : g.reconnectingLabel}
                     className={`w-2 h-2 rounded-full shrink-0 ${
                       isConnected
                         ? "bg-emerald-400"
@@ -216,8 +218,8 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
             setUnreadLogCount(0);
           }}
           className={`${headerTarget} landscape:hidden match-header-log-btn`}
-          aria-label="Журнал событий"
-          title="Журнал событий"
+          aria-label={g.eventLogLabel}
+          title={g.eventLogLabel}
         >
           <span className={iconFace}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 md:w-5 md:h-5">
@@ -237,15 +239,15 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           type="button"
           onClick={onReset}
           className={headerTarget}
-          aria-label="Перезапустить партию"
-          title="Перезапустить партию"
+          aria-label={g.restartMatch}
+          title={g.restartMatch}
         >
           <span className={`${headerFace} h-9 min-w-9 sm:h-11 sm:min-w-11 px-2 sm:px-3 text-zinc-200 uppercase tracking-wider gap-1.5`}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />
             </svg>
-            <span className="hidden md:inline">Заново</span>
+            <span className="hidden md:inline">{g.restartLabel}</span>
           </span>
         </button>
       </div>

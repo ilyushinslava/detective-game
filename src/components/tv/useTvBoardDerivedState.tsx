@@ -1,3 +1,5 @@
+import { ru } from "../../i18n/ru";
+import { useTranslation } from "../../i18n/context";
 import React, { useMemo } from 'react';
 import {
   BOARD_GRID_SIZE,
@@ -26,6 +28,7 @@ export function useTvBoardDerivedState({
   selectedLine,
   activeSuspenseClimax,
 }: UseTvBoardDerivedStateParams) {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const isSecretService = gameState?.mode === GAME_MODES.SECRET_SERVICE;
   const spies = gameState?.spies || [];
   const activeSpyIndex = gameState?.activeSpyIndex ?? 0;
@@ -55,18 +58,18 @@ export function useTvBoardDerivedState({
   }
 
   const activeTurnName = useMemo(() => {
-    if (isSecretService) return activeSpy?.name || 'Агент';
-    return isKillerTurn ? getKillerRoleName(gameState?.mode) : getDetectiveRoleName(gameState?.mode);
-  }, [isSecretService, activeSpy, gameState?.mode, isKillerTurn]);
+    if (isSecretService) return activeSpy?.name || g.agent;
+    return isKillerTurn ? getKillerRoleName(gameState?.mode, lang) : getDetectiveRoleName(gameState?.mode, lang);
+  }, [g, isSecretService, activeSpy, gameState?.mode, isKillerTurn]);
 
-  const killerRoleName = getKillerRoleName(gameState?.mode);
-  const detectiveRoleName = getDetectiveRoleName(gameState?.mode);
+  const killerRoleName = getKillerRoleName(gameState?.mode, lang);
+  const detectiveRoleName = getDetectiveRoleName(gameState?.mode, lang);
 
   const boardSize = gameState?.board?.length || BOARD_GRID_SIZE;
   const flatCards = useMemo(() => gameState?.board?.flat() ?? [], [gameState?.board]);
 
   const log = gameState?.log ?? [];
-  const initialLogCount = log[1] === "Раунд 1: Первый ход." ? 2 : 0;
+  const initialLogCount = log[1] === ru.gameplay.round1FirstTurn ? 2 : 0;
   const logEntriesCount = log.length - initialLogCount;
   const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
 
@@ -126,40 +129,40 @@ export function useTvBoardDerivedState({
     if (gameState?.mode === 'THIEF_HUNT') {
       if (isKillerTurn) {
         return [
-          { name: 'КРАЖА', desc: 'Кража трофея у соседа в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Rob className="w-3.5 h-3.5 text-amber-400" />, tone: 'amber' as const },
-          { name: 'КОНСПИРАЦИЯ', desc: 'Смена маскировки на новую', badge: 'ДОСТУПНО', icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
+          { name: g.theft, desc: g.stealATrophyFromANeighborIn, badge: g.available, icon: <ActionIcons.Rob className="w-3.5 h-3.5 text-amber-400" />, tone: 'amber' as const },
+          { name: g.disguiseCaps, desc: g.switchToANewDisguise, badge: g.available, icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
         ];
       }
       return [
-        { name: 'ВЫЗОВ ПАТРУЛЯ', desc: 'Заменить патрульного. Грабитель получит 1 сокровище', badge: 'ДОСТУПНО', icon: <ActionIcons.Patrol className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ЗАДЕРЖАНИЕ', desc: 'Поимка грабителя с поличным', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: g.callPatrolCaps, desc: g.replaceAnOfficerTheThiefGets1, badge: g.available, icon: <ActionIcons.Patrol className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: g.arrestCaps, desc: g.catchTheThiefRedHanded, badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
       ];
     }
     if (gameState?.mode === 'SECRET_SERVICE') {
       return [
-        { name: 'РАЗОБЛАЧЕНИЕ', desc: 'Проверка принадлежности к спецслужбам', badge: 'ДОСТУПНО', icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
-        { name: 'ОПРОС СВИДЕТЕЛЕЙ', desc: 'Сбор агентурных данных в секторе', badge: 'ДОСТУПНО', icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ЗАЧИСТКА', desc: 'Устранение раскрытого агента', badge: 'ДОСТУПНО', icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
+        { name: g.exposure, desc: g.checkForIntelligenceTies, badge: g.available, icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
+        { name: g.interviewWitnesses, desc: g.gatherIntelInTheSector, badge: g.available, icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: g.cleanupCaps, desc: g.eliminateAnExposedAgent, badge: g.available, icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
       ];
     }
     if (gameState?.mode === 'LINE_UP') {
       return [
-        { name: 'ВОПРОС', desc: 'Выяснение примет подозреваемого', badge: 'ДОСТУПНО', icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-        { name: 'ОБВИНЕНИЕ', desc: 'Назвать тайную личность соперника', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: g.questionCaps, desc: g.identifyTheSuspectSFeatures, badge: g.available, icon: <ActionIcons.Interrogate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+        { name: g.accusation, desc: g.nameYourOpponentSSecretIdentity, badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
       ];
     }
     if (isKillerTurn) {
       return [
-        { name: 'ЛИКВИДАЦИЯ', desc: 'Устранение цели в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
-        { name: 'ЗАЧИСТКА', desc: 'Сбор выбывших в конце поля', badge: 'ДОСТУПНО', icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
-        { name: 'КОНСПИРАЦИЯ', desc: 'Смена тайной личности', badge: 'ДОСТУПНО', icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
+        { name: g.eliminateCaps, desc: g.eliminateATargetInThe33, badge: g.available, icon: <ActionIcons.Kill className="w-3.5 h-3.5 text-rose-400" />, tone: 'red' as const },
+        { name: g.cleanupCaps, desc: g.moveEliminatedCharactersToTheEndOf, badge: g.available, icon: <ActionIcons.Cleanup className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
+        { name: g.disguiseCaps, desc: g.changeSecretIdentity, badge: g.available, icon: <ActionIcons.Disguise className="w-3.5 h-3.5 text-zinc-300" />, tone: 'neutral' as const },
       ];
     }
     return [
-      { name: 'ПРОВЕРКА АЛИБИ', desc: 'Опрос свидетеля в радиусе 3×3', badge: 'ДОСТУПНО', icon: <ActionIcons.Exonerate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
-      { name: 'ЗАДЕРЖАНИЕ', desc: 'Задержание подозреваемого маньяка', badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+      { name: g.checkAlibiCaps, desc: g.interviewAWitnessInThe33, badge: g.available, icon: <ActionIcons.Exonerate className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
+      { name: g.arrestCaps, desc: g.arrestTheSuspectedManiac, badge: '', icon: <ActionIcons.Arrest className="w-3.5 h-3.5 text-blue-400" />, tone: 'blue' as const },
     ];
-  }, [gameState?.mode, isKillerTurn]);
+  }, [g, gameState?.mode, isKillerTurn]);
 
   return {
     isSecretService,

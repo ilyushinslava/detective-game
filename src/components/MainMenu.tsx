@@ -1,3 +1,4 @@
+import { LegalModal } from "./legal/LegalModal";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { GameModeType, OpponentType, Role } from "../types/game";
@@ -15,7 +16,6 @@ import { LiquidBackground } from "./ui/LiquidBackground";
 import { NetworkAlert, TablesScreen } from "./TablesScreen";
 import { ScreenFallback } from "./ui/ScreenFallback";
 const ProfileScreen = lazy(() => import("./ProfileScreen").then((m) => ({ default: m.ProfileScreen })));
-const LegalModal = lazy(() => import("./legal/LegalModal").then((m) => ({ default: m.LegalModal })));
 import {
   CreateRoomModal,
   LobbyWaitingModal,
@@ -526,9 +526,7 @@ export const MainMenu = ({
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
 
       {isLegalModalOpen && (
-        <Suspense fallback={null}>
-          <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
-        </Suspense>
+        <LegalModal isOpen={isLegalModalOpen} onClose={() => setIsLegalModalOpen(false)} />
       )}
     </div>
   );

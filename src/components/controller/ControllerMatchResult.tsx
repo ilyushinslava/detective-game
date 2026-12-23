@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import type { Character, GameState } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { getDetectiveRoleName, getKillerRoleName } from '../../constants/gameMeta';
@@ -18,6 +19,7 @@ interface ControllerMatchResultProps extends Pick<MobileControllerViewProps, 'on
 export function ControllerMatchResult({
   gameState, isWinner, isKiller, myCharacter, roleName, onDispatchAction, onExit, isHost,
 }: ControllerMatchResultProps) {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const flatCards = gameState.board.flat();
   const finalists = getSpyFinalists(gameState);
   const opponentSpy = isWinner ? finalists.opponentSpy : finalists.winningSpy;
@@ -46,7 +48,7 @@ export function ControllerMatchResult({
             }`}
           />
           <span className="text-xs font-mono uppercase tracking-wider text-zinc-300 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">
-            {isWinner ? 'ДЕЛО ЗАКРЫТО В ВАШУ ПОЛЬЗУ' : 'ДЕЛО ЗАКРЫТО НЕ В ВАШУ ПОЛЬЗУ'}
+            {isWinner ? g.caseClosedInYourFavor : g.caseClosedAgainstYou}
           </span>
         </div>
         {onExit && (
@@ -58,7 +60,7 @@ export function ControllerMatchResult({
             }}
             className="text-xs !h-11 px-2 text-zinc-400 hover:text-white shrink-0 whitespace-nowrap"
           >
-            В МЕНЮ
+            {g.menu}
           </Button>
         )}
       </div>
@@ -76,14 +78,14 @@ export function ControllerMatchResult({
               isWinner ? 'text-blue-300' : 'text-rose-300'
             }`}
           >
-            ИТОГИ РАССЛЕДОВАНИЯ
+            {g.investigationResults}
           </div>
           <h2
             className={`text-2xl sm:text-3xl font-black uppercase tracking-wider font-display ${
               isWinner ? 'text-blue-400' : 'text-rose-400'
             }`}
           >
-            {isWinner ? 'ВАША ПОБЕДА' : 'ВАШЕ ПОРАЖЕНИЕ'}
+            {isWinner ? g.youWin : g.youLose}
           </h2>
         </div>
 
@@ -94,10 +96,10 @@ export function ControllerMatchResult({
             } ${isWinner ? (isKiller ? 'ring-1 ring-rose-400/45' : 'ring-1 ring-blue-400/45') : ''}`}
           >
             <div className="w-full flex items-center justify-between gap-1 mb-1.5 min-w-0">
-              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">ВЫ</span>
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">{g.you}</span>
               {isWinner && (
                 <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase shrink-0 whitespace-nowrap ${isKiller ? 'bg-rose-600 text-white' : 'bg-blue-600 text-white'}`}>
-                  ПОБЕДА
+                  {g.victory}
                 </span>
               )}
             </div>
@@ -105,10 +107,10 @@ export function ControllerMatchResult({
               {myPortraitUrl ? (
                 <img src={myPortraitUrl} alt={myCharacter?.name || ''} className={`w-full h-full object-cover object-top ${!isWinner ? 'grayscale opacity-75' : ''}`} />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
+                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">{g.photo}</div>
               )}
             </div>
-            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={myCharacter?.name || 'Персонаж'}>{myCharacter?.name || 'Персонаж'}</div>
+            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={myCharacter?.name || g.character}>{myCharacter?.name || g.character}</div>
             <div className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full whitespace-normal break-words" title={roleName}>{roleName}</div>
           </div>
 
@@ -118,10 +120,10 @@ export function ControllerMatchResult({
             } ${!isWinner ? (isKiller ? 'ring-1 ring-blue-400/45' : 'ring-1 ring-rose-400/45') : ''}`}
           >
             <div className="w-full flex items-center justify-between gap-1 mb-1.5 min-w-0">
-              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">ОППОНЕНТ</span>
+              <span className="text-[11px] font-mono uppercase text-zinc-400 font-bold whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">{g.opponentCaps}</span>
               {!isWinner && (
                 <span className={`px-1.5 py-0.5 rounded-neo-badge font-display text-[11px] font-black uppercase shrink-0 whitespace-nowrap ${isKiller ? 'bg-blue-600 text-white' : 'bg-rose-600 text-white'}`}>
-                  ПОБЕДА
+                  {g.victory}
                 </span>
               )}
             </div>
@@ -129,15 +131,15 @@ export function ControllerMatchResult({
               {opponentPortraitUrl ? (
                 <img src={opponentPortraitUrl} alt={opponentCharacter?.name || ''} className={`w-full h-full object-cover object-top ${isWinner ? 'grayscale opacity-75' : ''}`} />
               ) : (
-                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">ФОТО</div>
+                <div className="w-full h-full flex items-center justify-center text-xs text-zinc-500 font-mono">{g.photo}</div>
               )}
             </div>
-            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={opponentCharacter?.name || 'Секретная роль'}>{opponentCharacter?.name || 'Секретная роль'}</div>
+            <div className="text-xs font-bold text-white leading-tight w-full whitespace-normal break-words" title={opponentCharacter?.name || g.secretRole}>{opponentCharacter?.name || g.secretRole}</div>
             <div
               className="text-xs font-mono text-zinc-400 leading-tight mt-0.5 w-full whitespace-normal break-words"
-              title={opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode))}
+              title={opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode, lang) : getKillerRoleName(gameState.mode, lang))}
             >
-              {opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode) : getKillerRoleName(gameState.mode))}
+              {opponentSpy?.name ?? (isKiller ? getDetectiveRoleName(gameState.mode, lang) : getKillerRoleName(gameState.mode, lang))}
             </div>
           </div>
         </div>
@@ -159,7 +161,7 @@ export function ControllerMatchResult({
                 }}
                 className="h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider"
               >
-                СМЕНИТЬ РОЛИ
+                {g.swapRoles}
               </Button>
               <Button
                 variant="primary"
@@ -172,7 +174,7 @@ export function ControllerMatchResult({
                 }}
                 className="h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider"
               >
-                ТЕ ЖЕ РОЛИ
+                {g.sameRoles}
               </Button>
             </div>
             <Button
@@ -183,14 +185,14 @@ export function ControllerMatchResult({
               }}
               className="w-full h-11 min-h-[44px] rounded-neo-control text-xs font-bold uppercase tracking-wider text-zinc-200 border-white/15 hover:text-white"
             >
-              В ТВ-ЛОББИ
+              {g.tvLobby}
             </Button>
           </div>
         ) : (
           <div className="neo-clearance-tag neo-clearance-tag--law w-full">
             <div className="neo-clearance-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 p-3 text-center text-xs text-zinc-300 font-sans flex items-center justify-center">
-              <span>Ожидание решения хоста по реваншу...</span>
+              <span>{g.waitingForTheHostSRematchDecision}</span>
             </div>
           </div>
         )}

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
@@ -83,6 +84,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   isHost = false,
   isTvParty = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   void isTvParty;
 
   // Удержание экрана активным на мобильном устройстве (Wake Lock API)
@@ -640,7 +642,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
             >
               <span aria-hidden="true" className="size-2 rounded-full bg-[#2563EB]" />
               <span className="font-display text-xs font-black uppercase tracking-[0.2em] text-blue-100">
-                ТВОЙ ХОД
+                {g.yourTurnCaps}
               </span>
             </motion.div>
           </motion.div>

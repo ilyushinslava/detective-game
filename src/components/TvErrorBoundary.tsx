@@ -1,3 +1,5 @@
+import { I18nContext } from "../i18n/context";
+import { ru } from "../i18n/ru";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { GAME_CONFIG } from "../config/gameConfig";
@@ -22,6 +24,8 @@ export class TvErrorBoundary extends Component<
   TvErrorBoundaryProps,
   TvErrorBoundaryState
 > {
+  static contextType = I18nContext;
+  declare context: React.ContextType<typeof I18nContext>;
   private timerId: number | null = null;
 
   constructor(props: TvErrorBoundaryProps) {
@@ -131,6 +135,7 @@ export class TvErrorBoundary extends Component<
   };
 
   render(): ReactNode {
+    const g = this.context?.t.gameplay ?? ru.gameplay;
     if (!this.state.hasError) {
       return this.props.children;
     }
@@ -139,7 +144,7 @@ export class TvErrorBoundary extends Component<
       return this.props.fallback(this.state.error, this.handleManualReset);
     }
 
-    const errorMessage = "Произошёл внутренний сбой приложения. Автоматическая перезагрузка восстановит работу.";
+    const errorMessage = g.theAppEncounteredAnErrorItWill;
     const totalSeconds = this.props.autoReloadSeconds ?? 5;
     const progressPercent = Math.max(0, Math.min(100, (this.state.countdown / totalSeconds) * 100));
 
@@ -163,20 +168,20 @@ export class TvErrorBoundary extends Component<
             <div className="flex items-center gap-2 px-3 py-1.5">
               <span className="w-2 h-2 rounded-full bg-rose-500" />
               <span className="text-[11px] sm:text-xs font-mono font-bold tracking-widest uppercase text-rose-300">
-                СИСТЕМНЫЙ СБОЙ • АВАРИЙНЫЙ РЕЖИМ
+                {g.systemFailureSafeMode}
               </span>
             </div>
           </div>
 
           {/* Акцидентный заголовок */}
           <h1 className="font-display font-black text-2xl sm:text-4xl 2xl:text-5xl text-rose-500 tracking-wider uppercase">
-            КРИТИЧЕСКАЯ ОШИБКА СИСТЕМЫ
+            {g.criticalSystemError}
           </h1>
 
           {/* Контейнер вывода текста ошибки приглушенным моноширинным шрифтом */}
           <div className="neo-dossier-folder neo-dossier-folder--threat flex-col w-full p-4 sm:p-5">
             <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5 text-left flex items-center justify-between">
-              <span>ПРОТОКОЛ ИСКЛЮЧЕНИЯ:</span>
+              <span>{g.exceptionReport}</span>
               <span className="text-rose-400 font-bold">FATAL_EXCEPTION</span>
             </div>
             <pre className="font-mono text-xs sm:text-sm text-zinc-300 text-left whitespace-pre-wrap break-words leading-relaxed max-h-48 overflow-y-auto">
@@ -187,11 +192,11 @@ export class TvErrorBoundary extends Component<
           {/* Таймер автоматической перезагрузки */}
           <div className="flex flex-col items-center space-y-2 pt-1">
             <div className="font-mono text-xs sm:text-sm text-rose-400/90 tracking-widest uppercase flex items-center gap-2">
-              <span>АВТОМАТИЧЕСКАЯ ПЕРЕЗАГРУЗКА ЧЕРЕЗ</span>
+              <span>{g.automaticReloadIn}</span>
               <span className="inline-block min-w-[1.5rem] font-black text-rose-300 text-base tabular-nums">
                 {this.state.countdown}
               </span>
-              <span>СЕК...</span>
+              <span>{g.secCaps}</span>
             </div>
 
             {/* Полоса прогресса отсчета */}
@@ -210,7 +215,7 @@ export class TvErrorBoundary extends Component<
               onClick={this.handleManualReset}
               className="min-h-[44px] px-6 py-2.5 rounded-lg border border-rose-500/50 bg-rose-950/50 hover:bg-rose-900/60 active:scale-95 text-rose-200 font-mono text-xs uppercase tracking-widest transition-[transform,background-color,border-color,color] duration-200 focus:outline-none focus:ring-2 focus:ring-rose-500 cursor-pointer"
             >
-              ПЕРЕЗАГРУЗИТЬ СЕЙЧАС
+              {g.reloadNow}
             </button>
           </div>
         </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import type { LastShift } from '../../types/game';
@@ -21,7 +22,9 @@ interface TvBoardStageBannersProps {
 export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
   currentBanner,
   showRejectNotice,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <>
     {/* 10-foot Режиссёрский событийный баннер над полем */}
     <AnimatePresence>
@@ -108,7 +111,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
                 <Icons.AlertCircle />
               </span>
               <span className="font-display text-base sm:text-lg 2xl:text-xl uppercase tracking-wider leading-snug whitespace-normal break-words">
-                Действие отклонено
+                {g.actionRejectedLabel}
               </span>
             </div>
           </div>
@@ -117,6 +120,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
     </AnimatePresence>
   </>
 );
+};
 
 interface TvBoardGridOverlaysProps {
   activeSuspenseClimax: SuspenseClimaxState | null;

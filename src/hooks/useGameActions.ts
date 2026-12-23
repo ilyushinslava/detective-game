@@ -1,3 +1,5 @@
+import { ru } from "../i18n/ru";
+import { useTranslation } from "../i18n/context";
 import { DEFAULT_MAX_TURNS, MANIAC_ESCAPE_MIN_CARDS, spyGoal } from "../constants/gameRules";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { useRef, useMemo, useEffect, type Dispatch, type SetStateAction } from "react";
@@ -20,24 +22,24 @@ export interface ActionDescriptor {
 
 export function getAvailableActionDescriptors(
   gameState: GameState,
-  role: Role
+  role: Role, g = ru.gameplay
 ): ActionDescriptor[] {
   if (!gameState) return [];
-  const cleanup: ActionDescriptor[] = [{ id: "CLEANUP", label: "Зачистка", icon: "[CLEAR]" }];
+  const cleanup: ActionDescriptor[] = [{ id: "CLEANUP", label: g.cleanup, icon: "[CLEAR]" }];
   const isKiller = role === "KILLER";
   const isSecretService = gameState.mode === "SECRET_SERVICE";
 
   if (gameState.mode === "LINE_UP") {
     return [
-      { id: "DUEL_ASK_QUESTION", label: "Вопрос", icon: "[?]" },
-      { id: "DUEL_ACCUSE", label: "Обвинение", icon: "[TARGET]", isRed: true, requiresTarget: true },
+      { id: "DUEL_ASK_QUESTION", label: g.question, icon: "[?]" },
+      { id: "DUEL_ACCUSE", label: g.accusationLabel, icon: "[TARGET]", isRed: true, requiresTarget: true },
     ];
   }
 
   if (isSecretService) {
     return [
-      { id: "CAPTURE_SPY", label: "Разоблачение", icon: "[TARGET]", isRed: true, requiresTarget: true },
-      { id: "INTERROGATE", label: "Опрос свидетелей", icon: "[RADAR]", requiresTarget: true },
+      { id: "CAPTURE_SPY", label: g.expose, icon: "[TARGET]", isRed: true, requiresTarget: true },
+      { id: "INTERROGATE", label: g.witnessInterview, icon: "[RADAR]", requiresTarget: true },
       ...cleanup,
     ];
   }
@@ -47,30 +49,30 @@ export function getAvailableActionDescriptors(
   if (isKiller) {
     if (gameState.mode === "THIEF_HUNT") {
       list.push(
-        { id: "ROB_NEIGHBOR", label: "Кража", icon: "[STEAL]", isRed: true, requiresTarget: true },
-        { id: "FAST_DISGUISE", label: "Конспирация", icon: "[MASK]" }
+        { id: "ROB_NEIGHBOR", label: g.steal, icon: "[STEAL]", isRed: true, requiresTarget: true },
+        { id: "FAST_DISGUISE", label: g.disguiseLabel, icon: "[MASK]" }
       );
     } else {
       list.push(
-        { id: "KILL_CHARACTER", label: "Ликвидация", icon: "[TARGET]", isRed: true, requiresTarget: true }
+        { id: "KILL_CHARACTER", label: g.eliminate, icon: "[TARGET]", isRed: true, requiresTarget: true }
       );
       if (gameState.mode === "MANIAC_VS_OPERATIVE") {
         list.push(
           ...cleanup,
-          { id: "ESCAPE_MANIAC", label: "Конспирация", icon: "[ESCAPE]" }
+          { id: "ESCAPE_MANIAC", label: g.disguiseLabel, icon: "[ESCAPE]" }
         );
       }
     }
   } else {
     if (gameState.mode === "MANIAC_VS_OPERATIVE") {
       list.push(
-        { id: "EXONERATE", label: "Проверка алиби", icon: "[SEARCH]", requiresTarget: true },
-        { id: "ACCUSE", label: "Задержание", icon: "[TARGET]", isRed: true, requiresTarget: true }
+        { id: "EXONERATE", label: g.alibiCheck, icon: "[SEARCH]", requiresTarget: true },
+        { id: "ACCUSE", label: g.arrestLabel, icon: "[TARGET]", isRed: true, requiresTarget: true }
       );
     } else if (gameState.mode === "THIEF_HUNT") {
       list.push(
-        { id: "SWEAR_IN_OFFICER", label: "Вызов патруля", icon: "[PATROL]", requiresTarget: true },
-        { id: "ACCUSE", label: "Задержание", icon: "[TARGET]", isRed: true, requiresTarget: true }
+        { id: "SWEAR_IN_OFFICER", label: g.callPatrol, icon: "[PATROL]", requiresTarget: true },
+        { id: "ACCUSE", label: g.arrestLabel, icon: "[TARGET]", isRed: true, requiresTarget: true }
       );
     }
   }
@@ -140,6 +142,7 @@ export function useGameActions({
   setIsAccuseModalOpen,
   handleStartNewGame,
 }: UseGameActionsParams) {
+  const { t: { gameplay: g } } = useTranslation();
   const lastKillSoundTimeRef = useRef(0);
   // MEM-RES-03: единый таймер сброса подсветки ошибочного выбора.
   // Храним id, чтобы очищать его при повторном отказе и при размонтировании.
@@ -433,15 +436,15 @@ export function useGameActions({
     const isGameOver = gameState.winner !== null;
 
     const baseLockReason = isGameOver
-      ? "Матч завершён"
+      ? g.matchOver
       : !isHumanTurn
-        ? "Ход соперника"
+        ? g.opponentTurn
         : undefined;
 
     if (gameState.mode === "LINE_UP") {
       actions.push({
         id: "duel_ask",
-        label: "Каталог вопросов",
+        label: g.questionCatalog,
         onClick: () => setIsQuestionCatalogOpen(true),
         disabled: !isHumanTurn || isGameOver,
         disabledReason: baseLockReason,
@@ -450,25 +453,23 @@ export function useGameActions({
       });
       actions.push({
         id: "duel_candidates",
-        label: `Кандидаты (${
-          filterCandidates(
+        label: g.candidateCount(filterCandidates(
             DUEL_CHARACTERS,
             gameState.duelHistory || [],
             gameState.currentTurn
-          ).length
-        })`,
+          ).length),
         onClick: () => setIsCandidatesSheetOpen(true),
         disabled: isGameOver,
-        disabledReason: isGameOver ? "Матч завершён" : undefined,
+        disabledReason: isGameOver ? g.matchOver : undefined,
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
       actions.push({
         id: "duel_accuse",
-        label: "Обвинение",
+        label: g.accusationLabel,
         onClick: () => setIsAccuseModalOpen(true),
         disabled: !isHumanTurn || !selectedId || isGameOver,
-        disabledReason: baseLockReason ?? (!selectedId ? "Выберите цель" : undefined),
+        disabledReason: baseLockReason ?? (!selectedId ? g.selectTarget : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 col-span-2 active:scale-[0.98]",
       });
@@ -491,7 +492,7 @@ export function useGameActions({
 
       actions.push({
         id: "capture_spy",
-        label: "Разоблачение",
+        label: g.expose,
         onClick: handleCaptureSpy,
         disabled:
           !isHumanTurn ||
@@ -502,18 +503,18 @@ export function useGameActions({
         disabledReason:
           baseLockReason ??
           (!selectedId
-            ? "Выберите цель"
+            ? g.selectTarget
             : !selectedCharacter?.isAlive
-              ? "Уже выбыл"
+              ? g.alreadyOut
               : !isNeighbor
-                ? "Нужен сосед"
+                ? g.neighborRequired
                 : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
       actions.push({
         id: "interrogate_spy",
-        label: "Опрос свидетелей",
+        label: g.witnessInterview,
         onClick: handleInterrogateSpy,
         disabled:
           !isHumanTurn ||
@@ -524,22 +525,22 @@ export function useGameActions({
         disabledReason:
           baseLockReason ??
           (!selectedId
-            ? "Выберите цель"
+            ? g.selectTarget
             : !selectedCharacter?.isAlive
-              ? "Уже выбыл"
+              ? g.alreadyOut
               : !isSelfOrNeighbor
-                ? "Нужен сосед"
+                ? g.neighborRequired
                 : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
       actions.push({
         id: "cleanup_ss",
-        label: "Зачистка",
+        label: g.cleanup,
         onClick: handleCleanup,
         disabled: !isHumanTurn || !isCleanupAvailable,
         disabledReason:
-          (!isHumanTurn ? "Ход соперника" : !isCleanupAvailable ? "Нет выбывших" : undefined),
+          (!isHumanTurn ? g.opponentTurn : !isCleanupAvailable ? g.noEliminations : undefined),
         className:
           "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-zinc-900 to-red-950 hover:from-red-900 hover:via-zinc-800 hover:to-red-900 text-red-200 hover:text-white border border-red-600/70 shadow-[0_8px_20px_rgba(220,38,38,0.35)] disabled:opacity-40 text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
       });
@@ -553,7 +554,7 @@ export function useGameActions({
           );
           actions.push({
             id: "rob_basic",
-            label: "Кража",
+            label: g.steal,
             onClick: handleRob,
             disabled:
               !isHumanTurn ||
@@ -564,11 +565,11 @@ export function useGameActions({
             disabledReason:
               baseLockReason ??
               (!selectedId
-                ? "Выберите цель"
+                ? g.selectTarget
                 : selectedCharacter?.isRobbed
-                  ? "Уже ограблен"
+                  ? g.alreadyRobbed
                   : !isRobInRange
-                    ? "Нужен сосед"
+                    ? g.neighborRequired
                     : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
@@ -576,27 +577,27 @@ export function useGameActions({
           const hasThiefMasks = (gameState.killerHand?.length ?? 0) > 0;
           actions.push({
             id: "disguise_thief",
-            label: "Конспирация",
+            label: g.disguiseLabel,
             onClick: () => setIsHandSheetOpen(true),
             disabled: !isHumanTurn || isGameOver || !hasThiefMasks,
-            disabledReason: baseLockReason ?? (!hasThiefMasks ? "Нет масок" : undefined),
+            disabledReason: baseLockReason ?? (!hasThiefMasks ? g.noMasks : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
         } else {
           actions.push({
             id: "kill_basic",
-            label: "Ликвидация",
+            label: g.eliminate,
             onClick: handleKill,
             disabled: !canKill,
             disabledReason:
               baseLockReason ??
               (!selectedId
-                ? "Выберите цель"
+                ? g.selectTarget
                 : selectedCharacter && !isActiveCharacter(selectedCharacter)
-                  ? "Персонаж выбыл"
+                  ? g.characterEliminated
                   : !killerAdjacentIds.includes(selectedId)
-                  ? "Нужен сосед"
+                  ? g.neighborRequired
                   : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-red-950 via-red-900 to-red-950 hover:from-red-900 hover:via-red-800 hover:to-red-900 text-white shadow-[0_8px_20px_rgba(220,38,38,0.35)] border border-red-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
@@ -607,7 +608,7 @@ export function useGameActions({
           const canEscapeManiac = gameState.canEscapeManiac ?? gameState.evidenceDeck.length >= MANIAC_ESCAPE_MIN_CARDS;
           actions.push({
             id: "escape_maniac",
-            label: "Конспирация",
+            label: g.disguiseLabel,
               onClick: handleEscapeManiac,
               disabled:
                 !isHumanTurn ||
@@ -615,7 +616,7 @@ export function useGameActions({
                 isGameOver,
               disabledReason:
                 baseLockReason ??
-                (!canEscapeManiac ? "Мало карт" : undefined),
+                (!canEscapeManiac ? g.tooFewCards : undefined),
               className:
                 "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-zinc-900 via-zinc-800 to-zinc-950 hover:from-zinc-800 hover:via-zinc-700 hover:to-zinc-900 text-zinc-100 shadow-[0_8px_20px_rgba(0,0,0,0.5)] border border-zinc-600/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
           });
@@ -633,7 +634,7 @@ export function useGameActions({
         );
         actions.push({
           id: "accuse_basic",
-          label: "Задержание",
+          label: g.arrestLabel,
           onClick: handleAccuse,
           disabled:
             !isHumanTurn ||
@@ -645,13 +646,13 @@ export function useGameActions({
           disabledReason:
             baseLockReason ??
             (!selectedId
-              ? "Выберите цель"
+              ? g.selectTarget
               : !selectedCharacter?.isAlive
-                ? "Уже выбыл"
+                ? g.alreadyOut
                 : selectedCharacter?.isExonerated
-                  ? "Есть алиби"
+                  ? g.hasAlibi
                   : !isAccuseInRange
-                    ? "Нужен сосед"
+                    ? g.neighborRequired
                     : undefined),
           className:
             "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
@@ -664,7 +665,7 @@ export function useGameActions({
           );
           actions.push({
             id: "patrol_call",
-            label: "Вызов патруля",
+            label: g.callPatrol,
             onClick: handleSwearInOfficer,
             disabled:
               !isHumanTurn ||
@@ -674,11 +675,11 @@ export function useGameActions({
             disabledReason:
               baseLockReason ??
               (!selectedId
-                ? "Выберите офицера"
+                ? g.selectOfficer
                 : !isSelectedOfficer
-                  ? "Нужен офицер"
+                  ? g.officerRequired
                   : !canCallPatrol
-                    ? "Колода пуста"
+                    ? g.deckEmpty
                     : undefined),
             className:
               "py-2 sm:py-2.5 md:py-3.5 bg-gradient-to-r from-blue-950 via-blue-900 to-blue-950 hover:from-blue-900 hover:via-blue-800 hover:to-blue-900 text-white shadow-[0_8px_20px_rgba(37,99,235,0.35)] border border-blue-500/70 disabled:opacity-40 disabled:shadow-none text-[11px] sm:text-xs md:text-sm font-black uppercase tracking-wider rounded-xl transition-[transform,opacity,background-color,border-color,color] cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-2 active:scale-[0.98]",
@@ -689,11 +690,11 @@ export function useGameActions({
       if (gameState.mode !== "THIEF_HUNT") {
         actions.push({
           id: "cleanup_basic",
-          label: "Зачистка",
+          label: g.cleanup,
           onClick: handleCleanup,
           disabled: !isHumanTurn || !isCleanupAvailable,
           disabledReason:
-            !isHumanTurn ? "Ход соперника" : !isCleanupAvailable ? "Нет выбывших" : undefined,
+            !isHumanTurn ? g.opponentTurn : !isCleanupAvailable ? g.noEliminations : undefined,
           className:
             "py-1.5 sm:py-2 md:py-3.5 bg-zinc-900 border border-zinc-700 text-zinc-300 disabled:opacity-50 text-[11px] sm:text-xs font-bold rounded-xl transition disabled:cursor-not-allowed flex items-center justify-center gap-2",
         });
@@ -701,7 +702,7 @@ export function useGameActions({
     }
 
     return actions;
-  }, [
+  }, [g,
     gameState.mode,
     gameState.winner,
     gameState.evidenceDeck.length,

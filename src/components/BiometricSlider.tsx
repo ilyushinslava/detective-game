@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { useState, useRef, useEffect } from "react";
 import { motion, useReducedMotion, useMotionValue, useTransform, animate } from "framer-motion";
 import { triggerHaptic } from "../utils/haptics";
@@ -15,9 +16,10 @@ export const BiometricSlider = ({
   onTrigger,
   onCancel,
   disabled = false,
-  text = "Быстрая игра",
+  text,
   price = DEFAULT_BET,
 }: BiometricSliderProps) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [isTriggered, setIsTriggered] = useState(false);
   const [maxDrag, setMaxDrag] = useState(300);
   const trackRef = useRef<HTMLDivElement>(null);
@@ -113,7 +115,7 @@ export const BiometricSlider = ({
           style={{ opacity: textOpacity }}
           className="absolute inset-0 flex items-center justify-start pointer-events-none z-10 font-black text-xs md:text-sm uppercase tracking-widest text-zinc-300 select-none pl-[72px] pr-20"
         >
-          <span className="leading-tight">{text}</span>
+          <span className="leading-tight">{text ?? g.quickMatch}</span>
           {price !== undefined && (
             <span className="absolute right-3 sm:right-3.5 text-[11px] md:text-xs font-mono text-amber-400 flex items-center gap-1 bg-amber-500/10 px-2 py-0.5 rounded-full border border-amber-500/20 shrink-0 shadow-sm">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3 h-3 text-amber-400 fill-amber-400/20 shrink-0">
@@ -130,12 +132,12 @@ export const BiometricSlider = ({
             <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
             <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
           </svg>
-          <span className="pointer-events-none">ПОИСК СТОЛА...</span>
+          <span className="pointer-events-none">{g.findingATable}</span>
           {onCancel && (
             <button
               type="button"
               onClick={handleCancel}
-              aria-label="Отменить поиск"
+              aria-label={g.cancelSearch}
               className="absolute right-1.5 min-w-[44px] min-h-[44px] px-2 rounded-full bg-black/35 border border-white/25 text-white text-[11px] font-mono font-bold hover:bg-black/50 active:scale-95 transition-transform cursor-pointer touch-manipulation"
             >
               ✕

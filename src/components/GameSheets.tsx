@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { memo, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Character, GameState } from "../types/game";
@@ -37,6 +38,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   handleExonerateFromHand,
   handleFastDisguise,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const safeChars = allChars || gameState.board?.flat() || [];
   const characterNames = safeChars.map((c) => c.name).filter(Boolean);
 
@@ -84,12 +86,12 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2.5 shrink-0">
                 <h3 className="text-sm font-black text-zinc-100 uppercase tracking-wider">
                   {gameState.mode === "THIEF_HUNT"
-                    ? "Маски вора"
-                    : "Досье доказательств (Алиби)"}
+                    ? g.thiefSMasks
+                    : g.evidenceFileAlibis}
                 </h3>
                 <button
                   type="button"
-                  aria-label="Закрыть шторку"
+                  aria-label={g.closePanel}
                   onClick={() => setIsHandSheetOpen(false)}
                   className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95 touch-manipulation"
                 >
@@ -168,12 +170,12 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                   </svg>
                   <h3 className="text-sm font-black text-zinc-100 uppercase tracking-wider">
-                    Журнал событий ({gameState.log.length})
+                    {g.eventLog}{gameState.log.length})
                   </h3>
                 </div>
                 <button
                   type="button"
-                  aria-label="Закрыть журнал событий"
+                  aria-label={g.closeEventLog}
                   onClick={() => setIsLogOpen(false)}
                   className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95 touch-manipulation"
                 >
@@ -189,8 +191,8 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                   <ArchiveState
                     compact
                     variant="empty"
-                    title="Записей пока нет"
-                    description="События и ходы партии появятся здесь."
+                    title={g.noEntriesYet}
+                    description={g.matchEventsAndTurnsWillAppearHere}
                   />
                 ) : (
                   gameState.log.map((entry, idx) => (

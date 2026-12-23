@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { spyGoal, TROPHIES_REQUIRED } from "../constants/gameRules";
 import { useState, useEffect, useRef } from "react";
 import { motion, useReducedMotion } from "framer-motion";
@@ -61,6 +62,7 @@ export const RoleRevealModal = ({
   onComplete,
   onCancelMatch,
 }: RoleRevealModalProps) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   useEffect(() => {
     if (opponent === "ONLINE") {
@@ -92,20 +94,20 @@ export const RoleRevealModal = ({
     }
   }, [opponent, onComplete]);
 
-  let role1Name = propRole1Name || getKillerRoleName(mode);
-  let role2Name = propRole2Name || getDetectiveRoleName(mode);
-  let role1Goal = "Ликвидация Оперативника или 4 жертвы";
-  let role2Goal = "Вычислить Маньяка через проверку алиби";
+  let role1Name = propRole1Name || getKillerRoleName(mode, lang);
+  let role2Name = propRole2Name || getDetectiveRoleName(mode, lang);
+  let role1Goal = g.eliminateTheOperativeOrClaim4Victims;
+  let role2Goal = g.identifyTheManiacByCheckingAlibis;
 
   if (mode === "MANIAC_VS_OPERATIVE") {
-    role1Goal = "Устранить 4 цели по порядку или Оперативника без запасной личности";
-    role2Goal = "Вычислить Маньяка до четвёртой зачётной жертвы";
+    role1Goal = g.eliminate4TargetsInOrderOrThe;
+    role2Goal = g.identifyTheManiacBeforeTheFourthQualifying;
   } else if (mode === "THIEF_HUNT") {
-    role1Goal = `Похитить ${TROPHIES_REQUIRED} сокровищ у соседей и менять маски`;
-    role2Goal = "Выставлять патрули на улицы и арестовать Грабителя";
+    role1Goal = g.thiefGoal(TROPHIES_REQUIRED);
+    role2Goal = g.deployPatrolsAndArrestTheThief;
   } else if (mode === "LINE_UP") {
-    role1Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
-    role2Goal = "Вычислить тайную личность соперника вопросами и точным обвинением";
+    role1Goal = g.askQuestionsToIdentifyYourOpponentAnd;
+    role2Goal = g.askQuestionsToIdentifyYourOpponentAnd;
   }
 
   const isSoloOrOnline = opponent === "AI" || opponent === "ONLINE";
@@ -122,7 +124,7 @@ export const RoleRevealModal = ({
     return "KILLER_PROMPT";
   });
 
-  const spyGoalDescription = `Собрать ${spyTargetTrophies} компромата для победы`;
+  const spyGoalDescription = g.spyGoal(spyTargetTrophies);
 
   const [selectedInspectorId, setSelectedInspectorId] = useState<string | null>(null);
   const [fullscreenImage, setFullscreenImage] = useState<{ url: string; name: string; id: string } | null>(null);
@@ -302,9 +304,9 @@ export const RoleRevealModal = ({
   const isRedTheme = playerRole === "KILLER";
 
   const getOpponentText = (roleName: string) => {
-    if (opponent === "ONLINE") return `Игрок в сети (${roleName})`;
-    if (opponent === "PVP") return `Второй игрок (${roleName})`;
-    return `ИИ-соперник (${roleName})`;
+    if (opponent === "ONLINE") return g.onlinePlayerRole(roleName);
+    if (opponent === "PVP") return g.secondPlayerRole(roleName);
+    return g.aiRole(roleName);
   };
 
   // ЭКРАН ОЖИДАНИЯ СОПЕРНИКА В ОНЛАЙНЕ
@@ -340,12 +342,12 @@ export const RoleRevealModal = ({
         isOpen={showExitConfirm}
         onClose={() => setShowExitConfirm(false)}
         variant="danger"
-        title="Выйти из матча?"
+        title={g.leaveMatch}
         maxWidth="max-w-sm"
         zIndexClass="z-[60]"
       >
         <p className="text-xs sm:text-sm text-zinc-300 leading-relaxed mb-4">
-          Текущая партия будет завершена, и вы вернётесь в главное меню.
+          {g.thisMatchWillEndAndYouLl}
         </p>
         <div className="grid grid-cols-2 gap-2.5 w-full">
           <Button
@@ -353,7 +355,7 @@ export const RoleRevealModal = ({
             onClick={() => setShowExitConfirm(false)}
             className="min-h-[44px] text-xs font-bold uppercase tracking-wider"
           >
-            Остаться
+            {g.stay}
           </Button>
           <Button
             variant="danger"
@@ -363,7 +365,7 @@ export const RoleRevealModal = ({
             }}
             className="min-h-[44px] text-xs font-bold uppercase tracking-wider"
           >
-            Выйти
+            {g.leave}
           </Button>
         </div>
       </Modal>
@@ -374,7 +376,7 @@ export const RoleRevealModal = ({
         data-testid="role-reveal-dialog"
         role="dialog"
         aria-modal="true"
-        aria-label="Раскрытие роли"
+        aria-label={g.roleRevealLabel}
         className={`w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(740px,calc(100dvh-2rem))] neo-modal-dossier ${
           isPhaseRed ? "neo-modal-dossier--danger" : ""
         } rounded-neo-panel p-4 sm:p-5 flex flex-col justify-between text-center relative overflow-hidden`}
@@ -395,7 +397,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-200">
-                  {GAME_MODES_META.SECRET_SERVICE.title.ru}: Ваша личность
+                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}{g.yourIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -408,7 +410,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
                   </div>
                 </div>
@@ -421,7 +423,7 @@ export const RoleRevealModal = ({
                 onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
                 className="w-full neo-button-danger disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg h-12"
               >
-                <span>{opponent === "ONLINE" ? "ГОТОВ" : "Начать операцию"}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -445,14 +447,14 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {GAME_MODES_META.SECRET_SERVICE.title.ru}
+                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                Агент 1: {role1Name}
+                {g.agent1} {role1Name}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                Передайте устройство первому агенту. Держите личность в тайне.
+                {g.passTheDeviceToTheFirstAgent}
               </p>
               </div>
             </div>
@@ -461,7 +463,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("SPY_P1_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Показать личность</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.showIdentity}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -473,7 +475,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  Агент 1: Ваша личность
+                  {g.agent1YourIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -486,7 +488,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
                   </div>
                 </div>
@@ -498,7 +500,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("SPY_P2_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Скрыть и передать Агенту 2</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.hideAndPassToAgent2}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -522,14 +524,14 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {GAME_MODES_META.SECRET_SERVICE.title.ru}
+                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                Агент 2: {role2Name}
+                {g.agent2} {role2Name}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                Передайте устройство Второму агенту. Убедитесь, что Первый агент не смотрит на экран.
+                {g.passTheDeviceToTheSecondAgent}
               </p>
               </div>
             </div>
@@ -538,7 +540,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("SPY_P2_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Показать личность</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.showIdentity}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -550,7 +552,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  Агент 2: Ваша личность
+                  {g.agent2YourIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -563,7 +565,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Цель операции</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
                   </div>
                 </div>
@@ -572,7 +574,7 @@ export const RoleRevealModal = ({
             </div>
             <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>Начать шпионскую дуэль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.startSpyDuel}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -585,7 +587,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  Ваша секретная личность
+                  {g.yourSecretIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -598,7 +600,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
                     <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
                     <span className="text-[11px] text-zinc-300">{role1Goal}</span>
                   </div>
@@ -606,7 +608,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Соперник</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.opponent}</span>
                     <span className="text-xs font-bold text-zinc-100">{getOpponentText(role2Name)}</span>
                   </div>
                 </div>
@@ -620,7 +622,7 @@ export const RoleRevealModal = ({
                 onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
                 className="w-full h-12 neo-button-danger disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
-                <span>{opponent === "ONLINE" ? "ГОТОВ" : "Начать операцию"}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -632,7 +634,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  Ваша секретная личность
+                  {g.yourSecretIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -645,7 +647,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
                     <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
                     <span className="text-[11px] text-zinc-300">{role2Goal}</span>
                   </div>
@@ -653,7 +655,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Соперник</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.opponent}</span>
                     <span className="text-xs font-bold text-zinc-100">{getOpponentText(role1Name)}</span>
                   </div>
                 </div>
@@ -667,7 +669,7 @@ export const RoleRevealModal = ({
                 onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
                 className="w-full h-12 neo-button-primary disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg"
               >
-                <span>{opponent === "ONLINE" ? "ГОТОВ" : "Начать операцию"}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -691,14 +693,14 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  Партия на одном устройстве
+                  {g.sharedDevice}
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                Игрок 1: {role1Name}
+                {g.player1} {role1Name}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                Передайте устройство первому игроку. Убедитесь, что второй игрок не смотрит на экран.
+                {g.passTheDeviceToPlayer1Make}
               </p>
               </div>
             </div>
@@ -707,7 +709,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("KILLER_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Посмотреть тайную роль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.viewSecretRole}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -719,7 +721,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  Личность игрока 1
+                  {g.player1SIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -732,7 +734,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
                     <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
                     <span className="text-[11px] text-zinc-300">{role1Goal}</span>
                   </div>
@@ -745,7 +747,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("DETECTIVE_PROMPT")}
                 className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Скрыть и передать сопернику</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.hideAndPassToOpponent}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -768,14 +770,14 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  Партия на одном устройстве
+                  {g.sharedDevice}
                 </span>
               </div>
               <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                Игрок 2: {role2Name}
+                {g.player2} {role2Name}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                Передайте устройство второму игроку. Убедитесь, что первый игрок не смотрит на экран.
+                {g.passTheDeviceToPlayer2Make}
               </p>
               </div>
             </div>
@@ -784,7 +786,7 @@ export const RoleRevealModal = ({
                 onClick={() => setPhase("DETECTIVE_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <span>Посмотреть тайную роль</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.viewSecretRole}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>
@@ -796,7 +798,7 @@ export const RoleRevealModal = ({
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  Личность игрока 2
+                  {g.player2SIdentity}
                 </span>
               </div>
               <CharacterRevealCard
@@ -809,7 +811,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">Роль и Задача</span>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
                     <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
                     <span className="text-[11px] text-zinc-300">{role2Goal}</span>
                   </div>
@@ -819,7 +821,7 @@ export const RoleRevealModal = ({
             </div>
             <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
               <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>Начать партию</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+                <span>{g.startMatch}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
               </button>
             </div>
           </>

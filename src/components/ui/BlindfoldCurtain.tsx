@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useCallback } from "react";
 import type { GameState, Role } from "../../types/game";
 import { triggerHaptic } from "../../utils/haptics";
@@ -33,6 +34,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
   gameState,
   zIndexClass = "z-curtain",
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const isVisible = Boolean(isOpen ?? isActive);
   const handleDismiss = useCallback(() => {
     try {
@@ -69,7 +71,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
   // Определение параметров следующего игрока
   const fallbackInfo = gameState ? resolveNextPlayerInfo(gameState) : null;
   const effectiveRole = nextRole ?? fallbackInfo?.nextRole ?? "DETECTIVE";
-  const defaultRoleName = getRoleName(gameState?.mode, effectiveRole);
+  const defaultRoleName = getRoleName(gameState?.mode, effectiveRole, lang);
   const defaultRoleColor = effectiveRole === "KILLER" ? "text-rose-400" : "text-blue-400";
   const defaultBorderColor = effectiveRole === "KILLER" ? "border-rose-500/40" : "border-blue-500/40";
   const defaultBgGlow = effectiveRole === "KILLER"
@@ -84,7 +86,7 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
   return (
     <div
       role="dialog"
-      aria-label="Смена игрока"
+      aria-label={g.switchPlayers}
       onClick={handleDismiss}
       className={`fixed inset-0 h-[100dvh] ${zIndexClass} flex flex-col items-center justify-between bg-black/95 sm:backdrop-blur-2xl text-white p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none cursor-pointer font-mono animate-fadeIn`}
       style={{ touchAction: "manipulation" }}
@@ -101,11 +103,11 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
             }`}
           />
           <span className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-zinc-300">
-            ОФФЛАЙН РЕЖИМ • PASS & PLAY
+            {g.offlinePassPlay}
           </span>
         </div>
         <span className="text-[11px] sm:text-xs font-mono text-zinc-400">
-          СЕКРЕТНОСТЬ ДАННЫХ
+          {g.dataPrivacy}
         </span>
       </div>
 
@@ -135,16 +137,16 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
 
         {/* Индикатор протокола */}
         <div className="relative z-10 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
-          ПРОТОКОЛ СМЕНЫ ХОДА
+          {g.turnHandover}
         </div>
 
         {/* Главный заголовок передачи хода */}
         <h2 className="relative z-10 text-base sm:text-lg font-display font-bold uppercase tracking-wider text-zinc-200 mb-1">
-          ПЕРЕДАЙТЕ УСТРОЙСТВО [{displayName}]...
+          {g.passDeviceTo}{displayName}]...
         </h2>
 
         <div className="relative z-10 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mt-2 mb-1">
-          ПЕРЕДАЧА ХОДА:
+          {g.nextTurn}
         </div>
 
         {/* Имя следующего игрока с акцентным цветом */}
@@ -153,19 +155,19 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
         </div>
 
         <div className="relative z-10 text-xs text-zinc-300 mb-4">
-          Передайте телефон следующему игроку
+          {g.passThePhoneToTheNextPlayer}
         </div>
 
         {/* Текст секретности */}
         <p className="relative z-10 text-xs text-zinc-300 leading-relaxed max-w-sm mb-6 border-t border-b border-dashed border-white/15 py-3">
-          Секретные данные предыдущего хода скрыты шторкой. Убедитесь, что экран скрыт от глаз оппонента, прежде чем принять управление.
+          {g.thePreviousTurnSSecretsAreHidden}
         </p>
 
         {/* Терминальная кнопка готовности в стиле Neo-Noir */}
         <button
           type="button"
           role="button"
-          aria-label="Я взял телефон"
+          aria-label={g.iHaveThePhone}
           onClick={(e) => {
             e.stopPropagation();
             handleDismiss();
@@ -174,22 +176,22 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
             isKillerRole ? "neo-button-danger" : "neo-button-primary"
           } uppercase tracking-widest text-xs font-black transition-[transform,background-color,border-color,color] active:scale-95 touch-manipulation cursor-pointer shadow-lg flex items-center justify-center`}
         >
-          [ Я ГОТОВ • ПРИНЯТЬ ХОД ]
+          {g.readyTakeTurn}
         </button>
 
         {/* Подсказка клавиш и тапа */}
         <span className="relative z-10 text-[11px] font-mono text-zinc-400 tracking-wider uppercase mt-4">
-          НАЖМИТЕ НА ЭКРАН ДЛЯ ПРОДОЛЖЕНИЯ ИЛИ [ПРОБЕЛ] / [ENTER]
+          {g.tapToContinueOrPressSpaceEnter}
         </span>
       </div>
 
       {/* Нижняя сервисная строка */}
       <div className="w-full flex justify-between items-center border-t border-dashed border-white/10 pt-3">
         <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
-          ТАЙНА ЛИЧНОСТИ: АКТИВНА
+          {g.identityProtected}
         </span>
         <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
-          КОСНИТЕСЬ В ЛЮБОМ МЕСТЕ
+          {g.tapAnywhere}
         </span>
       </div>
     </div>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { useState } from "react";
 import type { Character } from "../types/game";
 
@@ -20,6 +21,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
   selectedId: controlledSelectedId,
   onSelectId,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const titleId = React.useId();
   const [internalSelectedId, setInternalSelectedId] = useState<string | null>(null);
   const [isMinimized, setIsMinimized] = useState(false);
@@ -66,14 +68,14 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
               <div className="relative z-10 neo-clearance-tag neo-clearance-tag--law mb-2.5">
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  Секретные данные
+                  {g.classifiedInformation}
                 </span>
               </div>
               <h2 id={titleId} className="relative z-10 text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-2">
-                Передайте экран Оперативнику
+                {g.passTheDeviceToTheOperative}
               </h2>
               <p className="relative z-10 text-[11px] font-medium tracking-normal text-zinc-300 uppercase leading-relaxed max-w-xs">
-                Убедитесь, что Маньяк не смотрит на экран перед выбором личности.
+                {g.makeSureTheManiacCanTSee}
               </p>
               </div>
             </div>
@@ -83,7 +85,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                 onClick={() => setIsPassConfirmed(true)}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer flex items-center justify-center gap-2 shrink-0 shadow-lg"
               >
-                <span>Я держу телефон один</span>
+                <span>{g.onlyICanSeeTheScreen}</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
@@ -115,7 +117,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
                 <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
               </svg>
-              <span>Выбор личности</span>
+              <span>{g.chooseIdentity}</span>
             </button>
             {selectedId && (
               <button
@@ -123,7 +125,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                 onClick={handleConfirm}
                 className="min-h-[44px] px-4 neo-button-primary text-white font-black uppercase tracking-wider text-[11px] rounded-xl shadow-md flex items-center justify-center gap-1.5 transition active:scale-95 cursor-pointer"
               >
-                <span>Подтвердить</span>
+                <span>{g.confirm}</span>
                 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5">
                   <path d="M5 12h14M12 5l7 7-7 7" />
                 </svg>
@@ -145,7 +147,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
             <div className="relative z-10 flex-1 min-h-0 flex flex-col overflow-y-auto custom-scrollbar pr-0.5">
               <div className="flex justify-between items-center gap-2 mb-2.5 shrink-0">
                 <span className="text-[11px] font-mono font-bold text-blue-300 uppercase tracking-wider">
-                  Оперативное назначение
+                  {g.fieldAssignment}
                 </span>
                 <button
                   type="button"
@@ -156,14 +158,14 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                     <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                     <circle cx="12" cy="12" r="3" />
                   </svg>
-                  Осмотреть поле
+                  {g.inspectBoard}
                 </button>
               </div>
               <h2 id={titleId} className="text-xl font-display font-bold text-zinc-100 uppercase tracking-wider mb-1.5 shrink-0">
-                Выберите тайную личность (1 из 4)
+                {g.chooseASecretIdentity1Of4}
               </h2>
               <p className="text-[11px] font-medium tracking-normal text-zinc-300 mb-4 uppercase shrink-0">
-                Остальные 3 карты составят ваше досье алиби.
+                {g.theOther3CardsBecomeYourAlibi}
               </p>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full pb-1">
               {inspectorChoices.map((char) => {
@@ -225,7 +227,7 @@ export const InspectorChoiceModal: React.FC<InspectorChoiceModalProps> = ({
                 disabled={!selectedId || !inspectorChoices.some((c) => c.id === selectedId)}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary disabled:opacity-40 disabled:pointer-events-none text-white text-xs font-black uppercase tracking-wider rounded-xl transition cursor-pointer shadow-lg flex items-center justify-center gap-2 shrink-0"
               >
-                <span>Подтвердить личность</span>
+                <span>{g.confirmIdentity}</span>
               </button>
             </div>
           </div>

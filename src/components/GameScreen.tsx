@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { memo, useCallback, useEffect, useRef } from "react";
 import type { Character, GameState } from "../types/game";
 import { GameBoard } from "./GameBoard";
@@ -191,6 +192,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   setIsMenuOpen,
   onOpenRules,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const prevTurnRef = useRef(isHumanTurn);
   const prevPhaseRef = useRef(gameState.phase);
   useEffect(() => {
@@ -336,10 +338,10 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
           <span>
             {isLocalOffline
-              ? "Нет сети на вашем устройстве"
+              ? g.yourDeviceIsOffline
               : isLocalReconnecting
-                ? "Потеряна связь с сервером. Переподключение..."
-                : "Связь с сервером потеряна"}
+                ? g.serverConnectionLostReconnecting
+                : g.disconnectedFromServer}
           </span>
           {onReconnect && (
             <button
@@ -347,7 +349,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               onClick={onReconnect}
               className="min-h-[36px] sm:min-h-[40px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
             >
-              Переподключиться
+              {g.reconnect}
             </button>
           )}
         </div>
@@ -361,7 +363,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
           <span>
             {typeof opponentDisconnectedNotice === "string"
               ? opponentDisconnectedNotice
-              : "Соперник переподключается... (ожидание)"}
+              : g.waitingForOpponentToReconnect}
           </span>
         </div>
       )}

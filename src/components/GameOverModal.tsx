@@ -1,3 +1,4 @@
+
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
@@ -100,23 +101,24 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   useSpatialNavigation({ initialFocusSelector: '[data-dpad-primary="true"]', preventInitialScroll: true });
   const shouldReduceMotion = useReducedMotion();
   const { t, lang } = useTranslation();
+  const g = t.gameplay;
   const go = t?.gameOver || {
-    protocol: "Протокол закрытия дела",
-    victoryPrefix: "ПОБЕДА:",
-    caseSolved: "ДЕЛО РАСКРЫТО",
-    yourVictory: "ВАША ПОБЕДА",
-    yourDefeat: "ВАШЕ ПОРАЖЕНИЕ",
-    rating: "Рейтинг:",
-    operationTime: "Время операции:",
-    winner: "ПОБЕДИТЕЛЬ",
-    defeat: "ПОРАЖЕНИЕ",
-    unrevealed: "Не раскрыт",
-    roleReveal: "РАСКРЫТИЕ РОЛЕЙ",
-    rematchSwap: "РЕВАНШ (СМЕНА РОЛЕЙ)",
-    rematchRandom: "РЕВАНШ (СЛУЧАЙНЫЕ РОЛИ)",
-    rematchSame: "РЕВАНШ (ТЕ ЖЕ РОЛИ)",
-    restart: "Новое расследование",
-    exitToMenu: "В главное меню",
+    protocol: g.caseClosureReport,
+    victoryPrefix: g.victoryCaps,
+    caseSolved: g.caseSolved,
+    yourVictory: g.youWin,
+    yourDefeat: g.youLose,
+    rating: g.rating,
+    operationTime: g.operationTime,
+    winner: g.winner,
+    defeat: g.defeat,
+    unrevealed: g.undisclosed,
+    roleReveal: g.roleReveal,
+    rematchSwap: g.rematchSwapRoles,
+    rematchRandom: g.rematchRandomRoles,
+    rematchSame: g.rematchSameRoles,
+    restart: g.newInvestigation,
+    exitToMenu: g.mainMenu,
   };
   const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
 
@@ -163,7 +165,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         >
           <motion.button
             type="button"
-            aria-label={t?.settings?.close || "Закрыть"}
+            aria-label={t?.settings?.close || g.close}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}

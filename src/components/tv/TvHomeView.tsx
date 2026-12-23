@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect } from 'react';
 import { GAME_TITLE } from '../../constants/gameMeta';
 import { soundManager } from '../../utils/audio';
@@ -8,6 +9,7 @@ export interface TvHomeViewProps {
 }
 
 export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   useSpatialNavigation({ initialFocusSelector: '[data-tv-home-btn="true"]' });
 
   useEffect(() => {
@@ -44,13 +46,13 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       <div className="relative z-10 my-auto flex flex-col items-center text-center max-w-4xl mx-auto space-y-12">
         <div className="space-y-4">
           <div className="text-rose-200/60 tracking-[0.45em] font-light text-xs lg:text-sm uppercase">
-            ДЕТЕКТИВНАЯ СТРАТЕГИЯ ДЛЯ КОМПАНИИ
+            {g.aDetectiveStrategyPartyGame}
           </div>
           <h1 className="text-7xl lg:text-9xl font-display font-black uppercase tracking-tight text-white drop-shadow-[0_15px_40px_rgba(0,0,0,0.95)]">
-            {GAME_TITLE.ru}
+            {GAME_TITLE[lang]}
           </h1>
           <p className="text-lg lg:text-xl font-sans font-light text-white/60 max-w-2xl mx-auto leading-relaxed">
-            Интерактивная битва детективов, шпионов и маньяка на экране телевизора
+            {g.anInteractiveBattleOfDetectivesSpiesAnd}
           </p>
         </div>
 
@@ -63,7 +65,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
             onClick={handleCreate}
             className="w-full py-5 px-8 rounded-2xl bg-gradient-to-r from-rose-700 via-rose-700 to-rose-800 hover:from-rose-600 hover:via-rose-600 hover:to-rose-700 border border-rose-400/40 text-white font-display font-black text-xl lg:text-2xl uppercase tracking-wider transition-[transform,background-color,border-color,box-shadow] duration-300 cursor-pointer shadow-[0_12px_35px_rgba(225,29,72,0.4),inset_0_1px_1px_rgba(255,255,255,0.4)] active:scale-95 focus:outline-none focus:scale-105 focus:border-white focus:bg-gradient-to-r focus:from-rose-600 focus:via-rose-500 focus:to-rose-600 focus:shadow-[0_0_50px_rgba(244,63,94,0.65),inset_0_0_25px_rgba(255,255,255,0.35)]"
           >
-            <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">СОЗДАТЬ КОМНАТУ</span>
+            <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{g.createRoom}</span>
           </button>
         </div>
       </div>

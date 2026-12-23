@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { selectGateway } from "../../config/gatewaySession";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
@@ -107,6 +108,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   onManualSwitch,
   className = "",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
   const [scanHint, setScanHint] = useState<string | null>(null);
@@ -405,7 +407,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
               }
               onScanSuccessRef.current(roomCode);
             } else {
-              setScanHint("НУЖЕН QR-КОД С ЭКРАНА ТВ");
+              setScanHint(g.scanTheQrCodeOnTheTv);
               if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
               hintTimerRef.current = setTimeout(() => {
                 setScanHint(null);
@@ -470,12 +472,12 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           if (cancelled || isStoppedRef.current) return;
           console.warn("[QrCameraScanner] Camera start error:", err);
           setIsInitializing(false);
-          setCameraError("Камера недоступна или нет разрешения");
+          setCameraError(g.cameraUnavailableOrPermissionDenied);
         });
     } catch (err: any) {
       console.warn("[QrCameraScanner] Initialization exception:", err);
       setIsInitializing(false);
-      setCameraError("Не удалось запустить камеру");
+      setCameraError(g.couldnTStartCamera);
     }
 
     return () => {
@@ -531,10 +533,10 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           </div>
           <div className="space-y-1">
             <div className="text-xs font-display font-bold uppercase tracking-wider text-rose-400">
-              НЕТ ДОСТУПА К КАМЕРЕ
+              {g.noCameraAccess}
             </div>
             <div className="text-xs font-sans text-zinc-300 max-w-xs leading-relaxed">
-              Разрешите доступ к камере или используйте ввод кода Морзе
+              {g.allowCameraAccessOrEnterTheMorse}
             </div>
           </div>
           {onManualSwitch && (
@@ -547,7 +549,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
               }}
               className="text-xs font-sans font-bold uppercase tracking-widest"
             >
-              Подключиться по Морзе
+              {g.useMorseCode}
             </Button>
           )}
         </div>
@@ -594,8 +596,8 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
                 {scanHint
                   ? scanHint
                   : isInitializing
-                    ? "ПОДКЛЮЧЕНИЕ КАМЕРЫ..."
-                    : "КАМЕРА АКТИВНА · НАВЕДИТЕ НА QR-КОД"}
+                    ? g.startingCamera
+                    : g.cameraOnAimAtQrCode}
               </span>
             </span>
           </div>
@@ -604,7 +606,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
           {zoomPresets.length > 1 && (
             <div
               role="group"
-              aria-label="Масштаб камеры"
+              aria-label={g.cameraZoom}
               className="pointer-events-auto absolute bottom-2.5 inset-x-0 mx-auto w-fit z-20 flex items-center gap-1 rounded-xl bg-black/75 border border-white/15 p-1"
             >
               {zoomPresets.map((preset) => {

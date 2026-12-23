@@ -1,3 +1,5 @@
+import { localizeEvent } from "../../i18n/events";
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import type { GameModeType, LastShift } from '../../types/game';
 import { ActionIcons } from '../ui/ActionIcons';
@@ -48,11 +50,13 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   mode,
   roundNumber,
   log,
-}) => (
-  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 min-w-0 min-h-0 overflow-hidden">
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
+  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5 min-w-0 min-h-0 overflow-hidden">
     {/* Индикатор раздумий AI-бота */}
-    <div className="h-8 shrink-0">
-      {activeAIThinking && <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" className="shrink-0" />}
+    <div className="h-8 [@media(max-height:760px)]:h-6 shrink-0">
+      {activeAIThinking && <ThinkingBanner label={g.analyzing} className="shrink-0" />}
     </div>
 
     {/* БЛОК 1: ТЕКУЩИЙ АКТИВНЫЙ ХОД (тактический ярлык доступа без утечки тайной роли) */}
@@ -66,7 +70,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       }`}
     >
       <div className="neo-clearance-spine" aria-hidden="true" />
-      <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 min-w-0 flex-1">
+      <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 [@media(max-height:760px)]:py-1.5 min-w-0 flex-1">
         <div
           aria-hidden="true"
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center shrink-0 border ${
@@ -92,7 +96,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
         </div>
         <div className="min-w-0 flex-1">
           <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white drop-shadow leading-tight font-display">
-            ХОД: {activeTurnName.toUpperCase()}
+            {g.turnPrefix} {activeTurnName.toUpperCase()}
           </div>
         </div>
       </div>
@@ -105,24 +109,24 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       } flex-1 min-h-20 sm:min-h-0`}
     >
       <div className="neo-dossier-folder-spine" aria-hidden="true" />
-      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 flex flex-col gap-1.5 overflow-hidden">
+      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 [@media(max-height:760px)]:py-1.5 flex flex-col gap-1.5 [@media(max-height:760px)]:gap-1 overflow-hidden">
         {/* Блок «Выбранная линия» */}
-        <div className="h-14 xl:h-10 shrink-0">
+        <div className="h-14 xl:h-10 [@media(max-height:760px)]:h-9 shrink-0">
           {selectedLine && (
             <div className="neo-clearance-tag neo-clearance-tag--law shrink-0">
               <div className="neo-clearance-spine" aria-hidden="true" />
               <div className="relative z-10 flex-1 px-2.5 py-1.5 flex items-center justify-between gap-2">
                 <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                  ВЫБРАННАЯ ЛИНИЯ
+                  {g.selectedLine}
                 </div>
                 <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
-                  <span>{selectedLineType === 'ROW' ? `РЯД #${selectedLineIdx}` : `СТОЛБЕЦ #${selectedLineIdx}`}</span>
+                  <span>{selectedLineType === 'ROW' ? g.rowNumber(selectedLineIdx) : g.columnNumber(selectedLineIdx)}</span>
                   {selectedLineDir && (
                     <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
                       {selectedLineType === 'ROW'
-                        ? (selectedLineDir === 'FORWARD' ? 'ВПРАВО →' : '← ВЛЕВО')
-                        : (selectedLineDir === 'FORWARD' ? 'ВНИЗ ↓' : '↑ ВВЕРХ')}
+                        ? (selectedLineDir === 'FORWARD' ? g.rightCaps : g.leftCaps)
+                        : (selectedLineDir === 'FORWARD' ? g.downCaps : g.upCaps)}
                     </span>
                   )}
                 </div>
@@ -135,14 +139,14 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
         <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
           <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
             <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
-            ДЕЙСТВИЯ: {activeTurnName.toUpperCase()}
+            {g.actions} {activeTurnName.toUpperCase()}
           </span>
         </div>
 
         {/* Список действий со скроллом */}
         <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
           {/* Маневр поля */}
-          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
+          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
             selectedLine ? 'bg-blue-950/35' : ''
           }`}>
             <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
@@ -152,16 +156,16 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
               </span>
               <div className="flex-1 min-w-0">
                 <div className="text-base lg:text-lg leading-tight font-black uppercase text-white tracking-wide whitespace-normal break-words font-display">
-                  МАНЕВР ПОЛЯ
+                  {g.boardManeuver}
                 </div>
                 <div data-tv-action-description className="font-sans text-sm lg:text-base 2xl:text-lg leading-tight text-zinc-300">
-                  {selectedLine ? 'Маневр линии активен' : 'Сдвиг ряда или столбца'}
+                  {selectedLine ? g.lineManeuverActive : g.shiftARowOrColumn}
                 </div>
               </div>
             </div>
             {selectedLine && (
               <span className="shrink-0 text-xs font-display font-bold px-2 py-0.5 rounded-neo-card-compact neo-btn-law text-white">
-                В ПРОЦЕССЕ
+                {g.inProgress}
               </span>
             )}
           </div>
@@ -179,7 +183,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
                     : 'bg-blue-600';
 
             return (
-              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-1 px-2 flex items-center justify-between gap-2">
+              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2">
                 <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
                   <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
                   <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">
@@ -194,7 +198,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
                     </div>
                   </div>
                 </div>
-                {act.badge && act.badge !== 'ДОСТУПНО' && (
+                {act.badge && act.badge !== g.available && (
                   <span className="shrink-0 text-xs font-display font-black px-2 py-0.5 rounded-neo-card-compact border border-blue-500/50 bg-blue-950/80 text-blue-200">
                     {act.badge}
                   </span>
@@ -220,7 +224,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           <div className="flex items-center text-xs sm:text-sm lg:text-base font-display uppercase sm:tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
             <span className="flex items-center gap-1.5 [overflow-wrap:anywhere]">
               <Icons.Terminal />
-              ХРОНИКА РАССЛЕДОВАНИЯ
+              {g.caseTimelineCaps}
             </span>
           </div>
 
@@ -237,14 +241,14 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
                       aria-hidden="true"
                       className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-rose-600' : 'bg-blue-600'}`}
                     />
-                    <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{entry}</span>
+                    <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{localizeEvent(entry, g)}</span>
                   </div>
                 );
               })
             ) : (
               <div className="h-full flex items-center justify-center">
                 <div className="w-full rounded-neo-card-compact border border-dashed border-white/12 bg-background-main/60 px-3 py-2 text-center font-display text-xs lg:text-sm uppercase tracking-wider text-zinc-400">
-                  Записей пока нет
+                  {g.noEntriesYet}
                 </div>
               </div>
             )}
@@ -254,3 +258,4 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
     </div>
   </div>
 );
+};

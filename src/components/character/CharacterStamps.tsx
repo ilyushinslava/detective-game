@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { SPY_COLORS } from "../../types/game";
@@ -25,6 +26,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
   isSecretService,
   size = "compact",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const excluded = React.useContext(ExcludedCharacters).has(characterId);
   const spyMeta =
     unmaskedSpyIndex !== undefined
@@ -96,33 +98,35 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
                 <span
                   className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-rose-500"}`}
                 />
-                <span>РАСКРЫТ</span>
+                <span>{g.exposed}</span>
                 <span className="sr-only">{spyMeta.name.toUpperCase()}</span>
               </>
             )
           : isSecretService || unmaskedSpyIndex !== undefined
-            ? renderBand(`dead_stamp_${characterId}`, "dead", "РАСКРЫТ")
+            ? renderBand(`dead_stamp_${characterId}`, "dead", g.exposed)
             : isArrested
-              ? renderBand(`dead_stamp_${characterId}`, "alibi", "АРЕСТОВАН")
-              : renderBand(`dead_stamp_${characterId}`, "dead", "УБИТ"))}
+              ? renderBand(`dead_stamp_${characterId}`, "alibi", g.arrested)
+              : renderBand(`dead_stamp_${characterId}`, "dead", g.killed))}
 
-      {excluded && renderBand(`excluded_${characterId}`, "alibi", "ИСКЛЮЧЁН")}
+      {excluded && renderBand(`excluded_${characterId}`, "alibi", g.ruledOut)}
       {!excluded && isExonerated &&
         !isDead &&
         !isArrested &&
-        renderBand(`alibi_stamp_${characterId}`, "alibi", "АЛИБИ", "ПОДТВЕРЖДЕНО")}
+        renderBand(`alibi_stamp_${characterId}`, "alibi", g.alibi, g.confirmed)}
 
       {isArrested &&
         !isDead &&
-        renderBand(`arrest_stamp_${characterId}`, "alibi", "АРЕСТОВАН")}
+        renderBand(`arrest_stamp_${characterId}`, "alibi", g.arrested)}
     </AnimatePresence>
   );
 };
 
-export const CoinIndicator: React.FC = () => (
+export const CoinIndicator: React.FC = () => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <div
     data-testid="coin-indicator"
-    title="Золотая монета"
+    title={g.goldCoin}
     className="flex items-center justify-center shrink-0 pointer-events-none"
   >
     <svg
@@ -141,3 +145,4 @@ export const CoinIndicator: React.FC = () => (
     </svg>
   </div>
 );
+};

@@ -1,3 +1,4 @@
+import { useTranslation } from "./i18n/context";
 import { TutorialRewardContext } from "./components/tutorial/tutorialProgress";
 import { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
@@ -50,6 +51,7 @@ const TV_SCREEN_TRANSITION = {
 };
 
 export default function App() {
+  const { t: { gameplay: g } } = useTranslation();
   const isAndroidTv = useMemo(
     () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
     [],
@@ -565,7 +567,7 @@ export default function App() {
                     turnClock={turnClock}
                     isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
                     isOpponentConnected={isOpponentConnected}
-                    opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
+                    opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || g.waitingForOpponentToReconnect) : false}
                     isLocalOffline={isLocalOffline}
                     isLocalReconnecting={isLocalReconnecting}
                     localReconnectExhausted={localReconnectExhausted}
@@ -638,7 +640,7 @@ export default function App() {
                     setIsNotebookOpen={setIsNotebookOpen}
                     onOpenRules={() => openRules(gameState.mode)}
                     isOpponentConnected={isOpponentConnected}
-                    opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || "Соперник переподключается... (ожидание)") : false}
+                    opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || g.waitingForOpponentToReconnect) : false}
                     isLocalOffline={isLocalOffline}
                     isLocalReconnecting={isLocalReconnecting}
                     localReconnectExhausted={localReconnectExhausted}
@@ -723,7 +725,7 @@ export default function App() {
                   initialNickname={profile.nickname}
                   onUpdateNickname={(name) => updateProfile({ nickname: name })}
                   targetRoomCode={targetRoomParam || undefined}
-                  targetHostName={targetRoomParam ? "ТВ-Экран" : undefined}
+                  targetHostName={targetRoomParam ? g.tvDisplay : undefined}
                   noticeMessage={controllerConnectNotice}
                   onClearNotice={() => setControllerConnectNotice(null)}
                   onConnect={(code) => {
@@ -750,7 +752,7 @@ export default function App() {
                   isHost={false}
                   myClientId={myClientId ?? undefined}
                   isTvReconnecting={isTvHostReconnecting}
-                  myNickname={profile.nickname || "Агент"}
+                  myNickname={profile.nickname || g.agent}
                   isReady={Boolean(myClientId && tvReadyClients.has(myClientId))}
                   onToggleReady={() => {
                     const isReady = myClientId ? tvReadyClients.has(myClientId) : false;

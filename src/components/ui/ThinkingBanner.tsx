@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useEffect } from "react";
 
 export interface ThinkingBannerProps {
@@ -6,9 +7,10 @@ export interface ThinkingBannerProps {
 }
 
 export const ThinkingBanner: React.FC<ThinkingBannerProps> = ({
-  label = "СИСТЕМА АНАЛИЗИРУЕТ",
+  label,
   className = "",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [dots, setDots] = useState("");
 
   useEffect(() => {
@@ -27,7 +29,7 @@ export const ThinkingBanner: React.FC<ThinkingBannerProps> = ({
       <div className="flex items-center gap-2.5 min-w-0 px-3.5 py-2.5">
         <span className="inline-flex rounded-full h-2 w-2 shrink-0 bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.85)]" />
         <span className="font-display text-xs sm:text-sm font-black uppercase tracking-wider text-zinc-100 leading-snug">
-          {label}
+          {label ?? g.analyzing}
           <span className="inline-block w-4 text-left font-mono text-blue-400">{dots}</span>
         </span>
       </div>

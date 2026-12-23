@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { useEffect, useState, useRef } from "react";
 import type { GameState, GameModeType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
@@ -90,6 +91,7 @@ export function useMultiplayer({
   setIsPauseOpen,
   isPrimaryDisplay = true,
 }: UseMultiplayerParams) {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const [isOpponentConnected, setIsOpponentConnected] = useState(true);
   const [opponentDisconnectedNotice, setOpponentDisconnectedNotice] = useState<boolean | string>(false);
   const [isOpponentPermanentlyLeft, setIsOpponentPermanentlyLeft] = useState(false);
@@ -262,7 +264,7 @@ export function useMultiplayer({
         setIsIntroPhase(false);
       }
       if (status === "FINISHED" && state?.winner) {
-        setToastMessage(`Матч завершен. Победил: ${state.winner}`);
+        setToastMessage(g.matchWinner(state.winner));
       }
     });
 
@@ -365,7 +367,7 @@ export function useMultiplayer({
         if (!matchAnnulledRef.current) {
           matchAnnulledRef.current = true;
           matchResultRecordedRef.current = true; // результат не пишем в Supabase
-          setMatchAnnulledMessage(getMatchAnnulledMessage(action.reason, action.message));
+          setMatchAnnulledMessage(getMatchAnnulledMessage(action.reason, action.message, g));
         }
         setIsMatchAnnulled(true);
         setIsTurnTimerPaused(false);
@@ -390,7 +392,7 @@ export function useMultiplayer({
         // Сервер шлёт SYNC_ERROR вместе с ACTION_REJECTED на один и тот же обычный
         // отказ действия. Для таких причин тяжёлую модалку десинка не показываем.
         if (!isActionRejectReason(action.reason)) {
-          setSyncErrorMessage(getSyncErrorMessage(action.reason));
+          setSyncErrorMessage(getSyncErrorMessage(action.reason, g));
         }
         return;
       }
@@ -422,7 +424,7 @@ export function useMultiplayer({
           }, 500);
         }
         setActionRejectedReason(reason ?? null);
-        setActionRejectedMessage(getServerRejectReasonText(reason));
+        setActionRejectedMessage(getServerRejectReasonText(reason, g));
         rejectTimerRef.current = setTimeout(() => {
           setActionRejectedMessage(null);
           setActionRejectedReason(null);
@@ -443,7 +445,7 @@ export function useMultiplayer({
         return;
       }
       if (action.type === "TURN_TIMEOUT") {
-        setToastMessage("Время хода истекло. Ход передан оппоненту.");
+        setToastMessage(g.timeSUpTurnPassedToOpponent);
         // Состояние после пропуска приходит отдельным серверным снимком.
         return;
       }
@@ -452,7 +454,7 @@ export function useMultiplayer({
       } else if (action.type === "REJECT_RESTART") {
         stopRematchTimer();
         dispatchAction({ ...action, senderId: "remote" });
-        setToastMessage("Соперник отклонил предложение о реванше");
+        setToastMessage(g.opponentDeclinedTheRematch);
       } else if (action.type === "PLAYER_DISCONNECTED") {
         setIsOpponentConnected(false);
         setOpponentDisconnectedNotice(true);
@@ -464,7 +466,7 @@ export function useMultiplayer({
           setIsOpponentConnected(false);
           setIsOpponentPermanentlyLeft(true);
           setOpponentDisconnectedNotice(false);
-          setToastMessage(action.message || "Соперник отключился. Техническая победа.");
+          setToastMessage((lang === "ru" && action.message) || g.opponentDisconnectedYouWinByDefault);
           setGameState((prev) => ({
             ...prev,
             winner: action.winner,
@@ -487,7 +489,7 @@ export function useMultiplayer({
         if (sessionSupersededRef.current) return;
         sessionSupersededRef.current = true;
         setSessionSupersededMessage(
-          "Сессия открыта в другой вкладке. Это окно больше не управляет игрой."
+          g.sessionOpenedInAnotherTabThisWindow
         );
       }
     );
@@ -501,7 +503,7 @@ export function useMultiplayer({
       unsubAction();
       unsubSessionSuperseded();
     };
-  }, [gameState.opponent, setGameState, setToastMessage, setIsLobbyOpen, setHasStartedEver, setIsIntroPhase, isPrimaryDisplay]);
+  }, [g, lang, gameState.opponent, setGameState, setToastMessage, setIsLobbyOpen, setHasStartedEver, setIsIntroPhase, isPrimaryDisplay]);
 
   // Таймер авто-скрытия отказа обязательно снимаем при размонтировании.
   useEffect(() => {

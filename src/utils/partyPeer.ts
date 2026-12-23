@@ -1,3 +1,4 @@
+import { ru } from "../i18n/ru";
 import { isLocalOrLanHostname } from "../config/gateway";
 import { PartyService } from "./partyPeer/reconnect";
 
@@ -12,11 +13,11 @@ export {
 } from "./partyPeer/protocol";
 export { readRoomSession } from "./partyPeer/sessionStorage";
 
-export function gatewayErrorMessage(): string {
+export function gatewayErrorMessage(g = ru.gameplay): string {
   const { host } = partyService.resolveEndpoints();
   return isLocalOrLanHostname(host.replace(/:\d+$/, ""))
-    ? "Проверьте локальный сервер и Wi-Fi."
-    : "Облачный шлюз недоступен. Проверьте VPN или играйте в локальной сети.";
+    ? g.localGateway
+    : g.cloudGateway;
 }
 
 export const partyService = new PartyService();

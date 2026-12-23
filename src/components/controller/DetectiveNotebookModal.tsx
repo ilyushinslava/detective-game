@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useMemo } from 'react';
 import type { Character } from '../../types/game';
 import { useDetectiveNotebook, type CharacterNoteStatus } from '../../hooks/useDetectiveNotebook';
@@ -67,6 +68,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
   onClear,
   characterImages,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [filter, setFilter] = useState<NotebookFilter>('ALL');
 
   // Локальный фоллбэк на SSOT-хук, если пропсы отметок не переданы снаружи
@@ -138,10 +140,10 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             <Icons.Book />
             <div>
               <h3 className="text-sm sm:text-base font-black uppercase tracking-wider text-white">
-                Блокнот расследования
+                {g.caseNotebook}
               </h3>
               <p className="text-[11px] text-zinc-400 font-medium [@media(max-height:480px)]:hidden">
-                Личные пометки • Доступно только вам
+                {g.privateNotesOnlyVisibleToYou}
               </p>
             </div>
           </div>
@@ -149,7 +151,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             type="button"
             onClick={onClose}
             className="min-w-[44px] min-h-[44px] rounded-neo-control bg-background-main/85 border border-white/15 flex items-center justify-center text-zinc-400 hover:text-white transition cursor-pointer touch-manipulation active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-            aria-label="Закрыть блокнот"
+            aria-label={g.closeNotebook}
           >
             <Icons.Close />
           </button>
@@ -170,7 +172,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                 : 'bg-background-surface/85 text-zinc-400 hover:text-zinc-200 border border-white/10'
             }`}
           >
-            Все ({characters.length})
+            {g.all}{characters.length})
           </button>
           <button
             type="button"
@@ -185,7 +187,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                 : 'bg-background-surface/85 text-zinc-400 hover:text-rose-300 border border-white/10'
             }`}
           >
-            Подозрения ({suspectCount})
+            {g.suspects}{suspectCount})
           </button>
           <button
             type="button"
@@ -200,7 +202,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                 : 'bg-background-surface/85 text-zinc-400 hover:text-blue-300 border border-white/10'
             }`}
           >
-            Невиновные ({clearedCount})
+            {g.innocent}{clearedCount})
           </button>
         </div>
 
@@ -209,10 +211,10 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           <div>
             <div className="mb-2 flex flex-wrap items-center justify-between gap-x-2 gap-y-0.5">
               <span className="text-[11px] font-bold uppercase tracking-wider text-zinc-300">
-                Список персонажей
+                {g.characters}
               </span>
               <span className="text-[11px] text-zinc-500 font-normal">
-                Нажатие меняет статус: [?] → [✓] → [!]
+                {g.tapToCycle}
               </span>
             </div>
 
@@ -223,17 +225,17 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                 tone={filter === 'SUSPECT' ? 'threat' : filter === 'CLEARED' ? 'law' : 'neutral'}
                 title={
                   filter === 'SUSPECT'
-                    ? 'Нет подозреваемых'
+                    ? g.noSuspects
                     : filter === 'CLEARED'
-                      ? 'Нет отметок алиби'
-                      : 'Записей пока нет'
+                      ? g.noAlibisMarked
+                      : g.noEntriesYet
                 }
                 description={
                   filter === 'SUSPECT'
-                    ? 'Нажмите на персонажа во вкладке «Все», чтобы отметить подозрение.'
+                    ? g.tapACharacterUnderAllToMark
                     : filter === 'CLEARED'
-                      ? 'Отмечайте проверенных персонажей, чтобы сузить круг поиска.'
-                      : 'Список персонажей появится после начала партии.'
+                      ? g.markClearedCharactersToNarrowTheSearch
+                      : g.charactersWillAppearWhenTheMatchStarts
                 }
               />
             ) : (
@@ -295,18 +297,18 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                         {isCleared && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-900/60 border border-blue-500/50 text-[11px] font-bold text-blue-200">
                             <Icons.Check />
-                            Невиновен
+                            {g.innocentLabel}
                           </span>
                         )}
                         {isSuspect && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-rose-900/60 border border-rose-500/50 text-[11px] font-bold text-rose-200">
                             <Icons.Alert />
-                            Подозрение
+                            {g.suspect}
                           </span>
                         )}
                         {!isCleared && !isSuspect && (
                           <span className="px-2 py-0.5 rounded-lg bg-background-main/85 text-[11px] font-medium text-zinc-400 border border-white/10">
-                            Без метки
+                            {g.unmarked}
                           </span>
                         )}
                       </div>
@@ -320,12 +322,12 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
           {/* Личные текстовые заметки */}
           <div className="pt-2">
             <label className="block text-[11px] font-bold uppercase tracking-wider text-zinc-400 mb-1.5">
-              Личные заметки и версии
+              {g.privateNotesAndTheories}
             </label>
             <Textarea
               value={activeNotes}
               onChange={(e) => handleSetNotesText(e.target.value)}
-              placeholder="Записывайте подозрения, исключенные ряды, алиби или версии..."
+              placeholder={g.recordSuspectsExcludedRowsAlibisOrTheories}
               rows={3}
               className="p-3 rounded-xl bg-background-surface/90 text-base [@media(hover:hover)_and_(pointer:fine)]:text-xs placeholder-zinc-500 resize-none font-sans custom-scrollbar"
             />
@@ -339,14 +341,14 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
             onClick={handleClear}
             className="min-h-[44px] px-3 text-xs text-zinc-400 hover:text-zinc-200 transition font-medium"
           >
-            Сбросить все метки
+            {g.clearAllMarks}
           </Button>
           <Button
             variant="primary-info"
             onClick={onClose}
             className="min-h-[44px] px-5 text-xs font-bold uppercase tracking-wider"
           >
-            Готово
+            {g.done}
           </Button>
         </div>
     </Modal>

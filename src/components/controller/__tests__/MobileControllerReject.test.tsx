@@ -1,6 +1,7 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, act, cleanup, fireEvent, within } from "@testing-library/react";
+import { I18nProvider } from "../../../i18n/context";
 import { MobileControllerView } from "../MobileControllerView";
 import { createInitialState } from "../../../utils/gameLogic";
 import { partyService } from "../../../utils/partyPeer";
@@ -91,6 +92,18 @@ describe("MobileControllerView: инлайн-плашка причины отк�
     vi.useRealTimers();
     vi.restoreAllMocks();
     localStorage.clear();
+  });
+
+  it("shows English controls and rejection reasons for an English client", () => {
+    localStorage.setItem("crime_city_lang", "en");
+    render(
+      <I18nProvider>
+        <MobileControllerView gameState={createControllerState()} playerRole="KILLER" onDispatchAction={vi.fn()} />
+      </I18nProvider>
+    );
+    emitAction({ type: "ACTION_REJECTED", reason: "TARGET_NOT_IN_RADIUS" });
+    expect(screen.getByText("ACTION REJECTED")).toBeDefined();
+    expect(screen.getByTestId("controller-reject-reason").textContent).toContain("Target outside");
   });
 
   it("а) ACTION_REJECTED TARGET_NOT_IN_RADIUS показывает полный текст причины без truncate", () => {

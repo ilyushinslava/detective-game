@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import type { Character, GameState } from '../../types/game';
 import { isActiveCharacter } from '../../constants/gameMeta';
@@ -50,6 +51,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
   onPlayDenySound,
   onFlashErrorTarget,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const renderDossierStampOverlay = (char: Character) => {
     const status = marks[char.id];
     if (status === 'CLEARED' && isActiveCharacter(char) && !char.isExonerated) {
@@ -58,7 +60,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
           key="stamp-alibi"
           data-testid={`dossier-stamp-${char.id}`}
           data-stamp="alibi"
-          title="Личное АЛИБИ"
+          title={g.personalAlibi}
           className="neo-personal-alibi absolute top-0.5 right-7 sm:right-8 z-[15] pointer-events-none"
         >
           <svg
@@ -72,7 +74,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
           >
             <polyline points="20 6 9 17 4 12" />
           </svg>
-          <span>АЛИБИ</span>
+          <span>{g.alibi}</span>
         </div>
       );
     }
@@ -83,7 +85,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
     <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
       <div className="controller-locator-content">
         <div className="flex items-center justify-between gap-2 font-display text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1 sm:mb-2">
-          <span className="whitespace-nowrap">СОСЕДИ 3×3</span>
+          <span className="whitespace-nowrap">{g.neighbors33}</span>
           {selectedTargetId && selectedTargetId !== mySecretId && gameState.board.flat().some(c => c.id === selectedTargetId && isActiveCharacter(c)) ? (
             <button
               type="button"
@@ -97,11 +99,11 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
             >
               <Icons.Stamp className="w-3 h-3 shrink-0" />
               <span>
-                {marks[selectedTargetId] === 'CLEARED' ? 'АЛИБИ ✓' : 'АЛИБИ'}
+                {marks[selectedTargetId] === 'CLEARED' ? g.alibiCaps : g.alibi}
               </span>
             </button>
           ) : (
-            <span className="whitespace-nowrap text-xs text-zinc-400 font-mono font-normal">ЦЕЛЕЙ: {neighbors.length}</span>
+            <span className="whitespace-nowrap text-xs text-zinc-400 font-mono font-normal">{g.targets} {neighbors.length}</span>
           )}
         </div>
         {patrolAnchorIds.length > 0 && (
@@ -122,7 +124,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                   : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
               }`}
             >
-              ШЕФ
+              {g.chief}
             </button>
             {patrolAnchorIds.map((officerId, idx) => {
               const isActiveAnchor = activeLocatorAnchorId === officerId;
@@ -141,7 +143,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                       : 'bg-background-surface/80 border-white/15 text-zinc-300 hover:border-white/30'
                   }`}
                 >
-                  {`ПАТРУЛЬ ${idx + 1}`}
+                  {g.patrolNumber(idx + 1)}
                 </button>
               );
             })}
@@ -149,7 +151,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
         )}
         {locatorGrid.length === 0 ? (
           <div className="p-3 sm:p-4 rounded-neo-panel border border-dashed border-white/15 bg-background-surface/60 text-center">
-            <span className="text-xs text-zinc-400 font-mono">[НЕТ ДОСТУПНЫХ ЦЕЛЕЙ]</span>
+            <span className="text-xs text-zinc-400 font-mono">{g.noAvailableTargets}</span>
           </div>
         ) : (
           <div data-testid="controller-locator" className={`controller-locator-grid grid w-full aspect-square gap-1 sm:gap-2 ${isDuel ? 'grid-cols-5 grid-rows-5' : 'grid-cols-3 grid-rows-3'}`}>
@@ -160,8 +162,8 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                     key={`bound_${idx}`}
                     className="aspect-square rounded-neo-panel border border-dashed border-white/15 bg-background-surface/45 flex flex-col items-center justify-center pointer-events-none select-none text-[11px] sm:text-xs font-mono text-zinc-400 tracking-wider leading-tight"
                   >
-                    <span>КРАЙ</span>
-                    <span>ПОЛЯ</span>
+                    <span>{g.board}</span>
+                    <span>{g.edge}</span>
                   </div>
                 );
               }
@@ -173,8 +175,8 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
               const currentStamp = marks[char.id] || 'NEUTRAL';
               const stampAriaLabel =
                 currentStamp === 'CLEARED'
-                  ? `Снять личное АЛИБИ: ${char.name}`
-                  : `Поставить личное АЛИБИ: ${char.name}`;
+                  ? g.removePersonalAlibiFor(char.name)
+                  : g.markPersonalAlibiFor(char.name);
 
               const isSelfCenter = isCenter && char.id === mySecretId;
               const centerToneThreat = isSelfCenter && isKiller;
@@ -216,7 +218,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                       data-testid="locator-self-sticker"
                       className="neo-agent-sticker absolute right-1.5 top-1.5 z-30"
                     >
-                      {isSelfCenter ? 'ВЫ' : 'ПАТРУЛЬ'}
+                      {isSelfCenter ? g.you : g.patrol}
                     </span>
                   )}
                   <div className={`w-full h-full ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-card'} overflow-hidden bg-background-card relative`}>

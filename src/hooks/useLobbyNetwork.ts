@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { activeGateway, subscribeGateway } from "../config/gatewaySession";
 import { useSyncExternalStore, useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
@@ -38,6 +39,7 @@ export interface UseLobbyNetworkOptions {
 }
 
 export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume }: UseLobbyNetworkOptions) {
+  const { t: { gameplay: g } } = useTranslation();
   const [useMockRooms, setUseMockRooms] = useState<boolean>(() => {
     if (import.meta.env.DEV && typeof window !== "undefined") {
       return safeLocalStorage.getItem("crime_city_mock_tables") === "true";
@@ -148,18 +150,18 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       soundManager.play("error");
       triggerHaptic("error");
 
-      let msg = "Ошибка сетевого соединения.";
+      let msg = g.networkFailure;
       const errorMsg = String(err?.message || err?.error || "");
       if (errorMsg === "GATEWAY_UNAVAILABLE") {
-        msg = gatewayErrorMessage();
+        msg = gatewayErrorMessage(g);
       } else if (errorMsg === "ROOM_FULL") {
-        msg = "Комната заполнена: нет свободных мест.";
+        msg = g.fullLobby;
       } else if (errorMsg === "ROOM_NOT_FOUND") {
-        msg = "Комната не найдена или закрыта.";
+        msg = g.missingLobby;
       } else if (errorMsg === "MORSE_POOL_EXHAUSTED") {
-        msg = "Все коды комнат заняты. Попробуйте создать стол чуть позже.";
+        msg = g.noRoomCodes;
       } else if (errorMsg === "INVALID_PASSCODE" || errorMsg === "INVALID_MORSE_CODE") {
-        msg = "Неверный пароль комнаты.";
+        msg = g.badPassword;
       }
       setNetworkError(msg);
     });
@@ -274,7 +276,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
             connectToPartyRoom(roomCode, mode || "MANIAC_VS_OPERATIVE", isHost, bet || DEFAULT_BET, false);
           }
         } else if (event.type === "ERROR" || event.type === "QUEUE_LEFT") {
-          if (event.type === "ERROR") setNetworkError(gatewayErrorMessage());
+          if (event.type === "ERROR") setNetworkError(gatewayErrorMessage(g));
           setIsCreating(false);
           setMatchmakingCancel(null);
         }

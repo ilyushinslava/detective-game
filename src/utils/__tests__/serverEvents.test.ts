@@ -1,3 +1,6 @@
+import { en } from "../../i18n/en";
+import { ru } from "../../i18n/ru";
+import { localizeEvent } from "../../i18n/events";
 import { describe, it, expect } from "vitest";
 import {
   parseServerEvent,
@@ -247,5 +250,24 @@ describe("serverEvents", () => {
       expect(formatRemainingMs(999)).toBe("00:01");
       expect(formatRemainingMs(60001)).toBe("01:01");
     });
+  });
+});
+
+describe("English gameplay messages", () => {
+  it("translates every known rejection and handles unknown codes", () => {
+    for (const reason of Object.keys(ru.gameplay.rejection)) {
+      const message = getServerRejectReasonText(reason, en.gameplay);
+      expect(message).not.toMatch(/[а-яё]/i);
+      expect(getSyncErrorMessage(reason, en.gameplay)).toContain(message);
+    }
+    expect(getServerRejectReasonText(undefined, en.gameplay)).toContain("rejected");
+    expect(getMatchAnnulledMessage("DRAW_DISCONNECT", "Отмена", en.gameplay)).toContain("Neither player");
+  });
+  it("translates saved events without changing names or the Russian log", () => {
+    const event = "Опрос: Alex спросил: \"Это женщина?\". Ответ: ДА.";
+    expect(localizeEvent(event, en.gameplay)).toBe('Interview: Alex asked: "Is this a woman?". Answer: YES.');
+    expect(localizeEvent(event, ru.gameplay)).toBe(event);
+    expect(localizeEvent("ПОЛИЦИЯ сдвинул ряд 2.", en.gameplay)).toBe("POLICE shifted row 2.");
+    expect(localizeEvent("Custom entry", en.gameplay)).toBe("Custom entry");
   });
 });

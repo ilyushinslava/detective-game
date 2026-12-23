@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
 import { summarizeCase } from '../CaseChronicle';
@@ -75,6 +76,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   morseCode,
   players,
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   useWakeLock({ enabled: true });
 
   const [suspenseClimax, setSuspenseClimax] = useState<SuspenseClimaxState | null>(null);
@@ -101,7 +103,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
           prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
           recentAction: lastAccusationActionRef.current,
-        })
+        }, g)
       : null;
   const activeSuspenseClimax = suspenseClimax ?? incomingClimax;
   const isFinished = Boolean(gameState?.winner);
@@ -197,7 +199,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
         prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
         recentAction: lastAccusationActionRef.current,
-      });
+      }, g);
       if (climax) {
         if (suspenseTimerRef.current !== null) {
           clearTimeout(suspenseTimerRef.current);
@@ -291,20 +293,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       soundManager.play('tapMenu', 0.45);
       if (isSecretServiceMode(gameState.mode)) {
         const spy = gameState.spies?.[gameState.activeSpyIndex ?? 0];
-        const spyName = spy?.name || 'Агент';
+        const spyName = spy?.name || g.agent;
         showBanner({
           id: `turn_${Date.now()}`,
           priority: 3,
-          title: `ХОД ШПИОНА: ${spyName.toUpperCase()}`,
+          title: g.spyTurn(spyName.toUpperCase()),
           tone: 'primary',
         }, 1500);
       } else {
         const isKillerTurn = gameState.currentTurn === 'KILLER';
-        const turnRoleName = getRoleName(gameState.mode, gameState.currentTurn).toUpperCase();
+        const turnRoleName = getRoleName(gameState.mode, gameState.currentTurn, lang).toUpperCase();
         showBanner({
           id: `turn_${Date.now()}`,
           priority: 3,
-          title: `ХОД: ${turnRoleName}`,
+          title: g.turnName(turnRoleName),
           tone: isKillerTurn ? 'danger' : 'primary',
         }, 1500);
       }
@@ -347,14 +349,14 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         : (isForward ? 'DOWN' : 'UP');
 
       const dirText = isRow
-        ? (isForward ? 'ВПРАВО' : 'ВЛЕВО')
-        : (isForward ? 'ВНИЗ' : 'ВВЕРХ');
+        ? (isForward ? g.right : g.left)
+        : (isForward ? g.down : g.up);
 
       showBanner({
         id: `shift_${Date.now()}`,
         priority: 2,
-        title: isRow ? `СДВИГ РЯДА #${index + 1}` : `СДВИГ СТОЛБЦА #${index + 1}`,
-        subtitle: `НАПРАВЛЕНИЕ: ${dirText}`,
+        title: isRow ? g.shiftRowNumber(index + 1) : g.shiftColumnNumber(index + 1),
+        subtitle: g.directionName(dirText),
         tone: 'primary',
         shiftDir,
       }, 1600);
@@ -389,8 +391,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         showBanner({
           id: `kill_${Date.now()}`,
           priority: 1,
-          title: 'ПОКУШЕНИЕ!',
-          subtitle: 'Совершена ликвидация',
+          title: g.attack,
+          subtitle: g.targetEliminated,
           tone: 'danger',
         }, 2000);
       } else if (action?.type === 'ACCUSE' || action?.type === 'CAPTURE_SPY') {
@@ -400,8 +402,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           showBanner({
             id: `deny_${Date.now()}`,
             priority: 1,
-            title: 'ОШИБКА ОБВИНЕНИЯ!',
-            subtitle: 'Арестован невиновный гражданин',
+            title: g.wrongAccusation,
+            subtitle: g.innocentCivilianArrested,
             tone: 'danger',
           }, 2000);
         } else {
@@ -409,8 +411,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           showBanner({
             id: `arrest_${Date.now()}`,
             priority: 1,
-            title: 'АРЕСТ ПРЕСТУПНИКА!',
-            subtitle: 'Подозреваемый взят с поличным',
+            title: g.criminalArrested,
+            subtitle: g.suspectCaughtRedHanded,
             tone: 'primary',
           }, 2000);
         }
@@ -420,8 +422,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         showBanner({
           id: `steal_${Date.now()}`,
           priority: 1,
-          title: 'КРАЖА ТРОФЕЯ!',
-          subtitle: 'Золотая монета похищена',
+          title: g.trophyStolen,
+          subtitle: g.goldCoinStolen,
           tone: 'warning',
         }, 2000);
       } else if (action?.type === 'EXONERATE') {
@@ -430,8 +432,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         showBanner({
           id: `alibi_${Date.now()}`,
           priority: 1,
-          title: 'АЛИБИ ПОДТВЕРЖДЕНО',
-          subtitle: 'Гражданин вне подозрений',
+          title: g.alibiConfirmed,
+          subtitle: g.civilianCleared,
           tone: 'primary',
         }, 2000);
       } else if (
@@ -545,8 +547,8 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     const finalDetectiveChar = flatCards.find(c => c.id === (rightSpy?.secretId ?? gameState.detectiveSecretId));
 
     const playerList = Object.values(players || {});
-    const killerNickname = gameState.tvFinalNames?.KILLER || playerList.find(p => p.role === 'KILLER')?.nickname || getKillerRoleName(gameState.mode);
-    const detectiveNickname = gameState.tvFinalNames?.DETECTIVE || playerList.find(p => p.role === 'DETECTIVE')?.nickname || getDetectiveRoleName(gameState.mode);
+    const killerNickname = gameState.tvFinalNames?.KILLER || playerList.find(p => p.role === 'KILLER')?.nickname || getKillerRoleName(gameState.mode, lang);
+    const detectiveNickname = gameState.tvFinalNames?.DETECTIVE || playerList.find(p => p.role === 'DETECTIVE')?.nickname || getDetectiveRoleName(gameState.mode, lang);
 
     const chronicle = summarizeCase(gameState);
     const elapsedTime = (gameState as any).elapsedTime || (gameState as any).matchDuration || '--:--';

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
@@ -31,11 +32,12 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onToggleSfx,
   onToggleHaptics,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <Modal
       isOpen={isOpen}
       onClose={onClose}
-      title="Пауза"
+      title={g.pause}
       maxWidth="max-w-sm"
       className="gap-3"
     >
@@ -45,7 +47,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         onClick={onResume}
         className="uppercase tracking-wider font-black text-xs"
       >
-        Продолжить
+        {g.resume}
       </Button>
 
       {onRemindRole && (
@@ -58,7 +60,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           }}
           className="uppercase tracking-wider font-black text-xs"
         >
-          Напомнить роль
+          {g.showMyRole}
         </Button>
       )}
 
@@ -69,7 +71,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           onClick={onOpenRules}
           className="uppercase tracking-wider font-black text-xs"
         >
-          Справочник правил
+          {g.rulebook}
         </Button>
       )}
 
@@ -83,7 +85,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           }}
           className="border border-zinc-700/60 font-mono text-xs uppercase tracking-wider"
         >
-          Панель разработчика (DEV)
+          {g.developerPanelDev}
         </Button>
       )}
 
@@ -93,13 +95,13 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         onClick={onLeaveGame}
         className="uppercase tracking-wider font-black text-xs"
       >
-        Покинуть игру
+        {g.leaveGame}
       </Button>
 
       {(onToggleSfx || onToggleHaptics) && (
         <div className="neo-dossier-perforation w-full pt-3 mt-1 flex flex-col gap-2">
           <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
-            Параметры связи
+            {g.connectionSettings}
           </span>
 
           <div className="flex flex-col gap-2">
@@ -107,17 +109,17 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
-                    Звуки (SFX)
+                    {g.soundSfx}
                   </span>
                   <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
-                    Звуковые эффекты игры
+                    {g.gameSoundEffects}
                   </span>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={isSfxEnabled}
-                  aria-label="Звуки (SFX)"
+                  aria-label={g.soundSfx}
                   onClick={onToggleSfx}
                   className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >
@@ -144,17 +146,17 @@ export const PauseModal: React.FC<PauseModalProps> = ({
               <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
                 <div className="flex flex-col text-left">
                   <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
-                    Вибрация
+                    {g.vibration}
                   </span>
                   <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
-                    Тактильный отклик
+                    {g.hapticFeedback}
                   </span>
                 </div>
                 <button
                   type="button"
                   role="switch"
                   aria-checked={isHapticsEnabled}
-                  aria-label="Вибрация"
+                  aria-label={g.vibration}
                   onClick={onToggleHaptics}
                   className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                 >

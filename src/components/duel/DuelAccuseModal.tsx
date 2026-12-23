@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import type { DuelCharacter } from "../../types/duel";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
@@ -37,6 +38,7 @@ export const DuelAccuseModal = ({
   onClose,
   onConfirmAccusation,
 }: DuelAccuseModalProps) => {
+  const { t: { gameplay: g } } = useTranslation();
   if (!isOpen || !targetCharacter) return null;
 
   const imageAsset = characterImages[`../../assets/characters/${targetCharacter.id}.webp`]?.default;
@@ -56,10 +58,10 @@ export const DuelAccuseModal = ({
       </div>
 
       <h2 className="text-xl font-black uppercase tracking-widest text-zinc-100 mb-1">
-        Официальное обвинение
+        {g.formalAccusation}
       </h2>
       <p className="text-[11px] font-medium tracking-normal text-zinc-400 uppercase mb-5">
-        Подтвердите личность подозреваемого
+        {g.confirmTheSuspectSIdentity}
       </p>
 
       {/* Target Character Card */}
@@ -79,7 +81,7 @@ export const DuelAccuseModal = ({
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-xs">
-            Нет фото
+            {g.noPhoto}
           </div>
         )}
         <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
@@ -104,10 +106,10 @@ export const DuelAccuseModal = ({
             </div>
             <div className="flex flex-col">
               <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest mb-1">
-                Обвинение отклонено
+                {g.accusationRejected}
               </span>
               <span className="text-[11px] text-zinc-400 font-medium tracking-normal leading-relaxed">
-                Вы уже пытались обвинить этого подозреваемого. Повторное обвинение запрещено правилами.
+                {g.youAlreadyAccusedThisSuspectRepeatAccusations}
               </span>
             </div>
           </div>
@@ -122,17 +124,17 @@ export const DuelAccuseModal = ({
             <div className="flex flex-col flex-1 min-w-0">
               <div className="flex items-center justify-between mb-1 gap-2">
                 <span className="text-[11px] font-black text-rose-400 uppercase tracking-widest">
-                  Лимит обвинений
+                  {g.accusationLimit}
                 </span>
                 <span className="text-[11px] font-mono font-bold text-rose-300 shrink-0">
-                  Осталось: {remainingAttempts} из {maxAccusations}
+                  {g.remaining} {remainingAttempts} {g.of} {maxAccusations}
                 </span>
               </div>
               <span className="text-[11px] text-zinc-300 font-medium tracking-normal leading-relaxed">
                 {remainingAttempts <= 1 ? (
-                  <b className="text-rose-400">Внимание: это ваша последняя попытка! При ошибке оппонент немедленно одержит победу.</b>
+                  <b className="text-rose-400">{g.lastAttemptIfYouReWrongYour}</b>
                 ) : (
-                  <>Если фигурант невиновен, вы получите <b className="text-rose-400">+1 штрафное очко</b> и потеряете 1 попытку.</>
+                  <>{g.ifTheSuspectIsInnocentYouGet} <b className="text-rose-400">{g.penaltyPoint}</b> {g.andLose1Attempt}</>
                 )}
               </span>
             </div>
@@ -149,7 +151,7 @@ export const DuelAccuseModal = ({
           disabled={alreadyAccused}
           className="uppercase tracking-widest text-xs"
         >
-          Выдвинуть обвинение
+          {g.accuse}
         </Button>
         <Button
           variant="secondary"
@@ -157,7 +159,7 @@ export const DuelAccuseModal = ({
           onClick={onClose}
           className="uppercase tracking-widest text-xs"
         >
-          Отмена
+          {g.cancel}
         </Button>
       </div>
     </Modal>

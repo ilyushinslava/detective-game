@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { ShiftTrailCell } from '../board/ShiftTrailCell';
@@ -85,6 +86,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   suspenseStampText = null,
   suspenseTone = 'law',
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
   const { active, isDead, isExonerated } = characterStatus(char);
   const isSecretService = isSecretServiceMode(mode);
@@ -233,12 +235,12 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
                 )}
                 <span>
                   {isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? <>РАСКРЫТ{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
+                    ? <>{g.exposed}{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
                     : char.isArrested
-                      ? 'АРЕСТОВАН'
+                      ? g.arrested
                       : isManiacMode(mode)
-                        ? 'ЖЕРТВА'
-                        : 'ВЫБЫЛ'}
+                        ? g.victim
+                        : g.out}
                 </span>
               </span>
             </motion.div>
@@ -255,8 +257,8 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
               transition={STAMP_FADE}
               className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
-              <span className="neo-stamp-band-text">АЛИБИ</span>
-              <span className="neo-stamp-band-sub">ПОДТВЕРЖДЕНО</span>
+              <span className="neo-stamp-band-text">{g.alibi}</span>
+              <span className="neo-stamp-band-sub">{g.confirmed}</span>
             </motion.div>
           </div>
         )}
@@ -271,7 +273,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
               transition={STAMP_FADE}
               className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
             >
-              <span className="neo-stamp-band-text">АРЕСТОВАН</span>
+              <span className="neo-stamp-band-text">{g.arrested}</span>
             </motion.div>
           </div>
         )}
@@ -290,13 +292,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       </div>
 
       {char.isRobbed && active && (
-        <span className="absolute top-1 right-1 z-20 rounded-neo-badge bg-background-main px-1 text-[11px] font-display text-zinc-100">ОГРАБЛЕН</span>
+        <span className="absolute top-1 right-1 z-20 rounded-neo-badge bg-background-main px-1 text-[11px] font-display text-zinc-100">{g.robbedCaps}</span>
       )}
       {/* 7. Элегантный минималистичный индикатор монеты */}
       {hasCoin && !isDead && (
         <div
           data-testid="tv-coin-indicator"
-          title="Золотая монета"
+          title={g.goldCoin}
           className="absolute bottom-1.5 right-1.5 z-20 pointer-events-none flex items-center justify-center"
         >
           <svg

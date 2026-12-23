@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import type { Character } from "../../types/game";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
@@ -16,17 +17,18 @@ export const DetectiveChoiceStep: React.FC<DetectiveChoiceStepProps> = ({
   onSelectInspectorId,
   onConfirmChoices,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <>
       <div className="relative z-10 flex flex-col items-center flex-1 justify-start w-full min-h-0 overflow-y-auto custom-scrollbar pr-0.5">
         <div className="neo-clearance-tag neo-clearance-tag--law mb-2">
           <div className="neo-clearance-spine" aria-hidden="true" />
           <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-            Выбор личности (1 из 4)
+            {g.chooseIdentity1Of4}
           </span>
         </div>
         <p className="text-[11px] font-mono text-zinc-400 mb-4 uppercase tracking-wider">
-          Остальные 3 карты составят ваше досье алиби.
+          {g.theOther3CardsBecomeYourAlibi}
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5 w-full">
@@ -87,7 +89,7 @@ export const DetectiveChoiceStep: React.FC<DetectiveChoiceStepProps> = ({
           disabled={!selectedInspectorId}
           className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition cursor-pointer disabled:opacity-40 disabled:cursor-not-allowed flex items-center justify-center gap-2"
         >
-          <span>Подтвердить личность</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+          <span>{g.confirmIdentity}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
         </button>
       </div>
     </>

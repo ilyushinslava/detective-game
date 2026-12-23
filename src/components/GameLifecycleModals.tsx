@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { memo } from "react";
 import type { GameState, Character } from "../types/game";
 import { RoleRevealModal } from "./RoleRevealModal";
@@ -69,6 +70,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
   rating,
   ratingDelta,
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const firstSpy = gameState.opponent === "ONLINE"
     ? gameState.spies?.[gameState.mySpyIndex ?? gameState.spies.findIndex(spy => spy.secretId)]
     : gameState.spies?.[0];
@@ -96,8 +98,8 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           isOpponentConnected={isOpponentConnected}
           onCancelMatch={handleExitToMenu}
           spyTargetTrophies={gameState.spyTargetTrophies}
-          role1Name={gameState.mode === "SECRET_SERVICE" ? firstSpy?.name : getKillerRoleName(gameState.mode)}
-          role2Name={gameState.mode === "SECRET_SERVICE" ? secondSpy?.name : getDetectiveRoleName(gameState.mode)}
+          role1Name={gameState.mode === "SECRET_SERVICE" ? firstSpy?.name : getKillerRoleName(gameState.mode, lang)}
+          role2Name={gameState.mode === "SECRET_SERVICE" ? secondSpy?.name : getDetectiveRoleName(gameState.mode, lang)}
           killer={
             gameState.mode === "SECRET_SERVICE"
               ? allChars.find(c => c.id === firstSpy?.secretId)
@@ -142,9 +144,9 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
         (gameState.opponent !== "ONLINE" || gameState.justCaughtSpyId === firstSpy?.id) && (
           <IdentityRevealModal
             isOpen={true}
-            badge="Агент разоблачен!"
+            badge={g.agentExposed}
             badgeColor="red"
-            title="Шпионская маскировка провалена. Ваша новая личность:"
+            title={g.yourCoverWasBlownYourNewIdentity}
             character={allChars.find(c => c.id === gameState.spies?.find(s => s.id === gameState.justCaughtSpyId)?.secretId) ?? null}
             characterImage={(() => { const character = allChars.find(c => c.id === gameState.spies?.find(s => s.id === gameState.justCaughtSpyId)?.secretId); return character ? characterImages[`./assets/characters/${character.id}.webp`]?.default ?? null : null; })()}
             isPvpPassPhase={!isRevealConfirmed && gameState.opponent === "PVP"}
@@ -161,9 +163,9 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
         (gameState.opponent !== "ONLINE" || gameState.playerRole === "KILLER") && (
           <IdentityRevealModal
             isOpen={true}
-            badge="Смена личности!"
+            badge={g.identityChanged}
             badgeColor={gameState.mode === "THIEF_HUNT" ? "blue" : "red"}
-            title="Ваша новая личность:"
+            title={g.yourNewIdentity}
             character={allChars.find(c => c.id === gameState.disguisedNotification?.newSecretId) ?? null}
             characterImage={(() => { const character = allChars.find(c => c.id === gameState.disguisedNotification?.newSecretId); return character ? characterImages[`./assets/characters/${character.id}.webp`]?.default ?? null : null; })()}
             isPvpPassPhase={!isRevealConfirmed && gameState.opponent === "PVP"}

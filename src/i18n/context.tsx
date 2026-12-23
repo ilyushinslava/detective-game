@@ -4,19 +4,14 @@ import { ru } from './ru';
 import { en } from './en';
 import { safeLocalStorage } from '../utils/storage';
 
-const I18nContext = createContext<I18nContextType | undefined>(undefined);
+export const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 const translations = { ru, en };
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>('ru');
-
-  useEffect(() => {
-    const savedLang = safeLocalStorage.getItem('crime_city_lang') as Language;
-    if (savedLang === 'ru' || savedLang === 'en') {
-      setLangState(savedLang);
-    }
-  }, []);
+  const [lang, setLangState] = useState<Language>(() =>
+    safeLocalStorage.getItem("crime_city_lang") === "en" ? "en" : "ru"
+  );
 
   useEffect(() => {
     if (typeof document !== 'undefined') {

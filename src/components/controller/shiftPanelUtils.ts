@@ -1,3 +1,4 @@
+import { ru } from "../../i18n/ru";
 import type { LastShift } from '../../types/game';
 
 export type ShiftAxis = 'ROW' | 'COL';
@@ -27,15 +28,15 @@ export function isShiftLineDirUndo(
   );
 }
 
-export function getDirectionLabelRu(dir: ShiftDirection): string {
+export function getDirectionLabel(dir: ShiftDirection, g = ru.gameplay): string {
   switch (dir) {
     case 'LEFT':
-      return 'ВЛЕВО';
+      return g.left;
     case 'RIGHT':
-      return 'ВПРАВО';
+      return g.right;
     case 'UP':
-      return 'ВВЕРХ';
+      return g.up;
     case 'DOWN':
-      return 'ВНИЗ';
+      return g.down;
   }
 }

@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { memo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Character, type GameModeType } from "../types/game";
@@ -85,6 +86,7 @@ const CharacterCardComponent = ({
   myRoleColor,
   stampSize = "compact",
 }: CharacterCardProps) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
   const { active, isDead, isArrested, isExonerated } = characterStatus(character);
   const isSecretService = isSecretServiceMode(mode);
@@ -222,7 +224,7 @@ const CharacterCardComponent = ({
                   isRed ? "bg-rose-600" : "bg-blue-600"
                 }`}
               >
-                ВЫ
+                {g.you}
               </span>
             );
           })()}
@@ -297,7 +299,7 @@ const CharacterCardComponent = ({
 
       {active && character.isRobbed && (
         <div
-          title="Ограблен"
+          title={g.robbed}
           className="absolute bottom-0 inset-x-0 h-[2px] z-20 pointer-events-none bg-gradient-to-r from-transparent via-zinc-600/40 to-transparent"
         />
       )}
@@ -315,7 +317,7 @@ const CharacterCardComponent = ({
                 : "bg-blue-950/85 text-blue-200 border-blue-500/55"
           }`}
         >
-          {interrogationRole === "target" ? "Опрошен" : "Рядом"}
+          {interrogationRole === "target" ? g.interviewed : g.nearby}
         </div>
       )}
 

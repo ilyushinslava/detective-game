@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
@@ -7,6 +8,7 @@ import type { SuspenseClimaxState } from '../../utils/tvDramaturgy';
 import { ControllerIcons as Icons } from './controllerIcons';
 
 function ReconnectCountdown({ seconds }: { seconds: number }) {
+  const { t: { gameplay: g } } = useTranslation();
   const [graceSecondsLeft, setGraceSecondsLeft] = useState(seconds);
 
   useEffect(() => {
@@ -23,7 +25,7 @@ function ReconnectCountdown({ seconds }: { seconds: number }) {
       </div>
 
       <h3 className="font-display text-base font-black uppercase tracking-wider text-zinc-100 mb-2">
-        ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА
+        {g.waitingForPlayerToReturn}
       </h3>
 
       <div className="w-full h-1 bg-zinc-800 rounded-full overflow-hidden my-3">
@@ -50,7 +52,9 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
   onForceReconnect,
   onExit,
   onLeaveLobby,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <AnimatePresence>
     {activeLocalDisconnected && (
       <motion.div
@@ -71,19 +75,19 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
                 className="h-2 w-2 rounded-full bg-amber-400 animate-pulse shrink-0"
               />
               <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-100 leading-tight break-words">
-                Восстановление связи...
+                {g.reconnecting}
               </span>
             </div>
             <span className="text-[11px] font-mono font-bold uppercase px-1.5 py-0.5 rounded-neo-badge bg-rose-950/85 border border-rose-500/45 text-rose-200 shrink-0">
-              ПОТЕРЯ СОЕДИНЕНИЯ
+              {g.connectionLost}
             </span>
           </div>
 
           <div className="mt-1 flex items-center justify-between gap-2 text-[11px] font-mono tabular-nums text-zinc-300 leading-snug">
             <span className="break-words">
               {activeReconnectAttempt > 0
-                ? `ВОССТАНОВЛЕНИЕ СИГНАЛА (${activeReconnectAttempt}/3)...`
-                : 'ПОИСК СЕРВЕРА...'}
+                ? g.restoringSignal(activeReconnectAttempt)
+                : g.findingServer}
             </span>
           </div>
 
@@ -100,7 +104,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
               }}
               className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-neo-control neo-btn neo-button-primary text-xs font-display font-bold uppercase tracking-wider text-zinc-100 hover:text-white touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
-              Повторить
+              {g.retry}
             </button>
 
             <button
@@ -123,7 +127,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
               className="min-h-[44px] min-w-[44px] px-2.5 py-1.5 rounded-neo-control neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
             >
               <Icons.Close className="w-3.5 h-3.5 shrink-0" />
-              <span>В меню</span>
+              <span>{g.menuLabel}</span>
             </button>
           </div>
         </div>
@@ -131,6 +135,7 @@ export const ConnectionLossOverlay: React.FC<ConnectionLossOverlayProps> = ({
     )}
   </AnimatePresence>
 );
+};
 
 interface OpponentReconnectingBannerProps {
   activeDisconnectedOpponent: { graceTimeoutSec: number } | null;
@@ -142,13 +147,15 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
   activeDisconnectedOpponent,
   onExit,
   onLeaveLobby,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <AnimatePresence>
     {activeDisconnectedOpponent && (
       <motion.div
         role="alertdialog"
         aria-modal="true"
-        aria-label="Ожидание возвращения игрока"
+        aria-label={g.waitingForPlayerToReturnLabel}
         initial={{ opacity: 0 }}
         animate={{ opacity: 1 }}
         exit={{ opacity: 0 }}
@@ -157,7 +164,7 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
       >
         <div className="w-full max-w-sm max-h-full overflow-y-auto custom-scrollbar neo-card rounded-neo-panel-large p-6 text-center flex flex-col items-center">
           <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-blue-950/80 border border-blue-500/40 text-xs font-mono uppercase tracking-wider text-blue-300 font-bold mb-4">
-            <span>ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН</span>
+            <span>{g.connectionInterruptedTimerPaused}</span>
           </div>
 
           <ReconnectCountdown
@@ -166,10 +173,10 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
           />
 
           <p className="text-xs text-zinc-400 leading-relaxed mt-2 mb-1">
-            Игрок временно вне сети. Ход матча приостановлен.
+            {g.playerTemporarilyOfflineMatchPaused}
           </p>
           <p className="text-[11px] text-zinc-500 leading-relaxed font-mono">
-            Если игрок не вернётся за 60 секунд, ему засчитают поражение.
+            {g.ifThePlayerDoesnTReturnWithin}
           </p>
 
           <div className="w-full neo-dossier-perforation pt-4 mt-4">
@@ -188,7 +195,7 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
               className="w-full min-h-[44px] px-4 py-2.5 rounded-neo-control neo-btn neo-button-danger text-rose-100 text-xs font-display font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
             >
               <Icons.Close className="w-3.5 h-3.5 shrink-0" />
-              <span>Выйти в меню</span>
+              <span>{g.returnToMenu}</span>
             </button>
           </div>
         </div>
@@ -196,6 +203,7 @@ export const OpponentReconnectingBanner: React.FC<OpponentReconnectingBannerProp
     )}
   </AnimatePresence>
 );
+};
 
 interface ControllerTvLobbyViewProps {
   onLeaveLobby?: () => void;
@@ -205,7 +213,9 @@ interface ControllerTvLobbyViewProps {
 export const ControllerTvLobbyView: React.FC<ControllerTvLobbyViewProps> = ({
   onLeaveLobby,
   onExit,
-}) => (
+}) => {
+  const { t: { gameplay: g } } = useTranslation();
+  return (
   <div
     className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-y-auto overflow-x-hidden relative overscroll-none touch-manipulation touch-pan-y"
     style={{ overscrollBehavior: 'none', touchAction: 'manipulation' }}
@@ -215,7 +225,7 @@ export const ControllerTvLobbyView: React.FC<ControllerTvLobbyViewProps> = ({
     <div className="w-full flex justify-between items-center border-b border-white/10 pb-3 relative z-10">
       <div className="flex items-center gap-2">
         <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)]" />
-        <span className="text-xs font-display uppercase tracking-widest text-zinc-300 font-bold">ПОДКЛЮЧЕНО К ТВ</span>
+        <span className="text-xs font-display uppercase tracking-widest text-zinc-300 font-bold">{g.connectedToTv}</span>
       </div>
     </div>
 
@@ -225,10 +235,10 @@ export const ControllerTvLobbyView: React.FC<ControllerTvLobbyViewProps> = ({
       </div>
       <div>
         <h2 className="font-display text-2xl sm:text-3xl font-black uppercase tracking-wider text-white">
-          ВЫ В ЛОББИ
+          {g.inLobby}
         </h2>
         <p className="text-xs sm:text-sm text-zinc-400 mt-2 leading-relaxed">
-          Ожидайте запуска игры на телевизоре.
+          {g.waitForTheGameToStartOn}
         </p>
       </div>
     </div>
@@ -245,11 +255,12 @@ export const ControllerTvLobbyView: React.FC<ControllerTvLobbyViewProps> = ({
         }}
         className="w-full min-h-[48px] rounded-neo-control neo-btn neo-button-danger text-rose-100 font-display text-xs font-bold uppercase tracking-wider flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/80"
       >
-        ПОКИНУТЬ ЛОББИ
+        {g.leaveLobby}
       </button>
     </div>
   </div>
 );
+};
 
 interface ControllerSuspenseClimaxViewProps {
   activeSuspenseClimax: SuspenseClimaxState;
@@ -258,6 +269,7 @@ interface ControllerSuspenseClimaxViewProps {
 export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxViewProps> = ({
   activeSuspenseClimax,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const isThreat = activeSuspenseClimax.tone === 'threat';
   return (
     <div
@@ -277,7 +289,7 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
         className="relative z-10 flex flex-col items-center text-center gap-4 max-w-xs w-full"
       >
         <span className="text-xs font-mono uppercase tracking-[0.25em] text-zinc-300 font-bold">
-          ПОДТВЕРЖДЕНИЕ ДОСЬЕ
+          {g.confirmFile}
         </span>
         <div
           className={`neo-stamp-band neo-stamp-band--large relative w-full ${

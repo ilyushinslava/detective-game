@@ -1,3 +1,5 @@
+import { useTranslation } from "../../i18n/context";
+import type { TranslationSchema } from "../../i18n/types";
 // src/components/duel/DuelQuestionCatalogModal.tsx
 import { useState, useMemo } from "react";
 import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
@@ -13,12 +15,14 @@ interface DuelQuestionCatalogModalProps {
   onSelectQuestion: (questionId: string) => void;
 }
 
-const CATEGORY_LABELS: Record<DuelCategory | "ALL", string> = {
-  ALL: "Все",
-  APPEARANCE: "Внешность",
-  CLOTHING: "Одежда",
-  ACCESSORIES: "Аксессуары",
-};
+function labels(g: TranslationSchema["gameplay"]) {
+  return {
+    ALL: g.allLabel,
+    APPEARANCE: g.appearance,
+    CLOTHING: g.clothing,
+    ACCESSORIES: g.accessories,
+  } satisfies Record<DuelCategory | "ALL", string>;
+}
 
 const Icons = {
   Search: () => (
@@ -45,13 +49,18 @@ export const DuelQuestionCatalogModal = ({
   onClose,
   onSelectQuestion,
 }: DuelQuestionCatalogModalProps) => {
+  const { t: { gameplay: g } } = useTranslation();
+  const CATEGORY_LABELS = labels(g);
+  const questions = useMemo(() => DUEL_QUESTIONS.map(q => ({
+    ...q, ...g.duelQuestions[q.id as keyof typeof g.duelQuestions],
+  })), [g]);
   const [searchQuery, setSearchQuery] = useState("");
   const [selectedCategory, setSelectedCategory] = useState<DuelCategory | "ALL">("ALL");
   const [pendingQuestionId, setPendingQuestionId] = useState<string | null>(null);
 
   const filteredQuestions = useMemo(() => {
     const query = searchQuery.toLowerCase().trim();
-    return DUEL_QUESTIONS.filter((q) => {
+    return questions.filter((q) => {
       const matchCategory = selectedCategory === "ALL" || q.category === selectedCategory;
       const matchSearch =
         query === "" ||
@@ -59,11 +68,11 @@ export const DuelQuestionCatalogModal = ({
         q.tags.some((tag) => tag.toLowerCase().includes(query));
       return matchCategory && matchSearch;
     });
-  }, [searchQuery, selectedCategory]);
+  }, [questions, searchQuery, selectedCategory]);
 
   const selectedQuestion = useMemo(() => {
-    return DUEL_QUESTIONS.find((q) => q.id === pendingQuestionId);
-  }, [pendingQuestionId]);
+    return questions.find((q) => q.id === pendingQuestionId);
+  }, [questions, pendingQuestionId]);
 
   const handleClose = () => {
     setPendingQuestionId(null);
@@ -93,7 +102,7 @@ export const DuelQuestionCatalogModal = ({
           <div className="w-full flex flex-col gap-2 [@media(max-height:480px)]:flex-row [@media(max-height:480px)]:items-center [@media(max-height:480px)]:justify-between">
             <div className="min-w-0">
               <span className="text-[11px] font-black text-blue-400 uppercase tracking-widest block mb-0.5 [@media(max-height:480px)]:hidden">
-                Выбранный вопрос:
+                {g.selectedQuestion}
               </span>
               <span className="text-xs sm:text-sm font-bold text-zinc-100 leading-snug block break-words">
                 {selectedQuestion.text}
@@ -105,7 +114,7 @@ export const DuelQuestionCatalogModal = ({
               onClick={handleConfirm}
               className="!h-11 sm:!h-12 min-h-[44px] [@media(max-height:480px)]:w-auto [@media(max-height:480px)]:shrink-0 [@media(max-height:480px)]:px-4 text-xs font-black tracking-widest uppercase"
             >
-              Подтвердить вопрос
+              {g.confirmQuestion}
             </Button>
           </div>
         ) : undefined
@@ -115,12 +124,12 @@ export const DuelQuestionCatalogModal = ({
         {/* Header */}
         <div className="flex items-center justify-between mb-3 [@media(max-height:480px)]:mb-2 shrink-0">
           <h2 className="text-base sm:text-lg font-black uppercase tracking-widest text-zinc-100">
-            Каталог вопросов
+            {g.questionCatalog}
           </h2>
           <button
             type="button"
             onClick={handleClose}
-            aria-label="Закрыть"
+            aria-label={g.close}
             className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-neo-control touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             <Icons.X />
@@ -134,7 +143,7 @@ export const DuelQuestionCatalogModal = ({
           </div>
           <Input
             type="text"
-            placeholder="Поиск по тексту или тегам..."
+            placeholder={g.searchTextOrTags}
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             className="bg-background-surface/90 pl-10 pr-10 py-2.5 [@media(max-height:480px)]:py-2 text-zinc-200 focus:ring-1 focus:ring-blue-500/30 shadow-inner"
@@ -143,7 +152,7 @@ export const DuelQuestionCatalogModal = ({
             <button
               type="button"
               onClick={() => setSearchQuery("")}
-              aria-label="Очистить поиск"
+              aria-label={g.clearSearch}
               className="absolute inset-y-0 right-0 min-w-[44px] min-h-[44px] flex items-center justify-center rounded-neo-control text-zinc-400 hover:text-zinc-200 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             >
               <Icons.X />
@@ -180,8 +189,8 @@ export const DuelQuestionCatalogModal = ({
               compact
               variant="empty"
               tone="neutral"
-              title="Вопросы не найдены"
-              description="Попробуйте изменить поисковый запрос или выбрать другую категорию."
+              title={g.noQuestionsFound}
+              description={g.tryADifferentSearchOrCategory}
             />
           ) : (
             filteredQuestions.map((q) => {

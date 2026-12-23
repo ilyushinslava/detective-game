@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState } from "react";
 import type { GameModeType, Role } from "../../types/game";
 import { RoleRevealIcons } from "./RoleRevealIcons";
@@ -15,6 +16,7 @@ export interface ActionTilesGridProps {
 }
 
 export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
 
   const tiles: ActionTile[] = [];
@@ -25,120 +27,120 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
     // Очная ставка — дуэль вопросов: у обеих сторон одинаковый набор действий.
     tiles.push({
       id: "duel_ask",
-      label: "Вопрос",
+      label: g.question,
       icon: <RoleRevealIcons.Info className={`w-6 h-6 ${colorClass}`} />,
-      desc: "Задать сопернику вопрос о внешности, одежде или аксессуарах. Ответ «ДА» или «НЕТ» попадает в протокол.",
+      desc: g.askAboutAppearanceClothingOrAccessoriesYes,
     });
     tiles.push({
       id: "duel_accuse",
-      label: "Обвинение",
+      label: g.accusationLabel,
       icon: <RoleRevealIcons.Target className={`w-6 h-6 ${colorClass}`} />,
-      desc: "Указать на тайную личность соперника. Точное попадание — победа, ошибка — штраф и продолжение дуэли.",
+      desc: g.identifyYourOpponentACorrectGuessWins,
     });
     tiles.push({
       id: "duel_dossier",
-      label: "Досье",
+      label: g.file,
       icon: <RoleRevealIcons.Folder className={`w-6 h-6 ${colorClass}`} />,
-      desc: "Вычёркивать неподходящих кандидатов по ответам соперника.",
+      desc: g.crossOffCandidatesBasedOnYourOpponent,
     });
   } else if (mode === "MANIAC_VS_OPERATIVE") {
     if (isRed) {
       tiles.push({
         id: "target_kill",
-        label: "Ликвидация",
+        label: g.eliminate,
         icon: <RoleRevealIcons.Target className="w-6 h-6 text-rose-400" />,
-        desc: "Ликвидировать текущую цель строго по открытому списку из 4 жертв.",
+        desc: g.eliminateTheCurrentTargetInTheOrder,
       });
       tiles.push({
         id: "shift",
-        label: "Маневр",
+        label: g.maneuverLabel,
         icon: <RoleRevealIcons.Shift className="w-6 h-6 text-rose-500" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
+        desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "escape",
-        label: "Конспирация",
+        label: g.disguiseLabel,
         icon: <RoleRevealIcons.Eye className="w-6 h-6 text-rose-400" />,
-        desc: "Взять карту из колоды и сменить тайную личность.",
+        desc: g.drawACardAndChangeYourSecret,
       });
     } else {
       tiles.push({
         id: "accuse",
-        label: "Задержание",
+        label: g.arrestLabel,
         icon: <RoleRevealIcons.Shield className="w-6 h-6 text-blue-400" />,
-        desc: "Обвинить соседнюю клетку. Если это преступник — победа.",
+        desc: g.accuseANeighborIfItSThe,
       });
       tiles.push({
         id: "shift",
-        label: "Маневр",
+        label: g.maneuverLabel,
         icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
+        desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "alibi",
-        label: "Проверка алиби",
+        label: g.alibiCheck,
         icon: <RoleRevealIcons.Folder className="w-6 h-6 text-blue-400" />,
-        desc: "Выложить доказательство из руки на поле и опросить преступника.",
+        desc: g.playEvidenceFromYourHandOntoThe,
       });
     }
   } else if (mode === "THIEF_HUNT") {
     if (isRed) {
       tiles.push({
         id: "steal",
-        label: "Кража",
+        label: g.steal,
         icon: <RoleRevealIcons.Coins className="w-6 h-6 text-zinc-300" />,
-        desc: "Украсть сокровище из сейфа у себя или соседней клетки. Цель — 8 сокровищ.",
+        desc: g.stealFromASafeInYourCell,
       });
       tiles.push({
         id: "shift",
-        label: "Маневр",
+        label: g.maneuverLabel,
         icon: <RoleRevealIcons.Shift className="w-6 h-6 text-rose-500" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
+        desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "disguise_thief",
-        label: "Конспирация",
+        label: g.disguiseLabel,
         icon: <RoleRevealIcons.Eye className="w-6 h-6 text-zinc-300" />,
-        desc: "Взять карту из колоды и сменить тайную личность.",
+        desc: g.drawACardAndChangeYourSecret,
       });
     } else {
       tiles.push({
         id: "accuse_thief",
-        label: "Задержание",
+        label: g.arrestLabel,
         icon: <RoleRevealIcons.Shield className="w-6 h-6 text-blue-400" />,
-        desc: "Обвинить клетку рядом со своей тайной личностью или любым из патрульных.",
+        desc: g.accuseANeighborOfYourSecretIdentity,
       });
       tiles.push({
         id: "shift",
-        label: "Маневр",
+        label: g.maneuverLabel,
         icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
-        desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
+        desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "patrol",
-        label: "Вызов патруля",
+        label: g.callPatrol,
         icon: <RoleRevealIcons.Badge className="w-6 h-6 text-blue-400" />,
-        desc: "Заменить открытого патрульного картой из колоды (грабитель получает 1 сокровище).",
+        desc: g.replaceAVisibleOfficerWithACard,
       });
     }
   } else if (mode === "SECRET_SERVICE") {
     tiles.push({
       id: "capture_spy",
-      label: "Разоблачение",
+      label: g.expose,
       icon: <RoleRevealIcons.Target className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
-      desc: "Вскрыть соседнего подозреваемого. Если это чужой агент — забрать компромат.",
+      desc: g.revealANearbySuspectTakeIntelIf,
     });
     tiles.push({
       id: "shift",
-      label: "Маневр",
+      label: g.maneuverLabel,
       icon: <RoleRevealIcons.Shift className={`w-6 h-6 ${isRed ? "text-rose-500" : "text-blue-400"}`} />,
-      desc: "Выполнить маневр ряда или колонки на 1 клетку. Нельзя отменять ход противника.",
+      desc: g.shiftARowOrColumnBy1,
     });
     tiles.push({
       id: "interrogate_spy",
-      label: "Опрос свидетелей",
+      label: g.witnessInterview,
       icon: <RoleRevealIcons.Radar className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
-      desc: "Узнать, находится ли тайная личность соперника рядом с выбранной целью.",
+      desc: g.findOutIfYourOpponentSSecret,
     });
   }
 
@@ -148,10 +150,10 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
     <div className="w-full mt-3 text-left">
       <div className="flex items-center justify-between mb-2">
         <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
-          ДОСТУПНЫЕ ДЕЙСТВИЯ
+          {g.availableActions}
         </span>
         <span className="text-[11px] font-sans text-zinc-400 font-medium flex items-center gap-1">
-          <RoleRevealIcons.Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" /> Нажмите для деталей
+          <RoleRevealIcons.Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" /> {g.tapForDetails}
         </span>
       </div>
 

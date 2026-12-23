@@ -1,3 +1,4 @@
+import { ru } from "../i18n/ru";
 import type { ServerEvent, ServerEventType } from "../types/multiplayer";
 
 /**
@@ -85,31 +86,7 @@ export function parseServerEvent(raw: unknown): ServerEvent | null {
   }
 }
 
-const REJECT_REASON_TEXT: Record<string, string> = {
-  NOT_YOUR_TURN: "Сейчас ход соперника. Дождитесь своей очереди.",
-  INVALID_PHASE: "Действие недоступно на текущем этапе матча.",
-  MATCH_NOT_FINISHED: "Матч ещё не завершён — действие пока недоступно.",
-  NOT_HOST: "Это действие доступно только хосту комнаты.",
-  NOT_AUTHORIZED_RESTART: "Запросить реванш может только участник матча.",
-  INVALID_ACTION_FOR_MODE: "Действие недоступно в выбранном режиме игры.",
-  INVALID_ACTION_FOR_ROLE: "Это действие недоступно для вашей роли.",
-  GAME_NOT_FOUND: "Матч не найден. Переподключитесь к комнате.",
-  GAME_ALREADY_FINISHED: "Матч уже завершён.",
-  TARGET_NOT_IN_RADIUS:
-    "Цель вне радиуса 3×3. Выберите персонажа рядом с вашей тайной личностью.",
-  TARGET_NOT_FOUND: "Цель не найдена на поле. Обновите состояние и выберите персонажа заново.",
-  TARGET_ALREADY_DEAD: "Этот персонаж уже выбыл из игры.",
-  TARGET_ALREADY_ROBBED: "У этого персонажа уже похищено сокровище.",
-  INVALID_SHIFT_TYPE: "Некорректный тип сдвига линии.",
-  INDEX_OUT_OF_BOUNDS: "Выбранная линия вне игрового поля.",
-  INVALID_DIRECTION: "Некорректное направление сдвига линии.",
-  OPPOSITE_SHIFT_BLOCKED:
-    "Нельзя сдвинуть ту же линию в обратном направлении сразу после предыдущего хода.",
-  PROHIBITED_ACTION: "Это действие запрещено на сервере.",
-  TV_START_REQUIRED: "Сначала запустите матч на экране телевизора.",
-  ACTION_NOT_APPLIED:
-    "Действие не было применено. Возможно, оно уже выполнено или недоступно. Обновите состояние.",
-};
+const REJECT_REASON_TEXT = ru.gameplay.rejection;
 
 /**
  * Проверяет, является ли код причиной ОБЫЧНОГО отказа действия.
@@ -126,31 +103,31 @@ export function isActionRejectReason(reason: unknown): boolean {
 }
 
 /** Превращает машиночитаемый код отказа сервера в понятный текст для игрока. */
-export function getServerRejectReasonText(reason?: string): string {
-  if (!reason) return "Действие отклонено сервером. Обновите состояние и попробуйте снова.";
-  const known = REJECT_REASON_TEXT[reason];
+export function getServerRejectReasonText(reason?: string, g = ru.gameplay): string {
+  if (!reason) return g.rejectionFallback;
+  const known = isActionRejectReason(reason) ? g.rejection[reason as keyof typeof g.rejection] : undefined;
   if (known) return known;
   console.warn("[serverEvents] Unknown server reject reason:", reason);
-  return "Действие отклонено сервером. Обновите состояние и попробуйте снова.";
+  return g.rejectionFallback;
 }
 
 /** Текст уведомления о рассинхронизации состояния с рекомендацией переподключиться. */
-export function getSyncErrorMessage(reason?: string): string {
-  const base = "Состояние матча рассинхронизировано с сервером. Переподключитесь к комнате, чтобы продолжить.";
+export function getSyncErrorMessage(reason?: string, g = ru.gameplay): string {
+  const base = g.syncError;
   if (!reason || reason === "UNKNOWN_REASON") return base;
-  const known = REJECT_REASON_TEXT[reason];
-  if (known) return `${base} Причина: ${known}`;
+  const known = isActionRejectReason(reason) ? g.rejection[reason as keyof typeof g.rejection] : undefined;
+  if (known) return g.withReason(base, known);
   console.warn("[serverEvents] Unknown sync error reason:", reason);
   return base;
 }
 
 /** Текст финального экрана для аннулированного матча. */
-export function getMatchAnnulledMessage(reason?: string, message?: string): string {
-  if (message && message.trim().length > 0) return message.trim();
+export function getMatchAnnulledMessage(reason?: string, message?: string, g = ru.gameplay): string {
+  if (g === ru.gameplay && message && message.trim().length > 0) return message.trim();
   if (reason === "DRAW_DISCONNECT") {
-    return "Оба игрока не вернулись в игру. Матч аннулирован, победа и поражение не начислены.";
+    return g.drawDisconnect;
   }
-  return "Матч аннулирован. Результат не засчитан, рейтинг не изменился.";
+  return g.annulmentFallback;
 }
 
 /** Форматирует миллисекунды в таймкод MM:SS (для баннера паузы таймера). */

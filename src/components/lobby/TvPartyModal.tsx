@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
@@ -13,6 +14,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
   onClose,
   onStartTvParty,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   if (!isOpen) return null;
 
   return (
@@ -26,22 +28,22 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
         <div className="flex items-center gap-2">
           <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]" />
           <h3 className="text-xs font-black text-zinc-100 uppercase tracking-widest">
-            ТВ ВЕЧЕРИНКА • РОЛЬ УСТРОЙСТВА
+            {g.tvPartyDeviceRole}
           </h3>
         </div>
         <Button
           variant="ghost"
           onClick={onClose}
-          aria-label="Закрыть"
+          aria-label={g.close}
           className="!h-11 !w-11 !min-h-[44px] !min-w-[44px] !p-0 text-zinc-400 hover:text-white"
-          title="Закрыть"
+          title={g.close}
         >
           ✕
         </Button>
       </div>
 
       <p className="text-[11px] text-zinc-400 mb-4 leading-relaxed">
-        Выберите, как использовать текущее устройство в партии:
+        {g.chooseHowToUseThisDevice}
       </p>
 
       <div className="space-y-3 mb-5">
@@ -75,10 +77,10 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-rose-400 transition-colors">
-                ЭКРАН ТЕЛЕВИЗОРА
+                {g.tvScreen}
               </div>
               <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                Общее игровое поле 5×5 для хоста (TV / Проектор)
+                {g.shared55BoardForTheHost}
               </div>
             </div>
           </div>
@@ -110,10 +112,10 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
             </div>
             <div className="min-w-0 flex-1">
               <div className="text-xs font-black uppercase tracking-wider text-zinc-100 group-hover:text-blue-400 transition-colors">
-                ПОДКЛЮЧИТЬСЯ К ТВ (ПУЛЬТ)
+                {g.connectToTvRemote}
               </div>
               <div className="text-[11px] text-zinc-400 mt-0.5 leading-snug">
-                Сканировать QR-код или ввести код Морзе для подключения
+                {g.scanTheQrCodeOrEnterThe}
               </div>
             </div>
           </div>
@@ -127,7 +129,7 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
           onClick={onClose}
           className="h-11 text-xs font-bold uppercase tracking-wider text-zinc-300"
         >
-          Отмена
+          {g.cancel}
         </Button>
       </div>
     </Modal>

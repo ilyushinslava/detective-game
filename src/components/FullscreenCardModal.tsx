@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -9,6 +10,7 @@ interface FullscreenCardModalProps {
 }
 
 export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, onClose }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalTransition = {
@@ -70,7 +72,7 @@ export const FullscreenCardModal: React.FC<FullscreenCardModalProps> = ({ card, 
         >
           <button
             type="button"
-            aria-label="Закрыть"
+            aria-label={g.close}
             onClick={(e) => {
               e.stopPropagation();
               onClose();

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState } from 'react';
 import { Button } from '../ui/Button';
 import { Modal } from '../ui/Modal';
@@ -19,6 +20,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
   isTvPaused = false,
   isTvMuted = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [confirmState, setConfirmState] = useState<'NONE' | 'RESTART' | 'LOBBY'>('NONE');
 
   const handleClose = () => {
@@ -71,16 +73,16 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
             </div>
             <div>
               <h3 className="text-base font-bold uppercase tracking-wider text-zinc-100 font-display">
-                ТВ Пульт Хоста
+                {g.hostTvRemote}
               </h3>
               <p className="text-[11px] font-sans text-zinc-400 uppercase tracking-widest font-semibold">
-                Дистанционное управление
+                {g.remoteControl}
               </p>
             </div>
           </div>
           <button
             type="button"
-            aria-label="Закрыть"
+            aria-label={g.close}
             onClick={() => {
               triggerHaptic('light');
               handleClose();
@@ -95,7 +97,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
           {confirmState === 'RESTART' ? (
             <div className="neo-dossier-folder flex-col space-y-3 p-4 border-amber-500/40 text-center">
               <p className="text-xs text-zinc-200 font-sans font-medium">
-                Перезапустить матч на телевизоре для всех участников?
+                {g.restartTheMatchOnTvForEveryone}
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
@@ -106,21 +108,21 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                   }}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
-                  ОТМЕНА
+                  {g.cancelCaps}
                 </Button>
                 <Button
                   variant="primary"
                   onClick={handleConfirmRestart}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
-                  ДА, СБРОС
+                  {g.yesReset}
                 </Button>
               </div>
             </div>
           ) : confirmState === 'LOBBY' ? (
             <div className="neo-dossier-folder neo-dossier-folder--threat flex-col space-y-3 p-4 text-center">
               <p className="text-xs text-zinc-200 font-sans font-medium">
-                Прервать текущий матч и вернуть телевизор в комнату ожидания?
+                {g.endTheMatchAndReturnTheTv}
               </p>
               <div className="grid grid-cols-2 gap-2 pt-1">
                 <Button
@@ -131,14 +133,14 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                   }}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
-                  ОТМЕНА
+                  {g.cancelCaps}
                 </Button>
                 <Button
                   variant="danger"
                   onClick={handleConfirmLobby}
                   className="text-xs font-sans font-bold uppercase tracking-wider"
                 >
-                  В ЛОББИ
+                  {g.lobby}
                 </Button>
               </div>
             </div>
@@ -151,7 +153,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                 onClick={handleTogglePause}
                 className="font-sans font-bold text-xs uppercase tracking-wider flex items-center justify-center gap-2 min-h-[44px]"
               >
-                <span>{isTvPaused ? 'ПРОДОЛЖИТЬ МАТЧ НА ТВ' : 'ПАУЗА НА ТВ'}</span>
+                <span>{isTvPaused ? g.resumeOnTv : g.pauseTv}</span>
               </Button>
 
               <Button
@@ -163,12 +165,12 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                 {isTvMuted ? (
                   <>
                     <Icons.VolumeOff className="w-4 h-4 text-rose-400" />
-                    <span>ВКЛЮЧИТЬ ЗВУК ТВ</span>
+                    <span>{g.unmuteTv}</span>
                   </>
                 ) : (
                   <>
                     <Icons.VolumeOn className="w-4 h-4 text-blue-400" />
-                    <span>ВЫКЛЮЧИТЬ ЗВУК ТВ</span>
+                    <span>{g.muteTv}</span>
                   </>
                 )}
               </Button>
@@ -182,7 +184,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                   }}
                   className="font-sans font-bold text-xs uppercase tracking-wider min-h-[44px]"
                 >
-                  ПЕРЕЗАПУСК
+                  {g.restart}
                 </Button>
                 <Button
                   variant="danger"
@@ -192,7 +194,7 @@ export const HostTvRemoteModal: React.FC<HostTvRemoteModalProps> = ({
                   }}
                   className="font-sans font-bold text-xs uppercase tracking-wider min-h-[44px]"
                 >
-                  В ЛОББИ
+                  {g.lobby}
                 </Button>
               </div>
             </>

@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import type { Character } from "../../types/game";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
@@ -16,6 +17,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
   isRed,
   onOpenFullscreen,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const imageAsset = character?.id
     ? getCharacterPortraitPath(character.id)
     : null;
@@ -44,7 +46,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
     <div
       role={canOpenPreview ? "button" : undefined}
       tabIndex={canOpenPreview ? 0 : undefined}
-      aria-label={canOpenPreview && character ? `Открыть портрет: ${character.name}` : undefined}
+      aria-label={canOpenPreview && character ? g.portraitTitle(character.name) : undefined}
       style={{ "--neo-vf-color": isRed ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
       className={`neo-dossier-folder neo-enter-dossier ${
         isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
@@ -66,7 +68,7 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
       {imageAsset ? (
         <img
           src={imageAsset}
-          alt={character?.name || "Личность"}
+          alt={character?.name || g.identity}
           className="absolute inset-0 w-full h-full object-cover object-top opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
         />
       ) : (
@@ -108,11 +110,11 @@ export const CharacterRevealCard: React.FC<CharacterRevealCardProps> = ({
             <line x1="8" y1="11" x2="14" y2="11" />
           </svg>
           <span className="text-[11px] font-mono font-semibold text-zinc-300 uppercase tracking-wider">
-            Открыть портрет
+            {g.viewPortrait}
           </span>
         </div>
         <h2 className="text-2xl sm:text-3xl font-display font-bold text-white uppercase tracking-wider leading-none drop-shadow-md">
-          {character?.name ?? "Неизвестно"}
+          {character?.name ?? g.unknownLabel}
         </h2>
       </div>
     </div>

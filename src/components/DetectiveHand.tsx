@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import type { Character } from "../types/game";
 import { ArchiveState } from "./ui/ArchiveState";
@@ -38,6 +39,7 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
   characterImages,
   stampedIds = [],
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const canView = isDetectiveTurn;
   const safeList = handIds ?? [];
   const stampedSet = new Set(stampedIds);
@@ -50,18 +52,18 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
       <div className="flex items-center justify-between gap-2 pb-2.5 mb-3 border-b border-dashed border-white/15">
         <span className="inline-flex items-center gap-2 font-display text-sm font-bold uppercase tracking-wider text-blue-200">
           <FolderIcon className="w-4 h-4 text-blue-400 shrink-0" />
-          <span>Досье доказательств</span>
+          <span>{g.evidenceFile}</span>
         </span>
         {canView ? (
           <span className="font-mono text-[11px] font-bold uppercase tracking-wider text-zinc-200 bg-background-surface px-2 py-0.5 rounded border border-blue-600/45 shrink-0">
-            {safeList.length} карт
+            {safeList.length} {g.cards}
           </span>
         ) : (
           <span
             data-testid="dossier-closed-badge"
             className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300 bg-background-surface px-2 py-1 rounded border border-white/15 shrink-0"
           >
-            Закрыто (чужой ход)
+            {g.lockedOpponentSTurn}
           </span>
         )}
       </div>
@@ -72,8 +74,8 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
             compact
             variant="empty"
             tone="law"
-            title="Досье пусто"
-            description="Все карты алиби уже разыграны."
+            title={g.emptyFile}
+            description={g.allAlibiCardsHaveBeenPlayed}
           />
         ) : (
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
@@ -107,7 +109,7 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
                 {/* Основное поле карточки с двойной чернильной рамкой */}
                 <div className="neo-clue-body">
                   <div className="relative z-10 flex items-center justify-between gap-2 font-mono text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
-                    <span>ЗАЦЕПКА</span>
+                    <span>{g.lead}</span>
                     <span className="sr-only">{charNum}</span>
                   </div>
 
@@ -128,7 +130,7 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
 
                   <div className="relative z-10 inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-blue-300 group-hover:text-blue-200">
                     <ShieldIcon />
-                    <span>Проверить алиби</span>
+                    <span>{g.checkAlibi}</span>
                   </div>
                 </div>
 
@@ -136,7 +138,7 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
                 {isStamped && (
                   <div className="neo-clue-stamp-layer" data-testid={`dossier-alibi-stamp-${id}`}>
                     <div className="neo-stamp-band neo-stamp-band--alibi">
-                      <span className="neo-stamp-band-text">АЛИБИ</span>
+                      <span className="neo-stamp-band-text">{g.alibi}</span>
                     </div>
                   </div>
                 )}

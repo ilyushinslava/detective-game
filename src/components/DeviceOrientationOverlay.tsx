@@ -1,6 +1,8 @@
+import { useTranslation } from "../i18n/context";
 import React from 'react';
 
 export const DeviceOrientationOverlay: React.FC = () => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <div className="fixed inset-0 z-curtain hidden [@media(hover:none)_and_(pointer:coarse)]:max-md:landscape:flex flex-col items-center justify-center bg-background-main/95 text-center p-6 select-none">
       <div className="neo-modal-dossier rounded-2xl p-6 max-w-xs w-full flex flex-col items-center">
@@ -16,10 +18,10 @@ export const DeviceOrientationOverlay: React.FC = () => {
           </svg>
         </div>
         <h2 className="text-sm font-black uppercase tracking-widest text-zinc-100 mb-2">
-          ТРЕБУЕТСЯ ВЕРТИКАЛЬНЫЙ РЕЖИМ
+          {g.portraitModeRequired}
         </h2>
         <p className="text-xs font-medium tracking-normal text-zinc-300 leading-relaxed uppercase">
-          Поверните устройство вертикально для продолжения расследования
+          {g.turnYourDeviceUprightToContinueThe}
         </p>
       </div>
     </div>

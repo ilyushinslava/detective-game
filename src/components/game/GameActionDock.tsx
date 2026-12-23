@@ -1,3 +1,5 @@
+import { localizeEvent } from "../../i18n/events";
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import type { Character, GameState } from "../../types/game";
 import { ArchiveState } from "../ui/ArchiveState";
@@ -41,6 +43,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
   setIsHandSheetOpen,
   layout = "horizontal",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const showDossier =
     gameState.mode === "MANIAC_VS_OPERATIVE" &&
     isDetectiveView;
@@ -98,11 +101,11 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
         const resolvedDisabledReason = action.disabled
           ? action.disabledReason ??
             (gameState.winner
-              ? "Матч завершён"
+              ? g.matchOver
               : !isHumanTurn
-                ? "Ход соперника"
+                ? g.opponentTurn
                 : !selectedCharacter
-                  ? "Выберите цель"
+                  ? g.selectTarget
                   : undefined)
           : undefined;
 
@@ -170,7 +173,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
       {showDossier && (() => {
         const idx = itemIndex++;
         const isDossierDisabled = Boolean(gameState.inspectorChoices && gameState.inspectorChoices.length > 0);
-        const dossierDisabledReason = isDossierDisabled ? "Выберите роль" : undefined;
+        const dossierDisabledReason = isDossierDisabled ? g.chooseRole : undefined;
         return (
           <button
             type="button"
@@ -185,7 +188,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             </svg>
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
               <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">
-                Досье ({gameState.detectiveHand.length})
+                {g.fileLabel}{gameState.detectiveHand.length})
               </span>
               {dossierDisabledReason && (
                 <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal [overflow-wrap:anywhere] mt-0.5">
@@ -200,7 +203,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
       {showCleanup && cleanupAction && (() => {
         const idx = itemIndex++;
         const cleanupDisabledReason = cleanupAction.disabled
-          ? cleanupAction.disabledReason ?? (!isHumanTurn ? "Ход соперника" : "Нет выбывших")
+          ? cleanupAction.disabledReason ?? (!isHumanTurn ? g.opponentTurn : g.noEliminations)
           : undefined;
         return (
           <button
@@ -215,7 +218,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
               <path d="M9 10h.01M15 10h.01M10 15h4" />
             </svg>
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
-              <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">Зачистка</span>
+              <span className="min-w-0 max-w-full [overflow-wrap:anywhere] text-center leading-tight">{g.cleanup}</span>
               {cleanupDisabledReason && (
                 <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 text-center leading-tight whitespace-normal [overflow-wrap:anywhere] mt-0.5">
                   {cleanupDisabledReason}
@@ -240,6 +243,7 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
   logContainerRef,
   className = "",
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   return (
     <div className={`neo-dossier-folder neo-dossier-folder--law flex-col flex-1 h-full min-h-0 ${className}`}>
       <div className="relative z-10 flex items-center justify-between px-3 sm:px-3.5 pt-3 pb-2 border-b border-dashed border-white/15 shrink-0">
@@ -248,7 +252,7 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
             <path d="M16 4h2a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V6a2 2 0 0 1 2-2h2" />
             <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
           </svg>
-          Протокол ({log.length})
+          {g.log}{log.length})
         </span>
       </div>
       <div
@@ -259,14 +263,14 @@ export const GameProtocolCard: React.FC<GameProtocolCardProps> = ({
           <ArchiveState
             compact
             variant="empty"
-            title="Записей пока нет"
-            description="События партии появятся после первого хода."
+            title={g.noEntriesYet}
+            description={g.matchEventsWillAppearAfterTheFirst}
             className="my-auto"
           />
         ) : (
           log.map((entry, idx) => (
             <div key={idx} className="leading-snug break-words text-zinc-300/90 hover:text-zinc-100 transition-colors">
-              • {entry}
+              • {localizeEvent(entry, g)}
             </div>
           ))
         )}
@@ -304,40 +308,41 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   logContainerRef,
   roleSection,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   void logContainerRef;
 
   const isWaiting = !isHumanTurn && !gameState.winner;
   const enabledTargetActions = targetActions.filter((action) => !action.disabled);
   const actionHint = (() => {
-    if (gameState.winner) return "Матч завершён";
-    if (isWaiting) return "Ход соперника";
+    if (gameState.winner) return g.matchOver;
+    if (isWaiting) return g.opponentTurn;
     if (gameState.inspectorChoices && gameState.inspectorChoices.length > 0) {
-      return "Выберите роль инспектора";
+      return g.chooseTheInspectorSRole;
     }
     if (selectedCharacter) {
       if (enabledTargetActions.length > 0) {
-        return `Цель: ${selectedCharacter.name}`;
+        return g.selectedTarget(selectedCharacter.name);
       }
       if (!selectedCharacter.isAlive) {
-        return "Персонаж уже выбыл";
+        return g.characterAlreadyEliminated;
       }
       if (selectedCharacter.isExonerated) {
-        return "У персонажа уже есть алиби";
+        return g.characterAlreadyHasAnAlibi;
       }
       if (selectedCharacter.isRobbed) {
-        return "Персонаж уже ограблен";
+        return g.characterAlreadyRobbed;
       }
       return gameState.mode === "LINE_UP"
-        ? "Выберите подозреваемого"
-        : "Выберите соседа или манёвр";
+        ? g.chooseASuspect
+        : g.chooseANeighborOrManeuver;
     }
     if (gameState.mode === "LINE_UP") {
-      return "Выберите подозреваемого на поле";
+      return g.selectASuspectOnTheBoard;
     }
     if (enabledTargetActions.length > 0) {
-      return "Выберите действие или сдвиг ряда";
+      return g.chooseAnActionOrRowShift;
     }
-    return "Сдвиньте ряд или выберите цель";
+    return g.shiftARowOrChooseATarget;
   })();
 
   return (
@@ -361,7 +366,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
           {isWaiting && (
             <span className="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 text-zinc-400">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full shrink-0 bg-zinc-500" />
-              Ожидание
+              {g.waitingLabel}
             </span>
           )}
           <span className={`font-sans text-zinc-300 whitespace-normal break-words min-w-0 ${isWaiting ? "text-right" : "w-full text-center"}`}>

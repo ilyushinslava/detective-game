@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from '../ui/Modal';
@@ -29,6 +30,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   isController,
   isOffline = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const cancelButton = useRef<HTMLButtonElement>(null);
   const reconnectButton = useRef<HTMLButtonElement>(null);
 
@@ -112,7 +114,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           key="tv-network-disconnect"
           role="alertdialog"
           aria-modal="true"
-          aria-label="Потеря связи с сервером"
+          aria-label={g.serverConnectionLost}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -130,16 +132,16 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
 
             {/* Акцидентный заголовок */}
             <h2 className="relative z-10 font-display text-2xl sm:text-3xl 2xl:text-4xl font-black uppercase tracking-wider text-rose-400 text-center leading-tight mb-3">
-              {failureMessage ?? 'ПОТЕРЯ СВЯЗИ С СЕРВЕРОМ. ПЕРЕПОДКЛЮЧЕНИЕ...'}
+              {failureMessage ?? g.serverConnectionLostReconnectingCaps}
             </h2>
 
             {!failureMessage && (
               <>
                 <p className="relative z-10 font-mono text-xs sm:text-sm uppercase tracking-widest text-zinc-300 text-center mb-1.5 tabular-nums">
-                  Попытка {attempt} из {maxAttempts}
+                  {g.attempt} {attempt} {g.of} {maxAttempts}
                 </p>
                 <p className="relative z-10 font-mono text-xs text-zinc-400 uppercase tracking-widest text-center mb-5">
-                  {isController ? 'Ожидаем восстановления связи' : 'Управление пультом временно заблокировано до восстановления связи'}
+                  {isController ? g.waitingToReconnect : g.remoteDisabledUntilConnectionIsRestored}
                 </p>
               </>
             )}
@@ -155,7 +157,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                   onClick={() => onReconnect()}
                   className="min-h-[44px] px-6 py-3.5 rounded-xl border border-blue-500/60 hover:border-blue-400 bg-blue-600/25 hover:bg-blue-600/40 text-blue-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(37,99,235,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 flex items-center gap-2"
                 >
-                  <span>ПЕРЕПОДКЛЮЧИТЬСЯ</span>
+                  <span>{g.reconnectCaps}</span>
                 </button>
               )}
               <button
@@ -171,7 +173,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                 className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
               >
                 <Icons.Close className="w-4 h-4 text-rose-300" />
-                <span>{isController ? 'К ПОДКЛЮЧЕНИЮ' : 'В ГЛАВНОЕ МЕНЮ (ОТМЕНА)'}</span>
+                <span>{isController ? g.connectCaps : g.mainMenuCancel}</span>
               </button>
             </div>
           </div>

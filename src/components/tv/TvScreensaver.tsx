@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { GAME_TITLE } from '../../constants/gameMeta';
@@ -15,6 +16,7 @@ export interface TvScreensaverProps {
  * проброс события в интерактивный интерфейс под ним.
  */
 export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   useEffect(() => {
     if (!isIdle) return;
 
@@ -73,14 +75,14 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
               </span>
             </div>
             <span className="text-xs font-mono uppercase tracking-[0.45em] text-white/30">
-              {GAME_TITLE.ru.toUpperCase()} • OLED PROTECTION
+              {GAME_TITLE[lang].toUpperCase()} • OLED PROTECTION
             </span>
           </motion.div>
 
           {/* Индикатор возврата */}
           <div className="absolute bottom-10 inset-x-0 text-center">
             <span className="text-xs font-mono tracking-widest uppercase text-white/20">
-              Нажмите любую кнопку на пульте для возврата
+              {g.pressAnyRemoteButtonToReturn}
             </span>
           </div>
         </motion.div>

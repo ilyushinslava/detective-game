@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 // src/components/ui/AchievementToast.tsx
 // Neo-Noir всплывающее уведомление о получении достижения
 
@@ -21,6 +22,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   autoDismissMs = 4000,
   obscured = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const lastPlayedAchievementKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
@@ -67,7 +69,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
             <div className="flex-1 min-w-0 flex flex-col gap-0.5">
               <div className="flex items-center gap-1.5">
                 <span className="min-w-0 break-words text-[11px] font-mono font-bold uppercase text-blue-300">
-                  ДОСТИЖЕНИЕ РАЗБЛОКИРОВАНО
+                  {g.achievementUnlocked}
                 </span>
               </div>
               <h4 className="text-xs sm:text-sm font-black uppercase tracking-wide text-white leading-tight">
@@ -89,7 +91,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
                 type="button"
                 onClick={onClose}
                 className="w-11 h-11 -mr-2 flex items-center justify-center text-zinc-500 hover:text-white transition-colors cursor-pointer touch-manipulation"
-                aria-label="Закрыть уведомление"
+                aria-label={g.closeNotification}
               >
                 <span className="text-lg font-mono">✕</span>
               </button>

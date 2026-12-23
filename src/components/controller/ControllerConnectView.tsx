@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { GatewayPicker } from "../GatewayPicker";
 import React, { useState, useRef, useEffect, lazy, Suspense } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
@@ -53,6 +54,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   onClearNotice,
   initialTab,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   useWakeLock({ enabled: true });
   const targetId = targetPrivateJoinId || targetRoomCode;
   const [activeTab, setActiveTab] = useState<ConnectTab>(() => {
@@ -63,7 +65,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
   const [nickname, setNickname] = useState(() => {
     if (initialNickname) return initialNickname;
-    return safeLocalStorage.getItem('crime_city_controller_callsign') || 'Агент';
+    return safeLocalStorage.getItem('crime_city_controller_callsign') || g.agent;
   });
 
   const [recentRoom] = useState<{ roomCode: string; playerName?: string } | null>(() => {
@@ -221,7 +223,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     const cleanMorse = normalizeMorse(morseBuffer);
     if (!cleanMorse || cleanMorse.length < 7) {
       hapticError();
-      setErrorMessage('Введите полный код из 7 сигналов');
+      setErrorMessage(g.enterAll7Signals);
       return;
     }
 
@@ -249,11 +251,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           return;
         }
 
-        setErrorMessage(verifyRes?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : 'Неверный код комнаты. Проверьте код и повторите ввод.');
+        setErrorMessage(verifyRes?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage(g) : g.invalidRoomCodeCheckItAndTry);
         soundManager.play('error');
         hapticError();
       } catch (_err) {
-        setErrorMessage('Сетевая ошибка при проверке кода.');
+        setErrorMessage(g.networkErrorCheckingTheCode);
         soundManager.play('error');
         hapticError();
       } finally {
@@ -276,11 +278,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         .split('')
         .map((s) => (s === '.' ? '•' : '—'))
         .join(' ');
-      setErrorMessage(res?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage() : `Комната с кодом [ ${displayPattern} ] не найдена. Проверьте код на ТВ.`);
+      setErrorMessage(res?.error === 'GATEWAY_UNAVAILABLE' ? gatewayErrorMessage(g) : g.roomNotFound(displayPattern));
       soundManager.play('error');
       hapticError();
     } catch (_err) {
-      setErrorMessage('Сетевая ошибка при поиске комнаты.');
+      setErrorMessage(g.networkErrorFindingTheRoom);
       soundManager.play('error');
       hapticError();
     } finally {
@@ -309,7 +311,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         <div className="flex items-center gap-2 min-w-0">
           <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)] shrink-0" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold leading-tight [overflow-wrap:anywhere]">
-            {targetHostName ? `КОД КОМНАТЫ: ${targetHostName}` : 'ПУЛЬТ УПРАВЛЕНИЯ'}
+            {targetHostName ? g.roomCodeTitle(targetHostName) : g.controller}
           </span>
         </div>
         <GatewayPicker />
@@ -321,7 +323,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           }}
           className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
         >
-          {targetId ? 'К СПИСКУ КОМНАТ' : 'В МЕНЮ'}
+          {targetId ? g.roomList : g.menu}
         </Button>
       </div>
 
@@ -349,7 +351,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                     handleDismissBanner();
                   }}
                   className="!w-11 !h-11 !px-0 text-rose-300 shrink-0"
-                  aria-label="Закрыть"
+                  aria-label={g.close}
                 >
                   <Icons.Close className="w-3.5 h-3.5" />
                 </Button>
@@ -365,9 +367,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           <div className="neo-dossier-folder-spine" aria-hidden="true" />
           <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:px-2 h-compact:py-1.5 space-y-1.5 h-compact:space-y-1">
             <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold leading-tight">
-              <label htmlFor="controller-nickname">ПОЗЫВНОЙ АГЕНТА</label>
+              <label htmlFor="controller-nickname">{g.agentCallSign}</label>
               <span className="text-blue-400 tracking-wider text-right">
-                {targetId ? 'ВХОД В ПРИВАТНУЮ КОМНАТУ' : 'ПОДКЛЮЧЕНИЕ К ТВ'}
+                {targetId ? g.joinPrivateRoom : g.connectToTv}
               </span>
             </div>
             <div className="neo-dossier-perforation pt-2 h-compact:pt-1">
@@ -377,7 +379,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 maxLength={18}
                 value={nickname}
                 onChange={(e) => handleNicknameChange(e.target.value)}
-                placeholder="Агент"
+                placeholder={g.agent}
                 className="min-h-[44px] py-2 bg-zinc-900/90 text-base font-sans uppercase font-bold tracking-wider shadow-inner"
               />
             </div>
@@ -394,7 +396,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             onClick={() => {
               hapticConfirm();
               soundManager.play('confirm');
-              if (recentRoom.playerName && (!nickname || nickname === 'Агент')) {
+              if (recentRoom.playerName && (!nickname || nickname === g.agent)) {
                 handleNicknameChange(recentRoom.playerName);
               }
               onConnect(recentRoom.roomCode);
@@ -404,10 +406,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             <span className="neo-clearance-spine" aria-hidden="true" />
             <span className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 px-3 py-2">
               <span className="text-xs font-display font-bold uppercase tracking-wider text-left leading-tight [overflow-wrap:anywhere]">
-                Вернуться в комнату {recentRoom.roomCode}
+                {g.rejoinRoom} {recentRoom.roomCode}
               </span>
               <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 shrink-0">
-                В 1 ТАП →
+                {g.oneTap}
               </span>
             </span>
           </button>
@@ -432,7 +434,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                 <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" />
                 <circle cx="12" cy="13" r="4" />
               </svg>
-              <span>КАМЕРА</span>
+              <span>{g.camera}</span>
             </Button>
 
             <Button
@@ -448,7 +450,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 shrink-0">
                 <path d="M4.93 19.07a10 10 0 0 1 0-14.14M19.07 4.93a10 10 0 0 1 0 14.14M7.76 16.24a6 6 0 0 1 0-8.48M16.24 7.76a6 6 0 0 1 0 8.48M12 11a1 1 0 1 0 0 2 1 1 0 0 0 0-2z" />
               </svg>
-              <span>МОРЗЕ</span>
+              <span>{g.morse}</span>
             </Button>
           </div>
         </div>
@@ -487,7 +489,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:px-2 h-compact:py-1.5 space-y-2 h-compact:space-y-0.5">
               <div className="flex items-center justify-between w-full px-0.5">
                 <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
-                  КОД МОРЗЕ
+                  {g.morseCode}
                 </span>
                 <span className="text-[11px] font-mono text-blue-400 font-bold tracking-wider tabular-nums">
                   {morseBuffer.length}/7
@@ -551,7 +553,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
                 <button
                   type="button"
-                  aria-label="Ключ телеграфа"
+                  aria-label={g.telegraphKey}
                   onPointerDown={handlePointerDown}
                   onPointerUp={handlePointerUp}
                   onPointerLeave={() => {
@@ -600,12 +602,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                         />
                       </div>
                       <span className={`text-[11px] font-black uppercase tracking-[0.18em] font-display ${isDashReached ? 'text-white' : 'text-blue-100'}`}>
-                        {isDashReached ? 'ТИРЕ' : 'ТОЧКА'}
+                        {isDashReached ? g.dash : g.dot}
                       </span>
                     </div>
                   ) : (
                     <span className="relative z-10 text-xs font-black uppercase tracking-[0.2em] text-zinc-200 font-display">
-                      ПЕРЕДАЧА
+                      {g.transmitting}
                     </span>
                   )}
                 </button>
@@ -613,7 +615,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
               {targetId && (
                 <p className="text-[11px] sm:text-xs leading-tight text-zinc-300 text-center">
-                  Короткое нажатие — точка. Удержание — тире.
+                  {g.tapForADotHoldForA}
                 </p>
               )}
 
@@ -626,7 +628,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   disabled={!morseBuffer}
                   className="min-h-[45px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 hover:text-white"
                 >
-                  Сброс
+                  {g.reset}
                 </Button>
 
                 <Button
@@ -637,7 +639,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                   className="min-h-[45px] px-4 py-2 text-xs font-sans font-bold uppercase tracking-wider text-rose-400 hover:text-rose-300 gap-1.5"
                 >
                   <Icons.Backspace className="w-3.5 h-3.5 text-rose-400" />
-                  <span>Удалить</span>
+                  <span>{g.delete}</span>
                 </Button>
               </div>
             </div>
@@ -654,11 +656,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             >
               {targetId
                 ? isSearching
-                  ? 'ПРОВЕРКА КОДА...'
-                  : 'ПОДТВЕРДИТЬ'
+                  ? g.checkingCode
+                  : g.confirmCaps
                 : isSearching
-                  ? 'ПОИСК КОМНАТЫ...'
-                  : 'ПОДКЛЮЧИТЬСЯ'}
+                  ? g.findingRoom
+                  : g.connect}
             </Button>
           </div>
         </div>

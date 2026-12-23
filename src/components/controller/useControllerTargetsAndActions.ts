@@ -328,7 +328,7 @@ export function useControllerTargetsAndActions({
 
   const buildControllerActions = (onExecuteAction: (act: ActionDescriptor) => void) => [
     ...(gameState.mode === 'LINE_UP' ? [] : [{ id: 'SHIFT', label: c.maneuver, isRed: false, requiresTarget: false }]),
-    ...getAvailableActionDescriptors(gameState, playerRole),
+    ...getAvailableActionDescriptors(gameState, playerRole, t.gameplay),
   ].map((act) => {
     const isOfficerSelected = Boolean(selectedTargetId && gameState.uniformedOfficers?.includes(selectedTargetId));
     const duelAccusedList = gameState.accusedTargets?.[playerRole] ?? [];
@@ -455,6 +455,7 @@ export function useControllerNetworkAndSuspense({
   setIsTvPaused,
   setIsTvMuted,
 }: UseControllerNetworkAndSuspenseParams) {
+  const { t } = useTranslation();
   // Пауза саспенса и лёгкий виброотклик при разоблачении/обвинении (синхронно с ТВ)
   const [suspenseClimax, setSuspenseClimax] = useState<SuspenseClimaxState | null>(null);
   const suspenseTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -472,7 +473,7 @@ export function useControllerNetworkAndSuspense({
           prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
           prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
           recentAction: lastAccusationActionRef.current,
-        })
+        }, t.gameplay)
       : null;
   const activeSuspenseClimax = suspenseClimax ?? incomingClimax;
 
@@ -484,7 +485,7 @@ export function useControllerNetworkAndSuspense({
         prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
         prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
         recentAction: lastAccusationActionRef.current,
-      });
+      }, t.gameplay);
       if (climax) {
         if (suspenseTimerRef.current !== null) {
           clearTimeout(suspenseTimerRef.current);
@@ -508,7 +509,7 @@ export function useControllerNetworkAndSuspense({
     prevArrestedIdsRef.current = collectArrestedIds(gameState);
     prevUnmaskedSpyIdsRef.current = collectUnmaskedSpyIds(gameState);
     prevDuelAccusationsCountRef.current = gameState?.duelAccusations?.length ?? 0;
-  }, [gameState]);
+  }, [gameState, t.gameplay]);
 
   // Понятная причина отказа сервера (инлайн-плашка, без блокирующих модалок)
   const [rejectMessage, setRejectMessage] = useState<string | null>(null);
@@ -611,7 +612,7 @@ export function useControllerNetworkAndSuspense({
             clearTimeout(rejectTimerRef.current);
             rejectTimerRef.current = null;
           }
-          setRejectMessage(getServerRejectReasonText(reason));
+          setRejectMessage(getServerRejectReasonText(reason, t.gameplay));
           rejectTimerRef.current = setTimeout(() => {
             setRejectMessage(null);
             rejectTimerRef.current = null;
@@ -631,7 +632,7 @@ export function useControllerNetworkAndSuspense({
       unsubRestored();
       unsubAction();
     };
-  }, []);
+  }, [t.gameplay]);
 
   // Снятие таймеров авто-скрытия плашки отказа и подсветки ошибки при размонтировании.
   useEffect(() => {

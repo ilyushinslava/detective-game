@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { lazy, Suspense } from "react";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { characterImages } from "../../constants/characterImages";
@@ -195,6 +196,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   hasStartedEver,
   isMenuBusy = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const hasOpenModal = Boolean(
     isMenuBusy ||
     isRulesOpen ||
@@ -388,7 +390,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
           setOpponentDisconnectedNotice(true);
         }}
         onTriggerDisguiseModal={() => {
-          setGameState((prev) => ({ ...prev, disguisedNotification: { roleName: "Маньяк", newSecretId: prev.board[0][0].id } }));
+          setGameState((prev) => ({ ...prev, disguisedNotification: { roleName: g.maniac, newSecretId: prev.board[0][0].id } }));
         }}
         onTriggerCaughtSpyModal={() => {
           setGameState((prev) => ({ ...prev, justCaughtSpyId: prev.spies?.[0]?.id || "p1" }));
@@ -418,10 +420,10 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
     <ServerMessageModal
       isOpen={isMatchAnnulled}
       variant="final"
-      title="Матч аннулирован"
-      message={matchAnnulledMessage || "Матч аннулирован. Результат не засчитан."}
-      hint="Рейтинг и награды за этот матч не начислены."
-      primaryLabel="В главное меню"
+      title={g.matchAnnulled}
+      message={matchAnnulledMessage || g.matchAnnulledResultDiscarded}
+      hint={g.noRatingPointsOrRewardsWereAwarded}
+      primaryLabel={g.mainMenu}
       onPrimary={handleExitToMenu}
     />
 
@@ -429,15 +431,15 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
     <ServerMessageModal
       isOpen={Boolean(syncErrorMessage)}
       variant="warning"
-      title="Рассинхронизация"
+      title={g.outOfSync}
       message={syncErrorMessage || ""}
-      hint="Переподключение восстановит актуальное состояние доски и таймеров."
-      primaryLabel="Переподключиться"
+      hint={g.reconnectToRestoreTheCurrentBoardAnd}
+      primaryLabel={g.reconnect}
       onPrimary={() => {
         reconnectToRoom();
         clearSyncError();
       }}
-      secondaryLabel="Продолжить"
+      secondaryLabel={g.resume}
       onSecondary={clearSyncError}
     />
 
@@ -445,10 +447,10 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
     <ServerMessageModal
       isOpen={Boolean(sessionSupersededMessage)}
       variant="warning"
-      title="Сессия открыта в другой вкладке"
+      title={g.sessionOpenedInAnotherTab}
       message={sessionSupersededMessage || ""}
-      hint="Управление игрой перешло в другое окно. Вернитесь в главное меню, чтобы начать заново."
-      primaryLabel="В главное меню"
+      hint={g.anotherWindowNowControlsTheGameReturn}
+      primaryLabel={g.mainMenu}
       onPrimary={handleExitToMenu}
     />
 

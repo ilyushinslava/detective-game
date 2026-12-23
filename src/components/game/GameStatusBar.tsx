@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useState } from "react";
 import type { Character, GameState } from "../../types/game";
 import { SPY_COLORS } from "../../types/game";
@@ -12,6 +13,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   gameState,
   allChars,
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const [isDetailCollapsed, setIsDetailCollapsed] = useState(false);
 
   const hasActiveDetail = Boolean(
@@ -33,8 +35,8 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       type="button"
       onClick={() => setIsDetailCollapsed((prev) => !prev)}
       aria-expanded={!isDetailCollapsed}
-      aria-label={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
-      title={isDetailCollapsed ? "Показать итог опроса" : "Скрыть итог опроса"}
+      aria-label={isDetailCollapsed ? g.showInterviewResult : g.hideInterviewResult}
+      title={isDetailCollapsed ? g.showInterviewResult : g.hideInterviewResult}
       className="inline-flex landscape:hidden items-center justify-center min-w-[44px] min-h-[44px] -my-3 -mr-2 px-2 rounded-neo-badge text-zinc-300 hover:text-white touch-manipulation cursor-pointer transition-colors"
     >
       <svg
@@ -54,10 +56,10 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       {gameState.mode === "SECRET_SERVICE" ? (
         <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 sm:py-1.5 md:py-2 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between gap-3 w-full">
-            <span className="text-zinc-400 font-medium shrink-0">Компромат агентов:</span>
+            <span className="text-zinc-400 font-medium shrink-0">{g.agentIntel}</span>
             {gameState.lastSpyInterrogation && !gameState.winner && (
               <div className="hidden landscape:flex items-center gap-1.5 min-w-0 px-2.5 py-0.5 rounded-neo-badge bg-background-panel/90 border border-blue-500/40 text-zinc-200">
-                <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
                 <b className="text-zinc-100 break-words">{gameState.lastSpyInterrogation.targetName}</b>
                 <div className="flex items-center gap-1">
                   {gameState.spies?.map((spy) => {
@@ -71,7 +73,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                             : "bg-background-main text-zinc-400 border-white/10"
                         }`}
                       >
-                        {spy.name.replace("Агент «", "").replace("»", "")}: {hasContact ? "РЯДОМ" : "НЕТ"}
+                        {spy.name.replace(g.agentLabel, "").replace("»", "")}: {hasContact ? g.nearbyCaps : g.no}
                       </span>
                     );
                   })}
@@ -80,15 +82,15 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
             )}
             <div className="flex items-center gap-1.5 text-zinc-400 font-medium shrink-0">
               <span className="font-bold text-zinc-300">
-                {getGameModeTitle(gameState.mode, "ru")}
+                {getGameModeTitle(gameState.mode, lang)}
               </span>
               <span className="text-zinc-500">•</span>
               <span>
                 {gameState.opponent === "ONLINE"
-                  ? "онлайн"
+                  ? g.online
                   : gameState.opponent === "AI"
-                  ? "против бота"
-                  : "вдвоем"}
+                  ? g.vsAi
+                  : g.twoPlayers}
               </span>
               {toggleButton}
             </div>
@@ -117,26 +119,26 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
         <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 md:py-1.5 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-400 shrink-0">
           {gameState.mode === "LINE_UP" ? (
             <div className="flex items-center gap-3">
-              <span className="text-rose-400 font-bold">Штрафы:</span>
+              <span className="text-rose-400 font-bold">{g.penalties}</span>
               <span>
-                Следствие:{" "}
+                {g.investigation}{" "}
                 <b className="text-zinc-200">
                   {gameState.duelPenalties?.DETECTIVE ?? 0}
                 </b>
               </span>
               <span>
-                Подозреваемый:{" "}
+                {g.suspectLabel}{" "}
                 <b className="text-zinc-200">
                   {gameState.duelPenalties?.KILLER ?? 0}
                 </b>
               </span>
               <span className="ml-2">
-                | Вопросов: {(gameState.duelHistory || []).length}
+                {g.questions} {(gameState.duelHistory || []).length}
               </span>
             </div>
           ) : gameState.mode === "THIEF_HUNT" ? (
             <div className="flex items-center gap-1.5">
-              <span>Добыча:</span>
+              <span>{g.loot}</span>
               <svg
                 viewBox="0 0 24 24"
                 fill="none"
@@ -150,15 +152,15 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <b className="text-amber-400 font-bold">
                 {gameState.trophiesKiller ?? 0}/8
               </b>
-              <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
+              <span className="ml-1">{g.clues} {gameState.evidenceDeck.length}</span>
             </div>
           ) : (
             <div className="flex items-center flex-wrap gap-x-1 shrink-0">
-              <span>Жертвы:</span>
+              <span>{g.victims}</span>
               <b className="text-rose-400">
                 {gameState.killCount}/{gameState.mode === "MANIAC_VS_OPERATIVE" ? 4 : 14}
               </b>
-              <span className="ml-1">| Улики: {gameState.evidenceDeck.length}</span>
+              <span className="ml-1">{g.clues} {gameState.evidenceDeck.length}</span>
             </div>
           )}
 
@@ -173,7 +175,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                       : "border-blue-500/50 text-blue-100"
                   }`}
                 >
-                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
                   <span className="font-bold text-zinc-100 break-words">{gameState.lastInterrogation.targetName}</span>
                   <span
                     className={`shrink-0 px-1.5 py-0.5 rounded text-[11px] font-mono font-bold uppercase border ${
@@ -184,15 +186,15 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                   >
                     {gameState.lastInterrogation.isNear
                       ? gameState.lastInterrogation.interrogator === "DETECTIVE"
-                        ? "Враг рядом"
-                        : "Законник рядом"
-                      : "Рядом никого"}
+                        ? g.enemyNearby
+                        : g.officerNearby
+                      : g.nobodyNearby}
                   </span>
                 </div>
               ) : gameState.mode === "MANIAC_VS_OPERATIVE" && gameState.victimList.length > 0 && !gameState.winner ? (
                 <div className="inline-flex items-center gap-2 max-w-full px-2.5 py-0.5 rounded-neo-badge border border-rose-500/45 bg-background-panel/95 text-[11px] md:text-xs">
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
-                  <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0">Цель:</span>
+                  <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0">{g.targetLabel}</span>
                   <span className="text-zinc-100 font-black break-words">
                     {allChars.find((c) => c.id === gameState.victimList[0])?.name ?? gameState.victimList[0]}
                   </span>
@@ -200,7 +202,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                     (#{gameState.victimList[0].replace("c", "").padStart(2, "0")})
                   </span>
                   <span className="text-zinc-500 shrink-0">•</span>
-                  <span className="text-zinc-300 shrink-0">В очереди:</span>
+                  <span className="text-zinc-300 shrink-0">{g.next}</span>
                   <b className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge leading-none">
                     {gameState.victimList.length}
                   </b>
@@ -210,17 +212,17 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           )}
 
           <div className="flex items-center gap-1.5 text-zinc-400 font-medium shrink-0">
-            <span className="hidden md:inline">Режим:</span>
+            <span className="hidden md:inline">{g.mode}</span>
             <span className="font-bold text-zinc-300">
-              {getGameModeTitle(gameState.mode, "ru")}
+              {getGameModeTitle(gameState.mode, lang)}
             </span>
             <span className="text-zinc-500">•</span>
             <span>
               {gameState.opponent === "ONLINE"
-                ? "онлайн"
+                ? g.online
                 : gameState.opponent === "AI"
-                ? "против бота"
-                : "вдвоем"}
+                ? g.vsAi
+                : g.twoPlayers}
             </span>
             {toggleButton}
           </div>
@@ -244,7 +246,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <div className="neo-dossier-folder-spine" aria-hidden="true" />
               <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-200">
                 <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
                   <span className="min-w-0 break-words font-bold text-zinc-100">
                     {gameState.lastInterrogation.targetName}
                   </span>
@@ -258,9 +260,9 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                 >
                   {gameState.lastInterrogation.isNear
                     ? gameState.lastInterrogation.interrogator === "DETECTIVE"
-                      ? "Враг рядом"
-                      : "Законник рядом"
-                    : "Рядом никого"}
+                      ? g.enemyNearby
+                      : g.officerNearby
+                    : g.nobodyNearby}
                 </span>
               </div>
             </div>
@@ -269,7 +271,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
               <div className="neo-dossier-folder-spine" aria-hidden="true" />
               <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs">
                 <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
-                  <span className="font-mono uppercase text-zinc-400 shrink-0">Опрос:</span>
+                  <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
                   <b className="text-zinc-100 break-words">
                     {gameState.lastSpyInterrogation.targetName}
                   </b>
@@ -289,8 +291,8 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                             : "bg-background-main text-zinc-400 border-white/10"
                         }`}
                       >
-                        {spy.name.replace("Агент «", "").replace("»", "")}:{" "}
-                        {hasContact ? "РЯДОМ" : "НЕТ"}
+                        {spy.name.replace(g.agentLabel, "").replace("»", "")}:{" "}
+                        {hasContact ? g.nearbyCaps : g.no}
                       </span>
                     );
                   })}
@@ -306,7 +308,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                 <div className="flex items-center gap-1.5 min-w-0">
                   <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
                   <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[11px] md:text-xs">
-                    Цель:
+                    {g.targetLabel}
                   </span>
                   <span className="min-w-0 text-zinc-100 font-black">
                     {allChars.find((c) => c.id === gameState.victimList[0])?.name ??
@@ -317,8 +319,8 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
                   </span>
                 </div>
                 <div className="shrink-0 font-medium tracking-normal text-[11px] md:text-xs text-zinc-300 ml-2 flex items-center gap-1.5">
-                  <span>В очереди:</span>
-                  <b aria-label={`В очереди: ${gameState.victimList.length}`} className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge text-[11px] md:text-xs shadow-inner">
+                  <span>{g.next}</span>
+                  <b aria-label={g.nextCount(gameState.victimList.length)} className="font-mono font-bold tabular-nums text-rose-200 bg-rose-950/75 border border-rose-600/60 px-1.5 py-0.5 rounded-neo-badge text-[11px] md:text-xs shadow-inner">
                     {gameState.victimList.length}
                   </b>
                 </div>

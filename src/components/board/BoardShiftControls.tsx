@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import type { LastShift } from "../../types/game";
 import { isOppositeShift } from "../../utils/gameLogic";
@@ -134,10 +135,11 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
   onArrowClick,
   onShiftCol,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const isUp = direction === "up";
   const canonicalDir = isUp ? "BACKWARD" : "FORWARD";
   const prefix = isUp ? "col-up" : "col-down";
-  const titleText = isUp ? "Маневр вверх" : "Маневр вниз";
+  const titleText = isUp ? g.shiftUp : g.shiftDown;
 
   const colsArray = Array.from({ length: numCols }, (_, i) => i);
   const hasAnyHighlight = Boolean(highlightedArrowId);
@@ -156,10 +158,10 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
           const isActive = activeButtonId === buttonId;
           const isHighlighted = highlightedArrowId === buttonId;
           const label = isBlocked
-            ? "Патруль полиции блокирует маневр"
+            ? g.policePatrolBlocksThisMove
             : isOpposite
-              ? "Отмена хода противника запрещена"
-              : `${titleText} (колонка ${colIdx + 1})`;
+              ? g.reverseShiftBlocked
+              : g.shiftColumnTitle(titleText, colIdx + 1);
 
           return (
             <button
@@ -209,10 +211,11 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
   onArrowClick,
   onShiftRow,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const isLeft = direction === "left";
   const canonicalDir = isLeft ? "BACKWARD" : "FORWARD";
   const prefix = isLeft ? "row-left" : "row-right";
-  const titleText = isLeft ? "Маневр влево" : "Маневр вправо";
+  const titleText = isLeft ? g.shiftLeft : g.shiftRight;
 
   const rowsArray = Array.from({ length: numRows }, (_, i) => i);
   const hasAnyHighlight = Boolean(highlightedArrowId);
@@ -229,10 +232,10 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
         const isActive = activeButtonId === buttonId;
         const isHighlighted = highlightedArrowId === buttonId;
         const label = isRowBlocked
-          ? "Патруль полиции блокирует маневр"
+          ? g.policePatrolBlocksThisMove
           : isOpposite
-            ? "Отмена хода противника запрещена"
-            : `${titleText} (ряд ${rIdx + 1})`;
+            ? g.reverseShiftBlocked
+            : g.shiftRowTitle(titleText, rIdx + 1);
 
         return (
           <button

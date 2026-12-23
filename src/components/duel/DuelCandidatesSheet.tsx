@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 // src/components/duel/DuelCandidatesSheet.tsx
 import { useMemo } from "react";
 import type { DuelCharacter, DuelHistoryEntry } from "../../types/duel";
@@ -35,6 +36,7 @@ export const DuelCandidatesSheet = ({
   selectedId,
   onSelectCandidate,
 }: DuelCandidatesSheetProps) => {
+  const { t: { gameplay: g } } = useTranslation();
   const candidates = useMemo(() => {
     return filterCandidates(allCharacters, history, playerRole);
   }, [allCharacters, history, playerRole]);
@@ -55,19 +57,19 @@ export const DuelCandidatesSheet = ({
         <div className="flex items-center justify-between mb-4 shrink-0">
           <div className="flex items-center gap-3">
             <h2 className="text-lg font-black uppercase tracking-widest text-zinc-100">
-              Досье
+              {g.file}
             </h2>
             <div className="neo-clearance-tag neo-clearance-tag--law">
               <span className="neo-clearance-spine" />
               <span className="text-xs font-medium tracking-normal text-blue-200 px-2.5 py-1">
-                Кандидаты: <span className="font-bold tabular-nums">{candidates.length}</span> из <span className="font-bold tabular-nums">{allCharacters.length}</span>
+                {g.candidates} <span className="font-bold tabular-nums">{candidates.length}</span> {g.of} <span className="font-bold tabular-nums">{allCharacters.length}</span>
               </span>
             </div>
           </div>
           <button
             type="button"
             onClick={onClose}
-            aria-label="Закрыть"
+            aria-label={g.close}
             className="text-zinc-400 hover:text-zinc-200 transition cursor-pointer min-w-[44px] min-h-[44px] -mr-2 flex items-center justify-center rounded-xl touch-manipulation"
           >
             <Icons.X />
@@ -80,8 +82,8 @@ export const DuelCandidatesSheet = ({
             <ArchiveState
               variant="empty"
               tone="threat"
-              title="Противоречие данных"
-              description="Список кандидатов пуст. Проверьте историю ответов соперника — возможно, он допустил ошибку или намеренно солгал."
+              title={g.conflictingEvidence}
+              description={g.noCandidatesLeftReviewYourOpponentS}
               className="mt-4"
             />
           ) : (
@@ -120,7 +122,7 @@ export const DuelCandidatesSheet = ({
                       />
                     ) : (
                       <span className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-[11px]">
-                        Нет фото
+                        {g.noPhoto}
                       </span>
                     )}
                     <span className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />

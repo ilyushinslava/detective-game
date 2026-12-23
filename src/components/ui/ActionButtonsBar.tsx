@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import { ActionIcons } from './ActionIcons';
 import { Button } from './Button';
@@ -31,6 +32,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
   cleanupAction,
   className = '',
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const renderIcon = (id: string) => {
     const upperId = id.toUpperCase();
 
@@ -125,7 +127,7 @@ export const ActionButtonsBar: React.FC<ActionButtonsBarProps> = ({
             className={`absolute inset-y-0 left-0 w-1.5 ${cleanupAction.disabled ? "bg-zinc-600/50" : "bg-rose-600"}`}
           />
           <span className="flex flex-col items-center justify-center min-w-0 leading-tight">
-            <span className="whitespace-normal break-words">Зачистка</span>
+            <span className="whitespace-normal break-words">{g.cleanup}</span>
             {cleanupAction.disabled && cleanupAction.disabledReason && (
               <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 whitespace-normal break-words leading-tight">
                 {cleanupAction.disabledReason}

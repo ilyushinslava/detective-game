@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
@@ -12,6 +13,7 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
   character,
   onClose,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalTransition = {
@@ -73,7 +75,7 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
         >
           <motion.button
             type="button"
-            aria-label="Закрыть"
+            aria-label={g.close}
             initial={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={shouldReduceMotion ? { opacity: 0 } : { opacity: 0, scale: 0.9 }}

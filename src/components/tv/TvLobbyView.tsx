@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
@@ -93,6 +94,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   onExit,
   hideExit = false,
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const lobbyRef = useRef<HTMLDivElement>(null);
   useSpatialNavigation({ containerRef: lobbyRef, initialFocusSelector: '[data-tv-format-default]' });
   useWakeLock({ enabled: true });
@@ -144,21 +146,21 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const GAME_MODES_LIST: Array<{ id: GameModeType; label: string; badge: string; desc: string }> = [
     {
       id: GAME_MODES.MANIAC_VS_OPERATIVE,
-      label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru,
-      badge: `${WIN_CONDITIONS.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED} ЦЕЛИ`,
-      desc: 'По следу маньяка',
+      label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang],
+      badge: g.targetCount(WIN_CONDITIONS.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED),
+      desc: g.onTheManiacSTrail,
     },
     {
       id: GAME_MODES.THIEF_HUNT,
-      label: GAME_MODES_META.THIEF_HUNT.title.ru,
-      badge: `${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} КРАЖ`,
-      desc: 'Охота за вором',
+      label: GAME_MODES_META.THIEF_HUNT.title[lang],
+      badge: g.theftCount(WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED),
+      desc: g.thiefHunt,
     },
     {
       id: GAME_MODES.SECRET_SERVICE,
-      label: GAME_MODES_META.SECRET_SERVICE.title.ru,
-      badge: 'ШПИОНЫ',
-      desc: 'Дуэль за кейсы',
+      label: GAME_MODES_META.SECRET_SERVICE.title[lang],
+      badge: g.spies,
+      desc: g.briefcaseDuel,
     },
   ];
 
@@ -169,11 +171,11 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const allReady = playerEntries.length > 0 && playerEntries.every(([id]) => readyClients?.has(id));
   const cleanRoomCode = roomCode.trim();
   const waitingReason = playerEntries.length < minimumPlayers
-    ? 'ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ ИГРОКОВ'
+    ? g.waitingForPlayersToJoin
     : !isPassAndPlay && !allReady
-      ? 'ОЖИДАНИЕ ГОТОВНОСТИ ИГРОКОВ'
+      ? g.waitingForPlayersToGetReady
       : !isPassAndPlay && roomStatus !== 'READY_TO_START'
-        ? 'ОЖИДАНИЕ РАЗРЕШЕНИЯ СЕРВЕРА'
+        ? g.waitingForServerApproval
         : null;
   const canStart = !waitingReason && Boolean(onStartGame);
 
@@ -235,7 +237,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         <div className="flex min-w-0 items-center gap-2 sm:gap-3">
           <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
           <h1 className="text-lg sm:text-xl lg:text-2xl font-display font-black uppercase tracking-wider leading-tight text-white">
-            {GAME_TITLE.ru}
+            {GAME_TITLE[lang]}
           </h1>
         </div>
         {!hideExit && onExit ? (
@@ -245,11 +247,11 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             onClick={onExit}
             className={`neo-btn neo-btn-secondary shrink-0 px-3 sm:px-4 py-1.5 min-h-[44px] rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-[0.2em] text-white/90 hover:text-white cursor-pointer ${remoteFocus}`}
           >
-            В МЕНЮ
+            {g.menu}
           </Button>
         ) : (
           <div className="neo-panel flex items-center gap-2 text-xs font-display font-bold uppercase tracking-[0.25em] text-white/80 px-3.5 py-1.5 rounded-neo-control">
-            <span>ЛОББИ ПАРТИИ</span>
+            <span>{g.matchLobby}</span>
           </div>
         )}
       </div>
@@ -265,7 +267,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
         <div className="neo-dossier-folder neo-dossier-folder--threat md:flex-col justify-between p-0 text-center shrink-0 md:h-full min-h-0">
           <div className="relative z-10 w-full min-w-0 flex-1 flex flex-col items-center justify-center p-2 md:p-3 lg:p-3.5 xl:p-5 2xl:p-6">
             <div className="text-rose-200/90 tracking-wide md:tracking-[0.28em] font-display font-bold text-xs md:text-sm lg:text-sm xl:text-base tv-lobby-wide:text-lg uppercase mb-1.5 md:mb-2 xl:mb-3">
-              ПОДКЛЮЧЕНИЕ СО СМАРТФОНА
+              {g.joinByPhone}
             </div>
 
             {/* QR-код в рамке видоискателя — крупный и контрастный для 2–3 м с дивана */}
@@ -291,7 +293,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             </div>
 
             <div className="text-[11px] md:text-xs lg:text-sm xl:text-base font-sans text-zinc-200 max-w-md mx-auto leading-tight tv-lobby-wide:text-lg">
-              Наведите камеру смартфона для быстрого входа
+              {g.scanWithYourPhoneCameraToJoin}
             </div>
           </div>
 
@@ -300,7 +302,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             {cleanRoomCode && (
               <div className="w-full max-w-md rounded-neo-control border border-white/15 bg-background-surface/90 px-3 py-1.5 xl:px-4 xl:py-2 flex flex-wrap items-center justify-between gap-2 shadow-inner">
                 <span className="text-[11px] md:text-xs xl:text-sm font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
-                  КОД КОМНАТЫ
+                  {g.roomCode}
                 </span>
                 <span
                   data-testid="tv-lobby-room-code"
@@ -313,7 +315,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
 
             <div className="flex flex-col items-center w-full">
               <div className="text-xs md:text-sm xl:text-base font-display font-black uppercase tracking-[0.28em] text-rose-300 mb-1 xl:mb-1.5 tv-lobby-wide:text-lg">
-                КОД МОРЗЕ
+                {g.morseCode}
               </div>
 
               {/* Крупные визуальные пилюли точек и тире со свечением */}
@@ -327,11 +329,11 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                         : 'w-5 h-2.5 md:w-12 md:h-5 lg:w-14 lg:h-6 xl:w-16 xl:h-7 2xl:w-20 2xl:h-8 rounded-full bg-white shadow-[0_0_18px_rgba(244,63,94,0.95)]'
                     }`}
                   />
-                )) : <span className="text-sm lg:text-base text-white/75">Ожидание кода от сервера</span>}
+                )) : <span className="text-sm lg:text-base text-white/75">{g.waitingForServerCode}</span>}
               </div>
 
               <div className="text-[11px] md:text-xs xl:text-sm 2xl:text-base font-sans text-zinc-200 mt-1 xl:mt-1.5 font-medium leading-snug">
-                Сигналы на пульте: <span className="text-rose-300 font-sans font-bold">Клик = Точка (•)</span>, <span className="text-rose-300 font-sans font-bold">Удержание = Тире (—)</span>
+                {g.remoteSignals} <span className="text-rose-300 font-sans font-bold">{g.tapDot}</span>, <span className="text-rose-300 font-sans font-bold">{g.holdDash}</span>
               </div>
             </div>
           </div>
@@ -344,7 +346,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
           <div className="neo-panel p-2.5 md:p-4 lg:p-5 rounded-neo-panel-large border-t-2 border-t-rose-500/60 shadow-neo-tv-panel space-y-2 md:space-y-3 shrink-0">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <span className="text-xs font-display font-bold uppercase tracking-wider text-zinc-200">
-                РЕЖИМ СЕССИИ
+                {g.sessionMode}
               </span>
               <div className="flex min-w-0 gap-1.5 bg-background-main/80 p-1 rounded-neo-panel border border-white/10 text-xs md:text-sm xl:text-base font-display font-bold uppercase shadow-inner">
                 <button
@@ -359,7 +361,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       : 'text-zinc-300 hover:text-white'
                   } ${remoteFocus}`}
                 >
-                  2+ ТЕЛЕФОНА
+                  {g.twoPhones}
                 </button>
                 <button
                   type="button"
@@ -439,7 +441,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 mb-2 shrink-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-100">
-                  ИГРОКИ В СЕТИ ({playerEntries.length})
+                  {g.onlinePlayers}{playerEntries.length})
                 </span>
                 {playerEntries.length > 0 && !isPassAndPlay && (
                   <span
@@ -458,12 +460,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                           : 'bg-zinc-500'
                       }`}
                     />
-                    ГОТОВЫ: {readyCount}/{playerEntries.length}
+                    {g.readyCaps} {readyCount}/{playerEntries.length}
                   </span>
                 )}
               </div>
               <span className="text-xs md:text-sm xl:text-base font-sans text-zinc-300 font-medium">
-                {isPassAndPlay ? 'Минимум 1 контроллер' : 'Минимум 2 контроллера'}
+                {isPassAndPlay ? g.atLeast1Controller : g.atLeast2Controllers}
               </span>
             </div>
 
@@ -472,7 +474,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                 <div className="col-span-2 p-5 rounded-neo-panel border border-dashed border-white/15 bg-white/[0.02] flex flex-col items-center justify-center text-center gap-2">
                   <span className="h-2.5 w-2.5 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.8)]" />
                   <span className="text-sm lg:text-base font-display font-bold uppercase tracking-wider text-white/80">
-                    Подключитесь по QR-коду
+                    {g.scanTheQrCodeToJoin}
                   </span>
                 </div>
               ) : (
@@ -525,12 +527,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                           {isReady ? (
                             <span className="neo-dossier-stamp shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 text-[11px] lg:text-xs 2xl:text-sm">
                               <span aria-hidden="true" className="size-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(59,130,246,0.95)]" />
-                              Готов
+                              {g.readyLabel}
                             </span>
                           ) : (
                             <span className="shrink-0 whitespace-nowrap inline-flex items-center gap-1.5 px-2 py-0.5 lg:px-2.5 lg:py-1 rounded-neo-badge border border-white/15 bg-background-main/85 font-display text-[11px] lg:text-xs 2xl:text-sm font-bold uppercase tracking-wider text-zinc-200">
                               <span aria-hidden="true" className="size-2 rounded-full border border-zinc-400 bg-zinc-800" />
-                              Не готов
+                              {g.notReadyLabel}
                             </span>
                           )}
                         </div>
@@ -564,7 +566,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             >
               <div className="flex items-center justify-center gap-3">
                 <span className="whitespace-normal leading-tight drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">
-                  {isStarting ? 'ЗАПУСК...' : canStart ? 'НАЧАТЬ МАТЧ' : waitingReason}
+                  {isStarting ? g.starting : canStart ? g.startMatchCaps : waitingReason}
                 </span>
                 {canStart && !isStarting && (
                   <kbd className="rounded-neo-control border border-border-strong bg-background-main/80 px-2 py-0.5 font-tv-key text-xs font-semibold text-white/90 shadow-inner">

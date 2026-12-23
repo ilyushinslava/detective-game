@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { useState } from "react";
 import type { Character, GameState } from "../types/game";
 import { getCharacterPortraitPath } from "../constants/characterImages";
@@ -60,6 +61,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
   detectiveChar,
   embedded = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [localKillerPeeking, setLocalKillerPeeking] = useState(false);
   const [localDetectivePeeking, setLocalDetectivePeeking] = useState(false);
 
@@ -99,11 +101,11 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
       : "grid grid-cols-2 landscape:grid-cols-1 gap-2 w-full";
 
   const displayedKillerName = isKillerActive
-    ? (killerNameText !== "••••••••" ? killerNameText : killerChar?.name ?? "Засекречено")
+    ? (killerNameText !== "••••••••" ? killerNameText : killerChar?.name ?? g.classified)
     : killerNameText;
 
   const displayedDetectiveName = isDetectiveActive
-    ? (detectiveNameText !== "••••••••" ? detectiveNameText : detectiveChar?.name ?? "Засекречено")
+    ? (detectiveNameText !== "••••••••" ? detectiveNameText : detectiveChar?.name ?? g.classified)
     : detectiveNameText;
 
   const killerPortrait = killerChar ? getCharacterPortraitPath(killerChar.id) : "";
@@ -189,7 +191,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           >
             <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
               <span className="text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm">
-                {role1Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role1Name}
+                {role1Name === g.operative ? g.op : role1Name}
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
@@ -206,14 +208,14 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
                 )}
                 {isKillerActive
-                  ? "РАСКРЫТО"
+                  ? g.revealed
                   : isKillerCardMyTurn && !embedded
-                    ? "ВАШ ХОД"
+                    ? g.yourTurn
                     : isKillerCardWaiting
-                      ? "ОЖИДАНИЕ"
+                      ? g.waiting
                       : singleCard && !embedded
-                        ? "СОВЕРШЕННО СЕКРЕТНО"
-                        : "СЕКРЕТНО"}
+                        ? g.topSecret
+                        : g.secret}
               </span>
             </div>
 
@@ -268,7 +270,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
-                <span>БЛОК</span>
+                <span>{g.lock}</span>
               </>
             ) : (
               <>
@@ -276,7 +278,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
-                <span>РОЛЬ</span>
+                <span>{g.role}</span>
               </>
             )}
           </button>
@@ -331,7 +333,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           >
             <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
               <span className="text-xs font-display font-bold uppercase px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
-                {role2Name === "ОПЕРАТИВНИК" ? "ОПЕР" : role2Name}
+                {role2Name === g.operative ? g.op : role2Name}
               </span>
               <span
                 className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
@@ -348,14 +350,14 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
                 )}
                 {isDetectiveActive
-                  ? "РАСКРЫТО"
+                  ? g.revealed
                   : isDetectiveCardMyTurn && !embedded
-                    ? "ВАШ ХОД"
+                    ? g.yourTurn
                     : isDetectiveCardWaiting
-                      ? "ОЖИДАНИЕ"
+                      ? g.waiting
                       : singleCard && !embedded
-                        ? "СОВЕРШЕННО СЕКРЕТНО"
-                        : "СЕКРЕТНО"}
+                        ? g.topSecret
+                        : g.secret}
               </span>
             </div>
 
@@ -410,7 +412,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
                   <path d="M7 11V7a5 5 0 0 1 10 0v4" />
                 </svg>
-                <span>БЛОК</span>
+                <span>{g.lock}</span>
               </>
             ) : (
               <>
@@ -418,7 +420,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
                   <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8z" />
                   <circle cx="12" cy="12" r="3" />
                 </svg>
-                <span>РОЛЬ</span>
+                <span>{g.role}</span>
               </>
             )}
           </button>

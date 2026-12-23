@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useState, useEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
@@ -38,6 +39,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   disconnectedPlayer: propDisconnectedPlayer,
   gracePeriodSeconds = TURN_GRACE_PERIOD_SECONDS,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const effectiveDisconnected = propActiveDisconnected || propDisconnectedPlayer;
   const isDisconnected = Boolean(effectiveDisconnected);
   const pauseRef = useRef<HTMLDivElement>(null);
@@ -105,14 +107,14 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
     const playerName =
       rawName && !rawName.startsWith('client_') && rawName !== effectiveDisconnected?.clientId
         ? rawName
-        : 'Игрок';
+        : g.playerLabel;
 
     return (
       <div
         ref={pauseRef}
         role="dialog"
         aria-modal="true"
-        aria-label="Ожидание возвращения игрока"
+        aria-label={g.waitingForPlayerToReturnLabel}
         data-testid="tv-player-disconnected-banner"
         className="fixed inset-0 h-[100dvh] z-popover flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 sm:backdrop-blur-md p-6 select-none font-sans"
       >
@@ -127,11 +129,11 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               >
                 <div className="neo-clearance-spine" aria-hidden="true" />
                 <div className="relative z-10 px-3 py-1 text-xs font-display uppercase tracking-wider text-zinc-100 font-bold">
-                  ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ХОДА ЗАМОРОЖЕН
+                  {g.connectionInterruptedTurnTimerPaused}
                 </div>
               </div>
               <h2 className="text-2xl font-bold tracking-wider text-zinc-100 uppercase font-display">
-                {isTimeExpired ? 'Время ожидания истекло' : 'ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА В СЕТЬ'}
+                {isTimeExpired ? g.timeExpired : g.waitingForPlayerToReconnect}
               </h2>
             </div>
             {roomCode && (
@@ -149,7 +151,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 flex-1 p-4">
                     <div className="text-xs uppercase tracking-wider text-zinc-400 font-display font-semibold mb-1">
-                      Отключился игрок:
+                      {g.disconnectedPlayer}
                     </div>
                     <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 font-display">
                       <span className="text-rose-400">{playerName}</span>
@@ -161,7 +163,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 flex-1 p-5 flex flex-col items-center justify-center text-center">
                     <div className="text-xs font-display uppercase text-zinc-400 tracking-widest mb-1 font-semibold">
-                      {isTimeExpired ? 'Время ожидания истекло' : 'Окно переподключения'}
+                      {isTimeExpired ? g.timeExpired : g.reconnectionWindow}
                     </div>
                     <div
                       className={`text-5xl font-mono font-bold tracking-widest my-2 tabular-nums ${
@@ -181,7 +183,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       />
                     </div>
                     <p className="text-xs text-zinc-400 mt-3 max-w-xs leading-relaxed font-sans">
-                      Сессия и состояние доски зафиксированы. Ход матча заморожен на время ожидания.
+                      {g.sessionAndBoardSavedMatchPausedWhile}
                     </p>
                   </div>
                 </div>
@@ -201,7 +203,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       : ''
                   }`}
                 >
-                  ПРОДОЛЖИТЬ ИГРУ
+                  {g.resumeGame}
                 </Button>
                 <div className="grid grid-cols-2 gap-2">
                   {onRestart && (
@@ -217,7 +219,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                           : ''
                       }`}
                     >
-                      ПЕРЕЗАПУСК
+                      {g.restart}
                     </Button>
                   )}
                   {!hideExit && onExit && (
@@ -233,7 +235,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                           : ''
                       }`}
                     >
-                      ВЫЙТИ В МЕНЮ
+                      {g.exitToMenu}
                     </Button>
                   )}
                 </div>
@@ -246,10 +248,10 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
               <div className="relative z-10 flex-1 flex flex-col items-center justify-center p-6 space-y-4">
                 <div className="text-center">
                   <div className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold mb-1">
-                    Быстрое переподключение
+                    {g.quickReconnect}
                   </div>
                   <div className="text-xs text-zinc-400 font-sans">
-                    Наведите камеру смартфона на QR-код
+                    {g.scanTheQrCodeWithYourPhone}
                   </div>
                 </div>
 
@@ -275,7 +277,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                 {effectiveMorse && (
                   <div className="neo-dossier-perforation w-full text-center space-y-2 pt-3">
                     <div className="text-xs font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
-                      Резервный ввод (код Морзе)
+                      {g.backupEntryMorseCode}
                     </div>
                     <div className="flex flex-nowrap items-center justify-center gap-2.5 py-1.5 w-full">
                       {effectiveMorse.replace(/\s+/g, '').split('').map((sym, idx) => (
@@ -295,7 +297,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                       </span>
                     ))}
                     <div className="text-xs font-sans text-zinc-400">
-                      Клик = Точка (•), Удержание = Тире (—)
+                      {g.tapDotHoldDash}
                     </div>
                   </div>
                 )}
@@ -313,7 +315,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
       ref={pauseRef}
       role={isOpen ? 'dialog' : undefined}
       aria-modal={isOpen ? true : undefined}
-      aria-label={isOpen ? 'Пауза матча' : undefined}
+      aria-label={isOpen ? g.matchPaused : undefined}
       aria-hidden={!isOpen}
       className={`fixed inset-0 h-[100dvh] z-50 flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-md p-6 select-none transition-opacity duration-[var(--neo-screen-duration)] ease-[var(--neo-screen-ease)] ${
         isOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'
@@ -325,7 +327,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
           <div className="flex items-center gap-3">
             <span className="text-blue-400 text-xl font-mono">❚❚</span>
             <span className="text-xl sm:text-2xl font-display font-black uppercase text-white tracking-wider">
-              ПАУЗА МАТЧА
+              {g.matchPausedCaps}
             </span>
           </div>
           {roomCode && (
@@ -336,7 +338,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
         </div>
 
         <p className="relative z-10 text-sm sm:text-base text-zinc-300 leading-relaxed text-left font-sans">
-          Матч временно приостановлен на телевизоре. Выберите действие:
+          {g.matchPausedOnTvChooseAnAction}
         </p>
 
         <div className="relative z-10 space-y-3.5">
@@ -353,7 +355,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                 : ''
             }`}
           >
-            <span>ПРОДОЛЖИТЬ</span>
+            <span>{g.resumeCaps}</span>
           </Button>
 
           {onRestart && (
@@ -370,7 +372,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   : ''
               }`}
             >
-              <span>ПЕРЕЗАПУСТИТЬ МАТЧ</span>
+              <span>{g.restartMatchCaps}</span>
             </Button>
           )}
 
@@ -388,13 +390,13 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                   : ''
               }`}
             >
-              <span>ВЫЙТИ В ГЛАВНОЕ МЕНЮ</span>
+              <span>{g.exitToMainMenu}</span>
             </Button>
           )}
         </div>
 
         <div className="relative z-10 neo-dossier-perforation pt-3.5 text-xs sm:text-sm font-sans text-zinc-400 text-left">
-          Нажмите [ESC] на пульте или клавишу Назад для закрытия меню паузы.
+          {g.pressEscOnTheRemoteOrBack}
         </div>
       </div>
     </div>

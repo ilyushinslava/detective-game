@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import { ExcludedCharacters } from "../character/CharacterStamps";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
 import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
@@ -121,6 +122,7 @@ export const DuelScreen = ({
   localReconnectExhausted,
   onReconnect,
 }: DuelScreenProps) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const isOnline = gameState.opponent === "ONLINE";
   const playerRole = gameState.opponent === "PVP" ? gameState.currentTurn : gameState.playerRole;
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
@@ -173,16 +175,16 @@ export const DuelScreen = ({
   const duelActionLockReason = canAct
     ? undefined
     : gameState.winner
-      ? "Матч завершён"
+      ? g.matchOver
       : readOnly
-        ? "Только просмотр"
+        ? g.viewOnly
         : isTurnTimerPaused
-          ? "Пауза"
+          ? g.pause
           : timeout
-            ? "Время вышло"
-            : "Ход соперника";
+            ? g.timeSUp
+            : g.opponentTurn;
 
-  const passDisabledReason = duelActionLockReason ?? (isOnline ? "По таймеру" : undefined);
+  const passDisabledReason = duelActionLockReason ?? (isOnline ? g.timed : undefined);
 
   useEffect(() => {
     if (isOnline || gameState.winner || !timeout) return;
@@ -234,7 +236,7 @@ export const DuelScreen = ({
           className="!h-11 min-h-[44px] min-w-[44px] !px-2.5 sm:!px-3 gap-1.5 text-xs lg:text-sm font-semibold uppercase tracking-wider shrink-0"
         >
           <Icons.Back />
-          <span>Меню</span>
+          <span>{g.menuButton}</span>
         </Button>
 
         {/* Turn & Penalty Indicators */}
@@ -252,13 +254,13 @@ export const DuelScreen = ({
                 state.currentTurn === "DETECTIVE" ? "text-blue-200" : "text-rose-200"
               }`}
             >
-              {state.currentTurn === "DETECTIVE" ? "Ход: Следователь" : "Ход: Подозреваемый"}
+              {state.currentTurn === "DETECTIVE" ? g.investigatorSTurn : g.suspectSTurn}
             </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] lg:text-sm font-mono text-zinc-400 mt-1">
-            <span className="text-blue-300">СЛ: {state.penalties.DETECTIVE}</span>
+            <span className="text-blue-300">{g.inv} {state.penalties.DETECTIVE}</span>
             <span>|</span>
-            <span className="text-rose-300">ПОД: {state.penalties.KILLER}</span>
+            <span className="text-rose-300">{g.sus} {state.penalties.KILLER}</span>
           </div>
         </div>
 
@@ -275,10 +277,10 @@ export const DuelScreen = ({
           <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
           <span>
             {isLocalOffline
-              ? "Нет сети на вашем устройстве"
+              ? g.yourDeviceIsOffline
               : isLocalReconnecting
-                ? "Потеряна связь с сервером. Переподключение..."
-                : "Связь с сервером потеряна"}
+                ? g.serverConnectionLostReconnecting
+                : g.disconnectedFromServer}
           </span>
           {onReconnect && (
             <button
@@ -286,7 +288,7 @@ export const DuelScreen = ({
               onClick={onReconnect}
               className="min-h-[36px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
             >
-              Переподключиться
+              {g.reconnect}
             </button>
           )}
         </div>
@@ -300,7 +302,7 @@ export const DuelScreen = ({
           <span>
             {typeof opponentDisconnectedNotice === "string"
               ? opponentDisconnectedNotice
-              : "Соперник переподключается... (ожидание)"}
+              : g.waitingForOpponentToReconnect}
           </span>
         </div>
       )}
@@ -319,8 +321,8 @@ export const DuelScreen = ({
           <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] lg:text-sm font-mono uppercase tracking-wider">
             {/* Detective Attempts */}
             <div className="flex items-center gap-1.5">
-              <span className="text-blue-400 font-bold">Следователь:</span>
-              <div className="flex items-center gap-1" title="Попытки обвинения Следователя">
+              <span className="text-blue-400 font-bold">{g.investigator}</span>
+              <div className="flex items-center gap-1" title={g.investigatorSAccusations}>
                 {Array.from({ length: maxAcc }).map((_, idx) => {
                   const used = idx < (state.accusedTargets?.DETECTIVE?.length || 0);
                   return (
@@ -336,14 +338,14 @@ export const DuelScreen = ({
                 })}
               </div>
               <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
-                ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} ост.)
+                ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} {g.leftLabel}
               </span>
             </div>
 
             {/* Suspect / Killer Attempts */}
             <div className="flex items-center gap-1.5">
-              <span className="text-rose-400 font-bold">Подозреваемый:</span>
-              <div className="flex items-center gap-1" title="Попытки обвинения Подозреваемого">
+              <span className="text-rose-400 font-bold">{g.suspectLabel}</span>
+              <div className="flex items-center gap-1" title={g.suspectSAccusations}>
                 {Array.from({ length: maxAcc }).map((_, idx) => {
                   const used = idx < (state.accusedTargets?.KILLER?.length || 0);
                   return (
@@ -359,7 +361,7 @@ export const DuelScreen = ({
                 })}
               </div>
               <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
-                ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} ост.)
+                ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} {g.leftLabel}
               </span>
             </div>
           </div>
@@ -369,7 +371,7 @@ export const DuelScreen = ({
             {lastAccusation ? (
               <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
-                  <span className="text-zinc-400 text-[11px] whitespace-normal sm:whitespace-nowrap">ОБВИНЕНИЕ:</span>
+                  <span className="text-zinc-400 text-[11px] whitespace-normal sm:whitespace-nowrap">{g.accusationCaps}</span>
                   <span
                     className={`font-black uppercase px-1.5 py-0.5 rounded ${
                       lastAccusation.accuserRole === "DETECTIVE"
@@ -377,7 +379,7 @@ export const DuelScreen = ({
                         : "bg-rose-950/80 text-rose-200 border border-rose-700/60"
                     }`}
                   >
-                    {getRoleName(gameState.mode, lastAccusation.accuserRole)}
+                    {getRoleName(gameState.mode, lastAccusation.accuserRole, lang)}
                   </span>
                 </div>
 
@@ -396,12 +398,12 @@ export const DuelScreen = ({
                       : "bg-rose-950/90 text-rose-300 border border-rose-700/70"
                   }`}
                 >
-                  {lastAccusation.isHit ? "УБИЙЦА / РАЗОБЛАЧЕН" : "АЛИБИ / ОШИБКА"}
+                  {lastAccusation.isHit ? g.killerExposed : g.alibiWrong}
                 </span>
               </div>
             ) : (
               <div className="w-full text-center text-zinc-300 font-mono text-[11px] lg:text-sm uppercase tracking-wider">
-                Обвинений не выдвигалось • Доступно {maxAcc} попытки разоблачения
+                {g.noAccusationsYet} {maxAcc} {g.attemptsAvailable}
               </div>
             )}
           </div>
@@ -459,7 +461,7 @@ export const DuelScreen = ({
         >
           <Icons.Question />
           <span className="flex flex-col items-center justify-center leading-tight min-w-0">
-            <span className="whitespace-normal break-words text-center">Задать вопрос</span>
+            <span className="whitespace-normal break-words text-center">{g.askAQuestion}</span>
             {duelActionLockReason && (
               <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-normal break-words text-center">
                 {duelActionLockReason}
@@ -474,7 +476,7 @@ export const DuelScreen = ({
           className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Folder />
-          <span className="whitespace-normal break-words text-center">Досье</span>
+          <span className="whitespace-normal break-words text-center">{g.file}</span>
         </Button>
 
         <Button
@@ -485,7 +487,7 @@ export const DuelScreen = ({
           className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
         >
           <span className="flex flex-col items-center justify-center leading-tight min-w-0">
-            <span className="whitespace-normal break-words text-center">Пропуск</span>
+            <span className="whitespace-normal break-words text-center">{g.skip}</span>
             {passDisabledReason && (
               <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight whitespace-normal break-words text-center">
                 {passDisabledReason}
@@ -501,7 +503,7 @@ export const DuelScreen = ({
           <div
             role="dialog"
             aria-modal="true"
-            aria-label="Итоги раунда"
+            aria-label={g.roundResults}
             className={`neo-modal-dossier ${
               state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
             } rounded-neo-panel p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}
@@ -521,22 +523,22 @@ export const DuelScreen = ({
 
             <h2 className="text-lg font-black uppercase tracking-widest text-zinc-100 mb-1">
               {state.winner === "DETECTIVE"
-                ? "Победа Следователя!"
+                ? g.investigatorWins
                 : state.winner === "KILLER"
-                ? "Победа Подозреваемого!"
-                : "Ничья в раунде!"}
+                ? g.suspectWins
+                : g.roundTied}
             </h2>
 
             <p className="text-xs text-zinc-400 font-medium mb-5 leading-relaxed">
               {state.winReason === "ACCUSATION"
-                ? "Точное разоблачение личности"
+                ? g.identityCorrectlyExposed
                 : state.winReason === "ACCUSATIONS_EXHAUSTED"
-                ? "Лимит обвинений исчерпан: оппонент допустил 3 ошибки"
+                ? g.accusationLimitReachedOpponentMade3Mistakes
                 : state.winReason === "TIE_BREAK_PENALTIES"
-                ? "Победа по наименьшему числу штрафов"
+                ? g.wonOnFewerPenalties
                 : state.winReason === "TIE_BREAK_CANDIDATES"
-                ? "Победа по числу оставшихся кандидатов"
-                : "Равенство всех показателей тай-брейка"}
+                ? g.wonOnRemainingCandidates
+                : g.allTiebreakersEqual}
             </p>
 
             <div className="w-full flex flex-col gap-2 neo-dossier-perforation pt-4">
@@ -545,13 +547,13 @@ export const DuelScreen = ({
                 fullWidth
                 onClick={onRematch}
                 disabled={readOnly || Boolean(gameState.restartRequestedBy)}
-                title={readOnly ? "Только просмотр" : gameState.restartRequestedBy ? "Ожидание ответа соперника" : undefined}
+                title={readOnly ? g.viewOnly : gameState.restartRequestedBy ? g.waitingForOpponentSReply : undefined}
                 className="!h-auto min-h-[44px] py-2 font-black text-xs uppercase tracking-widest flex-col"
               >
-                <span>Реванш</span>
+                <span>{g.rematchLabel}</span>
                 {(readOnly || Boolean(gameState.restartRequestedBy)) && (
                   <span className="text-[11px] font-mono font-medium normal-case tracking-normal text-zinc-400 leading-tight">
-                    {readOnly ? "Только просмотр" : "Запрос отправлен"}
+                    {readOnly ? g.viewOnly : g.requestSent}
                   </span>
                 )}
               </Button>
@@ -561,7 +563,7 @@ export const DuelScreen = ({
                 onClick={onBackToMenu}
                 className="!h-11 min-h-[44px] font-bold text-xs uppercase tracking-wider"
               >
-                В меню
+                {g.menuLabel}
               </Button>
             </div>
           </div>

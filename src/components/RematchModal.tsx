@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React from "react";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
@@ -22,6 +23,7 @@ export const RematchModal: React.FC<RematchModalProps> = ({
   onReject,
   onCancelWaiting,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   if (status === null) return null;
 
   if (status === "offer") {
@@ -39,16 +41,16 @@ export const RematchModal: React.FC<RematchModalProps> = ({
         </div>
 
         <h2 className="text-xl font-black uppercase tracking-wider text-zinc-100 mb-2">
-          Реванш?
+          {g.rematch}
         </h2>
 
         <p className="text-xs text-zinc-400 mb-6 leading-relaxed flex items-center justify-center gap-1.5 flex-wrap">
           <span>
             {rematchMode === "SWAP"
-              ? "Соперник предлагает поменяться ролями. Ставка:"
+              ? g.yourOpponentWantsToSwapRolesStake
               : rematchMode === "SAME"
-                ? "Соперник предлагает сыграть теми же ролями. Ставка:"
-                : "Соперник предлагает определить роли случайно. Ставка:"}
+                ? g.yourOpponentWantsToKeepRolesStake
+                : g.yourOpponentWantsRandomRolesStake}
           </span>
           <span className="inline-flex items-center gap-1 font-mono font-bold text-zinc-200">
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5 text-zinc-300 shrink-0">
@@ -66,7 +68,7 @@ export const RematchModal: React.FC<RematchModalProps> = ({
             onClick={onReject}
             className="uppercase tracking-wider text-xs font-black h-12"
           >
-            Отклонить
+            {g.decline}
           </Button>
           <Button
             variant="primary"
@@ -74,7 +76,7 @@ export const RematchModal: React.FC<RematchModalProps> = ({
             onClick={onAccept}
             className="uppercase tracking-wider text-xs font-black h-12"
           >
-            Принять
+            {g.accept}
           </Button>
         </div>
       </Modal>
@@ -90,16 +92,16 @@ export const RematchModal: React.FC<RematchModalProps> = ({
     >
       <div className="w-12 h-12 border-4 border-zinc-800 border-t-blue-500 rounded-full animate-spin mb-4" />
       <h2 className="text-lg font-black uppercase tracking-wider text-zinc-100 mb-2">
-        Ожидание ответа... {timer} сек
+        {g.waitingForReply} {timer} {g.sec}
       </h2>
-      <p className="text-xs text-zinc-400 mb-6">Ждем, пока соперник примет вызов.</p>
+      <p className="text-xs text-zinc-400 mb-6">{g.waitingForYourOpponentToAccept}</p>
       <Button
         variant="secondary"
         fullWidth
         onClick={onCancelWaiting}
         className="uppercase tracking-wider text-xs"
       >
-        Отменить вызов
+        {g.cancelChallenge}
       </Button>
     </Modal>
   );

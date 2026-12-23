@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import React, { useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from "./ui/Modal";
@@ -30,6 +31,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
   targetPlayerName,
   title,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const [isFullscreen, setIsFullscreen] = useState(false);
 
   useEffect(() => {
@@ -68,7 +70,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
           >
             <motion.button
               type="button"
-              aria-label="Закрыть"
+              aria-label={g.close}
               initial={{ opacity: 0, scale: 0.8 }}
               animate={{ opacity: 1, scale: 1 }}
               exit={{ opacity: 0, scale: 0.8 }}
@@ -150,10 +152,10 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                 </span>
               </div>
               <h2 className="text-xl font-display font-bold uppercase tracking-wider text-zinc-100 mb-2">
-                Передайте экран: {targetPlayerName}
+                {g.passTheDeviceTo} {targetPlayerName}
               </h2>
               <p className="text-xs font-medium tracking-normal text-zinc-300 leading-relaxed">
-                Убедитесь, что соперник не смотрит на экран.
+                {g.makeSureYourOpponentCanTSee}
               </p>
               </div>
             </div>
@@ -164,7 +166,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                 onClick={onConfirmPvpPass}
                 className="text-xs font-black uppercase tracking-wider h-12 min-h-[44px] touch-manipulation"
               >
-                Я держу телефон один
+                {g.onlyICanSeeTheScreen}
               </Button>
             </div>
           </>
@@ -219,7 +221,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                       className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500"
                     />
                   ) : (
-                    <div className="absolute inset-0 bg-background-surface flex items-center justify-center text-zinc-400 text-xs font-mono">Нет фото</div>
+                    <div className="absolute inset-0 bg-background-surface flex items-center justify-center text-zinc-400 text-xs font-mono">{g.noPhoto}</div>
                   )}
                   <div className="relative z-10 mt-auto w-full bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-3 pt-12 flex flex-col items-center">
                     <span className="text-[11px] font-mono text-zinc-300 mb-1">#{character.id.replace("c", "").padStart(2, "0")}</span>
@@ -231,7 +233,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                         <line x1="11" y1="8" x2="11" y2="14" />
                         <line x1="8" y1="11" x2="14" y2="11" />
                       </svg>
-                      <span className="text-[11px] font-mono font-medium tracking-wide text-zinc-200 uppercase">Тапните для полного фото</span>
+                      <span className="text-[11px] font-mono font-medium tracking-wide text-zinc-200 uppercase">{g.tapForFullPhoto}</span>
                     </div>
                   </div>
                 </motion.div>
@@ -246,7 +248,7 @@ export const IdentityRevealModal: React.FC<IdentityRevealModalProps> = ({
                 onClick={onAcceptIdentity}
                 className="text-xs font-black uppercase tracking-wider h-12 min-h-[44px] touch-manipulation"
               >
-                Принять личность
+                {g.acceptIdentity}
               </Button>
             </div>
           </>

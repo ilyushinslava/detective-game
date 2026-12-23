@@ -1,3 +1,4 @@
+import { useTranslation } from "../i18n/context";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { useMemo } from "react";
 import type { Character, GameState, Role, OpponentType } from "../types/game";
@@ -24,6 +25,7 @@ export function useBoardVisuals({
   showSpyP2Role,
   isAIThinking,
 }: UseBoardVisualsParams) {
+  const { t: { gameplay: g } } = useTranslation();
   const allChars = useMemo(() => gameState.board.flat(), [gameState.board]);
 
   const rawKiller = useMemo(
@@ -182,18 +184,18 @@ export function useBoardVisuals({
   const role1Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")
       return gameState.spies?.[0]?.name ?? SPY_COLORS[0].name;
-    if (gameState.mode === "THIEF_HUNT") return "ГРАБИТЕЛЬ";
-    if (gameState.mode === "LINE_UP") return "ПОДОЗРЕВАЕМЫЙ";
-    return "МАНЬЯК";
-  }, [gameState.mode, gameState.spies]);
+    if (gameState.mode === "THIEF_HUNT") return g.thiefCaps;
+    if (gameState.mode === "LINE_UP") return g.suspectCaps;
+    return g.maniacCaps;
+  }, [g, gameState.mode, gameState.spies]);
 
   const role2Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")
       return gameState.spies?.[1]?.name ?? SPY_COLORS[1].name;
-    if (gameState.mode === "THIEF_HUNT") return "ПОЛИЦИЯ";
-    if (gameState.mode === "LINE_UP") return "СЛЕДОВАТЕЛЬ";
-    return "ОПЕРАТИВНИК";
-  }, [gameState.mode, gameState.spies]);
+    if (gameState.mode === "THIEF_HUNT") return g.police;
+    if (gameState.mode === "LINE_UP") return g.investigatorCaps;
+    return g.operative;
+  }, [g, gameState.mode, gameState.spies]);
 
   const currentRoleName = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE" && gameState.spies) {
@@ -284,23 +286,23 @@ export function useBoardVisuals({
   const killerNameText = useMemo(() => {
     if (showKillerRole || showSpyP1Role) {
       return gameState.mode === "SECRET_SERVICE"
-        ? allChars.find((c) => c.id === gameState.spies?.[0]?.secretId)?.name ?? "Неизвестно"
-        : killerChar?.name ?? "Неизвестно";
+        ? allChars.find((c) => c.id === gameState.spies?.[0]?.secretId)?.name ?? g.unknownLabel
+        : killerChar?.name ?? g.unknownLabel;
     }
     return "••••••••";
-  }, [showKillerRole, showSpyP1Role, gameState.mode, allChars, gameState.spies, killerChar]);
+  }, [g, showKillerRole, showSpyP1Role, gameState.mode, allChars, gameState.spies, killerChar]);
 
   const isInspectorPending = false;
 
   const detectiveNameText = useMemo(() => {
-    if (isInspectorPending) return "Не выбрана";
+    if (isInspectorPending) return g.noneSelected;
     if (showDetectiveRole || showSpyP2Role) {
       return gameState.mode === "SECRET_SERVICE"
-        ? allChars.find((c) => c.id === gameState.spies?.[1]?.secretId)?.name ?? "Неизвестно"
-        : detectiveChar?.name ?? "Неизвестно";
+        ? allChars.find((c) => c.id === gameState.spies?.[1]?.secretId)?.name ?? g.unknownLabel
+        : detectiveChar?.name ?? g.unknownLabel;
     }
     return "••••••••";
-  }, [isInspectorPending, showDetectiveRole, showSpyP2Role, gameState.mode, allChars, gameState.spies, detectiveChar]);
+  }, [g, isInspectorPending, showDetectiveRole, showSpyP2Role, gameState.mode, allChars, gameState.spies, detectiveChar]);
 
   const isThreatTurn = gameState.mode === "SECRET_SERVICE" ? gameState.activeSpyIndex === 0 : isKillerTurn;
   const pillClasses = gameState.mode === "THIEF_HUNT" && !isThreatTurn

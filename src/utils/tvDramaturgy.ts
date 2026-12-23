@@ -1,3 +1,4 @@
+import { ru } from "../i18n/ru";
 import { triggerHaptic } from './haptics';
 import type { GameState } from '../types/game';
 
@@ -57,7 +58,7 @@ export function resolveAccusationSuspenseClimax(params: {
   prevDuelAccusationsCount: number;
   recentAction?: RecentAccusationAction | null;
   now?: number;
-}): SuspenseClimaxState | null {
+}, g = ru.gameplay): SuspenseClimaxState | null {
   const {
     gameState,
     prevArrestedIds,
@@ -79,7 +80,7 @@ export function resolveAccusationSuspenseClimax(params: {
     return {
       targetId: anyArrested.id,
       targetName: anyArrested.name,
-      stampText: 'АРЕСТОВАН',
+      stampText: g.arrested,
       tone: 'law',
     };
   }
@@ -98,7 +99,7 @@ export function resolveAccusationSuspenseClimax(params: {
       return {
         targetId: targetChar.id,
         targetName: targetChar.name,
-        stampText: isMiss ? 'ОШИБКА' : 'РАЗОБЛАЧЁН',
+        stampText: isMiss ? g.error : g.exposedCaps,
         tone: isMiss ? 'threat' : 'law',
       };
     }
@@ -112,7 +113,7 @@ export function resolveAccusationSuspenseClimax(params: {
     return {
       targetId: newlyUnmasked.id,
       targetName: newlyUnmasked.name,
-      stampText: 'РАСКРЫТ',
+      stampText: g.exposed,
       tone: 'threat',
     };
   }
@@ -131,7 +132,7 @@ export function resolveAccusationSuspenseClimax(params: {
       return {
         targetId: targetChar.id,
         targetName: targetChar.name,
-        stampText: isSpyCatch ? 'РАСКРЫТ' : isMiss ? 'ОШИБКА' : 'АРЕСТОВАН',
+        stampText: isSpyCatch ? g.exposed : isMiss ? g.error : g.arrested,
         tone: isSpyCatch || isMiss ? 'threat' : 'law',
       };
     }
@@ -150,7 +151,7 @@ export function resolveAccusationSuspenseClimax(params: {
       return {
         targetId: targetChar.id,
         targetName: targetChar.name,
-        stampText: gameState.mode === 'SECRET_SERVICE' ? 'РАСКРЫТ' : 'АРЕСТОВАН',
+        stampText: gameState.mode === 'SECRET_SERVICE' ? g.exposed : g.arrested,
         tone: gameState.winner === 'DETECTIVE' ? 'law' : 'threat',
       };
     }

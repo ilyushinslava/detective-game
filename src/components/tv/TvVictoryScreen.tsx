@@ -1,3 +1,5 @@
+import { localizeEvent } from "../../i18n/events";
+import { useTranslation } from "../../i18n/context";
 import { getDefeatLabel } from "../../constants/gameMeta";
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
@@ -40,6 +42,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   onRestart,
   onExitToLobby,
 }) => {
+  const { t: { gameplay: g }, lang } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const tvCascadeEase = [0.22, 1, 0.36, 1] as const;
   const isKillerWinner = winner === 'KILLER';
@@ -54,9 +57,9 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
     control?.focus({ preventScroll: true });
   }, [focusedControl]);
 
-  const killerRoleName = mode === 'SECRET_SERVICE' && killerNickname ? killerNickname : getKillerRoleName(mode);
-  const detectiveRoleName = mode === 'SECRET_SERVICE' && detectiveNickname ? detectiveNickname : getDetectiveRoleName(mode);
-  const modeTitle = getGameModeTitle(mode);
+  const killerRoleName = mode === 'SECRET_SERVICE' && killerNickname ? killerNickname : getKillerRoleName(mode, lang);
+  const detectiveRoleName = mode === 'SECRET_SERVICE' && detectiveNickname ? detectiveNickname : getDetectiveRoleName(mode, lang);
+  const modeTitle = getGameModeTitle(mode, lang);
 
   // Клавиатурная навигация D-Pad для пульта ТВ
   useEffect(() => {
@@ -134,11 +137,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             }`}
           />
           <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold whitespace-normal break-words leading-tight">
-            ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА • {modeTitle}
+            {g.caseClosureReportCaps} {modeTitle}
           </span>
         </div>
         <div className="text-xs font-display uppercase tracking-wider text-zinc-300 font-bold shrink-0 whitespace-nowrap">
-          РЕЗУЛЬТАТ ПАРТИИ
+          {g.matchResult}
         </div>
       </div>
 
@@ -200,17 +203,17 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     isKillerWinner ? 'text-rose-300' : 'text-blue-300'
                   }`}
                 >
-                  {isKillerWinner ? 'ПРЕСТУПЛЕНИЕ СОВЕРШЕНО' : 'ДЕЛО РАСКРЫТО'}
+                  {isKillerWinner ? g.crimeCommitted : g.caseSolved}
                 </div>
                 <h1
-                  title={isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
+                  title={isKillerWinner ? g.victoryName(killerRoleName) : g.victoryName(detectiveRoleName)}
                   className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-tight whitespace-normal break-words [overflow-wrap:anywhere] max-w-full ${
                     isKillerWinner
                       ? 'text-rose-400 drop-shadow-[0_0_32px_rgba(244,63,94,0.45)]'
                       : 'text-blue-400 drop-shadow-[0_0_32px_rgba(59,130,246,0.45)]'
                   }`}
                 >
-                  {isKillerWinner ? `ПОБЕДА: ${killerRoleName}` : `ПОБЕДА: ${detectiveRoleName}`}
+                  {isKillerWinner ? g.victoryName(killerRoleName) : g.victoryName(detectiveRoleName)}
                 </h1>
               </div>
             </div>
@@ -224,15 +227,15 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             >
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
                 <div className="text-lg lg:text-2xl font-mono font-black tabular-nums text-white leading-tight">{elapsedTime}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Время</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.time}</div>
               </div>
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
                 <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-white leading-tight">{turnCount}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Всего ходов</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.totalTurns}</div>
               </div>
               <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
                 <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-rose-400 leading-tight">{eliminatedCount}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">Устранено</div>
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.eliminated}</div>
               </div>
             </motion.div>
           </div>
@@ -255,7 +258,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
               <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-rose-300 font-bold">
-                ТАЙНАЯ ЛИЧНОСТЬ ПРЕСТУПНИКА
+                {g.criminalSSecretIdentity}
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
@@ -264,7 +267,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     : 'bg-zinc-900 border border-white/10 text-zinc-300'
                 }`}
               >
-                {isKillerWinner ? 'ПОБЕДИТЕЛЬ' : 'ПОРАЖЕНИЕ'}
+                {isKillerWinner ? g.winner : g.defeat}
               </span>
             </div>
 
@@ -273,14 +276,14 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 {killerPortraitUrl ? (
                   <img
                     src={killerPortraitUrl}
-                    alt={killer?.name || 'Преступник'}
+                    alt={killer?.name || g.criminal}
                     className={`w-full h-full object-cover object-top ${
                       !isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
                     }`}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
-                    НЕТ ФОТО
+                    {g.noPhotoCaps}
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
@@ -292,7 +295,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     }`}
                   >
                     <span className="neo-stamp-band-text">
-                      {isKillerWinner ? 'ПОБЕДА' : getDefeatLabel(killer)}
+                      {isKillerWinner ? g.victory : localizeEvent(getDefeatLabel(killer), g)}
                     </span>
                   </div>
                 </div>
@@ -306,18 +309,18 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   {killerRoleName}
                 </span>
                 <div
-                  title={killer?.name || 'Неизвестный'}
+                  title={killer?.name || g.unknown}
                   className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
                 >
-                  {killer?.name || 'Неизвестный'}
+                  {killer?.name || g.unknown}
                 </div>
                 <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
-                  <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
+                  <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
                   <span
-                    title={killerNickname || 'Агент Преступника'}
+                    title={killerNickname || g.criminalAgent}
                     className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
                   >
-                    {killerNickname || 'Агент Преступника'}
+                    {killerNickname || g.criminalAgent}
                   </span>
                 </div>
               </div>
@@ -334,7 +337,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           >
             <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
               <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-blue-300 font-bold">
-                МАТЕРИАЛЫ СЛЕДСТВИЯ
+                {g.caseFiles}
               </span>
               <span
                 className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
@@ -343,7 +346,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     : 'bg-zinc-900 border border-white/10 text-zinc-300'
                 }`}
               >
-                {!isKillerWinner ? 'ПОБЕДИТЕЛЬ' : getDefeatLabel(detective)}
+                {!isKillerWinner ? g.winner : localizeEvent(getDefeatLabel(detective), g)}
               </span>
             </div>
 
@@ -352,14 +355,14 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 {detectivePortraitUrl ? (
                   <img
                     src={detectivePortraitUrl}
-                    alt={detective?.name || 'Сыщик'}
+                    alt={detective?.name || g.detective}
                     className={`w-full h-full object-cover object-top ${
                       isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
                     }`}
                   />
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
-                    СЫЩИК
+                    {g.detectiveCaps}
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
@@ -373,18 +376,18 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   {detectiveRoleName}
                 </span>
                 <div
-                  title={detective?.name || 'Следственная группа'}
+                  title={detective?.name || g.investigationTeam}
                   className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
                 >
-                  {detective?.name || 'Следственная группа'}
+                  {detective?.name || g.investigationTeam}
                 </div>
                 <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
-                  <span className="font-sans font-bold uppercase shrink-0">ИГРОК:</span>
+                  <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
                   <span
-                    title={detectiveNickname || 'Агент Следствия'}
+                    title={detectiveNickname || g.investigatingAgent}
                     className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
                   >
-                    {detectiveNickname || 'Агент Следствия'}
+                    {detectiveNickname || g.investigatingAgent}
                   </span>
                 </div>
               </div>
@@ -399,12 +402,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         <div
           className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-neo-panel bg-background-surface/90 border border-white/10 shadow-inner"
           role="radiogroup"
-          aria-label="Распределение ролей на реванш"
+          aria-label={g.rematchRoles}
         >
           {([
-            { id: 'SWAP', label: '⇄ Поменяться ролями' },
-            { id: 'RANDOM', label: '[RND] Случайные роли' },
-            { id: 'SAME', label: '↻ Те же роли' },
+            { id: 'SWAP', label: g.swapRolesLabel },
+            { id: 'RANDOM', label: g.rndRandomRoles },
+            { id: 'SAME', label: g.sameRolesLabel },
           ] as const).map((opt) => {
             const isSelected = rematchRoleAction === opt.id;
             return (
@@ -448,7 +451,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           >
             <div className="flex items-center justify-center gap-2.5">
               <Icons.Undo className="w-4 h-4" />
-              <span>СЫГРАТЬ ЕЩЁ (РЕВАНШ)</span>
+              <span>{g.playAgainRematch}</span>
             </div>
           </Button>
 
@@ -470,13 +473,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           >
             <div className="flex items-center justify-center gap-2.5">
               <Icons.Home className="w-4 h-4" />
-              <span>В ТВ-ЛОББИ</span>
+              <span>{g.tvLobby}</span>
             </div>
           </Button>
         </div>
 
         <div className="text-xs lg:text-sm font-sans uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-2">
-          <span>D-PAD: ВЛЕВО/ВПРАВО • ВЫБОР: [ENTER]</span>
+          <span>{g.dPadLeftRightSelectEnter}</span>
         </div>
       </div>
     </div>

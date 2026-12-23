@@ -1,12 +1,14 @@
 // @vitest-environment jsdom
-import { describe, it, expect, vi, beforeEach } from "vitest";
-import { render, screen, fireEvent } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { RoleRevealModal } from "../../components/RoleRevealModal";
 import GameRoomServer from "../../server/index";
 import { partyService, readRoomSession } from "../partyPeer";
 import { createInitialState, getAdjacentCharacters } from "../gameLogic";
 import { gameReducer } from "../gameReducer";
 import { I18nProvider } from "../../i18n/context";
+
+afterEach(cleanup);
 
 vi.mock("../audio", () => ({
   soundManager: {

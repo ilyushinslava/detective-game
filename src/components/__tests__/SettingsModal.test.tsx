@@ -34,45 +34,49 @@ vi.mock("../../utils/partyPeer", () => ({
   },
 }));
 
-vi.mock("../../i18n/context", () => ({
-  useTranslation: () => ({
-    t: {
-      settings: {
-        title: "SETTINGS",
-        sfx: "SFX",
-        sfxDesc: "Sound effects",
-        ambient: "AMBIENT",
-        ambientDesc: "Atmospheric soundtrack",
-        haptics: "HAPTICS",
-        hapticsDesc: "Vibration feedback",
-        close: "CLOSE"
+vi.mock("../../i18n/context", async () => {
+  const { ru } = await import("../../i18n/ru");
+  return {
+    useTranslation: () => ({
+      t: {
+        gameplay: ru.gameplay,
+        settings: {
+          title: "SETTINGS",
+          sfx: "SFX",
+          sfxDesc: "Sound effects",
+          ambient: "AMBIENT",
+          ambientDesc: "Atmospheric soundtrack",
+          haptics: "HAPTICS",
+          hapticsDesc: "Vibration feedback",
+          close: "CLOSE"
+        },
+        nav: { hq: "HQ", tables: "TABLES", profile: "PROFILE" },
+        modes: {},
+        menu: {
+          title: "Title",
+          subtitle: "Subtitle",
+          desc: "Desc",
+          resume: "Resume",
+          quickPlay: "Quick Play",
+          searching: "Searching",
+          soloCases: "Solo",
+          soloDesc: "Solo desc",
+          localDuel: "Local",
+          localDesc: "Local desc",
+          tvMode: "TV Mode",
+          onlineOps: "Online",
+          onlineDesc: "Online desc",
+          rulebook: "Rules",
+          rulebookDesc: "Rules desc",
+          tutorial: "Tutorial",
+          tutorialDesc: "Tutorial desc"
+        }
       },
-      nav: { hq: "HQ", tables: "TABLES", profile: "PROFILE" },
-      modes: {},
-      menu: {
-        title: "Title",
-        subtitle: "Subtitle",
-        desc: "Desc",
-        resume: "Resume",
-        quickPlay: "Quick Play",
-        searching: "Searching",
-        soloCases: "Solo",
-        soloDesc: "Solo desc",
-        localDuel: "Local",
-        localDesc: "Local desc",
-        tvMode: "TV Mode",
-        onlineOps: "Online",
-        onlineDesc: "Online desc",
-        rulebook: "Rules",
-        rulebookDesc: "Rules desc",
-        tutorial: "Tutorial",
-        tutorialDesc: "Tutorial desc"
-      }
-    },
-    lang: "ru",
-    setLang: vi.fn()
-  })
-}));
+      lang: "ru",
+      setLang: vi.fn()
+    })
+  };
+});
 
 describe("SettingsModal (MainMenu)", () => {
   const mockProfile = {

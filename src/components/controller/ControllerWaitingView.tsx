@@ -1,3 +1,5 @@
+import { localizeEvent } from "../../i18n/events";
+import { useTranslation } from "../../i18n/context";
 import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { GameState, Character } from "../../types/game";
@@ -67,6 +69,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   onToggleLocalSfx,
   isAwaitingTvSync = false,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const roleHoldTip = useOnboardingTip(
     "role_hold_peek",
@@ -106,7 +109,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               isReconnecting ? "text-amber-200" : "text-zinc-200"
             }`}
           >
-            {isReconnecting ? "ВОССТАНОВЛЕНИЕ СВЯЗИ..." : "ПОДКЛЮЧЕНО К\u00A0ТВ"}
+            {isReconnecting ? g.reconnectingCaps : g.connectedToTvCaps}
           </span>
         </div>
         <div className="flex items-center gap-1.5 shrink-0">
@@ -115,8 +118,8 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <button
               type="button"
               onClick={onToggleLocalSfx}
-              aria-label={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
-              title={isLocalSfxEnabled ? "Звук контроллера: Вкл" : "Звук контроллера: Выкл"}
+              aria-label={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
+              title={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
               className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                 isLocalSfxEnabled
                   ? 'neo-button-law text-blue-100'
@@ -137,7 +140,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-neo-control neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
           >
             <ControllerIcons.Notebook />
-            <span className="hidden xs:inline sm:inline">БЛОКНОТ</span>
+            <span className="hidden xs:inline sm:inline">{g.notebookCaps}</span>
           </button>
 
           {/* ТВ Пульт Хоста */}
@@ -149,7 +152,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 hapticImpactMedium();
                 onOpenTvRemote();
               }}
-              title="ТВ Пульт Хоста"
+              title={g.hostTvRemote}
               className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
               <UiIcons.Tv className="w-4 h-4" />
@@ -166,7 +169,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               }}
               className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
-              Выход
+              {g.exit}
             </button>
           )}
         </div>
@@ -210,7 +213,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         </div>
 
         <h2 className="font-display text-xl h-compact:text-lg sm:text-2xl font-black uppercase tracking-wider text-white mb-1 shrink-0">
-          {activeAIThinking ? "ХОД ПРОТИВНИКА" : "ОЖИДАНИЕ"}
+          {activeAIThinking ? g.opponentTurnCaps : g.waiting}
         </h2>
 
         {/* Бейдж фазы / статуса отправки на ТВ */}
@@ -236,14 +239,14 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           />
           <span>
             {isAwaitingTvSync
-              ? "Идёт отправка · Ожидание ТВ…"
-              : "Ожидание соперника"}
+              ? g.sendingWaitingForTv
+              : g.waitingForOpponent}
           </span>
         </div>
 
         {activeAIThinking ? (
           <div className="w-full my-2">
-            <ThinkingBanner label="СИСТЕМА АНАЛИЗИРУЕТ" />
+            <ThinkingBanner label={g.analyzing} />
           </div>
         ) : (
           <div
@@ -254,7 +257,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <div aria-hidden="true" className="neo-clearance-spine" />
             <div className="relative z-10 px-3.5 py-1.5 flex items-center justify-center">
               <span className="font-display text-xs font-bold text-zinc-100 uppercase tracking-wider">
-                Сейчас ход другого игрока
+                {g.anotherPlayerSTurn}
               </span>
             </div>
           </div>
@@ -262,22 +265,22 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
         <p className="text-[11px] sm:text-xs text-zinc-300 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
           {activeAIThinking
-            ? "Искусственный интеллект рассчитывает оптимальные векторы маневра и цели."
-            : "Следите за происходящим на телевизоре."}
+            ? g.theAiIsChoosingTheBestMoves
+            : g.watchTheTvForUpdates}
         </p>
 
         {lastEvent && (
-          <section aria-label="Последнее событие" className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2 text-left">
+          <section aria-label={g.latestEvent} className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2 text-left">
             <div className="min-w-0 flex-1">
-              <h3 className="text-[11px] font-display uppercase tracking-widest text-zinc-400">Последнее событие</h3>
-              <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto">{lastEvent}</p>
+              <h3 className="text-[11px] font-display uppercase tracking-widest text-zinc-400">{g.latestEvent}</h3>
+              <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto">{localizeEvent(lastEvent, g)}</p>
             </div>
             <button
               type="button"
               onClick={() => { hapticImpactLight(); setIsNotebookOpen(true); }}
               className="min-h-[44px] min-w-[44px] rounded-neo-control neo-btn neo-button-secondary px-3 text-xs font-display uppercase tracking-wider text-zinc-100 font-bold touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
             >
-              Заметки
+              {g.notes}
             </button>
           </section>
         )}
@@ -308,9 +311,9 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           />
           <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:p-2 sm:p-3">
             <div className="text-xs font-display font-bold uppercase tracking-wider text-zinc-300 mb-2 flex items-center justify-between gap-2">
-              <span>ВАША РОЛЬ • ВАШЕ ДОСЬЕ</span>
+              <span>{g.yourRoleYourFile}</span>
               <span className="text-zinc-400 font-mono text-[11px] tracking-wider">
-                {isPeeking ? "РАСКРЫТО" : "СЕКРЕТНО"}
+                {isPeeking ? g.revealed : g.secret}
               </span>
             </div>
             <div className="neo-dossier-perforation pt-2 flex items-center gap-3 select-none">
@@ -323,7 +326,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 onPointerUp={() => setIsPeeking(false)}
                 onPointerLeave={() => setIsPeeking(false)}
                 onPointerCancel={() => setIsPeeking(false)}
-                title="Удерживайте для просмотра"
+                title={g.holdToView}
                 className="relative w-11 h-11 rounded-md border border-white/15 bg-zinc-950 shrink-0 flex items-center justify-center overflow-visible cursor-pointer"
               >
                 <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
@@ -365,14 +368,14 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                   )}
                 </div>
                 <div className="text-xs sm:text-sm font-bold text-zinc-100 leading-tight break-words mt-1 font-sans">
-                  {isPeeking && myCharacter ? myCharacter.name : "•••••••• (Удерживайте)"}
+                  {isPeeking && myCharacter ? myCharacter.name : g.hold}
                 </div>
               </div>
               <button
                 type="button"
                 aria-pressed={isPeeking}
-                aria-label={isPeeking ? "Скрыть роль" : "Показать роль"}
-                title={isPeeking ? "Скрыть роль" : "Показать роль"}
+                aria-label={isPeeking ? g.hideRole : g.showRole}
+                title={isPeeking ? g.hideRole : g.showRole}
                 onClick={() => {
                   hapticSelection();
                   if (!isPeeking && roleHoldTip.isVisible) roleHoldTip.dismiss();
@@ -399,7 +402,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <div className="neo-dossier-folder-spine" aria-hidden="true" />
             <div className="relative z-10 flex-1 min-w-0 min-h-0 flex flex-col p-2.5 h-compact:p-2 sm:p-3 overflow-hidden">
               <div className="shrink-0 text-[11px] font-display font-bold uppercase tracking-widest text-zinc-300 mb-1.5 flex items-center justify-between">
-                <span>ВАШИ СОСЕДИ</span>
+                <span>{g.yourNeighbors}</span>
                 <span className="text-zinc-300 font-mono tabular-nums">({neighbors.length})</span>
               </div>
               <div className="neo-dossier-perforation pt-2 grid grid-cols-2 overflow-y-auto custom-scrollbar gap-1.5">
@@ -414,7 +417,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                         hapticSelection();
                         setMark(c.id, nextStamp);
                       }}
-                      title={stamp === "CLEARED" ? "Снять личное АЛИБИ" : "Поставить личное АЛИБИ"}
+                      title={stamp === "CLEARED" ? g.removePersonalAlibi : g.markPersonalAlibi}
                       className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-neo-control border text-xs font-mono transition-colors cursor-pointer active:scale-[0.97] touch-manipulation text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                         stamp === "CLEARED"
                           ? "bg-blue-600/20 border-blue-600 border-dashed text-blue-100"
@@ -424,7 +427,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                       <span className="text-blue-400 font-bold shrink-0">#{c.id.replace("c", "").padStart(2, "0")}</span>
                       <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words leading-tight flex-1 min-w-0">{c.name}</span>
                       {stamp === "CLEARED" && (
-                        <span className="px-1 py-[1px] rounded bg-blue-600 text-white text-[11px] font-bold uppercase shrink-0">АЛИБИ</span>
+                        <span className="px-1 py-[1px] rounded bg-blue-600 text-white text-[11px] font-bold uppercase shrink-0">{g.alibi}</span>
                       )}
                     </button>
                   );
@@ -437,7 +440,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
 
       <div className="pt-1 text-[11px] font-sans text-zinc-300 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
         <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
-        <span>Дождитесь своего хода • Смотрите на ТВ</span>
+        <span>{g.waitForYourTurnWatchTheTv}</span>
       </div>
 
       <DetectiveNotebookModal

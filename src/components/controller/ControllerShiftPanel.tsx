@@ -1,3 +1,4 @@
+import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useRef, useState, useCallback } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
 import type { LastShift } from '../../types/game';
@@ -14,7 +15,7 @@ import {
   SHIFT_BLOCKED_STOP_PX,
   toFlowDirection,
   isShiftLineDirUndo,
-  getDirectionLabelRu,
+  getDirectionLabel,
 } from './shiftPanelUtils';
 
 export type ShiftWizardStep =
@@ -88,6 +89,7 @@ export function ControllerShiftPanel({
   handleExecuteShift,
   isDirUndo,
 }: ControllerShiftPanelProps) {
+  const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const [statusText, setStatusText] = useState<string | null>(null);
   const [statusTone, setStatusTone] = useState<'neutral' | 'law' | 'threat'>('neutral');
@@ -239,7 +241,7 @@ export function ControllerShiftPanel({
       if (submittedRef.current || isSubmitting) return;
       if (checkLineDirUndo(axis, index, dir)) {
         triggerBlockedShake(index);
-        setStatusText('Блок · Anti-Undo');
+        setStatusText(g.blockedNoUndo);
         setStatusTone('threat');
         return;
       }
@@ -251,7 +253,7 @@ export function ControllerShiftPanel({
       setSelectedIndex(index);
       handleExecuteShift(dir, { type: axis, index });
     },
-    [isSubmitting, checkLineDirUndo, triggerBlockedShake, setSelectedAxis, setSelectedIndex, handleExecuteShift]
+    [g, isSubmitting, checkLineDirUndo, triggerBlockedShake, setSelectedAxis, setSelectedIndex, handleExecuteShift]
   );
 
   const handleAxisChange = (nextAxis: ShiftAxis) => {
@@ -289,7 +291,7 @@ export function ControllerShiftPanel({
       armed: false,
       blocked: false,
     });
-    setStatusText(`${selectedAxis === 'ROW' ? 'Ряд' : 'Столбец'} ${index + 1} · потяните`);
+    setStatusText(g.dragLine(selectedAxis === 'ROW' ? g.row : g.column, index + 1));
     setStatusTone('law');
 
     hapticImpactLight();
@@ -318,7 +320,7 @@ export function ControllerShiftPanel({
         if (currentDrag.activeDir) {
           emitLinePreview(selectedAxis, index);
         }
-        setStatusText('Блок · Anti-Undo');
+        setStatusText(g.blockedNoUndo);
         setStatusTone('threat');
       }
       setTrackDragSynced((prev) =>
@@ -340,7 +342,7 @@ export function ControllerShiftPanel({
       armedRef.current = false;
       if (currentDrag.activeDir) {
         emitPreviewCancel();
-        setStatusText('Отмена превью');
+        setStatusText(g.cancelPreview);
         setStatusTone('neutral');
       }
       setTrackDragSynced((prev) =>
@@ -372,8 +374,8 @@ export function ControllerShiftPanel({
 
     setStatusText(
       nextArmed
-        ? `Отпустите → ${getDirectionLabelRu(dir)}`
-        : `${selectedAxis === 'ROW' ? 'Ряд' : 'Столбец'} ${index + 1} · ${getDirectionLabelRu(dir)}`
+        ? g.releaseDirection(getDirectionLabel(dir, g))
+        : `${selectedAxis === 'ROW' ? g.row : g.column} ${index + 1} · ${getDirectionLabel(dir, g)}`
     );
     setStatusTone('law');
 
@@ -443,7 +445,7 @@ export function ControllerShiftPanel({
       <motion.div
         role="dialog"
         aria-modal="true"
-        aria-label="Манёвр"
+        aria-label={g.maneuver}
         initial={shouldReduceMotion ? false : { y: '100%' }}
         animate={{ y: 0 }}
         exit={shouldReduceMotion ? undefined : { y: '100%' }}
@@ -462,7 +464,7 @@ export function ControllerShiftPanel({
         <div className="relative z-10 min-h-11 flex items-center justify-between gap-2 border-b border-white/10 pb-2 shrink-0">
           <div className="flex flex-col min-w-0">
             <span className="font-display text-sm font-bold uppercase tracking-wider text-white">
-              МАНЁВР
+              {g.maneuverCaps}
             </span>
             <span
               data-testid="shift-status-caption"
@@ -476,8 +478,8 @@ export function ControllerShiftPanel({
             >
               {statusText ??
                 (isRowAxis
-                  ? 'Потяните ряд влево или вправо'
-                  : 'Потяните столбец вверх или вниз')}
+                  ? g.dragARowLeftOrRight
+                  : g.dragAColumnUpOrDown)}
             </span>
           </div>
           <Button
@@ -489,7 +491,7 @@ export function ControllerShiftPanel({
             className="min-h-11 !h-auto px-3 py-2 text-xs touch-manipulation gap-1.5 uppercase shrink-0"
           >
             <Icons.Close className="w-3.5 h-3.5 text-zinc-400" />
-            <span>Отмена</span>
+            <span>{g.cancel}</span>
           </Button>
         </div>
 
@@ -499,7 +501,7 @@ export function ControllerShiftPanel({
             {/* Переключатель оси: РЯД | СТОЛБЕЦ */}
             <div
               role="group"
-              aria-label="Ось манёвра"
+              aria-label={g.maneuverAxis}
               className="grid grid-cols-2 gap-2 w-full"
             >
               <button
@@ -514,7 +516,7 @@ export function ControllerShiftPanel({
                 }`}
               >
                 <Icons.AxisHorizontal className="w-4 h-4 shrink-0" />
-                <span>РЯД</span>
+                <span>{g.rowCaps}</span>
               </button>
               <button
                 type="button"
@@ -528,7 +530,7 @@ export function ControllerShiftPanel({
                 }`}
               >
                 <Icons.AxisVertical className="w-4 h-4 shrink-0" />
-                <span>СТОЛБЕЦ</span>
+                <span>{g.columnCaps}</span>
               </button>
             </div>
 
@@ -567,7 +569,7 @@ export function ControllerShiftPanel({
                     key={`${selectedAxis}-${i}`}
                     role="slider"
                     tabIndex={0}
-                    aria-label={`${isRowAxis ? 'Ряд' : 'Столбец'} ${i + 1}`}
+                    aria-label={`${isRowAxis ? g.row : g.column} ${i + 1}`}
                     aria-valuemin={-1}
                     aria-valuemax={1}
                     aria-valuenow={

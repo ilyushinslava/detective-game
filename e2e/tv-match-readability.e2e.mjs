@@ -69,10 +69,16 @@ test("Пояснения действий ТВ помещаются в пане�
     await expect(resume).toHaveCount(0);
     await expect(descriptions.first()).toBeVisible();
     await phone.getByRole("button", { name: "Маневр", exact: true }).click();
-    await phone.getByRole("button", { name: /РЯД #1/ }).click();
+    const rowTrack0 = phone.getByTestId("shift-track-0");
+    await expect(rowTrack0).toBeVisible();
+    const rowBox = await rowTrack0.boundingBox();
+    expect(rowBox).not.toBeNull();
+    await phone.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
+    await phone.mouse.down();
     await expect(tv.getByText("ВЫБРАННАЯ ЛИНИЯ", { exact: true })).toBeVisible();
     await tv.screenshot({ path: testInfo.outputPath("tv-match-selected-line-1280x720.png") });
     await expectLayout();
+    await phone.mouse.up();
   } finally {
     await controller.close();
   }

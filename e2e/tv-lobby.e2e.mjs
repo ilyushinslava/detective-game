@@ -156,6 +156,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       tvSocket.send(JSON.stringify(readyPacket));
       await frame("05-ready", "НАЧАТЬ МАТЧ", true);
 
+      await guest.getByRole("button", { name: "ПОКИНУТЬ ЛОББИ" }).click();
       await contexts[2].close();
       await count(1);
       await frame("07-disconnected", waitingForConnection);
@@ -177,6 +178,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await expect.poll(() => latestRoomStatus?.mode).toBe("THIEF_HUNT");
       tvSocket.send(JSON.stringify({
         ...latestRoomStatus,
+        readyClients: Object.keys(latestRoomStatus.players).filter((id) => !latestRoomStatus.players[id].isDisconnected),
         players: Object.fromEntries(Object.entries(latestRoomStatus.players).map(([id, player]) => [
           id, player.isDisconnected ? player : { ...player, nickname: longName },
         ])),
@@ -412,7 +414,7 @@ test("TV Party автоматически возвращает телефон и
     await expect(first.getByText("Матч запускается с телевизора")).toBeVisible();
 
     tvNetwork.drop();
-    await expect(tv.getByText(/Сервер недоступен/)).toBeVisible({ timeout: 15_000 });
+    await expect(tv.getByText(/Шлюз недоступен/)).toBeVisible({ timeout: 15_000 });
     await expect(tv.getByText(/Попытка \d из/)).toHaveCount(0);
     for (const phone of [first, second]) {
       await expect(phone.getByText(/ТВ-хост отключился. Подключитесь по новому приглашению/))

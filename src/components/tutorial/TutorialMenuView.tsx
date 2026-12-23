@@ -1,8 +1,9 @@
 ﻿import React, { useEffect, useRef } from "react";
 import { motion } from "framer-motion";
+import { useTranslation } from "../../i18n/context";
 import { Badge, Button, Icons } from "../ui";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
-import { TUTORIAL_MODULES_LIST } from "./tutorialProgress";
+import { getTutorialModulesList } from "./tutorialProgress";
 
 export interface TutorialMenuViewProps {
   completedModules: CanonicalTutorialModule[];
@@ -21,8 +22,11 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
   onExit,
   onFinish,
 }) => {
-  const totalModules = TUTORIAL_MODULES_LIST.length;
-  const completedCount = TUTORIAL_MODULES_LIST.filter((m) =>
+  const { lang } = useTranslation();
+  const isEn = lang === "en";
+  const modulesList = getTutorialModulesList(lang);
+  const totalModules = modulesList.length;
+  const completedCount = modulesList.filter((m) =>
     completedModules.includes(m.id)
   ).length;
   const allModulesCompleted = completedCount >= totalModules;
@@ -46,7 +50,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
             ref={closeRef}
             variant="secondary"
             onClick={onExit}
-            aria-label="В главное меню"
+            aria-label={isEn ? "Back to Main Menu" : "В главное меню"}
             className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
           >
             <svg
@@ -66,10 +70,10 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
 
           <div className="flex-1 min-w-0 text-center flex flex-col items-center">
             <span className="text-[11px] font-mono text-blue-400 uppercase tracking-widest font-semibold leading-tight">
-              Обучение
+              {isEn ? "Training" : "Обучение"}
             </span>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-wider text-zinc-100 uppercase leading-tight whitespace-normal break-words">
-              Академия детективов
+              {isEn ? "Detective Academy" : "Академия детективов"}
             </h2>
           </div>
 
@@ -79,7 +83,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               pill
               className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
             >
-              <span>Пройдено:</span>
+              <span>{isEn ? "Completed:" : "Пройдено:"}</span>
               <b className="text-blue-400 font-mono font-bold">
                 {completedCount}
               </b>
@@ -91,7 +95,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         {/* Список 4 модулей (дел Академии) */}
         <div className="flex-1 min-h-0 px-3 py-1 flex flex-col">
           <div className="my-auto grid grid-cols-1 [@media(max-height:520px)_and_(min-width:540px)]:grid-cols-2 gap-1 sm:gap-2 w-full">
-            {TUTORIAL_MODULES_LIST.map((mod) => {
+            {modulesList.map((mod) => {
               const isCompleted = completedModules.includes(mod.id);
 
               return (
@@ -120,7 +124,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                         data-testid={`tutorial-module-status-${mod.id}`}
                         className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
                       >
-                        ПРОЙДЕНО
+                        {isEn ? "COMPLETED" : "ПРОЙДЕНО"}
                       </span>
                     ) : (
                       <Badge
@@ -128,7 +132,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                         variant="neutral"
                         className="shrink-0 !text-[11px] px-2.5 py-1"
                       >
-                        ДОСТУПНО
+                        {isEn ? "AVAILABLE" : "ДОСТУПНО"}
                       </Badge>
                     )}
                   </div>
@@ -154,7 +158,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                 data-testid="tutorial-main-action-btn"
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
-                Курс пройден (В меню)
+                {isEn ? "Course Completed (Menu)" : "Курс пройден (В меню)"}
               </Button>
             ) : (
               <Button
@@ -166,8 +170,17 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                 icon={<Icons.Coin className="w-4 h-4 text-amber-300" />}
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
-                {claimState === "pending" ? "Проверяем начисление…" : claimState === "failed"
-                  ? "Начисление не подтверждено. Повторить" : "Завершить курс (+500 монет)"}
+                {claimState === "pending"
+                  ? isEn
+                    ? "Verifying reward…"
+                    : "Проверяем начисление…"
+                  : claimState === "failed"
+                    ? isEn
+                      ? "Reward not confirmed. Retry"
+                      : "Начисление не подтверждено. Повторить"
+                    : isEn
+                      ? "Complete Course (+500 coins)"
+                      : "Завершить курс (+500 монет)"}
               </Button>
             )
           ) : (
@@ -178,7 +191,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               data-testid="tutorial-main-action-btn"
               className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
             >
-              В главное меню
+              {isEn ? "Back to Main Menu" : "В главное меню"}
             </Button>
           )}
         </div>

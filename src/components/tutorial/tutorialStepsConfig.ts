@@ -1,4 +1,5 @@
 import { WIN_CONDITIONS } from "../../constants/gameRules";
+import type { Language } from "../../i18n/types";
 import type { CanonicalTutorialModule, TutorialStepConfig } from "./tutorialTypes";
 
 export const TUTORIAL_STEPS_CONFIG: Record<
@@ -236,3 +237,121 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     },
   ],
 };
+
+const TUTORIAL_STEPS_EN_OVERRIDES: Record<
+  CanonicalTutorialModule,
+  Array<{ instruction: string; buttonLabel?: string }>
+> = {
+  BASICS: [
+    {
+      instruction:
+        "Shift the 5th column down. Elena Sokolova will wrap from the bottom edge of the board to the top.",
+    },
+    {
+      instruction:
+        "You cannot immediately shift the same column back. Shift the top row to the right.",
+    },
+    {
+      instruction:
+        "Select Elena Sokolova to arrest her. Diagonal neighbors are also within the 3×3 zone.",
+      buttonLabel: "Arrest",
+    },
+  ],
+  DEDUCTION: [
+    {
+      instruction:
+        "Select Maria Klimova from your clue hand. She gets an ALIBI stamp and you learn if the Maniac is nearby.",
+      buttonLabel: "Alibi check",
+    },
+    {
+      instruction:
+        "Now check Maxim Lebedev. Compare the results of both checks.",
+      buttonLabel: "Alibi check",
+    },
+    {
+      instruction:
+        "Among your neighbors, only Sofia Romanova has no ALIBI. Select her to make an arrest.",
+      buttonLabel: "Arrest",
+    },
+  ],
+  MANIAC: [
+    {
+      instruction:
+        "You are playing as the Maniac. Shift the 3rd column down to bring Elena Sokolova closer.",
+    },
+    {
+      instruction:
+        "Select Elena Sokolova. Your target is now on an adjacent cell.",
+      buttonLabel: "Eliminate",
+    },
+    {
+      instruction:
+        "Move eliminated characters to the bottom to shift adjacency on the board.",
+      buttonLabel: "Cleanup",
+    },
+    {
+      instruction:
+        "Change your identity. Another target will be added to the victim list.",
+      buttonLabel: "Disguise",
+    },
+  ],
+  SPECIAL_MODES: [
+    {
+      instruction:
+        `Lockdown. Select your neighbor with a coin, Anna Moroz. The Thief needs ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} treasures to win.`,
+      buttonLabel: "Steal",
+    },
+    {
+      instruction:
+        "Select Sofia Romanova from the Thief's masks to switch your identity.",
+      buttonLabel: "Disguise",
+    },
+    {
+      instruction:
+        "Now you are playing as the Police. Replace patrol officer Boris Pestsov. The Thief gains one treasure.",
+      buttonLabel: "Call patrol",
+    },
+    {
+      instruction:
+        "Select Sofia Romanova. She is adjacent to the new patrol officer, so you can arrest her.",
+      buttonLabel: "Arrest",
+    },
+    {
+      instruction:
+        "Directive Zero. Interview Alisa Smirnova to find out which agents are adjacent to her.",
+      buttonLabel: "Interview witnesses",
+    },
+    {
+      instruction:
+        "Select Mark Voronov. Exposing an adjacent agent awards you a trophy.",
+      buttonLabel: "Expose",
+    },
+  ],
+};
+
+const TUTORIAL_STEPS_CONFIG_EN: Record<
+  CanonicalTutorialModule,
+  TutorialStepConfig[]
+> = (Object.keys(TUTORIAL_STEPS_CONFIG) as CanonicalTutorialModule[]).reduce(
+  (acc, mod) => {
+    acc[mod] = TUTORIAL_STEPS_CONFIG[mod].map((step, idx) => {
+      const override = TUTORIAL_STEPS_EN_OVERRIDES[mod][idx];
+      if (!override) return step;
+      return {
+        ...step,
+        instruction: override.instruction,
+        ...(override.buttonLabel !== undefined
+          ? { buttonLabel: override.buttonLabel }
+          : {}),
+      };
+    });
+    return acc;
+  },
+  {} as Record<CanonicalTutorialModule, TutorialStepConfig[]>
+);
+
+export function getTutorialStepsConfig(
+  lang: Language = "ru"
+): Record<CanonicalTutorialModule, TutorialStepConfig[]> {
+  return lang === "en" ? TUTORIAL_STEPS_CONFIG_EN : TUTORIAL_STEPS_CONFIG;
+}

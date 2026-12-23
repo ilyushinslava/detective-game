@@ -1,4 +1,5 @@
 import React, { useEffect, useMemo, useRef, useState } from "react";
+import { useTranslation } from "../i18n/context";
 import { GameBoard } from "./GameBoard";
 import {
   accuseCharacter,
@@ -24,11 +25,11 @@ import {
   type TutorialModule,
   type CanonicalTutorialModule,
   type TutorialStepConfig,
-  OUT_OF_RANGE_3X3_HINT,
+  getOutOfRange3x3Hint,
   createTutorialGameState,
   createSpecialSecretServiceState,
-  TUTORIAL_STEPS_CONFIG,
-  TUTORIAL_MODULES_LIST,
+  getTutorialStepsConfig,
+  getTutorialModulesList,
   loadAndMigrateTutorialProgress,
   saveTutorialProgress,
   TutorialRewardContext,
@@ -48,6 +49,11 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   onExit,
   onFinish,
 }) => {
+  const { lang } = useTranslation();
+  const isEn = lang === "en";
+  const stepsByModule = useMemo(() => getTutorialStepsConfig(lang), [lang]);
+  const modulesList = useMemo(() => getTutorialModulesList(lang), [lang]);
+  const outOfRangeHint = getOutOfRange3x3Hint(lang);
   const [currentModule, setCurrentModule] = useState<TutorialModule>("MENU");
   const lessonBackRef = useRef<HTMLButtonElement>(null);
   const errorTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -87,10 +93,10 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
 
   const currentStepConfig: TutorialStepConfig | null = useMemo(() => {
     if (currentModule === "MENU") return null;
-    const steps = TUTORIAL_STEPS_CONFIG[currentModule];
+    const steps = stepsByModule[currentModule];
     if (!steps) return null;
     return steps[step - 1] || steps[steps.length - 1];
-  }, [currentModule, step]);
+  }, [currentModule, step, stepsByModule]);
 
   const clearErrorState = () => {
     if (errorTimeoutRef.current) {
@@ -216,7 +222,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     clearErrorState();
     setSelectedId(null);
 
-    const totalSteps = TUTORIAL_STEPS_CONFIG[currentModule].length;
+    const totalSteps = stepsByModule[currentModule].length;
     if (step >= totalSteps) {
       setGameState(nextState);
       setIsModuleFinished(true);
@@ -225,7 +231,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     }
 
     const nextStepNumber = step + 1;
-    const nextConfig = TUTORIAL_STEPS_CONFIG[currentModule][nextStepNumber - 1];
+    const nextConfig = stepsByModule[currentModule][nextStepNumber - 1];
 
     if (
       nextConfig?.sceneKey === "SPECIAL_SECRET_SERVICE" &&
@@ -258,7 +264,9 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     if (isOppositeShift(gameState.lastShift, type, index, direction)) {
       triggerCardError(
         null,
-        "Нельзя сразу сдвинуть ту же линию обратно."
+        isEn
+          ? "You cannot immediately shift the same line back."
+          : "Нельзя сразу сдвинуть ту же линию обратно."
       );
       return;
     }
@@ -309,7 +317,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
 
     if (!isWithin3x3) {
       setSelectedId(null);
-      triggerCardError(id, OUT_OF_RANGE_3X3_HINT);
+      triggerCardError(id, outOfRangeHint);
       return;
     }
 
@@ -339,7 +347,9 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (next === gameState) {
           triggerCardError(
             selectedId,
-            "Эта карта отсутствует в руке улик Оперативника"
+            isEn
+              ? "This card is not in the Operative's clue hand"
+              : "Эта карта отсутствует в руке улик Оперативника"
           );
           return;
         }
@@ -353,7 +363,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = accuseCharacter(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
+          triggerCardError(selectedId, outOfRangeHint);
           return;
         }
         soundManager.play("arrest");
@@ -366,7 +376,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = killCharacter(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
+          triggerCardError(selectedId, outOfRangeHint);
           return;
         }
         soundManager.play("kill");
@@ -378,7 +388,12 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       case "CLEANUP": {
         const next = cleanupDeadCharacters(gameState);
         if (next === gameState) {
-          triggerCardError(null, "На поле нет выбывших жителей для уплотнения");
+          triggerCardError(
+            null,
+            isEn
+              ? "There are no eliminated characters on the board to clean up"
+              : "На поле нет выбывших жителей для уплотнения"
+          );
           return;
         }
         soundManager.play("slide");
@@ -393,7 +408,12 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
           next === gameState ||
           next.killerSecretId === gameState.killerSecretId
         ) {
-          triggerCardError(null, "В резерве нет доступных масок для побега");
+          triggerCardError(
+            null,
+            isEn
+              ? "No reserve masks available to escape"
+              : "В резерве нет доступных масок для побега"
+          );
           return;
         }
         soundManager.play("disguise");
@@ -406,7 +426,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = robNeighbor(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
+          triggerCardError(selectedId, outOfRangeHint);
           return;
         }
         soundManager.play("steal");
@@ -419,7 +439,12 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = fastDisguise(gameState, selectedId);
         if (next === gameState || next.killerSecretId !== selectedId) {
-          triggerCardError(selectedId, "Выбранная маска недоступна в руке");
+          triggerCardError(
+            selectedId,
+            isEn
+              ? "Selected mask is not available in hand"
+              : "Выбранная маска недоступна в руке"
+          );
           return;
         }
         soundManager.play("disguise");
@@ -432,7 +457,12 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = swearInOfficer(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, "Выберите действующего патрульного офицера");
+          triggerCardError(
+            selectedId,
+            isEn
+              ? "Select an active patrol officer"
+              : "Выберите действующего патрульного офицера"
+          );
           return;
         }
         soundManager.play("patrol");
@@ -445,7 +475,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = spyInterrogate(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
+          triggerCardError(selectedId, outOfRangeHint);
           return;
         }
         soundManager.play("radar");
@@ -458,7 +488,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = spyCatch(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(selectedId, OUT_OF_RANGE_3X3_HINT);
+          triggerCardError(selectedId, outOfRangeHint);
           return;
         }
         soundManager.play("arrest");
@@ -504,19 +534,19 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       const names = gameState.lastSpyInterrogation.raisedHandsPlayerNames;
       if (names.length > 0) {
         return {
-          text: `Контакт 3×3: ${names.join(", ")}`,
+          text: isEn ? `3×3 Contact: ${names.join(", ")}` : `Контакт 3×3: ${names.join(", ")}`,
           tone: "threat",
         };
       }
-      return { text: "Радар 3×3: сектор чист", tone: "law" };
+      return { text: isEn ? "3×3 Radar: sector clear" : "Радар 3×3: сектор чист", tone: "law" };
     }
     if (gameState.lastInterrogation) {
       return gameState.lastInterrogation.isNear
-        ? { text: "Радар 3×3: угроза рядом", tone: "threat" }
-        : { text: "Радар 3×3: сектор чист", tone: "law" };
+        ? { text: isEn ? "3×3 Radar: threat nearby" : "Радар 3×3: угроза рядом", tone: "threat" }
+        : { text: isEn ? "3×3 Radar: sector clear" : "Радар 3×3: сектор чист", tone: "law" };
     }
     return { text: null, tone: null };
-  }, [gameState.lastInterrogation, gameState.lastSpyInterrogation]);
+  }, [gameState.lastInterrogation, gameState.lastSpyInterrogation, isEn]);
 
   const radarTargetId = gameState.interrogationRadar?.targetId ?? null;
   const radarCellIds = useMemo(() => {
@@ -540,10 +570,10 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     );
   }
 
-  const activeModuleMeta = TUTORIAL_MODULES_LIST.find(
+  const activeModuleMeta = modulesList.find(
     (m) => m.id === currentModule
   );
-  const totalSteps = TUTORIAL_STEPS_CONFIG[currentModule].length;
+  const totalSteps = stepsByModule[currentModule].length;
   const neighborRole = currentStepConfig?.neighborRole || "blue";
   const isThreatStep = neighborRole === "red";
   // Жёсткая фиксация геометрии: дорожки под стрелки сдвига всегда зарезервированы одинаково,
@@ -581,7 +611,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             clearErrorState();
             setCurrentModule("MENU");
           }}
-          aria-label="В главное меню"
+          aria-label={isEn ? "Back to Main Menu" : "В главное меню"}
           className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
         >
           <Icons.ChevronLeft className="w-5 h-5" />
@@ -604,7 +634,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             pill
             className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
           >
-            Шаг {step}/{totalSteps}
+            {isEn ? `Step ${step}/${totalSteps}` : `Шаг ${step}/${totalSteps}`}
           </Badge>
         </div>
       </header>

@@ -6,7 +6,7 @@ import type { GameState, Character } from "../../types/game";
 import { CharacterCard } from "../CharacterCard";
 import { ThinkingBanner } from "../ui/ThinkingBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
-import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
+import { getOnboardingTipCopy, useOnboardingTip } from "../../utils/onboardingTips";
 import { hapticSelection, hapticImpactLight, hapticImpactMedium } from "../../utils/haptics";
 import { ControllerIcons } from "./controllerIcons";
 import { DetectiveNotebookModal } from "./DetectiveNotebookModal";
@@ -69,7 +69,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
   onToggleLocalSfx,
   isAwaitingTvSync = false,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   const roleHoldTip = useOnboardingTip(
     "role_hold_peek",
@@ -289,7 +289,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         <div className="relative w-full shrink-0 mb-2 h-compact:mb-1.5 sm:mb-3">
           {roleHoldTip.isVisible && (
             <OnboardingTooltip
-              message={ONBOARDING_TIP_COPY.role_hold_peek}
+              message={getOnboardingTipCopy("role_hold_peek", lang)}
               onDismiss={roleHoldTip.dismiss}
               placement="top"
               tone={isKiller ? "threat" : "law"}

@@ -1,5 +1,6 @@
 import { createContext } from "react";
 import { safeLocalStorage } from "../../utils/storage";
+import type { Language } from "../../i18n/types";
 import type { CanonicalTutorialModule } from "./tutorialTypes";
 
 export const ALL_CANONICAL_TUTORIAL_MODULES: CanonicalTutorialModule[] = [
@@ -9,12 +10,14 @@ export const ALL_CANONICAL_TUTORIAL_MODULES: CanonicalTutorialModule[] = [
   "SPECIAL_MODES",
 ];
 
-export const TUTORIAL_MODULES_LIST: {
+export interface TutorialModuleMeta {
   id: CanonicalTutorialModule;
   caseNumber: string;
   title: string;
   subtitle: string;
-}[] = [
+}
+
+export const TUTORIAL_MODULES_LIST: TutorialModuleMeta[] = [
   {
     id: "BASICS",
     caseNumber: "ДЕЛО №01",
@@ -40,6 +43,37 @@ export const TUTORIAL_MODULES_LIST: {
     subtitle: "Кража, патруль и опрос свидетелей",
   },
 ];
+
+const TUTORIAL_MODULES_LIST_EN: TutorialModuleMeta[] = [
+  {
+    id: "BASICS",
+    caseNumber: "CASE #01",
+    title: "5×5 Board & Maneuver",
+    subtitle: "Shifts and diagonal adjacency",
+  },
+  {
+    id: "DEDUCTION",
+    caseNumber: "CASE #02",
+    title: "Clues & ALIBI Stamp",
+    subtitle: "Alibi checks and making an arrest",
+  },
+  {
+    id: "MANIAC",
+    caseNumber: "CASE #03",
+    title: "The Killer's Signature",
+    subtitle: "Elimination, cleanup, and disguise",
+  },
+  {
+    id: "SPECIAL_MODES",
+    caseNumber: "CASE #04",
+    title: "Lockdown & Directive Zero",
+    subtitle: "Theft, patrol, and witness interviews",
+  },
+];
+
+export function getTutorialModulesList(lang: Language = "ru"): TutorialModuleMeta[] {
+  return lang === "en" ? TUTORIAL_MODULES_LIST_EN : TUTORIAL_MODULES_LIST;
+}
 
 const isCanonicalModule = (value: string): value is CanonicalTutorialModule =>
   ALL_CANONICAL_TUTORIAL_MODULES.includes(value as CanonicalTutorialModule);

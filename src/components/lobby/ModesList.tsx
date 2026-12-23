@@ -3,6 +3,7 @@ import type { GameModeType } from "../../types/game";
 import type { GameModeCardData } from "../../constants/gameMeta";
 import { Button } from "../ui/Button";
 import { Icons } from "../ui/Icons";
+import { useTranslation } from "../../i18n/context";
 
 export interface ModesListProps {
   modes: Array<GameModeCardData & { icon?: React.ComponentType<{ className?: string }> }>;
@@ -17,15 +18,17 @@ export const ModesList: React.FC<ModesListProps> = ({
   onBack,
   onSelectMode,
 }) => {
+  const { t } = useTranslation();
+
   return (
     <div className="flex-1 flex flex-col bg-background-main overflow-hidden w-full h-full">
       <div className="flex items-center px-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-3 shrink-0 border-b border-border-subtle bg-background-main relative">
         <Button variant="ghost" onClick={onBack} className="h-11 min-h-[44px] px-2 text-zinc-400 hover:text-white gap-1">
           <Icons.ChevronLeft />
-          <span className="text-[11px] font-black uppercase tracking-widest">Назад</span>
+          <span className="text-[11px] font-black uppercase tracking-widest">{t.modeDetail.back}</span>
         </Button>
         <h2 className="absolute left-1/2 -translate-x-1/2 text-sm md:text-base font-black tracking-widest text-zinc-100 uppercase">
-          Выбор игры
+          {t.modesList.title}
         </h2>
       </div>
 
@@ -75,7 +78,7 @@ export const ModesList: React.FC<ModesListProps> = ({
                       <span />
                     )}
                     <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-colors flex items-center gap-1.5 shrink-0">
-                      <span>ВЫБРАТЬ</span>
+                      <span>{t.modesList.select}</span>
                       <span className="text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform">➔</span>
                     </span>
                   </div>

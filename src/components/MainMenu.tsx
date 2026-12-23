@@ -441,7 +441,7 @@ export const MainMenu = ({
       </div>
 
       {screen === "HOME" && (
-        <footer className="main-menu-footer relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
+        <footer className="hidden lg:block main-menu-footer relative z-10 shrink-0 neo-dossier-footer px-3 lg:py-1.5 lg:pb-[max(0.5rem,env(safe-area-inset-bottom))]">
           <div className="max-w-md lg:max-w-5xl mx-auto w-full min-h-[44px] flex items-center justify-center gap-3">
             <span
               aria-label={menuText.ageRatingAria}

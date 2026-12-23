@@ -2,6 +2,7 @@ import React from "react";
 import { Button } from "../ui/Button";
 import { getGameModeTitle } from "../../constants/gameMeta";
 import { DEFAULT_BET } from "../../constants/gameRules";
+import { useTranslation } from "../../i18n/context";
 
 interface RoomItemCardProps {
   room: any;
@@ -18,8 +19,10 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
   onJoinRoom,
   isJoining = false,
 }) => {
+  const { t, lang } = useTranslation();
+  const rm = t.tables.room;
   const modeMeta = gameModes.find((m: any) => m.id === room.mode);
-  const modeTitle = modeMeta?.title || getGameModeTitle(room.mode, "ru") || room.mode;
+  const modeTitle = modeMeta?.title || getGameModeTitle(room.mode, lang) || room.mode;
   const isPrivateRoom = Boolean(room.isPrivate);
   const isFull = (room.playersCount || 0) >= (room.maxPlayers || 2);
   const isInGame = room.status === "PLAYING" || room.status === "IN_GAME";
@@ -39,13 +42,13 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
           <div className="flex flex-col min-w-0 flex-1 pr-1">
             <div className="flex items-center gap-2 mb-1 min-w-0">
               <div className="w-5 h-5 rounded-full bg-background-panel border border-white/15 flex items-center justify-center text-[11px] text-zinc-200 font-mono font-bold shrink-0">
-                {room.hostName ? room.hostName.charAt(0).toUpperCase() : "И"}
+                {room.hostName ? room.hostName.charAt(0).toUpperCase() : rm.defaultHostInitial}
               </div>
               <span
-                title={room.hostName || "Игрок"}
+                title={room.hostName || rm.defaultHostName}
                 className="text-[11px] font-mono text-zinc-400 uppercase tracking-widest whitespace-normal break-words [overflow-wrap:anywhere] leading-tight min-w-0"
               >
-                {room.hostName || "Игрок"}
+                {room.hostName || rm.defaultHostName}
               </span>
             </div>
             <span
@@ -65,10 +68,10 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
                 ? "text-rose-200 border-rose-500/35 bg-rose-950/40"
                 : "text-blue-200 border-blue-500/35 bg-blue-950/40"
             }`}>
-              {isInGame ? "В ИГРЕ" : isFull ? "ЗАПОЛНЕНО" : "ОЖИДАНИЕ"}
+              {isInGame ? rm.statusInGame : isFull ? rm.statusFull : rm.statusWaiting}
             </span>
             <span className="text-[11px] text-zinc-400 font-mono tracking-wider">
-              Игроки: {room.playersCount}/{room.maxPlayers}
+              {rm.playersPrefix} {room.playersCount}/{room.maxPlayers}
             </span>
           </div>
         </div>
@@ -93,7 +96,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
                   : "cursor-pointer active:scale-95"
               }`}
             >
-              {isInGame ? "ИДЁТ МАТЧ" : isFull ? "ЗАПОЛНЕНО" : "Ввести код ➔"}
+              {isInGame ? rm.matchInProgress : isFull ? rm.statusFull : rm.enterCode}
             </Button>
           ) : isJoining ? (
             <Button
@@ -102,7 +105,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl bg-background-surface text-zinc-400 border border-white/10 flex items-center gap-2 cursor-wait shadow-[inset_0_1px_0_rgba(255,255,255,0.1)]"
             >
               <span className="w-3.5 h-3.5 border-2 border-white/20 border-t-white/70 rounded-full animate-spin shrink-0" />
-              ВХОД...
+              {rm.joining}
             </Button>
           ) : isFull || isInGame ? (
             <Button
@@ -110,7 +113,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               disabled
               className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl border border-white/10 text-zinc-500 bg-zinc-950/60 cursor-not-allowed"
             >
-              {isInGame ? "ИДЁТ МАТЧ" : "ЗАПОЛНЕНО"}
+              {isInGame ? rm.matchInProgress : rm.statusFull}
             </Button>
           ) : (
             <Button
@@ -118,7 +121,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
               onClick={() => onJoinRoom(room.roomCode, room.mode)}
               className="px-5 min-h-[44px] min-w-[44px] text-xs font-sans font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color,color] duration-150 active:scale-95"
             >
-              Войти ➔
+              {rm.join}
             </Button>
           )}
         </div>

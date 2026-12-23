@@ -6,6 +6,8 @@ import { Button } from "../ui/Button";
 import { Icons } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
 import { soundManager } from "../../utils/audio";
+import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 
 export interface LobbyWaitingModalProps {
   isOpen: boolean;
@@ -24,6 +26,8 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
   isHost,
   onCancel,
 }) => {
+  const { t } = useTranslation();
+  const wm = t?.tables?.waitingModal ?? ru.tables.waitingModal;
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -70,11 +74,11 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
     if (ok) {
       triggerHaptic("medium");
       soundManager.play("confirm");
-      showToast("Код Морзе скопирован!");
+      showToast(wm.morseCopied);
     } else {
       triggerHaptic("error");
       soundManager.play("error");
-      showToast("Не удалось скопировать код");
+      showToast(wm.morseCopyFailed);
     }
   };
 
@@ -83,8 +87,8 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
     const code = roomCode || "";
     const shareUrl = `${window.location.origin}${window.location.pathname}?room=${encodeURIComponent(code)}${gatewayQuery()}`;
     const shareData = {
-      title: "Под подозрением (Prime Suspect)",
-      text: `Подключайся к расследованию в комнате #${code}!`,
+      title: wm.shareTitle,
+      text: wm.shareText(code),
       url: shareUrl,
     };
 
@@ -106,11 +110,11 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
     if (ok) {
       triggerHaptic("medium");
       soundManager.play("confirm");
-      showToast("Ссылка скопирована!");
+      showToast(wm.linkCopied);
     } else {
       triggerHaptic("error");
       soundManager.play("error");
-      showToast("Не удалось скопировать ссылку");
+      showToast(wm.linkCopyFailed);
     }
   };
 
@@ -124,7 +128,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
         className="items-center p-6 sm:p-8 text-center"
       >
         <div className="text-xs font-display font-bold text-blue-400 uppercase tracking-widest mb-3">
-          {isPrivate ? "ПРИВАТНЫЙ СТОЛ (КОД МОРЗЕ)" : "ОПЕРАТИВНЫЙ СТОЛ"}
+          {isPrivate ? wm.privateHeader : wm.publicHeader}
         </div>
 
         {isPrivate ? (
@@ -133,8 +137,8 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
               <button
                 type="button"
                 onClick={handleCopyMorse}
-                aria-label="Копировать код Морзе"
-                title="Нажмите, чтобы скопировать код Морзе"
+                aria-label={wm.copyMorseAria}
+                title={wm.copyMorseTitle}
                 className="group flex flex-col items-center gap-2.5 w-full max-w-full min-h-[44px] rounded-neo-card cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 active:scale-[0.98] transition-transform"
               >
                 <div className="neo-dossier-folder neo-dossier-folder--law relative flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-3.5 group-hover:border-blue-400/70 transition-colors max-w-full w-full">
@@ -154,7 +158,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
                 </div>
                 <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-blue-300 group-hover:text-blue-200 transition-colors">
                   <Icons.Copy className="w-3.5 h-3.5 text-blue-400" />
-                  Копировать код
+                  {wm.copyCode}
                 </span>
               </button>
               <span className="text-xs font-mono text-zinc-300 tracking-wider">
@@ -164,19 +168,19 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
                   .join(" ")}
               </span>
               <span className="text-xs font-sans text-zinc-400">
-                Продиктуйте или скопируйте этот 7-значный код
+                {wm.morseHint}
               </span>
             </div>
           ) : (
             <div className="neo-dossier-folder neo-dossier-folder--law text-sm font-sans text-blue-300 mb-6 px-6 py-4 w-full justify-center">
-              Генерация кода комнаты...
+              {wm.generatingCode}
             </div>
           )
         ) : (
           <div className="neo-dossier-folder neo-dossier-folder--law mb-6 w-full">
             <span className="neo-dossier-folder-spine" />
             <div className="flex-1 text-xs sm:text-sm font-bold text-blue-200 tracking-wider font-sans px-5 py-4 text-center">
-              ОТКРЫТЫЙ СТОЛ (ВХОД БЕЗ ПАРОЛЯ)
+              {wm.openTableBanner}
             </div>
           </div>
         )}
@@ -189,7 +193,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
           <span className="neo-clearance-spine" />
           <div className="flex-1 px-3 py-2 text-xs text-blue-100 font-bold tracking-wider uppercase flex items-center justify-center gap-2">
             <span className="w-2 h-2 rounded-full bg-blue-400 shadow-[0_0_8px_rgba(37,99,235,0.8)] shrink-0" />
-            <span>{isHost ? "Ожидание подключения агента..." : "Синхронизация с хостом..."}</span>
+            <span>{isHost ? wm.waitingForAgent : wm.syncingWithHost}</span>
           </div>
         </div>
 
@@ -202,7 +206,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
               className="mb-2.5 text-xs font-bold tracking-wider uppercase text-zinc-100 flex items-center justify-center gap-2"
             >
               <Icons.Share className="w-4 h-4 text-blue-400" />
-              Поделиться ссылкой
+              {wm.shareLink}
             </Button>
           )}
 
@@ -212,7 +216,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
             onClick={onCancel}
             className="text-xs font-bold tracking-wider uppercase text-zinc-200"
           >
-            Прервать операцию
+            {wm.abortOperation}
           </Button>
         </div>
       </Modal>

@@ -596,20 +596,22 @@ export const RoleRevealModal = ({
                 isRed={true}
                 onOpenFullscreen={setFullscreenImage}
               />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
+              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
-                    <span className="text-[11px] text-zinc-300">{role1Goal}</span>
+                  <div className="relative z-10 px-2.5 py-2 flex-1">
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
+                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
+                      <span className="text-xs font-bold text-rose-400">{role1Name}</span>
+                    </div>
+                    <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
                   </div>
                 </div>
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.opponent}</span>
-                    <span className="text-xs font-bold text-zinc-100">{getOpponentText(role2Name)}</span>
+                  <div className="relative z-10 px-2.5 py-1.5 flex-1 flex items-baseline justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider shrink-0">{g.opponent}</span>
+                    <span className="text-xs font-bold text-zinc-100 leading-snug">{getOpponentText(role2Name)}</span>
                   </div>
                 </div>
               </div>
@@ -643,20 +645,22 @@ export const RoleRevealModal = ({
                 isRed={false}
                 onOpenFullscreen={setFullscreenImage}
               />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
+              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
-                    <span className="text-[11px] text-zinc-300">{role2Goal}</span>
+                  <div className="relative z-10 px-2.5 py-2 flex-1">
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
+                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
+                      <span className="text-xs font-bold text-blue-400">{role2Name}</span>
+                    </div>
+                    <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
                   </div>
                 </div>
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.opponent}</span>
-                    <span className="text-xs font-bold text-zinc-100">{getOpponentText(role1Name)}</span>
+                  <div className="relative z-10 px-2.5 py-1.5 flex-1 flex items-baseline justify-between gap-2 flex-wrap">
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider shrink-0">{g.opponent}</span>
+                    <span className="text-xs font-bold text-zinc-100 leading-snug">{getOpponentText(role1Name)}</span>
                   </div>
                 </div>
               </div>
@@ -730,13 +734,15 @@ export const RoleRevealModal = ({
                 isRed={true}
                 onOpenFullscreen={setFullscreenImage}
               />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
+              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-rose-400">{role1Name}</b></span>
-                    <span className="text-[11px] text-zinc-300">{role1Goal}</span>
+                  <div className="relative z-10 px-2.5 py-2 flex-1">
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
+                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
+                      <span className="text-xs font-bold text-rose-400">{role1Name}</span>
+                    </div>
+                    <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
                   </div>
                 </div>
               </div>
@@ -807,13 +813,15 @@ export const RoleRevealModal = ({
                 isRed={false}
                 onOpenFullscreen={setFullscreenImage}
               />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
+              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.roleAndObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100 block mb-0.5"><b className="text-blue-400">{role2Name}</b></span>
-                    <span className="text-[11px] text-zinc-300">{role2Goal}</span>
+                  <div className="relative z-10 px-2.5 py-2 flex-1">
+                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
+                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
+                      <span className="text-xs font-bold text-blue-400">{role2Name}</span>
+                    </div>
+                    <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
                   </div>
                 </div>
               </div>

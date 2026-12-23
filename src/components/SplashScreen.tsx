@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { soundManager } from '../utils/audio';
 import { triggerHaptic } from '../utils/haptics';
+import { useTranslation } from '../i18n/context';
 
 interface SplashScreenProps {
   onComplete: () => void;
@@ -13,6 +14,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   autoDismissDelayMs,
   isTv = false,
 }) => {
+  const { t } = useTranslation();
   const [isFading, setIsFading] = useState(false);
   const [isTriggered, setIsTriggered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -101,7 +103,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       role={isFading ? undefined : "dialog"}
       aria-modal={isFading ? undefined : "true"}
       aria-hidden={isFading ? "true" : undefined}
-      aria-label={isFading ? undefined : "Заставка Под подозрением"}
+      aria-label={isFading ? undefined : t.splash.ariaLabel}
       tabIndex={-1}
       onClick={!isTv ? handleStart : undefined}
       className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity duration-700 select-none outline-none ${
@@ -116,7 +118,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
           <source media="(max-width: 1023px)" srcSet={splashMobileUrl} />
           <img
             src={splashPcUrl}
-            alt="Под подозрением"
+            alt={t.splash.imageAlt}
             decoding="async"
             {...({ fetchpriority: "high" } as Record<string, string>)}
             className="w-full h-full object-cover object-center opacity-95 shadow-[0_0_80px_rgba(0,0,0,0.9)]"
@@ -133,18 +135,18 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       <div className="relative z-10 w-full h-full flex flex-col justify-between items-center px-6 pt-[max(2rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] pointer-events-none">
         <div className="flex flex-col items-center text-center mt-2 sm:mt-4">
           <h1 className="font-display font-black text-3xl sm:text-5xl md:text-6xl uppercase tracking-tight text-white drop-shadow-[0_4px_24px_rgba(0,0,0,0.9)] leading-none">
-            ПОД ПОДОЗРЕНИЕМ
+            {t.menu.title}
           </h1>
           <p className="mt-1.5 text-xs sm:text-sm font-sans font-medium tracking-widest uppercase text-zinc-300/90 drop-shadow-[0_2px_10px_rgba(0,0,0,0.9)]">
-            Тактический детектив 5×5
+            {t.menu.tagline}
           </p>
         </div>
 
         {!isTv && (
           <div className="pointer-events-auto flex flex-col items-center mb-2">
             <div className="text-[11px] sm:text-xs md:text-sm font-black tracking-widest uppercase text-white/90 border border-white/15 bg-black/85 sm:bg-black/70 sm:backdrop-blur-md px-8 py-3.5 rounded-full hover:bg-white/10 hover:border-white/30 transition-[transform,background-color,border-color] shadow-[0_0_25px_rgba(0,0,0,0.8)] active:scale-95">
-              <span className="block lg:hidden">Коснитесь, чтобы войти</span>
-              <span className="hidden lg:block">Нажмите в любом месте</span>
+              <span className="block lg:hidden">{t.splash.tapToEnter}</span>
+              <span className="hidden lg:block">{t.splash.clickAnywhere}</span>
             </div>
           </div>
         )}

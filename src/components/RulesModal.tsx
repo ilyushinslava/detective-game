@@ -3,10 +3,11 @@ import { triggerHaptic } from "../utils/haptics";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
 import { useBannerViewer } from "../contexts/BannerViewerContext";
-import { CANONICAL_GAME_MODE_NAMES } from "../constants/gameMeta";
+import { GAME_MODES_META } from "../constants/gameMeta";
+import { useTranslation } from "../i18n/context";
 import {
   type ModeTab,
-  MODES_DATA,
+  getModesData,
   RuleModeDetail,
 } from "./rules";
 
@@ -17,6 +18,8 @@ export interface RulesModalProps {
 }
 
 export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => {
+  const { t, lang } = useTranslation();
+  const r = t.rules;
   const [activeTab, setActiveTab] = useState<ModeTab>(initialTab || "BASE");
   const [isDropdownOpen, setIsDropdownOpen] = useState(false);
   const tabListRef = useRef<HTMLDivElement>(null);
@@ -64,14 +67,15 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
   }, [activeTab, isOpen]);
 
   const tabs: Array<{ id: ModeTab; label: string }> = [
-    { id: "BASE", label: "Базовые" },
-    { id: "MANIAC", label: CANONICAL_GAME_MODE_NAMES.MANIAC_VS_OPERATIVE },
-    { id: "THIEF", label: CANONICAL_GAME_MODE_NAMES.THIEF_HUNT },
-    { id: "LINE_UP", label: CANONICAL_GAME_MODE_NAMES.LINE_UP },
-    { id: "SECRET_SERVICE", label: CANONICAL_GAME_MODE_NAMES.SECRET_SERVICE },
+    { id: "BASE", label: r.baseTab },
+    { id: "MANIAC", label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang] },
+    { id: "THIEF", label: GAME_MODES_META.THIEF_HUNT.title[lang] },
+    { id: "LINE_UP", label: GAME_MODES_META.LINE_UP.title[lang] },
+    { id: "SECRET_SERVICE", label: GAME_MODES_META.SECRET_SERVICE.title[lang] },
   ];
 
-  const currentMode = MODES_DATA[activeTab];
+  const modesData = getModesData(lang);
+  const currentMode = modesData[activeTab];
   const activeTabObj = tabs.find((t) => t.id === activeTab) || tabs[0];
 
   const base = (import.meta.env.BASE_URL || "/").replace(/\/$/, "");
@@ -142,7 +146,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
               />
             </svg>
             <h2 className="text-sm font-black uppercase tracking-widest text-zinc-100">
-              Справочник правил
+              {r.title}
             </h2>
           </div>
           <div className="flex items-center gap-2">
@@ -150,7 +154,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
               variant="ghost"
               onClick={onClose}
               className="!min-h-[44px] !min-w-[44px] !p-0 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer touch-manipulation"
-              title="Закрыть"
+              title={r.close}
             >
               ✕
             </Button>
@@ -168,7 +172,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
             className="w-full h-11 min-h-[44px] flex items-center justify-between px-3.5 py-2 rounded-neo-control bg-background-surface/80 border border-border-subtle border-t-white/20 text-xs font-black uppercase tracking-wider text-zinc-200 transition-[transform,background-color,border-color] active:scale-[0.99] cursor-pointer touch-manipulation"
           >
             <div className="flex items-center gap-2">
-              <span className="text-zinc-500 font-mono text-[11px]">РАЗДЕЛ:</span>
+              <span className="text-zinc-500 font-mono text-[11px]">{r.sectionPrefix}</span>
               <span className="text-zinc-100">{activeTabObj.label}</span>
             </div>
             <svg
@@ -281,7 +285,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
             onClick={onClose}
             className="uppercase tracking-widest text-xs h-11 min-h-[44px]"
           >
-            Закрыть справочник
+            {r.closeGuide}
           </Button>
         </div>
       </div>

@@ -6,7 +6,7 @@ import { RoleCards } from "./RoleCards";
 import { GameSheets } from "./GameSheets";
 import { BlindfoldCurtain } from "./ui/BlindfoldCurtain";
 import { OnboardingTooltip } from "./ui/OnboardingTooltip";
-import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../utils/onboardingTips";
+import { getOnboardingTipCopy, useOnboardingTip } from "../utils/onboardingTips";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
 import {
@@ -192,7 +192,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   setIsMenuOpen,
   onOpenRules,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   const prevTurnRef = useRef(isHumanTurn);
   const prevPhaseRef = useRef(gameState.phase);
   useEffect(() => {
@@ -522,7 +522,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
           <>
             {roleHoldTip.isVisible && (
               <OnboardingTooltip
-                message={ONBOARDING_TIP_COPY.role_hold_peek}
+                message={getOnboardingTipCopy("role_hold_peek", lang)}
                 onDismiss={roleHoldTip.dismiss}
                 placement="inline"
                 tone={myRoleColor === "red" ? "threat" : "law"}

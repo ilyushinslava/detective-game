@@ -3,6 +3,7 @@ import React from "react";
 import { Button } from "../ui/Button";
 import { ArchiveState } from "../ui/ArchiveState";
 import type { RoomListStatus } from "../../hooks/useLobbyNetwork";
+import { useTranslation } from "../../i18n/context";
 
 interface TablesEmptyStateProps {
   lobbyTab: "PUBLIC" | "PRIVATE";
@@ -23,32 +24,34 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
   status = "ready",
   onRetry,
 }) => {
+  const { t } = useTranslation();
+  const em = t.tables.empty;
   const variant = status === "loading" ? "loading" : status === "error" ? "error" : "empty";
   const tone = status === "error" ? "threat" : "law";
 
   const title =
     status === "loading"
-      ? "Загрузка списка столов…"
+      ? em.loadingTitle
       : status === "error"
-        ? "Не удалось загрузить список столов"
+        ? em.errorTitle
         : lobbyTab === "PUBLIC"
-          ? "Нет активных столов"
-          : "Нет приватных столов";
+          ? em.noPublicTitle
+          : em.noPrivateTitle;
 
   const description =
     status === "loading"
-      ? "Обновляем список открытых и приватных комнат."
+      ? em.loadingDesc
       : status === "error"
         ? gatewayErrorMessage()
         : lobbyTab === "PUBLIC"
-          ? "В списке пока нет открытых партий. Создайте стол, чтобы пригласить игроков."
-          : "В списке пока нет приватных партий. Создайте стол с кодом доступа.";
+          ? em.noPublicDesc
+          : em.noPrivateDesc;
 
   const action = (
     <>
       {status === "error" && onRetry && (
         <Button variant="secondary" onClick={onRetry}>
-          Повторить загрузку
+          {em.retryLoad}
         </Button>
       )}
       {status === "ready" && showCreateButton && (
@@ -57,7 +60,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
           onClick={onCreateRoom}
           className="px-6 min-h-[44px] min-w-[44px] text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color] active:scale-95"
         >
-          + Создать первый стол
+          {em.createFirst}
         </Button>
       )}
       {import.meta.env.DEV && onToggleMockRooms && (
@@ -66,7 +69,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
           onClick={onToggleMockRooms}
           className="min-h-[44px] min-w-[44px] px-3 text-[11px] font-sans text-zinc-400 hover:text-blue-400 underline underline-offset-4 cursor-pointer transition"
         >
-          [DEV] Заполнить тестовыми столами (12 шт)
+          {em.devFillMock}
         </button>
       )}
     </>

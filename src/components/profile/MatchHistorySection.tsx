@@ -4,6 +4,7 @@ import { getRoleName } from '../../constants/gameMeta';
 import { Badge } from '../ui/Badge';
 import { ArchiveState } from '../ui/ArchiveState';
 import { ProfileIcons } from './ProfileIcons';
+import { useTranslation } from '../../i18n/context';
 
 export interface MatchHistorySectionProps {
   recentMatches?: MatchHistoryEntry[];
@@ -28,6 +29,8 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
   formatDuration,
   translations: p,
 }) => {
+  const { t, lang } = useTranslation();
+
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
       {recentMatches && recentMatches.length > 0 && (
@@ -44,7 +47,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
             const isWin = match.isWinner;
             const isDraw = match.outcome === "draw";
             const roleLabel = match.mode
-              ? getRoleName(match.mode, match.role === 'DETECTIVE' ? 'DETECTIVE' : 'KILLER')
+              ? getRoleName(match.mode, match.role === 'DETECTIVE' ? 'DETECTIVE' : 'KILLER', lang)
               : match.role === 'DETECTIVE'
                 ? p.detective
                 : p.maniac;
@@ -96,7 +99,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
         <ArchiveState
           compact
           variant="empty"
-          title="Записей пока нет"
+          title={t.profile.emptyHistoryTitle}
           description={p.emptyHistory}
           icon={<ProfileIcons.Shield />}
           className="flex-1 min-h-[140px]"

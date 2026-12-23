@@ -93,6 +93,6 @@ describe("FeedbackModal Component", () => {
   it("отображает уведомление о передаче технических данных под кнопкой отправки", () => {
     render(<FeedbackModal isOpen={true} onClose={vi.fn()} />);
 
-    expect(screen.getByText(/user_id, userAgent и разрешение экрана/i)).toBeDefined();
+    expect(screen.getByText(/user_id, app_version, userAgent и разрешение экрана/i)).toBeDefined();
   });
 });

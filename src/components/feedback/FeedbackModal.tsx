@@ -8,6 +8,8 @@ import { triggerHaptic } from "../../utils/haptics";
 import { supabase } from "../../lib/supabase";
 import { useAuthSafe } from "../../contexts/AuthContext";
 import { GAME_CONFIG } from "../../config/gameConfig";
+import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 
 export type FeedbackCategory = "bug" | "idea" | "other";
 
@@ -17,10 +19,10 @@ interface FeedbackModalProps {
   zIndexClass?: string;
 }
 
-const CATEGORIES: { id: FeedbackCategory; label: string; icon: React.FC<{ className?: string }> }[] = [
-  { id: "bug", label: "Ошибка", icon: Icons.AlertCircle },
-  { id: "idea", label: "Идея", icon: Icons.Lightbulb },
-  { id: "other", label: "Другое", icon: Icons.MessageSquare },
+const CATEGORIES: { id: FeedbackCategory; icon: React.FC<{ className?: string }> }[] = [
+  { id: "bug", icon: Icons.AlertCircle },
+  { id: "idea", icon: Icons.Lightbulb },
+  { id: "other", icon: Icons.MessageSquare },
 ];
 
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
@@ -28,6 +30,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   onClose,
   zIndexClass = "z-[70]",
 }) => {
+  const { t } = useTranslation();
+  const fb = t?.feedback ?? ru.feedback;
   const { user } = useAuthSafe();
   const [category, setCategory] = useState<FeedbackCategory>("bug");
   const [message, setMessage] = useState("");
@@ -85,7 +89,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
       setIsSubmitted(true);
     } catch (err: any) {
       console.error("[FeedbackModal] Submit error:", err);
-      setErrorMessage("Не удалось отправить сообщение. Попробуйте позже.");
+      setErrorMessage(fb.submitError);
     } finally {
       setIsSubmitting(false);
     }
@@ -111,10 +115,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           </div>
           <div className="space-y-1">
             <h3 className="text-base font-black uppercase tracking-wider text-white">
-              Сообщение отправлено
+              {fb.sentTitle}
             </h3>
             <p className="text-xs font-mono text-zinc-400 max-w-xs leading-relaxed">
-              Спасибо за обратную связь! Ваш отзыв поможет сделать игру лучше.
+              {fb.sentDesc}
             </p>
           </div>
           <Button
@@ -122,7 +126,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             onClick={handleClose}
             className="w-full mt-2"
           >
-            Отлично
+            {fb.sentButton}
           </Button>
         </div>
       ) : (
@@ -133,10 +137,10 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             </div>
             <div>
               <h2 className="text-sm font-black uppercase tracking-wider text-white">
-                Обратная связь
+                {fb.title}
               </h2>
               <p className="text-[11px] font-mono text-zinc-400">
-                Сообщите об ошибке или предложите идею
+                {fb.subtitle}
               </p>
             </div>
           </div>
@@ -144,7 +148,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           {/* Выбор темы (монохромные иконки, 0 эмодзи) */}
           <div className="space-y-1.5">
             <label className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
-              Тема обращения
+              {fb.topicLabel}
             </label>
             <div className="grid grid-cols-3 gap-2">
               {CATEGORIES.map((cat) => {
@@ -163,7 +167,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
                     }`}
                   >
                     <IconComponent className={`w-4 h-4 ${isSelected ? "text-blue-400" : "text-zinc-400"}`} />
-                    <span className="text-[11px]">{cat.label}</span>
+                    <span className="text-[11px]">{fb.categories[cat.id]}</span>
                   </button>
                 );
               })}
@@ -174,7 +178,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
               <label htmlFor="feedback-message" className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 font-bold">
-                Текст сообщения
+                {fb.messageLabel}
               </label>
               <span className="text-[11px] font-mono text-zinc-400">
                 {message.length} / 1000
@@ -184,7 +188,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               id="feedback-message"
               value={message}
               onChange={(e) => setMessage(e.target.value)}
-              placeholder="Опишите проблему или предложение..."
+              placeholder={fb.placeholder}
               maxLength={1000}
               rows={4}
               className="p-3 placeholder:text-zinc-500 focus:ring-1 focus:ring-blue-500/40 custom-scrollbar resize-none touch-manipulation"
@@ -206,7 +210,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               onClick={handleClose}
               className="flex-1"
             >
-              Отмена
+              {fb.cancel}
             </Button>
             <Button
               variant="primary"
@@ -214,12 +218,12 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
               disabled={!isFormValid || isSubmitting}
               className="flex-1"
             >
-              {isSubmitting ? "Отправка..." : "Отправить"}
+              {isSubmitting ? fb.submitting : fb.submit}
             </Button>
           </div>
 
           <p className="text-[11px] font-mono text-zinc-500 text-center leading-relaxed">
-            При отправке передаются технические данные: user_id, userAgent и разрешение экрана.
+            {fb.techNotice}
           </p>
         </form>
       )}

@@ -1,4 +1,5 @@
 import { GAME_MODES_META, getDetectiveRoleName, getKillerRoleName } from "../../constants/gameMeta";
+import type { Language } from "../../i18n/types";
 
 export type ModeTab = "BASE" | "MANIAC" | "THIEF" | "SECRET_SERVICE" | "LINE_UP";
 
@@ -224,3 +225,203 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     ],
   },
 };
+
+export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
+  BASE: {
+    id: "BASE",
+    title: "Basic Rules",
+    badge: "Core Mechanics",
+    format: "5×5 Grid • All Modes",
+    desc: "Core game rules: a modular 5×5 grid of 25 characters, 3×3 neighborhood radius, tactical line shifts, and clue-deck deduction.",
+    bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-blue-500/40",
+    badgeColor: "text-blue-400",
+    bannerImage: "/splash-bg.webp",
+    role1: {
+      name: "Criminal",
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
+      goal: "Conceal your secret identity among citizens, maneuver across the grid, and eliminate targets or collect loot.",
+    },
+    role2: {
+      name: "Law",
+      badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
+      goal: "Narrow down suspects with the 3×3 radar, clear innocents with alibi cards, and make targeted arrests.",
+    },
+    mechanics: [
+      {
+        name: "5×5 Grid & 3×3 Area",
+        desc: "The board has 25 unique characters. Neighbors are up to 8 adjacent tiles (orthogonal and diagonal). Adjacency does not wrap around board edges.",
+        tag: "Geometry",
+      },
+      {
+        name: "Tactical Maneuver",
+        desc: "Once per turn, shift any row or column by 1 tile. The card pushed off the edge wraps around to the opposite side.",
+        tag: "Maneuver",
+      },
+      {
+        name: "Reverse Shift Block",
+        desc: "You cannot immediately shift the same line back in the opposite direction after your opponent’s turn.",
+      },
+      {
+        name: "Clue Deck & Alibi",
+        desc: "The deck holds 25 cards matching the characters on the board. Drawing a card confirms that character’s alibi — they are proven innocent.",
+        tag: "Deduction",
+      },
+      {
+        name: "Board Cleanup",
+        desc: "When eliminated characters pile up, you can pack them toward the outer edge of the grid to free up central lanes.",
+        tag: "Cleanup",
+      },
+    ],
+  },
+  MANIAC: {
+    id: "MANIAC",
+    title: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.en,
+    badge: "Special Op",
+    format: `5×5 • ${GAME_MODES_META.MANIAC_VS_OPERATIVE.players?.en}`,
+    desc: "A serial killer follows a hidden hit list of 4 victims. The Operative tracks fresh leads to stop the killing spree.",
+    bannerGradient: "from-rose-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-rose-500/40",
+    badgeColor: "text-rose-400",
+    bannerImage: "/assets/modes/maniac-banner.webp",
+    role1: {
+      name: getKillerRoleName("MANIAC_VS_OPERATIVE", "en"),
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
+      goal: "Eliminate 4 targets in order, or eliminate the Operative when they have no backup identity.",
+    },
+    role2: {
+      name: getDetectiveRoleName("MANIAC_VS_OPERATIVE", "en"),
+      badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
+      goal: "Deduce and arrest the Killer within your 3×3 area (strictly 1 arrest attempt).",
+    },
+    mechanics: [
+      {
+        name: "4-Victim Hit List",
+        desc: "The Killer can eliminate any active neighbor, including diagonally. Only the first target on the list counts toward the streak. Eliminating the Operative with no backup identity wins immediately.",
+        tag: "Hunt",
+      },
+      {
+        name: "Disguise Swap",
+        desc: "After eliminating a victim, the Killer can draw a new identity from the clue deck to shed suspicion.",
+        tag: "Disguise",
+      },
+      {
+        name: "Witness Alibis",
+        desc: "The Operative plays cards from hand onto the board to clear innocent citizens from the suspect pool.",
+        tag: "Investigation",
+      },
+      {
+        name: "Arrest Sector",
+        desc: "The Operative arrests the Killer within the 3×3 area around their secret identity. A wrong arrest costs your turn and gives the innocent an alibi.",
+        tag: "Endgame",
+      },
+    ],
+  },
+  THIEF: {
+    id: "THIEF",
+    title: GAME_MODES_META.THIEF_HUNT.title.en,
+    badge: "Heist",
+    format: `5×5 • ${GAME_MODES_META.THIEF_HUNT.players?.en}`,
+    desc: "A night burglar empties wealthy citizens’ safes. Police close in using open patrol officers.",
+    bannerGradient: "from-amber-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-amber-500/40",
+    badgeColor: "text-amber-400",
+    bannerImage: "/assets/modes/thief-banner.webp",
+    role1: {
+      name: getKillerRoleName("THIEF_HUNT", "en"),
+      badgeColor: "bg-amber-950/80 text-amber-300 border border-amber-700/60",
+      goal: "Steal 8 treasures before getting arrested.",
+    },
+    role2: {
+      name: getDetectiveRoleName("THIEF_HUNT", "en"),
+      badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
+      goal: "Arrest the Thief before they collect 8 treasures.",
+    },
+    mechanics: [
+      {
+        name: "Safe Cracking",
+        desc: "Each character holds a treasure. The Thief loots adjacent tiles, marking robbed citizens. A citizen cannot be robbed twice.",
+        tag: "Loot",
+      },
+      {
+        name: "Disguise Change",
+        desc: "The Thief holds a pool of backup disguises in hand and can swap to a new identity at the right moment.",
+        tag: "Disguise",
+      },
+      {
+        name: "Police Patrols",
+        desc: "Police place visible officer tokens on the grid. The arrest zone forms around any active patrol officer.",
+        tag: "Cordon",
+      },
+      {
+        name: "Call Patrol",
+        desc: "Replace a patrol officer. The Thief gains 1 treasure.",
+        tag: "Control",
+      },
+    ],
+  },
+  LINE_UP: {
+    id: "LINE_UP",
+    title: GAME_MODES_META.LINE_UP.title.en,
+    badge: "Duel",
+    format: "5×5 • 2 players",
+    desc: "Each player has a secret identity among 25 characters. Take turns asking questions and cross-checking traits on the cards.",
+    bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-blue-500/40",
+    badgeColor: "text-blue-400",
+    role1: { name: getKillerRoleName("LINE_UP", "en"), badgeColor: "text-rose-400", goal: "Deduce your opponent’s identity and accuse them accurately." },
+    role2: { name: getDetectiveRoleName("LINE_UP", "en"), badgeColor: "text-blue-400", goal: "Deduce your opponent’s identity and accuse them accurately." },
+    mechanics: [
+      { name: "Question", desc: "Pick a trait question. The answer lets you rule out characters who don’t match." },
+      { name: "Personal Alibi", desc: "Select a card and tap “Alibi” to toggle your own elimination mark." },
+      { name: "Accusation", desc: "A correct accusation wins the match. A wrong accusation incurs a strike and ends your turn; a third strike loses the game." },
+    ],
+  },
+  SECRET_SERVICE: {
+    id: "SECRET_SERVICE",
+    title: GAME_MODES_META.SECRET_SERVICE.title.en,
+    badge: "Counter-Intel",
+    format: `5×5 • ${GAME_MODES_META.SECRET_SERVICE.players?.en}`,
+    desc: "Covert agency clash: scan contacts in a 3×3 sector, unmask rival handlers, and gather intel.",
+    bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
+    borderColor: "border-blue-500/40",
+    badgeColor: "text-blue-400",
+    bannerImage: "/assets/modes/secret-service-banner.webp",
+    role1: {
+      name: getKillerRoleName("SECRET_SERVICE", "en"),
+      badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
+      goal: "Be the first to collect the target intel (3 intel in a duel, 4 with 3 players, 3 with 4+ players).",
+    },
+    role2: {
+      name: getDetectiveRoleName("SECRET_SERVICE", "en"),
+      badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
+      goal: "Be the first to collect the target intel (3 intel in a duel, 4 with 3 players, 3 with 4+ players).",
+    },
+    mechanics: [
+      {
+        name: "Cross-Interrogation",
+        desc: "Scan a witness with the 3×3 radar: it reports whether any enemy handler is present in range.",
+        tag: "Radar",
+      },
+      {
+        name: "Unmask Handler",
+        desc: "Expose an adjacent suspect. On success, the rival spy is unmasked, you gain intel, and they take a new cover. Goal: 3 intel (2P), 4 (3P), 3 (4+P).",
+        tag: "Intel",
+      },
+      {
+        name: "Spy Duel",
+        desc: "Turns rotate strictly among active agents while keeping collected intel and disguises concealed.",
+        tag: "Protocol",
+      },
+      {
+        name: "Station Cleanup",
+        desc: "Unmasked handlers are packed toward the board flanks to reopen key maneuvering lanes.",
+        tag: "Maneuver",
+      },
+    ],
+  },
+};
+
+export function getModesData(lang: Language = "ru"): Record<ModeTab, ModeInfo> {
+  return lang === "en" ? MODES_DATA_EN : MODES_DATA;
+}

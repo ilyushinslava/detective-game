@@ -4,6 +4,8 @@ import { NetworkSidebar } from "./NetworkSidebar";
 import { BiometricSlider } from "../BiometricSlider";
 import { Icons } from "../ui/Icons";
 import { Card } from "../ui/Card";
+import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 
 export interface ModeShowcaseProps {
   title?: string;
@@ -21,6 +23,9 @@ export interface ModeShowcaseProps {
   onOpenTutorial: () => void;
   t: {
     menu: {
+      title?: string;
+      tagline?: string;
+      tvMobileDesc?: string;
       resume?: string;
       quickPlay?: string;
       searching?: string;
@@ -52,15 +57,20 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   onOpenTutorial,
   t,
 }) => {
+  const { t: i18n } = useTranslation();
+  const menuTitle = title || t.menu.title || i18n?.menu?.title || ru.menu.title;
+  const tagline = t.menu.tagline || i18n?.menu?.tagline || ru.menu.tagline;
+  const tvMobileDesc = t.menu.tvMobileDesc || i18n?.menu?.tvMobileDesc || ru.menu.tvMobileDesc;
+
   return (
     <>
       <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-hidden [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
         <div className="flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight">
-            {title || "ПОД ПОДОЗРЕНИЕМ"}
+            {menuTitle}
           </h1>
           <p className="text-xs font-sans text-zinc-400 tracking-wide mt-1">
-            Тактический детектив 5×5
+            {tagline}
           </p>
         </div>
 
@@ -90,11 +100,11 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
       <main className="lobby-mobile-showcase lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-1.5 pb-2.5 overflow-hidden w-full select-none min-h-0 gap-2 sm:gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-1.5 [@media(min-height:621px)_and_(max-height:700px)]:pb-1.5 h-compact:gap-1 h-compact:py-1">
         <div className="lobby-mobile-hero relative flex-1 flex flex-col justify-center items-center py-1.5 sm:py-4 px-4 text-center select-none shrink-0 overflow-visible [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:py-0.5">
           <h1 className="text-2xl xs:text-3xl sm:text-5xl font-display font-black tracking-tight uppercase text-zinc-100 leading-[1.08] py-0.5 max-w-[340px] xs:max-w-md sm:max-w-xl">
-            {title || "ПОД ПОДОЗРЕНИЕМ"}
+            {menuTitle}
           </h1>
 
           <p className="text-xs sm:text-sm font-sans text-zinc-400 tracking-wide mt-1 h-compact:hidden">
-            Тактический детектив 5×5
+            {tagline}
           </p>
         </div>
 
@@ -138,10 +148,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 </svg>
                 <div className="flex flex-col min-w-0">
                   <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors">
-                    {t.menu.tvMode || "ТВ РЕЖИМ"}
+                    {t.menu.tvMode || i18n.menu.tvMode}
                   </span>
                   <span className="text-xs text-zinc-400 mt-0.5 leading-snug">
-                    Экран ТВ и пульты в смартфонах
+                    {tvMobileDesc}
                   </span>
                 </div>
               </div>

@@ -7,6 +7,7 @@ import { Icons } from './ui/Icons';
 import { Toast } from './Toast';
 import { triggerHaptic } from '../utils/haptics';
 import type { RoomListStatus } from '../hooks/useLobbyNetwork';
+import { useTranslation } from '../i18n/context';
 
 const ControllerConnectView = lazy(() =>
   import('./controller/ControllerConnectView').then((m) => ({ default: m.ControllerConnectView }))
@@ -34,6 +35,7 @@ interface TablesScreenProps {
 }
 
 export function NetworkAlert({ networkError, clearNetworkError }: Pick<TablesScreenProps, "networkError" | "clearNetworkError">) {
+  const { t } = useTranslation();
   return (
     <div className="mx-4 sm:mx-6 mt-3 neo-clearance-tag neo-clearance-tag--threat text-rose-200 text-xs font-mono shrink-0">
       <span className="neo-clearance-spine" />
@@ -47,7 +49,7 @@ export function NetworkAlert({ networkError, clearNetworkError }: Pick<TablesScr
             variant="ghost"
             onClick={clearNetworkError}
             className="!w-11 !h-11 !px-0 text-rose-400 shrink-0 ml-2"
-            aria-label="Закрыть"
+            aria-label={t.tables.close}
           >
             ✕
           </Button>
@@ -77,6 +79,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   useMockRooms,
   toggleMockRooms,
 }) => {
+  const { t } = useTranslation();
+  const tb = t.tables;
   const [networkTab, setNetworkTab] = useState<NetworkTab>('TABLES');
   const [lobbyTab, setLobbyTab] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [selectedPrivateRoom, setSelectedPrivateRoom] = useState<any | null>(null);
@@ -105,7 +109,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
       if (soundManager?.play) soundManager.play("click");
       triggerHaptic("success");
       setIsCopied(true);
-      setToastMessage("ID скопирован в буфер обмена");
+      setToastMessage(t.profile.idCopied);
       setTimeout(() => setIsCopied(false), 2000);
     } catch (err) {
       console.error("Ошибка при копировании ID:", err);
@@ -195,7 +199,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
             <div className="flex items-center gap-2 min-w-0">
               <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
               <span className="min-w-0 break-words" role="alert">
-                Превышено время ожидания подключения к комнате. Попробуйте снова или отмените.
+                {tb.joinTimeout}
               </span>
             </div>
             <div className="flex items-center gap-2 shrink-0">
@@ -204,14 +208,14 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 onClick={() => handleJoinRoomSafe(joinTimeoutTarget.code, joinTimeoutTarget.mode)}
                 className="min-h-[44px] px-3 text-xs font-bold uppercase tracking-wider"
               >
-                Повторить
+                {tb.retry}
               </Button>
               <Button
                 variant="ghost"
                 onClick={() => setJoinTimeoutTarget(null)}
                 className="min-h-[44px] px-3 text-xs font-bold uppercase tracking-wider text-rose-300"
               >
-                Отмена
+                {tb.cancel}
               </Button>
             </div>
           </div>
@@ -260,7 +264,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 onClick={() => setIsCreateRoomOpen(true)}
                 className="py-3.5 text-xs font-black uppercase tracking-widest rounded-xl touch-manipulation active:scale-95 duration-75 cursor-pointer"
               >
-                + Создать партию
+                {tb.createMatch}
               </Button>
             </div>
           </div>
@@ -281,10 +285,10 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                   </div>
                   <div className="min-w-0 flex-1">
                     <h2 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white">
-                      Ваш ID агента
+                      {tb.yourAgentId}
                     </h2>
                     <p className="text-xs font-sans text-zinc-400 leading-snug break-words">
-                      Постоянный идентификатор вашего профиля
+                      {tb.permanentProfileId}
                     </p>
                   </div>
                 </div>
@@ -303,24 +307,24 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                     disabled={!profileId}
                     onClick={() => handleCopyId(profileId)}
                     className="min-h-[44px] px-3.5 text-xs font-mono font-bold uppercase tracking-wider gap-1.5 shrink-0 rounded-lg touch-manipulation cursor-pointer active:scale-95 transition-[transform,background-color,border-color,color]"
-                    title="Скопировать ID"
+                    title={tb.copyIdTitle}
                   >
                     {isCopied ? (
                       <>
                         <Icons.Check className="w-3.5 h-3.5 text-blue-400" />
-                        <span className="text-blue-300">Скопировано</span>
+                        <span className="text-blue-300">{tb.copied}</span>
                       </>
                     ) : (
                       <>
                         <Icons.Copy className="w-3.5 h-3.5 text-blue-400" />
-                        <span>Скопировать</span>
+                        <span>{tb.copy}</span>
                       </>
                     )}
                   </Button>
                 </div>
 
                 <p className="text-xs font-sans text-zinc-400 leading-relaxed whitespace-normal break-words neo-dossier-perforation pt-3">
-                  Этот же ID отображается в вашем профиле. Сохраните его, если нужно перенести или подтвердить аккаунт.
+                  {tb.idHint}
                 </p>
               </div>
             </div>
@@ -332,11 +336,11 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
               </div>
 
               <h3 className="text-xs sm:text-sm font-black uppercase tracking-wider text-white mb-1.5">
-                Список друзей и приглашения
+                {tb.friendsTitle}
               </h3>
 
               <p className="text-xs font-sans text-zinc-400 leading-relaxed max-w-sm whitespace-normal break-words">
-                Прямые приглашения по ID пока недоступны. Чтобы сыграть с другом, создайте приватную комнату во вкладке «Столы» и передайте ему код комнаты.
+                {tb.friendsNotice}
               </p>
             </div>
           </div>
@@ -358,8 +362,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
             <div className="flex-1 flex items-center justify-center px-4">
               <ArchiveState
                 variant="loading"
-                title="Загрузка подключения…"
-                description="Подготавливаем экран ввода кода"
+                title={tb.loadingConnectTitle}
+                description={tb.loadingConnectDesc}
               />
             </div>
           }>

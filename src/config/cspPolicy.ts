@@ -34,7 +34,18 @@ export const CSP_CONNECT_SRC_BASE: readonly string[] = [
   "ws://127.0.0.1:*",
 ];
 
+function apiSources(value?: string): string[] {
+  if (!value) return [];
+  try {
+    const url = new URL(value);
+    return ["http:", "https:"].includes(url.protocol) && /^[a-z0-9.:[\]\-]+$/i.test(url.hostname) ? [url.origin] : [];
+  } catch {
+    return [];
+  }
+}
+
 export interface CspConfig {
+  localApiUrl?: string;
   /** Дополнительные источники для `connect-src` (кастомный VITE_WS_GATEWAY и т.п.). */
   extraConnectSrc?: readonly string[];
 }
@@ -58,6 +69,7 @@ export interface CspConfig {
 export function buildCspPolicy(config: CspConfig = {}): string {
   const connectSrc = [...new Set([
     ...CSP_CONNECT_SRC_BASE,
+    ...apiSources(config.localApiUrl),
     ...(config.extraConnectSrc ?? []).map((item) => item.trim()).filter(Boolean),
   ])];
 

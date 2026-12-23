@@ -1,4 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { guestRegistry } from "../../utils/guestManager";
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../index";
 import LobbyServer, { publicRoomsRegistry, roomToMorseRegistry } from "../lobby";
 
@@ -40,6 +41,72 @@ describe("TV Party: запуск и жизнь лобби", () => {
     server.onClose(conn);
   }
 
+  it("не выделяет гостевой номер при восстановлении с прежним именем", () => {
+    const host = connect("host", "PLAYER", { isHost: "true", nickname: "Bond" });
+    const before = guestRegistry.getOccupiedCount();
+    const returned = connect("returned", "PLAYER", {
+      clientId: host.id, nickname: "Bond", authToken: message(host, "AUTH_TOKEN").authToken,
+    });
+    expect(message(returned, "AUTH_TOKEN")).toBeTruthy();
+    expect(guestRegistry.getOccupiedCount()).toBe(before);
+  });
+
+  it.each(["leave", "timeout"])("отзывает оба токена прежнего хоста (%s)", how => {
+    const host = connect("host", "PLAYER", { isHost: "true" });
+    const old = message(host, "AUTH_TOKEN").hostToken;
+    connect("guest", "PLAYER");
+    server.state.previousHostToken = "previous";
+    server.state.previousHostTokenExpiresAt = Date.now() + 120_000;
+    if (how === "leave") action(host, "PLAYER_LEFT_EXPLICIT");
+    else {
+      disconnect(host);
+      vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+    }
+    expect(server.state.players.guest.isHost).toBe(true);
+    for (const hostToken of [old, "previous"]) {
+      const stale = connect("stale", "PLAYER", { hostToken });
+      expect(message(stale, "ERROR")?.message).toBe("UNAUTHORIZED_SESSION");
+    }
+    expect(server.state.players.guest.connectionId).toBe("guest");
+  });
+
+  it.each([true, false])("освобождает отключённые места ТВ (аннулирование %s)", annul => {
+    const tv = connect("tv", "TV_DISPLAY");
+    const phones = ["a", "b"].map(id => connect(id, "CONTROLLER"));
+    phones.forEach(p => action(p, "PLAYER_READY"));
+    action(tv, "START_MATCH");
+    phones.forEach(disconnect);
+    if (annul) vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+    expect(Object.keys(server.state.players)).toHaveLength(annul ? 0 : 2);
+    action(tv, "TV_EXIT_TO_LOBBY");
+    for (const id of ["c", "d"]) expect(message(connect(id, "CONTROLLER"), "AUTH_TOKEN")).toBeTruthy();
+    expect(Object.keys(server.state.players)).toEqual(["c", "d"]);
+  });
+
+  it.each([3, 4])("обновляет раздачу после выхода из группы из %i агентов", count => {
+    const agents = Array.from({ length: count }, (_, i) =>
+      connect("agent" + i, "PLAYER", { isHost: String(i === 0), mode: "SECRET_SERVICE" }));
+    action(agents.shift()!, "PLAYER_LEFT_EXPLICIT");
+    agents.forEach(p => action(p, "PLAYER_READY"));
+    const game = server.state.gameState;
+    expect(server.state.status).toBe("PLAYING");
+    expect(game.spies).toHaveLength(count - 1);
+    expect(game.matchPot).toBe(game.matchBet! * (count - 1));
+    expect(message(agents[0], "STATE_UPDATE").state.spies).toHaveLength(count - 1);
+  });
+
+  it("отправляет часы LINE_UP при готовности обоих игроков", () => {
+    const first = connect("a", "PLAYER", { isHost: "true", mode: "LINE_UP" });
+    const second = connect("b", "PLAYER");
+    action(first, "PLAYER_READY");
+    action(second, "PLAYER_READY");
+    for (const p of [first, second]) {
+      const update = message(p, "STATE_UPDATE");
+      expect(update.status).toBe("PLAYING");
+      expect(update.state.duelClock.remainingMs).toBeGreaterThan(0);
+    }
+  });
+
   it.each([3, 4])("сбрасывает состояние ТВ-матча на %i игрока при реванше", (count) => {
     const tv = connect("tv", "TV_DISPLAY");
     action(tv, "CHANGE_SETTINGS", { mode: "SECRET_SERVICE" });
@@ -60,6 +127,9 @@ describe("TV Party: запуск и жизнь лобби", () => {
     const next = server.state.gameState;
     expect(server.state.status).toBe("PLAYING");
     expect(next).not.toBe(initial);
+    action(tv, "TV_CONFIRM_RESTART");
+    expect(message(tv, "ACTION_REJECTED").reason).toBe("INVALID_PHASE");
+    expect(server.state.gameState).toBe(next);
     expect(next.spies?.map((spy) => spy.trophies)).toEqual(Array(count).fill(0));
     expect(next).toMatchObject({
       winner: null, activeSpyIndex: 0, spyTargetTrophies: count === 3 ? 4 : 3, lastShift: null, matchPot: initial.matchPot,

@@ -74,7 +74,7 @@ export default defineConfig(({ mode }) => {
     },
     // SEC-ENV-01: CSP добавляется только в production-сборку (apply: "build"),
     // поэтому dev-сервер и HMR остаются без ограничений.
-    createCspPlugin({ extraConnectSrc: [
+    createCspPlugin({ localApiUrl: env.VITE_LOCAL_API_URL, extraConnectSrc: [
       env.VITE_WS_GATEWAY || env.VITE_PARTYKIT_HOST,
       ...(env.VITE_WS_GATEWAYS || "").split(","),
     ].flatMap(value => gatewaySources(value)) }),
@@ -90,7 +90,7 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
         skipWaiting: false,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,wav,woff2}"],
+        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,wav,woff2}", "sounds/*.mp3"],
         globIgnores: ["**/og-image.png", "**/design-preview.html"],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией

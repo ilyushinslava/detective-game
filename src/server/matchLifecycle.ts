@@ -8,15 +8,53 @@ import type { MatchIdentity, MatchResult, MatchResultStore } from "./matchResult
 import { getRoomConnections, type RoomContext } from "./roomBroadcast";
 import type { PlayerInfo } from "./index";
 
-// До первой успешной записи в журнал повторяем тот же итог без ссылки на комнату.
-function deferResult(store: MatchResultStore, result: MatchResult): void {
-  setTimeout(async () => {
-    try {
-      await store.finalize(result);
-    } catch (error) {
-      if (!isJournaled(error)) deferResult(store, result);
+// Общий таймер на процесс. После записи в журнал доставкой занимается хранилище.
+const pendingResults = new Map<string, { store: MatchResultStore; result: MatchResult; attempt: number; due: number }>();
+const retryDelays = [30_000, 60_000, 120_000, 240_000];
+const maxPendingResults = 128;
+let retryTimer: ReturnType<typeof setTimeout> | undefined;
+let draining = false;
+
+function scheduleResults(): void {
+  if (draining || !pendingResults.size) return;
+  clearTimeout(retryTimer);
+  const due = Math.min(...Array.from(pendingResults.values(), job => job.due));
+  retryTimer = setTimeout(drainResults, Math.max(0, due - Date.now()));
+}
+
+async function drainResults(): Promise<void> {
+  draining = true;
+  try {
+    for (const [id, job] of pendingResults) {
+      if (job.due > Date.now()) continue;
+      try {
+        await job.store.finalize(job.result);
+      } catch (error) {
+        if (!isJournaled(error)) {
+          const delay = retryDelays[++job.attempt];
+          if (delay !== undefined) {
+            job.due = Date.now() + delay;
+            continue;
+          }
+          console.error("[GameRoomServer] Result retries exhausted", id);
+        }
+      }
+      pendingResults.delete(id);
     }
-  }, 30_000);
+  } finally {
+    draining = false;
+    scheduleResults();
+  }
+}
+
+function deferResult(store: MatchResultStore, result: MatchResult): void {
+  if (pendingResults.has(result.matchId)) return;
+  if (pendingResults.size >= maxPendingResults) {
+    console.error("[GameRoomServer] Result queue full", result.matchId);
+    return;
+  }
+  pendingResults.set(result.matchId, { store, result, attempt: 0, due: Date.now() + retryDelays[0] });
+  scheduleResults();
 }
 
 function isJournaled(error: unknown): boolean {
@@ -153,7 +191,7 @@ export function finishMatch(
       const hasTrophyWinner = nextState?.mode === "SECRET_SERVICE" &&
         Array.isArray(nextState.spies) &&
         nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length)));
-      const won = abandoned ? player !== abandoned : nextState?.mode === "SECRET_SERVICE"
+      const won = abandoned ? player !== abandoned && !player.isDisconnected : nextState?.mode === "SECRET_SERVICE"
         ? (hasTrophyWinner
             ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length))
             : seatNo === (winnerRole === "KILLER" ? 0 : 1))
@@ -303,22 +341,43 @@ export function handleInitRoom(
   } catch (_) {}
 }
 
+export function removeRoomPlayer(ctx: RoomContext, id: string): void {
+  const player = ctx.state.players[id];
+  clearTimeout(ctx.disconnectTimers.get(id));
+  ctx.disconnectTimers.delete(id);
+  if (player?.nickname) guestRegistry.releaseByCallsign(player.nickname);
+  ctx.identities.get(player)?.controller.abort();
+  ctx.identities.delete(player);
+  delete ctx.state.players[id];
+  ctx.state.readyClients.delete(id);
+  if (!player?.isHost || ctx.isTvParty) return;
+
+  // Окно совместимости допустимо только при восстановлении того же владельца.
+  ctx.state.hostToken = null;
+  ctx.state.previousHostToken = null;
+  ctx.state.previousHostTokenExpiresAt = 0;
+  const remaining = Object.values(ctx.state.players);
+  const successor = remaining.find(p => !p.isDisconnected) ?? remaining[0];
+  if (successor) successor.isHost = true;
+}
+
+export function releaseDisconnectedPhones(ctx: RoomContext): void {
+  if (!ctx.isTvParty) return;
+  if (ctx.dualDisconnectTimer) clearTimeout(ctx.dualDisconnectTimer);
+  ctx.dualDisconnectTimer = null;
+  ctx.dualDisconnectStartedAt = null;
+  for (const [id, player] of Object.entries(ctx.state.players)) {
+    if (player.isDisconnected) removeRoomPlayer(ctx, id);
+  }
+  ctx.seats.clear();
+}
+
 export function handlePlayerLeftExplicit(
   ctx: RoomContext,
-  senderClientId: string | undefined,
-  player: PlayerInfo | null
+  senderClientId: string | undefined
 ): void {
   if (!senderClientId) return;
-  const pendingTimer = ctx.disconnectTimers.get(senderClientId);
-  if (pendingTimer) {
-    clearTimeout(pendingTimer);
-    ctx.disconnectTimers.delete(senderClientId);
-  }
-  if (player?.nickname) {
-    guestRegistry.releaseByCallsign(player.nickname);
-  }
-  delete ctx.state.players[senderClientId];
-  ctx.state.readyClients.delete(senderClientId);
+  removeRoomPlayer(ctx, senderClientId);
   if (ctx.state.status === "READY_TO_START" && ctx.state.readyClients.size < 2) {
     ctx.state.status = "WAITING";
   }
@@ -339,11 +398,6 @@ export function handlePlayerLeftExplicit(
     return;
   }
 
-  if (!ctx.isTvParty && player?.isHost && (ctx.state.status === "WAITING" || ctx.state.status === "READY_TO_START")) {
-    if (!remainingPlayers.some((p) => p.isHost)) {
-      remainingPlayers[0].isHost = true;
-    }
-  }
   if (ctx.state.status === "PLAYING") {
     ctx.finishMatch(ctx.state.gameState, "PLAYER_LEFT_EXPLICIT", () => {
       ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
@@ -620,6 +674,14 @@ export function handlePlayerReady(
         ctx.pausedByTv = false;
         ctx.state.status = "PLAYING";
         unregisterRoom(ctx.getRoomCode());
+        const players = Object.values(ctx.state.players);
+        const redeal = ctx.state.mode === "SECRET_SERVICE" && ctx.state.gameState?.spies?.length !== players.length;
+        if (redeal) {
+          ctx.state.gameState = dealLobbyMatch(ctx);
+          if (players.length > 2 || players[0].role === players[1].role) {
+            players.forEach((p, index) => { p.role = index === 0 ? "KILLER" : "DETECTIVE"; });
+          }
+        }
         ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
         // Запускаем серверный таймер хода при переходе в PLAYING по готовности
         // обоих игроков (PLAYER_READY), без ТВ-экрана.
@@ -627,6 +689,7 @@ export function handlePlayerReady(
           ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
         }
         ctx.broadcastRaw(JSON.stringify({ type: "ALL_PLAYERS_READY" }));
+        if (redeal || ctx.state.mode === "LINE_UP") ctx.broadcastState();
       }
       ctx.broadcastStatus();
     } else {

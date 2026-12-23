@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { openMatchResultStore } from '../../server-match-results.mjs';
 import { createSupabaseIdentityVerifier } from '../../server-supabase-identity.mjs';
@@ -6,9 +6,15 @@ import { resolveServerSupabaseConfig } from '../../server-env.mjs';
 import { openProfileStore } from '../../server-profile-store.mjs';
 import { sendJson } from './httpHelpers.mjs';
 
+export function resolveDataDir(dir = '.match-data') {
+  const hasDatabase = root => ['results.sqlite', 'dossier.sqlite'].some(file => existsSync(resolve(root, file)));
+  const legacy = resolve(dir, '.match-data');
+  return !hasDatabase(dir) && hasDatabase(legacy) ? legacy : dir;
+}
+
 export function openStorage() {
   const supabaseConfig = resolveServerSupabaseConfig(process.env);
-  const dataDir = process.env.MATCH_DATA_DIR || '.match-data';
+  const dataDir = resolveDataDir(process.env.MATCH_DATA_DIR || undefined);
   const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || resolve(dataDir, 'results.sqlite'));
   const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(dirname(matchDbPath), 'dossier.sqlite'));
   mkdirSync(dirname(matchDbPath), { recursive: true });

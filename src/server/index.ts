@@ -576,13 +576,11 @@ export default class GameRoomServer implements RoomContext {
         }
       }
 
-      const busyNames = Object.values(this.state.players).map((p) => p.nickname);
-      let nickname = validatePlayerName(incomingNickname).isValid
-        ? sanitizePlayerName(incomingNickname)
-        : guestRegistry.generateCallsign(busyNames);
-      if (busyNames.includes(nickname)) {
-        nickname = guestRegistry.generateCallsign(busyNames);
-      }
+      const chooseNickname = () => {
+        const busyNames = Object.values(this.state.players).map(p => p.nickname);
+        const name = validatePlayerName(incomingNickname).isValid ? sanitizePlayerName(incomingNickname) : "";
+        return name && !busyNames.includes(name) ? name : guestRegistry.generateCallsign(busyNames);
+      };
 
       const returningTvWithoutRoom = clientType === "TV_DISPLAY" && incomingAuthToken &&
         !this.tvSessionToken && Object.keys(this.state.players).length === 0;
@@ -598,7 +596,7 @@ export default class GameRoomServer implements RoomContext {
           roomCode,
           incomingAuthToken,
           mode,
-          nickname,
+          nickname: chooseNickname(),
           incomingBet,
           generateAuthToken,
           defer,
@@ -704,6 +702,7 @@ export default class GameRoomServer implements RoomContext {
         return;
       }
 
+      const nickname = chooseNickname();
       const hostTokenFromQuery = url.searchParams.get("hostToken") || incomingAuthToken || "";
       const hasValidHostToken = this.isValidHostToken(hostTokenFromQuery);
       const isAuthorizedHost = !this.isTvParty && (activePlayersCount === 0 || hasValidHostToken);
@@ -1231,7 +1230,7 @@ export default class GameRoomServer implements RoomContext {
         return;
       }
       if (action.type === "PLAYER_LEFT_EXPLICIT") {
-        handlePlayerLeftExplicit(this, senderClientId, player);
+        handlePlayerLeftExplicit(this, senderClientId);
         return;
       }
       if (handleRestartFlow(this, action, sender, senderClientId, player)) return;

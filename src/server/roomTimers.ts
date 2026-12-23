@@ -3,6 +3,7 @@ import type { GameState, Role } from "../types/game";
 import { didAdvanceTurn } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
+import { releaseDisconnectedPhones, removeRoomPlayer } from "./matchLifecycle";
 import { restoreWaitingListing, unregisterRoom } from "./lobby";
 import type { RoomContext } from "./roomBroadcast";
 
@@ -159,6 +160,7 @@ export function handleDualDisconnectTimeout(ctx: RoomContext): void {
       gameResult: { winner: null, reason: "DRAW_DISCONNECT" },
     };
     ctx.finishMatch(nextState, "DRAW_DISCONNECT", () => {
+      releaseDisconnectedPhones(ctx);
       ctx.broadcastRaw(JSON.stringify({
         type: "MATCH_ANNULLED",
         reason: "DRAW_DISCONNECT",
@@ -182,13 +184,8 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
     ctx.disconnectTimers.delete(clientId);
     return;
   }
-  ctx.disconnectTimers.delete(clientId);
   const playerWhoLeft = ctx.state.players[clientId];
-  if (playerWhoLeft?.nickname) {
-    guestRegistry.releaseByCallsign(playerWhoLeft.nickname);
-  }
-  delete ctx.state.players[clientId];
-  ctx.state.readyClients.delete(clientId);
+  removeRoomPlayer(ctx, clientId);
   if (ctx.state.status === "READY_TO_START" && ctx.state.readyClients.size < 2) {
     ctx.state.status = "WAITING";
   }
@@ -211,20 +208,11 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
     unregisterRoom(roomCode);
     ctx.state.readyClients.clear();
   } else {
-    if (
-      !ctx.isTvParty &&
-      playerWhoLeft?.isHost &&
-      (ctx.state.status === "WAITING" ||
-        ctx.state.status === "READY_TO_START" ||
-        ctx.state.status === "FINISHED")
-    ) {
-      if (!remainingPlayers.some((p) => p.isHost)) {
-        const nextHost = remainingPlayers.find((p) => !p.isDisconnected) || remainingPlayers[0];
-        if (nextHost) nextHost.isHost = true;
-      }
-    }
     if (ctx.state.status === "PLAYING") {
-      const winnerRole = playerWhoLeft?.role === "KILLER" ? "DETECTIVE" : "KILLER";
+      const survivor = remainingPlayers.find(p => !p.isDisconnected);
+      const winnerRole = ctx.state.mode === "SECRET_SERVICE"
+        ? survivor?.role ?? null
+        : playerWhoLeft.role === "KILLER" ? "DETECTIVE" : "KILLER";
       const nextState: GameState | null = ctx.state.gameState && {
         ...ctx.state.gameState,
         winner: winnerRole,

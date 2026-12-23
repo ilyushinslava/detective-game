@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { openMatchResultStore } from "../../../server-match-results.mjs";
 import { openProfileStore } from "../../../server-profile-store.mjs";
 import { createRooms, handleMatchResult } from "../../../server/standalone/matchRoutes.mjs";
-import { createProfileHandler } from "../../../server/standalone/profileRoutes.mjs";
+import { createProfileHandler, resolveDataDir } from "../../../server/standalone/profileRoutes.mjs";
 import { Main } from "../worker";
 import { EMPTY_ROOM_MS } from "../index";
 vi.mock("partyserver", () => ({ Server: class {} }));
@@ -433,6 +433,40 @@ describe("Standalone match results", () => {
     } finally {
       db.close();
     }
+  });
+
+  it("prefers existing legacy storage until a database appears in the root", () => {
+    const root = mkdtempSync(resolve(directory, "legacy-"));
+    const legacy = resolve(root, ".match-data");
+    mkdirSync(legacy);
+    new DatabaseSync(resolve(legacy, "dossier.sqlite")).close();
+    expect(resolveDataDir(root)).toBe(legacy);
+    new DatabaseSync(resolve(root, "results.sqlite")).close();
+    expect(resolveDataDir(root)).toBe(root);
+  });
+
+  it("only connected agents win when two of three time out", () => {
+    const host = connect(0);
+    server.state.mode = "SECRET_SERVICE";
+    const second = connect(1);
+    connect(2);
+    start(host);
+    server.onClose(host);
+    server.onClose(second);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS);
+    expect(results.mock.calls[0][0].seats.map(s => s.outcome)).toEqual(["loss", "loss", "win"]);
+  });
+
+  it("stops background retries on persistent SQLITE_FULL", async () => {
+    const host = connect(0);
+    connect(1);
+    start(host);
+    results.mockRejectedValue(new Error("SQLITE_FULL"));
+    finish();
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(results).toHaveBeenCalledTimes(8);
+    await vi.advanceTimersByTimeAsync(600_000);
+    expect(results).toHaveBeenCalledTimes(8);
   });
 
   it("releases the room after three retries and delivers the original result after disposal", async () => {

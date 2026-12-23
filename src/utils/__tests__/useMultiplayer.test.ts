@@ -1,5 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { gameTimerService } from "../../hooks/useGameTimer";
 import { renderHook, act } from "@testing-library/react";
 import { useMultiplayer } from "../useMultiplayer";
 import { partyService } from "../partyPeer";
@@ -121,6 +122,21 @@ describe("useMultiplayer Hook", () => {
   });
 
   describe("Обработка сетевых событий partyService", () => {
+    it("обнуляет время при реванше и сохраняет его при повторной синхронизации", () => {
+      renderHook(() => useMultiplayer(mockParams));
+      act(() => {
+        partyService.onRoomStatus?.({ status: "FINISHED" });
+        gameTimerService.setSeconds(175);
+        partyService.onSyncState?.(mockParams.gameState, "KILLER", "READY_TO_START");
+        expect(gameTimerService.getElapsedSeconds()).toBe(0);
+        partyService.onRoomStatus?.({ status: "PLAYING" });
+        gameTimerService.setSeconds(9);
+        partyService.onSyncState?.(mockParams.gameState, "KILLER", "PLAYING");
+        expect(gameTimerService.getElapsedSeconds()).toBe(9);
+        gameTimerService.setSeconds(0);
+      });
+    });
+
     it.each([true, false])("озвучивает подтверждённое разоблачение один раз (попадание %s)", hit => {
       renderHook(() => useMultiplayer(mockParams));
       const log = [...(mockParams.gameState.log ?? []), "Ход"];

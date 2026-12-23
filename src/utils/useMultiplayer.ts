@@ -2,6 +2,7 @@ import { useTranslation } from "../i18n/context";
 import { useEffect, useState, useRef } from "react";
 import type { GameState, GameModeType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
+import { gameTimerService } from "../hooks/useGameTimer";
 import { partyService } from "./partyPeer";
 
 function isValidSyncedGameState(candidate: unknown): candidate is GameState {
@@ -127,6 +128,7 @@ export function useMultiplayer({
     turnClock.setRemaining(ms);
     setTurnDeadline(paused || ms === null ? null : Date.now() + ms);
   };
+  const lastPhase = useRef<string>();
   const prevRoomReadyNotifiedRef = useRef(false);
   const prevSyncedAudioStateRef = useRef<{
     lastShiftJson: string | null;
@@ -200,7 +202,17 @@ export function useMultiplayer({
       };
     };
 
+    // Одна смена фазы может прийти и через ROOM_STATUS, и через SYNC_STATE.
+    const trackPhase = (status?: string) => {
+      if (!status || status === lastPhase.current) return;
+      if (status === "READY_TO_START" || (status === "PLAYING" && lastPhase.current === "FINISHED")) {
+        gameTimerService.setSeconds(0);
+      }
+      lastPhase.current = status;
+    };
+
     const unsubSyncState = subscribeOrAssign("syncState", "onSyncState", (state: any, role?: Role, status?: string) => {
+      trackPhase(status);
       if (status === "READY_TO_START") resetMatchFeedback();
       if (state?.mode === "LINE_UP" && state.duelClock) {
         syncTurnClock(state.duelClock.remainingMs, state.duelClock.paused);
@@ -270,6 +282,7 @@ export function useMultiplayer({
 
     const unsubRoomStatus = subscribeOrAssign("roomStatus", "onRoomStatus", (data: any) => {
       const status = typeof data === "string" ? data : data?.status;
+      trackPhase(status);
       if (status === "PLAYING" || status === "READY_TO_START") {
         // Матч идёт: сервер снял паузу двойного дисконнекта после возврата игрока.
         setIsDualDisconnectPaused(false);

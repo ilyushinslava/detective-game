@@ -14,6 +14,15 @@ function getDirective(policy: string, name: string): string {
 }
 
 describe("SEC-ENV-01: CSP policy", () => {
+  it("allows only the configured HTTP API origin", () => {
+    const api = "https://api.example.org:8443";
+    const sources = (localApiUrl: string) => getDirective(buildCspPolicy({ localApiUrl }), "connect-src");
+    expect(sources(api + "/v1?x=y")).toBe(sources("") + " " + api);
+    for (const invalid of ["javascript:alert(1)", "/api", "https://*.example.org"]) {
+      expect(sources(invalid)).toBe(sources(""));
+    }
+  });
+
   const policy = buildCspPolicy();
 
   it("содержит обязательные директивы", () => {

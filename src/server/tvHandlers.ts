@@ -1,6 +1,7 @@
 import { BOARD_GRID_SIZE, DEFAULT_BET, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameModeType } from "../types/game";
 import { createInitialState } from "../utils/gameLogic";
+import { releaseDisconnectedPhones } from "./matchLifecycle";
 import { publicRoomsRegistry } from "./lobby";
 import { getRoomConnections, type RoomContext } from "./roomBroadcast";
 import type { PlayerInfo } from "./index";
@@ -222,7 +223,7 @@ export function handleTvControlAction(
   if (action.type === "TV_CONFIRM_RESTART") {
     const playerIds = Object.keys(ctx.state.players);
     if (ctx.isTvParty && (
-      (ctx.state.status !== "PLAYING" && ctx.state.status !== "FINISHED") ||
+      ctx.state.status !== "FINISHED" ||
       playerIds.some((id) => ctx.state.players[id].isDisconnected) ||
       (ctx.state.isPassAndPlay ? playerIds.length !== 1 : playerIds.length < 2)
     )) {
@@ -288,7 +289,7 @@ export function handleTvControlAction(
     ctx.matchStartedAt = null;
     ctx.rematchReady = false;
     ctx.matchId = undefined;
-    ctx.seats.clear();
+    releaseDisconnectedPhones(ctx);
     ctx.state.status = "WAITING";
     ctx.state.isPassAndPlay = false;
     ctx.state.readyClients.clear();

@@ -145,9 +145,31 @@ export function useTvPartySession({
     onClearUrlParams?.();
   };
 
-  const handleLeaveControllerLobby = (notice?: string) => {
+  const confirmedRoomRef = useRef<string | null>(null);
+
+  const persistConfirmedLastRoom = (code: string) => {
+    if (!code || typeof window === "undefined") return;
+    confirmedRoomRef.current = code;
     try {
-      if (tvRoomCode) {
+      safeSessionStorage.setItem(
+        "crime_city_last_room",
+        JSON.stringify({
+          roomCode: code,
+          playerName: profileNickname || g.agent,
+          savedAt: Date.now(),
+        })
+      );
+    } catch {}
+  };
+
+  const handleLeaveControllerLobby = (notice?: string, options?: { invalidateRoom?: boolean }) => {
+    const shouldKeepLastRoom =
+      Boolean(tvRoomCode) &&
+      !options?.invalidateRoom &&
+      confirmedRoomRef.current === tvRoomCode;
+    confirmedRoomRef.current = null;
+    try {
+      if (shouldKeepLastRoom) {
         safeSessionStorage.setItem(
           "crime_city_last_room",
           JSON.stringify({
@@ -156,6 +178,8 @@ export function useTvPartySession({
             savedAt: Date.now(),
           })
         );
+      } else {
+        safeSessionStorage.removeItem("crime_city_last_room");
       }
     } catch {}
     try {
@@ -223,16 +247,11 @@ export function useTvPartySession({
       }
       if (typeof window !== "undefined") {
         safeSessionStorage.setItem("tv_controller_room", tvRoomCode);
-        safeSessionStorage.setItem(
-          "crime_city_last_room",
-          JSON.stringify({
-            roomCode: tvRoomCode,
-            playerName: profileNickname || g.agent,
-            savedAt: Date.now(),
-          })
-        );
       }
       const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
+        if (data?.hasTvDisplay !== false) {
+          persistConfirmedLastRoom(tvRoomCode);
+        }
         if (data?.status) {
           const prevStatus = controllerRoomStatusRef.current;
           controllerRoomStatusRef.current = data.status;
@@ -257,7 +276,7 @@ export function useTvPartySession({
         setIsTvHostReconnecting(data?.tvReconnecting === true);
         if (data?.hasTvDisplay === false && !data.tvReconnecting &&
             (data.status ?? controllerRoomStatusRef.current) !== "PLAYING") {
-          handleLeaveControllerLobby(g.tvHostDisconnected);
+          handleLeaveControllerLobby(g.tvHostDisconnected, { invalidateRoom: true });
         }
       });
 
@@ -265,7 +284,7 @@ export function useTvPartySession({
         if (action?.type === "TV_DISCONNECTED") {
           if (controllerRoomStatusRef.current !== "PLAYING") {
             console.warn("[Controller] TV host disconnected event received");
-            handleLeaveControllerLobby(g.tvHostDisconnected);
+            handleLeaveControllerLobby(g.tvHostDisconnected, { invalidateRoom: true });
           }
         } else if (action?.type === "ERROR") {
           const notices: Record<string, string> = {
@@ -278,7 +297,7 @@ export function useTvPartySession({
             SESSION_CONFLICT: g.rejoinUsingTheTvInvitation,
           };
           const notice = notices[action.message ?? action.error];
-          if (typeof notice === "string") handleLeaveControllerLobby(notice);
+          if (typeof notice === "string") handleLeaveControllerLobby(notice, { invalidateRoom: true });
         }
       });
 
@@ -293,6 +312,7 @@ export function useTvPartySession({
       });
 
       const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
+        persistConfirmedLastRoom(tvRoomCode);
         if (role && (role as any) !== "SPECTATOR") {
           (partyService as any).role = role;
           setControllerRole(role);
@@ -526,7 +546,7 @@ export function useTvPartySession({
     setTvConnectionFailure(null);
     partyService.disconnect();
     try {
-      if (tvRoomCode) {
+      if (tvRoomCode && confirmedRoomRef.current === tvRoomCode) {
         safeSessionStorage.setItem(
           "crime_city_last_room",
           JSON.stringify({
@@ -535,7 +555,10 @@ export function useTvPartySession({
             savedAt: Date.now(),
           })
         );
+      } else {
+        safeSessionStorage.removeItem("crime_city_last_room");
       }
+      confirmedRoomRef.current = null;
       safeSessionStorage.removeItem("mp_session");
       safeSessionStorage.removeItem("tv_party_room");
       safeSessionStorage.removeItem("tv_controller_room");

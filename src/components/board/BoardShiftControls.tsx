@@ -9,6 +9,7 @@ interface ColShiftControlsProps {
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
   lastShift: LastShift | null;
   inBoardGrid?: boolean;
+  disabled?: boolean;
   activeButtonId: string | null;
   highlightedArrowId?: string | null;
   onArrowClick: (buttonId: string, shiftAction: () => void) => void;
@@ -21,6 +22,7 @@ interface RowShiftControlsProps {
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
   lastShift: LastShift | null;
   inBoardGrid?: boolean;
+  disabled?: boolean;
   activeButtonId: string | null;
   highlightedArrowId?: string | null;
   onArrowClick: (buttonId: string, shiftAction: () => void) => void;
@@ -108,10 +110,11 @@ function getArrowClassName(
   isActive: boolean,
   isHighlighted: boolean,
   hasAnyHighlight: boolean,
-  baseSize: string
+  baseSize: string,
+  isDisabled = false
 ) {
   const sharedBase = `${baseSize} shrink-0 rounded-md flex items-center justify-center p-0 select-none touch-manipulation outline-none focus:outline-none transition-[background-color,border-color,color,transform,opacity] duration-150 motion-reduce:transition-none motion-reduce:active:scale-100`;
-  if (isBlocked || isOpposite) {
+  if (isBlocked || isOpposite || isDisabled) {
     return `${sharedBase} border bg-zinc-950/40 text-zinc-500 border-zinc-800/50 cursor-not-allowed opacity-30`;
   }
   if (isHighlighted) {
@@ -130,6 +133,7 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
   blockedShift,
   lastShift,
   inBoardGrid = false,
+  disabled = false,
   activeButtonId,
   highlightedArrowId,
   onArrowClick,
@@ -170,9 +174,10 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
               data-testid={buttonId}
               data-active-shift={isActive ? "true" : undefined}
               data-tutorial-highlight={isHighlighted ? "true" : undefined}
-              disabled={isBlocked || isOpposite}
+              disabled={disabled || isBlocked || isOpposite}
               aria-label={label}
               onClick={(e) => {
+                if (disabled) return;
                 e.currentTarget.blur();
                 onArrowClick(buttonId, () => onShiftCol(colIdx, direction));
               }}
@@ -182,7 +187,8 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
                 isActive,
                 isHighlighted,
                 hasAnyHighlight,
-                inBoardGrid ? "w-full h-full" : "w-full h-6 sm:h-6 md:h-7 lg:h-8 xl:h-9 min-h-[24px] lg:min-h-[32px] xl:min-h-[36px]"
+                inBoardGrid ? "w-full h-full" : "w-full h-6 sm:h-6 md:h-7 lg:h-8 xl:h-9 min-h-[24px] lg:min-h-[32px] xl:min-h-[36px]",
+                disabled
               )}
               title={label}
             >
@@ -206,6 +212,7 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
   blockedShift,
   lastShift,
   inBoardGrid = false,
+  disabled = false,
   activeButtonId,
   highlightedArrowId,
   onArrowClick,
@@ -244,9 +251,10 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
             data-testid={buttonId}
             data-active-shift={isActive ? "true" : undefined}
             data-tutorial-highlight={isHighlighted ? "true" : undefined}
-            disabled={isRowBlocked || isOpposite}
+            disabled={disabled || isRowBlocked || isOpposite}
             aria-label={label}
             onClick={(e) => {
+              if (disabled) return;
               e.currentTarget.blur();
               onArrowClick(buttonId, () => onShiftRow(rIdx, direction));
             }}
@@ -256,7 +264,8 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
               isActive,
               isHighlighted,
               hasAnyHighlight,
-              "w-full h-full"
+              "w-full h-full",
+              disabled
             )}
             title={label}
           >

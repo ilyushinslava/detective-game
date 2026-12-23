@@ -86,7 +86,10 @@ export function useTvBoardControls({
     if (isFinished) return;
     let listenerHandle: any = null;
     let isMounted = true;
-    const togglePause = () => setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
+    const togglePause = () => {
+      if (isDisconnected) return;
+      setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
+    };
 
     try {
       CapApp.addListener('backButton', togglePause).then((handle) => {
@@ -117,7 +120,7 @@ export function useTvBoardControls({
         // Защитный fallback
       }
     };
-  }, [isFinished]);
+  }, [isFinished, isDisconnected]);
 
   // Обработчик клавиатуры и ТВ-пульта: изоляция паузы и навигации
   useEffect(() => {
@@ -135,6 +138,7 @@ export function useTvBoardControls({
       ) {
         e.preventDefault();
         e.stopPropagation();
+        if (isDisconnected) return;
         setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
         return;
       }

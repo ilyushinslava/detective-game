@@ -8,6 +8,8 @@ import { useTranslation } from "../../i18n/context";
 interface TablesEmptyStateProps {
   lobbyTab: "PUBLIC" | "PRIVATE";
   onCreateRoom: () => void;
+  hasActiveFilter?: boolean;
+  onResetFilter?: () => void;
   onToggleMockRooms?: () => void;
   useMockRooms?: boolean;
   showCreateButton?: boolean;
@@ -18,6 +20,8 @@ interface TablesEmptyStateProps {
 export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
   lobbyTab,
   onCreateRoom,
+  hasActiveFilter = false,
+  onResetFilter,
   onToggleMockRooms,
   useMockRooms: _useMockRooms,
   showCreateButton = false,
@@ -54,6 +58,15 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
           {em.retryLoad}
         </Button>
       )}
+      {status === "ready" && hasActiveFilter && onResetFilter && (
+        <Button
+          variant="secondary"
+          onClick={onResetFilter}
+          className="px-5 min-h-[44px] min-w-[44px] text-xs font-bold uppercase tracking-wider rounded-xl cursor-pointer transition-[transform,background-color,border-color] active:scale-95"
+        >
+          {em.resetFilter}
+        </Button>
+      )}
       {status === "ready" && showCreateButton && (
         <Button
           variant="primary"
@@ -77,6 +90,7 @@ export const TablesEmptyState: React.FC<TablesEmptyStateProps> = ({
 
   const hasAction =
     (status === "error" && Boolean(onRetry)) ||
+    (status === "ready" && Boolean(hasActiveFilter && onResetFilter)) ||
     (status === "ready" && showCreateButton) ||
     Boolean(import.meta.env.DEV && onToggleMockRooms);
 

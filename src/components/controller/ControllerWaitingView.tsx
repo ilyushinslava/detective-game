@@ -291,7 +291,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             <OnboardingTooltip
               message={getOnboardingTipCopy("role_hold_peek", lang)}
               onDismiss={roleHoldTip.dismiss}
-              placement="top"
+              placement="inline"
               tone={isKiller ? "threat" : "law"}
               testId="onboarding-tip-role-hold"
             />

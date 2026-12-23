@@ -16,28 +16,28 @@ const VARIANT_STYLES = {
   pve: {
     folder: "neo-dossier-folder--law",
     borderHover: "hover:border-blue-500/65",
-    focusRing: "focus:ring-blue-500/30",
+    focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
     textHover: "group-hover:text-white",
   },
   pvp: {
     folder: "neo-dossier-folder--law",
     borderHover: "hover:border-blue-500/65",
-    focusRing: "focus:ring-blue-500/30",
+    focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
     textHover: "group-hover:text-white",
   },
   tv: {
     folder: "neo-dossier-folder--threat",
     borderHover: "hover:border-rose-500/70",
-    focusRing: "focus:ring-rose-500/35",
+    focusRing: "focus-visible:ring-rose-400/90 focus-visible:border-rose-400/80",
     iconColor: "text-rose-400 group-hover:text-rose-300",
     textHover: "group-hover:text-white",
   },
   online: {
     folder: "neo-dossier-folder--law",
     borderHover: "hover:border-blue-500/65",
-    focusRing: "focus:ring-blue-500/30",
+    focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
     textHover: "group-hover:text-white",
   },
@@ -59,7 +59,7 @@ export const ModeCard: React.FC<ModeCardProps> = ({
     <button
       type="button"
       onClick={onClick}
-      className={`${wide ? "col-span-2" : ""} neo-dossier-folder ${styles.folder} ${styles.borderHover} hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group text-left focus:outline-none focus:ring-2 ${styles.focusRing} ${className}`}
+      className={`${wide ? "col-span-2" : ""} neo-dossier-folder ${styles.folder} ${styles.borderHover} hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer group text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-offset-background-main ${styles.focusRing} ${className}`}
     >
       <div aria-hidden="true" className="neo-dossier-folder-spine" />
       <div className="neo-dossier-stub w-11 xl:w-12 px-1">

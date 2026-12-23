@@ -53,10 +53,15 @@ export function getChebyshevDist(
 }
 
 /**
- * Форматирует описание линии сдвига для записи в лог.
+ * Форматирует описание линии и направления сдвига для записи в лог.
  */
 export function formatShiftTarget(shift: ValidShift): string {
-  return shift.type === "ROW" ? `ряд ${shift.index + 1}` : `колонку ${shift.index + 1}`;
+  if (shift.type === "ROW") {
+    const dir = shift.direction === "FORWARD" ? "вправо" : "влево";
+    return `ряд ${shift.index + 1} ${dir}`;
+  }
+  const dir = shift.direction === "FORWARD" ? "вниз" : "вверх";
+  return `колонку ${shift.index + 1} ${dir}`;
 }
 
 /**
@@ -69,5 +74,6 @@ export function getAntiOscillationPenalty(
 ): number {
   const prevOwnLog = log[log.length - lookback];
   if (!prevOwnLog) return 0;
-  return prevOwnLog.includes(formatShiftTarget(shift)) ? -35 : 0;
+  const lineLabel = shift.type === "ROW" ? `ряд ${shift.index + 1}` : `колонку ${shift.index + 1}`;
+  return prevOwnLog.includes(lineLabel) ? -35 : 0;
 }

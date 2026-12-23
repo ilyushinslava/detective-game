@@ -3,15 +3,16 @@ import type { Language, I18nContextType } from './types';
 import { ru } from './ru';
 import { en } from './en';
 import { safeLocalStorage } from '../utils/storage';
+import { getCurrentLanguage } from './lang';
+
+export { getCurrentLanguage };
 
 export const I18nContext = createContext<I18nContextType | undefined>(undefined);
 
 const translations = { ru, en };
 
 export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [lang, setLangState] = useState<Language>(() =>
-    safeLocalStorage.getItem("crime_city_lang") === "en" ? "en" : "ru"
-  );
+  const [lang, setLangState] = useState<Language>(() => getCurrentLanguage());
 
   useEffect(() => {
     if (typeof document !== 'undefined') {

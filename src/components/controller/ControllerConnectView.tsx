@@ -111,7 +111,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
   useEffect(() => {
     setErrorMessage(null);
-  }, [morseBuffer]);
+    if (morseBuffer.length > 0 && noticeMessage && onClearNotice) {
+      onClearNotice();
+    }
+  }, [morseBuffer, noticeMessage, onClearNotice]);
 
   useEffect(() => {
     soundManager.stopAll();
@@ -229,6 +232,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
     setIsSearching(true);
     setErrorMessage(null);
+    if (noticeMessage && onClearNotice) onClearNotice();
 
     if (targetId) {
       try {
@@ -295,7 +299,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const RING_CIRCUMFERENCE = 2 * Math.PI * RING_RADIUS;
   const strokeDashoffset = RING_CIRCUMFERENCE * (1 - holdProgress);
 
-  const activeBannerText = noticeMessage || errorMessage;
+  const activeBannerText = errorMessage || noticeMessage;
   const handleDismissBanner = () => {
     if (noticeMessage && onClearNotice) onClearNotice();
     if (errorMessage) setErrorMessage(null);

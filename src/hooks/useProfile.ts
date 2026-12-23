@@ -9,6 +9,7 @@ import { localProfileApi } from "../lib/localProfileApi";
 import { partyService } from "../utils/partyPeer";
 import { useAuth } from "../contexts/AuthContext";
 import { storage, safeLocalStorage } from "../utils/storage";
+import { getCurrentLanguage } from "../i18n/context";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
 import { migrateProfileStats, evaluateAchievements, type MatchOutcomeContext } from "../utils/achievementEngine";
@@ -60,7 +61,7 @@ const DEFAULT_LOCAL_PROFILE: UserProfile = migrateProfileStats({
   xp: 0,
   cash: 1500,
   chips: 10,
-  rank: "Стажёр",
+  rank: getLocalMatchRank(1000),
   mmr: 1000,
   matchesPlayed: 0,
   winsDetective: 0,
@@ -299,7 +300,7 @@ export function useProfile() {
     } catch (err) {
       if (!isCurrent()) return;
       const code = (err as { code?: string } | null)?.code;
-      setError((err as Error | null)?.message || "Ошибка синхронизации");
+      setError((err as Error | null)?.message || (getCurrentLanguage() === "en" ? "Sync error" : "Ошибка синхронизации"));
       if (!code || !["23505", "42501", "22023", "23514"].includes(code)) {
         const delay = Math.min(300_000, 1000 * 2 ** attempts.current++);
         retryTimer.current = window.setTimeout(() => void syncWithCloud(userId), delay);

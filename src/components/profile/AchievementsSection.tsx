@@ -2,7 +2,7 @@
 // Каталог достижений игрока с фильтрами, прогрессом и наградами в CR (Neo-Noir)
 
 import React, { useState, useMemo } from "react";
-import { ACHIEVEMENTS, type Achievement, type AchievementCategory } from "../../data/achievements";
+import { ACHIEVEMENTS, getLocalizedAchievement, type Achievement, type AchievementCategory } from "../../data/achievements";
 import { getGameModeTitle } from "../../constants/gameMeta";
 import { useTranslation } from "../../i18n/context";
 import { Icons } from "../ui/Icons";
@@ -139,6 +139,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
         ) : (
         filteredAchievements.map((ach: Achievement) => {
           const isUnlocked = unlockedSet.has(ach.id);
+          const localizedAch = getLocalizedAchievement(ach, lang);
           const currentProgress = Math.min(
             ach.maxProgress,
             achievementProgress[ach.id] || (isUnlocked ? ach.maxProgress : 0)
@@ -178,7 +179,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
               <div className="flex-1 min-w-0 flex flex-col gap-1">
                 <div className="flex items-center justify-between gap-2">
                   <h4 className={`text-xs sm:text-sm font-black uppercase tracking-wide leading-tight ${isUnlocked ? "text-white" : "text-zinc-300"}`}>
-                    {ach.title}
+                    {localizedAch.title}
                   </h4>
                   <span className="text-[11px] font-mono text-zinc-400 shrink-0">
                     {currentProgress} / {ach.maxProgress}
@@ -186,7 +187,7 @@ export const AchievementsSection: React.FC<AchievementsSectionProps> = ({
                 </div>
 
                 <p className="text-[11px] font-sans text-zinc-400 line-clamp-1 leading-snug">
-                  {ach.description}
+                  {localizedAch.description}
                 </p>
 
                 {/* Прогресс-бар карточки */}

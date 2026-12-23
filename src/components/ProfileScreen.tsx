@@ -8,6 +8,8 @@ import { Card } from './ui/Card';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { CANONICAL_GAME_MODE_NAMES } from '../constants/gameMeta';
 import { validatePlayerName } from '../utils/nameFilter';
+import { localizeGuestCallsign } from '../utils/guestManager';
+import { localizeRank } from '../utils/matchRewards';
 import { useAuthSafe } from '../contexts/AuthContext';
 import { isSupabaseConfigured } from '../lib/supabase';
 import { AuthModal } from './auth';
@@ -46,7 +48,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   onOpenSettings,
   onBack,
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
+  const locale = lang === 'en' ? 'en-US' : 'ru-RU';
   const p = t.profile || {
     title: 'ПРОФИЛЬ',
     back: 'Назад',
@@ -121,7 +124,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
 
   const [isEditing, setIsEditing] = useState(false);
   const [isCallsignOpen, setIsCallsignOpen] = useState(false);
-  const callsign = profile.agentName || profile.nickname || p.defaultCallsign || 'Агент';
+  const rawCallsign = profile.agentName || profile.nickname || p.defaultCallsign || (lang === 'en' ? 'Agent' : 'Агент');
+  const callsign = localizeGuestCallsign(rawCallsign, lang);
   const [nicknameInput, setNicknameInput] = useState(profile.agentName || profile.nickname || '');
   const [nicknameError, setNicknameError] = useState<string | null>(null);
   const [isAvatarPickerOpen, setIsAvatarPickerOpen] = useState(false);
@@ -209,11 +213,11 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
   const handleSaveNickname = () => {
     // Защита от XSS и инъекций разметки: санитизация спецсимволов и ограничение длины
     const sanitized = nicknameInput.replace(/[<>'"&]/g, '').trim().slice(0, 20);
-    const validation = validatePlayerName(sanitized);
+    const validation = validatePlayerName(sanitized, lang);
     if (!validation.isValid) {
       soundManager.play('deny');
       triggerHaptic('error');
-      setNicknameError(validation.error || p.invalidCallsign || 'Недопустимый позывной');
+      setNicknameError(validation.error || p.invalidCallsign || (lang === 'en' ? 'Invalid callsign' : 'Недопустимый позывной'));
       return;
     }
     setNicknameError(null);
@@ -413,7 +417,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               {profile.rank && (
                 <div className="flex items-center gap-2 text-xs font-mono text-zinc-400 flex-wrap">
                   <span className="text-[11px] font-bold uppercase tracking-wider text-blue-300">
-                    {profile.rank}
+                    {localizeRank(profile.rank, lang)}
                   </span>
                 </div>
               )}
@@ -458,7 +462,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </div>
               <div className="text-base sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1 tabular-nums">
                 <ProfileIcons.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
-                <span>{profile.cash?.toLocaleString() || 0}</span>
+                <span>{profile.cash?.toLocaleString(locale) || 0}</span>
               </div>
             </div>
             <div className="px-2.5 py-2 sm:px-4">
@@ -661,7 +665,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   disabled={claiming}
                   onClick={() => void claimMatch(match.matchId, match.seat.seatNo)}
                 >
-                  {p.claimGuestMatch} · {getModeLabel(match.mode)} · {new Date(match.finishedAt).toLocaleString()}
+                  {p.claimGuestMatch} · {getModeLabel(match.mode)} · {new Date(match.finishedAt).toLocaleString(locale)}
                 </Button>
               ))}
               {claimFailed && <p role="status">{p.claimGuestMatchError}</p>}

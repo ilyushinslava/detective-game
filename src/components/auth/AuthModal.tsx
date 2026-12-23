@@ -55,7 +55,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   zIndexClass = "z-[70]",
 }) => {
   const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
 
   const a = t?.auth || {
     signInTitle: "ВХОД В АККАУНТ",
@@ -206,7 +206,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    const loginErr = validateLogin(login);
+    const loginErr = validateLogin(login, lang);
     if (loginErr) {
       const msg = !login.trim()
         ? a.errors.enterLogin
@@ -221,7 +221,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       return;
     }
 
-    const passErr = validatePassword(password);
+    const passErr = validatePassword(password, lang);
     if (passErr) {
       const msg = !password ? a.errors.enterPassword : a.errors.passwordLength;
       setError({ field: "password", message: msg });

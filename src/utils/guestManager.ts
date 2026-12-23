@@ -7,6 +7,9 @@
  * 3. Разрешение коллизий одинаковых имен гостей внутри комнаты.
  */
 
+import { getCurrentLanguage } from "../i18n/lang";
+import type { Language } from "../i18n/types";
+
 export const MIN_GUEST_NUM = 100;
 export const MAX_GUEST_NUM = 999;
 
@@ -57,7 +60,7 @@ class GuestNumberRegistry {
    */
   public parseNumberFromCallsign(callsign: string): number | null {
     if (!callsign) return null;
-    const match = callsign.match(/агент\s*#?\s*(\d+)/i);
+    const match = callsign.match(/(?:агент|agent)\s*#?\s*(\d+)/i);
     if (match && match[1]) {
       const num = parseInt(match[1], 10);
       return isNaN(num) ? null : num;
@@ -79,7 +82,7 @@ class GuestNumberRegistry {
    * Генерирует уникальный позывной для гостя ("Агент #[номер]").
    * Принимает опциональный массив уже занятых имен/номеров в комнате.
    */
-  public generateCallsign(busyInRoom?: (string | number)[]): string {
+  public generateCallsign(busyInRoom?: (string | number)[], lang: Language = getCurrentLanguage()): string {
     const roomBusySet = new Set<number>();
     if (busyInRoom && busyInRoom.length > 0) {
       for (const item of busyInRoom) {
@@ -100,7 +103,7 @@ class GuestNumberRegistry {
       retries++;
     }
 
-    return `Агент #${selectedNumber}`;
+    return lang === "en" ? `Agent #${selectedNumber}` : `Агент #${selectedNumber}`;
   }
 
   /**
@@ -119,3 +122,11 @@ class GuestNumberRegistry {
 }
 
 export const guestRegistry = new GuestNumberRegistry();
+
+export function localizeGuestCallsign(callsign: string, lang: Language = getCurrentLanguage()): string {
+  if (!callsign) return callsign;
+  if (lang === "en") {
+    return callsign.replace(/^агент(?=\s*#?\d+$)/i, "Agent");
+  }
+  return callsign.replace(/^agent(?=\s*#?\d+$)/i, "Агент");
+}

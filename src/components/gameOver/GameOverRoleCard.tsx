@@ -42,15 +42,30 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
     ? 'bg-rose-600 text-white shadow-[0_0_12px_rgba(225,29,72,0.45)]'
     : 'bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.45)]';
 
+  const isClickable = Boolean(char && imgUrl);
+
   return (
     <div
+      role={isClickable ? 'button' : undefined}
+      tabIndex={isClickable ? 0 : undefined}
+      aria-label={isClickable ? `${roleName || ''} ${char!.name}`.trim() : undefined}
       onClick={() => {
-        if (char && imgUrl) {
+        if (isClickable && char) {
           onSelectPhoto(char);
         }
       }}
+      onKeyDown={
+        isClickable && char
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onSelectPhoto(char);
+              }
+            }
+          : undefined
+      }
       className={`game-over-participant group relative min-h-44 sm:min-h-48 min-w-0 overflow-hidden rounded-2xl flex flex-col justify-between p-3 select-none transition-[transform,border-color,box-shadow] duration-200 ${winnerCardClass} ${
-        char && imgUrl ? 'cursor-pointer active:scale-[0.98]' : ''
+        isClickable ? 'cursor-pointer active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80' : ''
       }`}
     >
       {imgUrl ? (

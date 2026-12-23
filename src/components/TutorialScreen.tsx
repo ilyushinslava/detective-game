@@ -237,7 +237,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       nextConfig?.sceneKey === "SPECIAL_SECRET_SERVICE" &&
       currentStepConfig.sceneKey !== "SPECIAL_SECRET_SERVICE"
     ) {
-      setGameState(createSpecialSecretServiceState());
+      setGameState(createSpecialSecretServiceState(lang));
     } else if (nextConfig) {
       setGameState({
         ...nextState,

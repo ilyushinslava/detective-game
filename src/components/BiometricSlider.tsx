@@ -149,6 +149,8 @@ export const BiometricSlider = ({
       {/* Бегунок с отпечатком: строго в стартовой позиции слева (x=0) */}
       <motion.div
         ref={handleRef}
+        tabIndex={-1}
+        aria-hidden="true"
         drag={isSearchingState ? false : "x"}
         dragConstraints={{ left: 0, right: maxDrag }}
         dragElastic={0.05}

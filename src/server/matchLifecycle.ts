@@ -32,6 +32,8 @@ export function pickRandomSpyIdentity(ids: string[], rng: () => number = Math.ra
 export function beginMatch(ctx: RoomContext, online = false): void {
   if (ctx.state.gameState) ctx.state.gameState.turnCount = 0;
   ctx.matchStartedAt = Date.now();
+  ctx.turnTimerState.pausedMatchMs = 0;
+  ctx.turnTimerState.pausedAt = undefined;
   const players = Object.values(ctx.state.players);
   const ordinaryOnline = online && !ctx.state.isPassAndPlay && players.length === 2 &&
     players.every(({ clientType }) => clientType === "PLAYER") && Object.keys(ctx.state.tvDisplays).length === 0;
@@ -422,14 +424,7 @@ export function handleRestartFlow(
       (player.role as string) !== "SPECTATOR"
     );
 
-    let isAuthorizedToConfirm = false;
-    if (restartRequestedBy) {
-      isAuthorizedToConfirm = Boolean(isParticipant && senderClientId !== restartRequestedBy);
-    } else {
-      isAuthorizedToConfirm = Boolean(player?.isHost && isParticipant);
-    }
-
-    if (!isAuthorizedToConfirm) {
+    if (!restartRequestedBy || !isParticipant || senderClientId === restartRequestedBy) {
       try {
         sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_AUTHORIZED_RESTART" }));
       } catch (_err) {}

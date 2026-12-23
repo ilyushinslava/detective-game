@@ -339,6 +339,8 @@ export function isRoleChangeTrigger(
 ): boolean {
   if (next.opponent !== "PVP" || next.winner) return false;
 
+  if (next.mode === "LINE_UP" && prev.currentTurn !== next.currentTurn) return true;
+
   // При новой раздаче та же карта может выпасть повторно.
   const deal = action.type === "START_GAME" ||
     (action.type === "RESTART_DUEL" && next.mode === "LINE_UP") ||

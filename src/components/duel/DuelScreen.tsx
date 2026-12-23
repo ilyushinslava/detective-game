@@ -1,7 +1,7 @@
 import { useTranslation } from "../../i18n/context";
 import { ExcludedCharacters } from "../character/CharacterStamps";
 import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
-import { TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
+import { DUEL_MATCH_LIMIT_SECONDS, TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
 import { getRoleName } from "../../constants/gameMeta";
 import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer";
 import type { TurnClock } from "../../utils/useMultiplayer";
@@ -12,7 +12,7 @@ import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { Button } from "../ui/Button";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
-import { ONBOARDING_TIP_COPY, useOnboardingTip } from "../../utils/onboardingTips";
+import { getOnboardingTipCopy, useOnboardingTip } from "../../utils/onboardingTips";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
 import { DuelQuestionCatalogModal } from "./DuelQuestionCatalogModal";
 import { DuelCandidatesSheet } from "./DuelCandidatesSheet";
@@ -20,6 +20,7 @@ import { DuelAccuseModal } from "./DuelAccuseModal";
 import { PauseModal } from "../PauseModal";
 
 interface DuelScreenProps {
+  onPauseChange?: (paused: boolean) => void;
   onBackToMenu: () => void;
   gameState: GameState;
   onDispatchAction: (action: GameAction) => void;
@@ -35,8 +36,6 @@ interface DuelScreenProps {
   localReconnectExhausted?: boolean;
   onReconnect?: () => void;
 }
-
-const OFFLINE_MATCH_SECONDS = 8 * 60;
 
 const formatTime = (seconds: number) => {
   const m = Math.floor(seconds / 60);
@@ -91,7 +90,7 @@ function DuelTimers({ isOnline, turnClock, remainingMs, start }: {
     <div className="flex items-center gap-1 sm:gap-1.5 shrink-0">
       <div className="flex items-center gap-1 bg-background-panel border border-white/15 px-2 sm:px-2.5 py-1 rounded-neo-control text-xs lg:text-base font-mono tabular-nums text-zinc-200">
         <Icons.Clock />
-        <span>{formatTime(isOnline ? elapsed : Math.max(0, OFFLINE_MATCH_SECONDS - elapsed))}</span>
+        <span>{formatTime(isOnline ? elapsed : Math.max(0, DUEL_MATCH_LIMIT_SECONDS - elapsed))}</span>
       </div>
       <div
         className={`px-2 py-1 rounded-neo-control text-xs lg:text-base font-mono font-bold tabular-nums border ${
@@ -107,6 +106,7 @@ function DuelTimers({ isOnline, turnClock, remainingMs, start }: {
 }
 
 export const DuelScreen = ({
+  onPauseChange,
   onBackToMenu,
   gameState,
   onDispatchAction,
@@ -128,6 +128,11 @@ export const DuelScreen = ({
   const [isCatalogOpen, setIsCatalogOpen] = useState(false);
   const [isCandidatesOpen, setIsCandidatesOpen] = useState(false);
   const [isPauseOpen, setIsPauseOpen] = useState(false);
+  useEffect(() => {
+    if (!isPauseOpen || isOnline) return;
+    onPauseChange?.(true);
+    return () => onPauseChange?.(false);
+  }, [isPauseOpen, isOnline, onPauseChange]);
   const [accuseTarget, setAccuseTarget] = useState<DuelCharacter | null>(null);
   const isPrivacyCurtainActive =
     gameState.opponent === "PVP" && Boolean(gameState.isPrivacyScreenActive) && !gameState.winner;
@@ -164,8 +169,9 @@ export const DuelScreen = ({
     isOnline ? turnClock?.subscribe ?? noSubscription : subscribeGameTime,
     () => {
       if (isOnline) return (turnClock ? turnClock.getSnapshot() : turnTimerRemainingMs) === 0 ? "turn" : null;
+      if (isPrivacyCurtainActive || isPauseOpen || isTurnTimerPaused) return null;
       const elapsed = gameTimerService.getElapsedSeconds();
-      if (elapsed >= OFFLINE_MATCH_SECONDS) return "match";
+      if (elapsed >= DUEL_MATCH_LIMIT_SECONDS) return "match";
       return elapsed - start >= TURN_TIME_LIMIT_SECONDS ? "turn" : null;
     },
   );
@@ -213,7 +219,7 @@ export const DuelScreen = ({
   const excluded = useMemo(() => new Set(gameState.duelAccusations?.filter(a => !a.isHit).map(a => a.targetId)
     ?? Object.values(gameState.accusedTargets ?? {}).flat()), [gameState.duelAccusations, gameState.accusedTargets]);
 
-  if (gameState.opponent === "PVP" && gameState.isPrivacyScreenActive && !gameState.winner) {
+  if (isPrivacyCurtainActive) {
     return <BlindfoldCurtain isOpen gameState={gameState} nextRole={gameState.currentTurn}
       onDismiss={() => onDispatchAction({ type: "CONFIRM_TURN_READY" })} />;
   }
@@ -438,7 +444,7 @@ export const DuelScreen = ({
 
       {lineUpTip.isVisible && (
         <OnboardingTooltip
-          message={ONBOARDING_TIP_COPY.line_up_categories}
+          message={getOnboardingTipCopy("line_up_categories", lang)}
           onDismiss={lineUpTip.dismiss}
           placement="inline"
           tone="law"

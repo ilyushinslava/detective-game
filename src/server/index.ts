@@ -55,6 +55,7 @@ import {
 } from "./roomBroadcast";
 import {
   applyTurnAction,
+  duelRemainingMs,
   clearTurnTimer as clearTurnTimerImpl,
   closeRoomResources,
   DISCONNECT_GRACE_PERIOD_MS,
@@ -1273,7 +1274,8 @@ export default class GameRoomServer implements RoomContext {
 
       if (handleLinePreview(this, action, sender)) return;
 
-      const nextState = applyTurnAction(this.state.gameState, action);
+      const nextState = applyTurnAction(this.state.gameState,
+        duelRemainingMs(this) === 0 ? { type: "RESOLVE_DUEL_TIE_BREAK" } : action);
       if (nextState !== this.state.gameState) {
         if (nextState.winner) {
           this.finishMatch(nextState, nextState.gameEndReason ?? nextState.winReason ?? "GAME_COMPLETED", () => {

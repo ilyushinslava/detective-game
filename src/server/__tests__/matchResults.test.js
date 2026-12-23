@@ -249,6 +249,7 @@ describe("Standalone match results", () => {
     expect(results.mock.calls[0][0]).toMatchObject({ format: "standalone_online", startedAt: expect.any(String) });
 
     await prepareIdentity(reconnected, "second");
+    server.onMessage(JSON.stringify({ type: "REQUEST_RESTART" }), guest);
     server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), reconnected);
     server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), reconnected);
     server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), guest);

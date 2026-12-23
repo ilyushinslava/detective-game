@@ -1,4 +1,4 @@
-import { TURN_GRACE_PERIOD_SECONDS, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import { DUEL_MATCH_LIMIT_SECONDS, TURN_GRACE_PERIOD_SECONDS, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import { didAdvanceTurn } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
@@ -24,6 +24,12 @@ export function touchHeartbeat(
   );
 }
 
+export function duelRemainingMs(ctx: RoomContext): number {
+  if (ctx.state.gameState?.mode !== "LINE_UP" || ctx.matchStartedAt == null) return Infinity;
+  const { pausedAt, pausedMatchMs = 0 } = ctx.turnTimerState;
+  return Math.max(0, DUEL_MATCH_LIMIT_SECONDS * 1000 - ((pausedAt ?? Date.now()) - ctx.matchStartedAt - pausedMatchMs));
+}
+
 export function startTurnTimer(
   ctx: RoomContext,
   role: Role,
@@ -35,10 +41,10 @@ export function startTurnTimer(
   }
   ctx.turnTimerState.role = role;
   ctx.turnTimerState.totalDurationMs = durationMs;
-  ctx.turnTimerState.remainingMs = durationMs;
+  ctx.turnTimerState.remainingMs = Math.min(durationMs, duelRemainingMs(ctx));
   ctx.turnTimerState.startedAt = Date.now();
   ctx.turnTimerState.isPaused = false;
-  scheduleTurnTimeout(ctx, durationMs);
+  scheduleTurnTimeout(ctx, ctx.turnTimerState.remainingMs);
   if (Object.values(ctx.state.players).some((p) => p.isDisconnected && ctx.ownsTurn(p.clientId))) {
     ctx.pauseTurnTimer();
   }
@@ -53,7 +59,8 @@ export function scheduleTurnTimeout(ctx: RoomContext, durationMs: number): void 
 
 export function pauseTurnTimer(ctx: RoomContext): void {
   if (ctx.turnTimerState.timer && !ctx.turnTimerState.isPaused) {
-    const elapsed = Date.now() - ctx.turnTimerState.startedAt;
+    ctx.turnTimerState.pausedAt = Date.now();
+    const elapsed = ctx.turnTimerState.pausedAt - ctx.turnTimerState.startedAt;
     ctx.turnTimerState.remainingMs = Math.max(1000, ctx.turnTimerState.remainingMs - elapsed);
     clearTimeout(ctx.turnTimerState.timer);
     ctx.turnTimerState.timer = null;
@@ -69,7 +76,13 @@ export function pauseTurnTimer(ctx: RoomContext): void {
 
 export function resumeTurnTimer(ctx: RoomContext): void {
   if (ctx.turnTimerState.isPaused && ctx.turnTimerState.remainingMs > 0) {
-    ctx.turnTimerState.startedAt = Date.now();
+    const clock = ctx.turnTimerState;
+    clock.startedAt = Date.now();
+    if (clock.pausedAt != null) {
+      clock.pausedMatchMs = (clock.pausedMatchMs ?? 0) + clock.startedAt - clock.pausedAt;
+      clock.pausedAt = undefined;
+      clock.remainingMs = Math.min(clock.remainingMs, duelRemainingMs(ctx));
+    }
     ctx.turnTimerState.isPaused = false;
     scheduleTurnTimeout(ctx, ctx.turnTimerState.remainingMs);
     ctx.broadcastRaw(
@@ -106,7 +119,9 @@ export function handleTurnTimeout(ctx: RoomContext): void {
     return;
   }
 
-  const nextState = applyTurnAction(ctx.state.gameState, { type: "TURN_TIMEOUT" });
+  const nextState = applyTurnAction(ctx.state.gameState, {
+    type: duelRemainingMs(ctx) === 0 ? "RESOLVE_DUEL_TIE_BREAK" : "TURN_TIMEOUT",
+  });
   if (nextState.winner) {
     ctx.finishMatch(nextState, nextState.winReason ?? "TURN_TIMEOUT", () => {
       ctx.broadcastStatus();

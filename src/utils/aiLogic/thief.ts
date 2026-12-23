@@ -28,11 +28,17 @@ export function getThiefCandidates(state: GameState): Set<string> {
   const candidates = new Set<string>();
   const flatBoard = state.board.flat();
   const officers = new Set(state.uniformedOfficers || []);
+  const checked = new Set<string>();
+  for (const entry of state.log) {
+    if (entry.includes("применил быструю маскировку")) checked.clear();
+    const miss = entry.match(/^Ложная проверка: (.+) не грабитель\.$/);
+    if (miss) checked.add(miss[1]);
+  }
 
   for (const c of flatBoard) {
     if (!c.isAlive) continue;
     if (c.id === state.detectiveSecretId) continue;
-    if (c.isExonerated || officers.has(c.id)) continue;
+    if (c.isExonerated || checked.has(c.name) || officers.has(c.id)) continue;
     candidates.add(c.id);
   }
 

@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { createInitialState } from '../gameLogic';
+import { getThiefCandidates } from '../aiLogic/thief';
+import { getSecretServiceEnemyCandidates } from '../aiLogic/secretService';
+import { createInitialState, accuseCharacter } from '../gameLogic';
 import { DUEL_CHARACTERS } from '../../constants/duelCharacters';
 import { DUEL_QUESTIONS } from '../../constants/duelQuestions';
 import {
@@ -11,6 +13,28 @@ import {
 } from '../aiLogic';
 
 describe('Интеллект игрового бота (aiLogic)', () => {
+  it("полиция не повторяет ложную проверку и пропускает оправданных", () => {
+    const state = createInitialState("THIEF_HUNT", "AI", "KILLER");
+    const [police, innocent, thief, cleared] = state.board.flat();
+    const checked = accuseCharacter({ ...state, detectiveSecretId: police.id, killerSecretId: thief.id,
+      uniformedOfficers: [] }, innocent.id);
+    const candidates = getThiefCandidates({ ...checked, board: checked.board.map(row =>
+      row.map(c => c.id === cleared.id ? { ...c, isExonerated: true } : c)) });
+    expect(candidates.has(innocent.id)).toBe(false);
+    expect(candidates.has(cleared.id)).toBe(false);
+    expect(candidates.has(thief.id)).toBe(true);
+  });
+
+  it("после разоблачения агент учитывает только новые промахи", () => {
+    const state = createInitialState("SECRET_SERVICE", "AI");
+    const [self, old, recent] = state.board.flat();
+    const miss = (name: string) => "Промах: Агент объявил подозрение на " + name + ".";
+    state.log = [miss(old.name), "Разоблачение! Агент принял новую тайную личность.", miss(recent.name)];
+    const candidates = getSecretServiceEnemyCandidates(state, state.spies![0].id, self.id);
+    expect(candidates.has(old.id)).toBe(true);
+    expect(candidates.has(recent.id)).toBe(false);
+  });
+
   const duelHistoryFor = (id: string) => {
     const character = DUEL_CHARACTERS.find((c) => c.id === id)!;
     return DUEL_QUESTIONS.map((question) => ({

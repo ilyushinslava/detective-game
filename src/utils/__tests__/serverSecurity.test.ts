@@ -266,7 +266,7 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       expect(rejected.reason).toBe("NOT_HOST");
     });
 
-    it("accepts CONFIRM_RESTART when issued by host directly", () => {
+    it("rejects CONFIRM_RESTART from host without a pending request", () => {
       const hostConn = createMockConn("conn_host");
       connections.push(hostConn);
       server.onConnect(hostConn, {
@@ -281,13 +281,8 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
 
       server.state.status = "FINISHED";
 
-      // Host sends CONFIRM_RESTART directly
-      server.onMessage(
-        JSON.stringify({ type: "CONFIRM_RESTART" }),
-        hostConn
-      );
-
-      expect(server.state.status).toBe("READY_TO_START");
+      server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), hostConn);
+      expect(server.state.status).toBe("FINISHED");
     });
   });
 

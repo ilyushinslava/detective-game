@@ -11,6 +11,8 @@ export interface TurnTimerState {
   timer: ReturnType<typeof setTimeout> | null;
   startedAt: number;
   totalDurationMs: number;
+  pausedAt?: number;
+  pausedMatchMs?: number;
   isPaused: boolean;
 }
 

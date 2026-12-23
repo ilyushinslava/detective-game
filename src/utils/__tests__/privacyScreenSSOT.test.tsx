@@ -32,7 +32,7 @@ describe("Privacy Screen (Шторка тайны личности) SSOT & Blind
         const playing = ready(initial);
         expectCover(playing, false);
         const next = gameReducer(playing, { type: "TURN_TIMEOUT" });
-        expectCover(next, false);
+        expectCover(next, mode === "LINE_UP");
         if (mode === "SECRET_SERVICE") expect(next.activeSpyIndex).toBe(1);
         else expect(next.currentTurn).not.toBe(playing.currentTurn);
         const restart = gameReducer(next, { type: "RESTART_GAME", payload: { state: playing } });
@@ -67,13 +67,13 @@ describe("Privacy Screen (Шторка тайны личности) SSOT & Blind
 
     it("LINE_UP — промах, тайм-аут, победа, реванш и следующий ход", () => {
       const state = ready(createInitialState("LINE_UP", "PVP"));
-      const miss = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: state.board[0][2].id } });
+      const miss = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: state.board.flat().find(c => c.id !== state.killerSecretId && c.id !== state.detectiveSecretId)!.id } });
       expect(miss.currentTurn).toBe("KILLER");
-      expectCover(miss, false);
-      const turn = gameReducer(miss, { type: "DUEL_TIMEOUT_PASS" });
+      expectCover(miss, true);
+      const turn = gameReducer(ready(miss), { type: "DUEL_TIMEOUT_PASS" });
       expect(turn.currentTurn).toBe("DETECTIVE");
-      expectCover(turn, false);
-      const win = gameReducer(turn, { type: "DUEL_ACCUSE", payload: { targetId: turn.killerSecretId } });
+      expectCover(turn, true);
+      const win = gameReducer(ready(turn), { type: "DUEL_ACCUSE", payload: { targetId: turn.killerSecretId } });
       expect(win.winner).toBe("DETECTIVE");
       expectCover(win, false);
       const replay = gameReducer(win, { type: "RESTART_DUEL", payload: { nextStarter: "KILLER" } });
@@ -83,7 +83,7 @@ describe("Privacy Screen (Шторка тайны личности) SSOT & Blind
       expectCover(replay, true);
       const next = gameReducer(ready(replay), { type: "END_TURN" });
       expect(next.currentTurn).toBe("DETECTIVE");
-      expectCover(next, false);
+      expectCover(next, true);
     });
 
     it("не открывает шторку при END_TURN в локальном PVP режиме", () => {

@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { act, render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { act, renderHook, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { DuelScreen } from "../../duel/DuelScreen";
 import { gameReducer } from "../../../utils/gameReducer";
 import { useState, useRef } from "react";
@@ -44,7 +44,7 @@ describe("LINE_UP — граница экрана и матча", () => {
     const next = gameReducer(state, { type: "DUEL_ACCUSE", payload: { targetId: id } });
     expect(next.currentTurn).toBe("KILLER");
     expect(next.board.flat().find(c => c.id === id)?.isAlive).toBe(true);
-    render(<DuelScreen gameState={next} onBackToMenu={noop} onRematch={noop} onDispatchAction={noop} />);
+    render(<DuelScreen gameState={gameReducer(next, { type: "CONFIRM_TURN_READY" })} onBackToMenu={noop} onRematch={noop} onDispatchAction={noop} />);
     expect(screen.getByText("ИСКЛЮЧЁН")).toBeDefined();
     expect(screen.queryByText("УБИТ")).toBeNull();
   });
@@ -73,7 +73,7 @@ describe("LINE_UP — граница экрана и матча", () => {
     expect(screen.getByText("Ход: Следователь")).toBeDefined();
   });
 
-  it("скрывает роль при раздаче и передаёт ход после вопроса без повторной шторки", () => {
+  it("скрывает роль при раздаче и передаёт ход после вопроса через повторную шторку", () => {
     render(<OfflineDuel initial={createInitialState("LINE_UP", "PVP", "DETECTIVE")} record={vi.fn()} />);
     expect(screen.queryByTestId("my-character-highlight")).toBeNull();
     expect(screen.queryByText("Задать вопрос")).toBeNull();
@@ -81,9 +81,34 @@ describe("LINE_UP — граница экрана и матча", () => {
     fireEvent.click(screen.getByText("Задать вопрос"));
     fireEvent.click(screen.getByText("Это мужчина?"));
     fireEvent.click(screen.getByRole("button", { name: /Подтвердить вопрос/i }));
-    expect(screen.queryByRole("button", { name: "Я взял телефон" })).toBeNull();
+    expect(screen.queryByTestId("my-character-highlight")).toBeNull();
+    expect(screen.queryByText("Задать вопрос")).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "Я взял телефон" }));
     expect(screen.getByText("Ход: Подозреваемый")).toBeDefined();
     expect(screen.getByText("Задать вопрос").closest("button")?.disabled).toBe(false);
+  });
+
+  it("отменяет ход ИИ на паузе, при выходе и размонтировании", () => {
+    vi.useFakeTimers();
+    const gameState = createInitialState("LINE_UP", "AI", "DETECTIVE");
+    gameState.currentTurn = "KILLER";
+    const setGameState = vi.fn();
+    const { result, rerender, unmount } = renderHook(
+      (flags: { isPaused: boolean; isIntroPhase: boolean }) => useAiTurn({
+        gameState, setGameState, ...flags, isLobbyOpen: false, setSelectedId: noop, setToastMessage: noop,
+      }), { initialProps: { isPaused: false, isIntroPhase: false } });
+    expect(result.current.isAIThinking).toBe(true);
+    rerender({ isPaused: true, isIntroPhase: false });
+    act(() => vi.advanceTimersByTime(3000));
+    expect(result.current.isAIThinking).toBe(false);
+    rerender({ isPaused: false, isIntroPhase: false });
+    expect(result.current.isAIThinking).toBe(true);
+    rerender({ isPaused: false, isIntroPhase: true });
+    expect(result.current.isAIThinking).toBe(false);
+    rerender({ isPaused: false, isIntroPhase: false });
+    unmount();
+    act(() => vi.advanceTimersByTime(3000));
+    expect(setGameState).not.toHaveBeenCalled();
   });
 
   it("офлайн-таймаут передаёт ход ровно один раз", () => {

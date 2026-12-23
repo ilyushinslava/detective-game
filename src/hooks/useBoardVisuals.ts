@@ -163,13 +163,12 @@ export function useBoardVisuals({
   const isKillerView = isPVP ? isKillerTurn : gameState.playerRole === "KILLER";
   const isDetectiveView = isPVP ? isDetectiveTurn : gameState.playerRole === "DETECTIVE";
 
+  const mySpyIndex = gameState.mySpyIndex ?? (partyService.isHost ? 0 : 1);
   const myCharacterId = useMemo(() => {
     if (isPVP) return null;
     if (gameState.mode === "SECRET_SERVICE" && gameState.spies) {
       if (gameState.opponent === "ONLINE") {
-        return partyService.isHost
-          ? gameState.spies[0].secretId
-          : gameState.spies[1].secretId;
+        return gameState.spies[mySpyIndex]?.secretId ?? null;
       } else if (gameState.opponent === "AI") {
         return gameState.spies[0].secretId;
       }
@@ -179,7 +178,7 @@ export function useBoardVisuals({
         : gameState.detectiveSecretId;
     }
     return null;
-  }, [isPVP, gameState]);
+  }, [isPVP, gameState, mySpyIndex]);
 
   const role1Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")
@@ -207,7 +206,6 @@ export function useBoardVisuals({
   const actionPanelRoleName = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE") {
       if (gameState.opponent === "ONLINE") {
-        const mySpyIndex = partyService.isHost ? 0 : 1;
         return gameState.spies?.[mySpyIndex]?.name ?? currentRoleName;
       } else if (gameState.opponent === "AI") {
         return gameState.spies?.[0]?.name ?? currentRoleName;
@@ -216,13 +214,12 @@ export function useBoardVisuals({
       }
     }
     return isKillerView ? role1Name : role2Name;
-  }, [gameState.mode, gameState.opponent, gameState.spies, currentRoleName, isKillerView, role1Name, role2Name]);
+  }, [gameState.mode, gameState.opponent, gameState.spies, mySpyIndex, currentRoleName, isKillerView, role1Name, role2Name]);
 
   const isHumanTurn = useMemo(() => {
     if (gameState.opponent === "ONLINE") {
       if (gameState.mode === "SECRET_SERVICE") {
-        const myIdx = partyService.isHost ? 0 : 1;
-        return gameState.activeSpyIndex === myIdx;
+        return (gameState.activeSpyIndex ?? 0) === mySpyIndex;
       } else {
         return Boolean(
           gameState.playerRole && gameState.currentTurn === gameState.playerRole
@@ -239,14 +236,14 @@ export function useBoardVisuals({
         return gameState.currentTurn === gameState.playerRole;
       }
     }
-  }, [gameState.opponent, gameState.mode, gameState.activeSpyIndex, gameState.playerRole, gameState.currentTurn, gameState.spies]);
+  }, [gameState.opponent, gameState.mode, gameState.activeSpyIndex, gameState.playerRole, gameState.currentTurn, gameState.spies, mySpyIndex]);
 
   const activeAgentAdjacentIds =
     isKillerTurn ? killerAdjacentIds : detectiveAdjacentIds;
 
   const canPeekKiller = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE") {
-      if (gameState.opponent === "ONLINE") return partyService.isHost;
+      if (gameState.opponent === "ONLINE") return mySpyIndex === 0;
       if (isPVP) return gameState.activeSpyIndex === 0;
       return true;
     } else {
@@ -255,11 +252,11 @@ export function useBoardVisuals({
       }
       return isKillerTurn;
     }
-  }, [gameState.mode, gameState.opponent, isPVP, gameState.activeSpyIndex, gameState.playerRole, isKillerTurn]);
+  }, [gameState.mode, gameState.opponent, isPVP, mySpyIndex, gameState.activeSpyIndex, gameState.playerRole, isKillerTurn]);
 
   const canPeekDetective = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE") {
-      if (gameState.opponent === "ONLINE") return !partyService.isHost;
+      if (gameState.opponent === "ONLINE") return mySpyIndex === 1;
       if (isPVP) return gameState.activeSpyIndex === 1;
       return false;
     }
@@ -277,6 +274,7 @@ export function useBoardVisuals({
     gameState.mode,
     gameState.opponent,
     isPVP,
+    mySpyIndex,
     gameState.activeSpyIndex,
     gameState.playerRole,
     gameState.inspectorChoices,

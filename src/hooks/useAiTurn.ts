@@ -9,6 +9,7 @@ interface UseAiTurnParams {
   setGameState: Dispatch<SetStateAction<GameState>>;
   isIntroPhase: boolean;
   isLobbyOpen: boolean;
+  isPaused?: boolean;
   setSelectedId: (id: string | null) => void;
   setToastMessage: (msg: string | null) => void;
 }
@@ -18,19 +19,23 @@ export function useAiTurn({
   setGameState,
   isIntroPhase,
   isLobbyOpen,
+  isPaused = false,
   setSelectedId,
   setToastMessage,
 }: UseAiTurnParams) {
   const [isAIThinking, setIsAIThinking] = useState(false);
 
+  const inRoom = Boolean(partyService.roomCode);
   useEffect(() => {
     if (
       isIntroPhase ||
       isLobbyOpen ||
+      isPaused ||
+      gameState.isPrivacyScreenActive ||
       gameState.winner ||
       gameState.opponent === "ONLINE" ||
       gameState.opponent === "PVP" ||
-      Boolean(partyService.roomCode)
+      inRoom
     ) {
       return;
     }
@@ -80,11 +85,17 @@ export function useAiTurn({
         setSelectedId(null);
       }, AI_TURN_DELAY_MS);
 
-      return () => clearTimeout(timer);
+      return () => {
+        clearTimeout(timer);
+        setIsAIThinking(false);
+      };
     }
   }, [
+    inRoom,
     isIntroPhase,
     isLobbyOpen,
+    isPaused,
+    gameState.isPrivacyScreenActive,
     gameState.currentTurn,
     gameState.winner,
     gameState.opponent,

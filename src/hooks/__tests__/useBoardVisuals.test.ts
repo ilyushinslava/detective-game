@@ -7,6 +7,19 @@ import { partyService } from "../../utils/partyPeer";
 import { SPY_COLORS } from "../../types/game";
 
 describe("useBoardVisuals: Регрессионное тестирование визуальных производных", () => {
+  it.each([2, 3])("определяет агента по месту %i, даже когда ходит второй гость", mySpyIndex => {
+    const state = createInitialState("SECRET_SERVICE", "ONLINE", "DETECTIVE", mySpyIndex + 1);
+    const { result, rerender } = renderHook((activeSpyIndex: number) => useBoardVisuals({
+      gameState: { ...state, mySpyIndex, activeSpyIndex },
+      selectedInspectorChoiceId: null, showKillerRole: false, showDetectiveRole: false,
+      showSpyP1Role: false, showSpyP2Role: false, isAIThinking: false,
+    }), { initialProps: 1 });
+    expect(result.current.isHumanTurn).toBe(false);
+    expect(result.current.myCharacterId).toBe(state.spies![mySpyIndex].secretId);
+    expect(result.current.actionPanelRoleName).toBe(state.spies![mySpyIndex].name);
+    rerender(mySpyIndex);
+    expect(result.current.isHumanTurn).toBe(true);
+  });
   it("1. Геометрия соседей: корректный расчет killerAdjacentIds и detectiveAdjacentIds для сетки 5x5", () => {
     const gameState = createInitialState("SKHVATKA", "AI", "DETECTIVE", 2, 3, 16);
     gameState.killerSecretId = gameState.board[2][2].id;

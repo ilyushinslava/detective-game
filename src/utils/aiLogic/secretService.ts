@@ -34,7 +34,10 @@ export function getSecretServiceEnemyCandidates(
   }
 
   // Анализируем исторический протокол допросов и ложных арестов
-  for (const entry of state.log) {
+  // После смены личности прежние исключения и показания устарели.
+  for (let i = state.log.length - 1; i >= 0; i--) {
+    const entry = state.log[i];
+    if (entry.startsWith("Разоблачение!")) break;
     if (entry.includes("Ни один агент не находится рядом")) {
       const match = entry.match(/опросил окружение ([^.]+)\./);
       if (match && match[1]) {

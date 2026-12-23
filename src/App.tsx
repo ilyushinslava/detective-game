@@ -323,13 +323,17 @@ export default function App() {
     exitToMenuMultiplayer();
   };
 
+  const [isDuelPaused, setIsDuelPaused] = useState(false);
+  const isGamePaused = isTurnTimerPaused || isDualDisconnectPaused ||
+    (gameState.opponent !== "ONLINE" && (isPauseOpen || isDuelPaused || Boolean(gameState.isPrivacyScreenActive)));
+
   // Игровой таймер замирает на время серверных пауз (пауза хода / двойной дисконнект),
   // сохраняя накопленное время.
   const { getElapsedSeconds, setSecondsElapsed } = useGameTimerController({
     hasStartedEver,
     isIntroPhase,
     winner: gameState.winner,
-    isPaused: isTurnTimerPaused || isDualDisconnectPaused,
+    isPaused: isGamePaused,
   });
 
   const {
@@ -356,6 +360,7 @@ export default function App() {
   });
 
   const { isAIThinking } = useAiTurn({
+    isPaused: isGamePaused,
     gameState,
     setGameState,
     isIntroPhase,
@@ -561,6 +566,7 @@ export default function App() {
               {gameState.mode === "LINE_UP" ? (
                 <Suspense fallback={<ScreenFallback />}>
                   <DuelScreen
+                    onPauseChange={setIsDuelPaused}
                     onBackToMenu={handleExitToMenu}
                     gameState={gameState}
                     readOnly={tvPartyState === "TV_BOARD"}

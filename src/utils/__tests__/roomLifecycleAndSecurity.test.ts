@@ -1,4 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createInitialState } from "../gameLogic";
 import GameRoomServer from "../../server/index";
 import { rooms, getOrCreateRoom, scheduleRoomCleanup, EMPTY_ROOM_CLEANUP_DELAY_MS } from "../../../server-standalone.mjs";
 
@@ -33,6 +34,26 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
     rooms.clear();
   });
 
+  it.each([0, 15000])("завершает дуэль после 8 минут пропусков с паузой %i мс", pauseMs => {
+    server.state.status = "PLAYING";
+    server.state.mode = "LINE_UP";
+    server.state.gameState = createInitialState("LINE_UP", "ONLINE");
+    server.matchStartedAt = Date.now();
+    server.startTurnTimer("DETECTIVE", 29000);
+    vi.advanceTimersByTime(470000);
+    if (pauseMs) {
+      server.pauseTurnTimer();
+      vi.advanceTimersByTime(pauseMs);
+      server.resumeTurnTimer();
+    }
+    vi.advanceTimersByTime(9999);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.gameState.turnCount).toBe(16);
+    vi.advanceTimersByTime(1);
+    expect(server.state.status).toBe("FINISHED");
+    expect(server.state.gameState.winReason).toBe("TIE_BREAK_DRAW");
+  });
+
   describe("1. Rematch Security & Confirmation Workflow", () => {
     it("rejects CONFIRM_RESTART during an active match (MATCH_NOT_FINISHED)", () => {
       const hostConn = createMockConn("conn_host");
@@ -61,6 +82,26 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       expect(rejected).toBeDefined();
       expect(rejected.reason).toBe("MATCH_NOT_FINISHED");
       expect(server.state.status).toBe("PLAYING");
+    });
+
+    it("отклоняет запоздалое подтверждение хозяина после отмены реванша", () => {
+      const host = createMockConn("host");
+      const guest = createMockConn("guest");
+      connections.push(host, guest);
+      for (const conn of connections) {
+        server.onConnect(conn, { request: new Request(
+          "http://localhost:1999/party/lifecycle-test-room?clientId=" + conn.id + "&isHost=" + (conn === host)) });
+      }
+      server.state.status = "FINISHED";
+      server.onMessage(JSON.stringify({ type: "REQUEST_RESTART" }), guest);
+      expect(server.state.restartRequestedBy).toBe("guest");
+      server.onMessage(JSON.stringify({ type: "REJECT_RESTART" }), host);
+      expect(server.state.restartRequestedBy).toBeNull();
+      server.onMessage(JSON.stringify({ type: "CONFIRM_RESTART" }), host);
+      expect(JSON.parse(host.sent[host.sent.length - 1])).toMatchObject({
+        type: "ACTION_REJECTED", reason: "NOT_AUTHORIZED_RESTART",
+      });
+      expect(server.state.status).toBe("FINISHED");
     });
 
     it("prevents host from self-confirming their own rematch request", () => {

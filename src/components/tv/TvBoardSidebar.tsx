@@ -3,18 +3,10 @@ import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import type { GameModeType, LastShift } from '../../types/game';
 import { ActionIcons } from '../ui/ActionIcons';
+import { Icons as UiIcons } from '../ui/Icons';
+import { ThinkingBanner } from '../ui/ThinkingBanner';
 import { TvBoardIcons as Icons } from './TvBoardIcons';
 import { TvRoundEvidence } from './TvRoundEvidence';
-
-const ThinkingBanner: React.FC<{ label: string; className?: string }> = ({ label, className = "" }) => (
-  <div className={`neo-clearance-tag neo-clearance-tag--law w-full ${className}`}>
-    <div className="neo-clearance-spine" aria-hidden="true" />
-    <div className="relative z-10 flex-1 flex items-center justify-center gap-2 py-1.5 px-3 text-blue-200 font-display text-xs font-bold uppercase tracking-wider">
-      <span className="w-2 h-2 rounded-full bg-blue-400 shrink-0" />
-      <span>{label}</span>
-    </div>
-  </div>
-);
 
 interface RoleSpecificActionItem {
   name: string;
@@ -80,18 +72,9 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           }`}
         >
           {isKillerTurn ? (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
-              <circle cx="12" cy="12" r="8" />
-              <line x1="22" y1="12" x2="18" y2="12" />
-              <line x1="6" y1="12" x2="2" y2="12" />
-              <line x1="12" y1="6" x2="12" y2="2" />
-              <line x1="12" y1="22" x2="12" y2="18" />
-            </svg>
+            <UiIcons.Crosshair className="w-5 h-5" />
           ) : (
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" className="w-5 h-5">
-              <circle cx="11" cy="11" r="7" />
-              <line x1="20" y1="20" x2="16.2" y2="16.2" />
-            </svg>
+            <UiIcons.Search className="w-5 h-5" />
           )}
         </div>
         <div className="min-w-0 flex-1">
@@ -139,7 +122,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
         <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
           <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
             <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
-            {g.actions} {activeTurnName.toUpperCase()}
+            {g.availableActions}
           </span>
         </div>
 
@@ -231,7 +214,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
             {log && log.length > 0 ? (
               log.slice(-8).map((entry, idx) => {
-                const isThreatEvent = /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож/i.test(entry);
+                const isThreatEvent = /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож|kill|eliminat|stole|theft|arrest|expos|miss|wrong|mistake|fail|victim|threat/i.test(entry);
                 return (
                   <div
                     key={idx}

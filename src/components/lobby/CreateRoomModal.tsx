@@ -4,7 +4,6 @@ import { GAME_MODES_META } from "../../constants/gameMeta";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { useTranslation } from "../../i18n/context";
-import { ru } from "../../i18n/ru";
 
 export interface CreateRoomModalProps {
   isOpen: boolean;
@@ -28,7 +27,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
   isCreating,
 }) => {
   const { t, lang } = useTranslation();
-  const cm = t?.tables?.createModal ?? ru.tables.createModal;
+  const cm = t.tables.createModal;
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
@@ -96,17 +95,6 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
               <option value="MANIAC_VS_OPERATIVE">{GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang]}</option>
               <option value="THIEF_HUNT">{GAME_MODES_META.THIEF_HUNT.title[lang]}</option>
             </select>
-          </div>
-
-          <div className="neo-dossier-folder neo-dossier-folder--law">
-            <span className="neo-dossier-folder-spine" />
-            <div className="flex-1 p-3.5 flex items-center justify-between gap-2">
-              <div className="flex flex-col">
-                <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest">{cm.funding}</span>
-                <span className="text-[11px] text-zinc-300 font-sans mt-0.5">{cm.noCharge}</span>
-              </div>
-              <span className="text-[11px] font-black uppercase tracking-widest text-blue-200 border border-blue-500/35 bg-blue-950/40 rounded px-2 py-0.5 shrink-0">{cm.noBet}</span>
-            </div>
           </div>
 
           <label className="flex min-h-11 items-center gap-3 cursor-pointer touch-manipulation p-1">

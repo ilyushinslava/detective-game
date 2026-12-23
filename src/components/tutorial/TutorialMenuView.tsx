@@ -22,8 +22,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
   onExit,
   onFinish,
 }) => {
-  const { lang } = useTranslation();
-  const isEn = lang === "en";
+  const { t, lang } = useTranslation();
+  const tr = t.tutorial;
   const modulesList = getTutorialModulesList(lang);
   const totalModules = modulesList.length;
   const completedCount = modulesList.filter((m) =>
@@ -50,7 +50,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
             ref={closeRef}
             variant="secondary"
             onClick={onExit}
-            aria-label={isEn ? "Back to Main Menu" : "В главное меню"}
+            aria-label={tr.backToMenu}
             className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
           >
             <svg
@@ -69,11 +69,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
           </Button>
 
           <div className="flex-1 min-w-0 text-center flex flex-col items-center">
-            <span className="text-[11px] font-mono text-blue-400 uppercase tracking-widest font-semibold leading-tight">
-              {isEn ? "Training" : "Обучение"}
-            </span>
             <h2 className="font-display text-base sm:text-lg font-bold tracking-wider text-zinc-100 uppercase leading-tight whitespace-normal break-words">
-              {isEn ? "Detective Academy" : "Академия детективов"}
+              {tr.academyTitle}
             </h2>
           </div>
 
@@ -83,7 +80,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               pill
               className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
             >
-              <span>{isEn ? "Completed:" : "Пройдено:"}</span>
+              <span>{tr.completedPrefix}</span>
               <b className="text-blue-400 font-mono font-bold">
                 {completedCount}
               </b>
@@ -119,21 +116,13 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                       </span>
                     </div>
 
-                    {isCompleted ? (
+                    {isCompleted && (
                       <span
                         data-testid={`tutorial-module-status-${mod.id}`}
                         className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
                       >
-                        {isEn ? "COMPLETED" : "ПРОЙДЕНО"}
+                        {tr.completedBadge}
                       </span>
-                    ) : (
-                      <Badge
-                        data-testid={`tutorial-module-status-${mod.id}`}
-                        variant="neutral"
-                        className="shrink-0 !text-[11px] px-2.5 py-1"
-                      >
-                        {isEn ? "AVAILABLE" : "ДОСТУПНО"}
-                      </Badge>
                     )}
                   </div>
 
@@ -158,7 +147,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                 data-testid="tutorial-main-action-btn"
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
-                {isEn ? "Course Completed (Menu)" : "Курс пройден (В меню)"}
+                {tr.courseCompletedMenu}
               </Button>
             ) : (
               <Button
@@ -171,16 +160,10 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
               >
                 {claimState === "pending"
-                  ? isEn
-                    ? "Verifying reward…"
-                    : "Проверяем начисление…"
+                  ? tr.verifyingReward
                   : claimState === "failed"
-                    ? isEn
-                      ? "Reward not confirmed. Retry"
-                      : "Начисление не подтверждено. Повторить"
-                    : isEn
-                      ? "Complete Course (+500 coins)"
-                      : "Завершить курс (+500 монет)"}
+                    ? tr.rewardRetry
+                    : tr.claimReward}
               </Button>
             )
           ) : (
@@ -191,7 +174,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
               data-testid="tutorial-main-action-btn"
               className="min-h-[44px] text-xs font-bold uppercase tracking-wider touch-manipulation"
             >
-              {isEn ? "Back to Main Menu" : "В главное меню"}
+              {tr.backToMenu}
             </Button>
           )}
         </div>

@@ -1,5 +1,6 @@
 import React from "react";
 import { Button } from "../ui/Button";
+import { Icons } from "../ui/Icons";
 import { getGameModeTitle } from "../../constants/gameMeta";
 import { DEFAULT_BET } from "../../constants/gameRules";
 import { useTranslation } from "../../i18n/context";
@@ -59,17 +60,15 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
             </span>
           </div>
           <div className="flex flex-col items-end shrink-0">
-            <span className={`text-[11px] font-mono font-bold tracking-widest uppercase mb-1 px-2 py-0.5 rounded-md border ${
-              isInGame
-                ? "text-zinc-400 border-white/10 bg-black/40"
-                : isFull
-                ? "text-zinc-500 border-white/10 bg-black/40"
-                : isPrivateRoom
-                ? "text-rose-200 border-rose-500/35 bg-rose-950/40"
-                : "text-blue-200 border-blue-500/35 bg-blue-950/40"
-            }`}>
-              {isInGame ? rm.statusInGame : isFull ? rm.statusFull : rm.statusWaiting}
-            </span>
+            {!isInGame && !isFull && (
+              <span className={`text-[11px] font-mono font-bold tracking-widest uppercase mb-1 px-2 py-0.5 rounded-md border ${
+                isPrivateRoom
+                  ? "text-rose-200 border-rose-500/35 bg-rose-950/40"
+                  : "text-blue-200 border-blue-500/35 bg-blue-950/40"
+              }`}>
+                {rm.statusWaiting}
+              </span>
+            )}
             <span className="text-[11px] text-zinc-400 font-mono tracking-wider">
               {rm.playersPrefix} {room.playersCount}/{room.maxPlayers}
             </span>
@@ -78,10 +77,7 @@ export const RoomItemCard: React.FC<RoomItemCardProps> = ({
 
         <div className="flex items-center justify-between pt-3 neo-dossier-perforation">
           <div className="flex items-center gap-1.5 bg-black/50 px-3 py-1 rounded-full border border-amber-500/25 text-amber-400">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5 text-amber-400 shrink-0">
-              <circle cx="12" cy="12" r="9" />
-              <path d="M12 6v12M15 9.5a3 3 0 0 0-6 0c0 3 6 2 6 5a3 3 0 0 1-6 0" />
-            </svg>
+            <Icons.Coin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
             <span className="text-xs font-mono font-bold text-amber-400">{room.bet || DEFAULT_BET}</span>
           </div>
 

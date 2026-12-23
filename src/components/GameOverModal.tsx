@@ -5,6 +5,7 @@ import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { Character, GameModeType, Role } from '../types/game';
 import { getKillerRoleName, getDetectiveRoleName } from '../constants/gameMeta';
 import { Modal, NEO_MODAL_DURATION, NEO_MODAL_EASE } from './ui/Modal';
+import { Icons } from './ui/Icons';
 import { getCharacterPortraitPath } from '../constants/characterImages';
 import { useSpatialNavigation } from '../hooks/useSpatialNavigation';
 import { useTranslation } from '../i18n/context';
@@ -54,33 +55,6 @@ const getCharacterImageUrl = (
   return getCharacterPortraitPath(id);
 };
 
-const Icons = {
-  Close: ({ className = "w-5 h-5 text-zinc-400" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
-      <line x1="18" y1="6" x2="6" y2="18" />
-      <line x1="6" y1="6" x2="18" y2="18" />
-    </svg>
-  ),
-  Trophy: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
-      <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-      <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-      <path d="M4 22h16" />
-      <path d="M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1h10v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34" />
-      <path d="M6 4h12v7a6 6 0 0 1-12 0V4z" />
-    </svg>
-  ),
-  Crosshair: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-8 h-8">
-      <circle cx="12" cy="12" r="10" />
-      <line x1="22" y1="12" x2="18" y2="12" />
-      <line x1="6" y1="12" x2="2" y2="12" />
-      <line x1="12" y1="6" x2="12" y2="2" />
-      <line x1="12" y1="22" x2="12" y2="18" />
-    </svg>
-  ),
-};
-
 export const GameOverModal: React.FC<GameOverModalProps> = ({
   winner,
   playerRole,
@@ -111,25 +85,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   });
   const shouldReduceMotion = useReducedMotion();
   const { t, lang } = useTranslation();
-  const g = t.gameplay;
-  const go = t?.gameOver || {
-    protocol: g.caseClosureReport,
-    victoryPrefix: g.victoryCaps,
-    caseSolved: g.caseSolved,
-    yourVictory: g.youWin,
-    yourDefeat: g.youLose,
-    rating: g.rating,
-    operationTime: g.operationTime,
-    winner: g.winner,
-    defeat: g.defeat,
-    unrevealed: g.undisclosed,
-    roleReveal: g.roleReveal,
-    rematchSwap: g.rematchSwapRoles,
-    rematchRandom: g.rematchRandomRoles,
-    rematchSame: g.rematchSameRoles,
-    restart: g.newInvestigation,
-    exitToMenu: g.mainMenu,
-  };
+  const go = t.gameOver;
 
   useEffect(() => {
     if (!selectedPhotoChar) return;
@@ -188,7 +144,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           <motion.button
             ref={lightboxCloseRef}
             type="button"
-            aria-label={t?.settings?.close || g.close}
+            aria-label={t.settings.close}
             initial={{ opacity: 0, scale: 0.8 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.8 }}
@@ -208,10 +164,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             className="relative max-h-[calc(100dvh-3rem)] max-w-sm w-auto aspect-[3/4] rounded-2xl overflow-hidden border border-white/15 shadow-[0_0_50px_rgba(0,0,0,0.9)] bg-background-main"
             onClick={() => setSelectedPhotoChar(null)}
           >
-            <span className="neo-vf-corner neo-vf-tl" />
-            <span className="neo-vf-corner neo-vf-tr" />
-            <span className="neo-vf-corner neo-vf-bl" />
-            <span className="neo-vf-corner neo-vf-br" />
             <img
               src={selectedImgUrl}
               alt={selectedPhotoChar.name}
@@ -257,11 +209,6 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           }`}
           style={{ '--neo-vf-color': isKillerWinner ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties}
         >
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-
           <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-[0.22em] text-zinc-400 uppercase mb-3">
             {go.protocol}
           </div>
@@ -274,7 +221,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_28px_rgba(37,99,235,0.35)]'
             }`}
           >
-            {isKillerWinner ? <Icons.Crosshair /> : <Icons.Trophy />}
+            {isKillerWinner ? <Icons.Crosshair className="w-8 h-8" /> : <Icons.Trophy className="w-8 h-8" />}
           </div>
 
           {/* Акцидентный заголовок Neo-Noir */}

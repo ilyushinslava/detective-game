@@ -3,6 +3,7 @@ import React from 'react';
 import type { GameModeType } from '../../types/game';
 import { GAME_MODES_META } from '../../constants/gameMeta';
 import { Button } from '../ui/Button';
+import { Icons } from '../ui/Icons';
 import { hapticSelection, hapticImpactLight, hapticConfirm } from '../../utils/haptics';
 
 export interface ControllerLobbyViewProps {
@@ -95,14 +96,8 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
             <div className="flex items-center justify-between gap-2.5">
               <div className="flex items-center gap-2.5 min-w-0 flex-1">
                 <div className="relative w-10 h-10 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
-                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-                  <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-                  <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-                  <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
                   {isHost ? (
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-amber-400" aria-hidden="true">
-                      <path d="M3 18h18l-2-10-4.5 4L12 6l-2.5 6L5 8l-2 10z" />
-                    </svg>
+                    <Icons.Crown className="w-4 h-4 text-amber-400" />
                   ) : (
                     <span>{(myNickname || g.p).slice(0, 1).toUpperCase()}</span>
                   )}

@@ -273,12 +273,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             {/* QR-код в рамке видоискателя — крупный и контрастный для 2–3 м с дивана */}
             <div
               className="relative p-1.5 md:p-2 lg:p-2.5 xl:p-3.5 rounded-neo-panel bg-background-main border border-white/20 mb-1.5 md:mb-2 xl:mb-3 shadow-[0_12px_36px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-102"
-              style={{ ['--neo-vf-color' as string]: 'var(--neo-viewfinder-threat)' }}
             >
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
               <div className="p-2.5 md:p-3 xl:p-4 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
                 <QRCodeSVG
                   value={joinUrl}
@@ -374,7 +369,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                       : 'text-zinc-300 hover:text-white'
                   } ${remoteFocus}`}
                 >
-                  PASS & PLAY
+                  {g.passAndPlay}
                 </button>
               </div>
             </div>
@@ -441,7 +436,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1.5 mb-2 shrink-0">
               <div className="flex flex-wrap items-center gap-2.5">
                 <span className="text-sm md:text-lg tv-lobby-wide:text-2xl font-display font-bold uppercase tracking-widest text-zinc-100">
-                  {g.onlinePlayers}{playerEntries.length})
+                  {g.onlinePlayers(playerEntries.length)}
                 </span>
                 {playerEntries.length > 0 && !isPassAndPlay && (
                   <span

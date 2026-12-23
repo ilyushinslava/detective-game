@@ -165,17 +165,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(225,29,72,0.22)]'
               : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(37,99,235,0.22)]'
           }`}
-          style={{
-            ['--neo-vf-color' as string]: isKillerWinner
-              ? 'var(--neo-viewfinder-threat)'
-              : 'var(--neo-viewfinder-law)',
-          }}
         >
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-
           <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5">
             <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
               <div
@@ -187,21 +177,9 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 }`}
               >
                 {isKillerWinner ? (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-7 h-7 lg:w-8 lg:h-8">
-                    <circle cx="12" cy="12" r="9" />
-                    <line x1="22" y1="12" x2="17" y2="12" />
-                    <line x1="7" y1="12" x2="2" y2="12" />
-                    <line x1="12" y1="7" x2="12" y2="2" />
-                    <line x1="12" y1="22" x2="12" y2="17" />
-                  </svg>
+                  <Icons.Crosshair className="w-7 h-7 lg:w-8 lg:h-8" />
                 ) : (
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-7 h-7 lg:w-8 lg:h-8">
-                    <path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6" />
-                    <path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18" />
-                    <path d="M4 22h16" />
-                    <path d="M10 14.66V17c0 .55-.45 1-1 1H8c-.55 0-1 .45-1 1v1h10v-1c0-.55-.45-1-1-1h-1c-.55 0-1-.45-1-1v-2.34" />
-                    <path d="M6 4h12v7a6 6 0 0 1-12 0V4z" />
-                  </svg>
+                  <Icons.Trophy className="w-7 h-7 lg:w-8 lg:h-8" />
                 )}
               </div>
               <div className="min-w-0 text-center sm:text-left">

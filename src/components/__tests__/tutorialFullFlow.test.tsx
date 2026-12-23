@@ -307,7 +307,7 @@ describe("Интерактивное обучение Академии — 4 к�
     expect(screen.getByText(/\/4/i)).toBeDefined();
     expect(screen.getByTestId("tutorial-module-status-MANIAC").textContent).toBe("ПРОЙДЕНО");
     expect(screen.getByTestId("tutorial-module-status-SPECIAL_MODES").textContent).toBe("ПРОЙДЕНО");
-    expect(screen.getByTestId("tutorial-module-status-BASICS").textContent).toBe("ДОСТУПНО");
+    expect(screen.queryByTestId("tutorial-module-status-BASICS")).toBeNull();
   });
 
   it("8. Если награда уже забрана ранее, все 4 модуля «ПРОЙДЕНО» и отображается кнопка «Курс пройден (В меню)»", () => {

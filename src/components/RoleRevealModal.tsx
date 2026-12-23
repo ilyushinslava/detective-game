@@ -438,10 +438,6 @@ export const RoleRevealModal = ({
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
-                <span className="neo-vf-corner neo-vf-tl" />
-                <span className="neo-vf-corner neo-vf-tr" />
-                <span className="neo-vf-corner neo-vf-bl" />
-                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
               </div>
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
@@ -515,10 +511,6 @@ export const RoleRevealModal = ({
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
-                <span className="neo-vf-corner neo-vf-tl" />
-                <span className="neo-vf-corner neo-vf-tr" />
-                <span className="neo-vf-corner neo-vf-bl" />
-                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
               </div>
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
@@ -600,10 +592,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
-                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
-                      <span className="text-xs font-bold text-rose-400">{role1Name}</span>
-                    </div>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
                   </div>
                 </div>
@@ -649,10 +638,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
-                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
-                      <span className="text-xs font-bold text-blue-400">{role2Name}</span>
-                    </div>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
                   </div>
                 </div>
@@ -688,10 +674,6 @@ export const RoleRevealModal = ({
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-threat)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
               >
-                <span className="neo-vf-corner neo-vf-tl" />
-                <span className="neo-vf-corner neo-vf-tr" />
-                <span className="neo-vf-corner neo-vf-bl" />
-                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
               </div>
               <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
@@ -738,10 +720,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--threat">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
-                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
-                      <span className="text-xs font-bold text-rose-400">{role1Name}</span>
-                    </div>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
                   </div>
                 </div>
@@ -767,10 +746,6 @@ export const RoleRevealModal = ({
                 style={{ "--neo-vf-color": "var(--neo-viewfinder-law)" } as React.CSSProperties}
                 className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
               >
-                <span className="neo-vf-corner neo-vf-tl" />
-                <span className="neo-vf-corner neo-vf-tr" />
-                <span className="neo-vf-corner neo-vf-bl" />
-                <span className="neo-vf-corner neo-vf-br" />
                 <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
               </div>
               <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
@@ -817,10 +792,7 @@ export const RoleRevealModal = ({
                 <div className="neo-dossier-folder neo-dossier-folder--law">
                   <div className="neo-dossier-folder-spine" aria-hidden="true" />
                   <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <div className="flex items-baseline justify-between gap-2 flex-wrap mb-0.5">
-                      <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider">{g.roleAndObjective}</span>
-                      <span className="text-xs font-bold text-blue-400">{role2Name}</span>
-                    </div>
+                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
                     <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
                   </div>
                 </div>

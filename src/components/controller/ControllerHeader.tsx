@@ -2,11 +2,11 @@ import { useTranslation } from "../../i18n/context";
 import React from 'react';
 import type { Character } from '../../types/game';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
-import { hapticSelection, hapticImpactLight, hapticImpactMedium } from '../../utils/haptics';
+import { hapticSelection, hapticImpactLight } from '../../utils/haptics';
 import { getOnboardingTipCopy } from '../../utils/onboardingTips';
 import { OnboardingTooltip } from '../ui/OnboardingTooltip';
-import { Icons as UiIcons } from '../ui/Icons';
 import { ControllerIcons as Icons } from './controllerIcons';
+import { ControllerToolbar } from './ControllerToolbar';
 
 interface ControllerHeaderProps {
   isKiller: boolean;
@@ -76,12 +76,8 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
               onPointerLeave={() => setIsPeekingCharacter(false)}
               onPointerCancel={() => setIsPeekingCharacter(false)}
               onContextMenu={(e) => e.preventDefault()}
-              className="relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-badge bg-background-main/90 border border-white/15 shrink-0 flex items-center justify-center overflow-visible cursor-pointer touch-manipulation"
+              className="relative w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-badge bg-background-main/90 border border-white/15 shrink-0 flex items-center justify-center overflow-hidden cursor-pointer touch-manipulation"
             >
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-              <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
               <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center bg-zinc-950">
                 {isPeekingCharacter && myCharacter ? (
                   <img
@@ -156,80 +152,15 @@ export const ControllerHeader: React.FC<ControllerHeaderProps> = ({
         </div>
       </div>
     </div>
-    <div className="flex items-center justify-end gap-1.5 shrink-0">
-      {/* Тумблер звука контроллера: Touch target ≥ 44×44px */}
-      <button
-        type="button"
-        onClick={onToggleLocalSfx}
-        aria-label={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOffMuted}
-        title={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOffMuted}
-        className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
-          isLocalSfxEnabled
-            ? 'neo-button-law text-blue-100'
-            : 'neo-button-secondary text-zinc-400 hover:text-zinc-200'
-        }`}
-      >
-        {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
-      </button>
-
-      {/* Кнопка ПРАВИЛА И РОЛИ (?) */}
-      <button
-        type="button"
-        onClick={() => {
-          hapticImpactLight();
-          onOpenRules();
-        }}
-        aria-label={g.rulesAndRoles}
-        title={g.rulesAndRoles}
-        className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-secondary text-zinc-100 flex items-center justify-center font-display font-bold text-base touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-      >
-        ?
-      </button>
-
-      {/* Кнопка БЛОКНОТ */}
-      <button
-        type="button"
-        onClick={() => {
-          hapticImpactLight();
-          onOpenNotebook();
-        }}
-        aria-label={g.notebook}
-        className="h-11 min-w-[44px] min-h-[44px] rounded-neo-control justify-center px-2.5 sm:px-3 neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-      >
-        <Icons.Notebook />
-        <span className="hidden sm:inline">{g.notebookCaps}</span>
-      </button>
-
-      {/* Кнопка [ ТВ ] для Хоста */}
-      {isHost && (
-        <button
-          type="button"
-          data-testid="host-tv-remote-btn"
-          onClick={() => {
-            hapticImpactMedium();
-            onOpenTvRemote();
-          }}
-          title={g.hostTvRemote}
-          className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-        >
-          <UiIcons.Tv className="w-4 h-4" />
-        </button>
-      )}
-
-      {/* Кнопка Выйти */}
-      {onExit && !isHost && (
-        <button
-          type="button"
-          onClick={() => {
-            hapticImpactLight();
-            onExit();
-          }}
-          className="h-11 min-w-[44px] min-h-[44px] px-2 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/40 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-        >
-          {g.exit}
-        </button>
-      )}
-    </div>
+    <ControllerToolbar
+      isLocalSfxEnabled={isLocalSfxEnabled}
+      onToggleLocalSfx={onToggleLocalSfx}
+      onOpenRules={onOpenRules}
+      onOpenNotebook={onOpenNotebook}
+      isHost={isHost}
+      onOpenTvRemote={onOpenTvRemote}
+      onExit={onExit}
+    />
     </div>
     {roleHoldTip.isVisible && (
       <OnboardingTooltip

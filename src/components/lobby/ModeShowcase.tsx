@@ -5,7 +5,6 @@ import { BiometricSlider } from "../BiometricSlider";
 import { Icons } from "../ui/Icons";
 import { Card } from "../ui/Card";
 import { useTranslation } from "../../i18n/context";
-import { ru } from "../../i18n/ru";
 
 export interface ModeShowcaseProps {
   title?: string;
@@ -58,9 +57,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   t,
 }) => {
   const { t: i18n } = useTranslation();
-  const menuTitle = title || t.menu.title || i18n?.menu?.title || ru.menu.title;
-  const tagline = t.menu.tagline || i18n?.menu?.tagline || ru.menu.tagline;
-  const tvMobileDesc = t.menu.tvMobileDesc || i18n?.menu?.tvMobileDesc || ru.menu.tvMobileDesc;
+  const m = { ...i18n.menu, ...t?.menu };
+  const menuTitle = title || m.title;
+  const tagline = m.tagline;
+  const tvMobileDesc = m.tvMobileDesc;
 
   return (
     <>
@@ -119,7 +119,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             >
               <Icons.User className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
               <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors mt-2">
-                {t.menu.soloCases || "Одиночные дела"}
+                {m.soloCases}
               </span>
             </Card>
 
@@ -131,7 +131,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             >
               <Icons.Users className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
               <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors mt-2">
-                {t.menu.localDuel || "На одном экране"}
+                {m.localDuel}
               </span>
             </Card>
 
@@ -142,13 +142,10 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
               className="col-span-2 min-h-[76px] sm:min-h-[88px] p-3 sm:p-3.5 flex items-center justify-between cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 h-compact:min-h-14 h-compact:p-2"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-rose-400 group-hover:text-rose-300 transition-colors shrink-0">
-                  <rect x="2" y="7" width="20" height="15" rx="2" ry="2" />
-                  <polyline points="17 2 12 7 7 2" />
-                </svg>
+                <Icons.Tv className="w-5 h-5 text-rose-400 group-hover:text-rose-300 transition-colors shrink-0" />
                 <div className="flex flex-col min-w-0">
                   <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors">
-                    {t.menu.tvMode || i18n.menu.tvMode}
+                    {m.tvMode}
                   </span>
                   <span className="text-xs text-zinc-400 mt-0.5 leading-snug">
                     {tvMobileDesc}
@@ -170,7 +167,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 <div className="flex items-center gap-2.5 min-w-0">
                   <Icons.Play className="w-4 h-4 text-blue-400 shrink-0" />
                   <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white group-hover:text-blue-200 transition-colors whitespace-normal leading-tight">
-                    {t.menu.resume || "Возобновить партию"}
+                    {m.resume}
                   </span>
                 </div>
                 <Icons.ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
@@ -182,8 +179,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 onTrigger={onQuickPlay}
                 onCancel={onCancelQuickPlay}
                 disabled={isCreating}
-                text={isCreating ? (t.menu.searching || "Поиск соперника...") : (t.menu.quickPlay || "Быстрая игра")}
-                price={250}
+                text={isCreating ? m.searching : m.quickPlay}
               />
             </div>
           </div>
@@ -202,7 +198,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
                 <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
               </svg>
               <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
-                {t.menu.tutorial || "Академия"}
+                {m.tutorial}
               </span>
             </Card>
 

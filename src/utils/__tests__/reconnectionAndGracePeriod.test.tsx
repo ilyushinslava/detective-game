@@ -286,7 +286,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
       const banner = screen.getByTestId("opponent-reconnecting-banner");
       expect(banner).toBeDefined();
       expect(screen.getByText(/ОЖИДАНИЕ ВОЗВРАЩЕНИЯ ИГРОКА|ОЖИДАНИЕ ВОЗВРАЩЕНИЯ СВЯЗНОГО/i)).toBeDefined();
-      expect(screen.getByText(/ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ЗАМОРОЖЕН/i)).toBeDefined();
+      expect(screen.getByText(/ПАУЗА СВЯЗИ — ТАЙМЕР ОСТАНОВЛЕН/i)).toBeDefined();
     });
 
     it("TvBoardView отображает оверлей паузы при disconnectedPlayer", () => {
@@ -299,7 +299,7 @@ describe("Reconnection & Grace Period (TASK-NET-003)", () => {
 
       const tvBanner = screen.getByTestId("tv-player-disconnected-banner");
       expect(tvBanner).toBeDefined();
-      expect(screen.getByText(/ВРЕМЕННАЯ ПАУЗА СВЯЗИ • ТАЙМЕР ХОДА ЗАМОРОЖЕН/i)).toBeDefined();
+      expect(screen.getByText(/ПАУЗА СВЯЗИ — ТАЙМЕР ОСТАНОВЛЕН/i)).toBeDefined();
       expect(screen.getByText(/ОЖИДАНИЕ ВОЗВРАЩЕНИЯ (ИГРОКА|СВЯЗНОГО) В СЕТЬ/i)).toBeDefined();
     });
   });

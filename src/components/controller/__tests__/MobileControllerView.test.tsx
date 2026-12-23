@@ -225,11 +225,10 @@ describe("MobileControllerView Component", () => {
       />
     );
 
-    expect(screen.getByRole("heading", { name: /ОЖИДАНИЕ/i })).toBeDefined();
-    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Ожидание соперника");
-    expect(screen.getByText(/ВАШЕ ДОСЬЕ/i)).toBeDefined();
-    expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
-    expect(screen.getByText(/Дождитесь своего хода/i)).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Сейчас ход другого игрока/i })).toBeDefined();
+    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Сейчас ход другого игрока");
+    expect(screen.getByText(/ВАША РОЛЬ/i)).toBeDefined();
+    expect(screen.getByText(/Следите за происходящим на телевизоре/i)).toBeDefined();
     // Action buttons must NOT be present on waiting screen
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
   });
@@ -419,9 +418,8 @@ describe("MobileControllerView Component", () => {
     fireEvent.pointerUp(row1Track, { pointerId: 1, clientX: 160, clientY: 24 });
 
     // Controller should instantly show waiting screen with live TV sync status
-    expect(screen.getByRole("heading", { name: /ОЖИДАНИЕ/i })).toBeDefined();
-    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Ожидание ТВ");
-    expect(screen.getByText("Сейчас ход другого игрока")).toBeDefined();
+    expect(screen.getByRole("heading", { name: /Отправка на ТВ/i })).toBeDefined();
+    expect(screen.getByTestId("controller-waiting-phase-badge").textContent).toContain("Отправка на ТВ");
     expect(screen.queryByText(/ДОСТУПНЫЕ ДЕЙСТВИЯ/i)).toBeNull();
   });
 

@@ -182,7 +182,7 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
       const { unmount } = render(<QrCameraScanner onScanSuccess={onScanSuccess} />);
 
       await waitFor(() => {
-        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("НАВЕДИТЕ КАМЕРУ НА QR-КОД");
       });
 
       // BarcodeDetector отключён ради стабильности на iOS Safari / Android WebView
@@ -207,7 +207,7 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
       // 2. Успешное сканирование останавливает камеру и вызывает onScanSuccess
       await waitFor(() => {
         expect(onDecoded).toBeTruthy();
-        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("НАВЕДИТЕ КАМЕРУ НА QR-КОД");
       });
       stopTrack.mockClear();
       mockStop.mockClear();
@@ -235,7 +235,7 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
 
       await waitFor(() => {
         expect(mockStart).toHaveBeenCalledTimes(1);
-        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("КАМЕРА АКТИВНА");
+        expect(screen.getByTestId("qr-scanner-status").textContent).toContain("НАВЕДИТЕ КАМЕРУ НА QR-КОД");
       });
       unmount();
     });

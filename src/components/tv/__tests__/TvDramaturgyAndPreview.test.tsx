@@ -42,7 +42,7 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
     });
 
     // В момент кульминации финальный экран ещё скрыт, видны прожектор и штамп
-    expect(screen.queryByText(/ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА/i)).toBeNull();
+    expect(screen.queryByText(/ИТОГИ ПАРТИИ/i)).toBeNull();
     expect(screen.getByTestId('tv-suspense-climax')).toBeDefined();
     expect(screen.getByTestId('tv-spotlight-beam')).toBeDefined();
     expect(screen.getByTestId('tv-climax-stamp').textContent).toBe('АРЕСТОВАН');
@@ -57,13 +57,13 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
     act(() => {
       vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS - 100);
     });
-    expect(screen.queryByText(/ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА/i)).toBeNull();
+    expect(screen.queryByText(/ИТОГИ ПАРТИИ/i)).toBeNull();
 
     // По истечении паузы саспенса открывается экран итога
     act(() => {
       vi.advanceTimersByTime(150);
     });
-    expect(screen.getByText(/ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА/i)).toBeDefined();
+    expect(screen.getByText(/ИТОГИ ПАРТИИ/i)).toBeDefined();
   });
 
   it('корректно сбрасывает таймер саспенса при размонтировании и при нажатии «Заново» (реванш)', () => {
@@ -84,7 +84,7 @@ describe('TV Dramaturgy (Suspense Climax) & Shift Preview Arrows', () => {
       rerender(<TvBoardView gameState={freshMatch} />);
     });
     expect(screen.queryByTestId('tv-suspense-climax')).toBeNull();
-    expect(screen.queryByText(/ПРОТОКОЛ ЗАКРЫТИЯ ДЕЛА/i)).toBeNull();
+    expect(screen.queryByText(/ИТОГИ ПАРТИИ/i)).toBeNull();
 
     // Запускаем кульминацию повторно и размонтируем до истечения таймера
     act(() => {

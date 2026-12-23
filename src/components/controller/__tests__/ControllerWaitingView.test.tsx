@@ -20,7 +20,7 @@ describe("ControllerWaitingView", () => {
     const { rerender } = render(view(["Предыдущий ход", "Проверка алиби"]));
     expect(screen.queryByText("Предыдущий ход")).toBeNull();
     expect(screen.getByText("Проверка алиби")).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: "Заметки" }));
+    fireEvent.click(screen.getByRole("button", { name: /Блокнот/i }));
     expect(open).toHaveBeenCalledWith(true);
     rerender(view([]));
     expect(screen.queryByText("Последнее событие")).toBeNull();
@@ -58,8 +58,8 @@ describe("ControllerWaitingView", () => {
     expect(root.className).toContain("overflow-hidden");
     expect(root.className).not.toContain("overflow-y-auto");
 
-    const waitingHint = screen.getByText(/Дождитесь своего хода/);
-    expect(waitingHint.closest("div")?.className).toContain("shrink-0");
+    const waitingHint = screen.getByText(/Следите за происходящим на телевизоре/);
+    expect(waitingHint.className).toContain("shrink-0");
 
     const neighborsHeading = screen.getByText("ВАШИ СОСЕДИ");
     const neighborsCard = neighborsHeading.closest("div")?.parentElement;

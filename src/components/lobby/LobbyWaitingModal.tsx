@@ -7,7 +7,6 @@ import { Icons } from "../ui/Icons";
 import { triggerHaptic } from "../../utils/haptics";
 import { soundManager } from "../../utils/audio";
 import { useTranslation } from "../../i18n/context";
-import { ru } from "../../i18n/ru";
 
 export interface LobbyWaitingModalProps {
   isOpen: boolean;
@@ -27,7 +26,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
   onCancel,
 }) => {
   const { t } = useTranslation();
-  const wm = t?.tables?.waitingModal ?? ru.tables.waitingModal;
+  const wm = t.tables.waitingModal;
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   if (!isOpen) return null;
@@ -142,10 +141,6 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
                 className="group flex flex-col items-center gap-2.5 w-full max-w-full min-h-[44px] rounded-neo-card cursor-pointer touch-manipulation focus:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 active:scale-[0.98] transition-transform"
               >
                 <div className="neo-dossier-folder neo-dossier-folder--law relative flex items-center justify-center gap-1.5 sm:gap-2 px-3.5 sm:px-4 py-3.5 group-hover:border-blue-400/70 transition-colors max-w-full w-full">
-                  <span className="neo-vf-corner neo-vf-tl" />
-                  <span className="neo-vf-corner neo-vf-tr" />
-                  <span className="neo-vf-corner neo-vf-bl" />
-                  <span className="neo-vf-corner neo-vf-br" />
                   {morseCode.split("").map((sym: string, i: number) => (
                     <div key={i} className="flex items-center justify-center shrink-0">
                       {sym === "." ? (

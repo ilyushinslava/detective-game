@@ -4,6 +4,7 @@ import { Icons } from "../ui/Icons";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { useAuthSafe } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
 
 export interface LobbyHeaderProps {
   title?: string;
@@ -23,13 +24,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
 }) => {
   const { isAnonymous } = useAuthSafe();
   const { t } = useTranslation();
-  const h = t?.lobbyHeader || {
-    profileTitle: "Профиль игрока",
-    openDevPanel: "Открыть Dev-панель",
-    settings: "Настройки",
-    signIn: "Войти",
-    defaultRank: "Стажёр",
-  };
+  const h = t?.lobbyHeader ?? ru.lobbyHeader;
 
   return (
     <header className="flex items-center justify-end shrink-0 py-1.5 xl:py-2.5 px-3 [@media(max-width:359px)]:px-2 sm:px-6 lg:px-10 border-b border-white/[0.06] w-full max-w-full bg-background-surface/95 sm:bg-zinc-950/40 sm:backdrop-blur-md z-30">
@@ -59,10 +54,10 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
                 )}
               </div>
               <div className="flex min-w-0 flex-1 flex-col leading-tight justify-center">
-                <span className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition truncate max-w-full sm:max-w-[148px]">
+                <span className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition whitespace-normal break-words leading-tight max-w-full sm:max-w-[168px]">
                   {profile.agentName || profile.nickname}
                 </span>
-                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase truncate">
+                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase whitespace-normal break-words leading-tight">
                   {profile.rank || h.defaultRank}
                 </span>
               </div>

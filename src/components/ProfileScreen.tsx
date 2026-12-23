@@ -339,7 +339,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 </button>
               </div>
               <span className="neo-agent-sticker absolute -bottom-1.5 -right-1.5 z-20">
-                {p.levelShort || 'УР.'} {profile.level || 1}
+                {p.levelShort} {profile.level || 1}
               </span>
             </div>
 
@@ -349,12 +349,6 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <span className="inline-flex items-center gap-1.5 text-zinc-300">
                   <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
                   {p.online}
-                </span>
-                <span
-                  data-testid="profile-storage-mode-badge"
-                  className="inline-flex items-center gap-1 font-bold uppercase text-blue-300"
-                >
-                  {isSupabaseConfigured ? (p.cloudProfile || 'Облачный профиль') : (p.localProfile || 'Локальный профиль')}
                 </span>
               </div>
 
@@ -430,7 +424,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               type="button"
               disabled={!profile.id}
               onClick={() => handleCopyUserId(profile.id)}
-              title={p.copyIdTitle || "Скопировать ID в буфер обмена"}
+              title={p.copyIdTitle}
               className="w-full min-h-[44px] inline-flex items-center justify-between gap-2 px-2 py-1.5 rounded-neo-control hover:bg-white/[0.06] active:scale-[0.99] text-zinc-400 hover:text-white transition-colors cursor-pointer touch-manipulation select-none"
             >
               <span className="inline-flex items-center gap-1.5 min-w-0 flex-1 overflow-hidden">
@@ -441,7 +435,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </span>
               <span className="inline-flex items-center gap-1 text-[11px] font-mono font-bold uppercase tracking-wider text-blue-300 shrink-0">
                 <ProfileIcons.Copy className="w-3.5 h-3.5 text-blue-400 shrink-0" />
-                <span className="hidden xs:inline">{p.copy || 'Копировать'}</span>
+                <span className="hidden xs:inline">{p.copy}</span>
               </span>
             </button>
           </div>
@@ -458,7 +452,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             </div>
             <div className="px-2.5 py-2 sm:px-4 border-r border-white/10">
               <div className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-400">
-                {p.coins || 'МОНЕТЫ'}
+                {p.coins}
               </div>
               <div className="text-base sm:text-xl font-display font-black text-amber-400 leading-tight mt-0.5 flex items-center gap-1 tabular-nums">
                 <ProfileIcons.Coin className="w-3.5 h-3.5 sm:w-4 sm:h-4 shrink-0" />
@@ -556,7 +550,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 }}
                 className="min-h-[44px] px-3 text-[11px] font-bold uppercase tracking-wider text-rose-400 border border-rose-500/25 bg-rose-950/15 hover:bg-rose-950/30 shrink-0"
               >
-                {p.deleteData || 'Удалить данные'}
+                {p.deleteData}
               </Button>
             </div>
           </div>
@@ -588,13 +582,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             setDeleteError(null);
           }
         }}
-        title={p.deleteAccountTitle || "Удаление аккаунта"}
+        title={p.deleteAccountTitle}
         variant="danger"
         maxWidth="max-w-sm"
       >
         <div className="flex flex-col gap-3 text-left">
           <p className="text-xs font-sans text-rose-200 leading-relaxed">
-            {p.deleteAccountConfirm || "Вы уверены? Аккаунт, рейтинг, статистика и все локальные ключи будут безвозвратно удалены."}
+            {p.deleteAccountConfirm}
           </p>
           {deleteError && (
             <p className="text-xs font-mono text-rose-400">{deleteError}</p>
@@ -611,7 +605,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               }}
               className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
             >
-              {p.cancel || 'Отмена'}
+              {p.cancel}
             </Button>
             <Button
               variant="danger"
@@ -626,16 +620,16 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   soundManager.play('confirm');
                   triggerHaptic('success');
                   setIsDeleteConfirmOpen(false);
-                  setToastMessage(p.accountDeleted || "Аккаунт и локальные данные удалены");
+                  setToastMessage(p.accountDeleted);
                 } else {
                   soundManager.play('error');
                   triggerHaptic('error');
-                  setDeleteError(res.error || p.deleteAccountError || "Не удалось удалить аккаунт");
+                  setDeleteError(res.error || p.deleteAccountError);
                 }
               }}
               className="flex-1 min-h-[44px] text-xs font-bold uppercase tracking-wider"
             >
-              {isDeletingAccount ? (p.deleting || "Удаление...") : (p.delete || "Удалить")}
+              {isDeletingAccount ? p.deleting : p.delete}
             </Button>
           </div>
         </div>
@@ -645,7 +639,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
       <Modal
         isOpen={isMatchHistoryOpen}
         onClose={() => setIsMatchHistoryOpen(false)}
-        title={p.recentMatches || "ПОСЛЕДНИЕ МАТЧИ"}
+        title={p.recentMatches}
         maxWidth="max-w-2xl"
         showCloseButton
         scrollable
@@ -665,7 +659,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                   disabled={claiming}
                   onClick={() => void claimMatch(match.matchId, match.seat.seatNo)}
                 >
-                  {p.claimGuestMatch} · {getModeLabel(match.mode)} · {new Date(match.finishedAt).toLocaleString(locale)}
+                  {p.claimGuestMatch} — {getModeLabel(match.mode)} ({new Date(match.finishedAt).toLocaleString(locale)})
                 </Button>
               ))}
               {claimFailed && <p role="status">{p.claimGuestMatchError}</p>}

@@ -170,7 +170,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                     <rect x="8" y="2" width="8" height="4" rx="1" ry="1" />
                   </svg>
                   <h3 className="text-sm font-black text-zinc-100 uppercase tracking-wider">
-                    {g.eventLog}{gameState.log.length})
+                    {g.eventLog(gameState.log.length)}
                   </h3>
                 </div>
                 <button

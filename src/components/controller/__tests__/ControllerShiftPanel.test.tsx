@@ -111,7 +111,7 @@ describe('ControllerShiftPanel — Манёвр', () => {
 
     expect(track.getAttribute('data-blocked')).toBe('true');
     expect(track.getAttribute('data-armed')).toBe('false');
-    expect(screen.getByTestId('shift-status-caption').textContent).toMatch(/Anti-Undo/i);
+    expect(screen.getByTestId('shift-status-caption').textContent).toMatch(/Обратный ход запрещён/i);
 
     fireEvent.pointerUp(track, { pointerId: 1, clientX: 60, clientY: 24 });
     expect(props.handleExecuteShift).not.toHaveBeenCalled();

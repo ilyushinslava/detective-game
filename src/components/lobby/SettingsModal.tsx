@@ -1,11 +1,11 @@
 import React, { useState } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
+import { Switch } from "../ui/Switch";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { useTranslation } from "../../i18n/context";
-import { ru } from "../../i18n/ru";
 import { useAuthSafe, clearLocalAppData } from "../../contexts/AuthContext";
 import { LoginModal } from "./LoginModal";
 import { FeedbackModal } from "../feedback/FeedbackModal";
@@ -20,8 +20,8 @@ export interface SettingsModalProps {
 
 export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
   const { t, lang, setLang } = useTranslation();
-  const s = { ...ru.settings, ...t?.settings };
-  const a = { ...ru.auth, ...t?.auth };
+  const s = t.settings;
+  const a = t.auth;
   const { isAnonymous, signOut } = useAuthSafe();
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isFeedbackModalOpen, setIsFeedbackModalOpen] = useState(false);
@@ -64,40 +64,15 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.sfx}</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.settings.sfxDesc}</span>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isSfxEnabled}
-                aria-label={t.settings.sfx}
-                onClick={() => {
+              <Switch
+                checked={isSfxEnabled}
+                ariaLabel={t.settings.sfx}
+                onChange={() => {
                   triggerHaptic("selection");
                   const enabled = soundManager.toggleSfx();
                   setIsSfxEnabled(enabled);
                 }}
-                className="min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-              >
-                <span
-                  data-checked={isSfxEnabled ? "true" : "false"}
-                  style={{
-                    backgroundColor: isSfxEnabled
-                      ? "rgb(var(--neo-law))"
-                      : "rgb(var(--neo-background-main) / 0.9)",
-                    borderColor: isSfxEnabled
-                      ? "rgb(var(--neo-accent-primary) / 0.75)"
-                      : "var(--neo-border-medium)",
-                    transform: "translateZ(0)",
-                  }}
-                  className="w-12 h-6 rounded-full px-1 flex items-center border transition-colors duration-200"
-                >
-                  <span
-                    style={{
-                      transform: isSfxEnabled ? "translate3d(24px, 0, 0)" : "translate3d(0, 0, 0)",
-                      backgroundColor: isSfxEnabled ? "var(--neo-text-white)" : "rgb(161 161 170)",
-                    }}
-                    className="w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)]"
-                  />
-                </span>
-              </button>
+              />
             </div>
 
             {/* Haptics */}
@@ -106,41 +81,16 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.haptics}</span>
                 <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.settings.hapticsDesc}</span>
               </div>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={isHapticsEnabled}
-                aria-label={t.settings.haptics}
-                onClick={() => {
+              <Switch
+                checked={isHapticsEnabled}
+                ariaLabel={t.settings.haptics}
+                onChange={() => {
                   const newVal = !isHapticsEnabled;
                   setIsHapticsEnabled(newVal);
                   setHapticsEnabled(newVal);
                   if (newVal) triggerHaptic("medium");
                 }}
-                className="min-w-[48px] min-h-[44px] -my-2 inline-flex items-center justify-end shrink-0 rounded-neo-control cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-              >
-                <span
-                  data-checked={isHapticsEnabled ? "true" : "false"}
-                  style={{
-                    backgroundColor: isHapticsEnabled
-                      ? "rgb(var(--neo-law))"
-                      : "rgb(var(--neo-background-main) / 0.9)",
-                    borderColor: isHapticsEnabled
-                      ? "rgb(var(--neo-accent-primary) / 0.75)"
-                      : "var(--neo-border-medium)",
-                    transform: "translateZ(0)",
-                  }}
-                  className="w-12 h-6 rounded-full px-1 flex items-center border transition-colors duration-200"
-                >
-                  <span
-                    style={{
-                      transform: isHapticsEnabled ? "translate3d(24px, 0, 0)" : "translate3d(0, 0, 0)",
-                      backgroundColor: isHapticsEnabled ? "var(--neo-text-white)" : "rgb(161 161 170)",
-                    }}
-                    className="w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)]"
-                  />
-                </span>
-              </button>
+              />
             </div>
 
             {/* Язык */}

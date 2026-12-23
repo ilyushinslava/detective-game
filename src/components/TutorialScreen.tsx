@@ -49,8 +49,8 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   onExit,
   onFinish,
 }) => {
-  const { lang } = useTranslation();
-  const isEn = lang === "en";
+  const { t, lang } = useTranslation();
+  const tr = t.tutorial;
   const stepsByModule = useMemo(() => getTutorialStepsConfig(lang), [lang]);
   const modulesList = useMemo(() => getTutorialModulesList(lang), [lang]);
   const outOfRangeHint = getOutOfRange3x3Hint(lang);
@@ -262,12 +262,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
     if (isModuleFinished || !currentStepConfig) return;
 
     if (isOppositeShift(gameState.lastShift, type, index, direction)) {
-      triggerCardError(
-        null,
-        isEn
-          ? "You cannot immediately shift the same line back."
-          : "Нельзя сразу сдвинуть ту же линию обратно."
-      );
+      triggerCardError(null, tr.cannotReverseShift);
       return;
     }
 
@@ -345,12 +340,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = exonerateFromHand(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(
-            selectedId,
-            isEn
-              ? "This card is not in the Operative's clue hand"
-              : "Эта карта отсутствует в руке улик Оперативника"
-          );
+          triggerCardError(selectedId, tr.cardNotInHand);
           return;
         }
         soundManager.play("radar");
@@ -388,12 +378,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       case "CLEANUP": {
         const next = cleanupDeadCharacters(gameState);
         if (next === gameState) {
-          triggerCardError(
-            null,
-            isEn
-              ? "There are no eliminated characters on the board to clean up"
-              : "На поле нет выбывших жителей для уплотнения"
-          );
+          triggerCardError(null, tr.noEliminatedToClean);
           return;
         }
         soundManager.play("slide");
@@ -408,12 +393,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
           next === gameState ||
           next.killerSecretId === gameState.killerSecretId
         ) {
-          triggerCardError(
-            null,
-            isEn
-              ? "No reserve masks available to escape"
-              : "В резерве нет доступных масок для побега"
-          );
+          triggerCardError(null, tr.noReserveMasks);
           return;
         }
         soundManager.play("disguise");
@@ -439,12 +419,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = fastDisguise(gameState, selectedId);
         if (next === gameState || next.killerSecretId !== selectedId) {
-          triggerCardError(
-            selectedId,
-            isEn
-              ? "Selected mask is not available in hand"
-              : "Выбранная маска недоступна в руке"
-          );
+          triggerCardError(selectedId, tr.maskUnavailable);
           return;
         }
         soundManager.play("disguise");
@@ -457,12 +432,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
         if (!selectedId) return;
         const next = swearInOfficer(gameState, selectedId);
         if (next === gameState) {
-          triggerCardError(
-            selectedId,
-            isEn
-              ? "Select an active patrol officer"
-              : "Выберите действующего патрульного офицера"
-          );
+          triggerCardError(selectedId, tr.selectActiveOfficer);
           return;
         }
         soundManager.play("patrol");
@@ -534,19 +504,19 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       const names = gameState.lastSpyInterrogation.raisedHandsPlayerNames;
       if (names.length > 0) {
         return {
-          text: isEn ? `3×3 Contact: ${names.join(", ")}` : `Контакт 3×3: ${names.join(", ")}`,
+          text: tr.radarContact(names.join(", ")),
           tone: "threat",
         };
       }
-      return { text: isEn ? "3×3 Radar: sector clear" : "Радар 3×3: сектор чист", tone: "law" };
+      return { text: tr.radarClear, tone: "law" };
     }
     if (gameState.lastInterrogation) {
       return gameState.lastInterrogation.isNear
-        ? { text: isEn ? "3×3 Radar: threat nearby" : "Радар 3×3: угроза рядом", tone: "threat" }
-        : { text: isEn ? "3×3 Radar: sector clear" : "Радар 3×3: сектор чист", tone: "law" };
+        ? { text: tr.radarThreat, tone: "threat" }
+        : { text: tr.radarClear, tone: "law" };
     }
     return { text: null, tone: null };
-  }, [gameState.lastInterrogation, gameState.lastSpyInterrogation, isEn]);
+  }, [gameState.lastInterrogation, gameState.lastSpyInterrogation, tr]);
 
   const radarTargetId = gameState.interrogationRadar?.targetId ?? null;
   const radarCellIds = useMemo(() => {
@@ -611,7 +581,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             clearErrorState();
             setCurrentModule("MENU");
           }}
-          aria-label={isEn ? "Back to Main Menu" : "В главное меню"}
+          aria-label={tr.backToMenu}
           className="!w-11 !h-11 !min-h-[44px] !p-0 shrink-0 touch-manipulation"
         >
           <Icons.ChevronLeft className="w-5 h-5" />
@@ -634,7 +604,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
             pill
             className="!text-[11px] px-2.5 py-1 whitespace-nowrap"
           >
-            {isEn ? `Step ${step}/${totalSteps}` : `Шаг ${step}/${totalSteps}`}
+            {tr.stepProgress(step, totalSteps)}
           </Badge>
         </div>
       </header>

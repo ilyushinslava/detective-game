@@ -11,6 +11,8 @@ import type { GameState } from "../../types/game";
 import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { Button } from "../ui/Button";
+import { Icons as UiIcons } from "../ui/Icons";
+import { NetworkStatusBanner } from "../ui/NetworkStatusBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
 import { getOnboardingTipCopy, useOnboardingTip } from "../../utils/onboardingTips";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
@@ -263,9 +265,8 @@ export const DuelScreen = ({
               {state.currentTurn === "DETECTIVE" ? g.investigatorSTurn : g.suspectSTurn}
             </span>
           </div>
-          <div className="flex items-center gap-2 text-[11px] lg:text-sm font-mono text-zinc-400 mt-1">
+          <div className="flex items-center gap-3 text-[11px] lg:text-sm font-mono text-zinc-400 mt-1">
             <span className="text-blue-300">{g.inv} {state.penalties.DETECTIVE}</span>
-            <span>|</span>
             <span className="text-rose-300">{g.sus} {state.penalties.KILLER}</span>
           </div>
         </div>
@@ -274,43 +275,18 @@ export const DuelScreen = ({
       </header>
 
       {/* Статус соединения: разделяем «нет сети у вас» и «соперник отключился» */}
-      {isOnline && (isLocalOffline || isLocalReconnecting || localReconnectExhausted) ? (
-        <div
-          role="status"
-          data-testid="duel-local-network-banner"
-          className="w-full max-w-xl lg:max-w-3xl mx-auto mt-1 rounded-neo-control bg-background-surface border border-dashed border-rose-500/55 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 px-2.5 flex flex-wrap justify-center items-center gap-2 z-20 shrink-0"
-        >
-          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-          <span>
-            {isLocalOffline
-              ? g.yourDeviceIsOffline
-              : isLocalReconnecting
-                ? g.serverConnectionLostReconnecting
-                : g.disconnectedFromServer}
-          </span>
-          {onReconnect && (
-            <button
-              type="button"
-              onClick={onReconnect}
-              className="min-h-[36px] px-3 py-1 rounded-neo-control border border-blue-500/60 bg-blue-600/20 hover:bg-blue-600/35 text-blue-100 text-[11px] font-mono font-bold uppercase tracking-wider transition-colors cursor-pointer touch-manipulation"
-            >
-              {g.reconnect}
-            </button>
-          )}
-        </div>
-      ) : isOnline && (isOpponentConnected === false || Boolean(opponentDisconnectedNotice)) && (
-        <div
-          role="status"
-          data-testid="duel-opponent-disconnect-banner"
-          className="w-full max-w-xl lg:max-w-3xl mx-auto mt-1 rounded-neo-control bg-background-surface border border-dashed border-rose-500/45 text-rose-200 text-[11px] font-mono font-bold uppercase tracking-wider py-1 px-2.5 flex justify-center items-center gap-2 z-20 shrink-0"
-        >
-          <span className="w-2 h-2 rounded-full bg-rose-500 shrink-0" />
-          <span>
-            {typeof opponentDisconnectedNotice === "string"
-              ? opponentDisconnectedNotice
-              : g.waitingForOpponentToReconnect}
-          </span>
-        </div>
+      {isOnline && (
+        <NetworkStatusBanner
+          isLocalOffline={isLocalOffline}
+          isLocalReconnecting={isLocalReconnecting}
+          localReconnectExhausted={localReconnectExhausted}
+          isOpponentConnected={isOpponentConnected}
+          opponentDisconnectedNotice={opponentDisconnectedNotice}
+          onReconnect={onReconnect}
+          localTestId="duel-local-network-banner"
+          opponentTestId="duel-opponent-disconnect-banner"
+          className="w-full max-w-xl lg:max-w-3xl mx-auto mt-1 rounded-neo-control border"
+        />
       )}
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
@@ -344,7 +320,7 @@ export const DuelScreen = ({
                 })}
               </div>
               <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
-                ({maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0)} {g.leftLabel}
+                ({g.leftLabel(maxAcc - (state.accusedTargets?.DETECTIVE?.length || 0))})
               </span>
             </div>
 
@@ -367,7 +343,7 @@ export const DuelScreen = ({
                 })}
               </div>
               <span className="text-zinc-300 text-[11px] lg:text-sm whitespace-normal sm:whitespace-nowrap tabular-nums">
-                ({maxAcc - (state.accusedTargets?.KILLER?.length || 0)} {g.leftLabel}
+                ({g.leftLabel(maxAcc - (state.accusedTargets?.KILLER?.length || 0))})
               </span>
             </div>
           </div>
@@ -375,7 +351,7 @@ export const DuelScreen = ({
           {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
           <div className="mt-0.5 pt-2 neo-dossier-perforation flex items-center justify-between text-[11px] lg:text-sm">
             {lastAccusation ? (
-              <div className="w-full flex flex-wrap items-center gap-x-1.5 gap-y-1 font-mono min-w-0 sm:justify-between">
+              <div className="w-full flex flex-wrap items-center gap-x-2 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
                   <span className="text-zinc-400 text-[11px] whitespace-normal sm:whitespace-nowrap">{g.accusationCaps}</span>
                   <span
@@ -389,13 +365,9 @@ export const DuelScreen = ({
                   </span>
                 </div>
 
-                <span className="text-zinc-500 shrink-0">➔</span>
-
                 <div className="break-words leading-tight font-bold text-zinc-100 min-w-0">
                   {lastAccusation.targetName}
                 </div>
-
-                <span className="text-zinc-500 shrink-0">➔</span>
 
                 <span
                   className={`max-w-full font-black px-1.5 py-0.5 rounded text-[11px] uppercase tracking-wider ${
@@ -409,7 +381,7 @@ export const DuelScreen = ({
               </div>
             ) : (
               <div className="w-full text-center text-zinc-300 font-mono text-[11px] lg:text-sm uppercase tracking-wider">
-                {g.noAccusationsYet} {maxAcc} {g.attemptsAvailable}
+                {g.noAccusationsYet(maxAcc)}
               </div>
             )}
           </div>
@@ -524,7 +496,13 @@ export const DuelScreen = ({
                   : "bg-background-panel border-white/20 text-zinc-200"
               }`}
             >
-              {state.winner === "DRAW" ? "=" : "VS"}
+              {state.winner === "DRAW" ? (
+                "="
+              ) : state.winner === "KILLER" ? (
+                <UiIcons.Crosshair className="w-6 h-6" />
+              ) : (
+                <UiIcons.Trophy className="w-6 h-6" />
+              )}
             </div>
 
             <h2 className="text-lg font-black uppercase tracking-widest text-zinc-100 mb-1">

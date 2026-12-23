@@ -3,54 +3,8 @@ import { activeGateway, subscribeGateway } from "../../config/gatewaySession";
 import React, { useSyncExternalStore, useState, useRef, useEffect } from "react";
 import { Button } from "../ui/Button";
 import { Badge } from "../ui/Badge";
+import { Icons } from "../ui/Icons";
 import { useTranslation } from "../../i18n/context";
-
-const Icons = {
-  ChevronLeft: () => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-4 h-4">
-      <path d="M15 18l-6-6 6-6" />
-    </svg>
-  ),
-  ChevronDown: ({ className = "" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={`w-3.5 h-3.5 shrink-0 ${className}`}>
-      <path d="M6 9l6 6 6-6" />
-    </svg>
-  ),
-  Filter: ({ className = "" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={`w-3.5 h-3.5 shrink-0 ${className}`}>
-      <polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3" />
-    </svg>
-  ),
-  Lock: ({ className = "w-3.5 h-3.5 text-zinc-400" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={className}>
-      <rect x="3" y="11" width="18" height="11" rx="2" ry="2" />
-      <path d="M7 11V7a5 5 0 0 1 10 0v4" />
-    </svg>
-  ),
-  Globe: ({ className = "w-3.5 h-3.5 text-zinc-400" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className={className}>
-      <circle cx="12" cy="12" r="10" />
-      <line x1="2" y1="12" x2="22" y2="12" />
-      <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1 4-10z" />
-    </svg>
-  ),
-  Radar: ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
-      <circle cx="12" cy="12" r="9" opacity="0.3" strokeDasharray="2 2" />
-      <circle cx="12" cy="12" r="5" opacity="0.6" />
-      <circle cx="12" cy="12" r="1.5" fill="currentColor" />
-      <path d="M12 2v3m0 14v3M2 12h3m14 0h3" strokeLinecap="round" />
-    </svg>
-  ),
-  Users: ({ className = "w-3.5 h-3.5" }: { className?: string }) => (
-    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className={className}>
-      <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2" />
-      <circle cx="9" cy="7" r="4" />
-      <path d="M23 21v-2a4 4 0 0 0-3-3.87" />
-      <path d="M16 3.13a4 4 0 0 1 0 7.75" />
-    </svg>
-  ),
-};
 
 export type NetworkTab = "TABLES" | "FRIENDS";
 
@@ -130,7 +84,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 className="min-h-11 min-w-11 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-neo-card-compact"
                 title={tb.backToMenu}
               >
-                <Icons.ChevronLeft />
+                <Icons.ChevronLeft className="w-4 h-4" />
                 <span className={gateway ? "hidden lg:inline" : "hidden md:inline"}>{tb.menu}</span>
               </Button>
             )}

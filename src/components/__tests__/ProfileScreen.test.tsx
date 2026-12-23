@@ -145,9 +145,7 @@ describe("ProfileScreen", () => {
     render(<ProfileScreen profile={defaultProfile} onUpdateProfile={vi.fn()} />);
 
     expect(screen.getByText("СОХРАНЕНИЕ ПРОГРЕССА")).toBeDefined();
-    expect(screen.getByTestId("profile-storage-mode-badge").textContent).toMatch(
-      /Локальный профиль|Облачный профиль/
-    );
+    expect(screen.queryByTestId("profile-storage-mode-badge")).toBeNull();
     expect(
       screen.getByText(/Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты/i)
     ).toBeDefined();

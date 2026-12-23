@@ -39,8 +39,10 @@ vi.mock("../../i18n/context", async () => {
   return {
     useTranslation: () => ({
       t: {
+        ...ru,
         gameplay: ru.gameplay,
         settings: {
+          ...ru.settings,
           title: "SETTINGS",
           sfx: "SFX",
           sfxDesc: "Sound effects",
@@ -170,12 +172,12 @@ describe("SettingsModal (MainMenu)", () => {
     fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
 
     fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
-    expect(screen.getByText("Очистить кэш и профиль?")).toBeDefined();
+    expect(screen.getByText("Очистить данные на устройстве?")).toBeDefined();
 
     const resetButtons = screen.getAllByRole("button", { name: "Сбросить" });
     fireEvent.click(resetButtons[resetButtons.length - 1]);
     expect(localStorage.getItem("noir_recovery_key")).toBeNull();
-    expect(screen.getByText("Кэш и данные очищены")).toBeDefined();
+    expect(screen.getByText("Данные на устройстве очищены")).toBeDefined();
   });
 
   it("открывает FeedbackModal поверх SettingsModal через portal и закрывает по Escape только FeedbackModal", async () => {

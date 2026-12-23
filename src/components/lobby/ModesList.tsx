@@ -77,13 +77,10 @@ export const ModesList: React.FC<ModesListProps> = ({
                     ) : (
                       <span />
                     )}
-                    <span className="px-3.5 py-1.5 rounded-xl neo-button-primary text-[11px] font-mono font-bold tracking-wider transition-colors flex items-center gap-1.5 shrink-0">
-                      <span>{t.modesList.select}</span>
-                      <span className="text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-transform">➔</span>
-                    </span>
+                    <Icons.ChevronRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color] shrink-0" />
                   </div>
 
-                  <div className="relative z-10 mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-dashed border-white/15">
+                  <div className="relative z-10 mt-2 sm:mt-3 pt-1.5 sm:pt-2 border-t border-white/10">
                     <h3 className="font-display font-black text-base sm:text-lg text-zinc-100 uppercase tracking-wide whitespace-normal leading-tight group-hover:text-white transition-colors">
                       {mode.title}
                     </h3>

@@ -7,10 +7,10 @@ import { CharacterCard } from "../CharacterCard";
 import { ThinkingBanner } from "../ui/ThinkingBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
 import { getOnboardingTipCopy, useOnboardingTip } from "../../utils/onboardingTips";
-import { hapticSelection, hapticImpactLight, hapticImpactMedium } from "../../utils/haptics";
+import { hapticSelection, hapticImpactLight } from "../../utils/haptics";
 import { ControllerIcons } from "./controllerIcons";
+import { ControllerToolbar } from "./ControllerToolbar";
 import { DetectiveNotebookModal } from "./DetectiveNotebookModal";
-import { Icons as UiIcons } from "../ui/Icons";
 
 interface ControllerWaitingViewProps {
   isKiller: boolean;
@@ -112,67 +112,15 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
             {isReconnecting ? g.reconnectingCaps : g.connectedToTvCaps}
           </span>
         </div>
-        <div className="flex items-center gap-1.5 shrink-0">
-          {/* Тумблер звука */}
-          {onToggleLocalSfx && (
-            <button
-              type="button"
-              onClick={onToggleLocalSfx}
-              aria-label={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
-              title={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
-              className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
-                isLocalSfxEnabled
-                  ? 'neo-button-law text-blue-100'
-                  : 'neo-button-secondary text-zinc-400 hover:text-zinc-200'
-              }`}
-            >
-              {isLocalSfxEnabled ? <UiIcons.VolumeOn className="w-4 h-4" /> : <UiIcons.VolumeOff className="w-4 h-4" />}
-            </button>
-          )}
-
-          {/* Блокнот */}
-          <button
-            type="button"
-            onClick={() => {
-              hapticImpactLight();
-              setIsNotebookOpen(true);
-            }}
-            className="h-11 min-w-[44px] min-h-[44px] px-2.5 sm:px-3 rounded-neo-control neo-btn neo-button-secondary text-xs font-sans font-bold uppercase tracking-wider text-zinc-100 flex items-center justify-center gap-1.5 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-          >
-            <ControllerIcons.Notebook />
-            <span className="hidden xs:inline sm:inline">{g.notebookCaps}</span>
-          </button>
-
-          {/* ТВ Пульт Хоста */}
-          {isHost && onOpenTvRemote && (
-            <button
-              type="button"
-              data-testid="host-tv-remote-btn"
-              onClick={() => {
-                hapticImpactMedium();
-                onOpenTvRemote();
-              }}
-              title={g.hostTvRemote}
-              className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-            >
-              <UiIcons.Tv className="w-4 h-4" />
-            </button>
-          )}
-
-          {/* Выйти */}
-          {onExit && !isHost && (
-            <button
-              type="button"
-              onClick={() => {
-                hapticImpactLight();
-                onExit();
-              }}
-              className="h-11 min-w-[44px] min-h-[44px] px-2.5 text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 hover:text-white transition-colors active:scale-95 cursor-pointer flex items-center justify-center rounded-neo-control hover:bg-zinc-900/60 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-            >
-              {g.exit}
-            </button>
-          )}
-        </div>
+        <ControllerToolbar
+          isLocalSfxEnabled={isLocalSfxEnabled}
+          onToggleLocalSfx={onToggleLocalSfx}
+          onOpenNotebook={() => setIsNotebookOpen(true)}
+          isHost={isHost}
+          onOpenTvRemote={onOpenTvRemote}
+          onExit={onExit}
+          showNotebookLabelOnXs
+        />
       </div>
 
       {/* Центральный блок: Тактический радар ожидания */}
@@ -212,76 +160,34 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           </div>
         </div>
 
-        <h2 className="font-display text-xl h-compact:text-lg sm:text-2xl font-black uppercase tracking-wider text-white mb-1 shrink-0">
-          {activeAIThinking ? g.opponentTurnCaps : g.waiting}
+        <h2
+          data-testid="controller-waiting-phase-badge"
+          aria-live="polite"
+          className="font-display text-xl h-compact:text-lg sm:text-2xl font-black uppercase tracking-wider text-white mb-1.5 shrink-0"
+        >
+          {activeAIThinking
+            ? g.opponentTurnCaps
+            : isAwaitingTvSync
+              ? g.sendingWaitingForTv
+              : g.anotherPlayerSTurn}
         </h2>
 
-        {/* Бейдж фазы / статуса отправки на ТВ */}
-        <div
-          data-testid="controller-waiting-phase-badge"
-          role="status"
-          aria-live="polite"
-          className={`inline-flex items-center gap-1.5 px-2.5 py-0.5 mb-1.5 rounded-full border text-[11px] font-mono font-bold uppercase tracking-wider shrink-0 ${
-            isAwaitingTvSync
-              ? "bg-blue-950/90 border-blue-400/70 text-blue-100"
-              : "bg-background-panel/90 border-white/15 text-zinc-300"
-          }`}
-        >
-          <span
-            aria-hidden="true"
-            className={`size-1.5 rounded-full shrink-0 ${
-              isAwaitingTvSync
-                ? "bg-blue-400 animate-pulse"
-                : isKiller
-                  ? "bg-rose-400"
-                  : "bg-blue-400"
-            }`}
-          />
-          <span>
-            {isAwaitingTvSync
-              ? g.sendingWaitingForTv
-              : g.waitingForOpponent}
-          </span>
-        </div>
-
         {activeAIThinking ? (
-          <div className="w-full my-2">
+          <div className="w-full my-1.5">
             <ThinkingBanner label={g.analyzing} />
           </div>
         ) : (
-          <div
-            className={`neo-clearance-tag ${
-              isKiller ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"
-            } mb-2 shrink-0`}
-          >
-            <div aria-hidden="true" className="neo-clearance-spine" />
-            <div className="relative z-10 px-3.5 py-1.5 flex items-center justify-center">
-              <span className="font-display text-xs font-bold text-zinc-100 uppercase tracking-wider">
-                {g.anotherPlayerSTurn}
-              </span>
-            </div>
-          </div>
+          <p className="text-xs text-zinc-300 leading-snug max-w-xs mb-2.5 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
+            {g.watchTheTvForUpdates}
+          </p>
         )}
 
-        <p className="text-[11px] sm:text-xs text-zinc-300 leading-snug max-w-xs mb-2 h-compact:mb-1.5 sm:mb-3 font-sans shrink-0">
-          {activeAIThinking
-            ? g.theAiIsChoosingTheBestMoves
-            : g.watchTheTvForUpdates}
-        </p>
-
         {lastEvent && (
-          <section aria-label={g.latestEvent} className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2 text-left">
+          <section aria-label={g.latestEvent} className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2.5 text-left">
             <div className="min-w-0 flex-1">
               <h3 className="text-[11px] font-display uppercase tracking-widest text-zinc-400">{g.latestEvent}</h3>
               <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto">{localizeEvent(lastEvent, g)}</p>
             </div>
-            <button
-              type="button"
-              onClick={() => { hapticImpactLight(); setIsNotebookOpen(true); }}
-              className="min-h-[44px] min-w-[44px] rounded-neo-control neo-btn neo-button-secondary px-3 text-xs font-display uppercase tracking-wider text-zinc-100 font-bold touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
-            >
-              {g.notes}
-            </button>
           </section>
         )}
 
@@ -327,12 +233,8 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 onPointerLeave={() => setIsPeeking(false)}
                 onPointerCancel={() => setIsPeeking(false)}
                 title={g.holdToView}
-                className="relative w-11 h-11 rounded-md border border-white/15 bg-zinc-950 shrink-0 flex items-center justify-center overflow-visible cursor-pointer"
+                className="relative w-11 h-11 rounded-md border border-white/15 bg-zinc-950 shrink-0 flex items-center justify-center overflow-hidden cursor-pointer"
               >
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-                <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
                 <div className="w-full h-full rounded-md overflow-hidden flex items-center justify-center">
                   {isPeeking && myCharacter ? (
                     <CharacterCard
@@ -437,11 +339,6 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           </div>
         )}
       </motion.div>
-
-      <div className="pt-1 text-[11px] font-sans text-zinc-300 uppercase tracking-normal sm:tracking-wider font-semibold leading-tight flex items-center justify-center gap-1.5 sm:gap-2 relative z-10 shrink-0 max-w-full">
-        <span className={`h-1.5 w-1.5 rounded-full shrink-0 ${isKiller ? "bg-rose-400" : "bg-blue-400"}`} />
-        <span>{g.waitForYourTurnWatchTheTv}</span>
-      </div>
 
       <DetectiveNotebookModal
         isOpen={isNotebookOpen}

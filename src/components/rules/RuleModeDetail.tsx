@@ -29,10 +29,6 @@ export const RuleModeDetail: React.FC<RuleModeDetailProps> = ({
         className={`relative w-full h-[100px] sm:h-[130px] rounded-neo-panel overflow-hidden mb-3.5 shrink-0 border ${currentMode.borderColor || "border-white/15"} border-t-white/35 shadow-xl cursor-pointer group select-none bg-background-main bg-gradient-to-r ${currentMode.bannerGradient || "from-blue-950 via-background-surface/70 to-transparent"}`}
         title={r.openImage}
       >
-        <span className="neo-vf-corner neo-vf-tl" />
-        <span className="neo-vf-corner neo-vf-tr" />
-        <span className="neo-vf-corner neo-vf-bl" />
-        <span className="neo-vf-corner neo-vf-br" />
         {bannerSrc && (
           <img
             src={bannerSrc}

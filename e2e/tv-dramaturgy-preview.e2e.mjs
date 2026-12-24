@@ -21,11 +21,11 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
 
-    await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+    await tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" }).click();
     await tv.getByRole("button", { name: /4 ЦЕЛИ/ }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
 
-    await expect(tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ })).toBeVisible();
+    await expect(tv.getByRole("button", { name: /ПАУЗА/ })).toBeVisible();
     await expect(phone.getByRole("button", { name: "Маневр", exact: true })).toBeVisible();
 
     // 1. Выбор ряда #1 на смартфоне (дорожка 0) -> на ТВ подсвечена линия и видны левая/правая стрелки по краям

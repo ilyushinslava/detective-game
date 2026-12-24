@@ -76,7 +76,7 @@ async function createAndJoin(host, guest, mode = "MANIAC_VS_OPERATIVE") {
   await host.page.getByRole("button", { name: "Создать", exact: true }).click();
   await expect(host.page.getByText(/открытый стол.*вход без пароля/i)).toBeVisible();
   await openTables(guest, true);
-  await guest.page.getByRole("button", { name: "Войти ➔", exact: true }).click();
+  await guest.page.getByRole("button", { name: "Войти", exact: true }).click();
   await expect.poll(() => guest.room).toBe(host.room);
 }
 
@@ -116,7 +116,7 @@ test("Приватный стол отклоняет неверный Морзе
 
     await openTables(guest, true);
     await guest.page.getByRole("button", { name: /^Приватные(?:\s|$)/ }).click();
-    await guest.page.getByRole("button", { name: "Ввести код ➔" }).click();
+    await guest.page.getByRole("button", { name: "Ввести код" }).click();
 
     await guest.page.setViewportSize(mobileViewports[1]);
     const wrongCode = (code[0] === "." ? "-" : ".") + code.slice(1);
@@ -409,9 +409,9 @@ test("Список столов показывает сетевой сбой и 
     await openTables(host, false);
     await host.page.getByRole("button", { name: /Создать партию/ }).click();
     await host.page.getByRole("button", { name: "Создать", exact: true }).click();
-    await expect(guest.page.getByRole("button", { name: "Войти ➔", exact: true })).toBeVisible();
+    await expect(guest.page.getByRole("button", { name: "Войти", exact: true })).toBeVisible();
     await expect(empty).toBeHidden();
-    await host.page.getByRole("button", { name: "Прервать операцию" }).click();
+    await host.page.getByRole("button", { name: "Отмена" }).click();
     await expect(empty).toBeVisible();
   } finally {
     await Promise.all([guest.context.close(), host?.context.close()]);
@@ -509,7 +509,7 @@ test("Обычный сетевой матч: итоги без прокрутк
         for (const block of [
           panel.getByRole("heading"),
           panel.getByText(/ВАША ПОБЕДА|ВАШЕ ПОРАЖЕНИЕ/, { exact: true }),
-          panel.getByText(/Время операции/i),
+          panel.getByText(/Время:/i),
           cards.nth(0),
           cards.nth(1),
         ]) await expectInSafeArea(block);
@@ -586,7 +586,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await tv.bringToFront();
       await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
       await expect.poll(() => phones.map((phone) => latestState(phone)?.status)).toEqual(["PLAYING", "PLAYING"]);
-      const pause = tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ });
+      const pause = tv.getByRole("button", { name: /ПАУЗА/ });
       await expect(pause).toBeFocused();
       const previousMatchId = recovery(phones[0]).matchId;
 
@@ -664,7 +664,7 @@ test("TV Party сохраняет Safe Area при смене хода и раз
         await expect(active.page.getByTestId("controller-waiting")).toHaveCount(0);
         await expectInSafeArea(active.page.getByRole("button", { name: "Маневр", exact: true }));
         await expect(waiting.page.getByRole("button", { name: "Маневр", exact: true })).toHaveCount(0);
-        await expectInSafeArea(waiting.page.getByText(/Дождитесь своего хода/));
+        await expectInSafeArea(waiting.page.getByText(/Следите за происходящим на телевизоре/));
         await expectNoOverflow(waiting.page.getByTestId("controller-waiting"));
       }
 
@@ -708,8 +708,10 @@ test("Очная ставка: вопрос, часы и шторка Pass & Pla
     await ask.click();
     await page.getByText("Это женщина?", { exact: true }).click();
     await page.getByRole("button", { name: "Подтвердить вопрос" }).click();
-    await expect(page.getByText("Ход: Подозреваемый")).toBeVisible();
+    await expect(curtain).toBeVisible();
+    await page.keyboard.press("Enter");
     await expect(curtain).toHaveCount(0);
+    await expect(page.getByText("Ход: Подозреваемый")).toBeVisible();
     await expect(clock).toHaveText(/^(29|30)s$/);
     await expect(ask).toBeEnabled();
     await page.getByRole("button", { name: "Меню", exact: true }).click();
@@ -731,7 +733,7 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
     const tv = await tvContext.newPage();
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     phone = await openPlayer(browser, baseURL, true, room);
-    await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+    await tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" }).click();
     const start = tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" });
     await expect(start).toBeEnabled();
     // В ТВ-лобби скрытый режим задаём штатным действием комнаты.
@@ -743,7 +745,7 @@ test("Очная ставка: пауза ТВ и обвинение с пуль
 
     const pauseState = () => phone.packets.findLast(({ type }) => type === "TV_PAUSE_CHANGED")?.isPaused;
     const timerMs = (event) => phone.packets.findLast(({ type }) => type === event)?.remainingMs;
-    await expect(tv.getByRole("button", { name: /меню паузы/i })).toBeVisible();
+    await expect(tv.getByRole("button", { name: /пауза/i })).toBeVisible();
     const tvResume = tv.getByRole("button", { name: "ПРОДОЛЖИТЬ", exact: true });
     // Пауза и продолжение — разные команды даже в пределах окна дедупликации 250 мс.
     await send({ page: tv }, { type: "TV_TOGGLE_PAUSE", actionId: randomUUID() });
@@ -828,7 +830,7 @@ test("Итоги TV Party на телефонах помещаются на че
           await expectInSafeArea(page.getByTestId("controller-locator"));
           await expectInSafeArea(page.getByRole("button", { name: "Маневр", exact: true }));
         } else {
-          await expectInSafeArea(page.getByText(/Дождитесь своего хода/));
+          await expectInSafeArea(page.getByText(/Следите за происходящим на телевизоре/));
         }
         await expectNoDocumentScroll(page);
       }
@@ -898,9 +900,9 @@ test("F5 возвращает хоста в лобби и обоих игрок�
     await host.page.getByRole("button", { name: "Создать", exact: true }).click();
     await expect.poll(() => host.packets.some(p => p.type === "ROOM_STATUS")).toBe(true);
     await reload(host, "WAITING");
-    await expect(host.page.getByRole("button", { name: "Прервать операцию" })).toBeVisible();
+    await expect(host.page.getByRole("button", { name: "Отмена" })).toBeVisible();
     await openTables(guest, true);
-    await guest.page.getByRole("button", { name: "Войти ➔", exact: true }).click();
+    await guest.page.getByRole("button", { name: "Войти", exact: true }).click();
     await ready(players);
     for (const player of players) {
       const { matchId, seatNo } = recovery(player);
@@ -921,7 +923,7 @@ test("F5 после выхода из лобби открывает главно
     await host.page.getByRole("button", { name: "Создать", exact: true }).click();
     const saved = () => host.page.evaluate(() => Boolean(sessionStorage.getItem("mp_session")));
     await expect.poll(saved).toBe(true);
-    await host.page.getByRole("button", { name: "Прервать операцию" }).click();
+    await host.page.getByRole("button", { name: "Отмена" }).click();
     expect(await saved()).toBe(false);
     await host.page.reload();
     await host.page.getByText("Нажмите в любом месте", { exact: true }).click();

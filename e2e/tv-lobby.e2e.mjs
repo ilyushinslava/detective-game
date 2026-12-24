@@ -47,7 +47,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       });
 
       const start = tv.locator("[data-tv-start-btn]");
-      const count = (n) => expect(tv.getByText(`ИГРОКИ В СЕТИ (${n})`, { exact: true })).toBeVisible();
+      const count = (n) => expect(tv.getByText(`ИГРОКИ (${n})`, { exact: true })).toBeVisible();
       const frame = async (name, label, enabled = false) => {
         await expect(start).toContainText(label);
         if (enabled) await expect(start).toBeEnabled();
@@ -121,7 +121,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       }
       await expect(tv.locator('picture img[src*="splash-bg"]')).toHaveCount(0);
       const twoPhones = tv.getByRole("button", { name: "2+ ТЕЛЕФОНА" });
-      const passAndPlay = tv.getByRole("button", { name: "PASS & PLAY" });
+      const passAndPlay = tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" });
       await expect(twoPhones).toBeFocused();
       await expect(twoPhones).toHaveCSS("outline-style", "solid");
       await count(0);
@@ -190,7 +190,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       await tv.keyboard.press("ArrowDown");
       await expect(start).toBeFocused();
       await tv.keyboard.press("Enter");
-      await expect(tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ })).toBeVisible({ timeout: 15_000 });
+      await expect(tv.getByRole("button", { name: /ПАУЗА/ })).toBeVisible({ timeout: 15_000 });
     } finally {
       await Promise.all(contexts.map((context) => context.close()));
     }
@@ -212,7 +212,7 @@ test("TV Party сохраняет приглашение при обрыве и 
     }
     const [tv, host, guest] = await Promise.all(contexts.map((context) => context.newPage()));
     const phoneUrl = `./?clientType=CONTROLLER&room=${room}`;
-    const count = (n) => expect(tv.getByText(`ИГРОКИ В СЕТИ (${n})`, { exact: true })).toBeVisible();
+    const count = (n) => expect(tv.getByText(`ИГРОКИ (${n})`, { exact: true })).toBeVisible();
     const leave = (phone) => phone.getByRole("button", { name: "ПОКИНУТЬ ЛОББИ" });
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     const code = tv.getByRole("img", { name: /^[.-]{7}$/ });
@@ -307,7 +307,8 @@ test("TV Party принимает команду реванша только о�
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await expect(tv.getByRole("img", { name: /^[.-]{7}$/ })).toBeVisible();
     for (const phone of phones) await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
-    await expect(tv.getByText("ИГРОКИ В СЕТИ (2)", { exact: true })).toBeVisible();
+    await expect(tv.getByText("ИГРОКИ (2)", { exact: true })).toBeVisible();
+    await send(tv, { type: "CHANGE_SETTINGS", payload: { mode: "LINE_UP" } });
     for (const phone of phones) await phone.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
     await expect.poll(() => observed.map((packets) => matchIds(packets).length)).toEqual([1, 1]);
@@ -319,6 +320,15 @@ test("TV Party принимает команду реванша только о�
         .toBe("NOT_HOST");
     }
     expect(observed.map(matchIds)).toEqual([[matchId], [matchId]]);
+
+    // Завершаем партию LINE_UP (TV_CONFIRM_RESTART допускается только из FINISHED)
+    const snapOf = (packets) => packets.findLast(({ type }) => type === "STATE_SNAPSHOT" || type === "STATE_UPDATE");
+    const activeIndex = observed.findIndex((packets) => snapOf(packets)?.role === snapOf(packets)?.state?.currentTurn);
+    const otherIndex = activeIndex === 0 ? 1 : 0;
+    const otherState = snapOf(observed[otherIndex]).state;
+    const targetId = otherState.killerSecretId || otherState.detectiveSecretId;
+    await send(phones[activeIndex], { type: "DUEL_ACCUSE", payload: { targetId } });
+    await expect.poll(() => snapOf(observed[0])?.status).toBe("FINISHED");
 
     await send(tv, { type: "TV_CONFIRM_RESTART" });
     await expect.poll(() => observed.map((packets) => matchIds(packets).length)).toEqual([2, 2]);
@@ -374,7 +384,7 @@ test("TV Party автоматически возвращает телефон и
     });
     const roomStatus = () => packets.findLast(({ type }) => type === "ROOM_STATUS");
     const ready = (page) => page.getByRole("button", { name: "ПОДТВЕРДИТЬ ГОТОВНОСТЬ" });
-    const count = (n) => expect(tv.getByText(`ИГРОКИ В СЕТИ (${n})`, { exact: true })).toBeVisible();
+    const count = (n) => expect(tv.getByText(`ИГРОКИ (${n})`, { exact: true })).toBeVisible();
 
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     const morse = tv.getByRole("img", { name: /^[.-]{7}$/ });

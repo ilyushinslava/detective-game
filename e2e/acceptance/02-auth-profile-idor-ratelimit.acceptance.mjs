@@ -41,6 +41,7 @@ test("2. Авторизация, профиль, F5-персистентност
   const passwordInput = page.locator('input[placeholder="••••••••"]').first();
   await loginInput.fill(login);
   await passwordInput.fill(password);
+  await page.getByRole("checkbox").check();
 
   const [registerRes] = await Promise.all([
     page.waitForResponse((res) => res.url().includes("/api/profile/register") && res.request().method() === "POST"),
@@ -107,6 +108,7 @@ test("2. Авторизация, профиль, F5-персистентност
   expect(recoverJson.ok).toBe(true);
   expect(recoverJson.sessionToken).toBeTruthy();
   expect(recoverJson.sessionToken).not.toBe(sessionToken);
+  const activeRecoveryKey = recoverJson.recoveryKey || recoveryKey;
 
   const afterRecoverProfile = await request.get(`${origin}/api/profile`, {
     headers: { Authorization: `Bearer ${recoverJson.sessionToken}` },
@@ -130,8 +132,8 @@ test("2. Авторизация, профиль, F5-персистентност
   const recoveryKeyInput = page.locator("#auth-recovery-key");
   await expect(recoveryKeyInput).toBeVisible();
   await page.locator("#auth-login").fill(login);
-  await recoveryKeyInput.fill(recoveryKey);
-  await expect(recoveryKeyInput).toHaveValue(recoveryKey);
+  await recoveryKeyInput.fill(activeRecoveryKey);
+  await expect(recoveryKeyInput).toHaveValue(activeRecoveryKey);
   await page.locator("#auth-password").fill(newPassword);
 
   const [uiRecoverRes] = await Promise.all([

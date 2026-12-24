@@ -179,7 +179,7 @@ test("Общий ТВ и личные клиенты получают разны
     await desktop.getByRole("button", { name: "ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ" }).click();
     await desktop.getByRole("button", { name: "+ Создать партию" }).click();
     await desktop.getByRole("button", { name: "Создать", exact: true }).click();
-    await expect(desktop.getByText("Ожидание подключения агента...")).toBeVisible();
+    await expect(desktop.getByText("Ждём соперника...")).toBeVisible();
     await connectToRoom(desktop, room);
     await expect.poll(() => desktopPackets.some((packet) => packet.type === "AUTH_TOKEN")).toBe(true);
 
@@ -330,7 +330,11 @@ test("Общий ТВ и личные клиенты получают разны
     await expect(desktopTrail).toHaveCount(0);
 
     await checkShift(desktop, "ROW", 2, "FORWARD");
-    await sendAction(tv, { type: "TV_CONFIRM_RESTART", payload: { roleAction: "SAME" } });
+    await sendAction(tv, { type: "TV_EXIT_TO_LOBBY" });
+    await expect.poll(() => tvPackets.findLast(({ type }) => type === "ROOM_STATUS")?.status).toBe("WAITING");
+    await sendAction(mobile, { type: "PLAYER_READY" });
+    await sendAction(desktop, { type: "PLAYER_READY" });
+    await sendAction(tv, { type: "START_MATCH" });
     await expect.poll(() => screens.map((packets) => stateOf(packets)?.lastShift))
       .toEqual([null, null, null]);
     await expect(tvTrail).toHaveCount(0);

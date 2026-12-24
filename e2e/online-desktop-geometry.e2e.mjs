@@ -86,7 +86,7 @@ for(const [width,height] of [[1280,720],[1920,1080],[2560,1440]]) test(`Поис
     await desktop.getByRole("button", { name: "ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ" }).click();
     await desktop.getByRole("button", { name: "+ Создать партию" }).click();
     await desktop.getByRole("button", { name: "Создать", exact: true }).click();
-    await expect(desktop.getByText("Ожидание подключения агента...")).toBeVisible();
+    await expect(desktop.getByText("Ждём соперника...")).toBeVisible();
     await connectToRoom(desktop, room);
 
     await expect.poll(() => desktopPackets.some((packet) => packet.type === "AUTH_TOKEN")).toBe(true);

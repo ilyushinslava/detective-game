@@ -11,7 +11,7 @@ test("Последнее событие и одинаковые итоги на 
   await phone.setViewportSize({ width: 360, height: 640 });
   await tv.goto("./?clientType=TV_DISPLAY&room=" + room);
   await phone.goto("./?clientType=CONTROLLER&room=" + room);
-  await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+  await tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" }).click();
   await tv.getByRole("button", { name: /4 ЦЕЛИ/ }).click();
   await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
   await expect(phone.getByRole("button", { name: "Маневр", exact: true })).toBeVisible({ timeout: 15000 });
@@ -31,7 +31,7 @@ test("Последнее событие и одинаковые итоги на 
   }, { finished, tv: page === tv });
 
   await snapshot(phone, false);
-  const notes = phone.getByRole("button", { name: "Заметки" });
+  const notes = phone.getByRole("button", { name: "Блокнот" });
   await expect(notes).toBeInViewport({ ratio: 1 });
   await expect(phone.getByText(/Ликвидация: персонаж/)).toBeVisible();
   await phone.screenshot({ path: info.outputPath("waiting.png") });

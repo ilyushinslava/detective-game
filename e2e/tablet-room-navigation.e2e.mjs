@@ -65,7 +65,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1366, height: 768
     const opener = page.getByRole("button", { name: /Создать партию/ });
     await opener.press("Enter");
 
-    const dialog = page.getByRole("dialog", { name: "Протокол: Новая операция" });
+    const dialog = page.getByRole("dialog", { name: "Новая партия" });
     const close = dialog.getByRole("button", { name: "Закрыть" });
     const confirm = dialog.getByRole("button", { name: "Создать", exact: true });
     await expect(close).toBeFocused();

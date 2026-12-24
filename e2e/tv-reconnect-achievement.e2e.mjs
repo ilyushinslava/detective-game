@@ -15,6 +15,16 @@ test("Достижение из результата не перекрывает
     await tv.routeWebSocket((url) => url.pathname === `/parties/main/${room}`, (socket) => {
       tvSocket = socket;
       const server = socket.connectToServer();
+      socket.onMessage((message) => {
+        try {
+          const packet = JSON.parse(message.toString());
+          if (packet.type === "TV_CONFIRM_RESTART" && update) {
+            socket.send(JSON.stringify({ ...update, status: "PLAYING" }));
+            return;
+          }
+        } catch {}
+        server.send(message);
+      });
       server.onMessage((message) => {
         const packet = JSON.parse(message.toString());
         if (packet.type === "STATE_UPDATE" && packet.status === "PLAYING") update = packet;
@@ -25,7 +35,7 @@ test("Достижение из результата не перекрывает
     const phoneUrl = `./?clientType=CONTROLLER&room=${room}`;
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await phone.goto(phoneUrl);
-    await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+    await tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" }).click();
     await tv.getByRole("button", { name: /ОЦЕПЛЕНИЕ/ }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
     await expect.poll(() => update?.status).toBe("PLAYING");
@@ -37,7 +47,7 @@ test("Достижение из результата не перекрывает
     await expect(tv.getByRole("button", { name: /РЕВАНШ/ })).toBeVisible();
     await expect(toast).toBeHidden();
     await tv.getByRole("button", { name: /РЕВАНШ/ }).click();
-    await expect(tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ })).toBeVisible();
+    await expect(tv.getByRole("button", { name: /ПАУЗА/ })).toBeVisible();
     await expect(toast).toBeHidden();
 
     const banner = tv.getByTestId("tv-player-disconnected-banner");

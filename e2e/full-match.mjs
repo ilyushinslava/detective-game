@@ -44,7 +44,7 @@ async function createDevice(context, name, errors, nickname) {
 
 async function startMatch(tv, players, mode) {
   await expect.poll(() => Object.keys(tv.lobby?.players || {}).sort()).toEqual(players.map((p) => p.connection.id).sort());
-  await expect(tv.page.getByText("ИГРОКИ В СЕТИ (" + players.length + ")")).toBeVisible();
+  await expect(tv.page.getByText("ИГРОКИ (" + players.length + ")")).toBeVisible();
 
   await tv.checkLobby?.(tv.page, players);
 
@@ -80,7 +80,7 @@ async function reloadClient(client) {
     expect(after.state[key], `${client.name} после F5 (${key})`).toEqual(before.state[key]);
   }
   if (before.role === "SPECTATOR") {
-    await expect(page.getByRole("button", { name: /меню паузы/i })).toBeVisible();
+    await expect(page.getByRole("button", { name: /пауза/i })).toBeVisible();
   } else {
     expect(after.resumed).toBe(true);
     await expect(page.getByTestId("controller-locator")).toBeVisible();

@@ -32,7 +32,8 @@ test("Standalone keeps verified and claimed seats through reconnect and process 
     `], {
       stdio: ["ignore", "ignore", "inherit", "ipc"],
       env: { ...process.env, NODE_ENV: "test", MATCH_RESULTS_DB_PATH: testInfo.outputPath("identity.sqlite"),
-        STANDALONE_SUPABASE_URL: authOrigin, STANDALONE_SUPABASE_PUBLIC_KEY: "sb_publishable_isolated_test" },
+        STANDALONE_SUPABASE_URL: authOrigin, STANDALONE_SUPABASE_PUBLIC_KEY: "sb_publishable_isolated_test",
+        STANDALONE_SUPABASE_SERVICE_ROLE_KEY: "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.test" },
     });
     workers.push(child);
     const [port] = await Promise.race([

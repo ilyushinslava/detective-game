@@ -13,10 +13,10 @@ test("Пояснения действий ТВ помещаются в пане�
     const phone = await controller.newPage();
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
-    await tv.getByRole("button", { name: "PASS & PLAY" }).click();
+    await tv.getByRole("button", { name: "ОДИН ТЕЛЕФОН" }).click();
     await tv.getByRole("button", { name: /4 ЦЕЛИ/ }).click();
     await tv.getByRole("button", { name: "НАЧАТЬ МАТЧ" }).click();
-    const pause = tv.getByRole("button", { name: /МЕНЮ ПАУЗЫ/ });
+    const pause = tv.getByRole("button", { name: /ПАУЗА/ });
     const descriptions = tv.locator("[data-tv-action-description]");
     await expect(descriptions).toHaveCount(4);
     await expect(pause).toBeFocused();

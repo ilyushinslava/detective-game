@@ -72,7 +72,7 @@ test("7. F5-реконнект в ключевых фазах (READY_TO_START, P
 
     // Гость подключается к столу
     await guest.page.getByRole("navigation").getByRole("button", { name: "Сеть" }).click();
-    await guest.page.getByRole("button", { name: "Войти ➔", exact: true }).click();
+    await guest.page.getByRole("button", { name: "Войти", exact: true }).click();
     await expect.poll(() => guest.room).toBe(host.room);
 
     // Проверяем инвариант: сессия хранится строго в sessionStorage (mp_session), НЕ в localStorage
@@ -240,6 +240,22 @@ test("7b. TV_CONFIRM_RESTART из состояния паузы сбрасыва
     await sendOverRoomSocket(pausedActive.page, { type: "DUEL_ACCUSE", payload: { targetId: pausedSecret } });
     await expect
       .poll(() => pausedActive.packets.some((p) => p.type === "ACTION_REJECTED" && p.reason === "GAME_PAUSED"))
+      .toBe(true);
+
+    // Завершаем партию (TV_CONFIRM_RESTART допускается только из FINISHED), затем ставим паузу на ТВ
+    await sendOverRoomSocket(tv.page, { type: "TV_TOGGLE_PAUSE" });
+    await expect
+      .poll(() => tv.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(false);
+    await sendOverRoomSocket(pausedActive.page, { type: "DUEL_ACCUSE", payload: { targetId: pausedSecret } });
+    await expect.poll(() => latestStatus(tv)).toBe("FINISHED");
+
+    await sendOverRoomSocket(tv.page, { type: "TV_TOGGLE_PAUSE" });
+    await expect
+      .poll(() => tv.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
+      .toBe(true);
+    await expect
+      .poll(() => p1.packets.findLast((p) => p.type === "TV_PAUSE_CHANGED")?.isPaused)
       .toBe(true);
 
     // Перезапускаем матч через TV_CONFIRM_RESTART из состояния паузы -> pausedByTv сбрасывается и матч продолжается

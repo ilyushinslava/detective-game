@@ -53,7 +53,7 @@ test("восстанавливает оба места после выхода C
         MATCH_RESULTS_DB_PATH: testInfo.outputPath("results.sqlite"),
         STANDALONE_SUPABASE_URL: authOrigin,
         STANDALONE_SUPABASE_PUBLIC_KEY: "sb_publishable_isolated_test",
-        STANDALONE_SUPABASE_SERVICE_ROLE_KEY: "",
+        STANDALONE_SUPABASE_SERVICE_ROLE_KEY: "eyJhbGciOiJIUzI1NiJ9.eyJyb2xlIjoic2VydmljZV9yb2xlIn0.test",
       },
     });
     workers.push(child);

@@ -283,6 +283,17 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
         }`}
       />
       <motion.div
+        aria-hidden="true"
+        initial={{ scale: 0.82, opacity: 0.25 }}
+        animate={{ scale: [0.85, 1.15, 0.9], opacity: [0.25, 0.65, 0.25] }}
+        transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+        className={`pointer-events-none absolute w-56 h-56 rounded-full border-2 ${
+          isThreat
+            ? 'border-rose-500/45 shadow-[0_0_48px_rgba(225,29,72,0.3)]'
+            : 'border-blue-500/45 shadow-[0_0_48px_rgba(37,99,235,0.3)]'
+        }`}
+      />
+      <motion.div
         initial={{ opacity: 0, scale: 1.35, rotate: -10 }}
         animate={{ opacity: 1, scale: 1, rotate: -4 }}
         transition={{ type: 'spring', stiffness: 380, damping: 24 }}

@@ -2,14 +2,29 @@ import { ru } from "../i18n/ru";
 import { triggerHaptic } from './haptics';
 import type { GameState } from '../types/game';
 
-/** Длительность кинематографичной паузы саспенса перед экраном итогов (1.2–1.5 с). */
-export const TV_SUSPENSE_CLIMAX_MS = 1350;
+/** Длительность кинематографичной паузы саспенса перед экраном итогов (1.5–1.8 с). */
+export const TV_SUSPENSE_CLIMAX_MS = 1650;
+
+/** Фаза нагнетания (прожектор и пульсация прицела) до удара штампа исхода. */
+export const SUSPENSE_BUILDUP_MS = 750;
 
 export interface SuspenseClimaxState {
   targetId: string;
   targetName?: string;
   stampText: string;
   tone: 'law' | 'threat';
+  outcome?: 'caught' | 'exposed' | 'alibi';
+}
+
+export function isReducedMotionPreferred(): boolean {
+  if (typeof window === 'undefined' || typeof window.matchMedia !== 'function') {
+    return false;
+  }
+  try {
+    return window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+  } catch {
+    return false;
+  }
 }
 
 export interface RecentAccusationAction {
@@ -44,6 +59,90 @@ export function collectUnmaskedSpyIds(gameState: GameState | null | undefined): 
     if (c && c.unmaskedSpyIndex !== undefined) ids.add(c.id);
   }
   return ids;
+}
+
+export function collectExoneratedIds(gameState: GameState | null | undefined): Set<string> {
+  const ids = new Set<string>();
+  const flat = (gameState?.board || []).flat();
+  for (const c of flat) {
+    if (c?.isExonerated) ids.add(c.id);
+  }
+  return ids;
+}
+
+/**
+ * Определяет промежуточное ключевое обвинение/разоблачение во время активного матча
+ * (промах ареста → АЛИБИ, разоблачение шпиона → РАСКРЫТ, дуэльное обвинение).
+ */
+export function resolveMidGameAccusationSuspense(params: {
+  gameState: GameState | null | undefined;
+  prevUnmaskedSpyIds: Set<string>;
+  prevExoneratedIds: Set<string>;
+  prevFalseAccusations: number;
+  prevDuelAccusationsCount: number;
+}, g = ru.gameplay): SuspenseClimaxState | null {
+  const {
+    gameState,
+    prevUnmaskedSpyIds,
+    prevExoneratedIds,
+    prevFalseAccusations,
+    prevDuelAccusationsCount,
+  } = params;
+
+  if (!gameState || gameState.winner) return null;
+
+  const flatCards = (gameState.board || []).flat().filter(Boolean);
+  if (flatCards.length === 0) return null;
+
+  // 1. Разоблачение шпиона в SECRET_SERVICE во время партии
+  const newlyUnmasked = flatCards.find(
+    (c) => c.unmaskedSpyIndex !== undefined && !prevUnmaskedSpyIds.has(c.id)
+  );
+  if (newlyUnmasked) {
+    return {
+      targetId: newlyUnmasked.id,
+      targetName: newlyUnmasked.name,
+      stampText: g.exposed,
+      tone: 'threat',
+      outcome: 'exposed',
+    };
+  }
+
+  // 2. Дуэльное обвинение в LINE_UP без завершения матча
+  const duelAccusations = gameState.duelAccusations || [];
+  if (duelAccusations.length > prevDuelAccusationsCount) {
+    const lastAcc = duelAccusations[duelAccusations.length - 1];
+    const targetChar = lastAcc?.targetId
+      ? flatCards.find((c) => c.id === lastAcc.targetId)
+      : undefined;
+    if (targetChar) {
+      const isHit = Boolean(lastAcc.isHit);
+      return {
+        targetId: targetChar.id,
+        targetName: targetChar.name,
+        stampText: isHit ? g.exposedCaps : g.alibi,
+        tone: isHit ? 'threat' : 'law',
+        outcome: isHit ? 'exposed' : 'alibi',
+      };
+    }
+  }
+
+  // 3. Ошибочный арест/обвинение: у подозреваемого подтверждено АЛИБИ (строго синий #2563EB)
+  const currentFalseAccusations = gameState.falseAccusations ?? 0;
+  if (currentFalseAccusations > prevFalseAccusations) {
+    const newlyExonerated = flatCards.find(
+      (c) => c.isExonerated && !prevExoneratedIds.has(c.id)
+    );
+    return {
+      targetId: newlyExonerated?.id ?? 'false-accusation',
+      targetName: newlyExonerated?.name,
+      stampText: g.alibi,
+      tone: 'law',
+      outcome: 'alibi',
+    };
+  }
+
+  return null;
 }
 
 /**

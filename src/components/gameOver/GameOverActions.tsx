@@ -10,7 +10,7 @@ export interface GameOverActionsProps {
   onRematchRandom?: () => void;
   onRematchSame?: () => void;
   onShareCase?: () => void;
-  shareStatus?: 'idle' | 'copied' | 'shared';
+  shareStatus?: 'idle' | 'copied' | 'shared' | 'downloaded';
   translations: {
     rematchSwap: string;
     rematchRandom: string;
@@ -20,6 +20,7 @@ export interface GameOverActionsProps {
     shareCase: string;
     shareCopied: string;
     shareShared: string;
+    shareCardSaved?: string;
   };
 }
 
@@ -37,9 +38,11 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
   const shareLabel =
     shareStatus === 'shared'
       ? go.shareShared
-      : shareStatus === 'copied'
-        ? go.shareCopied
-        : go.shareCase;
+      : shareStatus === 'downloaded'
+        ? (go.shareCardSaved || go.shareCopied)
+        : shareStatus === 'copied'
+          ? go.shareCopied
+          : go.shareCase;
   return (
     <>
       {isMultiplayer ? (

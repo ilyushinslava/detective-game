@@ -260,6 +260,9 @@ export const ru = {
     shareCase: "Поделиться делом",
     shareCopied: "Дело скопировано",
     shareShared: "Дело отправлено",
+    shareCardSavedAndCopied: "Карточка PNG сохранена, текст скопирован",
+    shareCardSaved: "Карточка PNG сохранена",
+    shareFailed: "Не удалось поделиться делом",
     titles: {
       paranoid: "Параноик",
       surgeon: "Хирург",
@@ -501,6 +504,9 @@ export const ru = {
     shareCase: "Поделиться делом",
     shareCopied: "Дело скопировано",
     shareShared: "Дело отправлено",
+    shareCardSavedAndCopied: "Карточка PNG сохранена, текст скопирован",
+    shareCardSaved: "Карточка PNG сохранена",
+    shareFailed: "Не удалось поделиться делом",
     titles: {
       paranoid: "Параноик",
       surgeon: "Хирург",
@@ -1323,6 +1329,9 @@ export const ru = {
       operatorTitle: "6. Оператор и сроки хранения",
       operatorContact: "[Указать оператора и контакт для обращений по персональным данным]",
       retention: "[Указать сроки хранения профилей, результатов, отзывов, журналов и резервных копий]",
+      publicLinksTitle: "Публичные документы",
+      privacyPageLink: "Политика конфиденциальности (отдельная страница)",
+      deleteAccountPageLink: "Удаление аккаунта и данных (инструкция)",
     },
     licenses: {
       title: "Лицензии ассетов и шрифтов",

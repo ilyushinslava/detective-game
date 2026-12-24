@@ -19,6 +19,7 @@ import {
   TV_SUSPENSE_CLIMAX_MS,
   collectArrestedIds,
   collectUnmaskedSpyIds,
+  isReducedMotionPreferred,
   resolveAccusationSuspenseClimax,
   triggerClimaxVibration,
   type RecentAccusationAction,
@@ -466,7 +467,7 @@ export function useControllerNetworkAndSuspense({
   const lastAccusationActionRef = useRef<RecentAccusationAction | null>(null);
 
   const incomingClimax =
-    !prevWinnerRef.current && gameState?.winner && !suspenseClimax
+    !prevWinnerRef.current && gameState?.winner && !suspenseClimax && !isReducedMotionPreferred()
       ? resolveAccusationSuspenseClimax({
           gameState,
           prevArrestedIds: prevArrestedIdsRef.current,
@@ -479,23 +480,32 @@ export function useControllerNetworkAndSuspense({
 
   useEffect(() => {
     if (!prevWinnerRef.current && gameState?.winner) {
-      const climax = resolveAccusationSuspenseClimax({
-        gameState,
-        prevArrestedIds: prevArrestedIdsRef.current,
-        prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
-        prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
-        recentAction: lastAccusationActionRef.current,
-      }, t.gameplay);
-      if (climax) {
+      if (isReducedMotionPreferred()) {
         if (suspenseTimerRef.current !== null) {
           clearTimeout(suspenseTimerRef.current);
-        }
-        setSuspenseClimax(climax);
-        triggerClimaxVibration();
-        suspenseTimerRef.current = setTimeout(() => {
           suspenseTimerRef.current = null;
-          setSuspenseClimax(null);
-        }, TV_SUSPENSE_CLIMAX_MS);
+        }
+        setSuspenseClimax(null);
+      } else {
+        const climax = resolveAccusationSuspenseClimax({
+          gameState,
+          prevArrestedIds: prevArrestedIdsRef.current,
+          prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+          prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+          recentAction: lastAccusationActionRef.current,
+        }, t.gameplay);
+        if (climax) {
+          if (suspenseTimerRef.current !== null) {
+            clearTimeout(suspenseTimerRef.current);
+          }
+          setSuspenseClimax(climax);
+          triggerClimaxVibration();
+          playLocalSound('radar');
+          suspenseTimerRef.current = setTimeout(() => {
+            suspenseTimerRef.current = null;
+            setSuspenseClimax(null);
+          }, TV_SUSPENSE_CLIMAX_MS);
+        }
       }
     } else if (prevWinnerRef.current && !gameState?.winner) {
       if (suspenseTimerRef.current !== null) {

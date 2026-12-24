@@ -19,6 +19,7 @@ import {
   TV_SUSPENSE_CLIMAX_MS,
   collectArrestedIds,
   collectUnmaskedSpyIds,
+  isReducedMotionPreferred,
   resolveAccusationSuspenseClimax,
   type RecentAccusationAction,
   type SuspenseClimaxState,
@@ -96,7 +97,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   };
 
   const incomingClimax =
-    !prevWinnerRef.current && gameState?.winner && !suspenseClimax
+    !prevWinnerRef.current && gameState?.winner && !suspenseClimax && !isReducedMotionPreferred()
       ? resolveAccusationSuspenseClimax({
           gameState,
           prevArrestedIds: prevArrestedIdsRef.current,
@@ -127,6 +128,12 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     onExit,
     clearSuspenseClimax,
   });
+
+  useEffect(() => {
+    if (isPauseOpen && suspenseClimax) {
+      clearSuspenseClimax();
+    }
+  }, [isPauseOpen, suspenseClimax]);
 
   useSpatialNavigation({
     containerRef: boardRef,
@@ -193,26 +200,31 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
   useEffect(() => {
     if (!prevWinnerRef.current && gameState?.winner) {
-      const climax = resolveAccusationSuspenseClimax({
-        gameState,
-        prevArrestedIds: prevArrestedIdsRef.current,
-        prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
-        prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
-        recentAction: lastAccusationActionRef.current,
-      }, g);
-      if (climax) {
-        if (suspenseTimerRef.current !== null) {
-          clearTimeout(suspenseTimerRef.current);
+      if (isReducedMotionPreferred()) {
+        clearSuspenseClimax();
+      } else {
+        const climax = resolveAccusationSuspenseClimax({
+          gameState,
+          prevArrestedIds: prevArrestedIdsRef.current,
+          prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+          prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+          recentAction: lastAccusationActionRef.current,
+        }, g);
+        if (climax) {
+          if (suspenseTimerRef.current !== null) {
+            clearTimeout(suspenseTimerRef.current);
+          }
+          setSuspenseClimax(climax);
+          setFocusedControl('NONE');
+          soundManager.play('radar', 0.55);
+          if (Date.now() - lastSocketActionSoundAtRef.current >= 800) {
+            playArrestSound();
+          }
+          suspenseTimerRef.current = setTimeout(() => {
+            suspenseTimerRef.current = null;
+            setSuspenseClimax(null);
+          }, TV_SUSPENSE_CLIMAX_MS);
         }
-        setSuspenseClimax(climax);
-        setFocusedControl('NONE');
-        if (Date.now() - lastSocketActionSoundAtRef.current >= 800) {
-          playArrestSound();
-        }
-        suspenseTimerRef.current = setTimeout(() => {
-          suspenseTimerRef.current = null;
-          setSuspenseClimax(null);
-        }, TV_SUSPENSE_CLIMAX_MS);
       }
     } else if (prevWinnerRef.current && !gameState?.winner) {
       // Старт реванша (SWAP / RANDOM / SAME): гасим победный трек и сбрасываем курсоры лога/сдвига

@@ -262,6 +262,9 @@ export const en: TranslationSchema = {
     shareCase: "Share Case",
     shareCopied: "Case Copied",
     shareShared: "Case Shared",
+    shareCardSavedAndCopied: "PNG card saved & text copied",
+    shareCardSaved: "PNG card saved",
+    shareFailed: "Could not share case",
     titles: {
       paranoid: "Paranoid",
       surgeon: "Surgeon",
@@ -503,6 +506,9 @@ export const en: TranslationSchema = {
     shareCase: "Share Case",
     shareCopied: "Case Copied",
     shareShared: "Case Shared",
+    shareCardSavedAndCopied: "PNG card saved & text copied",
+    shareCardSaved: "PNG card saved",
+    shareFailed: "Could not share case",
     titles: {
       paranoid: "Paranoid",
       surgeon: "Surgeon",
@@ -1325,6 +1331,9 @@ export const en: TranslationSchema = {
       operatorTitle: "6. Operator and retention",
       operatorContact: "[Insert operator name and contact for personal data requests]",
       retention: "[Insert retention periods for profiles, results, feedback, logs and backups]",
+      publicLinksTitle: "Public documents",
+      privacyPageLink: "Privacy Policy (standalone page)",
+      deleteAccountPageLink: "Delete Account & Data (guide)",
     },
     licenses: {
       title: "Asset and Font Licenses",

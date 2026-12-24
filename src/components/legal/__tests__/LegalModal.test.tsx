@@ -34,6 +34,13 @@ describe("LegalModal Component", () => {
     expect(screen.getByText(/user_id/i)).toBeDefined();
     expect(screen.getByText(/userAgent/i)).toBeDefined();
 
+    const privacyLink = screen.getByTestId("legal-privacy-page-link") as HTMLAnchorElement;
+    const deleteLink = screen.getByTestId("legal-delete-account-page-link") as HTMLAnchorElement;
+    expect(privacyLink.getAttribute("href")).toMatch(/privacy\.html$/);
+    expect(deleteLink.getAttribute("href")).toMatch(/delete-account\.html$/);
+    expect(privacyLink.getAttribute("target")).toBe("_blank");
+    expect(deleteLink.getAttribute("target")).toBe("_blank");
+
     // Вкладка Лицензии
     fireEvent.click(screen.getByRole("tab", { name: "Лицензии" }));
     expect(screen.getByText(/Pixabay Content License/i)).toBeDefined();

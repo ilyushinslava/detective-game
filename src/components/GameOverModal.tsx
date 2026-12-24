@@ -239,7 +239,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             }}
             className="absolute top-[max(1rem,env(safe-area-inset-top))] right-[max(1rem,env(safe-area-inset-right))] w-11 h-11 min-w-[44px] min-h-[44px] bg-background-surface/90 border border-white/15 hover:border-white/30 rounded-full flex items-center justify-center text-zinc-400 hover:text-white active:scale-95 motion-reduce:transition-none motion-reduce:active:scale-100 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 transition-[transform,border-color,color] duration-150 cursor-pointer z-10"
           >
-            <Icons.Close className="w-5 h-5 text-zinc-400" />
+            <Icons.Close aria-hidden="true" className="w-5 h-5 text-zinc-400" />
           </motion.button>
 
           <motion.div
@@ -280,6 +280,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       <Modal
         isOpen={true}
         variant={isKillerWinner ? 'danger' : 'center'}
+        ariaLabel={headlineText}
         maxWidth="max-w-md sm:max-w-lg"
         scrollable={true}
         overlayClassName="bg-neo-scrim/92"
@@ -310,7 +311,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
                 : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_28px_rgba(37,99,235,0.35)]'
             }`}
           >
-            {isKillerWinner ? <Icons.Crosshair className="w-8 h-8" /> : <Icons.Trophy className="w-8 h-8" />}
+            {isKillerWinner ? <Icons.Crosshair aria-hidden="true" className="w-8 h-8" /> : <Icons.Trophy aria-hidden="true" className="w-8 h-8" />}
           </div>
 
           {/* Акцидентный заголовок Neo-Noir */}
@@ -349,7 +350,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
           >
             <div
               data-testid="game-over-match-title"
-              className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-full border text-xs font-mono uppercase tracking-wider ${
+              className={`inline-flex flex-wrap items-center justify-center max-w-full text-center gap-x-1.5 gap-y-0.5 px-3 py-1 rounded-full border text-xs font-mono uppercase tracking-wider ${
                 isKillerWinner
                   ? 'border-rose-500/40 bg-rose-950/45 text-rose-200'
                   : 'border-blue-500/40 bg-blue-950/45 text-blue-200'

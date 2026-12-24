@@ -1141,7 +1141,7 @@ button.neo-card-interactive:active:not(:disabled) {
 }
 
 .neo-tab {
-  @apply cursor-pointer select-none touch-manipulation transition-colors duration-150 border;
+  @apply cursor-pointer select-none touch-manipulation transition-colors duration-150 border focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75;
 }
 
 .neo-tab[aria-pressed="true"]:not(:disabled) {

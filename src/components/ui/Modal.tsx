@@ -150,6 +150,7 @@ export interface ModalProps {
   variant?: 'center' | 'sheet' | 'danger';
   maxWidth?: string;
   maxWidthClassName?: string;
+  ariaLabel?: string;
   className?: string;
   overlayClassName?: string;
   showCloseButton?: boolean;
@@ -168,6 +169,7 @@ export const Modal: React.FC<ModalProps> = ({
   variant = 'center',
   maxWidth = 'max-w-md',
   maxWidthClassName,
+  ariaLabel,
   className = '',
   overlayClassName = '',
   showCloseButton = false,
@@ -185,6 +187,7 @@ export const Modal: React.FC<ModalProps> = ({
   const modalTransition = { duration: transitionDuration, ease: NEO_MODAL_EASE };
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
+  const backdropRef = useRef<HTMLDivElement | null>(null);
   const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalIdRef = useRef<symbol | null>(null);
   const onCloseRef = useRef(onClose);
@@ -203,6 +206,49 @@ export const Modal: React.FC<ModalProps> = ({
       unregisterOpenModal(modalId);
     };
   }, [isOpen, hasOnClose]);
+
+  useEffect(() => {
+    if (!isOpen || typeof document === 'undefined') return;
+    const markedElements: Array<{ el: HTMLElement; prevInert: boolean; prevAriaHidden: string | null }> = [];
+    const rafId = window.requestAnimationFrame(() => {
+      const backdrop = backdropRef.current;
+      if (!backdrop) return;
+      let current: HTMLElement | null = backdrop;
+      while (current && current.parentElement && current !== document.body) {
+        const parent: HTMLElement = current.parentElement;
+        for (const sibling of Array.from(parent.children)) {
+          if (sibling === current || !(sibling instanceof HTMLElement)) continue;
+          if (sibling.tagName === 'SCRIPT' || sibling.tagName === 'STYLE') continue;
+          const prevInert = Boolean(sibling.inert || sibling.hasAttribute('inert'));
+          const prevAriaHidden = sibling.getAttribute('aria-hidden');
+          if (!prevInert) {
+            sibling.inert = true;
+            sibling.setAttribute('inert', '');
+            if (prevAriaHidden === null) {
+              sibling.setAttribute('aria-hidden', 'true');
+            }
+            markedElements.push({ el: sibling, prevInert, prevAriaHidden });
+          }
+        }
+        current = parent;
+      }
+    });
+    return () => {
+      window.cancelAnimationFrame(rafId);
+      for (const { el, prevInert, prevAriaHidden } of markedElements) {
+        if (!el.isConnected) continue;
+        el.inert = prevInert;
+        if (!prevInert) {
+          el.removeAttribute('inert');
+        }
+        if (prevAriaHidden === null) {
+          el.removeAttribute('aria-hidden');
+        } else {
+          el.setAttribute('aria-hidden', prevAriaHidden);
+        }
+      }
+    };
+  }, [isOpen]);
 
   useEffect(() => {
     if (!isOpen) return;
@@ -269,6 +315,7 @@ export const Modal: React.FC<ModalProps> = ({
     <AnimatePresence>
       {isOpen && (
         <motion.div
+          ref={backdropRef}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
@@ -294,6 +341,7 @@ export const Modal: React.FC<ModalProps> = ({
             role="dialog"
             aria-modal="true"
             aria-labelledby={title ? titleId : undefined}
+            aria-label={!title ? ariaLabel : undefined}
             initial={
               shouldReduceMotion
                 ? { opacity: 0 }
@@ -323,16 +371,6 @@ export const Modal: React.FC<ModalProps> = ({
             onPointerUp={(e) => e.stopPropagation()}
           >
             <div aria-hidden="true" className="neo-modal-spine" />
-            {showCloseButton && onClose && (
-              <button
-                type="button"
-                onClick={onClose}
-                className="absolute top-3 right-3 z-20 text-zinc-400 hover:text-zinc-100 hover:bg-white/5 rounded-neo-control transition-colors duration-200 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-                aria-label={g.close}
-              >
-                ✕
-              </button>
-            )}
             {title && (
               <div
                 id={titleId}
@@ -344,7 +382,7 @@ export const Modal: React.FC<ModalProps> = ({
               </div>
             )}
             <div
-              className={`relative z-10 flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden custom-scrollbar ${
+              className={`relative z-10 flex flex-col flex-1 min-h-0 overflow-y-auto overflow-x-hidden overscroll-contain custom-scrollbar ${
                 scrollable ? 'modal-content-scrollable' : ''
               }`}
             >
@@ -354,6 +392,16 @@ export const Modal: React.FC<ModalProps> = ({
               <div className="neo-dossier-perforation relative z-10 shrink-0 mt-3 pt-3 flex items-center gap-2">
                 {footer}
               </div>
+            )}
+            {showCloseButton && onClose && (
+              <button
+                type="button"
+                onClick={onClose}
+                className="absolute top-3 right-3 z-20 text-zinc-400 hover:text-zinc-100 hover:bg-white/5 rounded-neo-control transition-colors duration-200 cursor-pointer min-w-[44px] min-h-[44px] flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+                aria-label={g.close}
+              >
+                ✕
+              </button>
             )}
           </motion.div>
         </motion.div>

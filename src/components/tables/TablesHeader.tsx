@@ -124,7 +124,8 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             <button
               type="button"
               onClick={onToggleMockRooms}
-              className={`text-[11px] font-mono px-2 py-0.5 rounded border uppercase transition cursor-pointer select-none shrink-0 ${
+              aria-pressed={Boolean(useMockRooms)}
+              className={`min-h-11 min-w-11 text-[11px] font-mono px-2 py-1 rounded-neo-control border uppercase transition cursor-pointer select-none shrink-0 touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 ${
                 useMockRooms
                   ? "bg-blue-500/20 text-blue-300 border-blue-400/40"
                   : "bg-white/5 text-zinc-400 border-white/10 hover:text-white"
@@ -184,31 +185,34 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               setIsDropdownOpen((prev) => !prev);
             }}
             aria-expanded={isDropdownOpen}
-            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer"
+            aria-haspopup="listbox"
+            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
           >
             <div className="flex items-center gap-2 min-w-0">
-              <Icons.Filter className="w-4 h-4 shrink-0 text-zinc-400" />
+              <Icons.Filter aria-hidden="true" className="w-4 h-4 shrink-0 text-zinc-400" />
               <span className="text-zinc-400 font-semibold shrink-0">{tb.modePrefix}</span>
               <span className="text-white font-extrabold whitespace-normal break-words leading-tight text-left">{currentFilter.label}</span>
             </div>
-            <Icons.ChevronDown className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform duration-300 ease-out ${isDropdownOpen ? "rotate-180 text-white" : ""}`} />
+            <Icons.ChevronDown aria-hidden="true" className={`w-4 h-4 shrink-0 text-zinc-400 transition-transform duration-300 ease-out ${isDropdownOpen ? "rotate-180 text-white" : ""}`} />
           </button>
 
           {/* Выпадающий список режимов */}
           {isDropdownOpen && (
-            <div className="absolute left-4 right-4 top-full mt-1.5 z-50 rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 sm:backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
+            <div role="listbox" className="absolute left-4 right-4 top-full mt-1.5 z-50 max-h-[50dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 sm:backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
               {roomFilters.map((filter) => {
                 const isSelected = roomFilter === filter.id;
                 return (
                   <button
                     key={filter.id}
                     type="button"
+                    role="option"
+                    aria-selected={isSelected}
                     onClick={() => {
                       if (soundManager?.play) soundManager.play("tapMenu");
                       onFilterChange(filter.id);
                       setIsDropdownOpen(false);
                     }}
-                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-colors duration-100 cursor-pointer touch-manipulation text-left ${
+                    className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-colors duration-100 cursor-pointer touch-manipulation text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 ${
                       isSelected
                         ? "bg-white/15 text-white border border-white/20 shadow-xs"
                         : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] border border-transparent"
@@ -240,7 +244,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   if (soundManager?.play) soundManager.play("tapMenu");
                   onFilterChange(filter.id);
                 }}
-                className="neo-tab min-h-11 py-2 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/80 active:scale-95"
+                className="neo-tab min-h-11 py-2 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 active:scale-95"
               >
                 {filter.label}
               </button>

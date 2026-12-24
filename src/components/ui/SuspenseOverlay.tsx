@@ -72,7 +72,7 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
             }}
           />
 
-          <div className="relative z-10 flex flex-col items-center text-center gap-4 max-w-xs sm:max-w-sm w-full">
+          <div className="relative z-10 flex flex-col items-center text-center gap-4 max-w-[min(100%,18rem)] sm:max-w-sm w-full">
             <span className="text-xs font-mono uppercase tracking-[0.26em] text-zinc-300 font-bold">
               {g.confirmFile}
             </span>
@@ -109,7 +109,7 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                       : 'border-blue-500/60 text-blue-400'
                   }`}
                 >
-                  <Icons.Crosshair className="w-7 h-7" />
+                  <Icons.Crosshair aria-hidden="true" className="w-7 h-7" />
                 </div>
               </div>
             ) : (
@@ -122,7 +122,7 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                   isThreat ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
                 }`}
               >
-                <span className="neo-stamp-band-text">{climax.stampText}</span>
+                <span className="neo-stamp-band-text whitespace-normal break-words text-center">{climax.stampText}</span>
               </motion.div>
             )}
 

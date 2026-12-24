@@ -40,7 +40,7 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
           const color = SPY_COLORS[idx % SPY_COLORS.length];
           return (
             <div key={spy.id || idx} className="flex min-w-0 max-w-full items-center gap-1 sm:gap-2.5">
-              <span className={`size-2 sm:size-3 shrink-0 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
+              <span aria-hidden="true" className={`size-2 sm:size-3 shrink-0 rounded-full ${color.bg} border ${color.border} shadow-[0_0_8px_rgba(255,255,255,0.4)]`} />
               <span className="min-w-0 overflow-hidden text-xs sm:text-lg font-bold tracking-wide text-zinc-200 font-display whitespace-normal break-words [overflow-wrap:anywhere] leading-tight">
                 {spy.name}: <span className={`${color.text} font-mono font-black tabular-nums text-xs sm:text-2xl`}>{spy.trophies}/{killerTarget}</span>
               </span>
@@ -50,7 +50,7 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
       ) : (
         <>
           <div className="flex items-center gap-3">
-            <span className="h-3 w-3 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
+            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)] shrink-0" />
             <div className="leading-tight">
               <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{killerRoleName}</span>
               <span className="text-lg sm:text-2xl font-mono font-black tabular-nums text-rose-400">
@@ -58,9 +58,9 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
               </span>
             </div>
           </div>
-          <div className="h-7 w-px bg-white/15 shrink-0" />
+          <div aria-hidden="true" className="h-7 w-px bg-white/15 shrink-0" />
           <div className="flex items-center gap-3">
-            <span className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
+            <span aria-hidden="true" className="h-3 w-3 rounded-full bg-accent-primary shadow-[0_0_10px_rgba(37,99,235,0.8)] shrink-0" />
             <div className="leading-tight">
               <span className="text-xs sm:text-sm font-display uppercase tracking-wider text-zinc-300 block font-bold">{detectiveRoleName}</span>
               {mode === GAME_MODES.LINE_UP && (
@@ -81,7 +81,7 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
         data-tv-pause-btn="true"
         tabIndex={0}
         onClick={onOpenPause}
-        className="neo-btn neo-btn-secondary min-w-0 px-2 sm:px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wide sm:tracking-wider gap-1 sm:gap-2 focus:outline-none focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
+        className="neo-btn neo-btn-secondary min-w-0 min-h-[44px] px-2 sm:px-4 py-2 text-xs sm:text-sm font-display font-bold uppercase tracking-wide sm:tracking-wider gap-1 sm:gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus:scale-105 focus:border-white focus:shadow-[0_0_20px_rgba(255,255,255,0.35)]"
       >
         <Icons.Settings />
         <span>{g.pauseMenuEsc}</span>

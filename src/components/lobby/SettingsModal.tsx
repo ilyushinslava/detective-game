@@ -231,7 +231,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 className="rounded-neo-card bg-background-surface/65 border border-white/[0.08] flex flex-col items-start justify-center text-left min-h-[52px] p-3 cursor-pointer active:scale-[0.98] transition-colors touch-manipulation group hover:border-blue-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
               >
                 <div className="flex items-center gap-1.5 text-zinc-200 group-hover:text-white">
-                  <Icons.MessageSquare className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <Icons.MessageSquare aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span className="text-xs font-bold uppercase tracking-wider">
                     {s.feedback}
                   </span>
@@ -250,7 +250,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 className="rounded-neo-card bg-background-surface/65 border border-white/[0.08] flex flex-col items-start justify-center text-left min-h-[52px] p-3 cursor-pointer active:scale-[0.98] transition-colors touch-manipulation group hover:border-blue-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
               >
                 <div className="flex items-center gap-1.5 text-zinc-200 group-hover:text-white">
-                  <Icons.Scale className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                  <Icons.Scale aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
                   <span className="text-xs font-bold uppercase tracking-wider">
                     {s.info}
                   </span>
@@ -262,7 +262,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             </div>
 
             <div className="text-center pt-1">
-              <span className="text-[11px] font-mono text-zinc-500 tracking-wider">
+              <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
                 v{GAME_CONFIG.VERSION}
               </span>
             </div>

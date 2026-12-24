@@ -23,7 +23,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
   initialTab = "terms",
   zIndexClass = "z-[75]",
 }) => {
-  const { t } = useTranslation();
+  const { t, lang } = useTranslation();
   const l = t?.legal ?? ru.legal;
   const [activeTab, setActiveTab] = useState<LegalTab>(initialTab);
 
@@ -42,6 +42,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
     <Modal
       isOpen={isOpen}
       onClose={handleClose}
+      ariaLabel={l.title}
       showCloseButton={true}
       maxWidth="max-w-lg"
       portal={true}
@@ -228,21 +229,21 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               </h3>
               <div className="flex flex-col gap-2">
                 <a
-                  href={`${(import.meta.env.BASE_URL || "/detective-game/").replace(/\/?$/, "/")}privacy.html`}
+                  href={`${(import.meta.env.BASE_URL || "/detective-game/").replace(/\/?$/, "/")}privacy.html${lang === "en" ? "#en" : ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="legal-privacy-page-link"
-                  className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-neo-control bg-background-surface/80 border border-blue-500/35 hover:border-blue-400/70 text-xs font-medium text-blue-300 hover:text-blue-200 transition-colors"
+                  className="inline-flex items-center justify-between gap-2 min-h-[44px] px-3 py-2 rounded-neo-control bg-background-surface/80 border border-blue-500/35 hover:border-blue-400/70 text-xs font-medium text-blue-300 hover:text-blue-200 transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
                 >
                   <span>{l.privacy.privacyPageLink}</span>
                   <span aria-hidden="true" className="font-mono text-[11px] shrink-0">↗</span>
                 </a>
                 <a
-                  href={`${(import.meta.env.BASE_URL || "/detective-game/").replace(/\/?$/, "/")}delete-account.html`}
+                  href={`${(import.meta.env.BASE_URL || "/detective-game/").replace(/\/?$/, "/")}delete-account.html${lang === "en" ? "#en" : ""}`}
                   target="_blank"
                   rel="noopener noreferrer"
                   data-testid="legal-delete-account-page-link"
-                  className="inline-flex items-center justify-between gap-2 px-3 py-2 rounded-neo-control bg-background-surface/80 border border-rose-500/35 hover:border-rose-400/70 text-xs font-medium text-rose-300 hover:text-rose-200 transition-colors"
+                  className="inline-flex items-center justify-between gap-2 min-h-[44px] px-3 py-2 rounded-neo-control bg-background-surface/80 border border-rose-500/35 hover:border-rose-400/70 text-xs font-medium text-rose-300 hover:text-rose-200 transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/75"
                 >
                   <span>{l.privacy.deleteAccountPageLink}</span>
                   <span aria-hidden="true" className="font-mono text-[11px] shrink-0">↗</span>

@@ -35,6 +35,7 @@ export const ControllerToolbar: React.FC<ControllerToolbarProps> = ({
         <button
           type="button"
           onClick={onToggleLocalSfx}
+          aria-pressed={Boolean(isLocalSfxEnabled)}
           aria-label={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
           title={isLocalSfxEnabled ? g.controllerSoundOn : g.controllerSoundOff}
           className={`w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
@@ -90,6 +91,7 @@ export const ControllerToolbar: React.FC<ControllerToolbarProps> = ({
             hapticImpactMedium();
             onOpenTvRemote();
           }}
+          aria-label={g.hostTvRemote}
           title={g.hostTvRemote}
           className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control neo-btn neo-button-law text-blue-100 flex items-center justify-center touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80"
         >

@@ -1,0 +1,171 @@
+// @vitest-environment jsdom
+import { describe, it, expect, vi, afterEach } from 'vitest';
+import { render, screen, act, cleanup } from '@testing-library/react';
+import React from 'react';
+import { SuspenseOverlay } from '../SuspenseOverlay';
+import { useSuspenseClimax } from '../../../hooks/useSuspenseClimax';
+import { createInitialState } from '../../../utils/gameLogic';
+import {
+  SUSPENSE_BUILDUP_MS,
+  TV_SUSPENSE_CLIMAX_MS,
+} from '../../../utils/tvDramaturgy';
+import type { GameState } from '../../../types/game';
+
+vi.mock('../../../utils/audio', () => ({
+  soundManager: {
+    play: vi.fn(),
+  },
+}));
+
+vi.mock('../../../utils/haptics', () => ({
+  triggerHaptic: vi.fn(),
+}));
+
+function SuspenseHarness({
+  gameState,
+  isPaused = false,
+}: {
+  gameState: GameState;
+  isPaused?: boolean;
+}) {
+  const { suspenseClimax } = useSuspenseClimax({ gameState, isPaused });
+  return <SuspenseOverlay climax={suspenseClimax} />;
+}
+
+describe('SuspenseOverlay & useSuspenseClimax', () => {
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.restoreAllMocks();
+    cleanup();
+  });
+
+  it('показывает фазу нагнетания при аресте, раскрывает штамп и очищается через TV_SUSPENSE_CLIMAX_MS', () => {
+    vi.useFakeTimers();
+    const initial = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
+    const { rerender } = render(<SuspenseHarness gameState={initial} />);
+
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
+
+    const killerId = initial.killerSecretId;
+    const winState: GameState = {
+      ...initial,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === killerId ? { ...c, isArrested: true } : c))
+      ),
+      winner: 'DETECTIVE',
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={winState} />);
+    });
+
+    // Фаза 1: нагнетание (пульсирующий прицел, штамп ещё не ударил)
+    const overlay = screen.getByTestId('game-suspense-overlay');
+    expect(overlay.getAttribute('data-suspense-phase')).toBe('buildup');
+    expect(screen.getByTestId('game-suspense-overlay-reticle')).toBeDefined();
+    expect(screen.queryByTestId('game-suspense-overlay-stamp')).toBeNull();
+
+    // Фаза 2: удар штампа после SUSPENSE_BUILDUP_MS
+    act(() => {
+      vi.advanceTimersByTime(SUSPENSE_BUILDUP_MS + 20);
+    });
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-phase')).toBe('reveal');
+    expect(screen.getByTestId('game-suspense-overlay-stamp').textContent).toBe('АРЕСТОВАН');
+
+    // Завершение: оверлей исчезает
+    act(() => {
+      vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS);
+    });
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
+  });
+
+  it('показывает синий штамп АЛИБИ при ложном обвинении во время матча', () => {
+    vi.useFakeTimers();
+    const initial = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
+    const targetCard = initial.board.flat().find((c) => c.id !== initial.killerSecretId)!;
+    const { rerender } = render(<SuspenseHarness gameState={initial} />);
+
+    const missState: GameState = {
+      ...initial,
+      falseAccusations: (initial.falseAccusations ?? 0) + 1,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === targetCard.id ? { ...c, isExonerated: true } : c))
+      ),
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={missState} />);
+    });
+
+    act(() => {
+      vi.advanceTimersByTime(SUSPENSE_BUILDUP_MS + 20);
+    });
+
+    const stamp = screen.getByTestId('game-suspense-overlay-stamp');
+    expect(stamp.textContent).toBe('АЛИБИ');
+    expect(stamp.className).toContain('neo-stamp-band--alibi');
+  });
+
+  it('мгновенно пропускает саспенс при prefers-reduced-motion: reduce', () => {
+    vi.useFakeTimers();
+    vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({
+      matches: query === '(prefers-reduced-motion: reduce)',
+      media: query,
+      onchange: null,
+      addListener: vi.fn(),
+      removeListener: vi.fn(),
+      addEventListener: vi.fn(),
+      removeEventListener: vi.fn(),
+      dispatchEvent: vi.fn(),
+    }));
+
+    const initial = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
+    const { rerender } = render(<SuspenseHarness gameState={initial} />);
+
+    const killerId = initial.killerSecretId;
+    const winState: GameState = {
+      ...initial,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === killerId ? { ...c, isArrested: true } : c))
+      ),
+      winner: 'DETECTIVE',
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={winState} />);
+    });
+
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
+  });
+
+  it('безопасно отменяет саспенс при паузе и размонтировании без утечек', () => {
+    vi.useFakeTimers();
+    const initial = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
+    const { rerender, unmount } = render(<SuspenseHarness gameState={initial} />);
+
+    const killerId = initial.killerSecretId;
+    const winState: GameState = {
+      ...initial,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === killerId ? { ...c, isArrested: true } : c))
+      ),
+      winner: 'DETECTIVE',
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={winState} />);
+    });
+    expect(screen.getByTestId('game-suspense-overlay')).toBeDefined();
+
+    // Открытие паузы сбрасывает оверлей
+    act(() => {
+      rerender(<SuspenseHarness gameState={winState} isPaused={true} />);
+    });
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
+
+    unmount();
+    act(() => {
+      vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS + 500);
+    });
+  });
+});

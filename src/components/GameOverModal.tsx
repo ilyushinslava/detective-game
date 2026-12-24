@@ -17,8 +17,10 @@ import {
 import {
   computeMatchTitleId,
   buildCaseSharePayload,
+  generateCaseSharePng,
   shareOrCopyCase,
 } from '../utils/matchSummary';
+import { Toast } from './Toast';
 
 export interface GameOverModalProps {
   winner: Role | "DRAW";
@@ -86,7 +88,8 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const prevFocusedRef = useRef<HTMLElement | null>(null);
   const shareResetTimerRef = useRef<number | null>(null);
   const [selectedPhotoChar, setSelectedPhotoChar] = useState<Character | null>(null);
-  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared'>('idle');
+  const [shareStatus, setShareStatus] = useState<'idle' | 'copied' | 'shared' | 'downloaded'>('idle');
+  const [shareToast, setShareToast] = useState<{ message: string; type: 'success' | 'error' } | null>(null);
 
   useSpatialNavigation({
     containerRef: modalContentRef,
@@ -148,7 +151,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   const matchTitle = go.titles[matchTitleId];
 
   const handleShareCase = async () => {
-    const payload = buildCaseSharePayload({
+    const shareInput = {
       lang,
       mode,
       elapsedTime,
@@ -157,18 +160,47 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       titleLabel: go.matchTitleLabel,
       timeLabel: go.operationTime,
       turnsLabel: go.turnsCount,
+    };
+    const payload = buildCaseSharePayload(shareInput);
+    const pngFile = await generateCaseSharePng({
+      ...shareInput,
+      tone: isKillerWinner ? 'threat' : 'law',
     });
-    const result = await shareOrCopyCase(payload);
-    if (result === 'copied' || result === 'shared') {
-      setShareStatus(result);
-      if (shareResetTimerRef.current !== null) {
-        window.clearTimeout(shareResetTimerRef.current);
-      }
-      shareResetTimerRef.current = window.setTimeout(() => {
-        setShareStatus('idle');
-        shareResetTimerRef.current = null;
-      }, 2200);
+    const result = await shareOrCopyCase(payload, pngFile);
+
+    if (result === 'cancelled') return;
+
+    if (result === 'failed') {
+      setShareToast({ message: go.shareFailed, type: 'error' });
+      return;
     }
+
+    const nextStatus =
+      result === 'shared'
+        ? 'shared'
+        : result === 'downloaded' || result === 'downloaded_and_copied'
+          ? 'downloaded'
+          : 'copied';
+
+    const toastMessage =
+      result === 'shared'
+        ? go.shareShared
+        : result === 'downloaded_and_copied'
+          ? go.shareCardSavedAndCopied
+          : result === 'downloaded'
+            ? go.shareCardSaved
+            : go.shareCopied;
+
+    setShareStatus(nextStatus);
+    setShareToast({ message: toastMessage, type: 'success' });
+
+    if (shareResetTimerRef.current !== null) {
+      window.clearTimeout(shareResetTimerRef.current);
+    }
+    shareResetTimerRef.current = window.setTimeout(() => {
+      setShareStatus('idle');
+      shareResetTimerRef.current = null;
+    }, 2600);
   };
 
   const headlineText = isKillerWinner
@@ -238,6 +270,12 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
   return (
     <>
       {typeof document !== 'undefined' ? createPortal(photoLightbox, document.body) : photoLightbox}
+      <Toast
+        message={shareToast?.message ?? null}
+        type={shareToast?.type ?? 'success'}
+        onClose={() => setShareToast(null)}
+        duration={2600}
+      />
 
       <Modal
         isOpen={true}

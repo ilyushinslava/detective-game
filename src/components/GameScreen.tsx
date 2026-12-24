@@ -7,6 +7,9 @@ import { GameSheets } from "./GameSheets";
 import { BlindfoldCurtain } from "./ui/BlindfoldCurtain";
 import { NetworkStatusBanner } from "./ui/NetworkStatusBanner";
 import { OnboardingTooltip } from "./ui/OnboardingTooltip";
+import { SuspenseOverlay } from "./ui/SuspenseOverlay";
+import { useSuspenseClimax } from "../hooks/useSuspenseClimax";
+import { isReducedMotionPreferred } from "../utils/tvDramaturgy";
 import { getOnboardingTipCopy, useOnboardingTip } from "../utils/onboardingTips";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
@@ -194,6 +197,10 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
   onOpenRules,
 }) => {
   const { t: { gameplay: g }, lang } = useTranslation();
+  const { suspenseClimax } = useSuspenseClimax({
+    gameState,
+    isPaused: Boolean(isMenuOpen),
+  });
   const prevTurnRef = useRef(isHumanTurn);
   const prevPhaseRef = useRef(gameState.phase);
   useEffect(() => {
@@ -547,6 +554,12 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         logContainerRef={logContainerRef}
         handleExonerateFromHand={handleExonerateFromHand}
         handleFastDisguise={handleFastDisguise}
+      />
+
+      {/* Кинематографичный оверлей-нагнетание при аресте / разоблачении / алиби */}
+      <SuspenseOverlay
+        climax={suspenseClimax}
+        reducedMotion={isReducedMotionPreferred()}
       />
 
       {/* Шторка приватности для Pass & Play */}

@@ -140,7 +140,7 @@ export const TvBoardGridOverlays: React.FC<TvBoardGridOverlaysProps> = ({
   boardSize,
 }) => (
   <>
-    {/* Затемняющая виньетка поля при кинематографичной кульминации задержания/обвинения */}
+    {/* Затемняющая виньетка поля и прожектор при кинематографичной кульминации задержания/обвинения */}
     {activeSuspenseClimax && (
       <motion.div
         key="tv-suspense-backdrop"
@@ -149,7 +149,13 @@ export const TvBoardGridOverlays: React.FC<TvBoardGridOverlaysProps> = ({
         animate={{ opacity: 1 }}
         transition={{ duration: 0.25 }}
         aria-hidden="true"
-        className="absolute -inset-2 sm:-inset-2.5 2xl:-inset-3 z-[35] pointer-events-none rounded-neo-panel-large bg-black/55"
+        className="absolute -inset-2 sm:-inset-2.5 2xl:-inset-3 z-[35] pointer-events-none rounded-neo-panel-large bg-black/60"
+        style={{
+          backgroundImage:
+            activeSuspenseClimax.tone === 'threat'
+              ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.22) 0%, rgba(7, 8, 11, 0.72) 70%)'
+              : 'radial-gradient(circle at center, rgba(37, 99, 235, 0.22) 0%, rgba(7, 8, 11, 0.72) 70%)',
+        }}
       />
     )}
 

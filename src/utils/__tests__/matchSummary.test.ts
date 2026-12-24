@@ -1,8 +1,11 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import {
+  CASE_SHARE_CARD_SIZE,
   computeMatchTitleId,
   buildCaseSharePayload,
+  renderCaseShareCardCanvas,
+  generateCaseSharePng,
   shareOrCopyCase,
 } from '../matchSummary';
 
@@ -188,6 +191,121 @@ describe('matchSummary', () => {
       const res = await shareOrCopyCase(samplePayload);
       expect(res).toBe('copied');
       expect(writeTextMock).toHaveBeenCalledWith(samplePayload.fullText);
+    });
+
+    it('shares PNG file via navigator.share({ files }) when supported', async () => {
+      const shareMock = vi.fn().mockResolvedValue(undefined);
+      const canShareMock = vi.fn().mockReturnValue(true);
+      Object.defineProperty(navigator, 'share', { value: shareMock, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: canShareMock, configurable: true });
+
+      const pngFile = new File(['png-bytes'], 'prime-suspect-case.png', { type: 'image/png' });
+      const res = await shareOrCopyCase(samplePayload, pngFile);
+
+      expect(res).toBe('shared');
+      expect(canShareMock).toHaveBeenCalledWith({ files: [pngFile] });
+      expect(shareMock).toHaveBeenCalledWith({
+        title: samplePayload.title,
+        text: samplePayload.body,
+        url: samplePayload.url,
+        files: [pngFile],
+      });
+    });
+
+    it('downloads PNG and copies text when navigator.share is unavailable', async () => {
+      const writeTextMock = vi.fn().mockResolvedValue(undefined);
+      Object.defineProperty(navigator, 'share', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'canShare', { value: undefined, configurable: true });
+      Object.defineProperty(navigator, 'clipboard', {
+        value: { writeText: writeTextMock },
+        configurable: true,
+      });
+
+      const createObjectUrlSpy = vi.fn(() => 'blob:mock-case-card');
+      const revokeObjectUrlSpy = vi.fn();
+      Object.defineProperty(URL, 'createObjectURL', { value: createObjectUrlSpy, configurable: true });
+      Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrlSpy, configurable: true });
+      const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
+
+      const pngFile = new File(['png-bytes'], 'prime-suspect-case.png', { type: 'image/png' });
+      const res = await shareOrCopyCase(samplePayload, pngFile);
+
+      expect(res).toBe('downloaded_and_copied');
+      expect(createObjectUrlSpy).toHaveBeenCalledWith(pngFile);
+      expect(clickSpy).toHaveBeenCalledTimes(1);
+      expect(writeTextMock).toHaveBeenCalledWith(samplePayload.fullText);
+    });
+  });
+
+  describe('renderCaseShareCardCanvas & generateCaseSharePng', () => {
+    it('renders a 1080x1080 Neo-Noir card without spoilers or room codes', async () => {
+      const fillTextCalls: string[] = [];
+      const mockCtx = {
+        fillStyle: '',
+        strokeStyle: '',
+        lineWidth: 1,
+        font: '',
+        textAlign: 'left',
+        textBaseline: 'alphabetic',
+        fillRect: vi.fn(),
+        stroke: vi.fn(),
+        fill: vi.fn(),
+        beginPath: vi.fn(),
+        moveTo: vi.fn(),
+        lineTo: vi.fn(),
+        arcTo: vi.fn(),
+        closePath: vi.fn(),
+        save: vi.fn(),
+        restore: vi.fn(),
+        clip: vi.fn(),
+        setLineDash: vi.fn(),
+        measureText: vi.fn(() => ({ width: 240 })),
+        createRadialGradient: vi.fn(() => ({ addColorStop: vi.fn() })),
+        fillText: vi.fn((text: string) => {
+          fillTextCalls.push(String(text));
+        }),
+      };
+
+      const getContextSpy = vi
+        .spyOn(HTMLCanvasElement.prototype, 'getContext')
+        .mockReturnValue(mockCtx as unknown as CanvasRenderingContext2D);
+      const toBlobSpy = vi
+        .spyOn(HTMLCanvasElement.prototype, 'toBlob')
+        .mockImplementation((cb) => cb(new Blob(['fake-png'], { type: 'image/png' })));
+
+      const input = {
+        lang: 'ru' as const,
+        mode: 'MANIAC_VS_OPERATIVE' as const,
+        elapsedTime: '03:45',
+        turnCount: 11,
+        matchTitle: 'Охотник',
+        titleLabel: 'Титул:',
+        timeLabel: 'Время:',
+        turnsLabel: 'Ходов:',
+        tone: 'law' as const,
+        url: 'https://elink-dev.github.io/detective-game/?room=ABCD',
+      };
+
+      const canvas = renderCaseShareCardCanvas(input);
+      expect(canvas).not.toBeNull();
+      expect(canvas?.width).toBe(CASE_SHARE_CARD_SIZE);
+      expect(canvas?.height).toBe(CASE_SHARE_CARD_SIZE);
+
+      expect(fillTextCalls).toContain('ПОД ПОДОЗРЕНИЕМ');
+      expect(fillTextCalls).toContain('ОХОТНИК');
+      expect(fillTextCalls).toContain('03:45');
+      expect(fillTextCalls).toContain('11');
+      // Код комнаты вырезан из отображаемой ссылки
+      expect(fillTextCalls.join(' ')).not.toContain('ABCD');
+      expect(fillTextCalls.join(' ')).toContain('elink-dev.github.io/detective-game/');
+
+      const file = await generateCaseSharePng(input);
+      expect(file).toBeInstanceOf(File);
+      expect(file?.name).toBe('prime-suspect-case.png');
+      expect(file?.type).toBe('image/png');
+
+      getContextSpy.mockRestore();
+      toBlobSpy.mockRestore();
     });
   });
 });

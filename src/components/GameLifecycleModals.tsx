@@ -8,6 +8,7 @@ import { InspectorChoiceModal } from "./InspectorChoiceModal";
 import { partyService } from "../utils/partyPeer";
 import { TIMINGS } from "../constants/gameRules";
 import { getKillerRoleName, getDetectiveRoleName } from "../constants/gameMeta";
+import { TV_SUSPENSE_CLIMAX_MS, isReducedMotionPreferred } from "../utils/tvDramaturgy";
 
 export interface GameLifecycleModalsProps {
   gameState: GameState;
@@ -79,14 +80,26 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
 
   React.useEffect(() => {
     if (gameState.winner) {
+      if (isReducedMotionPreferred()) {
+        setShowGameOverModal(true);
+        return;
+      }
+      const hasAccusationFinish =
+        gameState.winReason === "ACCUSATION" ||
+        gameState.board.some((row) =>
+          row.some((c) => c.isArrested || c.unmaskedSpyIndex !== undefined)
+        );
+      const delayMs = hasAccusationFinish
+        ? TV_SUSPENSE_CLIMAX_MS
+        : TIMINGS.GAME_OVER_DELAY_MS;
       const timer = setTimeout(() => {
         setShowGameOverModal(true);
-      }, TIMINGS.GAME_OVER_DELAY_MS);
+      }, delayMs);
       return () => clearTimeout(timer);
     } else {
       setShowGameOverModal(false);
     }
-  }, [gameState.winner]);
+  }, [gameState.winner, gameState.winReason, gameState.board]);
 
   return (
     <>

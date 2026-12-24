@@ -1,3 +1,4 @@
+import { getCharacterName } from "../../i18n/characterNames";
 import React from "react";
 import { useTranslation } from "../../i18n/context";
 import { Button } from "../ui";
@@ -24,7 +25,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
   onActionButtonClick,
   onFinishModuleClick,
 }) => {
-  const { t } = useTranslation();
+  const { lang, t } = useTranslation();
   const tr = t.tutorial;
   const variant =
     stepConfig.buttonVariant === "danger"
@@ -74,7 +75,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
                   />
                 </span>
                 <span className="text-xs font-sans font-semibold leading-tight whitespace-normal break-words">
-                  {card.name}
+                  {getCharacterName(card, lang)}
                 </span>
               </button>
             );

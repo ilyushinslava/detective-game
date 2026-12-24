@@ -4,6 +4,13 @@ export const ru = {
     tables: "Сеть",
     profile: "Профиль",
   },
+  dailyCase: {
+    title: "Дело дня",
+    goal: (n: number) => "Задержать маньяка за ≤ " + n + " ходов",
+    shortGoal: (n: number) => "Задержать за ≤ " + n + " ходов",
+    solved: (n: number) => "Раскрыто за " + n + " · Повторить",
+    coins: "монет",
+  },
   menu: {
     title: "ПОД ПОДОЗРЕНИЕМ",
     desc: "Детективные расследования в одной колоде",

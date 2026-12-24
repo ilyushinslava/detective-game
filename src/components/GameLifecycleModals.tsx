@@ -92,6 +92,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
     <>
       {isIntroPhase && !isLobbyOpen && (
         <RoleRevealModal
+          daily={Boolean(gameState.dailyCaseDate)}
           mode={gameState.mode}
           opponent={gameState.opponent}
           playerRole={gameState.playerRole}

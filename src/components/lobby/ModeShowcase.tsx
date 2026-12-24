@@ -1,3 +1,4 @@
+import { DailyCaseCard } from "./DailyCaseCard";
 import React from "react";
 import { LobbyGrid } from "./LobbyGrid";
 import { NetworkSidebar } from "./NetworkSidebar";
@@ -13,6 +14,7 @@ export interface ModeShowcaseProps {
   isCreating: boolean;
   onQuickPlay: () => void;
   onCancelQuickPlay?: () => void;
+  onDailyCase?: () => void;
   onSelectSolo: () => void;
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
@@ -47,6 +49,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   isCreating,
   onQuickPlay,
   onCancelQuickPlay,
+  onDailyCase,
   onSelectSolo,
   onSelectLocalDuel,
   onOpenTvParty,
@@ -58,6 +61,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 }) => {
   const { t: i18n } = useTranslation();
   const m = { ...i18n.menu, ...t?.menu };
+  const daily = onDailyCase && <DailyCaseCard onStart={onDailyCase} disabled={isCreating} />;
   const menuTitle = title || m.title;
   const tagline = m.tagline;
   const tvMobileDesc = m.tvMobileDesc;
@@ -65,13 +69,14 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   return (
     <>
       <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-hidden [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
-        <div className="flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
+        <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight">
             {menuTitle}
           </h1>
-          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-xl leading-snug">
+          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-[38%] leading-snug">
             {tagline}
           </p>
+          {daily && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[30%] max-w-sm">{daily}</div>}
         </div>
 
         <div className="flex flex-row gap-x-6 xl:gap-x-10 w-full shrink-0 items-start">
@@ -110,6 +115,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 
         <div className="lobby-mobile-controls w-full flex flex-col gap-2.5 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
           {/* Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
+          {daily}
           <div className="lobby-mobile-modes grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
             <Card
               as="button"

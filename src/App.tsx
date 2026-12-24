@@ -1,3 +1,4 @@
+import { displayGameState, localizeCharacterNames } from "./i18n/characterNames";
 import { useTranslation } from "./i18n/context";
 import { TutorialRewardContext } from "./components/tutorial/tutorialProgress";
 import { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } from "react";
@@ -51,7 +52,7 @@ const TV_SCREEN_TRANSITION = {
 };
 
 export default function App() {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   const isAndroidTv = useMemo(
     () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
     [],
@@ -116,6 +117,7 @@ export default function App() {
   const [gameState, setGameState] = useState(() =>
     createInitialState("MANIAC_VS_OPERATIVE", "AI", "DETECTIVE", 3, 3, 16, profile.nickname)
   );
+  const displayState = useMemo(() => displayGameState(gameState, lang), [gameState, lang]);
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [selectedInspectorChoiceId, setSelectedInspectorChoiceId] = useState<string | null>(null);
   const [isRevealConfirmed, setIsRevealConfirmed] = useState(false);
@@ -235,6 +237,7 @@ export default function App() {
     dispatchAction,
     handleSelectInspectorRole,
     handleStartNewGame,
+    handleStartDailyCase,
     handleResumeGame,
     handleExitToMenu,
     handleExitTvParty,
@@ -346,6 +349,7 @@ export default function App() {
   });
 
   useMatchEndHandler({
+    profileId: profile.id,
     gameState,
     matchResultRecordedRef,
     awardPrize,
@@ -407,7 +411,7 @@ export default function App() {
     pillClasses,
     dotClasses,
   } = useBoardVisuals({
-    gameState,
+    gameState: displayState,
     selectedInspectorChoiceId,
     showKillerRole,
     showDetectiveRole,
@@ -450,7 +454,7 @@ export default function App() {
     setIsQuestionCatalogOpen,
     setIsCandidatesSheetOpen,
     setIsAccuseModalOpen,
-    handleStartNewGame,
+    handleStartNewGame: gameState.dailyCaseDate && gameState.opponent === "AI" ? handleStartDailyCase : handleStartNewGame,
   });
 
   const myRoleColor: "red" | "blue" =
@@ -547,6 +551,7 @@ export default function App() {
               activeTab={activeTab}
               onTabChange={setActiveTab}
               onStartGame={handleStartNewGame}
+              onDailyCase={handleStartDailyCase}
               hasActiveGame={Boolean(!gameState.winner && hasStartedEver && gameState.board?.length >= 5 && gameState.log?.length > 2)}
               onResumeGame={handleResumeGame}
               onOpenRules={() => openRules()}
@@ -569,7 +574,7 @@ export default function App() {
                   <DuelScreen
                     onPauseChange={setIsDuelPaused}
                     onBackToMenu={handleExitToMenu}
-                    gameState={gameState}
+                    gameState={displayState}
                     readOnly={tvPartyState === "TV_BOARD"}
                     turnClock={turnClock}
                     isTurnTimerPaused={isTurnTimerPaused || isDualDisconnectPaused}
@@ -588,7 +593,7 @@ export default function App() {
               ) : (
                 <Suspense fallback={<ScreenFallback />}>
                   <GameScreen
-                    gameState={gameState}
+                    gameState={displayState}
                     isHumanTurn={isHumanTurn}
                     currentRoleName={currentRoleName}
                     actionPanelRoleName={actionPanelRoleName}
@@ -665,7 +670,7 @@ export default function App() {
         {tvPartyState === "NONE" && (
           <Suspense fallback={null}>
             <GameLifecycleModals
-              gameState={gameState}
+              gameState={displayState}
               setGameState={setGameState}
               isIntroPhase={isIntroPhase}
               setIsIntroPhase={setIsIntroPhase}
@@ -777,7 +782,7 @@ export default function App() {
                 />
               ) : (
                 <MobileControllerView
-                  gameState={gameState}
+                  gameState={displayState}
                   playerRole={
                     isTvPassAndPlay
                       ? (gameState.mode === "SECRET_SERVICE"
@@ -892,7 +897,7 @@ export default function App() {
           >
             <Suspense fallback={<ScreenFallback />}>
               <TvBoardView
-                gameState={gameState}
+                gameState={displayState}
                 turnDeadline={isTvDisconnected ? null : tvTurnDeadline}
                 selectedLine={tvLinePreview}
                 hideExit={false}
@@ -921,7 +926,7 @@ export default function App() {
       </AnimatePresence>
 
       <AppGlobalOverlays
-        gameState={gameState}
+        gameState={displayState}
         setGameState={setGameState}
         allChars={allChars}
         selectedId={selectedId}
@@ -936,7 +941,7 @@ export default function App() {
         handleConfirmDuelAccusation={handleConfirmDuelAccusation}
         isNotebookOpen={isNotebookOpen}
         setIsNotebookOpen={setIsNotebookOpen}
-        toastMessage={toastMessage}
+        toastMessage={toastMessage && localizeCharacterNames(toastMessage, lang)}
         setToastMessage={setToastMessage}
         rematchTimer={rematchTimer}
         acceptRestart={acceptRestart}

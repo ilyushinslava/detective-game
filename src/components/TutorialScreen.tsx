@@ -1,3 +1,4 @@
+import { displayGameState } from "../i18n/characterNames";
 import React, { useEffect, useMemo, useRef, useState } from "react";
 import { useTranslation } from "../i18n/context";
 import { GameBoard } from "./GameBoard";
@@ -624,7 +625,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-4 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden p-0 sm:p-2`}>
         <GameBoard
           mode={gameState.mode}
-          board={gameState.board}
+          board={displayGameState(gameState, lang).board}
           sharedShiftGrid={true}
           showLastShiftTrail={true}
           lastShift={gameState.lastShift}

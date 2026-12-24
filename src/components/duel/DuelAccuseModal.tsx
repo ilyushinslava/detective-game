@@ -1,3 +1,4 @@
+import { getCharacterName } from "../../i18n/characterNames";
 import { useTranslation } from "../../i18n/context";
 import type { DuelCharacter } from "../../types/duel";
 import { Modal } from "../ui/Modal";
@@ -38,7 +39,7 @@ export const DuelAccuseModal = ({
   onClose,
   onConfirmAccusation,
 }: DuelAccuseModalProps) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { lang, t: { gameplay: g } } = useTranslation();
   if (!isOpen || !targetCharacter) return null;
 
   const imageAsset = characterImages[`../../assets/characters/${targetCharacter.id}.webp`]?.default;
@@ -76,7 +77,7 @@ export const DuelAccuseModal = ({
         {imageAsset ? (
           <img
             src={imageAsset}
-            alt={targetCharacter.name}
+            alt={getCharacterName(targetCharacter, lang)}
             className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 pointer-events-none"
           />
         ) : (
@@ -91,7 +92,7 @@ export const DuelAccuseModal = ({
             #{num}
           </span>
           <span className="text-xs font-black text-zinc-100 uppercase tracking-wider leading-tight text-center">
-            {targetCharacter.name}
+            {getCharacterName(targetCharacter, lang)}
           </span>
         </div>
       </div>

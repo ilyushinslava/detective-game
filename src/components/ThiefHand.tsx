@@ -1,3 +1,4 @@
+import { getCharacterName } from "../i18n/characterNames";
 import { useTranslation } from "../i18n/context";
 import React from "react";
 import { ALL_CHARACTERS } from "../constants/characters";
@@ -37,7 +38,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
   onFastDisguise,
   characterImages,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { lang, t: { gameplay: g } } = useTranslation();
   const canView = isThiefTurn;
 
   // Безопасный список карт
@@ -46,7 +47,7 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
     const num = id?.replace("c", "").padStart(2, "0") ?? "--";
     return {
       id,
-      name: char?.name ?? id ?? g.unknown,
+      name: char ? getCharacterName(char, lang) : id ?? g.unknown,
       num,
     };
   });

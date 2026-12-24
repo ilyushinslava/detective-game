@@ -1,3 +1,4 @@
+import { localizeCharacterNames } from "./characterNames";
 import { ru } from "./ru";
 
 type Gameplay = typeof ru.gameplay;
@@ -43,5 +44,5 @@ export function localizeEvent(text: string, g: Gameplay, depth = 0): string {
     return localizeEvent(text.slice(0, boundary + 1), g, depth + 1)
       + localizeEvent(text.slice(boundary + 1), g, depth + 1);
   }
-  return text;
+  return localizeCharacterNames(text, "en");
 }

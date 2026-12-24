@@ -12,9 +12,9 @@ import { getAdjacentCharacters, shuffle } from "./boardCore";
  * Генерация классической открытой сетки игрового поля.
  * Создает матрицу size x size с открытыми подозреваемыми.
  */
-export function createGameBoard(size: number = BOARD_GRID_SIZE, mode?: GameModeType): Character[][] {
+export function createGameBoard(size: number = BOARD_GRID_SIZE, mode?: GameModeType, random = Math.random): Character[][] {
   const sourcePool = mode === "LINE_UP" ? DUEL_CHARACTERS : ALL_CHARACTERS;
-  const shuffledCharacters = shuffle(sourcePool);
+  const shuffledCharacters = shuffle(sourcePool, random);
   const totalCells = size * size;
   const boardCells: Character[] = [];
 
@@ -55,18 +55,19 @@ export function createInitialState(
   targetTrophies?: number,
   maxTurns: number = DEFAULT_MAX_TURNS,
   playerName?: string,
+  random = Math.random,
 ): GameState {
   const count = Math.min(Math.max(playerCount || 2, 2), MAX_AGENTS);
   const boardSize = mode === "SECRET_SERVICE" && count >= 5
     ? EXTENDED_BOARD_GRID_SIZE : BOARD_GRID_SIZE;
 
-  const board = createGameBoard(boardSize, mode);
+  const board = createGameBoard(boardSize, mode, random);
   const boardCharacters = board.flat();
 
-  let deck = shuffle(boardCharacters.map((c) => c.id));
+  let deck = shuffle(boardCharacters.map((c) => c.id), random);
 
   const candidatePool = boardCharacters;
-  const killerIndex = Math.floor(Math.random() * candidatePool.length);
+  const killerIndex = Math.floor(random() * candidatePool.length);
   const chosenKiller = candidatePool[killerIndex];
   let killerSecretId = chosenKiller.id;
   const killerNeighbors = getAdjacentCharacters(board, killerSecretId).map(
@@ -91,7 +92,7 @@ export function createInitialState(
   let spyTargetTrophies: number | undefined = undefined;
 
   if (mode === "MANIAC_VS_OPERATIVE") {
-    const safeCandidates = shuffle(validDetectiveCandidates);
+    const safeCandidates = shuffle(validDetectiveCandidates, random);
     detectiveSecretId = safeCandidates[0].id;
     detectiveHand = [
       safeCandidates[1].id,
@@ -103,10 +104,10 @@ export function createInitialState(
     const potentialVictims = boardCharacters
       .filter((c) => !excludedVictims.has(c.id))
       .map((c) => c.id);
-    victimList = shuffle(potentialVictims).slice(0, GAME_RULES.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED);
+    victimList = shuffle(potentialVictims, random).slice(0, GAME_RULES.MANIAC_VS_OPERATIVE.VICTIMS_REQUIRED);
   } else if (mode === "THIEF_HUNT") {
     const thiefCandidate =
-      candidatePool[Math.floor(Math.random() * candidatePool.length)];
+      candidatePool[Math.floor(random() * candidatePool.length)];
     killerSecretId = thiefCandidate.id;
 
     const thiefNeighbors = getAdjacentCharacters(board, killerSecretId).map(
@@ -118,19 +119,19 @@ export function createInitialState(
     const copCandidate =
       validCopCandidates.length > 0
         ? validCopCandidates[
-            Math.floor(Math.random() * validCopCandidates.length)
+            Math.floor(random() * validCopCandidates.length)
           ]
         : candidatePool.find((c) => c.id !== killerSecretId)!;
 
     detectiveSecretId = copCandidate.id;
 
     const excluded = new Set([killerSecretId, detectiveSecretId]);
-    deck = shuffle(boardCharacters.map((c) => c.id).filter((id) => !excluded.has(id)));
+    deck = shuffle(boardCharacters.map((c) => c.id).filter((id) => !excluded.has(id)), random);
 
     killerHand = deck.splice(0, 3);
     uniformedOfficers = deck.splice(0, 2);
   } else if (mode === "SECRET_SERVICE") {
-    deck = shuffle(boardCharacters.map((c) => c.id));
+    deck = shuffle(boardCharacters.map((c) => c.id), random);
     const DEFAULT_SPY_CALLSIGNS = ["Зенит", "Дамаск", "Филин", "Вектор", "Агат", "Норд"];
     const cleanPlayerName = typeof playerName === "string" ? playerName.trim() : "";
     const hostName = opponent !== "PVP" && cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : DEFAULT_SPY_CALLSIGNS[0];
@@ -158,7 +159,7 @@ export function createInitialState(
   } else {
     const chosenDet =
       validDetectiveCandidates[
-        Math.floor(Math.random() * validDetectiveCandidates.length)
+        Math.floor(random() * validDetectiveCandidates.length)
       ];
     detectiveSecretId = chosenDet.id;
   }

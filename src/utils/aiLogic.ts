@@ -1,3 +1,4 @@
+import { dailySeed, mulberry32 } from "./dailyCase";
 import { finalizeTurn } from "./gameReducer";
 import type { GameState } from "../types/game";
 import { getDuelAIMove } from "./aiLogic/duel";
@@ -43,7 +44,10 @@ function chooseMove(state: GameState): GameState {
       : getPoliceAIMove(state);
   }
   if (state.currentTurn === "KILLER") {
-    return getKillerAIMove(state);
+    const random = state.dailyCaseDate && state.opponent === "AI"
+      ? mulberry32(dailySeed(state.dailyCaseDate) + (state.turnCount ?? 0) + 1)
+      : Math.random;
+    return getKillerAIMove(state, random);
   }
   return getDetectiveAIMove(state);
 }

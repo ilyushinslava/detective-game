@@ -38,7 +38,7 @@ export function getManiacCandidates(state: GameState): Set<string> {
   return candidates;
 }
 
-export function getKillerAIMove(state: GameState): GameState {
+export function getKillerAIMove(state: GameState, random = Math.random): GameState {
   if (state.mode === "LINE_UP") return getDuelAIMove(state);
   if (state.winner) return state;
 
@@ -130,7 +130,7 @@ export function getKillerAIMove(state: GameState): GameState {
       score += getAntiOscillationPenalty(state.log, shift);
 
       // Небольшой стохастический вес для непредсказуемости и разрыва детерминированных циклов
-      score += Math.random() * 12;
+      score += random() * 12;
 
       if (score > bestScore) {
         bestScore = score;

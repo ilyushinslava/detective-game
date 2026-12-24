@@ -1,3 +1,4 @@
+import { finishDailyCase } from "../utils/dailyCase";
 import { useEffect, useRef, type MutableRefObject } from "react";
 import { soundManager } from "../utils/audio";
 import { triggerHaptic } from "../utils/haptics";
@@ -21,6 +22,7 @@ export interface MatchDetails {
 
 export interface UseMatchEndHandlerParams {
   gameState: GameState;
+  profileId?: string;
   matchResultRecordedRef: MutableRefObject<boolean>;
   awardPrize?: (amount: number) => void;
   recordMatchResult: (
@@ -33,6 +35,7 @@ export interface UseMatchEndHandlerParams {
 
 export function useMatchEndHandler({
   gameState,
+  profileId,
   matchResultRecordedRef,
   recordMatchResult,
   secondsElapsed,
@@ -61,6 +64,7 @@ export function useMatchEndHandler({
       matchResultRecordedRef.current = true;
       completedMatchRef.current = true;
 
+      if (profileId && gameState.dailyCaseDate) finishDailyCase(gameState, profileId);
       const outcome = localOutcome(gameState);
       const localRole = gameState.mode === "SECRET_SERVICE" ? "DETECTIVE" : gameState.playerRole;
       if (outcome === "draw") {
@@ -124,6 +128,7 @@ export function useMatchEndHandler({
       }
     }
   }, [
+    profileId,
     gameState.winner,
     gameState.gameEndReason,
     gameState.gameResult,

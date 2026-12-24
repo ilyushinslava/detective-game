@@ -1,3 +1,4 @@
+import { DAILY_TARGET } from "../../utils/dailyCase";
 import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useState } from "react";
 import type { Character, GameState } from "../../types/game";
@@ -178,7 +179,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   gameState,
   allChars,
 }) => {
-  const { t: { gameplay: g }, lang } = useTranslation();
+  const { t: { gameplay: g, dailyCase }, lang } = useTranslation();
   const [isDetailCollapsed, setIsDetailCollapsed] = useState(false);
 
   const hasActiveDetail = Boolean(
@@ -315,7 +316,9 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           <div className="flex items-center justify-end gap-1 sm:gap-1.5 text-zinc-400 font-medium min-w-0 shrink text-right leading-tight">
             <div className="hidden sm:flex items-center justify-end flex-wrap gap-x-2 min-w-0">
               <span className="font-bold text-zinc-300 break-words">
-                {getGameModeTitle(gameState.mode, lang)}
+                {gameState.dailyCaseDate
+                  ? dailyCase.title + " · " + Math.floor((gameState.turnCount ?? 0) / 2) + "/" + DAILY_TARGET
+                  : getGameModeTitle(gameState.mode, lang)}
               </span>
               <span>
                 {gameState.opponent === "ONLINE"

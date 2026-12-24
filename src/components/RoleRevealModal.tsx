@@ -1,3 +1,4 @@
+import { DAILY_TARGET } from "../utils/dailyCase";
 import { useTranslation } from "../i18n/context";
 import { spyGoal, TROPHIES_REQUIRED } from "../constants/gameRules";
 import { useState, useEffect, useRef } from "react";
@@ -31,6 +32,7 @@ const ROLE_REVEAL_FOCUSABLE_SELECTOR = [
 ].join(', ');
 
 export interface RoleRevealModalProps {
+  daily?: boolean;
   onReady?: () => void;
   mode: GameModeType;
   opponent: OpponentType;
@@ -48,6 +50,7 @@ export interface RoleRevealModalProps {
 }
 
 export const RoleRevealModal = ({
+  daily,
   onReady,
   mode,
   opponent,
@@ -62,7 +65,7 @@ export const RoleRevealModal = ({
   onComplete,
   onCancelMatch,
 }: RoleRevealModalProps) => {
-  const { t: { gameplay: g }, lang } = useTranslation();
+  const { t: { gameplay: g, dailyCase }, lang } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
   useEffect(() => {
     if (opponent === "ONLINE") {
@@ -101,7 +104,7 @@ export const RoleRevealModal = ({
 
   if (mode === "MANIAC_VS_OPERATIVE") {
     role1Goal = g.eliminate4TargetsInOrderOrThe;
-    role2Goal = g.identifyTheManiacBeforeTheFourthQualifying;
+    role2Goal = daily ? dailyCase.goal(DAILY_TARGET) : g.identifyTheManiacBeforeTheFourthQualifying;
   } else if (mode === "THIEF_HUNT") {
     role1Goal = g.thiefGoal(TROPHIES_REQUIRED);
     role2Goal = g.deployPatrolsAndArrestTheThief;

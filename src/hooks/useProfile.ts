@@ -1,3 +1,4 @@
+import { DAILY_CHANGE, dailyCredits } from "../utils/dailyCase";
 // src/hooks/useProfile.ts
 // Реактивный хук работы с профилем агента Supabase (с Offline-First кэшированием)
 
@@ -710,7 +711,20 @@ export function useProfile() {
   const reserveBet = useCallback((amount: number) => submitBet("RESERVE_BET", amount), [submitBet]);
   const refundBet = useCallback((amount: number) => submitBet("REFUND_BET", amount), [submitBet]);
 
-  const cash = profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
+  const creditOwner = cloudProfile?.id ?? profile.id;
+  const [daily, setDaily] = useState(() => ({ owner: creditOwner, coins: dailyCredits(creditOwner) }));
+  useEffect(() => {
+    const refresh = () => setDaily({ owner: creditOwner, coins: dailyCredits(creditOwner) });
+    refresh();
+    window.addEventListener(DAILY_CHANGE, refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener(DAILY_CHANGE, refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, [creditOwner]);
+  const bonus = daily.owner === creditOwner ? daily.coins : 0;
+  const cash = bonus + profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
   const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
   const xp = profile.xp + (cloudProfile?.xp ?? 0);
   const confirmedSeats = new Set<string>();

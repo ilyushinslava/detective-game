@@ -64,6 +64,19 @@ describe("GameBoard Controls", () => {
     cleanup();
   });
 
+  it("updates the click lock on unchanged cards when the AI yields the turn", () => {
+    const { rerender } = render(<GameBoard {...defaultProps} isModalOpen />);
+    const card = screen.getByText("Char 1");
+    fireEvent.click(card);
+    expect(defaultProps.onSelectCharacter).not.toHaveBeenCalled();
+    rerender(<GameBoard {...defaultProps} isModalOpen={false} />);
+    fireEvent.click(card);
+    expect(defaultProps.onSelectCharacter).toHaveBeenCalledWith("c1");
+    rerender(<GameBoard {...defaultProps} isModalOpen />);
+    fireEvent.click(card);
+    expect(defaultProps.onSelectCharacter).toHaveBeenCalledTimes(1);
+  });
+
   it("вызывает onCardClick (onSelectCharacter) при клике на свободную карточку персонажа", () => {
     const mockOnSelect = vi.fn();
     render(<GameBoard {...defaultProps} onSelectCharacter={mockOnSelect} />);

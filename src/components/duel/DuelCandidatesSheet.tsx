@@ -1,3 +1,4 @@
+import { getCharacterName } from "../../i18n/characterNames";
 import { useTranslation } from "../../i18n/context";
 // src/components/duel/DuelCandidatesSheet.tsx
 import { useMemo } from "react";
@@ -36,7 +37,7 @@ export const DuelCandidatesSheet = ({
   selectedId,
   onSelectCandidate,
 }: DuelCandidatesSheetProps) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { lang, t: { gameplay: g } } = useTranslation();
   const candidates = useMemo(() => {
     return filterCandidates(allCharacters, history, playerRole);
   }, [allCharacters, history, playerRole]);
@@ -115,7 +116,7 @@ export const DuelCandidatesSheet = ({
                     {imageAsset ? (
                       <img
                         src={imageAsset}
-                        alt={char.name}
+                        alt={getCharacterName(char, lang)}
                         loading="lazy"
                         decoding="async"
                         className="absolute inset-0 w-full h-full object-cover opacity-60 grayscale contrast-125 group-hover:scale-105 transition-transform duration-500 pointer-events-none"
@@ -132,7 +133,7 @@ export const DuelCandidatesSheet = ({
                         #{num}
                       </span>
                       <span className="text-[11px] font-black text-zinc-100 uppercase tracking-wider leading-tight whitespace-normal break-words">
-                        {char.name}
+                        {getCharacterName(char, lang)}
                       </span>
                     </span>
                   </button>

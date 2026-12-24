@@ -1,3 +1,4 @@
+import { getCharacterName } from "../i18n/characterNames";
 import { useTranslation } from "../i18n/context";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { useMemo } from "react";
@@ -25,7 +26,7 @@ export function useBoardVisuals({
   showSpyP2Role,
   isAIThinking,
 }: UseBoardVisualsParams) {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   const allChars = useMemo(() => gameState.board.flat(), [gameState.board]);
 
   const rawKiller = useMemo(
@@ -36,9 +37,9 @@ export function useBoardVisuals({
     () =>
       allChars.find((c) => c.id === gameState.killerSecretId) ??
       (rawKiller
-        ? ({ ...rawKiller, isAlive: true, isExonerated: false } as typeof allChars[0])
+        ? ({ ...rawKiller, name: getCharacterName(rawKiller, lang), isAlive: true, isExonerated: false } as typeof allChars[0])
         : undefined),
-    [allChars, gameState.killerSecretId, rawKiller]
+    [allChars, gameState.killerSecretId, rawKiller, lang]
   );
 
   const rawDetective = useMemo(
@@ -49,9 +50,9 @@ export function useBoardVisuals({
     () =>
       allChars.find((c) => c.id === gameState.detectiveSecretId) ??
       (rawDetective
-        ? ({ ...rawDetective, isAlive: true, isExonerated: false } as typeof allChars[0])
+        ? ({ ...rawDetective, name: getCharacterName(rawDetective, lang), isAlive: true, isExonerated: false } as typeof allChars[0])
         : undefined),
-    [allChars, gameState.detectiveSecretId, rawDetective]
+    [allChars, gameState.detectiveSecretId, rawDetective, lang]
   );
 
   const inspectorChoices = useMemo(

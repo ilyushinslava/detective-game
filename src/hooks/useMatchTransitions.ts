@@ -1,3 +1,4 @@
+import { createDailyCase } from "../utils/dailyCase";
 import { DEFAULT_BET } from "../constants/gameRules";
 import type React from "react";
 import type { GameModeType, GameState, OpponentType, Role } from "../types/game";
@@ -107,14 +108,8 @@ export function useMatchTransitions({
     playerCount: number = 3,
     targetTrophies?: number,
     maxTurns: number = 0,
-    betAmount: number = DEFAULT_BET
+    betAmount: number = DEFAULT_BET,
   ) => {
-    matchResultRecordedRef.current = false;
-    setMatchRatingInfo(null);
-    soundManager.stopAmbient?.();
-    soundManager.stopJingles?.();
-    soundManager.play("confirm");
-
     const actualPlayerRole =
       opponent === "ONLINE"
         ? partyService.role || playerRole || (partyService.isHost ? "KILLER" : "DETECTIVE")
@@ -144,7 +139,16 @@ export function useMatchTransitions({
       newState.matchBet = partyService.lastSyncedState?.matchBet ?? betAmount;
     }
 
-    setActiveMode(modeId);
+    beginMatch(newState);
+  };
+
+  const beginMatch = (newState: GameState) => {
+    matchResultRecordedRef.current = false;
+    setMatchRatingInfo(null);
+    soundManager.stopAmbient?.();
+    soundManager.stopJingles?.();
+    soundManager.play("confirm");
+    setActiveMode(newState.mode);
     setGameState(newState);
     setSelectedId(null);
     setSelectedInspectorChoiceId(null);
@@ -156,7 +160,7 @@ export function useMatchTransitions({
     setShowSpyP2Role(false);
     setIsPauseOpen(false);
     setHasStartedEver(true);
-    setIsIntroPhase(opponent !== "ONLINE" || partyService.lastSyncedStatus !== "PLAYING");
+    setIsIntroPhase(newState.opponent !== "ONLINE" || partyService.lastSyncedStatus !== "PLAYING");
     setIsLobbyOpen(false);
     setSecondsElapsed(0);
   };
@@ -222,6 +226,7 @@ export function useMatchTransitions({
     dispatchAction,
     handleSelectInspectorRole,
     handleStartNewGame,
+    handleStartDailyCase: () => beginMatch(createDailyCase()),
     handleResumeGame,
     handleExitToMenu,
     handleExitTvParty,

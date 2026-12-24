@@ -246,18 +246,16 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     touchStartRef.current = null;
   };
 
-  const onSelectCharacterRef = useRef(onSelectCharacter);
-  onSelectCharacterRef.current = onSelectCharacter;
+  // Memoized cards keep their click handler across AI turns. Read the current lock with the callback.
+  const onSelectCharacterRef = useRef<typeof onSelectCharacter | null>(null);
+  onSelectCharacterRef.current = isModalOpen ? null : onSelectCharacter;
 
   const handleCardClick = (id: string) => {
-    if (isModalOpen) return;
     if (hasSwipedRef.current) {
       hasSwipedRef.current = false;
       return;
     }
-    if (typeof onSelectCharacterRef.current === "function") {
-      onSelectCharacterRef.current(id);
-    }
+    onSelectCharacterRef.current?.(id);
   };
 
   const useSharedGrid = sharedShiftGrid && !isLineUp;

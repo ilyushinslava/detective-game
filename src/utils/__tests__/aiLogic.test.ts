@@ -206,7 +206,8 @@ describe('Интеллект игрового бота (aiLogic)', () => {
 });
 
 it.each(["LINE_UP", "SECRET_SERVICE"] as const)("ИИ завершает ход %s ровно один раз", mode => {
-  const state = createInitialState(mode, "AI", "DETECTIVE");
+  // Only the two assigned spies may occupy cards. A random third spy can take the reserve.
+  const state = createInitialState(mode, "AI", "DETECTIVE", 2);
   if (mode === "SECRET_SERVICE") {
     state.activeSpyIndex = 1;
     const [target, actor] = state.board.flat();

@@ -6,6 +6,13 @@ export const en: TranslationSchema = {
     tables: "Network",
     profile: "Profile",
   },
+  dailyCase: {
+    title: "Daily Case",
+    goal: (n: number) => "Arrest the Maniac in ≤ " + n + " turns",
+    shortGoal: (n: number) => "Arrest in ≤ " + n + " turns",
+    solved: (n: number) => "Solved in " + n + " · Replay",
+    coins: "coins",
+  },
   menu: {
     title: "PRIME SUSPECT",
     desc: "Detective investigations in a single deck",

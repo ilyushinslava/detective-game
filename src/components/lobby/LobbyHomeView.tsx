@@ -16,6 +16,7 @@ interface LobbyHomeViewProps {
   isCreating: boolean;
   onQuickPlay: () => void;
   onCancelQuickPlay?: () => void;
+  onDailyCase?: () => void;
   onSelectSolo: () => void;
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
@@ -38,6 +39,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
   isCreating,
   onQuickPlay,
   onCancelQuickPlay,
+  onDailyCase,
   onSelectSolo,
   onSelectLocalDuel,
   onOpenTvParty,
@@ -75,6 +77,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
         />
 
         <ModeShowcase
+          onDailyCase={onDailyCase}
           title={title}
           hasActiveGame={hasActiveGame}
           onResumeGame={onResumeGame}

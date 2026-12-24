@@ -118,6 +118,7 @@ export interface MainMenuProps {
   onUpdateProfile?: (profile: Partial<UserProfile>) => void;
   activeTab: "LOBBY" | "TABLES" | "TOP";
   onTabChange: (tab: "LOBBY" | "TABLES" | "TOP") => void;
+  onDailyCase?: () => void;
   onStartGame: (
     mode: GameModeType,
     opponent: OpponentType,
@@ -142,6 +143,7 @@ export const MainMenu = ({
   onUpdateProfile,
   activeTab,
   onTabChange,
+  onDailyCase,
   onStartGame,
   hasActiveGame = false,
   onResumeGame,
@@ -290,6 +292,7 @@ export const MainMenu = ({
       case "HOME":
         return (
           <LobbyHomeView
+            onDailyCase={onDailyCase}
             title={t.menu.title}
             profile={profile}
             onOpenProfile={() => {

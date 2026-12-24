@@ -69,6 +69,8 @@ export interface GameState {
   gameResult?: { winner: Role | "DRAW" | null; reason: string };
   gameEndReason?: string;
   log: string[];
+  /** Only present on a locally started daily AI match. */
+  dailyCaseDate?: string;
   turnCount?: number;
   shiftsCount?: number;
   falseAccusations?: number;

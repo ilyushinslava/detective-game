@@ -1,0 +1,412 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080B" />
+  <title>Политика конфиденциальности / Privacy Policy — Под подозрением (Prime Suspect)</title>
+  <style>
+    :root {
+      --bg-main: #07080B;
+      --bg-surface: #0E1117;
+      --bg-panel: #151922;
+      --accent-law: #2563EB;
+      --accent-law-soft: rgba(37, 99, 235, 0.16);
+      --accent-law-border: rgba(37, 99, 235, 0.45);
+      --accent-threat: #E11D48;
+      --accent-threat-soft: rgba(225, 29, 72, 0.14);
+      --accent-threat-border: rgba(225, 29, 72, 0.45);
+      --text-main: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14) 0%, rgba(7, 8, 11, 0) 55%);
+      padding: max(24px, env(safe-area-inset-top)) 16px max(48px, env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 14px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-law);
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.85);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pill:hover {
+      border-color: var(--accent-law-border);
+      background: var(--bg-panel);
+    }
+
+    .pill--accent {
+      border-color: var(--accent-law-border);
+      background: var(--accent-law-soft);
+      color: #BFDBFE;
+    }
+
+    .hero {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--accent-law);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-tag {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #93C5FD;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .lang-section {
+      margin-bottom: 36px;
+    }
+
+    .lang-heading {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #93C5FD;
+      margin-bottom: 14px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+
+    .card--danger {
+      border-color: var(--accent-threat-border);
+      background: linear-gradient(180deg, var(--accent-threat-soft) 0%, var(--bg-surface) 100%);
+    }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-law);
+      flex-shrink: 0;
+    }
+
+    .dot--danger {
+      background: var(--accent-threat);
+    }
+
+    p {
+      font-size: 14px;
+      color: #E4E4E7;
+      margin-bottom: 8px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #BFDBFE;
+    }
+
+    a.inline-link {
+      color: #93C5FD;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .placeholder {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #FDE68A;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Под подозрением / Prime Suspect</span>
+      </a>
+      <nav class="nav-links" aria-label="Навигация">
+        <a class="pill pill--accent" href="#ru">Русский</a>
+        <a class="pill" href="#en">English</a>
+        <a class="pill" href="./delete-account.html">Удаление аккаунта</a>
+        <a class="pill" href="./">В игру</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-tag">LEGAL DOSSIER // 16+ // PRIVACY POLICY</div>
+      <h1>Политика конфиденциальности / Privacy Policy</h1>
+      <p class="hero-sub">
+        Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party.
+        Без скрытой телеметрии и автоматической отправки сбоев.
+      </p>
+    </section>
+
+    <main>
+      <section id="ru" class="lang-section" lang="ru">
+        <div class="lang-heading">RU — ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Минимизация данных</h2>
+          <p>
+            Мы не собираем реальные адреса электронной почты, номера телефонов, геолокацию или платёжные реквизиты.
+            При создании профиля логин преобразуется во внутренний технический идентификатор (<code>@noir.local</code>).
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>2. Серверы, шлюзы и хранение данных</h2>
+          <p>
+            Сетевые матчи проходят через игровые серверы. В облачном режиме Supabase хранит аккаунты, статистику,
+            результаты матчей и отзывы. Автономный сервер хранит профили, сессии, результаты и очередь синхронизации в SQLite.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>3. Данные на устройстве</h2>
+          <p>
+            В <code>localStorage</code> и <code>sessionStorage</code> хранятся настройки, данные профиля, сессии и подключения
+            (<code>noir_*</code>, <code>crime_city_*</code>, <code>requiem_*</code>, <code>prime_suspect_*</code>, <code>tv_*</code>, <code>ws_*</code>).
+          </p>
+          <p>
+            <code>IndexedDB</code> хранит прогресс (<code>requiem_game_db</code>) и данные восстановления матчей
+            (<code>crime_city_match_recovery</code>). Кэш PWA (Cache Storage, Workbox) хранит файлы игры и звуки.
+          </p>
+          <p>
+            Сброс в настройках удаляет эти данные и перезапускает игру. Резервный ключ показывается один раз и не сохраняется игрой на устройстве.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>4. Отзывы и ручные отчёты о сбоях</h2>
+          <p>
+            В форме отзыва текст, категория, идентификатор пользователя при наличии (<code>user_id</code>), версия приложения
+            (<code>app_version</code>), строка браузера (<code>userAgent</code>) и разрешение экрана передаются на сервер
+            <strong>только при добровольной отправке отзыва</strong>.
+          </p>
+          <p>
+            Ошибки записываются в консоль локально без автоматической отправки. Кнопка «Отправить отчёт» передаёт тип и источник сбоя,
+            версию игры и идентификатор пользователя при наличии только по вашему явному действию.
+          </p>
+        </article>
+
+        <article class="card card--danger">
+          <h2><span class="dot dot--danger" aria-hidden="true"></span>5. Удаление аккаунта и данных</h2>
+          <p>
+            Удаление аккаунта в профиле удаляет связанные с ним отзывы в Supabase. На автономном сервере удаляются привязки профиля
+            к результатам и задания доставки этих матчей. Результаты других участников сохраняются. Сброс на устройстве не удаляет серверный аккаунт.
+          </p>
+          <p>
+            Подробная инструкция: <a class="inline-link" href="./delete-account.html">Удаление аккаунта и данных (/delete-account)</a>.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>6. Оператор и сроки хранения</h2>
+          <div class="placeholder">[Указать оператора и контакт для обращений по персональным данным]</div>
+          <div class="placeholder">[Указать сроки хранения профилей, результатов, отзывов, журналов и резервных копий]</div>
+        </article>
+      </section>
+
+      <section id="en" class="lang-section" lang="en">
+        <div class="lang-heading">EN — PRIVACY POLICY</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Data Minimization</h2>
+          <p>
+            We do not collect real email addresses, phone numbers, geolocation, or payment details.
+            When creating a profile, your login is converted into an internal technical identifier (<code>@noir.local</code>).
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>2. Servers, Gateways, and Data Storage</h2>
+          <p>
+            Online games use game servers. In cloud mode, Supabase stores accounts, statistics, match results, and feedback.
+            The standalone server uses SQLite for profiles, sessions, results, and the sync queue.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>3. On-Device Data</h2>
+          <p>
+            <code>localStorage</code> and <code>sessionStorage</code> hold settings, profile, session, and connection data
+            (<code>noir_*</code>, <code>crime_city_*</code>, <code>requiem_*</code>, <code>prime_suspect_*</code>, <code>tv_*</code>, <code>ws_*</code>).
+          </p>
+          <p>
+            <code>IndexedDB</code> holds progress (<code>requiem_game_db</code>) and match recovery data
+            (<code>crime_city_match_recovery</code>). The PWA cache (Cache Storage, Workbox) holds game files and sounds.
+          </p>
+          <p>
+            Reset in Settings removes this data and restarts the game. The game displays a recovery key once and does not save it on your device.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>4. Feedback and Manual Crash Reports</h2>
+          <p>
+            The feedback form sends your message, category, user ID if available (<code>user_id</code>), app version
+            (<code>app_version</code>), browser string (<code>userAgent</code>), and screen resolution
+            <strong>only when you voluntarily submit feedback</strong>.
+          </p>
+          <p>
+            Errors are logged locally and never sent automatically. Selecting “Send report” sends the error type and source,
+            game version, and user ID if available only upon your explicit action.
+          </p>
+        </article>
+
+        <article class="card card--danger">
+          <h2><span class="dot dot--danger" aria-hidden="true"></span>5. Deleting Account and Data</h2>
+          <p>
+            Deleting your account from Profile deletes linked feedback in Supabase. On the standalone server, profile links to match
+            results and related delivery jobs are removed. Other players’ results remain. A device reset does not delete a server account.
+          </p>
+          <p>
+            Step-by-step instructions: <a class="inline-link" href="./delete-account.html">Account &amp; Data Deletion Guide (/delete-account)</a>.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>6. Operator and Retention Periods</h2>
+          <div class="placeholder">[Insert operator name and contact for personal data requests]</div>
+          <div class="placeholder">[Insert retention periods for profiles, results, feedback, logs and backups]</div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span>«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span><a class="inline-link" href="./delete-account.html">Delete Account</a> · <a class="inline-link" href="./">Play Game</a></span>
+    </footer>
+  </div>
+</body>
+</html>

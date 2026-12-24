@@ -1,0 +1,361 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080B" />
+  <title>Удаление аккаунта и данных / Delete Account — Под подозрением (Prime Suspect)</title>
+  <style>
+    :root {
+      --bg-main: #07080B;
+      --bg-surface: #0E1117;
+      --bg-panel: #151922;
+      --accent-law: #2563EB;
+      --accent-law-soft: rgba(37, 99, 235, 0.16);
+      --accent-law-border: rgba(37, 99, 235, 0.45);
+      --accent-threat: #E11D48;
+      --accent-threat-soft: rgba(225, 29, 72, 0.16);
+      --accent-threat-border: rgba(225, 29, 72, 0.5);
+      --text-main: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, rgba(225, 29, 72, 0.14) 0%, rgba(7, 8, 11, 0) 55%);
+      padding: max(24px, env(safe-area-inset-top)) 16px max(48px, env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 14px;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-threat);
+      box-shadow: 0 0 12px rgba(225, 29, 72, 0.85);
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      min-height: 36px;
+      padding: 6px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pill:hover {
+      border-color: var(--accent-law-border);
+      background: var(--bg-panel);
+    }
+
+    .pill--accent {
+      border-color: var(--accent-threat-border);
+      background: var(--accent-threat-soft);
+      color: #FECDD3;
+    }
+
+    .hero {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--accent-threat);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-tag {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #FDA4AF;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .lang-section {
+      margin-bottom: 36px;
+    }
+
+    .lang-heading {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #FDA4AF;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 10px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-threat);
+      flex-shrink: 0;
+    }
+
+    .dot--law {
+      background: var(--accent-law);
+    }
+
+    p {
+      font-size: 14px;
+      color: #E4E4E7;
+      margin-bottom: 8px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ol, ul {
+      margin: 8px 0 10px 20px;
+      font-size: 14px;
+      color: #E4E4E7;
+    }
+
+    li {
+      margin-bottom: 6px;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #BFDBFE;
+    }
+
+    a.inline-link {
+      color: #93C5FD;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .placeholder {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #FDE68A;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span>Под подозрением / Prime Suspect</span>
+      </a>
+      <nav class="nav-links" aria-label="Навигация">
+        <a class="pill pill--accent" href="#ru">Русский</a>
+        <a class="pill" href="#en">English</a>
+        <a class="pill" href="./privacy.html">Приватность</a>
+        <a class="pill" href="./">В игру</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-tag">ACCOUNT &amp; DATA DELETION // GOOGLE PLAY &amp; APP STORE</div>
+      <h1>Удаление аккаунта и данных / Delete Account</h1>
+      <p class="hero-sub">
+        Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Prime Suspect).
+      </p>
+    </section>
+
+    <main>
+      <section id="ru" class="lang-section" lang="ru">
+        <div class="lang-heading">RU — УДАЛЕНИЕ АККАУНТА И ДАННЫХ</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Удаление аккаунта прямо в приложении</h2>
+          <ol>
+            <li>Откройте игру <strong>«Под подозрением»</strong> и войдите в свой профиль.</li>
+            <li>Нажмите на карточку профиля в верхней панели главного меню.</li>
+            <li>Выберите действие <strong>«Удалить аккаунт»</strong> и подтвердите удаление.</li>
+          </ol>
+          <p><strong>Что удаляется:</strong></p>
+          <ul>
+            <li>В облачном режиме (Supabase): профиль аккаунта и все связанные с ним отзывы.</li>
+            <li>На автономном сервере (SQLite): профиль, сессии, привязки профиля к результатам матчей и задания доставки этих матчей.</li>
+          </ul>
+          <p><strong>Что сохраняется:</strong> результаты других участников матчей сохраняются для целостности их игровой истории.</p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot dot--law" aria-hidden="true"></span>2. Очистка локальных данных на устройстве</h2>
+          <p>
+            В разделе <strong>Настройки → Сброс данных устройства</strong> можно полностью очистить локальные хранилища
+            (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>: <code>requiem_game_db</code>,
+            <code>crime_city_match_recovery</code>, а также кэш PWA Cache Storage / Workbox) и перезапустить игру.
+          </p>
+          <p><strong>Важно:</strong> сброс на устройстве не удаляет серверный аккаунт — для его удаления выполните шаг 1 или 3.</p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot dot--law" aria-hidden="true"></span>3. Запрос на удаление без доступа к приложению</h2>
+          <p>
+            Если вы уже удалили приложение или не можете войти в профиль, направьте запрос оператору с указанием вашего
+            игрового логина (или технического идентификатора <code>@noir.local</code>).
+          </p>
+          <div class="placeholder">[Указать оператора и контакт для обращений по персональным данным]</div>
+          <div class="placeholder">[Указать сроки обработки запроса и удаления резервных копий]</div>
+        </article>
+      </section>
+
+      <section id="en" class="lang-section" lang="en">
+        <div class="lang-heading">EN — DELETE ACCOUNT &amp; DATA</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Delete Your Account Inside the App</h2>
+          <ol>
+            <li>Open <strong>Prime Suspect</strong> and sign in to your profile.</li>
+            <li>Open your Player Profile from the top bar of the main menu.</li>
+            <li>Select <strong>“Delete Account”</strong> and confirm the action.</li>
+          </ol>
+          <p><strong>What is deleted:</strong></p>
+          <ul>
+            <li>Cloud mode (Supabase): your account profile and all feedback linked to your account.</li>
+            <li>Standalone server (SQLite): your profile, sessions, profile links to match results, and related delivery jobs.</li>
+          </ul>
+          <p><strong>What is retained:</strong> other players’ match results remain intact to preserve their match history.</p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot dot--law" aria-hidden="true"></span>2. Clear On-Device Data</h2>
+          <p>
+            Go to <strong>Settings → Reset Device Data</strong> to clear local storage
+            (<code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>: <code>requiem_game_db</code>,
+            <code>crime_city_match_recovery</code>, and the PWA Cache Storage / Workbox cache) and restart the game.
+          </p>
+          <p><strong>Note:</strong> resetting device data does not delete a server-side account. Use step 1 or step 3 to remove server data.</p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot dot--law" aria-hidden="true"></span>3. Request Deletion Without App Access</h2>
+          <p>
+            If you uninstalled the app or cannot sign in, contact the operator with your in-game login
+            (or internal technical identifier <code>@noir.local</code>).
+          </p>
+          <div class="placeholder">[Insert operator name and contact for personal data requests]</div>
+          <div class="placeholder">[Insert request processing timeframe and backup purge schedule]</div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span>«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span><a class="inline-link" href="./privacy.html">Privacy Policy</a> · <a class="inline-link" href="./">Play Game</a></span>
+    </footer>
+  </div>
+</body>
+</html>

@@ -29,25 +29,9 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       {/* Кинематографичный многослойный градиент: от темно-бордового/винного к глубокому угольному */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
-      {/* Верхний лаконичный статус-бар */}
-      <div className="relative z-10 flex items-center justify-between border-b border-border-subtle pb-6">
-        <div className="neo-clearance-tag neo-clearance-tag--threat pr-4">
-          <div className="neo-clearance-spine" />
-          <div className="flex items-center gap-3 px-4 py-2">
-            <span className="h-2.5 w-2.5 rounded-full bg-accent-danger shadow-[0_0_10px_rgba(225,29,72,0.8)]" />
-            <span className="text-xs lg:text-sm font-display font-bold uppercase tracking-[0.3em] text-white/85">
-              TV PARTY EDITION
-            </span>
-          </div>
-        </div>
-      </div>
-
       {/* Центральный блок: Монументальный консольный логотип и сочный рубиновый CTA */}
       <div className="relative z-10 my-auto flex flex-col items-center text-center max-w-4xl mx-auto space-y-12">
         <div className="space-y-4">
-          <div className="text-rose-200/60 tracking-[0.45em] font-light text-xs lg:text-sm uppercase">
-            {g.aDetectiveStrategyPartyGame}
-          </div>
           <h1 className="text-7xl lg:text-9xl font-display font-black uppercase tracking-tight text-white drop-shadow-[0_15px_40px_rgba(0,0,0,0.95)]">
             {GAME_TITLE[lang]}
           </h1>
@@ -68,12 +52,6 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
             <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{g.createRoom}</span>
           </button>
         </div>
-      </div>
-
-      {/* Нижняя лаконичная полоса */}
-      <div className="neo-dossier-perforation relative z-10 flex items-center justify-between pt-6 text-xs text-white/40 font-mono">
-        <div>{GAME_TITLE.en.toUpperCase()} • CONSOLE CLIENT</div>
-        <div>PRESS [ENTER] TO START</div>
       </div>
     </div>
   );

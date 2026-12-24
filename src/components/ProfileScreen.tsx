@@ -343,14 +343,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
               </span>
             </div>
 
-            {/* Позывной, ранг и статусы */}
+            {/* Позывной и ранг */}
             <div className="flex flex-col items-start gap-1 sm:gap-1.5 min-w-0 flex-1 text-left">
-              <div className="flex items-center gap-x-2.5 gap-y-1 flex-wrap text-[11px] font-mono">
-                <span className="inline-flex items-center gap-1.5 text-zinc-300">
-                  <span aria-hidden="true" className="w-1.5 h-1.5 rounded-full bg-emerald-400 shrink-0" />
-                  {p.online}
-                </span>
-              </div>
 
               {isEditing ? (
                 <div className="flex flex-col gap-1 w-full max-w-xs items-start">

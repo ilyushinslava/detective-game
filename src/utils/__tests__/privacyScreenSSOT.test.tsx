@@ -255,7 +255,7 @@ describe("Privacy Screen (Шторка тайны личности) SSOT & Blind
       );
 
       expect(screen.getByTestId("blindfold-curtain")).toBeDefined();
-      expect(screen.getByText(/ПЕРЕДАЧА ХОДА:/i)).toBeDefined();
+      expect(screen.getByText(/Передайте экран:/i)).toBeDefined();
       expect(screen.getByText("Оперативник")).toBeDefined();
 
       const btn = screen.getByRole("button", { name: "Я взял телефон" });

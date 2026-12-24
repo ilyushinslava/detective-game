@@ -141,32 +141,15 @@ export class TvErrorBoundary extends Component<
         <div className="neo-modal-dossier neo-modal-dossier--danger relative z-10 max-w-2xl w-full rounded-2xl p-6 sm:p-8 flex flex-col items-center text-center space-y-6">
           <div className="neo-modal-spine" />
 
-          {/* Ярлык предупреждения */}
-          <div className="neo-clearance-tag neo-clearance-tag--threat pr-3.5">
-            <div className="neo-clearance-spine" />
-            <div className="flex items-center gap-2 px-3 py-1.5">
-              <span className="w-2 h-2 rounded-full bg-rose-500" />
-              <span className="text-[11px] sm:text-xs font-mono font-bold tracking-widest uppercase text-rose-300">
-                {g.systemFailureSafeMode}
-              </span>
-            </div>
-          </div>
-
           {/* Акцидентный заголовок */}
           <h1 className="font-display font-black text-2xl sm:text-4xl 2xl:text-5xl text-rose-500 tracking-wider uppercase">
             {g.criticalSystemError}
           </h1>
 
-          {/* Контейнер вывода текста ошибки приглушенным моноширинным шрифтом */}
-          <div className="neo-dossier-folder neo-dossier-folder--threat flex-col w-full p-4 sm:p-5">
-            <div className="text-[11px] font-mono uppercase tracking-wider text-zinc-400 mb-1.5 text-left flex items-center justify-between">
-              <span>{g.exceptionReport}</span>
-              <span className="text-rose-400 font-bold">FATAL_EXCEPTION</span>
-            </div>
-            <pre className="font-mono text-xs sm:text-sm text-zinc-300 text-left whitespace-pre-wrap break-words leading-relaxed max-h-48 overflow-y-auto">
-              {errorMessage}
-            </pre>
-          </div>
+          {/* Сообщение об ошибке */}
+          <p className="font-sans text-sm sm:text-base text-zinc-300 max-w-lg leading-relaxed">
+            {errorMessage}
+          </p>
 
           {/* Таймер автоматической перезагрузки */}
           <div className="flex flex-col items-center space-y-2 pt-1">

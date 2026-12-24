@@ -177,7 +177,7 @@ describe("Интеграционные тесты: Режимы игры, Дос
       );
 
       expect(screen.getByText("ОПЕРАТИВНИК")).toBeDefined();
-      expect(screen.getByText(/Передайте устройство/i)).toBeDefined();
+      expect(screen.getByText(/Передайте экран/i)).toBeDefined();
 
       const confirmBtn = screen.getByText(/Принять ход/i);
       fireEvent.click(confirmBtn);

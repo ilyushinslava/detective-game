@@ -168,12 +168,12 @@ describe("serverEvents", () => {
     it("для неизвестного кода возвращает общий текст без технического кода", () => {
       const text = getServerRejectReasonText("SOME_UNKNOWN_CODE");
       expect(text).not.toContain("SOME_UNKNOWN_CODE");
-      expect(text).toContain("Действие отклонено сервером");
+      expect(text).toContain("Действие не выполнено");
     });
 
     it("для пустой причины возвращает общий текст без кода", () => {
       const text = getServerRejectReasonText("");
-      expect(text).toContain("Действие отклонено сервером");
+      expect(text).toContain("Действие не выполнено");
       expect(text).not.toContain("(");
     });
   });
@@ -260,7 +260,7 @@ describe("English gameplay messages", () => {
       expect(message).not.toMatch(/[а-яё]/i);
       expect(getSyncErrorMessage(reason, en.gameplay)).toContain(message);
     }
-    expect(getServerRejectReasonText(undefined, en.gameplay)).toContain("rejected");
+    expect(getServerRejectReasonText(undefined, en.gameplay)).toContain("Action couldn’t be completed");
     expect(getMatchAnnulledMessage("DRAW_DISCONNECT", "Отмена", en.gameplay)).toContain("Neither player");
   });
   it("translates saved events without changing names or the Russian log", () => {

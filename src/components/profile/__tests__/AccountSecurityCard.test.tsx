@@ -70,7 +70,7 @@ describe("AccountSecurityCard", () => {
     );
 
     expect(screen.queryByText(/SQLite/i)).toBeNull();
-    expect(screen.getByText(/Прогресс, достижения и история матчей сохраняются на игровом сервере/i)).toBeDefined();
+    expect(screen.getByText(/Прогресс, достижения и история матчей сохраняются в профиле/i)).toBeDefined();
     const btn = screen.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ/i });
     expect(btn).toBeDefined();
     fireEvent.click(btn);

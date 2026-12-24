@@ -26,7 +26,6 @@ export const TvPartyModal: React.FC<TvPartyModalProps> = ({
     >
       <div className="flex justify-between items-center mb-5 border-b border-white/10 pb-3">
         <div className="flex items-center gap-2">
-          <span className="h-2.5 w-2.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]" />
           <h3 className="text-xs font-black text-zinc-100 uppercase tracking-widest">
             {g.tvPartyDeviceRole}
           </h3>

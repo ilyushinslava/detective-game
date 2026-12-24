@@ -19,9 +19,6 @@ export const WaitingOpponentOverlay: React.FC<WaitingOpponentOverlayProps> = ({
       <div className="w-full max-w-md h-[90dvh] max-h-[760px] neo-modal-dossier rounded-2xl p-5 sm:p-6 flex flex-col justify-between text-center overflow-y-auto custom-scrollbar touch-pan-y">
         <div className="neo-modal-spine" aria-hidden="true" />
         <div className="relative z-10 flex flex-col items-center justify-center flex-1 my-auto">
-          <div className="text-[11px] font-mono text-zinc-400 uppercase tracking-wider mb-3">
-            {g.networkProtocol}
-          </div>
           <div className="w-12 h-12 border-2 border-white/15 border-t-blue-400 rounded-full animate-spin mb-6" />
           <h2 className="text-lg font-display font-bold text-white uppercase tracking-wider mb-2">
             {g.waitingForOpponent}

@@ -296,9 +296,9 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 </div>
 
                 {/* Поле с ID и кнопка копирования */}
-                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 bg-black/40 border border-white/10 rounded-xl p-2 sm:p-2.5 min-w-0">
+                <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 min-w-0">
                   <div
-                    className="flex-1 min-w-0 font-mono text-[11px] sm:text-xs font-bold text-zinc-200 select-all whitespace-nowrap overflow-x-auto custom-scrollbar px-2 py-1"
+                    className="flex-1 min-w-0 font-mono text-[11px] sm:text-xs font-bold text-zinc-200 select-all whitespace-nowrap overflow-x-auto custom-scrollbar py-1"
                     title={profileId}
                   >
                     {profileId || "—"}

@@ -55,7 +55,7 @@ describe("useTvPartySession", () => {
     });
     const { result } = openTv();
     expect(result.current.isTvDisconnected).toBe(true);
-    expect(result.current.tvConnectionFailure).toContain("Шлюз недоступен");
+    expect(result.current.tvConnectionFailure).toContain("Нет связи с сетью");
   });
 
   it.each([null, "..-"])("ограничивает ожидание без корректного кода (%s)", (morseCode) => {

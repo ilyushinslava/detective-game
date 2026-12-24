@@ -97,42 +97,32 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         </div>
       </div>
 
-      {/* Стилизованная перфокарта секретного ключа */}
-      <div className="relative rounded-2xl bg-gradient-to-b from-zinc-950 via-zinc-900/90 to-background-surface/90 border border-accent-primary/40 p-4 sm:p-5 shadow-[0_0_30px_rgba(59,130,246,0.18)] overflow-hidden">
+      {/* Акцентный блок секретного ключа */}
+      <div className="relative rounded-2xl bg-gradient-to-b from-zinc-950 via-zinc-900/90 to-background-surface/90 border border-accent-primary/40 p-4 sm:p-5 shadow-[0_0_30px_rgba(59,130,246,0.18)] overflow-hidden text-center">
         {/* Декоративные перфорационные засечки */}
         <div className="absolute top-0 left-0 right-0 h-1.5 bg-[radial-gradient(rgb(var(--neo-accent-primary))_1.5px,transparent_1.5px)] bg-[size:10px_10px] opacity-40 pointer-events-none" />
         <div className="absolute -right-8 -bottom-8 w-32 h-32 rounded-full bg-blue-600/10 hidden sm:block blur-2xl pointer-events-none" />
 
-        <div className="flex items-center justify-between text-[11px] font-mono uppercase tracking-widest text-zinc-400 mb-2 border-b border-white/[0.08] pb-1.5">
-          <span className="flex items-center gap-1.5 text-blue-400">
-            <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
-            {isEn ? "BACKUP RECOVERY KEY" : "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
-          </span>
-          <span className="text-zinc-400 font-bold">128-BIT NOIR</span>
+        <div className="text-[11px] font-mono uppercase tracking-widest text-blue-400 mb-2">
+          {isEn ? "BACKUP RECOVERY KEY" : "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА"}
         </div>
 
-        {/* Вывод ключа на формуляре */}
-        <div className="my-3 py-3 px-4 rounded-xl bg-black/50 border border-blue-500/30 text-center relative group">
-          <div className="font-mono text-lg sm:text-2xl font-black tracking-[0.2em] text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.4)] select-all">
-            {recoveryKey}
-          </div>
-          <div className="text-[11px] font-mono uppercase tracking-widest text-zinc-400 mt-1">
-            {isEn ? "Secret recovery code" : "Секретный код восстановления"}
-          </div>
+        <div className="font-mono text-lg sm:text-2xl font-black tracking-[0.2em] text-blue-400 drop-shadow-[0_0_12px_rgba(59,130,246,0.4)] select-all py-1">
+          {recoveryKey}
         </div>
-
-        <p className="text-[11px] font-mono text-zinc-300 leading-relaxed bg-white/[0.02] border border-white/5 rounded-xl p-2.5">
-          {isEn ? (
-            <>
-              <strong className="text-amber-400 uppercase">Important:</strong> we do not ask for your email to protect your privacy. Save this key in your notes — it lets you restore access to your case file if you forget your password.
-            </>
-          ) : (
-            <>
-              <strong className="text-amber-400 uppercase">Внимание:</strong> мы не запрашиваем вашу почту ради конфиденциальности. Сохраните этот ключ в заметки — он позволит восстановить доступ к делу при утере пароля.
-            </>
-          )}
-        </p>
       </div>
+
+      <p className="text-xs font-sans text-zinc-300 leading-relaxed px-1">
+        {isEn ? (
+          <>
+            <strong className="text-amber-400 uppercase">Important:</strong> we do not ask for your email to protect your privacy. Save this key in your notes — it lets you restore access to your case file if you forget your password.
+          </>
+        ) : (
+          <>
+            <strong className="text-amber-400 uppercase">Внимание:</strong> мы не запрашиваем вашу почту ради конфиденциальности. Сохраните этот ключ в заметки — он позволит восстановить доступ к делу при утере пароля.
+          </>
+        )}
+      </p>
 
       {/* Кнопки действий */}
       <div className="flex flex-col gap-2 mt-1">
@@ -172,7 +162,7 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
           onClick={onComplete}
           className="min-h-[44px] text-xs font-bold uppercase tracking-wider active:scale-95 cursor-pointer"
         >
-          {isEn ? "TO MAIN MENU (CONTINUE)" : "В ГЛАВНОЕ МЕНЮ (ПРОДОЛЖИТЬ)"}
+          {isEn ? "TO MAIN MENU" : "В ГЛАВНОЕ МЕНЮ"}
         </Button>
       </div>
     </div>

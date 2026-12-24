@@ -103,11 +103,11 @@ export const LegalModal: React.FC<LegalModalProps> = ({
         })}
       </div>
 
-      <div className="min-h-0 overflow-y-auto overscroll-contain modal-content-scrollable custom-scrollbar pr-1 my-3 space-y-3 text-sm font-sans text-zinc-100 leading-relaxed">
+      <div className="min-h-0 overflow-y-auto overscroll-contain modal-content-scrollable custom-scrollbar pr-1 my-3 text-sm font-sans text-zinc-100 leading-relaxed">
         {activeTab === "terms" && (
-          <>
+          <div className="divide-y divide-white/10">
             {/* Возрастная маркировка 16+ */}
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-amber-500/[0.05] border border-amber-500/20">
+            <section className="space-y-1.5 pb-3.5">
               <h3 className="text-sm font-black uppercase tracking-wider text-amber-200 flex items-center gap-2">
                 <span className="px-1.5 py-0.5 rounded-neo-badge bg-amber-500/20 border border-amber-500/40 text-amber-300 text-[11px] font-mono">
                   16+
@@ -119,44 +119,40 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <strong className="text-white">{l.terms.ageStrong}</strong>
                 {l.terms.ageIntroAfter}
               </p>
-            </div>
+            </section>
 
             {/* 1. Вымышленность */}
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.terms.fictionTitle}
               </h3>
               <p>{l.terms.fictionP1}</p>
               <p>{l.terms.fictionP2}</p>
-            </div>
+            </section>
 
             {/* 2. Статус игровой валюты */}
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.terms.currencyTitle}
               </h3>
               <p>{l.terms.currencyP1}</p>
               <p>{l.terms.currencyP2}</p>
-            </div>
+            </section>
 
             {/* 3. Ограничение ответственности */}
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 pt-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.terms.liabilityTitle}
               </h3>
               <p>{l.terms.liabilityP1}</p>
-            </div>
-          </>
+            </section>
+          </div>
         )}
 
         {activeTab === "privacy" && (
-          <>
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+          <div className="divide-y divide-white/10">
+            <section className="space-y-1.5 pb-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.minimizationTitle}
               </h3>
               <p>
@@ -164,19 +160,17 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <code className="text-xs font-mono text-blue-300">@noir.local</code>
                 {l.privacy.minimizationP1After}
               </p>
-            </div>
+            </section>
 
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.infraTitle}
               </h3>
               <p>{l.privacy.infraP1}</p>
-            </div>
+            </section>
 
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.localStorageTitle}
               </h3>
               <p>
@@ -186,11 +180,10 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <code className="text-xs font-mono text-zinc-300">requiem_*, prime_suspect_*, tv_*, ws_*</code>
                 {l.privacy.localStorageP1After}
               </p>
-            </div>
+            </section>
 
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.feedbackTitle}
               </h3>
               <p>
@@ -204,27 +197,25 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 <strong className="text-white">{l.privacy.feedbackP1Strong}</strong>
                 {l.privacy.feedbackP1End}
               </p>
-            </div>
+            </section>
 
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-rose-500" />
+            <section className="space-y-1.5 py-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.deletionTitle}
               </h3>
               <p>{l.privacy.deletionP1}</p>
-            </div>
+            </section>
 
-            <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
+            <section className="space-y-1.5 py-3.5">
               <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.operatorTitle}
               </h3>
               <p>{l.privacy.operatorContact}</p>
               <p>{l.privacy.retention}</p>
-            </div>
+            </section>
 
-            <div className="space-y-2 p-3 rounded-neo-card bg-white/[0.02] border border-white/10">
-              <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+            <section className="space-y-2 pt-3.5">
+              <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.publicLinksTitle}
               </h3>
               <div className="flex flex-col gap-2">
@@ -249,14 +240,13 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                   <span aria-hidden="true" className="font-mono text-[11px] shrink-0">↗</span>
                 </a>
               </div>
-            </div>
-          </>
+            </section>
+          </div>
         )}
 
         {activeTab === "licenses" && (
-          <div className="space-y-1.5 p-3 rounded-neo-card bg-white/[0.02] border border-white/5">
-            <h3 className="text-sm font-black uppercase tracking-wider text-white flex items-center gap-2">
-              <span className="w-1.5 h-1.5 rounded-full bg-blue-500" />
+          <section className="space-y-1.5">
+            <h3 className="text-sm font-black uppercase tracking-wider text-white">
               {l.licenses.title}
             </h3>
             <ul className="space-y-2 pt-1">
@@ -279,7 +269,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
                 </span>
               </li>
             </ul>
-          </div>
+          </section>
         )}
       </div>
 

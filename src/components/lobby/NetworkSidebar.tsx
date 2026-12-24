@@ -56,8 +56,7 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
                   <Icons.Play className="w-3.5 h-3.5" />
                 </div>
                 <div className="flex flex-col text-left">
-                  <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
-                    <span className="w-1.5 h-1.5 rounded-full bg-blue-400" />
+                  <span className="text-[11px] font-mono uppercase tracking-widest text-blue-300 font-bold">
                     {menuText.activeCase}
                   </span>
                   <span className="text-xs xl:text-sm font-black uppercase tracking-wider text-white group-hover:text-blue-200 transition whitespace-normal leading-tight">
@@ -73,10 +72,6 @@ export const NetworkSidebar: React.FC<NetworkSidebarProps> = ({
 
       {/* Блок 1: БЫСТРАЯ ИГРА (со слайдером) */}
       <div className={`relative z-10 flex flex-col shrink-0 pb-3.5 xl:pb-4 ${hasActiveGame && onResumeGame ? "neo-dossier-perforation pt-3" : ""}`}>
-        <p className="text-[11px] xl:text-xs text-zinc-400 leading-snug mb-2.5 whitespace-normal">
-          {menuText.quickPlayDesc}
-        </p>
-
         <div className="w-full">
           <BiometricSlider
             onTrigger={onQuickPlay}

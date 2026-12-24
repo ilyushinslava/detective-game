@@ -313,7 +313,6 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       {/* Верхний статус-бар */}
       <div className="flex items-center justify-between gap-2 border-b border-white/10 pb-3 h-compact:pb-1 relative z-10 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-2 w-2 rounded-full bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)] shrink-0" />
           <span className="text-xs font-display uppercase tracking-widest text-zinc-200 font-bold leading-tight [overflow-wrap:anywhere]">
             {targetHostName ? g.roomCodeTitle(targetHostName) : g.controller}
           </span>

@@ -43,8 +43,8 @@ describe("BlindfoldCurtain Component", () => {
       />
     );
 
-    expect(screen.getByText(/ПЕРЕДАЙТЕ УСТРОЙСТВО/i)).toBeDefined();
-    expect(screen.getByText(/НАЖМИТЕ НА ЭКРАН ДЛЯ ПРОДОЛЖЕНИЯ/i)).toBeDefined();
+    expect(screen.getByText(/Передайте экран/i)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Я взял телефон" })).toBeDefined();
     expect(screen.getByText("Оперативник")).toBeDefined();
   });
 
@@ -59,7 +59,7 @@ describe("BlindfoldCurtain Component", () => {
     );
 
     expect(screen.getAllByText(/Агент Фантом/i).length).toBeGreaterThanOrEqual(1);
-    expect(screen.getByText(/ПЕРЕДАЙТЕ УСТРОЙСТВО \[Агент Фантом\]\.\.\./i)).toBeDefined();
+    expect(screen.getByText(/Передайте экран/i)).toBeDefined();
   });
 
   it("снимается по тапу на экран (вызывает onDismiss)", () => {

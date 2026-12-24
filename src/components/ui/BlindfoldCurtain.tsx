@@ -92,28 +92,9 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
       style={{ touchAction: "manipulation" }}
       data-testid="blindfold-curtain"
     >
-      {/* Верхний гриф конфиденциальности */}
-      <div className="w-full flex items-center justify-between border-b border-dashed border-white/15 pb-4 pt-2">
-        <div className="flex items-center gap-2">
-          <span
-            className={`w-2 h-2 rounded-full shrink-0 ${
-              isKillerRole
-                ? "bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)]"
-                : "bg-blue-500 shadow-[0_0_8px_rgba(37,99,235,0.8)]"
-            }`}
-          />
-          <span className="text-[11px] sm:text-xs font-mono uppercase tracking-wider text-zinc-300">
-            {g.offlinePassPlay}
-          </span>
-        </div>
-        <span className="text-[11px] sm:text-xs font-mono text-zinc-400">
-          {g.dataPrivacy}
-        </span>
-      </div>
-
-      {/* Центральный терминальный блок передачи хода в стиле Тактильного досье */}
+      {/* Центральный блок передачи хода в стиле Тактильного досье */}
       <div
-        className={`flex flex-col items-center text-center max-w-md my-auto px-6 py-8 neo-modal-dossier ${
+        className={`flex flex-col items-center text-center max-w-md w-full my-auto px-6 py-8 neo-modal-dossier ${
           isKillerRole ? "neo-modal-dossier--danger" : ""
         } rounded-neo-panel`}
       >
@@ -135,35 +116,17 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
           </svg>
         </div>
 
-        {/* Индикатор протокола */}
-        <div className="relative z-10 text-[11px] sm:text-xs font-bold uppercase tracking-wider text-zinc-400 mb-1">
-          {g.turnHandover}
-        </div>
-
-        {/* Главный заголовок передачи хода */}
-        <h2 className="relative z-10 text-base sm:text-lg font-display font-bold uppercase tracking-wider text-zinc-200 mb-1">
-          {g.passDeviceTo}{displayName}]...
+        {/* Кому передать телефон */}
+        <h2 className="relative z-10 text-sm font-sans font-medium text-zinc-300 mb-1">
+          {g.passTheDeviceTo}
         </h2>
 
-        <div className="relative z-10 text-[11px] font-mono uppercase tracking-wider text-zinc-400 mt-2 mb-1">
-          {g.nextTurn}
-        </div>
-
         {/* Имя следующего игрока с акцентным цветом */}
-        <div className={`relative z-10 text-2xl sm:text-3xl font-display font-bold uppercase tracking-wider ${displayColor} drop-shadow-md mb-2`}>
+        <div className={`relative z-10 text-2xl sm:text-3xl font-display font-bold uppercase tracking-wider ${displayColor} drop-shadow-md mb-6`}>
           {displayName}
         </div>
 
-        <div className="relative z-10 text-xs text-zinc-300 mb-4">
-          {g.passThePhoneToTheNextPlayer}
-        </div>
-
-        {/* Текст секретности */}
-        <p className="relative z-10 text-xs text-zinc-300 leading-relaxed max-w-sm mb-6 border-t border-b border-dashed border-white/15 py-3">
-          {g.thePreviousTurnSSecretsAreHidden}
-        </p>
-
-        {/* Терминальная кнопка готовности в стиле Neo-Noir */}
+        {/* Кнопка принятия хода */}
         <button
           type="button"
           role="button"
@@ -178,21 +141,6 @@ export const BlindfoldCurtain: React.FC<BlindfoldCurtainProps> = ({
         >
           {g.readyTakeTurn}
         </button>
-
-        {/* Подсказка клавиш и тапа */}
-        <span className="relative z-10 text-[11px] font-mono text-zinc-400 tracking-wider uppercase mt-4">
-          {g.tapToContinueOrPressSpaceEnter}
-        </span>
-      </div>
-
-      {/* Нижняя сервисная строка */}
-      <div className="w-full flex justify-between items-center border-t border-dashed border-white/10 pt-3">
-        <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
-          {g.identityProtected}
-        </span>
-        <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
-          {g.tapAnywhere}
-        </span>
       </div>
     </div>
   );

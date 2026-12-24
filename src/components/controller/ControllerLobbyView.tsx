@@ -65,7 +65,6 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       {/* Верхняя статусная панель */}
       <div className="w-full flex justify-between items-center border-b border-white/10 pb-2.5 gap-2 relative z-10 shrink-0">
         <div className="flex items-center gap-2 min-w-0">
-          <span className="h-2 w-2 rounded-full shrink-0 bg-blue-400 shadow-[0_0_8px_rgba(96,165,250,0.8)]" />
           <div className="min-w-0">
             <div className="text-[11px] sm:text-xs font-display uppercase tracking-wider text-zinc-200 font-bold">
               {g.inLobby}

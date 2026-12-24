@@ -19,7 +19,7 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
 
   it("показывает Морзе только после получения семи символов от сервера", () => {
     const { rerender } = render(<TvLobbyView roomCode="tv-waiting" />);
-    expect(screen.getByRole("status").textContent).toContain("Ожидание кода от сервера");
+    expect(screen.getByRole("status").textContent).toContain("Получаем код комнаты…");
     expect(screen.queryByRole("img", { name: /^[.-]{7}$/ })).toBeNull();
 
     rerender(<TvLobbyView roomCode="tv-waiting" morseCode="--..--." />);

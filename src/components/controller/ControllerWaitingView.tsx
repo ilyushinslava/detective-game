@@ -82,7 +82,6 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
     <div
       data-testid="controller-waiting"
       className="flex h-[100dvh] min-h-[100dvh] w-full max-w-full flex-col items-center justify-between bg-background-controller p-4 sm:p-5 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] text-center text-zinc-100 select-none font-sans overflow-hidden relative overscroll-none touch-manipulation"
-      style={{ overscrollBehavior: "none", touchAction: "manipulation" }}
     >
       {/* Деликатный фирменный Neo-Noir фон со свечением */}
       <div
@@ -186,7 +185,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
           <section aria-label={g.latestEvent} className="neo-card rounded-neo-panel flex items-center gap-2 mb-2 w-full shrink-0 p-2.5 text-left">
             <div className="min-w-0 flex-1">
               <h3 className="text-[11px] font-display uppercase tracking-widest text-zinc-400">{g.latestEvent}</h3>
-              <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto">{localizeEvent(lastEvent, g)}</p>
+              <p aria-live="polite" className="text-xs leading-snug text-zinc-100 break-words max-h-[12dvh] overflow-y-auto overscroll-contain custom-scrollbar">{localizeEvent(lastEvent, g)}</p>
             </div>
           </section>
         )}
@@ -306,7 +305,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                 <span>{g.yourNeighbors}</span>
                 <span className="text-zinc-300 font-mono tabular-nums">({neighbors.length})</span>
               </div>
-              <div className="neo-dossier-perforation pt-2 grid grid-cols-2 overflow-y-auto custom-scrollbar gap-1.5">
+              <div className="neo-dossier-perforation pt-2 grid grid-cols-2 overflow-y-auto overscroll-contain custom-scrollbar gap-1.5">
                 {neighbors.map((c) => {
                   const stamp = marks?.[c.id] || "NEUTRAL";
                   const nextStamp = stamp === "CLEARED" ? "NEUTRAL" : "CLEARED";
@@ -314,6 +313,7 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                     <button
                       type="button"
                       key={c.id}
+                      aria-pressed={stamp === "CLEARED"}
                       onClick={() => {
                         hapticSelection();
                         setMark(c.id, nextStamp);

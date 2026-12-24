@@ -1,4 +1,6 @@
 import { getDefeatLabel } from "../../constants/gameMeta";
+import { useTranslation } from "../../i18n/context";
+import { localizeEvent } from "../../i18n/events";
 import React from 'react';
 import type { Character } from '../../types/game';
 
@@ -25,6 +27,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
   unrevealedLabel,
   onSelectPhoto,
 }) => {
+  const { t: { gameplay: g } } = useTranslation();
   const isCharWinner = isKillerSide ? isKillerWinner : !isKillerWinner;
   const charNumber = char ? `#${char.id.replace('c', '').padStart(2, '0')}` : '??';
 
@@ -110,7 +113,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
             }`}
           >
             <span className="neo-stamp-band-text">
-              {getDefeatLabel(char)}
+              {localizeEvent(getDefeatLabel(char), g)}
             </span>
           </div>
         </div>

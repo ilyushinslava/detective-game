@@ -11,6 +11,7 @@ import type { GameState } from "../../types/game";
 import { GameBoard } from "../GameBoard";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { Button } from "../ui/Button";
+import { Modal } from "../ui/Modal";
 import { Icons as UiIcons } from "../ui/Icons";
 import { NetworkStatusBanner } from "../ui/NetworkStatusBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
@@ -47,24 +48,24 @@ const formatTime = (seconds: number) => {
 
 const Icons = {
   Back: () => (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M19 12H5M12 19l-7-7 7-7" />
     </svg>
   ),
   Question: () => (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="12" cy="12" r="10" />
       <path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3" />
       <line x1="12" y1="17" x2="12.01" y2="17" />
     </svg>
   ),
   Folder: () => (
-    <svg className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" className="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <path d="M22 19a2 2 0 0 1-2 2H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h5l2 3h9a2 2 0 0 1 2 2z" />
     </svg>
   ),
   Clock: () => (
-    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+    <svg aria-hidden="true" className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
       <circle cx="12" cy="12" r="10" />
       <polyline points="12 6 12 12 16 14" />
     </svg>
@@ -484,17 +485,17 @@ export const DuelScreen = ({
       </footer>
 
       {/* Winner Overlay Banner */}
-      {state.winner && (
-        <div className="fixed inset-0 h-[100dvh] z-50 bg-neo-scrim/90 flex items-center justify-center p-4 pt-[max(1rem,env(safe-area-inset-top))] pb-[max(1rem,env(safe-area-inset-bottom))] animate-in fade-in duration-200">
-          <div
-            role="dialog"
-            aria-modal="true"
-            aria-label={g.roundResults}
-            className={`neo-modal-dossier ${
-              state.winner === "KILLER" ? "neo-modal-dossier--danger" : ""
-            } rounded-neo-panel p-6 max-w-sm w-full mx-auto flex flex-col items-center text-center animate-in zoom-in-95 duration-200`}
-          >
-            <div className="neo-modal-spine" />
+      <Modal
+        isOpen={Boolean(state.winner)}
+        variant={state.winner === "KILLER" ? "danger" : "center"}
+        ariaLabel={g.roundResults}
+        maxWidth="max-w-sm"
+        closeOnBackdrop={false}
+        overlayClassName="bg-neo-scrim/90"
+        className="p-6 items-center text-center"
+      >
+        {state.winner && (
+          <div className="w-full flex flex-col items-center text-center">
             <div
               className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-black mb-3 border ${
                 state.winner === "DETECTIVE"
@@ -507,9 +508,9 @@ export const DuelScreen = ({
               {state.winner === "DRAW" ? (
                 "="
               ) : state.winner === "KILLER" ? (
-                <UiIcons.Crosshair className="w-6 h-6" />
+                <UiIcons.Crosshair aria-hidden="true" className="w-6 h-6" />
               ) : (
-                <UiIcons.Trophy className="w-6 h-6" />
+                <UiIcons.Trophy aria-hidden="true" className="w-6 h-6" />
               )}
             </div>
 
@@ -559,8 +560,8 @@ export const DuelScreen = ({
               </Button>
             </div>
           </div>
-        </div>
-      )}
+        )}
+      </Modal>
 
       {/* Modals */}
       <DuelQuestionCatalogModal

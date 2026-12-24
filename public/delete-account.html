@@ -87,8 +87,10 @@
     .pill {
       display: inline-flex;
       align-items: center;
-      min-height: 36px;
-      padding: 6px 12px;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
@@ -103,6 +105,13 @@
     .pill:hover {
       border-color: var(--accent-law-border);
       background: var(--bg-panel);
+    }
+
+    .pill:focus-visible,
+    .brand:focus-visible,
+    a.inline-link:focus-visible {
+      outline: 2px solid #3B82F6;
+      outline-offset: 2px;
     }
 
     .pill--accent {
@@ -254,20 +263,20 @@
     <header class="topbar">
       <a class="brand" href="./">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>Под подозрением / Prime Suspect</span>
+        <span id="brand-name">Под подозрением / Prime Suspect</span>
       </a>
-      <nav class="nav-links" aria-label="Навигация">
-        <a class="pill pill--accent" href="#ru">Русский</a>
-        <a class="pill" href="#en">English</a>
-        <a class="pill" href="./privacy.html">Приватность</a>
-        <a class="pill" href="./">В игру</a>
+      <nav class="nav-links" aria-label="Navigation / Навигация">
+        <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
+        <a id="pill-en" class="pill" href="#en">English</a>
+        <a id="nav-privacy" class="pill" href="./privacy.html">Приватность</a>
+        <a id="nav-play" class="pill" href="./">В игру</a>
       </nav>
     </header>
 
     <section class="hero">
       <div class="hero-tag">ACCOUNT &amp; DATA DELETION // GOOGLE PLAY &amp; APP STORE</div>
-      <h1>Удаление аккаунта и данных / Delete Account</h1>
-      <p class="hero-sub">
+      <h1 id="hero-title">Удаление аккаунта и данных / Delete Account</h1>
+      <p id="hero-sub" class="hero-sub">
         Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Prime Suspect).
       </p>
     </section>
@@ -353,9 +362,51 @@
     </main>
 
     <footer>
-      <span>«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
-      <span><a class="inline-link" href="./privacy.html">Privacy Policy</a> · <a class="inline-link" href="./">Play Game</a></span>
+      <span id="footer-brand">«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span><a id="footer-privacy" class="inline-link" href="./privacy.html">Privacy Policy</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
     </footer>
   </div>
+  <script>
+    (function () {
+      function applyLang() {
+        var isEn = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
+        document.documentElement.lang = isEn ? 'en' : 'ru';
+        var pillRu = document.getElementById('pill-ru');
+        var pillEn = document.getElementById('pill-en');
+        if (pillRu && pillEn) {
+          pillRu.classList.toggle('pill--accent', !isEn);
+          pillEn.classList.toggle('pill--accent', isEn);
+        }
+        var brand = document.getElementById('brand-name');
+        var navPrivacy = document.getElementById('nav-privacy');
+        var navPlay = document.getElementById('nav-play');
+        var heroTitle = document.getElementById('hero-title');
+        var heroSub = document.getElementById('hero-sub');
+        var footerBrand = document.getElementById('footer-brand');
+        var footerPrivacy = document.getElementById('footer-privacy');
+        var footerPlay = document.getElementById('footer-play');
+        if (isEn) {
+          if (brand) brand.textContent = 'Prime Suspect';
+          if (navPrivacy) { navPrivacy.textContent = 'Privacy Policy'; navPrivacy.href = './privacy.html#en'; }
+          if (navPlay) navPlay.textContent = 'Play Game';
+          if (heroTitle) heroTitle.textContent = 'Delete Account & Data';
+          if (heroSub) heroSub.textContent = 'How to delete your server account, linked feedback, and local data for Prime Suspect.';
+          if (footerBrand) footerBrand.textContent = 'Prime Suspect • Neo-Noir Detective Strategy • 16+';
+          if (footerPrivacy) footerPrivacy.href = './privacy.html#en';
+          if (footerPlay) footerPlay.textContent = 'Play Game';
+        } else {
+          if (brand) brand.textContent = 'Под подозрением / Prime Suspect';
+          if (navPrivacy) { navPrivacy.textContent = 'Приватность'; navPrivacy.href = './privacy.html#ru'; }
+          if (navPlay) navPlay.textContent = 'В игру';
+          if (heroTitle) heroTitle.textContent = 'Удаление аккаунта и данных / Delete Account';
+          if (heroSub) heroSub.textContent = 'Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Prime Suspect).';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+';
+          if (footerPrivacy) footerPrivacy.href = './privacy.html#ru';
+        }
+      }
+      window.addEventListener('hashchange', applyLang);
+      applyLang();
+    })();
+  </script>
 </body>
 </html>

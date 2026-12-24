@@ -121,4 +121,34 @@ describe("Modal stack (Escape handling)", () => {
     fireEvent.keyDown(window, { key: "Escape" });
     expect(onCloseBottom).not.toHaveBeenCalled();
   });
+
+  it("помечает фоновый контент inert при открытии и снимает inert при закрытии", async () => {
+    const TestHost: React.FC = () => {
+      const [open, setOpen] = useState(true);
+      return (
+        <div>
+          <main data-testid="bg-main">
+            <button type="button">Background action</button>
+          </main>
+          <Modal isOpen={open} onClose={() => setOpen(false)} title="DIALOG" portal={true}>
+            <button type="button" onClick={() => setOpen(false)}>Close dialog</button>
+          </Modal>
+        </div>
+      );
+    };
+
+    const { container } = render(<TestHost />);
+
+    await waitFor(() => {
+      expect(container.hasAttribute("inert")).toBe(true);
+      expect(container.getAttribute("aria-hidden")).toBe("true");
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Close dialog" }));
+
+    await waitFor(() => {
+      expect(container.hasAttribute("inert")).toBe(false);
+      expect(container.getAttribute("aria-hidden")).toBeNull();
+    });
+  });
 });

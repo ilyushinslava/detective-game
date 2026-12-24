@@ -29,17 +29,17 @@ export function DailyCaseCard({ onStart, disabled }: { onStart: () => void; disa
   const detail = result?.completed ? dailyCase.solved(result.turns) : dailyCase.shortGoal(DAILY_TARGET);
   return (
     <button type="button" disabled={disabled} onClick={onStart}
-      className="flex items-center justify-between gap-2 w-full min-h-11 px-3 py-1 text-left rounded-neo-card border border-blue-500/45 bg-blue-950/50 hover:border-blue-400 disabled:opacity-50">
-      <Icons.Shield className="w-5 h-5 text-blue-400 shrink-0" />
-      <span className="flex flex-col flex-1 leading-tight">
-        <span className="font-display font-bold uppercase text-sm text-zinc-100">{dailyCase.title}</span>
-        <span className="text-xs text-zinc-300">{detail}</span>
+      className="flex items-center justify-between gap-2 w-full min-h-11 px-3 py-1.5 text-left rounded-neo-card border border-blue-500/45 bg-blue-950/50 hover:border-blue-400 hover:bg-blue-950/65 active:scale-[0.99] transition-[border-color,background-color,transform] duration-150 cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75">
+      <Icons.Shield aria-hidden="true" className="w-5 h-5 text-blue-400 shrink-0" />
+      <span className="flex flex-col flex-1 min-w-0 leading-tight">
+        <span className="font-display font-bold uppercase text-sm text-zinc-100 whitespace-normal break-words">{dailyCase.title}</span>
+        <span className="text-xs text-zinc-300 whitespace-normal break-words">{detail}</span>
       </span>
-      <span className="font-mono font-bold text-xs text-amber-400">
+      <span className="font-mono font-bold text-xs text-amber-400 shrink-0 tabular-nums">
         {result?.completed ? "✓ " : "+"}{DAILY_BONUS}
         <span className="sr-only"> {dailyCase.coins}</span>
       </span>
-      <Icons.ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+      <Icons.ArrowRight aria-hidden="true" className="w-4 h-4 text-blue-300 shrink-0" />
     </button>
   );
 }

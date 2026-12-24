@@ -55,7 +55,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
             onClick={onRematchSwap}
             className="min-h-[48px] font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_8px_24px_rgba(37,99,235,0.3)]"
           >
-            <span>⇄</span> {go.rematchSwap}
+            <span aria-hidden="true">⇄</span> {go.rematchSwap}
           </Button>
 
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 w-full">
@@ -66,7 +66,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
               onClick={onRematchRandom}
               className="min-h-[44px] text-xs font-display font-bold uppercase tracking-wider gap-1.5 whitespace-normal leading-tight"
             >
-              <span className="font-mono font-bold text-[11px] text-blue-300">[RND]</span> {go.rematchRandom}
+              <span aria-hidden="true" className="font-mono font-bold text-[11px] text-blue-300">[RND]</span> {go.rematchRandom}
             </Button>
 
             <Button
@@ -76,7 +76,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
               onClick={onRematchSame}
               className="min-h-[44px] text-xs font-display font-bold uppercase tracking-wider gap-1.5 whitespace-normal leading-tight"
             >
-              <span>↻</span> {go.rematchSame}
+              <span aria-hidden="true">↻</span> {go.rematchSame}
             </Button>
           </div>
         </div>
@@ -90,7 +90,7 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
           className="rounded-xl !h-12 font-display text-sm font-black uppercase tracking-wider gap-2 shadow-[0_10px_28px_rgba(225,29,72,0.35)] transition-[transform,background-color,border-color,box-shadow] focus:outline-none focus-visible:ring-2 focus-visible:ring-white/85 focus-visible:ring-offset-2 focus-visible:ring-offset-background-panel cursor-pointer"
         >
           <span>{go.restart}</span>
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
+          <svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4">
             <line x1="5" y1="12" x2="19" y2="12" />
             <polyline points="12 5 19 12 12 19" />
           </svg>
@@ -107,9 +107,9 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
           className="min-h-[44px] mt-2.5 text-xs font-display font-bold uppercase tracking-wider gap-2 whitespace-normal leading-tight"
         >
           {shareStatus === 'idle' ? (
-            <Icons.Share className="w-4 h-4 shrink-0" />
+            <Icons.Share aria-hidden="true" className="w-4 h-4 shrink-0" />
           ) : (
-            <Icons.Check className="w-4 h-4 shrink-0 text-blue-300" />
+            <Icons.Check aria-hidden="true" className="w-4 h-4 shrink-0 text-blue-300" />
           )}
           <span>{shareLabel}</span>
         </Button>

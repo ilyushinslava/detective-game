@@ -60,11 +60,11 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
               <div className="flex min-w-0 flex-1 flex-col leading-tight justify-center">
                 <span
                   title={displayCallsign}
-                  className="text-xs font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition [@media(max-width:359px)]:truncate whitespace-normal break-words leading-tight max-w-full sm:max-w-[168px]"
+                  className="text-xs [@media(max-width:359px)]:text-[11px] font-bold sm:tracking-wider text-zinc-100 uppercase group-hover:text-white transition whitespace-normal break-words leading-tight max-w-full sm:max-w-[168px]"
                 >
                   {displayCallsign}
                 </span>
-                <span className="text-xs font-mono text-zinc-400 sm:tracking-wider uppercase [@media(max-width:359px)]:truncate whitespace-normal break-words leading-tight">
+                <span className="text-xs [@media(max-width:359px)]:text-[11px] font-mono text-zinc-400 sm:tracking-wider uppercase whitespace-normal break-words leading-tight">
                   {displayRank}
                 </span>
               </div>
@@ -75,14 +75,14 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
         {/* Dev Panel Cash Pill (кликабелен только в DEV-режиме) */}
         <div
           onClick={import.meta.env.DEV ? onOpenDevPanel : undefined}
-          className={`h-11 px-2.5 [@media(max-width:359px)]:px-2 sm:px-3.5 rounded-neo-pill neo-card flex items-center gap-1.5 [@media(max-width:359px)]:gap-1 shrink-0 ${
+          className={`h-11 px-2.5 [@media(max-width:359px)]:px-1.5 sm:px-3.5 rounded-neo-pill neo-card flex items-center gap-1.5 [@media(max-width:359px)]:gap-1 shrink-0 ${
             import.meta.env.DEV
               ? "hover:border-amber-500/40 cursor-pointer transition active:scale-95"
               : ""
           }`}
           title={import.meta.env.DEV ? h.openDevPanel : undefined}
         >
-          <Icons.Coin className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+          <Icons.Coin aria-hidden="true" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
           <span className="text-zinc-100 font-mono tabular-nums text-xs font-bold leading-none">{profile.cash.toLocaleString()}</span>
         </div>
 
@@ -91,7 +91,7 @@ export const LobbyHeader: React.FC<LobbyHeaderProps> = ({
           <button
             type="button"
             onClick={onOpenLogin}
-            className="h-11 min-w-11 px-2.5 [@media(max-width:359px)]:px-2 sm:px-3.5 rounded-neo-pill neo-btn neo-btn-law text-blue-50 text-xs [@media(max-width:359px)]:text-[11px] font-mono font-bold uppercase whitespace-nowrap transition cursor-pointer touch-manipulation flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            className="h-11 min-w-11 px-2.5 [@media(max-width:359px)]:px-1.5 sm:px-3.5 rounded-neo-pill neo-btn neo-btn-law text-blue-50 text-xs [@media(max-width:359px)]:text-[11px] font-mono font-bold uppercase whitespace-nowrap transition cursor-pointer touch-manipulation flex items-center justify-center shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             title={h.signIn}
           >
             {h.signIn}

@@ -87,8 +87,10 @@
     .pill {
       display: inline-flex;
       align-items: center;
-      min-height: 36px;
-      padding: 6px 12px;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
       background: var(--bg-surface);
@@ -103,6 +105,13 @@
     .pill:hover {
       border-color: var(--accent-law-border);
       background: var(--bg-panel);
+    }
+
+    .pill:focus-visible,
+    .brand:focus-visible,
+    a.inline-link:focus-visible {
+      outline: 2px solid #3B82F6;
+      outline-offset: 2px;
     }
 
     .pill--accent {
@@ -252,20 +261,20 @@
     <header class="topbar">
       <a class="brand" href="./">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span>Под подозрением / Prime Suspect</span>
+        <span id="brand-name">Под подозрением / Prime Suspect</span>
       </a>
-      <nav class="nav-links" aria-label="Навигация">
-        <a class="pill pill--accent" href="#ru">Русский</a>
-        <a class="pill" href="#en">English</a>
-        <a class="pill" href="./delete-account.html">Удаление аккаунта</a>
-        <a class="pill" href="./">В игру</a>
+      <nav class="nav-links" aria-label="Navigation / Навигация">
+        <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
+        <a id="pill-en" class="pill" href="#en">English</a>
+        <a id="nav-delete" class="pill" href="./delete-account.html">Удаление аккаунта</a>
+        <a id="nav-play" class="pill" href="./">В игру</a>
       </nav>
     </header>
 
     <section class="hero">
       <div class="hero-tag">LEGAL DOSSIER // 16+ // PRIVACY POLICY</div>
-      <h1>Политика конфиденциальности / Privacy Policy</h1>
-      <p class="hero-sub">
+      <h1 id="hero-title">Политика конфиденциальности / Privacy Policy</h1>
+      <p id="hero-sub" class="hero-sub">
         Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party.
         Без скрытой телеметрии и автоматической отправки сбоев.
       </p>
@@ -391,7 +400,7 @@
             results and related delivery jobs are removed. Other players’ results remain. A device reset does not delete a server account.
           </p>
           <p>
-            Step-by-step instructions: <a class="inline-link" href="./delete-account.html">Account &amp; Data Deletion Guide (/delete-account)</a>.
+            Step-by-step instructions: <a class="inline-link" href="./delete-account.html#en">Account &amp; Data Deletion Guide (/delete-account)</a>.
           </p>
         </article>
 
@@ -404,9 +413,51 @@
     </main>
 
     <footer>
-      <span>«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
-      <span><a class="inline-link" href="./delete-account.html">Delete Account</a> · <a class="inline-link" href="./">Play Game</a></span>
+      <span id="footer-brand">«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span><a id="footer-delete" class="inline-link" href="./delete-account.html">Delete Account</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
     </footer>
   </div>
+  <script>
+    (function () {
+      function applyLang() {
+        var isEn = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
+        document.documentElement.lang = isEn ? 'en' : 'ru';
+        var pillRu = document.getElementById('pill-ru');
+        var pillEn = document.getElementById('pill-en');
+        if (pillRu && pillEn) {
+          pillRu.classList.toggle('pill--accent', !isEn);
+          pillEn.classList.toggle('pill--accent', isEn);
+        }
+        var brand = document.getElementById('brand-name');
+        var navDelete = document.getElementById('nav-delete');
+        var navPlay = document.getElementById('nav-play');
+        var heroTitle = document.getElementById('hero-title');
+        var heroSub = document.getElementById('hero-sub');
+        var footerBrand = document.getElementById('footer-brand');
+        var footerDelete = document.getElementById('footer-delete');
+        var footerPlay = document.getElementById('footer-play');
+        if (isEn) {
+          if (brand) brand.textContent = 'Prime Suspect';
+          if (navDelete) { navDelete.textContent = 'Delete Account'; navDelete.href = './delete-account.html#en'; }
+          if (navPlay) navPlay.textContent = 'Play Game';
+          if (heroTitle) heroTitle.textContent = 'Privacy Policy';
+          if (heroSub) heroSub.textContent = 'Current edition for the web app (PWA), mobile builds, and TV Party mode. No hidden telemetry or automatic crash reporting.';
+          if (footerBrand) footerBrand.textContent = 'Prime Suspect • Neo-Noir Detective Strategy • 16+';
+          if (footerDelete) footerDelete.href = './delete-account.html#en';
+          if (footerPlay) footerPlay.textContent = 'Play Game';
+        } else {
+          if (brand) brand.textContent = 'Под подозрением / Prime Suspect';
+          if (navDelete) { navDelete.textContent = 'Удаление аккаунта'; navDelete.href = './delete-account.html#ru'; }
+          if (navPlay) navPlay.textContent = 'В игру';
+          if (heroTitle) heroTitle.textContent = 'Политика конфиденциальности / Privacy Policy';
+          if (heroSub) heroSub.textContent = 'Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party. Без скрытой телеметрии и автоматической отправки сбоев.';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+';
+          if (footerDelete) footerDelete.href = './delete-account.html#ru';
+        }
+      }
+      window.addEventListener('hashchange', applyLang);
+      applyLang();
+    })();
+  </script>
 </body>
 </html>

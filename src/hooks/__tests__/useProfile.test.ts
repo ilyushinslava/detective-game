@@ -213,4 +213,94 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     expect(result.current.profile.mmr).toBe(1025);
     expect(result.current.profile.cash).toBe(1750);
   });
+
+  it("recordMatchResult: начисляет XP (+50/+15), ограничивает MMR снизу Math.max(100, ...), учитывает isDraw и идемпотентен по processedMatchesRef", async () => {
+    const recordSpy = vi
+      .spyOn(localProfileApi, "recordMatch")
+      .mockResolvedValue({ reachable: false, data: null });
+    vi.spyOn(localProfileApi, "initProfile").mockResolvedValue({ reachable: false, data: null });
+
+    const { result } = renderHook(() => useProfile());
+
+    // 1. Победа: +50 XP, +25 MMR
+    let winRes: any;
+    await act(async () => {
+      winRes = await result.current.recordMatchResult(true, {
+        mode: "THIEF_HUNT",
+        role: "DETECTIVE",
+        winnerRole: "DETECTIVE",
+        matchId: "match-idempotent-1",
+      });
+    });
+    expect(result.current.profile.xp).toBe(50);
+    expect(result.current.profile.matchesPlayed).toBe(1);
+    const cashAfterWin = result.current.profile.cash;
+    const mmrAfterWin = result.current.profile.mmr;
+    expect(recordSpy).toHaveBeenCalledTimes(1);
+
+    // 2. Повторный вызов с тем же matchId возвращает кэш из processedMatchesRef без повторного начисления
+    let duplicateRes: any;
+    await act(async () => {
+      duplicateRes = await result.current.recordMatchResult(true, {
+        mode: "THIEF_HUNT",
+        role: "DETECTIVE",
+        winnerRole: "DETECTIVE",
+        matchId: "match-idempotent-1",
+      });
+    });
+    expect(duplicateRes).toEqual(winRes);
+    expect(result.current.profile.xp).toBe(50);
+    expect(result.current.profile.matchesPlayed).toBe(1);
+    expect(result.current.profile.cash).toBe(cashAfterWin);
+    expect(result.current.profile.mmr).toBe(mmrAfterWin);
+    expect(recordSpy).toHaveBeenCalledTimes(1);
+
+    // 3. Поражение: +15 XP, -20 MMR
+    await act(async () => {
+      await result.current.recordMatchResult(false, {
+        mode: "THIEF_HUNT",
+        role: "DETECTIVE",
+        winnerRole: "KILLER",
+        matchId: "match-loss-1",
+      });
+    });
+    expect(result.current.profile.xp).toBe(65);
+    expect(result.current.profile.stats.losses).toBe(1);
+    expect(result.current.profile.mmr).toBe(mmrAfterWin - 20);
+
+    // 4. Ничья через winnerRole: "DRAW" (isDraw): +15 XP, 0 MMR, 0 cash, без поражения
+    const mmrBeforeDraw = result.current.profile.mmr;
+    const cashBeforeDraw = result.current.profile.cash;
+    await act(async () => {
+      await result.current.recordMatchResult(false, {
+        mode: "THIEF_HUNT",
+        role: "DETECTIVE",
+        winnerRole: "DRAW",
+        matchId: "match-draw-1",
+      });
+    });
+    expect(result.current.profile.xp).toBe(80);
+    expect(result.current.profile.mmr).toBe(mmrBeforeDraw);
+    expect(result.current.profile.cash).toBe(cashBeforeDraw);
+    expect(result.current.profile.stats.losses).toBe(1);
+    expect(result.current.profile.recentMatches?.[0].outcome).toBe("draw");
+
+    // 5. Нижняя граница MMR Math.max(100, ...): при стартовом MMR=105 поражение фиксирует 100
+    await act(async () => {
+      await result.current.updateProfile({ mmr: 105 });
+    });
+    expect(result.current.profile.mmr).toBe(105);
+
+    let floorRes: any;
+    await act(async () => {
+      floorRes = await result.current.recordMatchResult(false, {
+        mode: "THIEF_HUNT",
+        role: "DETECTIVE",
+        winnerRole: "KILLER",
+        matchId: "match-mmr-floor",
+      });
+    });
+    expect(result.current.profile.mmr).toBe(100);
+    expect(floorRes.newMmr).toBe(100);
+  });
 });

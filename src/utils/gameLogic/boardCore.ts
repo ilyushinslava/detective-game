@@ -139,9 +139,31 @@ export function getPoliceReachableNeighborIds(
 }
 
 /**
+ * Возвращает secretId активного агента SECRET_SERVICE для проверки радиуса 3×3.
+ * Если тайная личность отсутствует на доске или выбыла — берётся первый живой персонаж.
+ */
+export function resolveSpyActorSecretId(
+  state: Pick<GameState, "spies" | "activeSpyIndex" | "board">,
+): string {
+  const spies = state.spies || [];
+  const activeSpyIndex = state.activeSpyIndex ?? 0;
+  const activeSpy = spies[activeSpyIndex];
+  let secretId: string | undefined = activeSpy?.secretId;
+  const isOnBoard = secretId
+    ? state.board.flat().some((c) => c.id === secretId && c.isAlive)
+    : false;
+  if (!isOnBoard) {
+    const firstAlive = state.board.flat().find((c) => c.isAlive);
+    if (firstAlive) secretId = firstAlive.id;
+  }
+  return secretId ?? "";
+}
+
+/**
  * Проверяет, доступна ли цель targetId для «Задержания» (ACCUSE / ARREST) стороны Закона.
+ * Само-арест (targetId === detectiveSecretId) запрещён.
  * В «Оцеплении» допускает клетки в радиусе 3×3 вокруг тайного шефа И вокруг каждого
- * открытого патрульного (кроме самих патрульных офицеров).
+ * открытого патрульного (кроме самого шефа и патрульных офицеров).
  */
 export function isPoliceAccuseTargetInRange(
   board: Character[][],
@@ -150,15 +172,11 @@ export function isPoliceAccuseTargetInRange(
   uniformedOfficers: string[] | undefined,
   targetId: string,
 ): boolean {
-  if (!targetId) return false;
+  if (!targetId || targetId === detectiveSecretId) return false;
   if (mode === "THIEF_HUNT" && uniformedOfficers?.includes(targetId)) {
     return false;
   }
-  if (
-    detectiveSecretId &&
-    (targetId === detectiveSecretId ||
-      areAdjacent(board, detectiveSecretId, targetId))
-  ) {
+  if (detectiveSecretId && areAdjacent(board, detectiveSecretId, targetId)) {
     return true;
   }
   if (mode === "THIEF_HUNT" && uniformedOfficers && uniformedOfficers.length > 0) {

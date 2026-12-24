@@ -7,6 +7,7 @@ import {
   robNeighbor,
   fastDisguise,
   accuseCharacter,
+  isPoliceAccuseTargetInRange,
   swearInOfficer,
   getAdjacentCharacters,
 } from "../gameLogic";
@@ -91,5 +92,39 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
     expect(nextState.uniformedOfficers).not.toContain(oldOfficer);
     expect(nextState.trophiesKiller).toBe(initialTrophies + 1);
     expect(nextState.currentTurn).toBe("KILLER");
+  });
+
+  it("accuseCharacter: запрещает само-арест, арест уже оправданного и цель вне радиуса 3×3", () => {
+    const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    state.detectiveSecretId = state.board[0][0].id;
+    state.uniformedOfficers = [state.board[0][4].id];
+    state.killerSecretId = state.board[4][4].id;
+
+    // 1. Само-арест запрещён (и в accuseCharacter, и в общем isPoliceAccuseTargetInRange)
+    expect(
+      isPoliceAccuseTargetInRange(
+        state.board,
+        state.mode,
+        state.detectiveSecretId,
+        state.uniformedOfficers,
+        state.detectiveSecretId,
+      ),
+    ).toBe(false);
+    expect(accuseCharacter(state, state.detectiveSecretId)).toBe(state);
+
+    // 2. Арест уже оправданного (isExonerated) в радиусе 3×3 запрещён
+    const exoneratedId = state.board[0][1].id;
+    const stateWithExonerated = {
+      ...state,
+      board: state.board.map((row) =>
+        row.map((c) => (c.id === exoneratedId ? { ...c, isExonerated: true } : c)),
+      ),
+    };
+    expect(accuseCharacter(stateWithExonerated, exoneratedId)).toBe(stateWithExonerated);
+
+    // 3. Цель вне радиуса 3×3 от шефа и патрульных запрещена
+    const farTargetId = state.board[4][0].id;
+    expect(accuseCharacter(state, farTargetId)).toBe(state);
   });
 });

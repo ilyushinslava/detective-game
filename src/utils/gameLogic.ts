@@ -7,6 +7,7 @@ export {
   getAdjacentCharacters,
   getPoliceReachableNeighborIds,
   isPoliceAccuseTargetInRange,
+  resolveSpyActorSecretId,
   shiftBoard,
   canCleanup,
   canCleanupBoard,

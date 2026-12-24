@@ -9,6 +9,21 @@ function isValidIdentityCard(board: Character[][], id: string): boolean {
   return Boolean(ch && ch.isAlive && !ch.isExonerated);
 }
 
+/** Удаляет выбывших персонажей из начала списка жертв. */
+function pruneDeadVictims(board: Character[][], victimList: string[]): string[] {
+  const flatBoard = board.flat();
+  const cleaned = [...victimList];
+  while (cleaned.length > 0) {
+    const firstVictimChar = flatBoard.find((c) => c.id === cleaned[0]);
+    if (firstVictimChar && !firstVictimChar.isAlive) {
+      cleaned.shift();
+    } else {
+      break;
+    }
+  }
+  return cleaned;
+}
+
 /**
  * Обрабатывает выстрел или ликвидацию цели преступником/маньяком.
  * Управляет проверкой попадания в инспектора, набором 4 карт прикрытия,
@@ -23,19 +38,10 @@ export function killCharacter(state: GameState, targetId: string): GameState {
   const targetChar = state.board.flat().find((c) => c.id === targetId);
   if (!targetChar || !isActiveCharacter(targetChar)) return state;
 
-  let currentVictimList = state.victimList;
-  if (state.mode === "MANIAC_VS_OPERATIVE") {
-    const cleaned = [...state.victimList];
-    while (cleaned.length > 0) {
-      const firstVictimChar = state.board.flat().find((c) => c.id === cleaned[0]);
-      if (firstVictimChar && !firstVictimChar.isAlive) {
-        cleaned.shift();
-      } else {
-        break;
-      }
-    }
-    currentVictimList = cleaned;
-  }
+  const currentVictimList =
+    state.mode === "MANIAC_VS_OPERATIVE"
+      ? pruneDeadVictims(state.board, state.victimList)
+      : state.victimList;
 
   const isAdjacent = areAdjacent(state.board, state.killerSecretId, targetId);
   if (!isAdjacent) return state;
@@ -74,17 +80,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
   }
 
   if (state.mode === "MANIAC_VS_OPERATIVE" && targetId === newVictimList[0]) {
-    newVictimList.shift();
-
-    while (newVictimList.length > 0) {
-      const nextId = newVictimList[0];
-      const nextChar = newBoard.flat().find((c) => c.id === nextId);
-      if (nextChar && !nextChar.isAlive) {
-        newVictimList.shift();
-      } else {
-        break;
-      }
-    }
+    newVictimList = pruneDeadVictims(newBoard, newVictimList.slice(1));
   }
 
   let newDetectiveHand = [...state.detectiveHand];

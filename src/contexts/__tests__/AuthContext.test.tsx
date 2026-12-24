@@ -2,6 +2,38 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
+
+const mockSupabaseState = vi.hoisted(() => ({
+  configured: false,
+  session: null as { access_token: string; user: { id: string; is_anonymous?: boolean } } | null,
+  rpc: vi.fn<(...args: any[]) => Promise<{ error: any }>>(async () => ({ error: null })),
+  signOut: vi.fn(async () => ({ error: null })),
+}));
+
+vi.mock("../../lib/supabase", async () => {
+  const actual = await vi.importActual<typeof import("../../lib/supabase")>("../../lib/supabase");
+  return {
+    ...actual,
+    get isSupabaseConfigured() {
+      return mockSupabaseState.configured;
+    },
+    supabase: {
+      ...actual.supabase,
+      rpc: (...args: any[]) => mockSupabaseState.rpc(...args),
+      auth: {
+        ...actual.supabase.auth,
+        getSession: vi.fn(async () => ({
+          data: { session: mockSupabaseState.session },
+          error: null,
+        })),
+        signOut: (...args: any[]) => mockSupabaseState.signOut(...args),
+        onAuthStateChange: vi.fn(() => ({
+          data: { subscription: { unsubscribe: vi.fn() } },
+        })),
+      },
+    },
+  };
+});
 import {
   configureLocalProfileApi, getStoredLocalSessionToken, setStoredLocalSessionToken, setStoredLocalPlayerId,
 } from "../../lib/localProfileApi";
@@ -60,6 +92,15 @@ describe("AuthContext - Классическая система Логин/Па�
     localStorage.clear();
     sessionStorage.clear();
     vi.clearAllMocks();
+    mockSupabaseState.configured = false;
+    mockSupabaseState.session = null;
+    mockSupabaseState.rpc.mockReset().mockResolvedValue({ error: null });
+    mockSupabaseState.signOut.mockReset().mockResolvedValue({ error: null });
+  });
+
+  afterEach(() => {
+    vi.unstubAllGlobals();
+    configureLocalProfileApi({ enabled: null, baseUrl: null, fetchImpl: null });
   });
 
   it("удаляет автономный аккаунт без API и очищает старые секреты", async () => {
@@ -175,6 +216,105 @@ describe("AuthContext - Классическая система Логин/Па�
       expect(signInRes.success).toBe(false);
       expect(signInRes.error).toContain("подключение");
       expect(result.current.isAnonymous).toBe(true);
+    });
+  });
+
+  describe("deleteAccount: ветки RPC, data?.ok и clearLocalAppData", () => {
+    it("возвращает ошибку при сбое Supabase RPC delete_user_account и не очищает локальные данные", async () => {
+      mockSupabaseState.configured = true;
+      mockSupabaseState.session = {
+        access_token: "cloud-token",
+        user: { id: "cloud-user-1", is_anonymous: false },
+      };
+      mockSupabaseState.rpc.mockResolvedValueOnce({ error: new Error("rpc_delete_failed") });
+      localStorage.setItem("crime_city_profile_cache", "keep-me");
+      sessionStorage.setItem("temp_flag", "1");
+
+      const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+      await act(async () => {});
+
+      let outcome: any;
+      await act(async () => {
+        outcome = await result.current.deleteAccount();
+      });
+
+      expect(mockSupabaseState.rpc).toHaveBeenCalledWith("delete_user_account");
+      expect(mockSupabaseState.signOut).not.toHaveBeenCalled();
+      expect(outcome.success).toBe(false);
+      expect(outcome.error).toBeTruthy();
+      expect(result.current.user?.id).toBe("cloud-user-1");
+      expect(localStorage.getItem("crime_city_profile_cache")).toBe("keep-me");
+      expect(sessionStorage.getItem("temp_flag")).toBe("1");
+      unmount();
+    });
+
+    it("отклоняет удаление при data?.ok !== true и сохраняет локальное состояние", async () => {
+      localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: "local-keep", is_anonymous: false }));
+      localStorage.setItem("noir_settings", "keep");
+      setStoredLocalSessionToken("keep-token");
+
+      const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+      await act(async () => {});
+
+      const fetchImpl = vi.fn().mockResolvedValueOnce(
+        Response.json({ ok: false, error: "Удаление отклонено" }, { status: 200 }),
+      );
+      configureLocalProfileApi({ enabled: true, baseUrl: "http://127.0.0.1:1999", fetchImpl });
+
+      let outcome: any;
+      await act(async () => {
+        outcome = await result.current.deleteAccount();
+      });
+
+      expect(outcome.success).toBe(false);
+      expect(outcome.error).toContain("Удаление отклонено");
+      expect(localStorage.getItem("noir_settings")).toBe("keep");
+      expect(getStoredLocalSessionToken()).toBe("keep-token");
+      unmount();
+    });
+
+    it("при успешном Supabase RPC вызывает signOut и clearLocalAppData()", async () => {
+      mockSupabaseState.configured = true;
+      mockSupabaseState.session = {
+        access_token: "cloud-token",
+        user: { id: "cloud-user-2", is_anonymous: false },
+      };
+      localStorage.setItem("crime_city_saved", "wipe");
+      localStorage.setItem("noir_cache", "wipe");
+      localStorage.setItem("unrelated_key", "preserve");
+      sessionStorage.setItem("session_key", "wipe");
+
+      const deleteDatabase = vi.fn(() => {
+        const request = new EventTarget() as IDBOpenDBRequest;
+        queueMicrotask(() => request.onsuccess?.call(request, new Event("success")));
+        return request;
+      });
+      vi.stubGlobal("indexedDB", { deleteDatabase });
+      const cacheDelete = vi.fn(async () => true);
+      vi.stubGlobal("caches", {
+        keys: async () => ["workbox-precache-v2", "other-cache"],
+        delete: cacheDelete,
+      });
+
+      const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+      await act(async () => {});
+
+      let outcome: any;
+      await act(async () => {
+        outcome = await result.current.deleteAccount();
+      });
+
+      expect(mockSupabaseState.rpc).toHaveBeenCalledWith("delete_user_account");
+      expect(mockSupabaseState.signOut).toHaveBeenCalledTimes(1);
+      expect(outcome).toEqual({ success: true });
+      expect(result.current.user).toBeNull();
+      expect(localStorage.getItem("crime_city_saved")).toBeNull();
+      expect(localStorage.getItem("noir_cache")).toBeNull();
+      expect(localStorage.getItem("unrelated_key")).toBe("preserve");
+      expect(sessionStorage.length).toBe(0);
+      expect(deleteDatabase.mock.calls.flat()).toEqual(["requiem_game_db", "crime_city_match_recovery"]);
+      expect(cacheDelete).toHaveBeenCalledWith("workbox-precache-v2");
+      unmount();
     });
   });
 });

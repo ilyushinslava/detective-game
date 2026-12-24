@@ -55,9 +55,45 @@ describe("Ядро правил игры (gameLogic)", () => {
   });
 
   it("должно блокировать отмену хода противника (anti-undo)", () => {
-    const lastShift = { type: "ROW" as const, index: 2, direction: "FORWARD" as const };
-    expect(isOppositeShift(lastShift, "ROW", 2, "BACKWARD")).toBe(true);
-    expect(isOppositeShift(lastShift, "ROW", 2, "FORWARD")).toBe(false);
+    const lastRowShift = { type: "ROW" as const, index: 2, direction: "FORWARD" as const };
+    expect(isOppositeShift(lastRowShift, "ROW", 2, "BACKWARD")).toBe(true);
+    expect(isOppositeShift(lastRowShift, "ROW", 2, "FORWARD")).toBe(false);
+    expect(isOppositeShift(lastRowShift, "ROW", 1, "BACKWARD")).toBe(false);
+    expect(isOppositeShift(lastRowShift, "COL", 2, "BACKWARD")).toBe(false);
+
+    const lastColShift = { type: "COL" as const, index: 1, direction: "BACKWARD" as const };
+    expect(isOppositeShift(lastColShift, "COL", 1, "FORWARD")).toBe(true);
+    expect(isOppositeShift(lastColShift, "COL", 1, "BACKWARD")).toBe(false);
+    expect(isOppositeShift(lastColShift, "COL", 0, "FORWARD")).toBe(false);
+    expect(isOppositeShift(lastColShift, "ROW", 1, "FORWARD")).toBe(false);
+
+    expect(isOppositeShift(null, "ROW", 0, "FORWARD")).toBe(false);
+    expect(isOppositeShift(null, "COL", 1, "BACKWARD")).toBe(false);
+  });
+
+  it("gameReducer: anti-undo блокирует локальный обратный сдвиг (!isRemote), но пропускает удалённый (isRemote)", () => {
+    const initial = createInitialState("THIEF_HUNT", "ONLINE", "KILLER");
+    const afterFirst = gameReducer(initial, {
+      type: "SHIFT_BOARD",
+      payload: { shiftType: "ROW", index: 0, direction: "FORWARD" },
+    });
+    expect(afterFirst.lastShift).toEqual({ type: "ROW", index: 0, direction: "FORWARD" });
+
+    // Локальный обратный сдвиг отклоняется без изменений
+    const blockedLocal = gameReducer(afterFirst, {
+      type: "SHIFT_BOARD",
+      payload: { shiftType: "ROW", index: 0, direction: "BACKWARD" },
+    });
+    expect(blockedLocal).toBe(afterFirst);
+
+    // Удалённый обратный сдвиг (senderId: "remote") применяется безусловно
+    const appliedRemote = gameReducer(afterFirst, {
+      type: "SHIFT_BOARD",
+      senderId: "remote",
+      payload: { shiftType: "ROW", index: 0, direction: "BACKWARD" },
+    });
+    expect(appliedRemote).not.toBe(afterFirst);
+    expect(appliedRemote.board[0].map((c) => c.id)).toEqual(initial.board[0].map((c) => c.id));
   });
 
   it("должно корректно находить соседей клетки (включая диагонали)", () => {
@@ -207,6 +243,18 @@ describe("Ядро правил игры (gameLogic)", () => {
       expect(shiftedCol[0][1].id).toBe("c8");
       expect(shiftedCol[1][1].id).toBe("c2");
       expect(shiftedCol[2][1].id).toBe("c5");
+
+      // Сдвиг строки 0 BACKWARD (влево): c1 уходит в конец строки
+      const shiftedRowBack = shiftBoard(board, "ROW", 0, "BACKWARD");
+      expect(shiftedRowBack[0].map(c => c.id)).toEqual(["c2", "c3", "c1"]);
+      expect(shiftedRowBack[1].map(c => c.id)).toEqual(["c4", "c5", "c6"]);
+
+      // Сдвиг колонки 1 BACKWARD (вверх): c2 уходит в низ колонки
+      const shiftedColBack = shiftBoard(board, "COL", 1, "BACKWARD");
+      expect(shiftedColBack[0][1].id).toBe("c5");
+      expect(shiftedColBack[1][1].id).toBe("c8");
+      expect(shiftedColBack[2][1].id).toBe("c2");
+      expect(shiftedColBack[0][0].id).toBe("c1");
     });
   });
 });

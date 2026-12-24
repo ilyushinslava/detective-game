@@ -85,24 +85,21 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
     };
   }
 
-  let newBoard = state.board;
-  let nextVictims = [...state.victimList];
-  let nextDeck = state.evidenceDeck.filter((id) => id !== targetId);
-  let logMsg = `Ложная проверка: ${targetName} не преступник, подозрения сняты.`;
-  let nextWinner: Role | null = null;
-
-  if (state.mode === "THIEF_HUNT") {
-    logMsg = `Ложная проверка: ${targetName} не грабитель.`;
-  } else if (state.mode === "MANIAC_VS_OPERATIVE") {
-    newBoard = state.board.map((row) =>
-      row.map((c) => (c.id === targetId ? { ...c, isExonerated: true } : c)),
-    );
-    logMsg = `Ошибка следствия: ${targetName} не маньяк. Оперативник потратил ход впустую.`;
-  } else {
-    newBoard = state.board.map((row) =>
-      row.map((c) => (c.id === targetId ? { ...c, isExonerated: true } : c)),
-    );
-  }
+  const newBoard =
+    state.mode === "THIEF_HUNT"
+      ? state.board
+      : state.board.map((row) =>
+          row.map((c) => (c.id === targetId ? { ...c, isExonerated: true } : c)),
+        );
+  const nextVictims = [...state.victimList];
+  const nextDeck = state.evidenceDeck.filter((id) => id !== targetId);
+  const logMsg =
+    state.mode === "THIEF_HUNT"
+      ? `Ложная проверка: ${targetName} не грабитель.`
+      : state.mode === "MANIAC_VS_OPERATIVE"
+        ? `Ошибка следствия: ${targetName} не маньяк. Оперативник потратил ход впустую.`
+        : `Ложная проверка: ${targetName} не преступник, подозрения сняты.`;
+  const nextWinner: Role | null = null;
 
   return {
     ...state,

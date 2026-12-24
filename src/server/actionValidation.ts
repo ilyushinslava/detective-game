@@ -1,6 +1,12 @@
 import { BOARD_GRID_SIZE, matchesActionMode } from "../constants/gameRules";
-import type { GameModeType, GameState, Role } from "../types/game";
-import { canCleanup, areAdjacent, isOppositeShift, isPoliceAccuseTargetInRange } from "../utils/gameLogic";
+import type { GameModeType, Role } from "../types/game";
+import {
+  canCleanup,
+  areAdjacent,
+  isOppositeShift,
+  isPoliceAccuseTargetInRange,
+  resolveSpyActorSecretId,
+} from "../utils/gameLogic";
 import { SECRET_SERVICE_FORBIDDEN_ACTIONS } from "../utils/gameReducer";
 import type { PlayerInfo, ServerRoomState } from "./index";
 
@@ -50,26 +56,6 @@ const ROLE_RESTRICTED_ACTIONS = new Map<string, Role>([
   ["SWEAR_IN_OFFICER", "DETECTIVE"],
   ["SET_INSPECTOR_ROLE", "DETECTIVE"],
 ]);
-
-/**
- * Возвращает secretId активного агента SECRET_SERVICE для проверки радиуса 3x3.
- * Точно повторяет fallback из spyCatch/spyInterrogate: если тайная личность
- * отсутствует на доске или мертва — берётся первый живой персонаж.
- */
-function resolveSpyActorSecretId(gameState: GameState): string {
-  const spies = gameState.spies || [];
-  const activeSpyIndex = gameState.activeSpyIndex ?? 0;
-  const activeSpy = spies[activeSpyIndex];
-  let secretId: string | undefined = activeSpy?.secretId;
-  const isOnBoard = secretId
-    ? gameState.board.flat().some((c) => c.id === secretId && c.isAlive)
-    : false;
-  if (!isOnBoard) {
-    const firstAlive = gameState.board.flat().find((c) => c.isAlive);
-    if (firstAlive) secretId = firstAlive.id;
-  }
-  return secretId ?? "";
-}
 
 export function validateAction(
   state: ServerRoomState,
@@ -189,25 +175,22 @@ export function validateAction(
         return { valid: false, reason: "TARGET_ALREADY_ROBBED" };
       }
     }
-  }
 
-  // 4. Серверная проверка радиуса 3x3 для пространственных действий.
-  // Зеркалирует правила gameLogic: соседство по Чебышёву, без замыкания тором.
-  const spatialTargetId = action.payload?.targetId || action.payload?.targetCardId;
-  if (spatialTargetId && typeof spatialTargetId === "string") {
+    // 4. Серверная проверка радиуса 3x3 для пространственных действий.
+    // Зеркалирует правила gameLogic: соседство по Чебышёву, без замыкания тором.
     const board = state.gameState.board;
     let allowed = true;
 
     if (action.type === "KILL_CHARACTER" || action.type === "TARGET_KILL") {
-      allowed = areAdjacent(board, state.gameState.killerSecretId, spatialTargetId);
+      allowed = areAdjacent(board, state.gameState.killerSecretId, targetId);
     } else if (
       action.type === "ROB_NEIGHBOR" ||
       action.type === "ROB" ||
       action.type === "STEAL"
     ) {
       allowed =
-        areAdjacent(board, state.gameState.killerSecretId, spatialTargetId) ||
-        spatialTargetId === state.gameState.killerSecretId;
+        areAdjacent(board, state.gameState.killerSecretId, targetId) ||
+        targetId === state.gameState.killerSecretId;
     } else if (action.type === "ACCUSE" || action.type === "ARREST") {
       const activeMode = state.gameState.mode || state.mode;
       allowed = activeMode === "LINE_UP"
@@ -217,18 +200,18 @@ export function validateAction(
             activeMode,
             state.gameState.detectiveSecretId,
             state.gameState.uniformedOfficers,
-            spatialTargetId,
+            targetId,
           );
     } else if (action.type === "CAPTURE_SPY") {
       const actorSecretId = resolveSpyActorSecretId(state.gameState);
       allowed =
-        spatialTargetId !== actorSecretId &&
-        areAdjacent(board, actorSecretId, spatialTargetId);
+        targetId !== actorSecretId &&
+        areAdjacent(board, actorSecretId, targetId);
     } else if (action.type === "INTERROGATE") {
       const actorSecretId = resolveSpyActorSecretId(state.gameState);
       allowed =
-        areAdjacent(board, actorSecretId, spatialTargetId) ||
-        spatialTargetId === actorSecretId;
+        areAdjacent(board, actorSecretId, targetId) ||
+        targetId === actorSecretId;
     }
     // EXONERATE (цель из detectiveHand), LINE_UP (DUEL_*) и прочие
     // не пространственные действия радиус не проверяют.

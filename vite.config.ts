@@ -167,6 +167,8 @@ export default defineConfig(({ mode }) => {
             return 'vendor-qr-scanner';
           }
           // Keep the lazy TV and controller entries independent. Rollup extracts shared modules.
+          // TV-only helpers follow their lazy entry instead of loading with every board.
+          if (id.endsWith('/src/utils/tvControllerJoinUrl.ts')) return undefined;
           if (id.includes('src/components/ui/Icons') || id.includes('src/components/ui/ActionIcons')) {
             return 'icons';
           }

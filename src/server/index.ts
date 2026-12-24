@@ -182,8 +182,8 @@ export interface ServerRoomState {
 const defer = (fn: () => void) => {
   try {
     fn();
-  } catch (err) {
-    console.error("[GameRoomServer] Deferred task failed:", err);
+  } catch {
+    console.error("[GameRoomServer] Deferred task failed");
   }
 };
 
@@ -816,8 +816,9 @@ export default class GameRoomServer implements RoomContext {
           this.broadcastState();
         });
       }
-    } catch (err) {
-      console.error("[GameRoomServer] onConnect failed safely:", err);
+    } catch {
+      console.error("[GameRoomServer] onConnect failed safely");
+      conn.close(1011, "CONNECT_FAILED");
     }
   }
 
@@ -875,13 +876,13 @@ export default class GameRoomServer implements RoomContext {
     if (this.dualDisconnectTimer) {
       clearTimeout(this.dualDisconnectTimer);
       this.dualDisconnectTimer = null;
-      const elapsed = this.dualDisconnectStartedAt ? Date.now() - this.dualDisconnectStartedAt : 0;
+      const elapsed = this.dualDisconnectStartedAt != null ? Date.now() - this.dualDisconnectStartedAt : 0;
       const remainingGrace = Math.max(1000, DISCONNECT_GRACE_PERIOD_MS - elapsed);
       this.dualDisconnectStartedAt = null;
-      for (const [otherId] of Object.entries(this.state.players)) {
-        if (otherId !== existingPlayerId) {
+      for (const [otherId, other] of Object.entries(this.state.players)) {
+        if (otherId !== existingPlayerId && other.isDisconnected) {
           const timer = setTimeout(() => {
-            this.handleIndividualGraceTimeout(otherId);
+            if (this.disconnectTimers.get(otherId) === timer) this.handleIndividualGraceTimeout(otherId);
           }, remainingGrace);
           this.disconnectTimers.set(otherId, timer);
         }
@@ -1147,10 +1148,10 @@ export default class GameRoomServer implements RoomContext {
         return;
       }
 
-      delete (action as any).senderId;
-      delete (action as any).nextTurn;
-      delete (action as any).nextSpyIndex;
-      delete (action as any).senderClientId;
+      delete action.senderId;
+      delete action.nextTurn;
+      delete action.nextSpyIndex;
+      delete action.senderClientId;
 
       const isTvSender = Object.values(this.state.tvDisplays).some(
         (tv) => tv.connectionId === sender?.id
@@ -1301,8 +1302,8 @@ export default class GameRoomServer implements RoomContext {
         } catch (_err) {}
         if (!isTvSender) notifyTvDisplaysOfRejectionImpl(this);
       }
-    } catch (e) {
-      console.error("Failed to handle message in GameRoomServer:", e);
+    } catch {
+      console.error("Failed to handle message in GameRoomServer");
     }
   }
 
@@ -1477,5 +1478,12 @@ export default class GameRoomServer implements RoomContext {
 
   close(): void {
     closeRoomResources(this);
+    this.processedActionIds.length = 0;
+    this.singleStateConnections.clear();
+    this.seats.clear();
+    this.state.readyClients.clear();
+    this.state.players = {};
+    this.state.tvDisplays = {};
+    this.state.gameState = null;
   }
 }

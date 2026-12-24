@@ -94,7 +94,7 @@ class StorageService {
     } catch {}
   }
 
-  private getIdbItem(db: IDBDatabase, key: string): Promise<any> {
+  private getIdbItem(db: IDBDatabase, key: string): Promise<unknown> {
     return new Promise((resolve, reject) => {
       try {
         const tx = db.transaction(STORE_NAME, "readonly");
@@ -108,7 +108,7 @@ class StorageService {
     });
   }
 
-  private setIdbItem(db: IDBDatabase, key: string, value: any): Promise<void> {
+  private setIdbItem(db: IDBDatabase, key: string, value: unknown): Promise<void> {
     return new Promise((resolve, reject) => {
       try {
         const tx = db.transaction(STORE_NAME, "readwrite");

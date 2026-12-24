@@ -32,13 +32,17 @@ function normalizeReason(reason: unknown): string {
   return typeof reason === "string" && reason.trim().length > 0 ? reason.trim() : "UNKNOWN_REASON";
 }
 
+function isEventRecord(value: unknown): value is Record<string, unknown> {
+  return value !== null && typeof value === "object" && !Array.isArray(value);
+}
+
 /**
  * Безопасно разбирает входящий пакет и возвращает типизированное серверное событие.
  * Возвращает `null`, если пакет не относится к серверным событиям или содержит
  * некорректные поля (защита от битых/поддельных данных).
  */
 export function parseServerEvent(raw: unknown): ServerEvent | null {
-  let data: any = raw;
+  let data = raw;
 
   if (typeof raw === "string") {
     try {
@@ -48,7 +52,7 @@ export function parseServerEvent(raw: unknown): ServerEvent | null {
     }
   }
 
-  if (!data || typeof data !== "object" || Array.isArray(data)) return null;
+  if (!isEventRecord(data)) return null;
   if (!isServerEventType(data.type)) return null;
 
   switch (data.type) {

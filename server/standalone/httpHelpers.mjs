@@ -1,3 +1,4 @@
+import { logFailure } from './lifecycle.mjs';
 const ROOM_ID_PATTERN = /^[A-Za-z0-9_-]{1,64}$/;
 
 export function parseRequestUrl(req, port, fallbackOrigin = null) {
@@ -169,7 +170,7 @@ export function createLocalApiHandler({
         sendJson(res, 400, { ok: false, error: 'Некорректный JSON-запрос' }, corsHeaders);
         return;
       }
-      console.error('[Standalone Server] Local API Error:', err);
+      logFailure('LOCAL_API_FAILED');
       sendJson(res, 500, { ok: false, error: 'Internal Server Error' }, corsHeaders);
     }
   };
@@ -187,8 +188,8 @@ export async function handlePartyRequest(req, res, recoveryUrl, {
       }));
       await sendHandlerResponse(res, response);
       return;
-    } catch (err) {
-      console.error('[Standalone Server] Matchmaker HTTP Handler Error:', err);
+    } catch {
+      logFailure('QUEUE_HTTP_FAILED');
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Internal Matchmaker Error' }));
       return;
@@ -218,8 +219,8 @@ export async function handlePartyRequest(req, res, recoveryUrl, {
       const response = await lobbyServer.onRequest(standardReq);
       await sendHandlerResponse(res, response);
       return;
-    } catch (err) {
-      console.error('[Standalone Server] Lobby HTTP Handler Error:', err);
+    } catch {
+      logFailure('LOBBY_HTTP_FAILED');
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Internal Lobby Error' }));
       return;
@@ -233,8 +234,8 @@ export async function handlePartyRequest(req, res, recoveryUrl, {
       const response = await defaultRoom.onRequest(standardReq);
       await sendHandlerResponse(res, response);
       return;
-    } catch (err) {
-      console.error('[Standalone Server] HTTP Handler Error:', err);
+    } catch {
+      logFailure('ROOM_HTTP_FAILED');
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Internal Server Error' }));
       return;

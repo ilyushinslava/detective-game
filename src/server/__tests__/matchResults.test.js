@@ -1,4 +1,5 @@
 // @vitest-environment node
+import { closeResources } from "../../../server/standalone/lifecycle.mjs";
 import { execFileSync } from "node:child_process";
 import { createRequire } from "node:module";
 import { mkdirSync, mkdtempSync } from "node:fs";
@@ -463,6 +464,52 @@ describe("Standalone match results", () => {
     new DatabaseSync(resolve(root, "results.sqlite")).close();
     expect(resolveDataDir(root)).toBe(root);
     expect(resolveDataDir(root, "dossier.sqlite")).toBe(legacy);
+  });
+
+  it.each([2, 3, 4])("восстанавливает %i мест после общего разрыва без старых таймеров", count => {
+    const host = connect(0);
+    if (count > 2) server.state.mode = "SECRET_SERVICE";
+    for (let i = 1; i < count; i++) connect(i);
+    start(host);
+    const original = players.slice();
+    const tokens = original.map(conn => conn.packets.findLast(m => m.type === "AUTH_TOKEN").authToken);
+    for (const conn of original) {
+      server.onClose(conn);
+      server.onClose(conn);
+    }
+    expect(server.dualDisconnectTimer).not.toBeNull();
+    expect(server.disconnectTimers.size).toBe(0);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS - 500);
+    for (let i = count - 1; i >= 0; i--) {
+      connect(i, tokens[i], "back-" + i);
+      server.onClose(original[i]);
+      expect(server.disconnectTimers.size).toBe(i);
+    }
+    vi.advanceTimersByTime(1100);
+    expect(server.dualDisconnectTimer).toBeNull();
+    expect(server.state.status).toBe("PLAYING");
+    expect(results).not.toHaveBeenCalled();
+    server.dispose();
+    server.dispose();
+    expect(server.seats.size).toBe(0);
+    expect(server.state.gameState).toBeNull();
+    expect(vi.getTimerCount()).toBe(0);
+  });
+
+  it("закрывает обе базы при ошибках очистки и исключает секреты из журнала", () => {
+    const fail = () => { throw new Error("secret-token"); };
+    const rooms = new Map([["private-room", { cleanupTimer: setTimeout(fail, 50), server: { dispose: fail } }]]);
+    const log = vi.spyOn(console, "error").mockImplementation(() => {});
+    const close = vi.fn();
+    expect(closeResources(rooms, { close: fail }, { close })).toBe(false);
+    expect(close).toHaveBeenCalledOnce();
+    expect(rooms.size).toBe(0);
+    vi.advanceTimersByTime(100);
+    expect(log.mock.calls.map(([line]) => JSON.parse(line).event)).toEqual(["ROOM_DISPOSE_FAILED", "RESULTS_CLOSE_FAILED"]);
+    expect(JSON.stringify(log.mock.calls)).not.toMatch(/secret-token|private-room/);
+    store.close();
+    expect(() => store.checkStorage()).toThrow();
+    expect(() => store.close()).not.toThrow();
   });
 
   it("keeps agent indices without a store and reports remaining disconnects", async () => {

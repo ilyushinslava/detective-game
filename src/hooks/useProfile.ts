@@ -2,7 +2,7 @@ import { DAILY_CHANGE, dailyCredits } from "../utils/dailyCase";
 // src/hooks/useProfile.ts
 // Реактивный хук работы с профилем агента Supabase (с Offline-First кэшированием)
 
-import { useState, useEffect, useCallback, useRef } from "react";
+import { useState, useMemo, useEffect, useCallback, useRef } from "react";
 import type { UserProfile, MatchHistoryEntry } from "../types/profile";
 import { flushProfile, pendingProfile, queueProfile } from "../lib/profileQueue";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
@@ -109,9 +109,9 @@ export function useProfile() {
   const currentKey = useRef(profileKey);
   currentKey.current = profileKey;
   const [stored, setStored] = useState<{ key: string; profile: UserProfile }>();
-  const profile = stored?.key === profileKey
+  const profile = useMemo(() => stored?.key === profileKey
     ? stored.profile
-    : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+    : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE), [stored, profileKey]);
 
   const setProfile = useCallback((update: (previous: UserProfile) => UserProfile) => {
     setStored(previous => {
@@ -124,7 +124,7 @@ export function useProfile() {
   }, [profileKey]);
 
   const [recovery, setRecovery] = useState<{ key: string; matches: RecoveredMatch[] }>();
-  const recoveredMatches = recovery?.key === profileKey ? recovery.matches : [];
+  const recoveredMatches = useMemo(() => recovery?.key === profileKey ? recovery.matches : [], [recovery, profileKey]);
 
   useEffect(() => {
     let active = true;
@@ -168,14 +168,14 @@ export function useProfile() {
 
   const cloudKey = profileKey + ":cloud";
   const [cloud, setCloud] = useState<{ key: string; profile: UserProfile }>();
-  const cloudProfile = cloud?.key === cloudKey
+  const cloudProfile = useMemo(() => cloud?.key === cloudKey
     ? cloud.profile
-    : storage.getSyncItem<UserProfile | null>(cloudKey, null);
+    : storage.getSyncItem<UserProfile | null>(cloudKey, null), [cloud, cloudKey]);
   const cloudHistoryKey = profileKey + ":history";
   const [cloudHistory, setCloudHistory] = useState<{ key: string; entries: MatchHistoryEntry[] }>();
-  const confirmedHistory = cloudHistory?.key === cloudHistoryKey
+  const confirmedHistory = useMemo(() => cloudHistory?.key === cloudHistoryKey
     ? cloudHistory.entries
-    : storage.getSyncItem<MatchHistoryEntry[]>(cloudHistoryKey, []);
+    : storage.getSyncItem<MatchHistoryEntry[]>(cloudHistoryKey, []), [cloudHistory, cloudHistoryKey]);
   const syncGeneration = useRef(0);
   const retryTimer = useRef<number | undefined>();
   const attempts = useRef(0);
@@ -724,23 +724,23 @@ export function useProfile() {
     };
   }, [creditOwner]);
   const bonus = daily.owner === creditOwner ? daily.coins : 0;
-  const cash = bonus + profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
-  const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
-  const xp = profile.xp + (cloudProfile?.xp ?? 0);
-  const confirmedSeats = new Set<string>();
-  const gamesWithoutWinOrLoss = new Set<string>();
-  for (const match of confirmedHistory) {
-    if (match.seatNo === undefined) continue;
-    if (match.outcome === "draw" || confirmedSeats.has(match.matchId)) gamesWithoutWinOrLoss.add(match.matchId);
-    confirmedSeats.add(match.matchId);
-  }
-  const cloudLosses = Math.max(0, (cloudProfile?.stats?.losses ?? 0) - gamesWithoutWinOrLoss.size);
-  const persistedMatchIds = new Set<string>([
-    ...(profile.recentMatches ?? []).map((m) => m.matchId),
-    ...confirmedHistory.map((m) => m.matchId),
-  ]);
-  return {
-    profile: applyRecoveredRewards({
+  const displayProfile = useMemo(() => {
+    const cash = bonus + profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
+    const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
+    const xp = profile.xp + (cloudProfile?.xp ?? 0);
+    const confirmedSeats = new Set<string>();
+    const gamesWithoutWinOrLoss = new Set<string>();
+    for (const match of confirmedHistory) {
+      if (match.seatNo === undefined) continue;
+      if (match.outcome === "draw" || confirmedSeats.has(match.matchId)) gamesWithoutWinOrLoss.add(match.matchId);
+      confirmedSeats.add(match.matchId);
+    }
+    const cloudLosses = Math.max(0, (cloudProfile?.stats?.losses ?? 0) - gamesWithoutWinOrLoss.size);
+    const persistedMatchIds = new Set<string>([
+      ...(profile.recentMatches ?? []).map((m) => m.matchId),
+      ...confirmedHistory.map((m) => m.matchId),
+    ]);
+    return applyRecoveredRewards({
       ...profile,
       ...(cloudProfile && {
         id: cloudProfile.id,
@@ -768,7 +768,10 @@ export function useProfile() {
         profile.recentMatches ?? [],
         confirmedHistory,
       ),
-    }, recoveredMatches, Boolean(owner), persistedMatchIds),
+    }, recoveredMatches, Boolean(owner), persistedMatchIds);
+  }, [profile, cloudProfile, confirmedHistory, recoveredMatches, bonus, owner, pending?.agent_name, pending?.avatar_id]);
+  return {
+    profile: displayProfile,
     isLoading,
     error,
     latestUnlockedAchievement,

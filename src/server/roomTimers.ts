@@ -173,6 +173,7 @@ export function handleDualDisconnectTimeout(ctx: RoomContext): void {
 }
 
 export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string): void {
+  if (ctx.disposed) return;
   if (ctx.finalizing) {
     // Не теряем истёкший таймер места, пока SQLite повторяет запись.
     ctx.disconnectTimers.set(clientId, setTimeout(() => handleIndividualGraceTimeout(ctx, clientId), 5000));
@@ -239,15 +240,16 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
 }
 
 export function scheduleDisconnectGrace(ctx: RoomContext, clientId: string): void {
+  if (ctx.disposed || ctx.dualDisconnectTimer || ctx.disconnectTimers.has(clientId)) return;
   const timer = setTimeout(() => {
-    handleIndividualGraceTimeout(ctx, clientId);
+    if (ctx.disconnectTimers.get(clientId) === timer) handleIndividualGraceTimeout(ctx, clientId);
   }, DISCONNECT_GRACE_PERIOD_MS);
 
   ctx.disconnectTimers.set(clientId, timer);
 
   // Проверка Dual Disconnect (все зарегистрированные участники отключены во время PLAYING)
-  const playerKeys = Object.keys(ctx.state.players);
-  if (ctx.state.status === "PLAYING" && playerKeys.length >= 2 && ctx.disconnectTimers.size >= playerKeys.length) {
+  const players = Object.values(ctx.state.players);
+  if (ctx.state.status === "PLAYING" && players.length >= 2 && players.every(p => p.isDisconnected)) {
     for (const t of ctx.disconnectTimers.values()) {
       clearTimeout(t);
     }
@@ -272,6 +274,8 @@ export function closeRoomResources(ctx: RoomContext): void {
   if (ctx.disposed) return;
   ctx.disposed = true;
   clearTimeout(ctx.commitTimer);
+  ctx.commitTimer = undefined;
+  ctx.dualDisconnectStartedAt = null;
   for (const timer of ctx.heartbeats.values()) clearTimeout(timer);
   ctx.heartbeats.clear();
   clearTimeout(ctx.tvLobbyDisconnectTimer);

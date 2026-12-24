@@ -37,7 +37,7 @@ async function drainResults(): Promise<void> {
             job.due = Date.now() + delay;
             continue;
           }
-          console.error("[GameRoomServer] Result retries exhausted", id);
+          console.error(JSON.stringify({ event: "RESULT_RETRIES_EXHAUSTED" }));
         }
       }
       pendingResults.delete(id);
@@ -51,7 +51,7 @@ async function drainResults(): Promise<void> {
 function deferResult(store: MatchResultStore, result: MatchResult): void {
   if (pendingResults.has(result.matchId)) return;
   if (pendingResults.size >= maxPendingResults) {
-    console.error("[GameRoomServer] Result queue full", result.matchId);
+    console.error(JSON.stringify({ event: "RESULT_QUEUE_FULL" }));
     return;
   }
   pendingResults.set(result.matchId, { store, result, attempt: 0, due: Date.now() + retryDelays[0] });
@@ -222,7 +222,7 @@ export function finishMatch(
   let failures = 0;
   const retry = (error: unknown) => {
     if (ctx.disposed) return;
-    console.error("[GameRoomServer] Match result write failed:", error);
+    console.error(JSON.stringify({ event: "RESULT_WRITE_FAILED", attempt: failures + 1 }));
     const delay = ctx.resultRetryDelays[failures++];
     if (delay !== undefined) {
       ctx.commitTimer = setTimeout(commit, delay);

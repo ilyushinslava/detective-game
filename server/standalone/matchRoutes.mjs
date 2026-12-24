@@ -1,3 +1,4 @@
+import { logFailure } from './lifecycle.mjs';
 import { createMatchResultSender, startMatchResultDelivery } from '../../server-match-delivery.mjs';
 import { extractValidRoomId, sendHandlerResponse, sendJson } from './httpHelpers.mjs';
 
@@ -45,15 +46,15 @@ export function createRooms({
     let pending;
     try {
       pending = matchResults.pendingProfileIds();
-    } catch (error) {
-      console.error('[Standalone Server] PROFILE_QUEUE_UNAVAILABLE', error.message);
+    } catch {
+      logFailure('PROFILE_QUEUE_UNAVAILABLE');
       return;
     }
     for (const id of pending) {
       try {
         syncProfiles(id);
-      } catch (error) {
-        console.error('[Standalone Server] PROFILE_SYNC_PENDING', id, error.message);
+      } catch {
+        logFailure('PROFILE_SYNC_PENDING');
       }
     }
   }
@@ -92,8 +93,8 @@ export function createRooms({
       try {
         entry.server.dispose();
         rooms.delete(roomId);
-      } catch (err) {
-        console.error('[Standalone Server] Cleanup error:', roomId, err);
+      } catch {
+        logFailure('ROOM_CLEANUP_FAILED');
         scheduleRoomCleanup(roomId, entry);
       }
     }, EMPTY_ROOM_CLEANUP_DELAY_MS);

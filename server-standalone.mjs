@@ -1,3 +1,4 @@
+import { closeResources, logFailure } from './server/standalone/lifecycle.mjs';
 import http from 'node:http';
 import { WebSocketServer, WebSocket } from 'ws';
 import jiti from 'jiti';
@@ -129,8 +130,9 @@ wss.on('connection', (ws, req) => {
     matchmakerContext._connectionsMap.set(connId, connProxy);
     try {
       matchmakerServer.onConnect(connProxy, { request: standardReq });
-    } catch (err) {
-      console.error('[Standalone Server] Matchmaker onConnect error:', err);
+    } catch {
+      logFailure('QUEUE_CONNECT_FAILED');
+      ws.close(1011, 'CONNECT_FAILED');
     }
 
     ws.on('message', (data) => {
@@ -146,22 +148,22 @@ wss.on('connection', (ws, req) => {
         }
         const message = typeof data === 'string' ? data : data.toString('utf-8');
         matchmakerServer.onMessage(message, connProxy);
-      } catch (err) {
-        console.error('[Standalone Server] Matchmaker onMessage error:', err);
+      } catch {
+        logFailure('QUEUE_MESSAGE_FAILED');
       }
     });
 
-    ws.on('close', () => {
+    ws.once('close', () => {
       try {
         matchmakerContext._connectionsMap.delete(connId);
         matchmakerServer.onClose(connProxy);
-      } catch (err) {
-        console.error('[Standalone Server] Matchmaker onClose error:', err);
+      } catch {
+        logFailure('QUEUE_CLOSE_FAILED');
       }
     });
 
-    ws.on('error', (err) => {
-      console.warn('[Standalone Server] Matchmaker socket error:', err);
+    ws.on('error', () => {
+      logFailure('QUEUE_SOCKET_FAILED');
     });
 
     return;
@@ -172,16 +174,17 @@ wss.on('connection', (ws, req) => {
     lobbyContext._connectionsMap.set(connId, connProxy);
     try {
       lobbyServer.onConnect(connProxy, { request: standardReq });
-    } catch (err) {
-      console.error('[Standalone Server] Lobby onConnect error:', err);
+    } catch {
+      logFailure('LOBBY_CONNECT_FAILED');
+      ws.close(1011, 'CONNECT_FAILED');
     }
 
-    ws.on('close', () => {
+    ws.once('close', () => {
       lobbyContext._connectionsMap.delete(connId);
     });
 
-    ws.on('error', (err) => {
-      console.warn('[Standalone Server] Lobby socket error:', err);
+    ws.on('error', () => {
+      logFailure('LOBBY_SOCKET_FAILED');
     });
 
     return;
@@ -198,32 +201,33 @@ wss.on('connection', (ws, req) => {
 
   try {
     roomServer.onConnect(connProxy, { request: standardReq });
-  } catch (err) {
-    console.error(`[Standalone Server] onConnect error in room ${roomId}:`, err);
+  } catch {
+    logFailure('ROOM_CONNECT_FAILED');
+    ws.close(1011, 'CONNECT_FAILED');
   }
 
   ws.on('message', (data) => {
     try {
       const message = typeof data === 'string' ? data : data.toString('utf-8');
       roomServer.onMessage(message, connProxy);
-    } catch (err) {
-      console.error(`[Standalone Server] onMessage error in room ${roomId}:`, err);
+    } catch {
+      logFailure('ROOM_MESSAGE_FAILED');
     }
   });
 
-  ws.on('close', () => {
+  ws.once('close', () => {
     try {
       roomCtx._connectionsMap.delete(connId);
       roomServer.onClose(connProxy);
-    } catch (err) {
-      console.error(`[Standalone Server] onClose error in room ${roomId}:`, err);
+    } catch {
+      logFailure('ROOM_CLOSE_FAILED');
     } finally {
       scheduleRoomCleanup(roomId, entry);
     }
   });
 
-  ws.on('error', (err) => {
-    console.warn(`[Standalone Server] Socket error in room ${roomId}:`, err);
+  ws.on('error', () => {
+    logFailure('ROOM_SOCKET_FAILED');
   });
 });
 
@@ -240,32 +244,35 @@ if (process.env.NODE_ENV !== 'test') {
     if (shuttingDown) return;
     shuttingDown = true;
     clearInterval(profileRetryTimer);
-    const stopped = stopDelivery?.();
-    const closed = new Promise((resolve) => server.close(resolve));
-    const socketsClosed = new Promise((resolve) => wss.close(resolve));
-    for (const socket of wss.clients) socket.close(1001, 'Server shutting down');
-    const deadline = setTimeout(() => {
-      server.closeAllConnections();
-      for (const socket of wss.clients) socket.terminate();
-    }, 4_000);
-    await Promise.all([closed, socketsClosed]);
-    clearTimeout(deadline);
-    await stopped;
-    matchResults.close();
-    profileStore.close();
-    process.exit(0);
+    let failed = false;
+    try {
+      const stopped = Promise.resolve().then(() => stopDelivery?.());
+      const closed = new Promise((resolve) => server.close(resolve));
+      const socketsClosed = new Promise((resolve) => wss.close(resolve));
+      for (const socket of wss.clients) socket.close(1001, 'Server shutting down');
+      const deadline = setTimeout(() => {
+        server.closeAllConnections();
+        for (const socket of wss.clients) socket.terminate();
+      }, 4_000);
+      try {
+        const results = await Promise.allSettled([closed, socketsClosed, stopped]);
+        failed = results.some(result => result.status === 'rejected');
+      } finally {
+        clearTimeout(deadline);
+      }
+    } catch {
+      failed = true;
+    }
+    if (failed) logFailure('SHUTDOWN_FAILED');
+    const closedCleanly = closeResources(rooms, matchResults, profileStore);
+    process.exit(closedCleanly && !failed ? 0 : 1);
   }
   process.on('SIGINT', shutdown);
   process.on('SIGTERM', shutdown);
 
   server.on('error', (err) => {
     console.error(formatPortError(err, Number(PORT)));
-    try {
-      matchResults.close();
-      profileStore.close();
-    } catch {
-      // Игнорируем вторичную ошибку закрытия БД при аварийном выходе
-    }
+    closeResources(rooms, matchResults, profileStore);
     process.exit(1);
   });
 

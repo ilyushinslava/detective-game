@@ -38,6 +38,16 @@ function deliverySeats(result) {
 
 export function openMatchResultStore(path) {
   const db = new DatabaseSync(path);
+  try {
+    return createMatchResultStore(db);
+  } catch (error) {
+    db.close();
+    throw error;
+  }
+}
+
+function createMatchResultStore(db) {
+  let closed = false;
   function transaction(run) {
     db.exec('BEGIN IMMEDIATE');
     try {
@@ -49,68 +59,63 @@ export function openMatchResultStore(path) {
       throw error;
     }
   }
-  try {
+  db.exec(`
+    PRAGMA busy_timeout = 2000;
+    PRAGMA journal_mode = WAL;
+    PRAGMA synchronous = FULL;
+  `);
+  transaction(() => {
+    // Keep old jobs for inspection. They lack trusted start and format metadata.
+    if (db.prepare("SELECT 1 FROM pragma_table_info('match_sync_jobs') WHERE name = 'seat_no'").get()) {
+      db.exec('ALTER TABLE match_sync_jobs RENAME TO match_sync_jobs_legacy');
+    }
     db.exec(`
-      PRAGMA busy_timeout = 2000;
-      PRAGMA journal_mode = WAL;
-      PRAGMA synchronous = FULL;
+      CREATE TABLE IF NOT EXISTS match_results (
+        match_id TEXT PRIMARY KEY,
+        result TEXT NOT NULL
+      );
+      CREATE TABLE IF NOT EXISTS match_seat_owners (
+        match_id TEXT NOT NULL REFERENCES match_results(match_id),
+        seat_no INTEGER NOT NULL,
+        profile_id TEXT NOT NULL,
+        PRIMARY KEY (match_id, seat_no)
+      );
+      CREATE TABLE IF NOT EXISTS pending_profile_writes (
+        match_id TEXT PRIMARY KEY REFERENCES match_results(match_id)
+      );
+      CREATE TABLE IF NOT EXISTS match_sync_jobs (
+        match_id TEXT NOT NULL PRIMARY KEY REFERENCES match_results(match_id),
+        status TEXT NOT NULL CHECK (status IN (
+          'awaiting_profiles', 'pending', 'processing', 'delivered', 'retryable_error', 'permanent_error'
+        )),
+        payload TEXT,
+        attempts INTEGER NOT NULL DEFAULT 0,
+        next_attempt_at INTEGER,
+        last_attempt_at INTEGER,
+        last_error_code TEXT,
+        last_error_message TEXT,
+        delivered_at INTEGER,
+        lease_token TEXT,
+        lease_expires_at INTEGER,
+        CHECK ((status = 'awaiting_profiles') = (payload IS NULL)),
+        CHECK ((status = 'processing') = (lease_token IS NOT NULL AND lease_expires_at IS NOT NULL))
+      );
+      CREATE INDEX IF NOT EXISTS match_sync_jobs_due ON match_sync_jobs (status, next_attempt_at);
+      CREATE INDEX IF NOT EXISTS match_sync_jobs_leases ON match_sync_jobs (status, lease_expires_at);
+      CREATE TRIGGER IF NOT EXISTS match_sync_jobs_immutable
+      BEFORE UPDATE OF payload, match_id ON match_sync_jobs
+      WHEN NEW.match_id IS NOT OLD.match_id OR (OLD.payload IS NOT NULL AND NEW.payload IS NOT OLD.payload)
+      BEGIN
+        SELECT RAISE(ABORT, 'match delivery payload is immutable');
+      END;
+      CREATE TRIGGER IF NOT EXISTS match_sync_jobs_no_replace
+      BEFORE INSERT ON match_sync_jobs
+      WHEN EXISTS (SELECT 1 FROM match_sync_jobs WHERE match_id = NEW.match_id AND payload IS NOT NULL)
+      BEGIN
+        SELECT RAISE(ABORT, 'match delivery payload is immutable');
+      END;
     `);
-    transaction(() => {
-      // Keep old jobs for inspection. They lack trusted start and format metadata.
-      if (db.prepare("SELECT 1 FROM pragma_table_info('match_sync_jobs') WHERE name = 'seat_no'").get()) {
-        db.exec('ALTER TABLE match_sync_jobs RENAME TO match_sync_jobs_legacy');
-      }
-      db.exec(`
-        CREATE TABLE IF NOT EXISTS match_results (
-          match_id TEXT PRIMARY KEY,
-          result TEXT NOT NULL
-        );
-        CREATE TABLE IF NOT EXISTS match_seat_owners (
-          match_id TEXT NOT NULL REFERENCES match_results(match_id),
-          seat_no INTEGER NOT NULL,
-          profile_id TEXT NOT NULL,
-          PRIMARY KEY (match_id, seat_no)
-        );
-        CREATE TABLE IF NOT EXISTS pending_profile_writes (
-          match_id TEXT PRIMARY KEY REFERENCES match_results(match_id)
-        );
-        CREATE TABLE IF NOT EXISTS match_sync_jobs (
-          match_id TEXT NOT NULL PRIMARY KEY REFERENCES match_results(match_id),
-          status TEXT NOT NULL CHECK (status IN (
-            'awaiting_profiles', 'pending', 'processing', 'delivered', 'retryable_error', 'permanent_error'
-          )),
-          payload TEXT,
-          attempts INTEGER NOT NULL DEFAULT 0,
-          next_attempt_at INTEGER,
-          last_attempt_at INTEGER,
-          last_error_code TEXT,
-          last_error_message TEXT,
-          delivered_at INTEGER,
-          lease_token TEXT,
-          lease_expires_at INTEGER,
-          CHECK ((status = 'awaiting_profiles') = (payload IS NULL)),
-          CHECK ((status = 'processing') = (lease_token IS NOT NULL AND lease_expires_at IS NOT NULL))
-        );
-        CREATE INDEX IF NOT EXISTS match_sync_jobs_due ON match_sync_jobs (status, next_attempt_at);
-        CREATE INDEX IF NOT EXISTS match_sync_jobs_leases ON match_sync_jobs (status, lease_expires_at);
-        CREATE TRIGGER IF NOT EXISTS match_sync_jobs_immutable
-        BEFORE UPDATE OF payload, match_id ON match_sync_jobs
-        WHEN NEW.match_id IS NOT OLD.match_id OR (OLD.payload IS NOT NULL AND NEW.payload IS NOT OLD.payload)
-        BEGIN
-          SELECT RAISE(ABORT, 'match delivery payload is immutable');
-        END;
-        CREATE TRIGGER IF NOT EXISTS match_sync_jobs_no_replace
-        BEFORE INSERT ON match_sync_jobs
-        WHEN EXISTS (SELECT 1 FROM match_sync_jobs WHERE match_id = NEW.match_id AND payload IS NOT NULL)
-        BEGIN
-          SELECT RAISE(ABORT, 'match delivery payload is immutable');
-        END;
-      `);
-    });
-  } catch (error) {
-    db.close();
-    throw error;
-  }
+  });
   const insert = db.prepare('INSERT INTO match_results VALUES (?, ?) ON CONFLICT DO NOTHING');
   const queueProfiles = db.prepare('INSERT INTO pending_profile_writes VALUES (?) ON CONFLICT DO NOTHING');
   const pendingProfiles = db.prepare('SELECT match_id FROM pending_profile_writes');
@@ -265,6 +270,10 @@ export function openMatchResultStore(path) {
         delivered ? now : null, matchId, leaseToken, now).changes === 1;
     },
     checkStorage: () => db.prepare('SELECT 1 FROM match_results LIMIT 1').get(),
-    close: () => db.close(),
+    close() {
+      if (closed) return;
+      db.close();
+      closed = true;
+    },
   };
 }

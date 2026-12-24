@@ -1,3 +1,4 @@
+import { GAME_MODES } from "../constants/gameMeta";
 import { DEFAULT_BET } from "../constants/gameRules";
 // src/server/matchmaker.ts
 import type { GameModeType, Role } from "../types/game";
@@ -50,14 +51,24 @@ const RANK_MMR_MAP: Record<string, number> = {
 
 export const SLA_BOT_TIMEOUT_MS = 25000; // 25 секунд SLA на поиск соперника
 
+interface QueueRoom {
+  id?: string;
+  env?: Record<string, unknown>;
+}
+
+interface QueueConnection {
+  id: string;
+  send(message: string): void;
+}
+
 export default class MatchmakerServer {
-  room: any;
+  room: QueueRoom;
   private queue: Map<string, MatchmakingTicket> = new Map();
   private tickInterval: ReturnType<typeof setInterval> | null = null;
-  private connections: Map<string, any> = new Map();
+  private connections: Map<string, QueueConnection> = new Map();
   private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
 
-  constructor(room: any) {
+  constructor(room: QueueRoom) {
     this.room = room;
   }
 
@@ -79,12 +90,11 @@ export default class MatchmakerServer {
     }
   }
 
-  onConnect(conn: any): void {
+  onConnect(conn: QueueConnection): void {
     this.connections.set(conn.id, conn);
-    this.startTickLoop();
   }
 
-  onClose(conn: any): void {
+  onClose(conn: QueueConnection): void {
     this.connections.delete(conn.id);
     if (conn?.id) {
       this.wsRateLimiter.delete(conn.id);
@@ -98,8 +108,8 @@ export default class MatchmakerServer {
     this.stopTickLoopIfEmpty();
   }
 
-  onMessage(messageStr: string, senderConn: any): void {
-    if (senderConn?.id && !this.wsRateLimiter.allow(senderConn.id)) {
+  onMessage(messageStr: string, senderConn: QueueConnection): void {
+    if (!this.connections.has(senderConn.id) || !this.wsRateLimiter.allow(senderConn.id)) {
       return;
     }
     try {
@@ -113,15 +123,20 @@ export default class MatchmakerServer {
       } else if (type === "PING") {
         senderConn.send(JSON.stringify({ type: "PONG", timestamp: Date.now() }));
       }
-    } catch (e) {
-      console.warn("[Matchmaker] Invalid message format:", e);
+    } catch {
+      console.warn("[Matchmaker] Invalid message format");
     }
   }
 
-  handleJoinQueue(payload: MatchmakingJoinPayload, conn: any): void {
+  handleJoinQueue(payload: MatchmakingJoinPayload, conn: QueueConnection): void {
+    if (typeof payload?.clientId !== "string" || !payload.clientId.trim()) return;
+    if (payload.ticketId != null && typeof payload.ticketId !== "string") return;
+    if (payload.mode != null && !Object.values(GAME_MODES).includes(payload.mode)) return;
     const ticketId =
       payload.ticketId ||
       `ticket_${Date.now()}_${Math.random().toString(36).substring(2, 7)}`;
+    const existing = this.queue.get(ticketId);
+    if (existing && existing.connectionId !== conn.id) return;
     const rank = typeof payload.rank === "string" && payload.rank.trim() ? payload.rank.trim().slice(0, 32) : "СТАЖЁР";
     const defaultMmr = RANK_MMR_MAP[rank.toUpperCase()] || 1000;
     const mmr =
@@ -149,12 +164,13 @@ export default class MatchmakerServer {
 
     // Удаляем предыдущие билеты этого клиента
     for (const [id, t] of this.queue.entries()) {
-      if (t.clientId === ticket.clientId) {
+      if (t.connectionId === conn.id || t.clientId === ticket.clientId) {
         this.queue.delete(id);
       }
     }
 
     this.queue.set(ticketId, ticket);
+    this.startTickLoop();
 
     // Подтверждение постановки в очередь
     conn.send(
@@ -172,8 +188,9 @@ export default class MatchmakerServer {
     this.processQueue();
   }
 
-  handleLeaveQueue(payload: { ticketId: string }, conn: any): void {
-    if (payload?.ticketId && this.queue.has(payload.ticketId)) {
+  handleLeaveQueue(payload: { ticketId: string }, conn: QueueConnection): void {
+    if (payload?.ticketId) {
+      if (this.queue.get(payload.ticketId)?.connectionId !== conn.id) return;
       this.queue.delete(payload.ticketId);
     } else {
       for (const [id, t] of this.queue.entries()) {
@@ -189,7 +206,7 @@ export default class MatchmakerServer {
 
   processQueue(): void {
     const now = Date.now();
-    const tickets = Array.from(this.queue.values());
+    const tickets = this.queue.values();
 
     // 1. Проверяем SLA-фолбек на бота (если игрок ждёт >= 25 сек)
     for (const ticket of tickets) {
@@ -201,8 +218,8 @@ export default class MatchmakerServer {
     }
 
     // 2. Группируем оставшиеся билеты по игровым режимам
-    const remaining = Array.from(this.queue.values());
-    const byMode: Record<string, MatchmakingTicket[]> = {};
+    const remaining = this.queue.values();
+    const byMode: Record<string, MatchmakingTicket[]> = Object.create(null);
     for (const t of remaining) {
       if (!byMode[t.mode]) byMode[t.mode] = [];
       byMode[t.mode].push(t);

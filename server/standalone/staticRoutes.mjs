@@ -1,3 +1,4 @@
+import { logFailure } from './lifecycle.mjs';
 import os from 'node:os';
 import { execFile } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
@@ -171,7 +172,7 @@ function formatPortError(err, port) {
     ].join('\n');
   }
 
-  return `\n[ОШИБКА] Не удалось запустить локальный игровой сервер: ${err?.message || err}\n`;
+  return `\n[ОШИБКА] Не удалось запустить локальный игровой сервер.\n`;
 }
 
 function openDefaultBrowser(url) {
@@ -362,8 +363,8 @@ export function serveStatic(req, res, reqUrl) {
           }
         }
       }
-    } catch (err) {
-      console.error('[Standalone Server] Static file error:', err);
+    } catch {
+      logFailure('STATIC_FILE_FAILED');
       res.writeHead(500, { 'Content-Type': 'application/json' });
       res.end(JSON.stringify({ error: 'Internal Server Error' }));
       return;

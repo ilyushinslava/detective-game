@@ -18,6 +18,34 @@ describe("PartyKit Multi-Party Topology & Matchmaker (Sprint 1 & 2)", () => {
   });
 
   describe("MatchmakerServer Queue & Pairing Logic", () => {
+    it("повторный поиск на том же сокете запускает ровно один таймер", () => {
+      vi.useFakeTimers();
+      try {
+        const queue = new MatchmakerServer({});
+        const client = { id: "one", send: vi.fn() };
+        const other = { id: "two", send: vi.fn() };
+        queue.onConnect(client);
+        queue.onConnect(other);
+        expect(vi.getTimerCount()).toBe(0);
+        const join = () => queue.handleJoinQueue({
+          ticketId: "first", clientId: "agent", nickname: "A", mode: "THIEF_HUNT",
+        }, client);
+        join();
+        queue.handleLeaveQueue({ ticketId: "first" }, other);
+        expect(queue.getQueue()).toHaveLength(1);
+        queue.handleLeaveQueue({ ticketId: "first" }, client);
+        expect(vi.getTimerCount()).toBe(0);
+        join();
+        join();
+        expect(vi.getTimerCount()).toBe(1);
+        vi.advanceTimersByTime(SLA_BOT_TIMEOUT_MS);
+        expect(client.send.mock.calls.filter(([message]) => JSON.parse(message).type === "MATCH_FOUND")).toHaveLength(1);
+        expect(vi.getTimerCount()).toBe(0);
+      } finally {
+        vi.useRealTimers();
+      }
+    });
+
     it("handles JOIN_QUEUE, registers ticket and issues QUEUE_TICKET event", () => {
       const matchmaker = new MatchmakerServer({ id: "matchmaker-default" });
       const sentMessages: string[] = [];

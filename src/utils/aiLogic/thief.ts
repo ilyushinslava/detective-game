@@ -58,7 +58,8 @@ export function getThiefAIMove(state: GameState): GameState {
   }
 
   // Если все соседи ограблены, а сам вор ещё не ограблен — грабит самого себя
-  const selfChar = state.board.flat().find((c) => c.id === state.killerSecretId);
+  const flatBoard = state.board.flat();
+  const selfChar = flatBoard.find((c) => c.id === state.killerSecretId);
   if (selfChar && selfChar.isAlive && !selfChar.isRobbed) {
     return robNeighbor(state, selfChar.id);
   }
@@ -68,7 +69,7 @@ export function getThiefAIMove(state: GameState): GameState {
     isPoliceAccuseTargetInRange(board, state.mode, state.detectiveSecretId, state.uniformedOfficers, id);
 
   if (inArrestRange(state.board, state.killerSecretId)) {
-    const livingIds = new Set(state.board.flat().filter((c) => c.isAlive).map((c) => c.id));
+    const livingIds = new Set(flatBoard.filter((c) => c.isAlive).map((c) => c.id));
     const maskId = state.killerHand?.find((id) =>
       id !== state.killerSecretId && id !== state.detectiveSecretId &&
       !state.uniformedOfficers?.includes(id) &&

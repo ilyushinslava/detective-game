@@ -93,6 +93,16 @@ describe("useGameActions Hook", () => {
     };
   });
 
+  it("сохраняет список действий при повторном рендере и обновляет цель", () => {
+    const { result, rerender } = renderHook((params) => useGameActions(params), { initialProps: mockParams });
+    const actions = result.current.availableActions;
+    rerender({ ...mockParams });
+    expect(result.current.availableActions).toBe(actions);
+    rerender({ ...mockParams, selectedId: "c2" });
+    act(() => result.current.handleConfirmDuelAccusation());
+    expect(mockParams.dispatchAction).toHaveBeenCalledWith(expect.objectContaining({ payload: { targetId: "c2" } }));
+  });
+
   describe("Защита от невалидных действий", () => {
     it("handleKill не отправляет экшен, если сейчас не ход игрока (isHumanTurn = false)", () => {
       mockParams.isHumanTurn = false;

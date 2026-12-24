@@ -17,7 +17,7 @@ export interface UseWakeLockReturn {
 export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn {
   const { enabled = true, onRequest, onRelease, onError } = options;
   const [isActive, setIsActive] = useState<boolean>(false);
-  const sentinelRef = useRef<any>(null);
+  const sentinelRef = useRef<WakeLockSentinel | null>(null);
   const isMountedRef = useRef<boolean>(true);
   const isSupported = typeof navigator !== 'undefined' && 'wakeLock' in navigator;
 
@@ -35,7 +35,7 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
         return true;
       }
 
-      const sentinel = await (navigator as any).wakeLock.request('screen');
+      const sentinel = await navigator.wakeLock.request('screen');
       if (!isMountedRef.current) {
         try {
           await sentinel.release();
@@ -56,11 +56,11 @@ export function useWakeLock(options: UseWakeLockOptions = {}): UseWakeLockReturn
       });
 
       return true;
-    } catch (err: any) {
+    } catch (err) {
       if (isMountedRef.current) {
         setIsActive(false);
       }
-      callbacksRef.current.onError?.(err);
+      callbacksRef.current.onError?.(err instanceof Error ? err : new Error(String(err)));
       return false;
     }
   }, [isSupported]);

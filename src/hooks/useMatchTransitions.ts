@@ -1,6 +1,7 @@
 import { createDailyCase } from "../utils/dailyCase";
 import { DEFAULT_BET } from "../constants/gameRules";
 import type React from "react";
+import { useCallback } from "react";
 import type { GameModeType, GameState, OpponentType, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
 import { soundManager } from "../utils/audio";
@@ -73,7 +74,7 @@ export function useMatchTransitions({
   setOpponentDisconnectedNotice,
   exitToMenuMultiplayer,
 }: UseMatchTransitionsParams) {
-  const dispatchAction = (action: GameAction) => {
+  const dispatchAction = useCallback((action: GameAction) => {
     if (action.senderId === "remote") {
       setGameState((prev) => gameReducer(prev, action));
       return;
@@ -90,16 +91,16 @@ export function useMatchTransitions({
     // Тап и таймер одного кадра относятся к одной и той же очереди хода.
     const expectedTurn = action.expectedTurn ?? gameState.turnCount ?? 0;
     setGameState((prev) => gameReducer(prev, { ...action, expectedTurn }));
-  };
+  }, [setGameState, gameStateRef, gameState.turnCount, tvPartyState, clientTypeParam]);
 
-  const handleSelectInspectorRole = (chosenId: string) => {
+  const handleSelectInspectorRole = useCallback((chosenId: string) => {
     dispatchAction({
       type: "SET_INSPECTOR_ROLE",
       payload: { chosenId },
       senderId: "local",
       timestamp: Date.now(),
-    } as any);
-  };
+    });
+  }, [dispatchAction]);
 
   const handleStartNewGame = (
     modeId: GameModeType,

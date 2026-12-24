@@ -204,8 +204,9 @@ export function getDetectiveAIMove(state: GameState): GameState {
 
   // 2. ОПРАВДАНИЕ ИЗ РУКИ (Сужение круга алиби)
   if (state.detectiveHand && state.detectiveHand.length > 0) {
+    const flatBoard = state.board.flat();
     const cardToExonerate = state.detectiveHand.find((id) => {
-      const c = state.board.flat().find((ch) => ch.id === id);
+      const c = flatBoard.find((ch) => ch.id === id);
       return c && c.isAlive && !c.isExonerated;
     });
     if (cardToExonerate) {

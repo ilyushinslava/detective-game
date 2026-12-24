@@ -59,7 +59,7 @@ export function useBoardVisuals({
     () =>
       (gameState.inspectorChoices ?? [])
         .map((id) => allChars.find((c) => c.id === id))
-        .filter(Boolean) as typeof allChars,
+        .filter((character) => character !== undefined),
     [gameState.inspectorChoices, allChars]
   );
 
@@ -70,40 +70,21 @@ export function useBoardVisuals({
 
   const isFirstTurnKiller = false;
 
-  const spy1Id = useMemo(
-    () =>
-      gameState.mode === "SECRET_SERVICE" && gameState.spies
-        ? gameState.spies[0]?.secretId
-        : null,
-    [gameState.mode, gameState.spies]
-  );
-
-  const spy2Id = useMemo(
-    () =>
-      gameState.mode === "SECRET_SERVICE" &&
-      gameState.spies &&
-      gameState.spies.length > 1
-        ? gameState.spies[1]?.secretId
-        : null,
-    [gameState.mode, gameState.spies]
-  );
+  const spies = gameState.mode === "SECRET_SERVICE" ? gameState.spies : undefined;
+  const spy1Id = spies?.[0]?.secretId ?? null;
+  const spy2Id = spies?.[1]?.secretId ?? null;
 
   const killerAdjacentIds = useMemo(
     () =>
       getAdjacentCharacters(
         gameState.board,
-        gameState.mode === "SECRET_SERVICE"
-          ? (spy1Id ?? gameState.killerSecretId)
-          : (spy2Id ?? gameState.killerSecretId)
+        spy1Id ?? gameState.killerSecretId
       ).filter(isActiveCharacter).map((c) => c.id),
-    [gameState.board, gameState.mode, gameState.killerSecretId, spy1Id, spy2Id]
+    [gameState.board, gameState.killerSecretId, spy1Id]
   );
 
   const detectiveAdjacentIds = useMemo(() => {
-    const targetId =
-      gameState.mode === "SECRET_SERVICE"
-        ? (spy2Id ?? gameState.detectiveSecretId)
-        : (spy1Id ?? gameState.detectiveSecretId);
+    const targetId = spy2Id ?? gameState.detectiveSecretId;
 
     if (!targetId) {
       if (gameState.mode === "THIEF_HUNT" && gameState.uniformedOfficers?.length) {
@@ -128,7 +109,6 @@ export function useBoardVisuals({
     gameState.detectiveSecretId,
     gameState.uniformedOfficers,
     gameState.mode,
-    spy1Id,
     spy2Id,
   ]);
 
@@ -151,9 +131,10 @@ export function useBoardVisuals({
 
   const effectiveRadarTargetId =
     selectedInspectorChoiceId || gameState.interrogationRadar?.targetId || null;
-  const effectiveRadarCellIds = selectedInspectorChoiceId
-    ? [selectedInspectorChoiceId]
-    : radarCellIds;
+  const effectiveRadarCellIds = useMemo(
+    () => selectedInspectorChoiceId ? [selectedInspectorChoiceId] : radarCellIds,
+    [selectedInspectorChoiceId, radarCellIds]
+  );
   const effectiveRadarColorClass = selectedInspectorChoiceId
     ? "ring-4 ring-blue-500 shadow-[0_0_25px_rgba(59,130,246,0.9)] scale-105 z-20 border-blue-500"
     : radarColorClass;
@@ -171,7 +152,7 @@ export function useBoardVisuals({
       if (gameState.opponent === "ONLINE") {
         return gameState.spies[mySpyIndex]?.secretId ?? null;
       } else if (gameState.opponent === "AI") {
-        return gameState.spies[0].secretId;
+        return gameState.spies[0]?.secretId ?? null;
       }
     } else {
       return gameState.playerRole === "KILLER"
@@ -179,7 +160,8 @@ export function useBoardVisuals({
         : gameState.detectiveSecretId;
     }
     return null;
-  }, [isPVP, gameState, mySpyIndex]);
+  }, [isPVP, gameState.mode, gameState.spies, gameState.opponent, gameState.playerRole,
+    gameState.killerSecretId, gameState.detectiveSecretId, mySpyIndex]);
 
   const role1Name = useMemo(() => {
     if (gameState.mode === "SECRET_SERVICE")

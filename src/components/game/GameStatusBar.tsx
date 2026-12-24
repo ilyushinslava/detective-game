@@ -334,9 +334,12 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       )}
 
       {/* Фиксированный компактный слот показаний / цели на портретных экранах (стабильная высота поля без скачков) */}
-      {hasActiveDetail && (
-        <div className="match-status-detail w-full min-h-[38px] px-2 sm:px-4 md:px-6 py-1 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center">
-          {!isDetailCollapsed ? (
+      <div
+        data-has-detail={hasActiveDetail ? "true" : "false"}
+        className="match-status-detail w-full h-[40px] px-2 sm:px-4 md:px-6 py-1 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center overflow-hidden shrink-0"
+      >
+        {hasActiveDetail ? (
+          !isDetailCollapsed ? (
             <div data-testid="interrogation-overlay" className="w-full flex items-center justify-center">
               <ActiveDetailBanner gameState={gameState} allChars={allChars} variant="overlay" />
             </div>
@@ -348,9 +351,11 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
             >
               <span>{g.showInterviewResult}</span>
             </button>
-          )}
-        </div>
-      )}
+          )
+        ) : (
+          <div aria-hidden="true" className="w-full h-full" />
+        )}
+      </div>
     </div>
   );
 };

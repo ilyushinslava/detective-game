@@ -151,8 +151,12 @@
 
 .tv-root {
   --neo-panel-blur: 0px;
-  --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.94) 0%, rgba(14, 17, 23, 0.96) 55%, rgba(7, 8, 11, 0.99) 100%);
-  --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
+  --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.96) 0%, rgba(14, 17, 23, 0.98) 100%);
+  --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.98) 0%, rgba(18, 22, 30, 0.99) 100%);
+  --neo-panel-depth: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --neo-tv-panel-depth: inset 0 1px 0 rgba(255, 255, 255, 0.1);
+  --neo-card-depth: none;
+  --neo-tv-atmosphere: linear-gradient(180deg, #14080e 0%, #0a0c11 45%, #07080b 100%);
 }
 
 /* Облегчённый рендеринг для мобильных экранов и iOS WebKit: плотные поверхности без backdrop-filter и тяжёлых теней */

@@ -60,10 +60,10 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
     <div
       key={`tv-turn-${activeTurnName}`}
       data-testid="tv-active-turn-card"
-      className={`neo-clearance-tag neo-enter-dossier shrink-0 transition-colors duration-300 ${
+      className={`neo-clearance-tag shrink-0 transition-colors duration-150 ${
         isKillerTurn
-          ? 'neo-clearance-tag--threat shadow-[0_0_24px_rgba(225,29,72,0.22)]'
-          : 'neo-clearance-tag--law shadow-[0_0_24px_rgba(37,99,235,0.22)]'
+          ? 'neo-clearance-tag--threat'
+          : 'neo-clearance-tag--law'
       }`}
     >
       <div className="neo-clearance-spine" aria-hidden="true" />
@@ -83,7 +83,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           )}
         </div>
         <div className="min-w-0 flex-1">
-          <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white drop-shadow leading-tight font-display">
+          <div className="text-base sm:text-lg 2xl:text-xl font-black tracking-wider uppercase whitespace-normal break-words text-white leading-tight font-display">
             {g.turnPrefix} {activeTurnName.toUpperCase()}
           </div>
         </div>

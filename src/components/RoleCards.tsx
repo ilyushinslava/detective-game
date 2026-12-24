@@ -229,7 +229,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
               ) : (
                 <div
                   aria-hidden="true"
-                  className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner"
+                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
                     <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -240,7 +240,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
               <div
                 title={displayedKillerName}
-                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-snug match-role-name whitespace-normal break-words min-w-0 flex-1"
+                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 min-h-[2.25rem] flex items-center"
               >
                 {displayedKillerName}
               </div>
@@ -371,7 +371,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
               ) : (
                 <div
                   aria-hidden="true"
-                  className="w-7 h-7 md:w-8 md:h-8 rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner"
+                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner"
                 >
                   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
                     <rect x="4" y="11" width="16" height="10" rx="2" />
@@ -382,7 +382,7 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
               <div
                 title={displayedDetectiveName}
-                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-snug match-role-name whitespace-normal break-words min-w-0 flex-1"
+                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 min-h-[2.25rem] flex items-center"
               >
                 {displayedDetectiveName}
               </div>

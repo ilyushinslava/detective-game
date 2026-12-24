@@ -274,12 +274,12 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             <div
               className="relative p-1.5 md:p-2 lg:p-2.5 xl:p-3.5 rounded-neo-panel bg-background-main border border-white/20 mb-1.5 md:mb-2 xl:mb-3 shadow-[0_12px_36px_rgba(0,0,0,0.85)] transition-transform duration-300 hover:scale-102"
             >
-              <div className="p-2.5 md:p-3 xl:p-4 rounded-neo-control bg-white shadow-[0_0_32px_rgba(255,255,255,0.22)]">
+              <div className="p-3 md:p-3.5 xl:p-4 rounded-neo-control bg-white border-2 border-white">
                 <QRCodeSVG
                   value={joinUrl}
                   size={320}
-                  level="M"
-                  marginSize={3}
+                  level="L"
+                  marginSize={4}
                   bgColor="#FFFFFF"
                   fgColor="#000000"
                   className="size-24 md:size-44 lg:size-[min(212px,29dvh)] xl:size-[min(264px,34dvh)] 2xl:size-[min(320px,38dvh)]"

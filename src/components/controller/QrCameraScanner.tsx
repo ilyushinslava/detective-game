@@ -79,18 +79,31 @@ export function parseQrRoomCode(decodedText: string): string | null {
     return trimmed;
   }
 
-  // 2. URL с параметром room или targetRoom
+  // 2. URL с параметром room или targetRoom (в query или hash, включая кодированные параметры и кириллицу)
   try {
     const url = new URL(trimmed);
-    const room = url.searchParams.get("room") || url.searchParams.get("targetRoom");
+    const rawRoom = url.searchParams.get("room") || url.searchParams.get("targetRoom");
+    const room = rawRoom?.trim();
     if (room && /^\d{5}$/.test(room)) {
       return room;
     }
+    if (url.hash) {
+      const hashMatch = url.hash.match(/[?&#](?:room|targetRoom)=([^&#\s]+)/i);
+      if (hashMatch) {
+        const decoded = decodeURIComponent(hashMatch[1]).trim();
+        if (/^\d{5}$/.test(decoded)) return decoded;
+      }
+    }
   } catch {
     // В случае относительного URL или строки параметров вида "?room=12345"
-    const match = trimmed.match(/[?&](?:room|targetRoom)=(\d{5})/);
+    const match = trimmed.match(/[?&#](?:room|targetRoom)=([^&#\s]+)/i);
     if (match) {
-      return match[1];
+      try {
+        const decoded = decodeURIComponent(match[1]).trim();
+        if (/^\d{5}$/.test(decoded)) return decoded;
+      } catch {
+        if (/^\d{5}$/.test(match[1])) return match[1];
+      }
     }
   }
 
@@ -323,11 +336,25 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   useEffect(() => {
     let cancelled = false;
     let html5QrCode: Html5Qrcode | null = null;
+    let fallbackScanTimer: ReturnType<typeof setInterval> | null = null;
+    let videoMetaCleanup: (() => void) | null = null;
+
+    const clearFallbackLoop = () => {
+      if (fallbackScanTimer !== null) {
+        clearInterval(fallbackScanTimer);
+        fallbackScanTimer = null;
+      }
+      if (videoMetaCleanup) {
+        videoMetaCleanup();
+        videoMetaCleanup = null;
+      }
+    };
 
     const handleVisibilityChange = () => {
       if (document.visibilityState === "hidden") {
         cancelled = true;
         isStoppedRef.current = true;
+        clearFallbackLoop();
         cancelPendingZoomRaf();
         pendingZoomValueRef.current = null;
         pinchStateRef.current = null;
@@ -340,6 +367,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     const handlePageHide = () => {
       cancelled = true;
       isStoppedRef.current = true;
+      clearFallbackLoop();
       cancelPendingZoomRaf();
       stopScannerInstance(html5QrCode ?? scannerRef.current);
     };
@@ -386,34 +414,37 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         },
       };
 
+      const handleDecodedPayload = (decodedText: string) => {
+        if (cancelled || isStoppedRef.current) return;
+        const roomCode = parseQrRoomCode(decodedText);
+        if (roomCode) {
+          cancelled = true;
+          isStoppedRef.current = true;
+          hasScannedRef.current = true;
+          clearFallbackLoop();
+          soundManager.play("impact");
+          hapticSuccess();
+          stopScannerInstance(html5QrCode);
+          const queryPart = decodedText.includes("?") ? decodedText.split("?")[1].split("#")[0] : "";
+          if (queryPart) {
+            const params = new URLSearchParams(queryPart);
+            selectGateway(params.get("gateway"));
+          }
+          onScanSuccessRef.current(roomCode);
+        } else {
+          setScanHint(g.scanTheQrCodeOnTheTv);
+          if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
+          hintTimerRef.current = setTimeout(() => {
+            setScanHint(null);
+          }, 2500);
+        }
+      };
+
       html5QrCode
         .start(
           { facingMode: "environment" },
           config,
-          (decodedText) => {
-            if (cancelled || isStoppedRef.current) return;
-            const roomCode = parseQrRoomCode(decodedText);
-            if (roomCode) {
-              cancelled = true;
-              isStoppedRef.current = true;
-              hasScannedRef.current = true;
-              soundManager.play("impact");
-              hapticSuccess();
-              stopScannerInstance(html5QrCode);
-              const queryPart = decodedText.includes("?") ? decodedText.split("?")[1] : "";
-              if (queryPart) {
-                const params = new URLSearchParams(queryPart);
-                selectGateway(params.get("gateway"));
-              }
-              onScanSuccessRef.current(roomCode);
-            } else {
-              setScanHint(g.scanTheQrCodeOnTheTv);
-              if (hintTimerRef.current) clearTimeout(hintTimerRef.current);
-              hintTimerRef.current = setTimeout(() => {
-                setScanHint(null);
-              }, 2500);
-            }
-          },
+          handleDecodedPayload,
           () => {
             // Игнорируем промежуточные кадры без QR
           }
@@ -424,7 +455,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
             return;
           }
 
-          // Извлекаем активный видеотрек для непрерывного автофокуса, зума и гарантированной остановки
+          // Извлекаем активный видеотрек для непрерывного автофокуса, зума, сохранения пропорций видео и резервного чтения кадров
           try {
             const videos = Array.from(readerContainerRef.current?.querySelectorAll("video") ?? []);
             const videoEl = (videos.find((v) => Boolean(v.srcObject)) ?? videos[0] ?? null) as HTMLVideoElement | null;
@@ -432,6 +463,110 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
             if (stream) {
               activeStreamRef.current = stream;
             }
+
+            // Синхронизируем ориентацию <video>, чтобы html5-qrcode не сплющивал 16:9 кадр в квадрат 1:1
+            if (videoEl && readerContainerRef.current) {
+              const syncVideoGeometry = () => {
+                const container = readerContainerRef.current;
+                if (!container) return;
+                const vw = videoEl.videoWidth;
+                const vh = videoEl.videoHeight;
+                if (vw > 0 && vh > 0) {
+                  container.dataset.videoOrientation = vw >= vh ? "landscape" : "portrait";
+                  // Исправляем пропорции внутреннего canvas html5-qrcode, если он инициализировался сплющенным
+                  const internalCanvas = container.querySelector("canvas") as HTMLCanvasElement | null;
+                  if (internalCanvas && internalCanvas.width > 0 && internalCanvas.height > 0) {
+                    const videoRatio = vw / vh;
+                    const canvasRatio = internalCanvas.width / internalCanvas.height;
+                    if (Math.abs(videoRatio - canvasRatio) > 0.15) {
+                      const targetW = Math.min(vw, 640);
+                      internalCanvas.width = targetW;
+                      internalCanvas.height = Math.max(1, Math.round(targetW / videoRatio));
+                    }
+                  }
+                }
+              };
+              syncVideoGeometry();
+              videoEl.addEventListener("loadedmetadata", syncVideoGeometry);
+              videoEl.addEventListener("resize", syncVideoGeometry);
+              videoMetaCleanup = () => {
+                videoEl.removeEventListener("loadedmetadata", syncVideoGeometry);
+                videoEl.removeEventListener("resize", syncVideoGeometry);
+              };
+
+              // Резервный цикл чтения кадра с canvas (willReadFrequently: true) при наличии нативного BarcodeDetector
+              const BarcodeDetectorCtor = (
+                window as unknown as {
+                  BarcodeDetector?: new (opts: { formats: string[] }) => {
+                    detect: (source: CanvasImageSource) => Promise<Array<{ rawValue?: string }>>;
+                  };
+                }
+              ).BarcodeDetector;
+              if (typeof BarcodeDetectorCtor === "function") {
+                try {
+                  const detector = new BarcodeDetectorCtor({ formats: ["qr_code"] });
+                  const probeCanvas = document.createElement("canvas");
+                  const probeCtx = probeCanvas.getContext("2d", { willReadFrequently: true });
+                  let isDetecting = false;
+                  let frameTick = 0;
+
+                  if (probeCtx) {
+                    fallbackScanTimer = setInterval(() => {
+                      if (cancelled || isStoppedRef.current || isDetecting) return;
+                      if (videoEl.readyState < 2 || videoEl.videoWidth <= 0 || videoEl.videoHeight <= 0) return;
+
+                      isDetecting = true;
+                      frameTick += 1;
+                      try {
+                        const vw = videoEl.videoWidth;
+                        const vh = videoEl.videoHeight;
+                        // Чередуем центральный квадрат (совпадает с прицелом) и полный кадр без искажения пропорций
+                        const useCenterCrop = frameTick % 2 === 1;
+                        if (useCenterCrop) {
+                          const side = Math.min(vw, vh);
+                          const sx = Math.floor((vw - side) / 2);
+                          const sy = Math.floor((vh - side) / 2);
+                          const target = Math.min(side, 720);
+                          if (probeCanvas.width !== target || probeCanvas.height !== target) {
+                            probeCanvas.width = target;
+                            probeCanvas.height = target;
+                          }
+                          probeCtx.drawImage(videoEl, sx, sy, side, side, 0, 0, target, target);
+                        } else {
+                          const scale = Math.min(1, 720 / Math.max(vw, vh));
+                          const tw = Math.max(1, Math.round(vw * scale));
+                          const th = Math.max(1, Math.round(vh * scale));
+                          if (probeCanvas.width !== tw || probeCanvas.height !== th) {
+                            probeCanvas.width = tw;
+                            probeCanvas.height = th;
+                          }
+                          probeCtx.drawImage(videoEl, 0, 0, vw, vh, 0, 0, tw, th);
+                        }
+
+                        void detector
+                          .detect(probeCanvas)
+                          .then((codes) => {
+                            if (cancelled || isStoppedRef.current || !Array.isArray(codes)) return;
+                            for (const item of codes) {
+                              if (item?.rawValue) {
+                                handleDecodedPayload(item.rawValue);
+                                break;
+                              }
+                            }
+                          })
+                          .catch(() => {})
+                          .finally(() => {
+                            isDetecting = false;
+                          });
+                      } catch {
+                        isDetecting = false;
+                      }
+                    }, 220);
+                  }
+                } catch {}
+              }
+            }
+
             const track = stream?.getVideoTracks?.()[0] ?? null;
             if (track) {
               videoTrackRef.current = track;
@@ -483,6 +618,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     return () => {
       cancelled = true;
       isStoppedRef.current = true;
+      clearFallbackLoop();
       document.removeEventListener("visibilitychange", handleVisibilityChange);
       window.removeEventListener("pagehide", handlePageHide);
       if (hintTimerRef.current) {
@@ -576,30 +712,34 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
             <span className="neo-vf-corner neo-vf-br" />
           </div>
 
-          {/* Статусная подсказка вверху */}
-          <div className={`neo-clearance-tag ${scanHint ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"} absolute top-2.5 inset-x-0 mx-auto w-fit max-w-[calc(100%-1.5rem)] z-10 pr-3`}>
-            <div className="neo-clearance-spine" />
-            <span
-              data-testid="qr-scanner-status"
-              className="px-2.5 py-1 text-[11px] font-display tracking-widest uppercase text-zinc-200 font-bold flex items-center gap-2 leading-tight"
+          {/* Статусная подсказка вверху (обёртка absolute — .neo-clearance-tag имеет position: relative) */}
+          <div className="absolute top-2.5 inset-x-3 z-20 flex justify-center pointer-events-none">
+            <div
+              className={`neo-clearance-tag ${scanHint ? "neo-clearance-tag--threat" : "neo-clearance-tag--law"} max-w-full`}
             >
+              <div className="neo-clearance-spine" aria-hidden="true" />
               <span
-                className={`w-2 h-2 rounded-full shrink-0 ${
-                  scanHint
-                    ? "bg-rose-500"
+                data-testid="qr-scanner-status"
+                className="relative z-10 px-2.5 py-1.5 text-[11px] font-display tracking-wider uppercase text-zinc-100 font-bold flex items-center justify-center text-center gap-2 leading-tight min-w-0 max-w-full whitespace-normal break-words"
+              >
+                <span
+                  className={`w-2 h-2 rounded-full shrink-0 ${
+                    scanHint
+                      ? "bg-rose-500"
+                      : isInitializing
+                        ? "bg-blue-500 animate-pulse"
+                        : "bg-emerald-400"
+                  }`}
+                />
+                <span className="min-w-0 break-words">
+                  {scanHint
+                    ? scanHint
                     : isInitializing
-                      ? "bg-blue-500 animate-pulse"
-                      : "bg-emerald-400"
-                }`}
-              />
-              <span>
-                {scanHint
-                  ? scanHint
-                  : isInitializing
-                    ? g.startingCamera
-                    : g.cameraOnAimAtQrCode}
+                      ? g.startingCamera
+                      : g.cameraOnAimAtQrCode}
+                </span>
               </span>
-            </span>
+            </div>
           </div>
 
           {/* Контролы аппаратного зума (отображаются только при поддержке capabilities.zoom) */}

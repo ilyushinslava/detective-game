@@ -43,9 +43,9 @@ import { TvBoardSidebar } from './TvBoardSidebar';
 
 // Длительность показа причины отказа действия на ТВ (10-foot UI).
 // Чуть больше, чем на мобильном (5000 мс), чтобы текст успели прочитать с дивана.
-const RESULT_TRANSITION = { duration: 0.35, ease: 'easeOut' } as const;
-const ERROR_TRANSITION = { duration: 0.4 };
-const CELL_TRANSITION = { type: 'spring', bounce: 0.2, duration: 0.5 } as const;
+const RESULT_TRANSITION = { duration: 0.25, ease: 'easeOut' } as const;
+const ERROR_TRANSITION = { duration: 0.35 };
+const CELL_TRANSITION = { duration: 0.22, ease: 'easeOut' } as const;
 const TV_REJECT_NOTICE_MS = 5500;
 
 export interface TvBoardViewProps {
@@ -623,7 +623,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой) */}
         <div className="w-full h-[min(104vw,47dvh)] shrink-0 sm:w-[66%] lg:w-[68%] sm:h-full sm:shrink flex items-center justify-center min-w-0">
           <div
-            className="neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border-t-2 border-t-white/20 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_20px_60px_rgba(0,0,0,0.9)] flex items-center justify-center"
+            className="neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border border-white/15 border-t-2 border-t-white/20 flex items-center justify-center"
           >
             <TvBoardStageBanners
               currentBanner={currentBanner}
@@ -650,7 +650,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       data-active={isActiveCol ? 'true' : 'false'}
                       className={`flex items-center justify-center rounded-md font-mono text-[11px] sm:text-xs font-bold border ${
                         isActiveCol
-                          ? 'bg-[#2563EB] text-white border-blue-300/80 shadow-[0_0_12px_rgba(37,99,235,0.85)]'
+                          ? 'bg-[#2563EB] text-white border-blue-300/90'
                           : selectedLine
                             ? 'bg-[#0E1117]/90 text-zinc-200 border-white/15'
                             : 'bg-[#07080B]/80 text-zinc-400 border-white/10'
@@ -681,7 +681,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                       data-active={isActiveRow ? 'true' : 'false'}
                       className={`flex items-center justify-center rounded-md font-mono text-[11px] sm:text-xs font-bold border ${
                         isActiveRow
-                          ? 'bg-[#2563EB] text-white border-blue-300/80 shadow-[0_0_12px_rgba(37,99,235,0.85)]'
+                          ? 'bg-[#2563EB] text-white border-blue-300/90'
                           : selectedLine
                             ? 'bg-[#0E1117]/90 text-zinc-200 border-white/15'
                             : 'bg-[#07080B]/80 text-zinc-400 border-white/10'
@@ -745,15 +745,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                     return (
                       <motion.div
                         key={char.id || `cell_${index}`}
-                        layout
-                        style={
-                          isLineActive || char.id === errorCardId
-                            ? { willChange: 'transform, opacity', transform: 'translateZ(0)' }
-                            : undefined
-                        }
+                        layout="position"
                         animate={char.id === errorCardId ? { x: [-8, 8, -5, 5, 0] } : undefined}
                         transition={char.id === errorCardId ? ERROR_TRANSITION : CELL_TRANSITION}
-                        className={`w-full h-full relative ${cellZIndex}`}
+                        className={`w-full h-full min-w-0 min-h-0 relative ${cellZIndex}`}
                       >
                         <TvCell
                           char={char}

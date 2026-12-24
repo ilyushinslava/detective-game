@@ -502,7 +502,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               <OnboardingTooltip
                 message={getOnboardingTipCopy("role_hold_peek", lang)}
                 onDismiss={roleHoldTip.dismiss}
-                placement="inline"
+                placement="top"
                 tone={myRoleColor === "red" ? "threat" : "law"}
                 testId="onboarding-tip-role-hold"
               />

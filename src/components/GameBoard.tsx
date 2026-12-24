@@ -417,9 +417,9 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       neighborRole={neighborRole}
                       neighborHighlightColor={
                         neighborRole === "red"
-                          ? "border-2 border-rose-500"
+                          ? "border-rose-500 ring-2 ring-rose-500/85"
                           : neighborRole === "blue"
-                            ? "border-2 border-blue-500"
+                            ? "border-blue-500 ring-2 ring-blue-500/85"
                             : null
                       }
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}

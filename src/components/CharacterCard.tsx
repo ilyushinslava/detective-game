@@ -125,19 +125,25 @@ const CharacterCardComponent = ({
                   ? "bg-gradient-to-b from-blue-950/50 to-background-surface border-blue-800/50 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
                   : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
+        isMyCharacter && active
+          ? myRoleColor === "red"
+            ? "ring-2 ring-rose-500 z-20"
+            : "ring-2 ring-blue-500 z-20"
+          : ""
+      } ${
         isSelected && active
-          ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30 scale-[0.96]`
+          ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30`
           : ""
       }`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
       <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-base" />
 
-      {/* Подсветка зоны 3x3: соседи персонажа (тонкий пунктир без жирного свечения, не перекрывает центр) */}
+      {/* Подсветка зоны 3x3: соседи персонажа (ровный пунктир без изменения толщины рамки и эффекта вдавливания) */}
       {active && neighborRole && !isMyCharacter && (
         <div
           data-testid="neighbor-highlight"
-          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border-2 border-dashed ${
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border border-dashed ${
             neighborRole === "red"
               ? "border-rose-500/80"
               : neighborRole === "blue"
@@ -156,8 +162,8 @@ const CharacterCardComponent = ({
           style={{ "--neo-vf-color": myRoleColor === "red" ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
           className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${
             myRoleColor === "red"
-              ? "border-rose-500/45 shadow-[0_0_10px_rgba(225,29,72,0.35)]"
-              : "border-blue-500/45 shadow-[0_0_10px_rgba(37,99,235,0.35)]"
+              ? "border-rose-500/60"
+              : "border-blue-500/60"
           }`}
         >
           <span className="neo-vf-corner neo-vf-tl" />

@@ -118,7 +118,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={action.onClick}
             disabled={action.disabled}
             title={resolvedDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
           >
             {(action.id === "kill_basic" || action.id === "capture_spy") && (
               <ActionIcons.Kill className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
@@ -162,7 +162,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={() => setIsHandSheetOpen(true)}
             disabled={isDossierDisabled}
             title={dossierDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
           >
             <Icons.EvidenceCards className="w-4 h-4 md:w-5 md:h-5 text-blue-200 shrink-0" />
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
@@ -190,7 +190,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
             title={cleanupDisabledReason}
-            className={`neo-control w-full h-full min-w-0 min-h-[48px] sm:min-h-[52px] px-2 py-1.5 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${getColSpan(idx)}`}
           >
             <ActionIcons.Cleanup className="w-4 h-4 md:w-5 md:h-5 text-rose-200 shrink-0" />
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
@@ -335,7 +335,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             {roleSection}
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 px-0.5 mb-1 min-h-[18px] text-[11px] leading-tight">
+        <div className="flex items-center justify-between gap-2 px-0.5 mb-1 h-7 overflow-hidden shrink-0 text-[11px] leading-tight">
           {isWaiting && (
             <span className="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 text-zinc-400">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full shrink-0 bg-zinc-500" />

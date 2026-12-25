@@ -18,8 +18,8 @@ test("Академия — четыре дела и 16 шагов до заве�
   const checkGeometry = async () => {
     const issues = await academy.evaluate(root => {
       const bad = [];
-      // Стрелки занимают край поля по короткой оси и целую ячейку по длинной.
-      const edge = innerWidth > innerHeight ? 24 : innerWidth < 360 ? 18 : 22;
+      // Стрелки занимают край поля по короткой оси и целую ячейку по длинной (--board-edge: 1.5rem / 1.375rem / 1.25rem / 1.05rem).
+      const edge = innerWidth > innerHeight ? 24 : innerWidth >= 640 ? 22 : innerWidth < 360 ? 17 : 20;
       for (const el of root.querySelectorAll("button, .match-board, .tutorial-board")) {
         if (!el.getClientRects().length) continue;
         const rect = el.getBoundingClientRect();

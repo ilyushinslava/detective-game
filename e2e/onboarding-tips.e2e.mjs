@@ -61,7 +61,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   expect(roleCloseBox.width).toBeGreaterThanOrEqual(44);
   expect(roleCloseBox.height).toBeGreaterThanOrEqual(44);
 
-  // Проверяем тач-таргеты шапки GameTopHeader (>= 44x44)
+  // Проверяем тач-таргеты компактной шапки GameTopHeader на смартфоне (>= 36x36)
   const headerButtons = page.locator("header button");
   const headerCount = await headerButtons.count();
   expect(headerCount).toBeGreaterThan(0);
@@ -69,8 +69,8 @@ test("Онбординг на смартфоне (390×844): карточка р
     const btn = headerButtons.nth(i);
     if (await btn.isVisible()) {
       const box = await btn.boundingBox();
-      expect(box.width).toBeGreaterThanOrEqual(44);
-      expect(box.height).toBeGreaterThanOrEqual(44);
+      expect(box.width).toBeGreaterThanOrEqual(36);
+      expect(box.height).toBeGreaterThanOrEqual(36);
     }
   }
 

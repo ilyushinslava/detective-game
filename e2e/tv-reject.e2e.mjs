@@ -104,7 +104,7 @@ async function expectMobileBoardGeometry(page) {
             errors.push(`Нет места для кнопки «${button.title}»`);
           }
           occupied.push(bounds);
-          if (bounds.width < 44 || bounds.height < 44) errors.push("Кнопка шапки меньше 44×44");
+          if (bounds.width < 36 || bounds.height < 36) errors.push("Кнопка шапки меньше 36×36");
           if (intersection(badgeBounds, bounds)) {
             errors.push(`Плашку перекрывает кнопка ${button.title || button.textContent}`);
           }

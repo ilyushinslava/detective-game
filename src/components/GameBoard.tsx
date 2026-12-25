@@ -38,7 +38,6 @@ interface GameBoardProps {
   blockedShift?: { type: "ROW" | "COL"; index: number } | null;
   uniformedOfficerIds?: string[];
   targetVictimId?: string | null;
-  showInterrogationBadges?: boolean;
   radarTargetId?: string | null;
   radarCellIds?: string[];
   radarColorClass?: string | null;
@@ -267,8 +266,8 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   return (
     <div
       className={useSharedGrid
-        ? "match-board relative isolate mx-auto aspect-square shrink-0 touch-none select-none"
-        : "relative flex flex-col items-center justify-between p-0.5 select-none mx-auto w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full shrink-0 touch-none"}
+        ? "match-board relative isolate mx-auto w-full max-w-full max-h-full aspect-square shrink-0 touch-none select-none"
+        : "relative flex flex-col items-center justify-between p-0 select-none mx-auto w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full shrink-0 touch-none"}
       style={useSharedGrid ? tracks : undefined}
     >
       <style>{`
@@ -318,7 +317,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
         {/* ЕДИНЫЙ GRID ИГРОВОГО ПОЛЯ */}
         <LayoutGroup id="game-board-grid">
           <div
-            className={useSharedGrid ? "match-board-cells grid min-w-0 min-h-0 touch-none select-none relative isolate" : "h-full aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"}
+            className={useSharedGrid ? "match-board-cells grid w-full h-full aspect-square min-w-0 min-h-0 touch-none select-none relative isolate" : "h-full aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"}
             style={{
               gridTemplateColumns: useSharedGrid ? undefined : `repeat(${numCols}, minmax(0, 1fr))`,
               gridTemplateRows: useSharedGrid ? undefined : `repeat(${numRows}, minmax(0, 1fr))`,
@@ -427,16 +426,6 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       isLastRobbed={character.id === lastRobbedId}
                       isRadarCenter={isRadarTarget}
                       radarRingColor={isRadarCell ? (radarColorClass || "border-blue-500 ring-2 ring-blue-500/70") : null}
-                      interrogationRole={
-                        props.showInterrogationBadges === false ? null : isRadarTarget ? "target" : isRadarCell ? "nearby" : null
-                      }
-                      interrogationTone={
-                        isRadarTarget || isRadarCell
-                          ? isRedRadar
-                            ? "threat"
-                            : "law"
-                          : null
-                      }
                       isError={character.id === errorCardId}
                       isMyCharacter={isMyChar}
                       isOverlapZone={false}

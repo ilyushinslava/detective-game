@@ -18,8 +18,6 @@ export interface CharacterCardProps {
   isTargetVictim?: boolean;
   radarRingColor?: string | null;
   isRadarCenter?: boolean;
-  interrogationRole?: "target" | "nearby" | null;
-  interrogationTone?: "threat" | "law" | null;
   isError?: boolean;
   isMyCharacter?: boolean;
   isOverlapZone?: boolean;
@@ -42,8 +40,6 @@ export const areCharacterCardPropsEqual = (
   if (prev.isTargetVictim !== next.isTargetVictim) return false;
   if (prev.radarRingColor !== next.radarRingColor) return false;
   if (prev.isRadarCenter !== next.isRadarCenter) return false;
-  if (prev.interrogationRole !== next.interrogationRole) return false;
-  if (prev.interrogationTone !== next.interrogationTone) return false;
   if (prev.isError !== next.isError) return false;
   if (prev.isMyCharacter !== next.isMyCharacter) return false;
   if (prev.isOverlapZone !== next.isOverlapZone) return false;
@@ -78,8 +74,6 @@ const CharacterCardComponent = ({
   isTargetVictim: targetVictim,
   onClick,
   isRadarCenter,
-  interrogationRole = null,
-  interrogationTone = null,
   isError = false,
   isMyCharacter = false,
   isPVP = false,
@@ -308,23 +302,6 @@ const CharacterCardComponent = ({
           title={g.robbed}
           className="absolute bottom-0 inset-x-0 h-[2px] z-20 pointer-events-none bg-gradient-to-r from-transparent via-zinc-600/40 to-transparent"
         />
-      )}
-
-      {active && interrogationRole && (
-        <div
-          data-testid={`interrogation-badge-${interrogationRole}`}
-          className={`absolute top-5 sm:top-6 left-1/2 -translate-x-1/2 z-20 pointer-events-none px-1.5 py-[1px] rounded-neo-badge border font-mono text-[11px] font-bold uppercase tracking-tight leading-none whitespace-nowrap shadow-sm ${
-            interrogationRole === "target"
-              ? interrogationTone === "threat"
-                ? "bg-rose-950/95 text-rose-100 border-rose-500/80"
-                : "bg-blue-950/95 text-blue-100 border-blue-500/80"
-              : interrogationTone === "threat"
-                ? "bg-rose-950/85 text-rose-200 border-rose-500/55"
-                : "bg-blue-950/85 text-blue-200 border-blue-500/55"
-          }`}
-        >
-          {interrogationRole === "target" ? g.interviewed : g.nearby}
-        </div>
       )}
 
       <div className="character-name-plate absolute bottom-0 inset-x-0 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">

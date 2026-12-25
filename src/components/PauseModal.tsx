@@ -39,148 +39,150 @@ export const PauseModal: React.FC<PauseModalProps> = ({
       onClose={onClose}
       title={g.pause}
       maxWidth="max-w-sm"
-      className="gap-3"
+      scrollable
     >
-      <Button
-        variant="primary"
-        fullWidth
-        onClick={onResume}
-        className="uppercase tracking-wider font-black text-xs"
-      >
-        {g.resume}
-      </Button>
-
-      {onRemindRole && (
+      <div className="flex flex-col gap-2.5 sm:gap-3 w-full py-0.5">
         <Button
-          variant="secondary"
+          variant="primary"
           fullWidth
-          onClick={() => {
-            onClose();
-            onRemindRole();
-          }}
-          className="uppercase tracking-wider font-black text-xs"
+          onClick={onResume}
+          className="shrink-0 min-h-[44px] h-11 sm:h-12 uppercase tracking-wider font-black text-xs"
         >
-          {g.showMyRole}
+          {g.resume}
         </Button>
-      )}
 
-      {onOpenRules && (
+        {onRemindRole && (
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={() => {
+              onClose();
+              onRemindRole();
+            }}
+            className="shrink-0 min-h-[44px] h-11 sm:h-12 uppercase tracking-wider font-black text-xs"
+          >
+            {g.showMyRole}
+          </Button>
+        )}
+
+        {onOpenRules && (
+          <Button
+            variant="secondary"
+            fullWidth
+            onClick={onOpenRules}
+            className="shrink-0 min-h-[44px] h-11 sm:h-12 uppercase tracking-wider font-black text-xs"
+          >
+            {g.rulebook}
+          </Button>
+        )}
+
+        {import.meta.env.DEV && onOpenDevPanel && (
+          <Button
+            variant="ghost"
+            fullWidth
+            onClick={() => {
+              onClose();
+              onOpenDevPanel();
+            }}
+            className="shrink-0 min-h-[44px] h-11 sm:h-12 border border-zinc-700/60 font-mono text-xs uppercase tracking-wider"
+          >
+            {g.developerPanelDev}
+          </Button>
+        )}
+
         <Button
-          variant="secondary"
+          variant="danger"
           fullWidth
-          onClick={onOpenRules}
-          className="uppercase tracking-wider font-black text-xs"
+          onClick={onLeaveGame}
+          className="shrink-0 min-h-[44px] h-11 sm:h-12 uppercase tracking-wider font-black text-xs"
         >
-          {g.rulebook}
+          {g.leaveGame}
         </Button>
-      )}
 
-      {import.meta.env.DEV && onOpenDevPanel && (
-        <Button
-          variant="ghost"
-          fullWidth
-          onClick={() => {
-            onClose();
-            onOpenDevPanel();
-          }}
-          className="border border-zinc-700/60 font-mono text-xs uppercase tracking-wider"
-        >
-          {g.developerPanelDev}
-        </Button>
-      )}
+        {(onToggleSfx || onToggleHaptics) && (
+          <div className="neo-dossier-perforation shrink-0 w-full pt-3 mt-1 flex flex-col gap-2.5">
+            <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
+              {g.connectionSettings}
+            </span>
 
-      <Button
-        variant="danger"
-        fullWidth
-        onClick={onLeaveGame}
-        className="uppercase tracking-wider font-black text-xs"
-      >
-        {g.leaveGame}
-      </Button>
-
-      {(onToggleSfx || onToggleHaptics) && (
-        <div className="neo-dossier-perforation w-full pt-3 mt-1 flex flex-col gap-2">
-          <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
-            {g.connectionSettings}
-          </span>
-
-          <div className="flex flex-col gap-2">
-            {onToggleSfx && (
-              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
-                <div className="flex flex-col text-left">
-                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
-                    {g.soundSfx}
-                  </span>
-                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
-                    {g.gameSoundEffects}
-                  </span>
-                </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isSfxEnabled}
-                  aria-label={g.soundSfx}
-                  onClick={onToggleSfx}
-                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
-                >
-                  <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
-                      isSfxEnabled
-                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                        : "bg-background-main/90 border border-white/15"
-                    }`}
+            <div className="flex flex-col gap-2.5">
+              {onToggleSfx && (
+                <div className="neo-dossier-folder shrink-0 items-center justify-between px-3 py-2.5 gap-3">
+                  <div className="flex flex-col text-left min-w-0">
+                    <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
+                      {g.soundSfx}
+                    </span>
+                    <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                      {g.gameSoundEffects}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isSfxEnabled}
+                    aria-label={g.soundSfx}
+                    onClick={onToggleSfx}
+                    className="min-w-[48px] min-h-[44px] shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                   >
                     <span
-                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                      className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
                         isSfxEnabled
-                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                          : "translate-x-0 bg-zinc-500"
+                          ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                          : "bg-background-main/90 border border-white/15"
                       }`}
-                    />
-                  </span>
-                </button>
-              </div>
-            )}
-
-            {onToggleHaptics && (
-              <div className="neo-dossier-folder items-center justify-between p-3 gap-2">
-                <div className="flex flex-col text-left">
-                  <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
-                    {g.vibration}
-                  </span>
-                  <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
-                    {g.hapticFeedback}
-                  </span>
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                          isSfxEnabled
+                            ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                            : "translate-x-0 bg-zinc-500"
+                        }`}
+                      />
+                    </span>
+                  </button>
                 </div>
-                <button
-                  type="button"
-                  role="switch"
-                  aria-checked={isHapticsEnabled}
-                  aria-label={g.vibration}
-                  onClick={onToggleHaptics}
-                  className="min-w-[48px] min-h-[44px] -my-2 shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
-                >
-                  <span
-                    className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
-                      isHapticsEnabled
-                        ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
-                        : "bg-background-main/90 border border-white/15"
-                    }`}
+              )}
+
+              {onToggleHaptics && (
+                <div className="neo-dossier-folder shrink-0 items-center justify-between px-3 py-2.5 gap-3">
+                  <div className="flex flex-col text-left min-w-0">
+                    <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
+                      {g.vibration}
+                    </span>
+                    <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                      {g.hapticFeedback}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isHapticsEnabled}
+                    aria-label={g.vibration}
+                    onClick={onToggleHaptics}
+                    className="min-w-[48px] min-h-[44px] shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
                   >
                     <span
-                      className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                      className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
                         isHapticsEnabled
-                          ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
-                          : "translate-x-0 bg-zinc-500"
+                          ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                          : "bg-background-main/90 border border-white/15"
                       }`}
-                    />
-                  </span>
-                </button>
-              </div>
-            )}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                          isHapticsEnabled
+                            ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                            : "translate-x-0 bg-zinc-500"
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-        </div>
-      )}
+        )}
+      </div>
     </Modal>
   );
 };

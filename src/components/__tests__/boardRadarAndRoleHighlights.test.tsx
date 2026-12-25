@@ -41,15 +41,15 @@ describe("Защита от регрессий: Радар, подсветка �
     expect(screen.getByText("УБИТ")).toBeDefined();
     expect(screen.queryByText("Опрошен")).toBeNull();
     expect(screen.queryByTestId("radar-target-marker")).toBeNull();
-    expect(screen.getAllByText("Рядом")).toHaveLength(neighbors.length);
+    expect(screen.queryByText("Рядом")).toBeNull();
   });
 
-  it("выбор личности подсвечивает карточку без опроса", () => {
+  it("выбор личности подсвечивает карточку без бейджей опроса", () => {
     const { board } = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
-    render(<GameBoard lastShift={null} board={board} onShift={vi.fn()} radarTargetId={board[0][0].id}
-      showInterrogationBadges={false} />);
+    render(<GameBoard lastShift={null} board={board} onShift={vi.fn()} radarTargetId={board[0][0].id} />);
     expect(screen.getByTestId("radar-target-marker")).toBeDefined();
     expect(screen.queryByText("Опрошен")).toBeNull();
+    expect(screen.queryByText("Рядом")).toBeNull();
   });
 
   it("Тест 1 (Подсветка роли Детектива 3x3): при показе роли детектив получает контур 'ВЫ', а его соседи — синий контур", () => {
@@ -177,7 +177,8 @@ describe("Защита от регрессий: Радар, подсветка �
 
     const radarOverlays = container.querySelectorAll(".radar-marching-stroke");
     expect(radarOverlays.length).toBe(9);
-    expect(screen.getByText("Опрошен")).toBeDefined();
+    expect(screen.queryByText("Опрошен")).toBeNull();
+    expect(screen.queryByText("Рядом")).toBeNull();
 
     const targetMarker = screen.getByTestId("radar-target-marker");
     expect(targetMarker).not.toBeNull();

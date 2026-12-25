@@ -91,28 +91,19 @@
 @tailwind utilities;
 
 html, body, #root {
-  height: 100dvh;
+  margin: 0;
+  padding: 0;
   width: 100%;
+  height: 100%;
+  min-height: 100dvh;
   overflow: hidden;
+  background-color: #07080B;
   background-color: rgb(var(--neo-background-main));
   -webkit-touch-callout: none !important;
   -webkit-user-select: none !important;
   user-select: none !important;
   overscroll-behavior: none;
   -webkit-tap-highlight-color: transparent;
-}
-
-/* Keep artwork below the status bar, including dialogs in the browser's top layer.
-   Screen headers already reserve the inset, so this layer adds no layout space. */
-body::after,
-dialog[open]::after {
-  content: "";
-  position: fixed;
-  inset: 0 0 auto;
-  height: env(safe-area-inset-top, 0px);
-  background-color: rgb(var(--neo-background-main));
-  z-index: 10000; /* Above z-critical */
-  pointer-events: none;
 }
 
 input, textarea {
@@ -1333,10 +1324,14 @@ button.neo-card-interactive:active:not(:disabled) {
 .match-board-slot { container-type: size; }
 
 .match-board {
-  --board-edge: 1.75rem;
+  --board-edge: 1.5rem;
   --board-gap: 0.25rem;
   display: grid;
   width: min(100cqw, 100cqh);
+  height: min(100cqw, 100cqh);
+  max-width: 100%;
+  max-height: 100%;
+  aspect-ratio: 1 / 1;
   grid-template-columns: var(--board-edge) minmax(0, 1fr) var(--board-edge);
   grid-template-rows: var(--board-edge) minmax(0, 1fr) var(--board-edge);
   gap: var(--board-gap);
@@ -1351,6 +1346,9 @@ button.neo-card-interactive:active:not(:disabled) {
 
 .match-board-cells {
   grid-area: 2 / 2;
+  width: 100%;
+  height: 100%;
+  aspect-ratio: 1 / 1;
   grid-template-columns: var(--board-cols);
   grid-template-rows: var(--board-rows);
 }
@@ -1364,16 +1362,15 @@ button.neo-card-interactive:active:not(:disabled) {
 
 @media (orientation: portrait) {
   .match-board {
-    --board-edge-side: 1.5rem;
-    --board-edge-cap: 1.5rem;
+    --board-edge: 1.375rem;
     --board-gap: 0.125rem;
-    --board-edge-delta: calc(2 * (var(--board-edge-cap) - var(--board-edge-side)));
-    --board-frame-width: min(100cqw, calc(100cqh - var(--board-edge-delta)));
-    width: var(--board-frame-width);
-    height: calc(var(--board-frame-width) + var(--board-edge-delta));
-    aspect-ratio: auto;
-    grid-template-columns: var(--board-edge-side) minmax(0, 1fr) var(--board-edge-side);
-    grid-template-rows: var(--board-edge-cap) minmax(0, 1fr) var(--board-edge-cap);
+    width: min(100cqw, 100cqh);
+    height: min(100cqw, 100cqh);
+    max-width: 100%;
+    max-height: 100%;
+    aspect-ratio: 1 / 1;
+    grid-template-columns: var(--board-edge) minmax(0, 1fr) var(--board-edge);
+    grid-template-rows: var(--board-edge) minmax(0, 1fr) var(--board-edge);
   }
 
   .match-board :is(.match-board-column-controls, .match-board-row-controls) > button {
@@ -1402,8 +1399,7 @@ button.neo-card-interactive:active:not(:disabled) {
 
 @media (orientation: portrait) and (max-width: 359px) {
   .match-board {
-    --board-edge-side: 1.25rem;
-    --board-edge-cap: 1.25rem;
+    --board-edge: 1.125rem;
   }
 }
 
@@ -1421,8 +1417,7 @@ button.neo-card-interactive:active:not(:disabled) {
 
 @media (orientation: portrait) and (min-width: 640px) {
   .match-board {
-    --board-edge-side: 1.25rem;
-    --board-edge-cap: 1.25rem;
+    --board-edge: 1.375rem;
     --board-gap: 0.25rem;
   }
 }
@@ -1440,8 +1435,8 @@ button.neo-card-interactive:active:not(:disabled) {
   .mobile-match .match-body { gap: 0.25rem; padding-block: 0; }
   .mobile-match .match-role-panel { padding: 0.25rem 0.5rem; gap: 0.25rem; }
   .mobile-match .match-role-details { gap: 0; }
-  .mobile-match .match-role-caption,
-  .mobile-match .match-role-name { min-height: 0; }
+  .mobile-match .match-role-caption { min-height: 0; }
+  .mobile-match .match-role-name { min-height: 2rem; }
   .mobile-match .match-actions {
     padding-top: 0.25rem;
     padding-bottom: max(0.25rem, env(safe-area-inset-bottom));

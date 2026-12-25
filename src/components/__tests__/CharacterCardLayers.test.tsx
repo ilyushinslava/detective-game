@@ -30,7 +30,7 @@ describe("CharacterCard: Визуальные слои границы и эле�
     const char = { ...mockCharacter, ...flags, isExonerated: true, isRobbed: true, hasCoin: true };
     const props = { mode: "MANIAC_VS_OPERATIVE" as const, isTargetVictim: true, isUniformedOfficer: true };
     const { container, rerender } = render(<CharacterCard {...props} character={char}
-      isSelected={false} onClick={vi.fn()} interrogationRole="target" isRadarCenter isMyCharacter />);
+      isSelected={false} onClick={vi.fn()} isRadarCenter isMyCharacter />);
     expect(container.textContent).toContain(local);
     expect(container.textContent).not.toMatch(/Опрошен|Рядом|АЛИБИ|ВЫ/);
     expect(container.querySelector('[title="Ограблен"]')).toBeNull();

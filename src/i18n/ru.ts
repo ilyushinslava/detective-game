@@ -480,8 +480,6 @@ export const ru = {
     noEntriesYet: "Записей пока нет",
     you: "ВЫ",
     robbed: "Ограблен",
-    interviewed: "Опрошен",
-    nearby: "Рядом",
     evidenceFile: "Досье доказательств",
     cards: "карт",
     lockedOpponentSTurn: "Закрыто (чужой ход)",

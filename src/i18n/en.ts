@@ -482,8 +482,6 @@ export const en: TranslationSchema = {
     noEntriesYet: "No entries yet",
     you: "YOU",
     robbed: "Robbed",
-    interviewed: "Interviewed",
-    nearby: "Nearby",
     evidenceFile: "Evidence file",
     cards: "cards",
     lockedOpponentSTurn: "Locked (opponent’s turn)",

@@ -40,7 +40,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
   const showIdleHint = !isModuleFinished && !showHandStrip && !isActionEnabled;
 
   return (
-    <div className="shrink-0 w-full h-[64px] sm:h-[68px] flex items-center justify-center px-3 bg-background-panel/95 border-t border-border-subtle shadow-neo-status z-dock">
+    <div className="shrink-0 w-full min-h-[64px] sm:min-h-[68px] pb-[env(safe-area-inset-bottom)] flex items-center justify-center px-3 py-1.5 bg-background-panel/95 border-t border-border-subtle shadow-neo-status z-dock">
       {/* Компактная плашка карт руки в стиле Neo-Noir */}
       {showHandStrip && (
         <div

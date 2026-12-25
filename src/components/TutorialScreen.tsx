@@ -552,7 +552,6 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
   const isShiftStep = !isModuleFinished && currentStepConfig?.actionType === "SHIFT";
   const boardLayout = [
     "[&_.match-board]:!aspect-square",
-    "[&_.match-board]:!grid-cols-[44px_minmax(0,1fr)_44px] [&_.match-board]:!grid-rows-[44px_minmax(0,1fr)_44px]",
     isShiftStep
       ? ""
       : "[&_button[data-testid^=col-]]:opacity-20 [&_button[data-testid^=col-]]:pointer-events-none [&_button[data-testid^=row-]]:opacity-20 [&_button[data-testid^=row-]]:pointer-events-none",
@@ -566,7 +565,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
 
   return (
     <div
-      className={`fixed inset-0 z-50 pb-[env(safe-area-inset-bottom)] pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] h-[100dvh] w-full bg-background-main ${
+      className={`fixed inset-0 z-50 pl-[env(safe-area-inset-left)] pr-[env(safe-area-inset-right)] h-full min-h-[100dvh] w-full bg-background-main ${
         isThreatStep
           ? "neo-controller-atmosphere-threat"
           : "neo-controller-atmosphere-law"
@@ -622,7 +621,7 @@ export const TutorialScreen: React.FC<TutorialScreenProps> = ({
       )}
 
       {/* Слот 3: Игровое поле по центру (единая сетка 5×5 с основным матчем) */}
-      <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-4 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden p-0 sm:p-2`}>
+      <div className={`tutorial-board ${boardLayout} match-board-slot col-start-2 row-start-1 row-span-4 min-w-0 flex-1 min-h-0 flex items-center justify-center relative overflow-hidden p-0.5 sm:p-2`}>
         <GameBoard
           mode={gameState.mode}
           board={displayGameState(gameState, lang).board}

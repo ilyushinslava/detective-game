@@ -25,6 +25,7 @@ import { LiquidBackground } from "./components/ui/LiquidBackground";
 import { AppGlobalOverlays } from "./components/app/AppGlobalOverlays";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
 import { useRulesModal } from "./hooks/useRulesModal";
+import { useHardwareBackButton } from "./hooks/useHardwareBackButton";
 import { characterImages } from "./constants/characterImages";
 import { safeLocalStorage, safeSessionStorage } from "./utils/storage";
 import { ScreenFallback } from "./components/ui/ScreenFallback";
@@ -477,6 +478,137 @@ export default function App() {
 
   const isTvDisplay = isAndroidTv || clientTypeParam === "TV_DISPLAY" || tvPartyState.startsWith("TV_");
 
+  const menuBackHandlerRef = useRef<(() => boolean) | null>(null);
+  const registerMenuBackHandler = useCallback((handler: (() => boolean) | null) => {
+    menuBackHandlerRef.current = handler;
+  }, []);
+
+  useHardwareBackButton({
+    closeOverlay: () => {
+      if (fullscreenImage) {
+        setFullscreenImage(null);
+        return true;
+      }
+      if (isRulesOpen) {
+        closeRules();
+        return true;
+      }
+      if (isPauseOpen) {
+        setIsPauseOpen(false);
+        return true;
+      }
+      if (isDevPanelOpen) {
+        setIsDevPanelOpen(false);
+        return true;
+      }
+      if (isAccuseModalOpen) {
+        setIsAccuseModalOpen(false);
+        return true;
+      }
+      if (isCandidatesSheetOpen) {
+        setIsCandidatesSheetOpen(false);
+        return true;
+      }
+      if (isQuestionCatalogOpen) {
+        setIsQuestionCatalogOpen(false);
+        return true;
+      }
+      if (isNotebookOpen) {
+        setIsNotebookOpen(false);
+        return true;
+      }
+      if (isLogOpen) {
+        setIsLogOpen(false);
+        return true;
+      }
+      if (isHandSheetOpen) {
+        setIsHandSheetOpen(false);
+        return true;
+      }
+      return false;
+    },
+    handleActiveMatchBack: () => {
+      if (tvPartyState === "TV_BOARD") {
+        if (gameState.winner !== null) {
+          soundManager.stopJingles?.();
+          partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
+          return true;
+        }
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+        return true;
+      }
+
+      if (tvPartyState === "NONE" && !isLobbyOpen && !isIntroPhase && hasStartedEver) {
+        if (gameState.winner !== null) {
+          handleExitToMenu();
+          return true;
+        }
+        soundManager.play("tapMenu");
+        setIsPauseOpen(true);
+        return true;
+      }
+
+      if (
+        tvPartyState === "CONTROLLER" &&
+        Boolean(tvRoomCode) &&
+        (controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED")
+      ) {
+        if (controllerRoomStatus === "FINISHED") {
+          handleLeaveControllerLobby();
+          return true;
+        }
+        window.dispatchEvent(
+          new KeyboardEvent("keydown", {
+            key: "Escape",
+            code: "Escape",
+            keyCode: 27,
+            bubbles: true,
+            cancelable: true,
+          })
+        );
+        return true;
+      }
+
+      return false;
+    },
+    handleSubscreenBack: () => {
+      if (tvPartyState === "TV_LOBBY") {
+        handleExitTvParty();
+        return true;
+      }
+      if (tvPartyState === "CONTROLLER") {
+        if (!tvRoomCode) {
+          handleLeaveControllerLobby();
+          setTvPartyState("NONE");
+          setIsLobbyOpen(true);
+          return true;
+        }
+        handleLeaveControllerLobby();
+        return true;
+      }
+      if (isLobbyOpen && !isAndroidTv) {
+        if (menuBackHandlerRef.current?.()) {
+          return true;
+        }
+        if (activeTab !== "LOBBY") {
+          setActiveTab("LOBBY");
+          return true;
+        }
+      }
+      return false;
+    },
+    onExitHint: setToastMessage,
+    exitHintMessage: g.pressBackAgainToExit,
+  });
+
   return (
     <MotionConfig reducedMotion="user">
     <BannerViewerProvider>
@@ -551,6 +683,7 @@ export default function App() {
               onResumeGame={handleResumeGame}
               onOpenRules={() => openRules()}
               onOpenDevPanel={import.meta.env.DEV ? () => setIsDevPanelOpen(true) : undefined}
+              onRegisterBackHandler={registerMenuBackHandler}
             />
             </TutorialRewardContext.Provider>
         </div>

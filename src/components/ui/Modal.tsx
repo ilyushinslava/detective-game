@@ -124,6 +124,18 @@ export const unregisterOpenModal = (id: symbol): void => {
 export const isTopModal = (id: symbol): boolean =>
   openModalStack.length > 0 && openModalStack[openModalStack.length - 1].id === id;
 
+export const hasOpenModals = (): boolean => openModalStack.length > 0;
+
+export const closeTopModal = (): boolean => {
+  if (openModalStack.length === 0) return false;
+  const top = openModalStack[openModalStack.length - 1];
+  if (top.onClose) {
+    top.onClose();
+    return true;
+  }
+  return false;
+};
+
 const FOCUSABLE_SELECTOR = [
   'button:not([disabled])',
   '[href]',

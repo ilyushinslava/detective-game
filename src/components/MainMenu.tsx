@@ -134,6 +134,7 @@ export interface MainMenuProps {
   onOpenRules?: () => void;
   onOpenDevPanel?: () => void;
   onActivityChange?: (isBusy: boolean) => void;
+  onRegisterBackHandler?: (handler: (() => boolean) | null) => void;
 }
 
 export const MainMenu = ({
@@ -150,6 +151,7 @@ export const MainMenu = ({
   onOpenRules,
   onOpenDevPanel,
   onActivityChange,
+  onRegisterBackHandler,
 }: MainMenuProps) => {
   const { t, lang } = useTranslation();
   const menuText = { ...ru.menu, ...t?.menu };
@@ -243,6 +245,43 @@ export const MainMenu = ({
       setNavDirection("none"); setScreen("PROFILE");
     }
   }, [activeTab]);
+
+  // Регистрация шага назад для единого обработчика физической кнопки Back
+  const backStateRef = useRef({
+    screen,
+    isTutorialOpen,
+    onTabChange,
+    navigateBack,
+  });
+  backStateRef.current = { screen, isTutorialOpen, onTabChange, navigateBack };
+
+  useEffect(() => {
+    if (!onRegisterBackHandler) return;
+    onRegisterBackHandler(() => {
+      const current = backStateRef.current;
+      if (current.isTutorialOpen) {
+        setIsTutorialOpen(false);
+        return true;
+      }
+      if (current.screen === "MODE_DETAIL") {
+        current.navigateBack("MODES");
+        return true;
+      }
+      if (current.screen === "MODES") {
+        current.navigateBack("HOME");
+        return true;
+      }
+      if (current.screen === "TABLES" || current.screen === "PROFILE") {
+        current.onTabChange("LOBBY");
+        current.navigateBack("HOME");
+        return true;
+      }
+      return false;
+    });
+    return () => {
+      onRegisterBackHandler(null);
+    };
+  }, [onRegisterBackHandler]);
 
   // Фоновая предзагрузка Академии
   useEffect(() => {

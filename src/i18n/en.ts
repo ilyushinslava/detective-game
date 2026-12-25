@@ -336,6 +336,7 @@ export const en: TranslationSchema = {
     noRoomCodes: "All room codes are in use. Try creating a table later.",
     badPassword: "Incorrect room password.",
     tvDisplay: "TV display",
+    pressBackAgainToExit: "Press Back again to exit",
     alibiCheck: "Alibi check",
     witnessInterview: "Interview witnesses",
     duelQuestions: {

@@ -52,7 +52,7 @@ describe('Memory & Teardown Audit (Phase 6)', () => {
     expect(removeEventListenerSpy).toHaveBeenCalledWith('keydown', expect.any(Function), true);
   });
 
-  it('TvBoardView: removes window keydown and document backbutton listeners on unmount', () => {
+  it('TvBoardView: removes window keydown listener on unmount and does not attach duplicate document backbutton', () => {
     const mockState = createInitialState('MANIAC_VS_OPERATIVE', 'ONLINE', 'KILLER', 2, 3, 16, 'Игрок 2');
     const { unmount } = render(
       <TvBoardView
@@ -62,12 +62,11 @@ describe('Memory & Teardown Audit (Phase 6)', () => {
     );
 
     expect(addEventListenerSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
-    expect(docAddEventListenerSpy).toHaveBeenCalledWith('backbutton', expect.any(Function));
+    expect(docAddEventListenerSpy).not.toHaveBeenCalledWith('backbutton', expect.any(Function));
 
     unmount();
 
     expect(removeEventListenerSpy).toHaveBeenCalledWith('keydown', expect.any(Function));
-    expect(docRemoveEventListenerSpy).toHaveBeenCalledWith('backbutton', expect.any(Function));
   });
 
   it('tvAudio: calls play safely with lazy SoundController AudioContext without procedural oscillators', () => {

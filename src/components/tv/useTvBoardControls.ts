@@ -1,6 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import type React from 'react';
-import { App as CapApp } from '@capacitor/app';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import {
   addDisconnectedPlayer,
@@ -81,48 +80,8 @@ export function useTvBoardControls({
     return () => clearInterval(interval);
   }, [activeDisconnected]);
 
-  // Перехват аппаратной кнопки Назад на Android TV через Capacitor App API
-  useEffect(() => {
-    if (isFinished) return;
-    let listenerHandle: any = null;
-    let isMounted = true;
-    const togglePause = () => {
-      if (isDisconnected) return;
-      setFocusedControl((current) => current === 'NONE' ? 'CONTINUE' : 'NONE');
-    };
-
-    try {
-      CapApp.addListener('backButton', togglePause).then((handle) => {
-        if (isMounted) {
-          listenerHandle = handle;
-        } else {
-          handle?.remove?.();
-        }
-      }).catch(() => {
-        // Окружение без Capacitor App плагина (браузер / тесты)
-      });
-    } catch {
-      // Защитный fallback
-    }
-
-    const handleDomBackButton = (e: Event) => {
-      e.preventDefault();
-      togglePause();
-    };
-    document.addEventListener('backbutton', handleDomBackButton);
-
-    return () => {
-      isMounted = false;
-      document.removeEventListener('backbutton', handleDomBackButton);
-      try {
-        listenerHandle?.remove?.();
-      } catch {
-        // Защитный fallback
-      }
-    };
-  }, [isFinished, isDisconnected]);
-
   // Обработчик клавиатуры и ТВ-пульта: изоляция паузы и навигации
+  // (Аппаратная кнопка Back на Android TV централизованно перехватывается useHardwareBackButton в App.tsx)
   useEffect(() => {
     if (isFinished) return;
     const handleKeyDown = (e: KeyboardEvent) => {

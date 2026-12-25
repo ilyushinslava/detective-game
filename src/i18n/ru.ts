@@ -334,6 +334,7 @@ export const ru = {
     noRoomCodes: "Все коды комнат заняты. Попробуйте создать стол чуть позже.",
     badPassword: "Неверный пароль комнаты.",
     tvDisplay: "ТВ-Экран",
+    pressBackAgainToExit: "Нажмите Назад ещё раз для выхода",
     alibiCheck: "Проверка алиби",
     witnessInterview: "Опрос свидетелей",
     duelQuestions: {

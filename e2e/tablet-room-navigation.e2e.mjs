@@ -17,7 +17,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768
 
       const tables = viewport.width < 1024
         ? page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-        : page.getByRole("button", { name: "Открыть сетевые столы" });
+        : page.getByRole("button", { name: "ОТКРЫТЬ", exact: true });
       await expect(tables).toBeInViewport({ ratio: 1 });
       await expectNoDocumentScroll(page);
       await tables.tap();
@@ -60,7 +60,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1366, height: 768
     await page.getByText(viewport.width < 1024 ? "Коснитесь, чтобы войти" : "Нажмите в любом месте", { exact: true }).click();
     const tables = viewport.width < 1024
       ? page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-      : page.getByRole("button", { name: "Открыть сетевые столы" });
+      : page.getByRole("button", { name: "ОТКРЫТЬ", exact: true });
     await tables.click();
     const opener = page.getByRole("button", { name: /Создать партию/ });
     await opener.press("Enter");
@@ -68,19 +68,18 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1366, height: 768
     const dialog = page.getByRole("dialog", { name: "Новая партия" });
     const close = dialog.getByRole("button", { name: "Закрыть" });
     const confirm = dialog.getByRole("button", { name: "Создать", exact: true });
-    await expect(close).toBeFocused();
+    const scenario = dialog.getByRole("combobox");
+    await expect(scenario).toBeFocused();
     await page.keyboard.press("Shift+Tab");
-    await expect(confirm).toBeFocused();
-    await page.keyboard.press("Tab");
     await expect(close).toBeFocused();
-    for (const control of [dialog.getByRole("combobox"), dialog.getByRole("checkbox"), dialog.getByRole("button", { name: "Отмена" }), confirm]) {
+    for (const control of [scenario, dialog.getByRole("checkbox"), dialog.getByRole("button", { name: "Отмена" }), confirm, close]) {
       await page.keyboard.press("Tab");
       await expect(control).toBeFocused();
       await expect(control).toBeInViewport({ ratio: 1 });
     }
 
     await page.getByRole("button", { name: /Создать партию/, includeHidden: true }).evaluate((button) => button.focus());
-    await expect(confirm).toBeFocused();
+    await expect(close).toBeFocused();
     const backgroundKey = await page.evaluateHandle(() => {
       const received = { value: false };
       window.addEventListener("keydown", () => { received.value = true; }, { once: true });
@@ -99,7 +98,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1366, height: 768
     await opener.focus();
     await expect(opener).toBeFocused();
     await page.keyboard.press("Space");
-    await expect(close).toBeFocused();
+    await expect(scenario).toBeFocused();
     await page.keyboard.press("Escape");
     await expect(dialog).toHaveCount(0);
     await expect(opener).toBeFocused();

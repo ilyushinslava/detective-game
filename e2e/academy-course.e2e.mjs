@@ -18,10 +18,23 @@ test("Академия — четыре дела и 16 шагов до заве�
   const checkGeometry = async () => {
     const issues = await academy.evaluate(root => {
       const bad = [];
+      // Стрелки занимают край поля по короткой оси и целую ячейку по длинной.
+      const edge = innerWidth > innerHeight ? 24 : innerWidth < 360 ? 18 : 22;
       for (const el of root.querySelectorAll("button, .match-board, .tutorial-board")) {
         if (!el.getClientRects().length) continue;
         const rect = el.getBoundingClientRect();
-        if (el.offsetWidth < 44 || el.offsetHeight < 44 ||
+        const row = el.matches(".match-board-row-controls > button");
+        const column = el.matches(".match-board-column-controls > button");
+        if (row || column) {
+          const index = el.dataset.testid.split("-").at(-1);
+          const coords = row ? `${index},0` : `0,${index}`;
+          const cell = root.querySelector(`[data-board-cell="${coords}"]`);
+          if (!cell || (row ? el.offsetHeight !== cell.offsetHeight : el.offsetWidth !== cell.offsetWidth)) {
+            bad.push([el.dataset.testid, "Размер стрелки не совпадает с ячейкой", coords]);
+          }
+        }
+        if ((row ? el.offsetWidth !== edge : el.offsetWidth < 44) ||
+            (column ? el.offsetHeight !== edge : el.offsetHeight < 44) ||
             rect.top < -1 || rect.bottom > innerHeight + 1 ||
             rect.left < -1 || rect.right > innerWidth + 1) {
           bad.push([el.dataset.testid || el.className.slice(0, 25), el.offsetWidth, el.offsetHeight, rect.top]);

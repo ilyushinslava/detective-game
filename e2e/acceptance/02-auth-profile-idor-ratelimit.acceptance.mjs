@@ -57,7 +57,7 @@ test("2. Авторизация, профиль, F5-персистентност
   const { sessionToken, recoveryKey } = regJson;
   const playerId = regJson.profile.id;
 
-  const continueBtn = page.getByRole("button", { name: /В главное меню \(Продолжить\)/i });
+  const continueBtn = page.getByRole("dialog").getByRole("button", { name: "В ГЛАВНОЕ МЕНЮ", exact: true });
   await expect(continueBtn).toBeVisible({ timeout: 3000 });
   await continueBtn.click();
 

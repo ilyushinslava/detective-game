@@ -114,17 +114,26 @@ test("Два игрока подтверждают роли по одному р
     const thief = players.find(p => latestState(p).role === "KILLER");
     await thief.page.getByRole("button", { name: /конспирация/i }).click();
     const masks = thief.page.locator('[data-testid^="thief-mask-card-"]');
-    await masks.first().click();
-    const preview = thief.page.getByTestId("card-position");
-    await expect(preview).toBeVisible();
+    const preview = thief.page.getByTestId("hand-preview-bar");
+    const confirm = preview.getByRole("button", { name: /^Сменить маску:/i });
+    const selectMask = async (mask) => {
+      const id = (await mask.getAttribute("data-testid")).slice("thief-mask-card-".length);
+      await mask.click();
+      await expect(masks).toHaveCount(0);
+      await expect(preview).toHaveAttribute("data-card-id", id);
+      await expect(preview).toBeInViewport({ ratio: 1 });
+      await expect(confirm).toBeInViewport({ ratio: 1 });
+      expect(thief.sent.some(p => p.type === "FAST_DISGUISE")).toBe(false);
+      return id;
+    };
+    const firstId = await selectMask(masks.first());
+    await preview.getByTestId("hand-preview-back").click();
+    await expect(preview).toHaveCount(0);
     await thief.page.setViewportSize({ width: 375, height: 667 });
-    await masks.last().click();
-    await expect(preview).toBeInViewport({ ratio: 1 });
-    await expect(thief.page.getByRole("button", { name: /выбрать/i })).toBeInViewport({ ratio: 1 });
+    const id = await selectMask(masks.last());
+    expect(id).not.toBe(firstId);
     await thief.page.screenshot({ path: testInfo.outputPath("mask-preview.png") });
-    const id = await preview.getAttribute("data-card-id");
-    expect(thief.sent.some(p => p.type === "FAST_DISGUISE")).toBe(false);
-    await thief.page.getByRole("button", { name: /выбрать/i }).click();
+    await confirm.click();
     await expect.poll(() => thief.sent.filter(p => p.type === "FAST_DISGUISE").map(p => p.payload.targetId)).toEqual([id]);
   } finally {
     await Promise.all(players.map(player => player.context.close()));
@@ -962,7 +971,7 @@ test("F5 после выхода из лобби открывает главно
     expect(await saved()).toBe(false);
     await host.page.reload();
     await host.page.getByText("Нажмите в любом месте", { exact: true }).click();
-    await expect(host.page.getByRole("button", { name: "Открыть сетевые столы" })).toBeVisible();
+    await expect(host.page.getByRole("button", { name: "ОТКРЫТЬ", exact: true })).toBeVisible();
     expect(host.roomSockets).toHaveLength(1);
   } finally {
     await host.context.close();

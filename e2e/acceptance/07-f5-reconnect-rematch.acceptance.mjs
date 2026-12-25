@@ -64,7 +64,7 @@ test("7. F5-реконнект в ключевых фазах (READY_TO_START, P
     players.push(guest);
 
     // 1) Создаём открытый стол LINE_UP (быстрое завершение партии для проверки реванша)
-    await host.page.getByRole("button", { name: "Открыть сетевые столы" }).click();
+    await host.page.getByRole("button", { name: "ОТКРЫТЬ", exact: true }).click();
     await host.page.getByRole("button", { name: /Создать партию/ }).click();
     await host.page.getByRole("combobox").selectOption("LINE_UP");
     await host.page.getByRole("button", { name: "Создать", exact: true }).click();

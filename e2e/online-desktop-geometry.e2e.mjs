@@ -83,7 +83,7 @@ for(const [width,height] of [[1280,720],[1920,1080],[2560,1440]]) test(`Поис
 
     await desktop.goto("./", { waitUntil: "domcontentloaded" });
     await desktop.getByText("Нажмите в любом месте").click();
-    await desktop.getByRole("button", { name: "ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ" }).click();
+    await desktop.getByRole("button", { name: "ОТКРЫТЬ", exact: true }).click();
     await desktop.getByRole("button", { name: "+ Создать партию" }).click();
     await desktop.getByRole("button", { name: "Создать", exact: true }).click();
     await expect(desktop.getByText("Ждём соперника...")).toBeVisible();

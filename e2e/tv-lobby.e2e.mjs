@@ -4,7 +4,7 @@ import { expectInSafeArea, expectNoDocumentScroll, mobileViewports, setMobileSaf
 
 const waitingForConnection = "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ ИГРОКОВ";
 const waitingForReadiness = "ОЖИДАНИЕ ГОТОВНОСТИ ИГРОКОВ";
-const waitingForServer = "ОЖИДАНИЕ РАЗРЕШЕНИЯ СЕРВЕРА";
+const waitingForServer = "ОЖИДАНИЕ ПОДТВЕРЖДЕНИЯ";
 const longName = "Оперативник Международного Следственного Управления";
 
 for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 1080 }]) {
@@ -424,7 +424,7 @@ test("TV Party автоматически возвращает телефон и
     await expect(first.getByText("Матч запускается с телевизора")).toBeVisible();
 
     tvNetwork.drop();
-    await expect(tv.getByText(/Шлюз недоступен/)).toBeVisible({ timeout: 15_000 });
+    await expect(tv.getByText(/^Нет связи с сетью\. Попробуйте переподключиться/)).toBeVisible({ timeout: 15_000 });
     await expect(tv.getByText(/Попытка \d из/)).toHaveCount(0);
     for (const phone of [first, second]) {
       await expect(phone.getByText(/ТВ-хост отключился. Подключитесь по новому приглашению/))

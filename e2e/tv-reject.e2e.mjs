@@ -176,7 +176,7 @@ test("Общий ТВ и личные клиенты получают разны
 
     await desktop.goto("./", { waitUntil: "domcontentloaded" });
     await desktop.getByText("Нажмите в любом месте").click();
-    await desktop.getByRole("button", { name: "ОТКРЫТЬ СЕТЕВЫЕ СТОЛЫ" }).click();
+    await desktop.getByRole("button", { name: "ОТКРЫТЬ", exact: true }).click();
     await desktop.getByRole("button", { name: "+ Создать партию" }).click();
     await desktop.getByRole("button", { name: "Создать", exact: true }).click();
     await expect(desktop.getByText("Ждём соперника...")).toBeVisible();

@@ -96,7 +96,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role2: {
       name: getDetectiveRoleName("MANIAC_VS_OPERATIVE"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Вычислить и задержать Маньяка в радиусе 3×3 (дается строго 1 попытка задержания).",
+      goal: "Вычислить и задержать Маньяка в радиусе 3×3 (при ошибке ход переходит сопернику, а невиновный получает алиби).",
     },
     mechanics: [
       {
@@ -105,8 +105,8 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
         tag: "Охота",
       },
       {
-        name: "Смена маски",
-        desc: "После ликвидации жертвы Убийца может взять новую личность из колоды улик, сбросив подозрения.",
+        name: "Конспирация",
+        desc: "Отдельное действие в свой ход при наличии минимум 2 карт в колоде улик: Маньяк скрытно берёт новую живую и неоправданную личность, получая штраф +1 цель в список жертв.",
         tag: "Маскировка",
       },
       {
@@ -116,7 +116,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Сектор задержания",
-        desc: "Сыщик задерживает Убийцу в зоне 3×3 вокруг своей тайной личности. При ошибке вы теряете ход, а невиновный получает алиби.",
+        desc: "Сыщик задерживает Убийцу в зоне 3×3 вокруг своей тайной личности. При ошибке вы теряете ход, а невиновный получает алиби. Лимит партии — 16 пар ходов (ничья без победителя).",
         tag: "Финал",
       },
     ],
@@ -149,17 +149,17 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Смена внешности",
-        desc: "Грабитель держит в руке пул запасных масок и может мгновенно сменить текущую внешность на карту из руки в любой подходящий момент.",
+        desc: "Грабитель держит в руке запасные маски и может сменить текущую личность на карту из руки, возвращая прежнюю в руку. Смена расходует 1 карту общей колоды (при пустой колоде недоступна).",
         tag: "Маскировка",
       },
       {
         name: "Патрули полиции",
-        desc: "Полиция выставляет открытые жетоны офицеров на сетку. Зона задержания формируется вокруг любого дежурного патрульного.",
+        desc: "Полиция держит на поле 1 тайного шефа и 2 открытых патрульных. Зона задержания 3×3 формируется вокруг тайной личности шефа и вокруг любого дежурного патрульного.",
         tag: "Оцепление",
       },
       {
         name: "Вызов патруля",
-        desc: "Заменить патрульного. Грабитель получит 1 сокровище.",
+        desc: "Заменить патрульного картой из колоды. Грабитель получит 1 сокровище. Лимит партии — 16 пар ходов (ничья без победителя).",
         tag: "Контроль",
       },
     ],
@@ -292,7 +292,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     role2: {
       name: getDetectiveRoleName("MANIAC_VS_OPERATIVE", "en"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Deduce and arrest the Killer within your 3×3 area (strictly 1 arrest attempt).",
+      goal: "Deduce and arrest the Killer within your 3×3 area (a wrong arrest costs your turn and grants the innocent an alibi).",
     },
     mechanics: [
       {
@@ -302,7 +302,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Disguise Swap",
-        desc: "After eliminating a victim, the Killer can draw a new identity from the clue deck to shed suspicion.",
+        desc: "A separate action on the Killer’s turn when at least 2 cards remain in the clue deck: secretly draw a new living, unexonerated identity at the penalty of +1 target on the hit list.",
         tag: "Disguise",
       },
       {
@@ -312,7 +312,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Arrest Sector",
-        desc: "The Operative arrests the Killer within the 3×3 area around their secret identity. A wrong arrest costs your turn and gives the innocent an alibi.",
+        desc: "The Operative arrests the Killer within the 3×3 area around their secret identity. A wrong arrest costs your turn and gives the innocent an alibi. Match limit is 16 turn pairs (draw if reached).",
         tag: "Endgame",
       },
     ],
@@ -345,17 +345,17 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Disguise Change",
-        desc: "The Thief holds a pool of backup disguises in hand and can swap to a new identity at the right moment.",
+        desc: "The Thief holds backup disguises in hand and can swap to a card from hand, returning the old identity to hand. Swapping discards 1 card from the shared deck (unavailable when empty).",
         tag: "Disguise",
       },
       {
         name: "Police Patrols",
-        desc: "Police place visible officer tokens on the grid. The arrest zone forms around any active patrol officer.",
+        desc: "Police operate with 1 secret chief and 2 open patrol officers on the grid. The 3×3 arrest zone forms around the chief’s secret identity and around any active patrol officer.",
         tag: "Cordon",
       },
       {
         name: "Call Patrol",
-        desc: "Replace a patrol officer. The Thief gains 1 treasure.",
+        desc: "Replace a patrol officer from the deck. The Thief gains 1 treasure. Match limit is 16 turn pairs (draw if reached).",
         tag: "Control",
       },
     ],

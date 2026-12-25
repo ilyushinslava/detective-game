@@ -1286,7 +1286,6 @@ export const ru = {
   },
   modesList: {
     title: "Выбор игры",
-    select: "ВЫБРАТЬ",
   },
   legal: {
     title: "Правовая информация",

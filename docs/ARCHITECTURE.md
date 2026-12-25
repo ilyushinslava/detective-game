@@ -30,7 +30,7 @@
 ┌──────────────────────────────────────┐│   ОБЛАЧНАЯ БАЗА (Supabase)     │
 │    ИГРОВОЕ ЯДРО (Shared Core)        │├────────────────────────────────┤
 │ gameReducer.ts ── Редьюсер GameState ││ - PostgreSQL 15                │
-│ gameLogic.ts   ── Геометрия 5×5,     ││ - profiles, matches            │
+│ gameLogic/*    ── Геометрия 5×5,     ││ - profiles, matches            │
 │                   маневры, Anti-Undo ││ - RLS + Column-level Grants    │
 │ achievements.ts── Движок 18 ачивок   ││ - Триггер protect_profile_stats│
 │ aiLogic.ts     ── Эвристика ботов    ││ - RPC record_match_result      │
@@ -66,7 +66,7 @@
    - `TablesScreen.tsx` — независимый экран комнат открытых и приватных столов с защитой кодом Морзе.
    - `ProfileScreen.tsx` — личный профиль детектива: статистика побед, уровень, рейтинг (MMR), история матчей, блок безопасного сохранения аккаунта (логин/пароль) и вкладка 18 достижений (`ProfileAchievements.tsx`).
    - `LoginModal.tsx` — окно авторизации для восстановления профиля на любом устройстве.
-   - `GameScreen.tsx` — стандартный экран с карточками персонажей, игровой доской `GameBoard.tsx` и нижней панелью действий (стрелки маневра поля следуют Board Shift Arrows Contract: строго белая вспышка на 250 мс, запрет персистентного свечения).
+   - `GameScreen.tsx` — стандартный экран с карточками персонажей, игровой доской `GameBoard.tsx` и нижней панелью действий (стрелки маневра поля следуют Board Shift Arrows Contract: строго белая вспышка на 250 мс, запрет персистентного свечения). Поддерживает двухшаговый предпросмотр карт из шторки прямо на реальном поле (`handPreviewId` — 1-й тап подсвечивает карточку и блокирует сдвиги, 2-й тап подтверждает действие), анимацию переезда патруля в `THIEF_HUNT` (`patrolTransition`: `patrol-enter-pulse` / `patrol-depart-fade` на 850 мс) и кинематографичный оверлей `SuspenseOverlay.tsx` (через `useSuspenseClimax.ts` и `tvDramaturgy.ts` с исходами `alibi`, `caught`, `exposed`, `killed`).
    - `TutorialScreen.tsx` — Академия детективов (4 канонических дела, 16 линейных шагов с единственным индикатором прогресса в шапке, неподвижная 4-слотовая вёрстка Zero-Jump в `100dvh`).
    - `DuelScreen.tsx` — режим «Очная ставка» (`LINE_UP`): открыт в главном меню и доступен для запуска во всех форматах.
    - `TvBoardView.tsx` — 3-колоночный экран для телевизора с поддержкой пульта D-Pad (фокус меню паузы) и live-подсветкой маневра.
@@ -156,13 +156,14 @@
 
 ### 4.1. Серверная фильтрация состояния (State Masking & Cheat Prevention):
 Перед трансляцией состояния клиентам через WebSocket сервер выполняет обязательную фильтрацию:
-1. **`maskStateForPlayer(state, role, isHost)`:**
+1. **`maskStateForPlayer(state, role, isHost, isPassAndPlay, playerIndex)` (`src/server/stateMasking.ts`):**
    - Скрывает секретные ID персонажей соперника (`killerSecretId` / `detectiveSecretId` / чужие `spies[i].secretId`).
-   - Очищает руки карт оппонента (`detectiveHand` / `killerHand` / `thiefHand`).
+   - Очищает руки карт оппонента (`detectiveHand` / `killerHand` / `robberHand`).
    - Очищает колоду улик (`evidenceDeck`).
    - Маскирует будущие цели маньяка в очереди `victimList` строками `"UNKNOWN"`, оставляя открытой только текущую цель `[0]`.
-2. **`maskStateForTv(state)`:**
-   - Полностью очищает все секретные роли, колоды и руки, так как экран ТВ публичен.
+   - Фильтрует `disguisedNotification` по полю `targetRole` (`"KILLER"` по умолчанию или `"DETECTIVE"` при ранении Оперативника): уведомление доставляется только адресату (или активной роли в `isPassAndPlay`) и обнуляется для соперника и зрителя.
+2. **`maskStateForTv(state, isFinished, elapsedSec)`:**
+   - Полностью очищает все секретные роли, колоды, руки и `disguisedNotification`, так как экран ТВ публичен.
    - Оставляет только общее поле 5×5, статус хода, открытые жетоны и протокол действий.
 3. **Защита сокета TV_DISPLAY:**
    - Сервер блокирует любые игровые действия, если они отправлены с соединения ТВ.
@@ -193,12 +194,13 @@
 ## 5. Хранилище данных и облачная синхронизация (Storage Architecture)
 
 Система построена по гибридной архитектуре **Offline-First с облачной синхронизацией**:
-1. **Локальное хранилище:** `IndexedDB` (база `requiem_game_db`, хранилище `key_val`) с автомиграцией и безопасными обёртками `safeLocalStorage` / `safeSessionStorage`. Игра сохраняет 100% автономность без подключения к сети.
-2. **Облачная база (Supabase):** 
+1. **Локальное хранилище клиента:** `IndexedDB` (база `requiem_game_db`, хранилище `key_val`) с автомиграцией и безопасными обёртками `safeLocalStorage` / `safeSessionStorage`. Игра сохраняет 100% автономность без подключения к сети.
+2. **Серверное хранилище Standalone (SQLite):** `server-standalone.mjs` использует две раздельные базы SQLite — `dossier.sqlite` (профили, авторизация) и `results.sqlite` (результаты матчей и очередь доставки в Supabase). Каталог задаётся переменной `MATCH_DATA_DIR` (на Amvera — постоянный том `/data`, с независимым поиском в `/data` и `/data/.match-data`; пути также переопределяются через `PROFILE_DB_PATH` и `MATCH_RESULTS_DB_PATH`).
+3. **Облачная база (Supabase):**
    - Таблицы `profiles`, `matches`, `match_participants`.
    - Авторизация по логину/паролю без сбора Email-адресов (`@noir.local`).
    - Рейтинговая система (MMR), история матчей и таблица лидеров.
-3. **Отказоустойчивость (Graceful Degradation):**
+4. **Отказоустойчивость (Graceful Degradation):**
    - При отсутствии переменных `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` клиент плавно переключается на встроенный mock-клиент без сбоев интерфейса.
 
 ---
@@ -211,7 +213,7 @@
   - **Базовый дебаунс 85 мс:** предотвращает наслоение одинаковых звуков при повторных кликах.
   - **Аудиобиблиотека:** строго 25 оригинальных mp3 сэмплов из папки `public/sounds/`. Процедурный синтез через `createOscillator` запрещён для игровых/UI-эффектов (единственное исключение — непрерывный аналоговый CW-тон телеграфного ключа Морзе в `src/utils/audio.ts`).
 - **Тактильный отклик (`src/utils/haptics.ts`):** Использует Capacitor Haptics с безопасным каскадом веб-фоллбэков (`navigator.vibrate`).
-- **PWA (Progressive Web App):** Настроен через `vite-plugin-pwa`. Включает компонент `PwaUpdateToast.tsx` (`registerType: "prompt"`), гранулярный код-сплиттинг `manualChunks` и кэширование в `workbox.globPatterns` (шрифты `.woff2` без `.woff` и ассеты) для офлайн-работы.
+- **PWA (Progressive Web App):** Настроен через `vite-plugin-pwa`. Включает компонент `PwaUpdateToast.tsx` (`registerType: "prompt"`), автоматическое разделение общих чанков ТВ и пульта средствами Rollup и кэширование в `workbox.globPatterns` (шрифты `.woff2` без `.woff` и ассеты) для офлайн-работы.
 - **CI:** GitHub Actions запускает проверку TypeScript, Vitest, production-сборку и Playwright при push в `main` и в Pull Request в `main`. Актуальные результаты и команды запуска приведены в [статусе проекта](PROJECT_STATUS.md).
 
 ---

@@ -1288,7 +1288,6 @@ export const en: TranslationSchema = {
   },
   modesList: {
     title: "Select Game",
-    select: "SELECT",
   },
   legal: {
     title: "Legal Information",

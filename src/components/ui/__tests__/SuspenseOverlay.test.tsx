@@ -144,6 +144,42 @@ describe('SuspenseOverlay & useSuspenseClimax', () => {
     expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
   });
 
+  it('показывает штамп РАСКРЫТ и outcome=exposed при разоблачении шпиона в SECRET_SERVICE', () => {
+    vi.useFakeTimers();
+    const initial = createInitialState('SECRET_SERVICE', 'PVP', 'KILLER', 2);
+    const targetCard = initial.board[0][0];
+    const { rerender } = render(<SuspenseHarness gameState={initial} />);
+
+    const exposedState: GameState = {
+      ...initial,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === targetCard.id ? { ...c, unmaskedSpyIndex: 1, isAlive: false } : c))
+      ),
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={exposedState} />);
+    });
+
+    const overlay = screen.getByTestId('game-suspense-overlay');
+    expect(overlay.getAttribute('data-suspense-phase')).toBe('buildup');
+    expect(overlay.getAttribute('data-suspense-outcome')).toBe('exposed');
+
+    act(() => {
+      vi.advanceTimersByTime(SUSPENSE_BUILDUP_MS + 20);
+    });
+
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-phase')).toBe('reveal');
+    const stamp = screen.getByTestId('game-suspense-overlay-stamp');
+    expect(stamp.textContent).toBe('РАСКРЫТ');
+    expect(stamp.className).toContain('neo-stamp-band--dead');
+
+    act(() => {
+      vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS);
+    });
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
+  });
+
   it('мгновенно пропускает саспенс при prefers-reduced-motion: reduce', () => {
     vi.useFakeTimers();
     vi.spyOn(window, 'matchMedia').mockImplementation((query: string) => ({

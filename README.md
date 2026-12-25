@@ -71,13 +71,13 @@ npx vitest run
 npm run build
 ```
 
-На `main` (`5cac609`) Vitest насчитывает **1 193 теста в 125 файлах**. В приёмочном наборе Playwright проходят **10/10** сценариев. Подробности в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
+Актуальные результаты прогона Vitest, Playwright (browser и acceptance 12/12) и проверок сборки фиксируются в [сводке](docs/PROJECT_STATUS.md). Проверка типов Worker запускается отдельно командой `npm run check:worker`.
 
 ### Переменные окружения (`.env.example`)
 
 При отсутствии `.env` игра и `server-standalone.mjs` работают автономно на локальной SQLite (`.match-data/dossier.sqlite` и `results.sqlite`). Для облачной конфигурации или кастомизации используются переменные из `.env.example`:
 
-- **Supabase** — клиент использует `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Для доставки обязательны `STANDALONE_SUPABASE_URL` и `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` (или `SUPABASE_SERVICE_ROLE_KEY`). Для проверки личности нужен `STANDALONE_SUPABASE_PUBLIC_KEY` либо публичный ключ клиента. Перед запуском примените миграцию `20261223_trusted_agent_result.sql` для 3–4 агентов.
+- **Supabase** — клиент использует `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Для доставки обязательны `STANDALONE_SUPABASE_URL` и `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` (или `SUPABASE_SERVICE_ROLE_KEY`). Для проверки личности нужен `STANDALONE_SUPABASE_PUBLIC_KEY` либо публичный ключ клиента. Перед запуском примените миграции `20261223_trusted_agent_result.sql` (для 3–4 агентов) и `20261224_feedback_cascade.sql` (каскадное удаление отзывов).
 - **Standalone-сервер и SQLite:** `PORT` (по умолчанию `1999`), `STANDALONE_HOST`, `PROFILE_DB_PATH`, `MATCH_RESULTS_DB_PATH`, `ALLOWED_ORIGINS`.
 - **Клиент, шлюзы и LAN:** `VITE_BASE_PATH`, `VITE_WS_GATEWAY`, `VITE_WS_GATEWAYS`, `VITE_PARTYKIT_HOST`, `VITE_LOCAL_API_URL`, `VITE_DEV_LAN_HOST`.
 

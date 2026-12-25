@@ -30,6 +30,7 @@ import {
   handleInitRoom,
   handlePlayerLeftExplicit,
   handlePlayerReady,
+  startReadyOnlineMatch,
   handleRestartFlow,
   handleStartMatch,
   pickRandomSpyIdentity,
@@ -930,6 +931,7 @@ export default class GameRoomServer implements RoomContext {
       this.resumeTurnTimer();
     }
 
+    startReadyOnlineMatch(this);
     try {
       const playerIndex = this.playerIndex(clientId);
       const maskedSnapshot = this.state.gameState
@@ -1044,7 +1046,8 @@ export default class GameRoomServer implements RoomContext {
       this.identities.delete(playerWhoLeft);
       playerWhoLeft.isDisconnected = true;
     }
-    this.state.readyClients.delete(clientId);
+    // Сохраняем подтверждение до удаления места или новой раздачи.
+    if (this.isTvParty) this.state.readyClients.delete(clientId);
     if (this.state.status === "READY_TO_START" && this.state.readyClients.size < 2) {
       this.state.status = "WAITING";
       this.broadcastStatus();

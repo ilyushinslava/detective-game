@@ -467,14 +467,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
       setIsQuestionCatalogOpen(true);
       return;
     }
-    if (act.id === 'EXONERATE') {
+    if (act.id === 'EXONERATE' || act.id === 'FAST_DISGUISE') {
       hapticImpactLight();
       if (handIds.length > 0) setIsHandSheetOpen(true);
-      return;
-    }
-    if (act.id === 'FAST_DISGUISE') {
-      const firstMask = handIds.find(id => currentMatchCharacters.some(card => card.id === id));
-      if (firstMask) handleFastDisguise(firstMask);
       return;
     }
     if (act.id === 'DUEL_ACCUSE' && !canAccuseInDuel) return;

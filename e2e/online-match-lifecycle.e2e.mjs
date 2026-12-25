@@ -65,7 +65,7 @@ async function openPlayer(browser, baseURL, mobile, tvRoom) {
 
 async function openTables(player, mobile) {
   const button = mobile ? player.page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-    : player.page.getByRole("button", { name: "Открыть сетевые столы" });
+    : player.page.getByRole("button", { name: /^Открыть$/i });
   await button.click();
 }
 
@@ -95,6 +95,41 @@ async function submitMorse(page, code) {
   expect(new URL(response.url()).searchParams.get("morse")).toBe(code);
   return response;
 }
+
+test("Два игрока подтверждают роли по одному разу и видят общее поле PLAYING", async ({ browser, baseURL }, testInfo) => {
+  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const [host, guest] = players;
+  try {
+    await createAndJoin(host, guest, "THIEF_HUNT");
+    for (const player of players) {
+      await player.page.getByTestId("ready-button").click();
+    }
+    for (const player of players) {
+      await expect(player.page.locator(".mobile-match")).toBeVisible();
+      await expect.poll(() => latestState(player)?.status).toBe("PLAYING");
+      expect(player.sent.filter(p => p.type === "PLAYER_READY")).toHaveLength(1);
+    }
+    const ids = player => latestState(player).state.board.flat().map(card => card.id);
+    expect(ids(host)).toEqual(ids(guest));
+    const thief = players.find(p => latestState(p).role === "KILLER");
+    await thief.page.getByRole("button", { name: /конспирация/i }).click();
+    const masks = thief.page.locator('[data-testid^="thief-mask-card-"]');
+    await masks.first().click();
+    const preview = thief.page.getByTestId("card-position");
+    await expect(preview).toBeVisible();
+    await thief.page.setViewportSize({ width: 375, height: 667 });
+    await masks.last().click();
+    await expect(preview).toBeInViewport({ ratio: 1 });
+    await expect(thief.page.getByRole("button", { name: /выбрать/i })).toBeInViewport({ ratio: 1 });
+    await thief.page.screenshot({ path: testInfo.outputPath("mask-preview.png") });
+    const id = await preview.getAttribute("data-card-id");
+    expect(thief.sent.some(p => p.type === "FAST_DISGUISE")).toBe(false);
+    await thief.page.getByRole("button", { name: /выбрать/i }).click();
+    await expect.poll(() => thief.sent.filter(p => p.type === "FAST_DISGUISE").map(p => p.payload.targetId)).toEqual([id]);
+  } finally {
+    await Promise.all(players.map(player => player.context.close()));
+  }
+});
 
 test("Приватный стол отклоняет неверный Морзе и запускает общий матч после верного", async ({ browser, baseURL }, testInfo) => {
   const players = [];

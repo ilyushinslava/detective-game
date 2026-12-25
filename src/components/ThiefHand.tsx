@@ -6,6 +6,7 @@ import { ArchiveState } from "./ui/ArchiveState";
 
 export interface ThiefHandProps {
   handIds: string[];
+  previewId?: string | null;
   isThiefTurn: boolean;
   onFastDisguise: (id: string) => void;
   characterImages?: Record<string, { default: string }>;
@@ -34,6 +35,7 @@ const SwapIcon: React.FC<{ className?: string }> = ({ className = "w-3.5 h-3.5 s
 
 export const ThiefHand: React.FC<ThiefHandProps> = ({
   handIds,
+  previewId,
   isThiefTurn,
   onFastDisguise,
   characterImages,
@@ -87,9 +89,6 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
           />
         ) : (
         <div>
-          <div className="text-[11px] text-zinc-300 mb-3 font-mono uppercase tracking-wider">
-            {g.tapACardToUseDisguise}
-          </div>
           <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
             {validCards.map((card) => {
               const charNum = `#${card.num}`;
@@ -102,8 +101,9 @@ export const ThiefHand: React.FC<ThiefHandProps> = ({
                   type="button"
                   key={card.id}
                   data-testid={`thief-mask-card-${card.id}`}
+                  aria-pressed={previewId === card.id}
                   onClick={() => onFastDisguise(card.id)}
-                  className="neo-clue-slip group cursor-pointer select-none active:scale-[0.98] touch-manipulation hover:!border-rose-500/80"
+                  className="neo-clue-slip aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-white group cursor-pointer select-none active:scale-[0.98] touch-manipulation hover:!border-rose-500/80"
                 >
                   {/* Перфорированный левый корешок с номером #XX */}
                   <div className="neo-clue-stub" aria-hidden="true">

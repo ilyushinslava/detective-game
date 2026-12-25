@@ -231,6 +231,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
         onSelectDuelQuestion={handleSelectDuelQuestion}
         isCandidatesSheetOpen={isCandidatesSheetOpen}
         onCloseCandidatesSheet={() => setIsCandidatesSheetOpen(false)}
+        board={gameState.board}
         duelHistory={gameState.duelHistory || []}
         playerRole={gameState.playerRole}
         onSelectCandidate={(id) => {

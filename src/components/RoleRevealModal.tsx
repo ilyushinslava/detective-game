@@ -67,35 +67,6 @@ export const RoleRevealModal = ({
 }: RoleRevealModalProps) => {
   const { t: { gameplay: g, dailyCase }, lang } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
-  useEffect(() => {
-    if (opponent === "ONLINE") {
-      const unsubAction = partyService.subscribe("action", (action: any) => {
-        if (action?.type === "ALL_PLAYERS_READY") {
-          remoteReadyRef.current = true;
-          completeOnce();
-        }
-      });
-
-      const unsubAllReady = partyService.subscribe("allPlayersReady", () => {
-        remoteReadyRef.current = true;
-        completeOnce();
-      });
-
-      const unsubStatus = partyService.subscribe("roomStatus", (data: any) => {
-        const s = typeof data === "string" ? data : data?.status;
-        if (s === "PLAYING") {
-          remoteReadyRef.current = true;
-          completeOnce();
-        }
-      });
-
-      return () => {
-        unsubAction();
-        unsubAllReady();
-        unsubStatus();
-      };
-    }
-  }, [opponent, onComplete]);
 
   let role1Name = propRole1Name || getKillerRoleName(mode, lang);
   let role2Name = propRole2Name || getDetectiveRoleName(mode, lang);
@@ -237,25 +208,34 @@ export const RoleRevealModal = ({
   // Онлайн-ожидание и АФК-таймер
   const [isWaitingRemote, setIsWaitingRemote] = useState(false);
   const [afkSecondsLeft, setAfkSecondsLeft] = useState(15);
-  const remoteReadyRef = useRef(false);
-  const isWaitingRemoteRef = useRef(false);
   const completedRef = useRef(false);
-  const onCompleteRef = useRef(onComplete);
+  const isWaitingRemoteRef = useRef(false);
 
   useEffect(() => {
-    onCompleteRef.current = onComplete;
-  }, [onComplete]);
-
-  const completeOnce = () => {
-    if (completedRef.current) return;
-    completedRef.current = true;
-    setIsWaitingRemote(false);
-    onCompleteRef.current();
-  };
-
-  useEffect(() => {
-    isWaitingRemoteRef.current = isWaitingRemote;
-  }, [isWaitingRemote]);
+    if (opponent !== "ONLINE") return;
+    const complete = () => {
+      if (completedRef.current) return;
+      completedRef.current = true;
+      onComplete();
+    };
+    const unsubReady = partyService.subscribe("allPlayersReady", complete);
+    const unsubStatus = partyService.subscribe("roomStatus", (data: any) => {
+      if ((data?.status ?? data) === "PLAYING") complete();
+    });
+    const unsubRestore = partyService.subscribe("sessionRestored", (data: any) => {
+      // Сокет мог закрыться между нажатием и доставкой команды.
+      if (isWaitingRemoteRef.current && !completedRef.current &&
+          (data.status === "WAITING" || data.status === "READY_TO_START")) {
+        partyService.sendAction({ type: "PLAYER_READY" });
+      }
+    });
+    if (partyService.lastSyncedStatus === "PLAYING") complete();
+    return () => {
+      unsubReady();
+      unsubStatus();
+      unsubRestore();
+    };
+  }, [opponent, onComplete]);
 
   const onCancelMatchRef = useRef(onCancelMatch);
   useEffect(() => {
@@ -279,29 +259,19 @@ export const RoleRevealModal = ({
     return () => clearInterval(timer);
   }, [isWaitingRemote, afkSecondsLeft]);
 
-  const handleConfirmChoices = () => {
-    if (selectedInspectorId) {
-      onSelectDetectiveRole(selectedInspectorId);
-    }
-    partyService.sendAction({ type: "PLAYER_READY", senderId: (partyService as any).myClientId || "local" } as any);
+  const handleOnlineReady = () => {
+    if (isWaitingRemoteRef.current || completedRef.current) return;
+    isWaitingRemoteRef.current = true;
+    setIsWaitingRemote(true);
+    if (selectedInspectorId) onSelectDetectiveRole(selectedInspectorId);
+    partyService.sendAction({ type: "PLAYER_READY" });
     onReady?.();
-    onComplete();
   };
 
-  const handleOnlineReady = () => {
-    if (selectedInspectorId) {
-      onSelectDetectiveRole(selectedInspectorId);
-    }
-    partyService.sendAction({ type: "PLAYER_READY", senderId: partyService.myClientId } as any);
-    if (onReady) {
-      onReady();
-    }
-    if (remoteReadyRef.current) {
-      completeOnce();
-    } else {
-      isWaitingRemoteRef.current = true;
-      setIsWaitingRemote(true);
-    }
+  const handleConfirmChoices = () => {
+    if (opponent === "ONLINE") return handleOnlineReady();
+    if (selectedInspectorId) onSelectDetectiveRole(selectedInspectorId);
+    onComplete();
   };
 
   const isRedTheme = playerRole === "KILLER";

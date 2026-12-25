@@ -576,11 +576,11 @@ export const DuelScreen = ({
         selectedId={accuseTarget?.id}
         isOpen={isCandidatesOpen}
         onClose={() => setIsCandidatesOpen(false)}
+        board={gameState.board}
         allCharacters={state.board}
         history={state.history}
         playerRole={playerRole}
-        onSelectCandidate={(charId) => {
-          if (!canAct) return;
+        onSelectCandidate={!canAct ? undefined : (charId) => {
           const found = state.board.find((c) => c.id === charId);
           if (found) setAccuseTarget(found);
         }}

@@ -5,6 +5,7 @@ import { ArchiveState } from "./ui/ArchiveState";
 
 export interface DetectiveHandProps {
   handIds: string[];
+  previewId?: string | null;
   allCharacters?: Character[];
   isDetectiveTurn: boolean;
   onExonerateFromHand: (id: string) => void;
@@ -33,6 +34,7 @@ const ShieldIcon: React.FC<{ className?: string }> = ({ className = "w-3.5 h-3.5
 
 export const DetectiveHand: React.FC<DetectiveHandProps> = ({
   handIds,
+  previewId,
   allCharacters = [],
   isDetectiveTurn,
   onExonerateFromHand,
@@ -93,8 +95,9 @@ export const DetectiveHand: React.FC<DetectiveHandProps> = ({
                 key={id}
                 data-testid={`dossier-card-${id}`}
                 data-alibi-stamped={isStamped ? "true" : undefined}
+                aria-pressed={previewId === id}
                 onClick={() => onExonerateFromHand(id)}
-                className="neo-clue-slip group cursor-pointer select-none active:scale-[0.98] touch-manipulation"
+                className="neo-clue-slip aria-pressed:ring-2 aria-pressed:ring-inset aria-pressed:ring-white group cursor-pointer select-none active:scale-[0.98] touch-manipulation"
               >
                 {/* Перфорированный левый корешок с номером #XX */}
                 <div className="neo-clue-stub" aria-hidden="true">

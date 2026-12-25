@@ -95,6 +95,36 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     };
   };
 
+  it("сохраняет готовность при обрыве и запускает матч при возврате второго участника", () => {
+    const { hostConn, guestConn, guestToken } = createTwoPlayers();
+    const ready = JSON.stringify({ type: "PLAYER_READY" });
+    server.onMessage(ready, guestConn);
+    server.onClose(guestConn);
+    server.onMessage(ready, hostConn);
+    expect(server.state.status).toBe("WAITING");
+    const restored = createMockConn("restored");
+    connections.push(restored);
+    connect(restored, { clientId: "new_guest", authToken: guestToken });
+    expect(server.state.status).toBe("PLAYING");
+    expect(findMsg(restored, "SESSION_RESTORED").status).toBe("PLAYING");
+    for (const conn of [hostConn, restored]) {
+      expect(findAllMsgs(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
+      expect(findAllMsgs(conn, "ALL_PLAYERS_READY")).toHaveLength(1);
+    }
+  });
+
+  it("сразу отправляет обоим участникам раздачу PLAYING после двух подтверждений", () => {
+    const { hostConn, guestConn } = createTwoPlayers();
+    const ready = JSON.stringify({ type: "PLAYER_READY" });
+    server.onMessage(ready, hostConn);
+    server.onMessage(ready, hostConn);
+    expect(server.state.status).toBe("READY_TO_START");
+    server.onMessage(ready, guestConn);
+    for (const conn of [hostConn, guestConn]) {
+      expect(findAllMsgs(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
+    }
+  });
+
   it.each(["выход", "обрыв"])("сохраняет приватность и ставку после ухода гостя (%s)", (reason) => {
     const host = createMockConn("host");
     const guest = createMockConn("guest");

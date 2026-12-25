@@ -31,6 +31,7 @@ export interface GameModalsContainerProps {
   onSelectDuelQuestion: (questionId: string) => void;
   isCandidatesSheetOpen: boolean;
   onCloseCandidatesSheet: () => void;
+  board: Character[][];
   duelHistory: any[];
   playerRole: Role;
   onSelectCandidate: (id: string) => void;
@@ -113,6 +114,7 @@ export const GameModalsContainer: React.FC<GameModalsContainerProps> = ({
   onSelectDuelQuestion,
   isCandidatesSheetOpen,
   onCloseCandidatesSheet,
+  board,
   duelHistory,
   playerRole,
   onSelectCandidate,
@@ -188,6 +190,7 @@ export const GameModalsContainer: React.FC<GameModalsContainerProps> = ({
         isOpen={isCandidatesSheetOpen}
         onClose={onCloseCandidatesSheet}
         allCharacters={DUEL_CHARACTERS}
+        board={board}
         history={duelHistory}
         playerRole={playerRole}
         onSelectCandidate={onSelectCandidate}

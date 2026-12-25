@@ -135,7 +135,7 @@ describe("useLobbyNetwork Hook", () => {
     expect(result.current.morseCode).toBe("•—•—•——");
   });
 
-  it("автоматически закрывает лобби ожидания и запускает матч onStartGame при получении READY_TO_START через onRoomStatus", () => {
+  it("ждёт раздачу после ROOM_STATUS и запускает матч один раз при парных снимках", () => {
     const onStartGame = vi.fn();
     vi.spyOn(partyService, "connect").mockImplementation(() => {});
     partyService.isHost = true;
@@ -157,7 +157,11 @@ describe("useLobbyNetwork Hook", () => {
         status: "READY_TO_START",
         morseCode: "•—•—•——",
       });
+      expect(onStartGame).not.toHaveBeenCalled();
+      partyService.onSyncState?.({ mode: "MANIAC_VS_OPERATIVE" }, "KILLER", "READY_TO_START");
+      partyService.onSyncState?.({ mode: "MANIAC_VS_OPERATIVE" }, "KILLER", "READY_TO_START");
     });
+    expect(onStartGame).toHaveBeenCalledTimes(1);
 
     expect(result.current.isWaitingForOpponent).toBe(false);
     expect(onStartGame).toHaveBeenCalledWith(

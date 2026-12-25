@@ -55,6 +55,7 @@ interface GameBoardProps {
   activeAgentId?: string | null;
   highlightedArrowId?: string | null;
   dimUnreachableCells?: boolean;
+  handPreviewId?: string | null;
   onShift: (
     type: "ROW" | "COL",
     index: number,
@@ -84,6 +85,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     myRoleColor,
     highlightedArrowId = null,
     dimUnreachableCells = false,
+    handPreviewId = null,
     isModalOpen = false,
     onShift,
   } = props;
@@ -139,6 +141,46 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   const detectiveAdjacentSet = useMemo(() => new Set(dynamicDetectiveAdjacentIds), [dynamicDetectiveAdjacentIds]);
   const uniformedOfficerSet = useMemo(() => new Set(uniformedOfficerIds || []), [uniformedOfficerIds]);
 
+  // Анимация перемещения/вызова патруля в режиме «Оцепление» (THIEF_HUNT)
+  const prevOfficersRef = useRef<Set<string> | null>(null);
+  const patrolTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const [patrolTransition, setPatrolTransition] = useState<{
+    entered: Set<string>;
+    departed: Set<string>;
+  } | null>(null);
+
+  useEffect(() => {
+    const prev = prevOfficersRef.current;
+    prevOfficersRef.current = new Set(uniformedOfficerIds || []);
+    if (!prev) return;
+
+    const entered = new Set<string>();
+    const departed = new Set<string>();
+    for (const id of uniformedOfficerSet) {
+      if (!prev.has(id)) entered.add(id);
+    }
+    for (const id of prev) {
+      if (!uniformedOfficerSet.has(id)) departed.add(id);
+    }
+
+    if (entered.size === 0 && departed.size === 0) return;
+
+    if (patrolTimerRef.current) clearTimeout(patrolTimerRef.current);
+    setPatrolTransition({ entered, departed });
+    patrolTimerRef.current = setTimeout(() => {
+      setPatrolTransition(null);
+      patrolTimerRef.current = null;
+    }, 850);
+  }, [uniformedOfficerIds, uniformedOfficerSet]);
+
+  useEffect(() => {
+    return () => {
+      if (patrolTimerRef.current) {
+        clearTimeout(patrolTimerRef.current);
+      }
+    };
+  }, []);
+
   const [activeButtonId, setActiveButtonId] = useState<string | null>(null);
   const shiftTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
@@ -181,7 +223,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   const hasSwipedRef = useRef(false);
 
   const handleTouchStart = (rIdx: number, cIdx: number, e: React.TouchEvent) => {
-    if (isModalOpen) {
+    if (isModalOpen || handPreviewId) {
       touchStartRef.current = null;
       return;
     }
@@ -197,7 +239,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   };
 
   const handleTouchEnd = (e: React.TouchEvent) => {
-    if (isModalOpen || !touchStartRef.current) {
+    if (isModalOpen || handPreviewId || !touchStartRef.current) {
       touchStartRef.current = null;
       return;
     }
@@ -287,7 +329,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           direction="up"
           numCols={numCols}
           inBoardGrid={useSharedGrid}
-          disabled={!isHumanTurn}
+          disabled={!isHumanTurn || Boolean(handPreviewId)}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}
@@ -304,7 +346,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
             direction="left"
             numRows={numRows}
             inBoardGrid={useSharedGrid}
-            disabled={!isHumanTurn}
+            disabled={!isHumanTurn || Boolean(handPreviewId)}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -341,7 +383,8 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       (lastShift.direction === "FORWARD" ? rIdx === 0 : rIdx === numRows - 1)))
                 );
 
-                const cellZIndex = isSelected
+                const isHandPreview = Boolean(handPreviewId && character.id === handPreviewId);
+                const cellZIndex = isHandPreview || isSelected
                   ? "z-40"
                   : isRadarCell || isRadarTarget
                     ? "z-30"
@@ -380,7 +423,14 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                   isRadarTarget ||
                   isSelected ||
                   character.id === errorCardId;
-                const isDimmedUnreachable = dimUnreachableCells && !isInReachZone;
+                const isDimmedUnreachable = handPreviewId
+                  ? !isHandPreview
+                  : dimUnreachableCells && !isInReachZone;
+                const cellPatrolTransition = patrolTransition?.entered.has(character.id)
+                  ? "entered"
+                  : patrolTransition?.departed.has(character.id)
+                    ? "departed"
+                    : null;
 
                 return (
                   <motion.div
@@ -422,6 +472,8 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                             : null
                       }
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}
+                      patrolTransition={cellPatrolTransition}
+                      isHandPreview={isHandPreview}
                       isTargetVictim={character.id === targetVictimId}
                       isLastRobbed={character.id === lastRobbedId}
                       isRadarCenter={isRadarTarget}
@@ -455,7 +507,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
             direction="right"
             numRows={numRows}
             inBoardGrid={useSharedGrid}
-            disabled={!isHumanTurn}
+            disabled={!isHumanTurn || Boolean(handPreviewId)}
             blockedShift={blockedShift}
             lastShift={lastShift}
             activeButtonId={activeButtonId}
@@ -472,7 +524,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           direction="down"
           numCols={numCols}
           inBoardGrid={useSharedGrid}
-          disabled={!isHumanTurn}
+          disabled={!isHumanTurn || Boolean(handPreviewId)}
           blockedShift={blockedShift}
           lastShift={lastShift}
           activeButtonId={activeButtonId}

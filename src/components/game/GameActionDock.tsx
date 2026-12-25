@@ -346,7 +346,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             {actionHint}
           </span>
         </div>
-        <div className={`flex-1 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
+        <div className={`h-[116px] sm:h-[124px] shrink-0 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
           <GameActionButtons
             gameState={gameState}
             targetActions={targetActions}

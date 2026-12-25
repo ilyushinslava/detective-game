@@ -41,6 +41,7 @@ export function useSuspenseClimax({
   const prevExoneratedIdsRef = useRef<Set<string>>(collectExoneratedIds(gameState));
   const prevFalseAccusationsRef = useRef<number>(gameState.falseAccusations ?? 0);
   const prevDuelAccusationsCountRef = useRef<number>(gameState.duelAccusations?.length ?? 0);
+  const prevSpyCaptureLogLengthRef = useRef<number>(gameState.lastSpyCapture?.logLength ?? 0);
 
   const clearTimers = useCallback(() => {
     if (clearTimerRef.current !== null) {
@@ -80,6 +81,7 @@ export function useSuspenseClimax({
       prevExoneratedIdsRef.current = collectExoneratedIds(gameState);
       prevFalseAccusationsRef.current = gameState.falseAccusations ?? 0;
       prevDuelAccusationsCountRef.current = gameState.duelAccusations?.length ?? 0;
+      prevSpyCaptureLogLengthRef.current = gameState.lastSpyCapture?.logLength ?? 0;
     };
 
     // Реванш / сброс матча: мгновенно гасим саспенс
@@ -115,6 +117,7 @@ export function useSuspenseClimax({
           prevExoneratedIds: prevExoneratedIdsRef.current,
           prevFalseAccusations: prevFalseAccusationsRef.current,
           prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
+          prevSpyCaptureLogLength: prevSpyCaptureLogLengthRef.current,
         },
         g
       );

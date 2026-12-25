@@ -15,6 +15,8 @@ export interface CharacterCardProps {
   neighborRole?: "red" | "blue" | "purple" | null;
   neighborHighlightColor?: string | null;
   isUniformedOfficer?: boolean;
+  patrolTransition?: "entered" | "departed" | null;
+  isHandPreview?: boolean;
   isTargetVictim?: boolean;
   radarRingColor?: string | null;
   isRadarCenter?: boolean;
@@ -37,6 +39,8 @@ export const areCharacterCardPropsEqual = (
   if (prev.neighborRole !== next.neighborRole) return false;
   if (prev.neighborHighlightColor !== next.neighborHighlightColor) return false;
   if (prev.isUniformedOfficer !== next.isUniformedOfficer) return false;
+  if (prev.patrolTransition !== next.patrolTransition) return false;
+  if (prev.isHandPreview !== next.isHandPreview) return false;
   if (prev.isTargetVictim !== next.isTargetVictim) return false;
   if (prev.radarRingColor !== next.radarRingColor) return false;
   if (prev.isRadarCenter !== next.isRadarCenter) return false;
@@ -71,6 +75,8 @@ const CharacterCardComponent = ({
   neighborRole,
   neighborHighlightColor: neighborColor,
   isUniformedOfficer,
+  patrolTransition = null,
+  isHandPreview = false,
   isTargetVictim: targetVictim,
   onClick,
   isRadarCenter,
@@ -125,9 +131,11 @@ const CharacterCardComponent = ({
             : "ring-2 ring-blue-500 z-20"
           : ""
       } ${
-        isSelected && active
-          ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30`
-          : ""
+        isHandPreview && active
+          ? "border-white ring-2 ring-white scale-[1.06] shadow-[0_0_24px_rgba(255,255,255,0.45)] z-40"
+          : isSelected && active
+            ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30`
+            : ""
       }`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
@@ -249,10 +257,19 @@ const CharacterCardComponent = ({
               </svg>
             )}
             {isUniformedOfficer && active && (
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5 md:w-3 md:h-3 text-blue-400">
-                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
-                <path d="M8 11l4 3 4-3" />
-              </svg>
+              <motion.span
+                key={`patrol-badge-${character.id}`}
+                data-testid="patrol-officer-badge"
+                initial={patrolTransition === "entered" ? { scale: 1.75, opacity: 0 } : false}
+                animate={{ scale: 1, opacity: 1 }}
+                transition={{ type: "spring", stiffness: 420, damping: 22 }}
+                className="inline-flex items-center justify-center"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-2.5 h-2.5 md:w-3 md:h-3 text-blue-400">
+                  <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                  <path d="M8 11l4 3 4-3" />
+                </svg>
+              </motion.span>
             )}
             {isRadarCenter && active && (
               <svg
@@ -303,6 +320,36 @@ const CharacterCardComponent = ({
           className="absolute bottom-0 inset-x-0 h-[2px] z-20 pointer-events-none bg-gradient-to-r from-transparent via-zinc-600/40 to-transparent"
         />
       )}
+
+      <AnimatePresence>
+        {patrolTransition === "entered" && active && (
+          <motion.div
+            key={`patrol-enter-${character.id}`}
+            data-testid="patrol-enter-pulse"
+            initial={{ opacity: 0.95, scale: 1.12 }}
+            animate={{ opacity: 0, scale: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.75, ease: "easeOut" }}
+            className="absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-30 border-2 border-blue-400 bg-blue-500/25 shadow-[0_0_20px_rgba(59,130,246,0.75)]"
+          />
+        )}
+        {patrolTransition === "departed" && active && (
+          <motion.div
+            key={`patrol-depart-${character.id}`}
+            data-testid="patrol-depart-fade"
+            initial={{ opacity: 0.85, scale: 1 }}
+            animate={{ opacity: 0, scale: 0.85 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.65, ease: "easeOut" }}
+            className="absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border border-blue-400/70 bg-blue-950/30 flex items-center justify-center"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-6 h-6 text-blue-300/80">
+              <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+              <path d="M8 11l4 3 4-3" />
+            </svg>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       <div className="character-name-plate absolute bottom-0 inset-x-0 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span

@@ -80,6 +80,7 @@ export function resolveMidGameAccusationSuspense(params: {
   prevExoneratedIds: Set<string>;
   prevFalseAccusations: number;
   prevDuelAccusationsCount: number;
+  prevSpyCaptureLogLength?: number;
 }, g = ru.gameplay): SuspenseClimaxState | null {
   const {
     gameState,
@@ -87,6 +88,7 @@ export function resolveMidGameAccusationSuspense(params: {
     prevExoneratedIds,
     prevFalseAccusations,
     prevDuelAccusationsCount,
+    prevSpyCaptureLogLength = 0,
   } = params;
 
   if (!gameState || gameState.winner) return null;
@@ -142,6 +144,22 @@ export function resolveMidGameAccusationSuspense(params: {
     };
   }
 
+  // 4. Промах разоблачения в SECRET_SERVICE (Директива «Ноль»)
+  const currentSpyCapture = gameState.lastSpyCapture;
+  if (
+    gameState.mode === 'SECRET_SERVICE' &&
+    currentSpyCapture &&
+    !currentSpyCapture.hit &&
+    currentSpyCapture.logLength > prevSpyCaptureLogLength
+  ) {
+    return {
+      targetId: `spy-miss-${currentSpyCapture.logLength}`,
+      stampText: g.alibi,
+      tone: 'law',
+      outcome: 'alibi',
+    };
+  }
+
   return null;
 }
 
@@ -180,7 +198,8 @@ export function resolveAccusationSuspenseClimax(params: {
       targetId: anyArrested.id,
       targetName: anyArrested.name,
       stampText: g.arrested,
-      tone: 'law',
+      tone: 'threat',
+      outcome: 'caught',
     };
   }
 
@@ -199,7 +218,8 @@ export function resolveAccusationSuspenseClimax(params: {
         targetId: targetChar.id,
         targetName: targetChar.name,
         stampText: isMiss ? g.error : g.exposedCaps,
-        tone: isMiss ? 'threat' : 'law',
+        tone: isMiss ? 'law' : 'threat',
+        outcome: isMiss ? 'alibi' : 'exposed',
       };
     }
   }
@@ -214,6 +234,7 @@ export function resolveAccusationSuspenseClimax(params: {
       targetName: newlyUnmasked.name,
       stampText: g.exposed,
       tone: 'threat',
+      outcome: 'exposed',
     };
   }
 

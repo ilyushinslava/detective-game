@@ -503,16 +503,11 @@ export default function App() {
         className="w-full max-w-full mx-auto h-full relative flex flex-col overflow-hidden"
         {...(tvPartyState !== "NONE" ? { inert: "", "aria-hidden": true } : {})}
       >
-        <AnimatePresence initial={false}>
-        {isLobbyOpen && !isAndroidTv ? (
-          <motion.div
-            key="main-menu"
-            initial={{ opacity: 0, scale: 0.99 }}
-            animate={{ opacity: 1, scale: 1 }}
-            exit={{ opacity: 0 }}
-            transition={SCREEN_TRANSITION}
-            className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
-          >
+      {isLobbyOpen && !isAndroidTv ? (
+        <div
+          key="main-menu"
+          className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
+        >
             <TutorialRewardContext.Provider value={{ profileId: profile.id, claim: claimTutorialReward }}>
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
@@ -558,8 +553,10 @@ export default function App() {
               onOpenDevPanel={import.meta.env.DEV ? () => setIsDevPanelOpen(true) : undefined}
             />
             </TutorialRewardContext.Provider>
-          </motion.div>
-        ) : !isIntroPhase && hasStartedEver && gameState.opponent !== undefined ? (
+        </div>
+      ) : (
+        <AnimatePresence initial={false}>
+        {!isIntroPhase && hasStartedEver && gameState.opponent !== undefined ? (
           <motion.div
             key={`game-${gameState.mode}`}
             initial={{ opacity: 0, scale: 0.99 }}
@@ -666,6 +663,7 @@ export default function App() {
           </motion.div>
         ) : null}
         </AnimatePresence>
+      )}
 
         {tvPartyState === "NONE" && (
           <Suspense fallback={null}>

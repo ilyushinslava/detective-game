@@ -240,7 +240,32 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
     isDetectiveTurn &&
     gameState.opponent === "AI";
 
+  const [handPreviewId, setHandPreviewId] = React.useState<string | null>(null);
+
+  React.useEffect(() => {
+    if (!isHandSheetOpen || gameState.winner) {
+      setHandPreviewId(null);
+    }
+  }, [isHandSheetOpen, gameState.winner, gameState.currentTurn]);
+
   const handleCardClick = useCallback((id: string) => {
+    if (handPreviewId) {
+      const isMaskMode = gameState.mode === "THIEF_HUNT";
+      const activeHandIds = isMaskMode ? (gameState.killerHand ?? []) : (gameState.detectiveHand ?? []);
+      if (id === handPreviewId) {
+        soundManager.play("confirm");
+        (isMaskMode ? handleFastDisguise : handleExonerateFromHand)?.(id);
+        setHandPreviewId(null);
+        setIsHandSheetOpen(false);
+        return;
+      }
+      if (activeHandIds.includes(id)) {
+        soundManager.play("click");
+        setHandPreviewId(id);
+        return;
+      }
+      return;
+    }
     if (isInspectorChoosing) {
       soundManager.play("error");
       if (setErrorCardId) {
@@ -258,7 +283,18 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
     }
     soundManager.play("click");
     setSelectedId((prev) => (prev === id ? null : id));
-  }, [isInspectorChoosing, setErrorCardId, setSelectedId]);
+  }, [
+    handPreviewId,
+    gameState.mode,
+    gameState.killerHand,
+    gameState.detectiveHand,
+    handleFastDisguise,
+    handleExonerateFromHand,
+    setIsHandSheetOpen,
+    isInspectorChoosing,
+    setErrorCardId,
+    setSelectedId,
+  ]);
 
   const isCurtainVisible = Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive);
 
@@ -416,7 +452,8 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               myRoleColor={myRoleColor}
               myCharacterId={myCharacterId}
               errorCardId={errorCardId}
-              isModalOpen={isHandSheetOpen || isLogOpen || isNotebookOpen || !isHumanTurn}
+              handPreviewId={handPreviewId}
+              isModalOpen={(isHandSheetOpen && !handPreviewId) || isLogOpen || isNotebookOpen || !isHumanTurn}
             />
           </div>
         </main>
@@ -548,6 +585,8 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         isKillerTurn={isKillerTurn}
         isHandSheetOpen={isHandSheetOpen}
         setIsHandSheetOpen={setIsHandSheetOpen}
+        previewId={handPreviewId}
+        onPreviewChange={setHandPreviewId}
         isLogOpen={isLogOpen}
         setIsLogOpen={setIsLogOpen}
         logContainerRef={logContainerRef}

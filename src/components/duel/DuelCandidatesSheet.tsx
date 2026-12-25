@@ -1,9 +1,8 @@
 import { getCharacterName } from "../../i18n/characterNames";
 import { useTranslation } from "../../i18n/context";
 // src/components/duel/DuelCandidatesSheet.tsx
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import type { DuelCharacter, DuelHistoryEntry } from "../../types/duel";
-import { CardPositionPreview } from "../CardPositionPreview";
 import type { Character, Role } from "../../types/game";
 import { filterCandidates } from "../../utils/duelLogic";
 import { characterImages } from "../../constants/characterImages";
@@ -34,17 +33,13 @@ export const DuelCandidatesSheet = ({
   isOpen,
   onClose,
   allCharacters,
-  board,
+  board: _board,
   history,
   playerRole,
   selectedId,
   onSelectCandidate,
 }: DuelCandidatesSheetProps) => {
   const { lang, t: { gameplay: g } } = useTranslation();
-  const [previewId, setPreviewId] = useState<string | null>(null);
-  useEffect(() => {
-    if (!isOpen) setPreviewId(null);
-  }, [isOpen]);
   const candidates = useMemo(() => {
     return filterCandidates(allCharacters, history, playerRole);
   }, [allCharacters, history, playerRole]);
@@ -84,12 +79,6 @@ export const DuelCandidatesSheet = ({
           </button>
         </div>
 
-        {previewId && onSelectCandidate && candidates.some(c => c.id === previewId) && (
-          <CardPositionPreview board={board} id={previewId} onConfirm={(id) => {
-            onSelectCandidate(id);
-            onClose();
-          }} />
-        )}
         {/* Content Area */}
         <div className="flex-1 overflow-y-auto custom-scrollbar pr-1 min-h-0 pb-[max(1rem,env(safe-area-inset-bottom))]">
           {candidates.length === 0 ? (
@@ -110,9 +99,13 @@ export const DuelCandidatesSheet = ({
                   <button
                     type="button"
                     disabled={!onSelectCandidate}
-                    aria-pressed={(previewId ?? selectedId) === char.id}
+                    aria-pressed={selectedId === char.id}
                     key={char.id}
-                    onClick={() => setPreviewId(char.id)}
+                    onClick={() => {
+                      if (!onSelectCandidate) return;
+                      onSelectCandidate(char.id);
+                      onClose();
+                    }}
                     className={`text-left aria-pressed:ring-2 aria-pressed:ring-blue-500 focus-visible:ring-2 focus-visible:ring-inset relative aspect-[3/4] rounded-neo-card overflow-hidden border border-white/15 bg-background-surface flex flex-col justify-end p-2 shadow-md group ${
                       onSelectCandidate ? "cursor-pointer hover:border-blue-500/60 hover:shadow-[0_0_15px_rgba(37,99,235,0.25)] transition-[border-color,box-shadow]" : ""
                     }`}

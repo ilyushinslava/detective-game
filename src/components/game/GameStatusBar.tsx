@@ -57,7 +57,7 @@ const ActiveDetailBanner: React.FC<ActiveDetailBannerProps> = ({
         }`}
       >
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
-        <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-200">
+        <div className="relative z-10 flex-1 min-w-0 py-0.5 px-2 sm:px-2.5 flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-200">
           <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
             <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
             <span className="min-w-0 break-words font-bold text-zinc-100">
@@ -109,7 +109,7 @@ const ActiveDetailBanner: React.FC<ActiveDetailBannerProps> = ({
     return (
       <div className="neo-dossier-folder neo-dossier-folder--law pointer-events-auto w-full max-w-xl bg-background-surface/95 shadow-neo-notice">
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
-        <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between gap-2 text-[11px] md:text-xs">
+        <div className="relative z-10 flex-1 min-w-0 py-0.5 px-2 sm:px-2.5 flex items-center justify-between gap-2 text-[11px] md:text-xs">
           <div className="min-w-0 flex items-center gap-1.5 flex-wrap">
             <span className="font-mono uppercase text-zinc-400 shrink-0">{g.interviewLabel}</span>
             <b className="text-zinc-100 break-words">{gameState.lastSpyInterrogation.targetName}</b>
@@ -142,7 +142,7 @@ const ActiveDetailBanner: React.FC<ActiveDetailBannerProps> = ({
     return (
       <div className="neo-dossier-folder neo-dossier-folder--threat pointer-events-auto w-full max-w-xl bg-background-surface/95 shadow-neo-notice">
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
-        <div className="relative z-10 flex-1 min-w-0 py-1 px-2.5 sm:px-3 flex items-center justify-between text-[11px] md:text-xs">
+        <div className="relative z-10 flex-1 min-w-0 py-0.5 px-2 sm:px-2.5 flex items-center justify-between text-[11px] md:text-xs">
           <div className="flex items-center flex-wrap gap-x-1.5 gap-y-0.5 min-w-0">
             <span className="w-1.5 h-1.5 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(225,29,72,0.8)] shrink-0" />
             <span className="text-rose-400 font-bold uppercase tracking-wider shrink-0 text-[11px] md:text-xs">
@@ -220,7 +220,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
   return (
     <div className="relative w-full shrink-0 z-30">
       {gameState.mode === "SECRET_SERVICE" ? (
-        <div className="w-full px-2.5 sm:px-3 md:px-6 py-1 sm:py-1.5 md:py-2 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-1 text-[11px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full px-2 sm:px-3 md:px-5 py-0.5 sm:py-1 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex flex-col gap-0.5 text-[11px] md:text-xs text-zinc-400 shrink-0">
           <div className="flex items-center justify-between gap-2 w-full min-w-0">
             <span className="text-zinc-400 font-medium min-w-0 shrink leading-tight break-words">{g.agentIntel}</span>
             {gameState.lastSpyInterrogation && !gameState.winner && (
@@ -263,7 +263,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
           </div>
         </div>
       ) : (
-        <div className="w-full min-w-0 px-2.5 sm:px-3 md:px-6 py-1 md:py-1.5 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-400 shrink-0">
+        <div className="w-full min-w-0 px-2 sm:px-3 md:px-5 py-0.5 md:py-1 bg-background-surface/95 sm:bg-background-surface/80 border-b border-white/[0.08] sm:backdrop-blur-md flex items-center justify-between gap-2 text-[11px] md:text-xs text-zinc-400 shrink-0">
           {gameState.mode === "LINE_UP" ? (
             <div className="flex items-center flex-wrap gap-x-2.5 gap-y-0.5 min-w-0 shrink leading-tight">
               <span className="text-rose-400 font-bold">{g.penalties}</span>
@@ -336,7 +336,7 @@ export const GameStatusBar: React.FC<GameStatusBarProps> = ({
       {/* Фиксированный компактный слот показаний / цели на портретных экранах (стабильная высота поля без скачков) */}
       <div
         data-has-detail={hasActiveDetail ? "true" : "false"}
-        className="match-status-detail w-full h-[40px] px-2 sm:px-4 md:px-6 py-1 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center overflow-hidden shrink-0"
+        className="match-status-detail w-full h-[32px] px-1.5 sm:px-3 md:px-5 py-0.5 bg-background-surface/90 border-b border-white/[0.06] flex landscape:hidden items-center justify-center overflow-hidden shrink-0"
       >
         {hasActiveDetail ? (
           !isDetailCollapsed ? (

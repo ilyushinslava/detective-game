@@ -104,7 +104,7 @@ export interface GameState {
   matchPot?: number;
   restartRequestedBy?: "HOST" | "GUEST" | null;
   pendingRematchMode?: "SWAP" | "SAME" | "RANDOM";
-  disguisedNotification?: { roleName: string; newSecretId: string } | null;
+  disguisedNotification?: { roleName: string; newSecretId: string; targetRole?: Role } | null;
   duelClock?: { remainingMs: number; paused: boolean };
   duelHistory?: Array<{
     id: string;

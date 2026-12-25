@@ -6,6 +6,7 @@ import {
   TV_SUSPENSE_CLIMAX_MS,
   SUSPENSE_BUILDUP_MS,
   collectArrestedIds,
+  collectDeadIds,
   collectExoneratedIds,
   collectUnmaskedSpyIds,
   isReducedMotionPreferred,
@@ -39,6 +40,7 @@ export function useSuspenseClimax({
   const prevArrestedIdsRef = useRef<Set<string>>(collectArrestedIds(gameState));
   const prevUnmaskedSpyIdsRef = useRef<Set<string>>(collectUnmaskedSpyIds(gameState));
   const prevExoneratedIdsRef = useRef<Set<string>>(collectExoneratedIds(gameState));
+  const prevDeadIdsRef = useRef<Set<string>>(collectDeadIds(gameState));
   const prevFalseAccusationsRef = useRef<number>(gameState.falseAccusations ?? 0);
   const prevDuelAccusationsCountRef = useRef<number>(gameState.duelAccusations?.length ?? 0);
   const prevSpyCaptureLogLengthRef = useRef<number>(gameState.lastSpyCapture?.logLength ?? 0);
@@ -79,6 +81,7 @@ export function useSuspenseClimax({
       prevArrestedIdsRef.current = collectArrestedIds(gameState);
       prevUnmaskedSpyIdsRef.current = collectUnmaskedSpyIds(gameState);
       prevExoneratedIdsRef.current = collectExoneratedIds(gameState);
+      prevDeadIdsRef.current = collectDeadIds(gameState);
       prevFalseAccusationsRef.current = gameState.falseAccusations ?? 0;
       prevDuelAccusationsCountRef.current = gameState.duelAccusations?.length ?? 0;
       prevSpyCaptureLogLengthRef.current = gameState.lastSpyCapture?.logLength ?? 0;
@@ -105,6 +108,7 @@ export function useSuspenseClimax({
           gameState,
           prevArrestedIds: prevArrestedIdsRef.current,
           prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
+          prevDeadIds: prevDeadIdsRef.current,
           prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
         },
         g
@@ -115,6 +119,7 @@ export function useSuspenseClimax({
           gameState,
           prevUnmaskedSpyIds: prevUnmaskedSpyIdsRef.current,
           prevExoneratedIds: prevExoneratedIdsRef.current,
+          prevDeadIds: prevDeadIdsRef.current,
           prevFalseAccusations: prevFalseAccusationsRef.current,
           prevDuelAccusationsCount: prevDuelAccusationsCountRef.current,
           prevSpyCaptureLogLength: prevSpyCaptureLogLengthRef.current,
@@ -127,21 +132,24 @@ export function useSuspenseClimax({
 
     if (!climax) return;
 
+    const buildupMs = climax.buildupMs ?? SUSPENSE_BUILDUP_MS;
+    const durationMs = climax.durationMs ?? TV_SUSPENSE_CLIMAX_MS;
+
     clearTimers();
     setSuspenseClimax(climax);
     triggerClimaxVibration();
-    soundManager.play('radar', 0.6);
+    soundManager.play('radar', climax.outcome === 'killed' ? 0.45 : 0.6);
 
     const outcomeTone = climax.tone;
     revealSoundTimerRef.current = setTimeout(() => {
       revealSoundTimerRef.current = null;
       soundManager.play(outcomeTone === 'threat' ? 'impact' : 'arrest', 0.75);
-    }, SUSPENSE_BUILDUP_MS);
+    }, buildupMs);
 
     clearTimerRef.current = setTimeout(() => {
       clearTimerRef.current = null;
       setSuspenseClimax(null);
-    }, TV_SUSPENSE_CLIMAX_MS);
+    }, durationMs);
   }, [gameState, g, isPaused, clearTimers, clearSuspenseClimax]);
 
   return {

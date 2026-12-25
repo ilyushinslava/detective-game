@@ -112,13 +112,18 @@ export function maskStateForPlayer(
       copy.detectiveHand = [];
       copy.inspectorChoices = [];
       copy.inspectorTargetId = null;
+      if ((state.disguisedNotification?.targetRole ?? "KILLER") !== "KILLER") {
+        copy.disguisedNotification = null;
+      }
     } else {
       copy.killerSecretId = null;
       copy.duelSecretKillerId = null;
       copy.killerRoleCard = null;
       copy.killerHand = [];
       copy.robberHand = [];
-      copy.disguisedNotification = null;
+      if ((state.disguisedNotification?.targetRole ?? "KILLER") !== "DETECTIVE") {
+        copy.disguisedNotification = null;
+      }
     }
     return copy;
   }
@@ -154,13 +159,18 @@ export function maskStateForPlayer(
     copy.detectiveHand = [];
     copy.inspectorChoices = [];
     copy.inspectorTargetId = null;
+    if ((state.disguisedNotification?.targetRole ?? "KILLER") !== "KILLER") {
+      copy.disguisedNotification = null;
+    }
   } else if (role === "DETECTIVE") {
     copy.killerSecretId = null;
     copy.duelSecretKillerId = null;
     copy.killerRoleCard = null;
     copy.killerHand = [];
     copy.robberHand = [];
-    copy.disguisedNotification = null;
+    if ((state.disguisedNotification?.targetRole ?? "KILLER") !== "DETECTIVE") {
+      copy.disguisedNotification = null;
+    }
   } else {
     // Сторонний наблюдатель / зритель
     copy.detectiveSecretId = null;

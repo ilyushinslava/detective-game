@@ -56,10 +56,10 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
     layout === "grid"
       ? "grid grid-cols-1 gap-1.5 w-full auto-rows-fr items-stretch"
       : totalButtons <= 1
-        ? "grid grid-cols-1 gap-2 w-full auto-rows-fr items-stretch"
+        ? "grid grid-cols-1 gap-1.5 w-full auto-rows-fr items-stretch"
         : totalButtons === 2
-          ? "grid grid-cols-2 gap-2 w-full auto-rows-fr items-stretch"
-          : "grid grid-cols-2 sm:grid-cols-3 gap-2 w-full auto-rows-fr items-stretch";
+          ? "grid grid-cols-2 gap-1.5 w-full auto-rows-fr items-stretch"
+          : "grid grid-cols-2 sm:grid-cols-3 gap-1.5 w-full auto-rows-fr items-stretch";
 
   const getColSpan = (index: number) => {
     if (totalButtons <= 2 || layout === "grid") return "";
@@ -118,7 +118,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={action.onClick}
             disabled={action.disabled}
             title={resolvedDisabledReason}
-            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[44px] sm:h-[48px] min-w-0 px-2 py-0.5 ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation enabled:active:scale-[0.98] disabled:cursor-not-allowed rounded-neo-control ${colorClasses} ${getColSpan(idx)}`}
           >
             {(action.id === "kill_basic" || action.id === "capture_spy") && (
               <ActionIcons.Kill className="w-4 h-4 md:w-5 md:h-5 shrink-0" />
@@ -162,7 +162,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={() => setIsHandSheetOpen(true)}
             disabled={isDossierDisabled}
             title={dossierDisabledReason}
-            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[44px] sm:h-[48px] min-w-0 px-2 py-0.5 neo-button-primary enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} flex items-center justify-center gap-1.5 cursor-pointer select-none touch-manipulation disabled:cursor-not-allowed ${getColSpan(idx)}`}
           >
             <Icons.EvidenceCards className="w-4 h-4 md:w-5 md:h-5 text-blue-200 shrink-0" />
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
@@ -190,7 +190,7 @@ export const GameActionButtons: React.FC<GameActionButtonsProps> = ({
             onClick={cleanupAction.onClick}
             disabled={cleanupAction.disabled}
             title={cleanupDisabledReason}
-            className={`neo-control w-full h-[54px] sm:h-[58px] min-w-0 px-2 py-1 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${getColSpan(idx)}`}
+            className={`neo-control w-full h-[44px] sm:h-[48px] min-w-0 px-2 py-0.5 neo-button-danger enabled:active:scale-[0.98] rounded-neo-control ${ACTION_BTN_TYPOGRAPHY} cursor-pointer disabled:cursor-not-allowed flex items-center justify-center gap-1.5 select-none touch-manipulation ${getColSpan(idx)}`}
           >
             <ActionIcons.Cleanup className="w-4 h-4 md:w-5 md:h-5 text-rose-200 shrink-0" />
             <span className="min-w-0 max-w-full flex flex-col items-center justify-center leading-tight">
@@ -321,7 +321,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
   return (
     <footer
       data-testid="unified-action-console"
-      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t rounded-t-neo-panel bg-background-surface/95 shadow-neo-panel px-2 pt-1.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] sm:pb-[max(0.75rem,env(safe-area-inset-bottom))] z-header transition-colors select-none ${
+      className={`match-actions landscape:hidden w-full shrink-0 flex flex-col justify-center border-t rounded-t-neo-panel bg-background-surface/95 shadow-neo-panel px-1.5 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] sm:pb-[max(0.5rem,env(safe-area-inset-bottom))] z-header transition-colors select-none ${
         isWaiting
           ? "border-border-subtle"
           : isDetectiveView
@@ -331,11 +331,11 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
     >
       <div className="w-full max-w-md mx-auto flex flex-col">
         {roleSection && (
-          <div className="relative w-full pb-1.5 mb-1.5 border-b border-white/[0.08]">
+          <div className="relative w-full pb-1 mb-1 border-b border-white/[0.08]">
             {roleSection}
           </div>
         )}
-        <div className="flex items-center justify-between gap-2 px-0.5 mb-1 h-7 overflow-hidden shrink-0 text-[11px] leading-tight">
+        <div className="flex items-center justify-between gap-2 px-0.5 mb-1 h-5 overflow-hidden shrink-0 text-[11px] leading-tight">
           {isWaiting && (
             <span className="inline-flex items-center gap-1.5 font-display font-bold uppercase tracking-wider shrink-0 text-zinc-400">
               <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full shrink-0 bg-zinc-500" />
@@ -346,7 +346,7 @@ export const GameActionDock: React.FC<GameActionDockProps> = ({
             {actionHint}
           </span>
         </div>
-        <div className={`h-[116px] sm:h-[124px] shrink-0 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
+        <div className={`h-[94px] sm:h-[104px] shrink-0 flex flex-col justify-center min-w-0 transition-opacity ${isWaiting ? "opacity-65" : "opacity-100"}`}>
           <GameActionButtons
             gameState={gameState}
             targetActions={targetActions}

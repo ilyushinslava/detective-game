@@ -8,12 +8,20 @@ export const TV_SUSPENSE_CLIMAX_MS = 1650;
 /** Фаза нагнетания (прожектор и пульсация прицела) до удара штампа исхода. */
 export const SUSPENSE_BUILDUP_MS = 750;
 
+/** Короткая фаза наведения для кинематографики убийства без затяжки. */
+export const KILL_SUSPENSE_BUILDUP_MS = 380;
+
+/** Общая длительность кинематографики убийства (прицел + удар штампа «УБИТ»). */
+export const KILL_SUSPENSE_CLIMAX_MS = 1250;
+
 export interface SuspenseClimaxState {
   targetId: string;
   targetName?: string;
   stampText: string;
   tone: 'law' | 'threat';
-  outcome?: 'caught' | 'exposed' | 'alibi';
+  outcome?: 'caught' | 'exposed' | 'alibi' | 'killed';
+  buildupMs?: number;
+  durationMs?: number;
 }
 
 export function isReducedMotionPreferred(): boolean {
@@ -70,6 +78,15 @@ export function collectExoneratedIds(gameState: GameState | null | undefined): S
   return ids;
 }
 
+export function collectDeadIds(gameState: GameState | null | undefined): Set<string> {
+  const ids = new Set<string>();
+  const flat = (gameState?.board || []).flat();
+  for (const c of flat) {
+    if (c && !c.isAlive && c.unmaskedSpyIndex === undefined) ids.add(c.id);
+  }
+  return ids;
+}
+
 /**
  * Определяет промежуточное ключевое обвинение/разоблачение во время активного матча
  * (промах ареста → АЛИБИ, разоблачение шпиона → РАСКРЫТ, дуэльное обвинение).
@@ -78,6 +95,7 @@ export function resolveMidGameAccusationSuspense(params: {
   gameState: GameState | null | undefined;
   prevUnmaskedSpyIds: Set<string>;
   prevExoneratedIds: Set<string>;
+  prevDeadIds?: Set<string>;
   prevFalseAccusations: number;
   prevDuelAccusationsCount: number;
   prevSpyCaptureLogLength?: number;
@@ -86,6 +104,7 @@ export function resolveMidGameAccusationSuspense(params: {
     gameState,
     prevUnmaskedSpyIds,
     prevExoneratedIds,
+    prevDeadIds,
     prevFalseAccusations,
     prevDuelAccusationsCount,
     prevSpyCaptureLogLength = 0,
@@ -160,6 +179,24 @@ export function resolveMidGameAccusationSuspense(params: {
     };
   }
 
+  // 5. Ликвидация персонажа во время партии (убийство маньяком)
+  if (prevDeadIds) {
+    const newlyKilled = flatCards.find(
+      (c) => !c.isAlive && c.unmaskedSpyIndex === undefined && !prevDeadIds.has(c.id)
+    );
+    if (newlyKilled) {
+      return {
+        targetId: newlyKilled.id,
+        targetName: newlyKilled.name,
+        stampText: g.killed,
+        tone: 'threat',
+        outcome: 'killed',
+        buildupMs: KILL_SUSPENSE_BUILDUP_MS,
+        durationMs: KILL_SUSPENSE_CLIMAX_MS,
+      };
+    }
+  }
+
   return null;
 }
 
@@ -172,6 +209,7 @@ export function resolveAccusationSuspenseClimax(params: {
   gameState: GameState | null | undefined;
   prevArrestedIds: Set<string>;
   prevUnmaskedSpyIds: Set<string>;
+  prevDeadIds?: Set<string>;
   prevDuelAccusationsCount: number;
   recentAction?: RecentAccusationAction | null;
   now?: number;
@@ -180,6 +218,7 @@ export function resolveAccusationSuspenseClimax(params: {
     gameState,
     prevArrestedIds,
     prevUnmaskedSpyIds,
+    prevDeadIds,
     prevDuelAccusationsCount,
     recentAction = null,
     now = Date.now(),
@@ -236,6 +275,24 @@ export function resolveAccusationSuspenseClimax(params: {
       tone: 'threat',
       outcome: 'exposed',
     };
+  }
+
+  // 3б. Финальная ликвидация (4-я жертва или убийство Оперативника без запасных карт)
+  if (prevDeadIds && gameState.winner === 'KILLER') {
+    const newlyKilled = flatCards.find(
+      (c) => !c.isAlive && c.unmaskedSpyIndex === undefined && !prevDeadIds.has(c.id)
+    );
+    if (newlyKilled) {
+      return {
+        targetId: newlyKilled.id,
+        targetName: newlyKilled.name,
+        stampText: g.killed,
+        tone: 'threat',
+        outcome: 'killed',
+        buildupMs: KILL_SUSPENSE_BUILDUP_MS,
+        durationMs: KILL_SUSPENSE_CLIMAX_MS,
+      };
+    }
   }
 
   // 4. Недавнее сетевое действие обвинения/задержания/раскрытия

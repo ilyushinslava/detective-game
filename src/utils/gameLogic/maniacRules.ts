@@ -85,6 +85,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
 
   let newDetectiveHand = [...state.detectiveHand];
   let newDetectiveSecretId = state.detectiveSecretId;
+  let detectiveIdentityChanged = false;
   let winner: Role | null = null;
 
   if (state.mode === "MANIAC_VS_OPERATIVE") {
@@ -95,6 +96,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
       const validIndex = newDetectiveHand.findIndex((id) => isValidIdentityCard(newBoard, id));
       if (validIndex !== -1) {
         newDetectiveSecretId = newDetectiveHand.splice(validIndex, 1)[0];
+        detectiveIdentityChanged = true;
       } else {
         winner = "KILLER";
       }
@@ -145,7 +147,10 @@ export function killCharacter(state: GameState, targetId: string): GameState {
     blockedShift: null,
     lastInterrogation,
     interrogationRadar,
-    disguisedNotification: null,
+    disguisedNotification:
+      detectiveIdentityChanged && !winner
+        ? { roleName: "Оперативник", newSecretId: newDetectiveSecretId, targetRole: "DETECTIVE" }
+        : null,
     log: [
       ...state.log,
       `Ликвидация: персонаж ${killedName} устранен.${

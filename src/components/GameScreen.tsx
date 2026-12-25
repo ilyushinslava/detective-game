@@ -296,7 +296,27 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
     setSelectedId,
   ]);
 
-  const isCurtainVisible = Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive);
+  const hasPendingDisguiseReveal = Boolean(
+    !gameState.winner &&
+      gameState.disguisedNotification &&
+      (gameState.opponent === "PVP" ||
+        gameState.playerRole === (gameState.disguisedNotification.targetRole ?? "KILLER"))
+  );
+  const mySpyIdForReveal =
+    gameState.opponent === "ONLINE"
+      ? gameState.spies?.[gameState.mySpyIndex ?? gameState.spies.findIndex((s) => s.secretId)]?.id
+      : undefined;
+  const hasPendingSpyReveal = Boolean(
+    !gameState.winner &&
+      gameState.justCaughtSpyId &&
+      gameState.spies?.find((s) => s.id === gameState.justCaughtSpyId)?.isAI === false &&
+      (gameState.opponent !== "ONLINE" || gameState.justCaughtSpyId === mySpyIdForReveal)
+  );
+  const isCurtainVisible =
+    Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive) &&
+    !suspenseClimax &&
+    !hasPendingDisguiseReveal &&
+    !hasPendingSpyReveal;
 
   const isRoleHiddenBehindHold =
     !isCurtainVisible &&
@@ -389,7 +409,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
       />
 
       {/* Игровое поле и панели */}
-      <div className="match-body flex-1 min-h-0 min-w-0 w-full flex flex-col landscape:flex-row items-center justify-between gap-1 sm:gap-3 lg:gap-6 px-0.5 sm:px-2 landscape:px-4 md:landscape:px-6 py-0.5 sm:py-1 landscape:py-2 overflow-hidden">
+      <div className="match-body flex-1 min-h-0 min-w-0 w-full flex flex-col landscape:flex-row items-center justify-between gap-0.5 sm:gap-2 lg:gap-4 px-0 sm:px-1.5 landscape:px-3 md:landscape:px-5 py-0 sm:py-0.5 landscape:py-1 overflow-hidden">
         {/* Левая / центральная зона: Игровое поле на всю доступную высоту */}
         <main className="flex-1 min-h-0 min-w-0 w-full h-full flex flex-col items-center justify-center relative antialiased p-0 overflow-hidden">
           <div className={gameState.mode === "LINE_UP" ? "w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full flex items-center justify-center relative antialiased" : "match-board-slot flex h-full w-full items-center justify-center"}>
@@ -459,10 +479,10 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
         </main>
 
         {/* Правая колонка на ПК (десктоп / landscape): единый сайдбар на всю высоту */}
-        <aside className="match-sidebar hidden landscape:flex w-72 lg:w-80 h-full shrink-0 flex-col gap-3 py-0.5 overflow-hidden z-20">
+        <aside className="match-sidebar hidden landscape:flex w-64 lg:w-72 h-full shrink-0 flex-col gap-2 py-0.5 overflow-hidden z-20">
           {/* 1. Объединённый модуль роли и действий */}
           <div
-            className={`shrink-0 w-full neo-card rounded-neo-panel p-2 flex flex-col gap-2 border ${
+            className={`shrink-0 w-full neo-card rounded-neo-panel p-1.5 flex flex-col gap-1.5 border ${
               !isHumanTurn && !gameState.winner
                 ? "border-border-subtle"
                 : isDetectiveView
@@ -496,7 +516,7 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
               isKillerTurn={isKillerTurn}
               isDetectiveTurn={isDetectiveTurn}
             />
-            <div className="w-full pt-2 border-t border-white/[0.08]">
+            <div className="w-full pt-1.5 border-t border-white/[0.08]">
               <GameActionButtons
                 gameState={gameState}
                 targetActions={targetActions}
@@ -602,8 +622,8 @@ export const GameScreen: React.FC<GameScreenProps> = memo(({
 
       {/* Шторка приватности для Pass & Play */}
       <BlindfoldCurtain
-        isOpen={Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive)}
-        isActive={Boolean(isCurtainActive ?? gameState.isPrivacyScreenActive)}
+        isOpen={isCurtainVisible}
+        isActive={isCurtainVisible}
         nextPlayerName={nextPlayerName || currentRoleName}
         gameState={gameState}
         onDismiss={onConfirmTurnReady}

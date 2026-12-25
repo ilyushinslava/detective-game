@@ -22,9 +22,9 @@ export interface GameTopHeaderProps {
   isOpponentConnected?: boolean;
 }
 
-const headerTarget = "flex min-w-11 min-h-[44px] h-11 shrink-0 items-center justify-center rounded-neo-control touch-manipulation cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70";
+const headerTarget = "flex min-w-9 min-h-[36px] h-9 sm:min-w-10 sm:min-h-[40px] sm:h-10 shrink-0 items-center justify-center rounded-neo-control touch-manipulation cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70";
 const headerFace = "relative flex items-center justify-center rounded-neo-control neo-card-interactive border-t-white/25 shadow-md text-xs font-bold hover:text-white";
-const iconFace = `${headerFace} w-9 h-9 sm:w-11 sm:h-11 md:text-sm text-zinc-300`;
+const iconFace = `${headerFace} w-8 h-8 sm:w-9 sm:h-9 md:w-10 md:h-10 md:text-sm text-zinc-300`;
 
 export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
   gameState,
@@ -59,7 +59,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
       : null;
 
   return (
-    <header className="match-header relative w-full px-1.5 sm:px-3 md:px-6 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 sm:pt-[max(0.75rem,env(safe-area-inset-top))] sm:pb-2 md:pb-3 border-b border-border-subtle bg-background-surface/95 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-x-1 gap-y-0.5 sm:gap-2">
+    <header className="match-header relative w-full px-1.5 sm:px-3 md:px-5 pt-[max(0.125rem,env(safe-area-inset-top))] pb-0.5 sm:pt-[max(0.375rem,env(safe-area-inset-top))] sm:pb-1.5 md:pb-2 border-b border-border-subtle bg-background-surface/95 grid grid-cols-[minmax(0,1fr)_auto] sm:grid-cols-[minmax(0,1fr)_minmax(0,auto)_minmax(0,1fr)] md:grid-cols-[minmax(11rem,1fr)_minmax(0,auto)_minmax(11rem,1fr)] items-center z-header shrink-0 shadow-lg gap-x-1 gap-y-0.5 sm:gap-1.5">
       <div className="flex items-center gap-0 sm:gap-1.5 md:gap-2 shrink-0 z-10">
         <button
           type="button"
@@ -131,7 +131,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
                   : "border-blue-500/35 bg-blue-950/20"
               }`}
             >
-              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-3 py-1 sm:py-1.5 min-w-0 flex-1">
+              <div className="flex items-center gap-1.5 sm:gap-2 px-2 sm:px-2.5 py-0.5 sm:py-1 min-w-0 flex-1">
                 {isOnline && (
                   <span
                     role="img"
@@ -242,7 +242,7 @@ export const GameTopHeader: React.FC<GameTopHeaderProps> = ({
           aria-label={g.restartMatch}
           title={g.restartMatch}
         >
-          <span className={`${headerFace} h-9 min-w-9 sm:h-11 sm:min-w-11 px-2 sm:px-3 text-zinc-200 uppercase tracking-wider gap-1.5`}>
+          <span className={`${headerFace} h-8 min-w-8 sm:h-9 sm:min-w-9 md:h-10 md:min-w-10 px-2 sm:px-2.5 text-zinc-200 uppercase tracking-wider gap-1.5`}>
             <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" className="w-3.5 h-3.5">
               <path d="M3 12a9 9 0 1 0 9-9 9.75 9.75 0 0 0-6.74 2.74L3 8" />
               <path d="M3 3v5h5" />

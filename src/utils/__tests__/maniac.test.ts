@@ -157,4 +157,26 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
     expect(nextState.currentTurn).toBe("KILLER");
     expect(nextState.log[nextState.log.length - 1]).toContain("Ошибка следствия");
   });
+
+  it("Ликвидация Оперативника при наличии карты прикрытия выставляет disguisedNotification для DETECTIVE", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "AI", "DETECTIVE");
+    const targetDetectiveId = state.detectiveSecretId;
+    const backupCardId = state.board
+      .flat()
+      .find((c) => c.isAlive && !c.isExonerated && c.id !== targetDetectiveId && c.id !== state.killerSecretId)!.id;
+    state.detectiveHand = [backupCardId];
+    state.killerSecretId = getAdjacentCharacters(state.board, targetDetectiveId).find(
+      (c) => c.id !== backupCardId
+    )!.id;
+
+    const nextState = killCharacter(state, targetDetectiveId);
+
+    expect(nextState.winner).toBeNull();
+    expect(nextState.detectiveSecretId).toBe(backupCardId);
+    expect(nextState.disguisedNotification).toEqual({
+      roleName: "Оперативник",
+      newSecretId: backupCardId,
+      targetRole: "DETECTIVE",
+    });
+  });
 });

@@ -8,7 +8,11 @@ import { InspectorChoiceModal } from "./InspectorChoiceModal";
 import { partyService } from "../utils/partyPeer";
 import { TIMINGS } from "../constants/gameRules";
 import { getKillerRoleName, getDetectiveRoleName } from "../constants/gameMeta";
-import { TV_SUSPENSE_CLIMAX_MS, isReducedMotionPreferred } from "../utils/tvDramaturgy";
+import {
+  KILL_SUSPENSE_CLIMAX_MS,
+  TV_SUSPENSE_CLIMAX_MS,
+  isReducedMotionPreferred,
+} from "../utils/tvDramaturgy";
 
 export interface GameLifecycleModalsProps {
   gameState: GameState;
@@ -78,6 +82,62 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
   const secondSpy = gameState.opponent === "PVP" ? gameState.spies?.[1] : undefined;
   const [showGameOverModal, setShowGameOverModal] = React.useState(false);
 
+  const disguiseTargetRole = gameState.disguisedNotification?.targetRole ?? "KILLER";
+  const shouldShowSpyIdentityModal = Boolean(
+    gameState.justCaughtSpyId &&
+      !gameState.winner &&
+      !isLobbyOpen &&
+      gameState.spies?.find((s) => s.id === gameState.justCaughtSpyId)?.isAI === false &&
+      (gameState.opponent !== "ONLINE" || gameState.justCaughtSpyId === firstSpy?.id)
+  );
+  const shouldShowDisguiseModal = Boolean(
+    gameState.disguisedNotification &&
+      !gameState.winner &&
+      !isLobbyOpen &&
+      (gameState.opponent === "PVP" || gameState.playerRole === disguiseTargetRole)
+  );
+
+  // Сначала даём доиграть короткую кинематографику события (разоблачение / убийство),
+  // и только после неё показываем окно новой личности, чтобы оверлеи не конфликтовали.
+  const [isSpyRevealReady, setIsSpyRevealReady] = React.useState(false);
+  React.useEffect(() => {
+    if (!shouldShowSpyIdentityModal) {
+      setIsSpyRevealReady(false);
+      return;
+    }
+    if (isReducedMotionPreferred()) {
+      setIsSpyRevealReady(true);
+      return;
+    }
+    setIsSpyRevealReady(false);
+    const timer = setTimeout(() => {
+      setIsSpyRevealReady(true);
+    }, TV_SUSPENSE_CLIMAX_MS);
+    return () => clearTimeout(timer);
+  }, [shouldShowSpyIdentityModal, gameState.justCaughtSpyId]);
+
+  const [isDisguiseRevealReady, setIsDisguiseRevealReady] = React.useState(false);
+  const needsKillSuspenseBeforeDisguise = disguiseTargetRole === "DETECTIVE";
+  React.useEffect(() => {
+    if (!shouldShowDisguiseModal) {
+      setIsDisguiseRevealReady(false);
+      return;
+    }
+    if (!needsKillSuspenseBeforeDisguise || isReducedMotionPreferred()) {
+      setIsDisguiseRevealReady(true);
+      return;
+    }
+    setIsDisguiseRevealReady(false);
+    const timer = setTimeout(() => {
+      setIsDisguiseRevealReady(true);
+    }, KILL_SUSPENSE_CLIMAX_MS);
+    return () => clearTimeout(timer);
+  }, [
+    shouldShowDisguiseModal,
+    needsKillSuspenseBeforeDisguise,
+    gameState.disguisedNotification?.newSecretId,
+  ]);
+
   React.useEffect(() => {
     if (gameState.winner) {
       if (isReducedMotionPreferred()) {
@@ -146,11 +206,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
         onSelectId={setSelectedInspectorChoiceId}
       />
 
-      {gameState.justCaughtSpyId &&
-        !gameState.winner &&
-        !isLobbyOpen &&
-        gameState.spies?.find((s) => s.id === gameState.justCaughtSpyId)?.isAI === false &&
-        (gameState.opponent !== "ONLINE" || gameState.justCaughtSpyId === firstSpy?.id) && (
+      {shouldShowSpyIdentityModal && isSpyRevealReady && (
           <IdentityRevealModal
             isOpen={true}
             badge={g.agentExposed}
@@ -161,23 +217,42 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
             isPvpPassPhase={!isRevealConfirmed && gameState.opponent === "PVP"}
             targetPlayerName={gameState.spies?.find(s => s.id === gameState.justCaughtSpyId)?.name}
             onConfirmPvpPass={() => setIsRevealConfirmed(true)}
-            onAcceptIdentity={() => { setIsRevealConfirmed(false); setGameState((prev) => ({ ...prev, justCaughtSpyId: undefined })); }}
+            onAcceptIdentity={() => {
+              setIsRevealConfirmed(false);
+              setGameState((prev) => {
+                const isNextTurnForCaughtSpy =
+                  prev.opponent === "PVP" &&
+                  prev.spies?.[prev.activeSpyIndex ?? 0]?.id === prev.justCaughtSpyId;
+                return {
+                  ...prev,
+                  justCaughtSpyId: undefined,
+                  ...(isNextTurnForCaughtSpy
+                    ? { isPrivacyScreenActive: false, isHotseatCoverOpen: false }
+                    : {}),
+                };
+              });
+            }}
             onPreviewCard={(character) => { const image = characterImages[`./assets/characters/${character.id}.webp`]?.default; if (image) setFullscreenImage({ url: image, name: character.name, id: character.id }); }}
           />
         )}
 
-      {gameState.disguisedNotification &&
-        !gameState.winner &&
-        !isLobbyOpen &&
-        (gameState.opponent !== "ONLINE" || gameState.playerRole === "KILLER") && (
+      {shouldShowDisguiseModal && isDisguiseRevealReady && gameState.disguisedNotification && (
           <IdentityRevealModal
             isOpen={true}
             badge={g.identityChanged}
-            badgeColor={gameState.mode === "THIEF_HUNT" ? "blue" : "red"}
+            badgeColor={
+              disguiseTargetRole === "DETECTIVE" || gameState.mode === "THIEF_HUNT"
+                ? "blue"
+                : "red"
+            }
             title={g.yourNewIdentity}
             character={allChars.find(c => c.id === gameState.disguisedNotification?.newSecretId) ?? null}
             characterImage={(() => { const character = allChars.find(c => c.id === gameState.disguisedNotification?.newSecretId); return character ? characterImages[`./assets/characters/${character.id}.webp`]?.default ?? null : null; })()}
-            isPvpPassPhase={!isRevealConfirmed && gameState.opponent === "PVP"}
+            isPvpPassPhase={
+              !isRevealConfirmed &&
+              gameState.opponent === "PVP" &&
+              disguiseTargetRole === "DETECTIVE"
+            }
             targetPlayerName={gameState.disguisedNotification.roleName}
             onConfirmPvpPass={() => setIsRevealConfirmed(true)}
             onAcceptIdentity={() => {
@@ -188,7 +263,18 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
                   senderId: "local",
                 } as any);
               }
-              setGameState((prev) => ({ ...prev, disguisedNotification: null }));
+              setGameState((prev) => {
+                const targetRole = prev.disguisedNotification?.targetRole ?? "KILLER";
+                const clearCurtain =
+                  prev.opponent === "PVP" && prev.currentTurn === targetRole;
+                return {
+                  ...prev,
+                  disguisedNotification: null,
+                  ...(clearCurtain
+                    ? { isPrivacyScreenActive: false, isHotseatCoverOpen: false }
+                    : {}),
+                };
+              });
             }}
             onPreviewCard={(character) => { const image = characterImages[`./assets/characters/${character.id}.webp`]?.default; if (image) setFullscreenImage({ url: image, name: character.name, id: character.id }); }}
           />

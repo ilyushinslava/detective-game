@@ -141,15 +141,19 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
     onPeekDetectiveEnd?.();
   };
 
+  const isCompactInlineSingle = embedded && singleCard;
+
   return (
     <div className={containerClass}>
       {showKillerCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-colors duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex ${
+            isCompactInlineSingle ? "flex-row items-center justify-between gap-2 px-1 py-0.5" : "flex-col justify-between"
+          } transition-colors duration-200 ${
             embedded
               ? singleCard
-                ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"
-                : `p-1.5 gap-1.5 rounded-neo-control bg-background-panel/70 border ${
+                ? "rounded-neo-control bg-transparent border border-transparent"
+                : `p-1 gap-1 rounded-neo-control bg-background-panel/70 border ${
                     isKillerActive
                       ? "border-rose-500/60"
                       : isKillerCardMyTurn
@@ -184,67 +188,117 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           )}
 
           <div
-            className="match-role-details relative z-10 flex flex-col gap-1.5 w-full transition-transform duration-300"
+            className={`match-role-details relative z-10 flex ${
+              isCompactInlineSingle ? "flex-row items-center gap-2 min-w-0 flex-1" : "flex-col gap-1 w-full"
+            } transition-transform duration-300`}
             style={{
               transform: isKillerActive ? "rotateX(0deg) translateZ(4px)" : "rotateX(0deg)",
             }}
           >
-            <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
-              <span className="text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm">
-                {role1Name === g.operative ? g.op : role1Name}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
-                  isKillerActive
-                    ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
-                    : isKillerCardMyTurn
-                      ? "text-rose-100 bg-rose-950/90 border-rose-500/60 font-bold"
-                      : isKillerCardWaiting
-                        ? "text-zinc-400 bg-background-main/80 border-white/10"
-                        : "text-zinc-300 bg-background-main/80 border-white/10"
-                }`}
-              >
-                {!isKillerActive && isKillerCardMyTurn && !embedded && (
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+            {isCompactInlineSingle ? (
+              <>
+                {isKillerActive && killerPortrait ? (
+                  <img
+                    src={killerPortrait}
+                    alt=""
+                    className="w-8 h-9 rounded-lg object-cover object-top border border-rose-400/50 shadow-md shrink-0"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="w-8 h-9 rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5">
+                      <rect x="4" y="11" width="16" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                  </div>
                 )}
-                {isKillerActive
-                  ? g.revealed
-                  : isKillerCardMyTurn && !embedded
-                    ? g.yourTurn
-                    : isKillerCardWaiting
-                      ? g.waiting
-                      : singleCard && !embedded
-                        ? g.topSecret
-                        : g.secret}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 min-w-0 w-full">
-              {isKillerActive && killerPortrait ? (
-                <img
-                  src={killerPortrait}
-                  alt=""
-                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg object-cover object-top border border-rose-400/50 shadow-md shrink-0"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
-                    <rect x="4" y="11" width="16" height="10" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
+                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5 match-role-caption min-w-0">
+                    <span className="text-[11px] font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-1.5 py-px rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm">
+                      {role1Name === g.operative ? g.op : role1Name}
+                    </span>
+                    <span
+                      className={`inline-flex items-center text-[11px] font-mono uppercase tracking-wider px-1.5 py-px rounded-neo-badge border ${
+                        isKillerActive
+                          ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
+                          : isKillerCardWaiting
+                            ? "text-zinc-400 bg-background-main/80 border-white/10"
+                            : "text-zinc-300 bg-background-main/80 border-white/10"
+                      }`}
+                    >
+                      {isKillerActive ? g.revealed : isKillerCardWaiting ? g.waiting : g.secret}
+                    </span>
+                  </div>
+                  <div
+                    title={displayedKillerName}
+                    className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0"
+                  >
+                    {displayedKillerName}
+                  </div>
                 </div>
-              )}
+              </>
+            ) : (
+              <>
+                <div className={`flex items-center justify-between gap-1 match-role-caption w-full ${embedded ? "min-h-0" : "min-h-[24px]"}`}>
+                  <span className="text-[11px] sm:text-xs font-display font-bold text-rose-100 uppercase bg-rose-950/90 border border-rose-500/50 border-t-rose-400/70 px-1.5 sm:px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm">
+                    {role1Name === g.operative ? g.op : role1Name}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
+                      isKillerActive
+                        ? "text-rose-200 bg-rose-950/80 border-rose-500/40"
+                        : isKillerCardMyTurn
+                          ? "text-rose-100 bg-rose-950/90 border-rose-500/60 font-bold"
+                          : isKillerCardWaiting
+                            ? "text-zinc-400 bg-background-main/80 border-white/10"
+                            : "text-zinc-300 bg-background-main/80 border-white/10"
+                    }`}
+                  >
+                    {!isKillerActive && isKillerCardMyTurn && !embedded && (
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-rose-400 shrink-0" />
+                    )}
+                    {isKillerActive
+                      ? g.revealed
+                      : isKillerCardMyTurn && !embedded
+                        ? g.yourTurn
+                        : isKillerCardWaiting
+                          ? g.waiting
+                          : singleCard && !embedded
+                            ? g.topSecret
+                            : g.secret}
+                  </span>
+                </div>
 
-              <div
-                title={displayedKillerName}
-                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 min-h-[2.25rem] flex items-center"
-              >
-                {displayedKillerName}
-              </div>
-            </div>
+                <div className="flex items-center gap-2 min-w-0 w-full">
+                  {isKillerActive && killerPortrait ? (
+                    <img
+                      src={killerPortrait}
+                      alt=""
+                      className={`${embedded ? "w-6 h-7" : "w-8 h-9 md:w-10 md:h-11"} rounded-lg object-cover object-top border border-rose-400/50 shadow-md shrink-0`}
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className={`${embedded ? "w-6 h-7" : "w-8 h-9 md:w-10 md:h-11"} rounded-lg bg-black/65 border border-rose-500/30 flex items-center justify-center text-rose-400/90 shrink-0 shadow-inner`}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
+                        <rect x="4" y="11" width="16" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                      </svg>
+                    </div>
+                  )}
+
+                  <div
+                    title={displayedKillerName}
+                    className={`text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 ${embedded ? "min-h-[1.5rem]" : "min-h-[2.25rem]"} flex items-center`}
+                  >
+                    {displayedKillerName}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <button
@@ -256,7 +310,13 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekKiller}
-            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
+            className={`relative z-10 ${
+              isCompactInlineSingle
+                ? "shrink-0 min-h-[38px] h-9 px-3 py-1"
+                : embedded
+                  ? "w-full min-h-[36px] h-9 px-2 py-1"
+                  : "w-full min-h-11 px-2.5 py-1.5"
+            } rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
               !canPeekKiller
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isKillerActive
@@ -287,11 +347,13 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
 
       {showDetectiveCard && (
         <div
-          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex flex-col justify-between transition-colors duration-200 ${
+          className={`match-role-panel role-flip-scene relative overflow-hidden min-w-0 flex-1 flex ${
+            isCompactInlineSingle ? "flex-row items-center justify-between gap-2 px-1 py-0.5" : "flex-col justify-between"
+          } transition-colors duration-200 ${
             embedded
               ? singleCard
-                ? "p-1 sm:p-1.5 gap-1.5 rounded-neo-control bg-transparent border border-transparent"
-                : `p-1.5 gap-1.5 rounded-neo-control bg-background-panel/70 border ${
+                ? "rounded-neo-control bg-transparent border border-transparent"
+                : `p-1 gap-1 rounded-neo-control bg-background-panel/70 border ${
                     isDetectiveActive
                       ? "border-blue-500/60"
                       : isDetectiveCardMyTurn
@@ -326,67 +388,117 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
           )}
 
           <div
-            className="match-role-details relative z-10 flex flex-col gap-1.5 w-full transition-transform duration-300"
+            className={`match-role-details relative z-10 flex ${
+              isCompactInlineSingle ? "flex-row items-center gap-2 min-w-0 flex-1" : "flex-col gap-1 w-full"
+            } transition-transform duration-300`}
             style={{
               transform: isDetectiveActive ? "rotateX(0deg) translateZ(4px)" : "rotateX(0deg)",
             }}
           >
-            <div className="flex items-center justify-between gap-1.5 match-role-caption w-full min-h-[24px]">
-              <span className="text-xs font-display font-bold uppercase px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
-                {role2Name === g.operative ? g.op : role2Name}
-              </span>
-              <span
-                className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
-                  isDetectiveActive
-                    ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
-                    : isDetectiveCardMyTurn
-                      ? "text-blue-100 bg-blue-950/90 border-blue-500/60 font-bold"
-                      : isDetectiveCardWaiting
-                        ? "text-zinc-400 bg-background-main/80 border-white/10"
-                        : "text-zinc-300 bg-background-main/80 border-white/10"
-                }`}
-              >
-                {!isDetectiveActive && isDetectiveCardMyTurn && !embedded && (
-                  <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
+            {isCompactInlineSingle ? (
+              <>
+                {isDetectiveActive && detectivePortrait ? (
+                  <img
+                    src={detectivePortrait}
+                    alt=""
+                    className="w-8 h-9 rounded-lg object-cover object-top border border-blue-400/50 shadow-md shrink-0"
+                  />
+                ) : (
+                  <div
+                    aria-hidden="true"
+                    className="w-8 h-9 rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5">
+                      <rect x="4" y="11" width="16" height="10" rx="2" />
+                      <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                    </svg>
+                  </div>
                 )}
-                {isDetectiveActive
-                  ? g.revealed
-                  : isDetectiveCardMyTurn && !embedded
-                    ? g.yourTurn
-                    : isDetectiveCardWaiting
-                      ? g.waiting
-                      : singleCard && !embedded
-                        ? g.topSecret
-                        : g.secret}
-              </span>
-            </div>
-
-            <div className="flex items-center gap-2.5 min-w-0 w-full">
-              {isDetectiveActive && detectivePortrait ? (
-                <img
-                  src={detectivePortrait}
-                  alt=""
-                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg object-cover object-top border border-blue-400/50 shadow-md shrink-0"
-                />
-              ) : (
-                <div
-                  aria-hidden="true"
-                  className="w-8 h-9 md:w-10 md:h-11 rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner"
-                >
-                  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
-                    <rect x="4" y="11" width="16" height="10" rx="2" />
-                    <path d="M8 11V7a4 4 0 0 1 8 0v4" />
-                  </svg>
+                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                  <div className="flex items-center gap-1.5 match-role-caption min-w-0">
+                    <span className="text-[11px] font-display font-bold uppercase px-1.5 py-px rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
+                      {role2Name === g.operative ? g.op : role2Name}
+                    </span>
+                    <span
+                      className={`inline-flex items-center text-[11px] font-mono uppercase tracking-wider px-1.5 py-px rounded-neo-badge border ${
+                        isDetectiveActive
+                          ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
+                          : isDetectiveCardWaiting
+                            ? "text-zinc-400 bg-background-main/80 border-white/10"
+                            : "text-zinc-300 bg-background-main/80 border-white/10"
+                      }`}
+                    >
+                      {isDetectiveActive ? g.revealed : isDetectiveCardWaiting ? g.waiting : g.secret}
+                    </span>
+                  </div>
+                  <div
+                    title={displayedDetectiveName}
+                    className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0"
+                  >
+                    {displayedDetectiveName}
+                  </div>
                 </div>
-              )}
+              </>
+            ) : (
+              <>
+                <div className={`flex items-center justify-between gap-1 match-role-caption w-full ${embedded ? "min-h-0" : "min-h-[24px]"}`}>
+                  <span className="text-[11px] sm:text-xs font-display font-bold uppercase px-1.5 sm:px-2 py-0.5 rounded-neo-badge shrink-0 tracking-wider whitespace-nowrap shadow-sm text-blue-100 bg-blue-950/90 border border-blue-500/50 border-t-blue-400/70">
+                    {role2Name === g.operative ? g.op : role2Name}
+                  </span>
+                  <span
+                    className={`inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-mono uppercase tracking-wider px-1.5 py-0.5 rounded-neo-badge border ${
+                      isDetectiveActive
+                        ? "text-blue-200 bg-blue-950/80 border-blue-500/40"
+                        : isDetectiveCardMyTurn
+                          ? "text-blue-100 bg-blue-950/90 border-blue-500/60 font-bold"
+                          : isDetectiveCardWaiting
+                            ? "text-zinc-400 bg-background-main/80 border-white/10"
+                            : "text-zinc-300 bg-background-main/80 border-white/10"
+                    }`}
+                  >
+                    {!isDetectiveActive && isDetectiveCardMyTurn && !embedded && (
+                      <span aria-hidden="true" className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0" />
+                    )}
+                    {isDetectiveActive
+                      ? g.revealed
+                      : isDetectiveCardMyTurn && !embedded
+                        ? g.yourTurn
+                        : isDetectiveCardWaiting
+                          ? g.waiting
+                          : singleCard && !embedded
+                            ? g.topSecret
+                            : g.secret}
+                  </span>
+                </div>
 
-              <div
-                title={displayedDetectiveName}
-                className="text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 min-h-[2.25rem] flex items-center"
-              >
-                {displayedDetectiveName}
-              </div>
-            </div>
+                <div className="flex items-center gap-2 min-w-0 w-full">
+                  {isDetectiveActive && detectivePortrait ? (
+                    <img
+                      src={detectivePortrait}
+                      alt=""
+                      className={`${embedded ? "w-6 h-7" : "w-8 h-9 md:w-10 md:h-11"} rounded-lg object-cover object-top border border-blue-400/50 shadow-md shrink-0`}
+                    />
+                  ) : (
+                    <div
+                      aria-hidden="true"
+                      className={`${embedded ? "w-6 h-7" : "w-8 h-9 md:w-10 md:h-11"} rounded-lg bg-black/65 border border-blue-500/30 flex items-center justify-center text-blue-400/90 shrink-0 shadow-inner`}
+                    >
+                      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.9" className="w-3.5 h-3.5 md:w-4 md:h-4">
+                        <rect x="4" y="11" width="16" height="10" rx="2" />
+                        <path d="M8 11V7a4 4 0 0 1 8 0v4" />
+                      </svg>
+                    </div>
+                  )}
+
+                  <div
+                    title={displayedDetectiveName}
+                    className={`text-xs sm:text-sm font-bold text-zinc-100 uppercase tracking-wide leading-tight match-role-name whitespace-normal break-words min-w-0 flex-1 ${embedded ? "min-h-[1.5rem]" : "min-h-[2.25rem]"} flex items-center`}
+                  >
+                    {displayedDetectiveName}
+                  </div>
+                </div>
+              </>
+            )}
           </div>
 
           <button
@@ -398,7 +510,13 @@ export const RoleCards: React.FC<RoleCardsProps> = ({
             onClick={(e) => e.preventDefault()}
             onContextMenu={(e) => e.preventDefault()}
             disabled={!canPeekDetective}
-            className={`relative z-10 w-full min-h-11 px-2.5 py-1.5 rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
+            className={`relative z-10 ${
+              isCompactInlineSingle
+                ? "shrink-0 min-h-[38px] h-9 px-3 py-1"
+                : embedded
+                  ? "w-full min-h-[36px] h-9 px-2 py-1"
+                  : "w-full min-h-11 px-2.5 py-1.5"
+            } rounded-neo-control text-xs font-display font-bold uppercase tracking-wider transition flex items-center justify-center gap-1.5 select-none pointer-events-auto touch-manipulation ${
               !canPeekDetective
                 ? "bg-zinc-950/70 text-zinc-500 border border-white/10 cursor-not-allowed opacity-55"
                 : isDetectiveActive

@@ -6,6 +6,8 @@ import { SuspenseOverlay } from '../SuspenseOverlay';
 import { useSuspenseClimax } from '../../../hooks/useSuspenseClimax';
 import { createInitialState } from '../../../utils/gameLogic';
 import {
+  KILL_SUSPENSE_BUILDUP_MS,
+  KILL_SUSPENSE_CLIMAX_MS,
   SUSPENSE_BUILDUP_MS,
   TV_SUSPENSE_CLIMAX_MS,
 } from '../../../utils/tvDramaturgy';
@@ -104,6 +106,42 @@ describe('SuspenseOverlay & useSuspenseClimax', () => {
     const stamp = screen.getByTestId('game-suspense-overlay-stamp');
     expect(stamp.textContent).toBe('АЛИБИ');
     expect(stamp.className).toContain('neo-stamp-band--alibi');
+  });
+
+  it('показывает короткую кинематографику убийства со штампом УБИТ и outcome=killed', () => {
+    vi.useFakeTimers();
+    const initial = createInitialState('MANIAC_VS_OPERATIVE', 'AI', 'DETECTIVE');
+    const targetCard = initial.board.flat().find((c) => c.id !== initial.killerSecretId)!;
+    const { rerender } = render(<SuspenseHarness gameState={initial} />);
+
+    const killedState: GameState = {
+      ...initial,
+      killCount: initial.killCount + 1,
+      board: initial.board.map((row) =>
+        row.map((c) => (c.id === targetCard.id ? { ...c, isAlive: false } : c))
+      ),
+    };
+
+    act(() => {
+      rerender(<SuspenseHarness gameState={killedState} />);
+    });
+
+    const overlay = screen.getByTestId('game-suspense-overlay');
+    expect(overlay.getAttribute('data-suspense-phase')).toBe('buildup');
+    expect(overlay.getAttribute('data-suspense-outcome')).toBe('killed');
+
+    act(() => {
+      vi.advanceTimersByTime(KILL_SUSPENSE_BUILDUP_MS + 20);
+    });
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-phase')).toBe('reveal');
+    const stamp = screen.getByTestId('game-suspense-overlay-stamp');
+    expect(stamp.textContent).toBe('УБИТ');
+    expect(stamp.className).toContain('neo-stamp-band--dead');
+
+    act(() => {
+      vi.advanceTimersByTime(KILL_SUSPENSE_CLIMAX_MS);
+    });
+    expect(screen.queryByTestId('game-suspense-overlay')).toBeNull();
   });
 
   it('мгновенно пропускает саспенс при prefers-reduced-motion: reduce', () => {

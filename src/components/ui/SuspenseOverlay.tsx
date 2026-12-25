@@ -37,15 +37,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
       return;
     }
     setIsRevealed(false);
+    const buildupMs = climax.buildupMs ?? SUSPENSE_BUILDUP_MS;
     const timer = setTimeout(() => {
       setIsRevealed(true);
-    }, SUSPENSE_BUILDUP_MS);
+    }, buildupMs);
     return () => {
       clearTimeout(timer);
     };
   }, [climax, reducedMotion]);
 
   const isAlibiMiss = climax?.outcome === 'alibi' || (climax?.outcome === undefined && climax?.tone === 'law');
+  const isKilled = climax?.outcome === 'killed';
   const isHitStamp = !isAlibiMiss;
 
   if (!climax) return null;
@@ -68,38 +70,57 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
             aria-hidden="true"
             className="absolute inset-0 bg-black/75"
             style={{
-              backgroundImage: isHitStamp
-                ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.30) 0%, rgba(7, 8, 11, 0.88) 62%)'
-                : 'radial-gradient(circle at center, rgba(37, 99, 235, 0.24) 0%, rgba(7, 8, 11, 0.84) 64%)',
+              backgroundImage: isKilled
+                ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.38) 0%, rgba(15, 7, 11, 0.90) 56%, rgba(7, 8, 11, 0.96) 100%)'
+                : isHitStamp
+                  ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.30) 0%, rgba(7, 8, 11, 0.88) 62%)'
+                  : 'radial-gradient(circle at center, rgba(37, 99, 235, 0.24) 0%, rgba(7, 8, 11, 0.84) 64%)',
             }}
           />
 
-          {/* Контрастная вспышка удара только для успешного задержания / разоблачения */}
+          {/* Контрастная вспышка удара только для успешного задержания / разоблачения / убийства */}
           {isRevealed && isHitStamp && !reducedMotion && (
             <motion.div
               aria-hidden="true"
-              initial={{ opacity: 0.45 }}
+              initial={{ opacity: isKilled ? 0.55 : 0.45 }}
               animate={{ opacity: 0 }}
-              transition={{ duration: 0.35, ease: 'easeOut' }}
-              className="absolute inset-0 bg-rose-600/35 pointer-events-none"
+              transition={{ duration: isKilled ? 0.28 : 0.35, ease: 'easeOut' }}
+              className={`absolute inset-0 pointer-events-none ${isKilled ? 'bg-rose-700/45' : 'bg-rose-600/35'}`}
             />
           )}
 
           <div className="relative z-10 flex flex-col items-center text-center gap-4 max-w-[min(100%,18rem)] sm:max-w-sm w-full">
-            <span className="text-xs font-mono uppercase tracking-[0.26em] text-zinc-300 font-bold">
-              {g.confirmFile}
+            <span
+              className={`text-xs font-mono uppercase tracking-[0.26em] font-bold ${
+                isKilled ? 'text-rose-300/95' : 'text-zinc-300'
+              }`}
+            >
+              {isKilled ? g.targetEliminated : g.confirmFile}
             </span>
 
             {!isRevealed ? (
               <div
                 data-testid={`${testId}-reticle`}
+                style={
+                  isKilled
+                    ? ({ '--neo-vf-color': 'var(--neo-viewfinder-threat)' } as React.CSSProperties)
+                    : undefined
+                }
                 className="relative flex items-center justify-center w-28 h-28"
               >
+                {isKilled && (
+                  <>
+                    <span className="neo-vf-corner neo-vf-tl" />
+                    <span className="neo-vf-corner neo-vf-tr" />
+                    <span className="neo-vf-corner neo-vf-bl" />
+                    <span className="neo-vf-corner neo-vf-br" />
+                  </>
+                )}
                 <motion.div
                   aria-hidden="true"
                   initial={{ scale: 0.75, opacity: 0.4 }}
-                  animate={{ scale: [0.85, 1.18, 0.92], opacity: [0.45, 0.9, 0.45] }}
-                  transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                  animate={{ scale: isKilled ? [1.15, 0.86, 1.04] : [0.85, 1.18, 0.92], opacity: [0.45, 0.95, 0.45] }}
+                  transition={{ duration: isKilled ? 0.36 : 0.7, repeat: Infinity, ease: 'easeInOut' }}
                   className={`absolute inset-0 rounded-full border-2 ${
                     isHitStamp
                       ? 'border-rose-500/75 shadow-[0_0_32px_rgba(225,29,72,0.5)]'
@@ -110,7 +131,7 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                   aria-hidden="true"
                   initial={{ scale: 1.05, opacity: 0.35 }}
                   animate={{ scale: [1.05, 0.78, 1.05], opacity: [0.35, 0.85, 0.35] }}
-                  transition={{ duration: 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                  transition={{ duration: isKilled ? 0.36 : 0.7, repeat: Infinity, ease: 'easeInOut' }}
                   className={`absolute inset-3 rounded-full border ${
                     isHitStamp ? 'border-rose-400/65' : 'border-blue-400/60'
                   }`}
@@ -134,6 +155,26 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi relative w-full"
               >
                 <span className="neo-stamp-band-text whitespace-normal break-words text-center">{climax.stampText}</span>
+              </motion.div>
+            ) : isKilled ? (
+              <motion.div
+                data-testid={`${testId}-stamp`}
+                initial={reducedMotion ? false : { opacity: 0, scale: 1.65, rotate: -9 }}
+                animate={{ opacity: 1, scale: 1, rotate: -2.5 }}
+                transition={{ type: 'spring', stiffness: 520, damping: 24 }}
+                className="neo-stamp-band neo-stamp-band--large neo-stamp-band--dead relative w-full border-2 border-rose-500/85 bg-background-main/95 shadow-[0_0_40px_rgba(225,29,72,0.65),inset_0_0_18px_rgba(225,29,72,0.28)]"
+              >
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 top-1.5 h-px bg-gradient-to-r from-transparent via-rose-400/80 to-transparent"
+                />
+                <span className="neo-stamp-band-text whitespace-normal break-words text-center tracking-[0.22em]">
+                  {climax.stampText}
+                </span>
+                <span
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-3 bottom-1.5 h-px bg-gradient-to-r from-transparent via-rose-400/80 to-transparent"
+                />
               </motion.div>
             ) : (
               <motion.div

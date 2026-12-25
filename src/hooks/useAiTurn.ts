@@ -27,11 +27,22 @@ export function useAiTurn({
 
   const inRoom = Boolean(partyService.roomCode);
   useEffect(() => {
+    const hasPendingPlayerDisguise = Boolean(
+      gameState.disguisedNotification &&
+        (gameState.disguisedNotification.targetRole ?? "KILLER") === gameState.playerRole
+    );
+    const hasPendingPlayerSpyReveal = Boolean(
+      gameState.justCaughtSpyId &&
+        gameState.spies?.find((s) => s.id === gameState.justCaughtSpyId)?.isAI === false
+    );
+
     if (
       isIntroPhase ||
       isLobbyOpen ||
       isPaused ||
       gameState.isPrivacyScreenActive ||
+      hasPendingPlayerDisguise ||
+      hasPendingPlayerSpyReveal ||
       gameState.winner ||
       gameState.opponent === "ONLINE" ||
       gameState.opponent === "PVP" ||
@@ -96,6 +107,8 @@ export function useAiTurn({
     isLobbyOpen,
     isPaused,
     gameState.isPrivacyScreenActive,
+    gameState.disguisedNotification,
+    gameState.justCaughtSpyId,
     gameState.currentTurn,
     gameState.winner,
     gameState.opponent,

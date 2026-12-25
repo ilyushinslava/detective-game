@@ -1452,6 +1452,11 @@ button.neo-card-interactive:active:not(:disabled) {
 .controller-locator-content { width: min(100cqw, calc(100cqh - 1.25rem)); }
 .controller-locator-grid { container-type: inline-size; }
 .controller-locator-grid .character-name { font-size: clamp(0.6875rem, 3cqw, 0.75rem); }
+/* На пульте 5×5 широкая фамилия должна помещаться и при других метриках шрифта. */
+.controller-locator-grid[data-duel] .character-name {
+  text-transform: none;
+  overflow-wrap: anywhere;
+}
 
 .controller-match .character-name-plate { inset-inline: 0; }
 .controller-match .character-name {

@@ -18,6 +18,28 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
 
   try {
     const phone = await controller.newPage();
+    const previews = [];
+    tv.on("websocket", socket => {
+      if (!new URL(socket.url()).pathname.endsWith(`/${room}`)) return;
+      socket.on("framereceived", ({ payload }) => {
+        if (typeof payload !== "string") return;
+        const packet = JSON.parse(payload);
+        if (packet.type === "LINE_PREVIEW" && packet.payload?.line) previews.push(packet.payload.line);
+      });
+    });
+    const holdTrack = async (type, index) => {
+      const track = phone.getByTestId(`shift-track-${index}`);
+      await expect(track).toBeVisible();
+      await expect(track).toHaveAttribute("data-axis", type);
+      // hover ждёт завершения движения панели и проверяет попадание в дорожку.
+      await track.hover();
+      const box = await track.boundingBox();
+      expect(box).not.toBeNull();
+      await phone.mouse.down();
+      await expect.poll(() => previews.at(-1), { message: "ТВ получило LINE_PREVIEW" })
+        .toEqual({ type, index });
+      return box;
+    };
     await tv.goto(`./?clientType=TV_DISPLAY&room=${room}`);
     await phone.goto(`./?clientType=CONTROLLER&room=${room}`);
 
@@ -30,12 +52,7 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
 
     // 1. Выбор ряда #1 на смартфоне (дорожка 0) -> на ТВ подсвечена линия и видны левая/правая стрелки по краям
     await phone.getByRole("button", { name: "Маневр", exact: true }).click();
-    const rowTrack0 = phone.getByTestId("shift-track-0");
-    await expect(rowTrack0).toBeVisible();
-    const rowBox = await rowTrack0.boundingBox();
-    expect(rowBox).not.toBeNull();
-    await phone.mouse.move(rowBox.x + rowBox.width / 2, rowBox.y + rowBox.height / 2);
-    await phone.mouse.down();
+    await holdTrack("ROW", 0);
 
     await expect(tv.getByText("ВЫБРАННАЯ ЛИНИЯ", { exact: true })).toBeVisible();
     await expect(tv.getByTestId("tv-shift-preview-arrows")).toBeVisible();
@@ -67,14 +84,9 @@ test("ТВ 1920×1080 и смартфон 390×844: стрелки предпр�
 
     // 2. Переключаемся на вертикаль (столбец #2, дорожка 1) -> на ТВ видны верхняя и нижняя стрелки
     await phone.getByTestId("shift-axis-col").click();
-    const colTrack1 = phone.getByTestId("shift-track-1");
-    await expect(colTrack1).toBeVisible();
-    const colBox = await colTrack1.boundingBox();
-    expect(colBox).not.toBeNull();
+    const colBox = await holdTrack("COL", 1);
     const colCenterX = colBox.x + colBox.width / 2;
     const colCenterY = colBox.y + colBox.height / 2;
-    await phone.mouse.move(colCenterX, colCenterY);
-    await phone.mouse.down();
 
     await expect(tv.getByTestId("tv-shift-preview-arrow-up")).toBeVisible();
     await expect(tv.getByTestId("tv-shift-preview-arrow-down")).toBeVisible();

@@ -154,7 +154,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
             <span className="text-xs text-zinc-400 font-mono">{g.noAvailableTargets}</span>
           </div>
         ) : (
-          <div data-testid="controller-locator" className={`controller-locator-grid grid w-full aspect-square gap-1 sm:gap-2 ${isDuel ? 'grid-cols-5 grid-rows-5' : 'grid-cols-3 grid-rows-3'}`}>
+          <div data-testid="controller-locator" data-duel={isDuel || undefined} className={`controller-locator-grid grid w-full aspect-square gap-1 sm:gap-2 ${isDuel ? 'grid-cols-5 grid-rows-5' : 'grid-cols-3 grid-rows-3'}`}>
             {locatorGrid.map((cell, idx) => {
               if (cell.isOutOfBounds) {
                 return (
@@ -195,7 +195,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                     hapticSelection();
                     setSelectedTargetId(char.id);
                   }}
-                  className={`aspect-square ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-panel'} border p-0.5 transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out touch-manipulation relative overflow-visible ${
+                  className={`aspect-square ${isDuel ? 'rounded-neo-card-compact p-px' : 'rounded-neo-panel p-0.5'} border transition-[transform,background-color,border-color,box-shadow] duration-150 ease-out touch-manipulation relative overflow-visible ${
                     isSelected
                       ? `${targetBorderClass} z-10 cursor-pointer`
                       : isCenter

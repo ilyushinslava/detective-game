@@ -1,7 +1,8 @@
 import { useTranslation } from "../i18n/context";
-import React, { memo, useEffect } from "react";
+import React, { memo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Character, GameState } from "../types/game";
+import { CardPositionPreview } from "./CardPositionPreview";
 import { DetectiveHand } from "./DetectiveHand";
 import { ThiefHand } from "./ThiefHand";
 import { ArchiveState } from "./ui/ArchiveState";
@@ -39,6 +40,16 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   handleFastDisguise,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
+  const [previewId, setPreviewId] = useState<string | null>(null);
+  const isMask = gameState.mode === "THIEF_HUNT";
+  const canChoose = isHandSheetOpen && isHumanTurn && !gameState.winner &&
+    (isMask ? isKillerTurn : gameState.mode === "MANIAC_VS_OPERATIVE" && isDetectiveTurn);
+  const hand = isMask ? gameState.killerHand : gameState.detectiveHand;
+  const preview = canChoose && previewId && hand?.includes(previewId) ? previewId : null;
+  useEffect(() => {
+    if (!preview) setPreviewId(null);
+  }, [preview]);
+
   const safeChars = allChars || gameState.board?.flat() || [];
   const characterNames = safeChars.map((c) => c.name).filter(Boolean);
 
@@ -80,7 +91,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 max-h-[70dvh] flex flex-col z-10 shadow-2xl"
+              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 max-h-[92dvh] flex flex-col z-10 shadow-2xl"
             >
               <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3 shrink-0" />
               <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2.5 shrink-0">
@@ -99,6 +110,12 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                 </button>
               </div>
 
+              {preview && (
+                <CardPositionPreview board={gameState.board} id={preview} onConfirm={(id) => {
+                  (isMask ? handleFastDisguise : handleExonerateFromHand)?.(id);
+                  setIsHandSheetOpen(false);
+                }} />
+              )}
               <div className="overflow-y-auto custom-scrollbar space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pr-1">
                 {gameState.mode === "MANIAC_VS_OPERATIVE" && (
                   <DetectiveHand
@@ -108,12 +125,8 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                       Boolean(isHumanTurn && isDetectiveTurn && !gameState.winner)
                     }
                     characterImages={characterImages}
-                    onExonerateFromHand={(id) => {
-                      if (handleExonerateFromHand) {
-                        handleExonerateFromHand(id);
-                      }
-                      setIsHandSheetOpen(false);
-                    }}
+                    onExonerateFromHand={setPreviewId}
+                    previewId={preview}
                   />
                 )}
 
@@ -124,12 +137,8 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                       Boolean(isHumanTurn && isKillerTurn && !gameState.winner)
                     }
                     characterImages={characterImages}
-                    onFastDisguise={(id) => {
-                      if (handleFastDisguise) {
-                        handleFastDisguise(id);
-                      }
-                      setIsHandSheetOpen(false);
-                    }}
+                    onFastDisguise={setPreviewId}
+                    previewId={preview}
                   />
                 )}
               </div>

@@ -183,27 +183,21 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       }
       const status = typeof data === "string" ? data : data?.status;
       if (status === "EMPTY" || status === "FINISHED") setIsWaitingForOpponent(false);
-      if (status === "READY_TO_START" || status === "PLAYING") {
-        soundManager.play("confirm");
-        setIsWaitingForOpponent(false);
-        const serverRole =
-          partyService.myRole ||
-          (data?.players && partyService.myClientId ? data.players[partyService.myClientId]?.role : null);
-        const targetRole = serverRole || (partyService.isHost ? "KILLER" : "DETECTIVE");
-        partyService.myRole = targetRole;
-        onStartGame(activeRoomMode, "ONLINE", targetRole, 2, 3, 0, activeRoomBet);
-      }
     });
 
-    const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
-      if (status === "READY_TO_START" || status === "PLAYING") {
-        soundManager.play("confirm");
-        setIsWaitingForOpponent(false);
-        const targetRole = role || partyService.myRole || (partyService.isHost ? "KILLER" : "DETECTIVE");
-        partyService.myRole = targetRole;
-        onStartGame(activeRoomMode, "ONLINE", targetRole, 2, 3, 0, activeRoomBet);
-      }
-    });
+    // ROOM_STATUS приходит раньше раздачи. Запускаем только по серверному снимку.
+    let started = false;
+    const startFromSnapshot = (state: any, role?: Role, status?: string) => {
+      if (started || !state || (status !== "READY_TO_START" && status !== "PLAYING")) return;
+      started = true;
+      soundManager.play("confirm");
+      setIsWaitingForOpponent(false);
+      const targetRole = role || partyService.myRole || (partyService.isHost ? "KILLER" : "DETECTIVE");
+      partyService.myRole = targetRole;
+      onStartGame(state.mode || activeRoomMode, "ONLINE", targetRole, 2, 3, 0, state.matchBet ?? activeRoomBet);
+    };
+    const unsubSyncState = partyService.subscribe("syncState", startFromSnapshot);
+    startFromSnapshot(partyService.lastSyncedState, partyService.myRole ?? undefined, partyService.lastSyncedStatus ?? undefined);
 
     return () => {
       unsubSuperseded();

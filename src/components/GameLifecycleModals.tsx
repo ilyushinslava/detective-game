@@ -133,11 +133,6 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
           inspectorChoices={inspectorChoices}
           onSelectDetectiveRole={handleSelectInspectorRole}
           onComplete={() => setIsIntroPhase(false)}
-          onReady={() => {
-            if (gameState.opponent === "ONLINE") {
-              partyService.sendAction({ type: "PLAYER_READY", senderId: "local" });
-            }
-          }}
         />
       )}
 

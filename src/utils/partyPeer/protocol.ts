@@ -164,6 +164,7 @@ export function dispatchRoomPacket(peer: RoomState, data: any, onRoomStatus: () 
   }
 
   if (data.type === "ROOM_STATUS") {
+    if (typeof data.status === "string") peer.lastSyncedStatus = data.status;
     onRoomStatus();
     if (data.morseCode) {
       peer.morseCode = data.morseCode;

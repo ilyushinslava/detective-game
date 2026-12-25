@@ -687,6 +687,31 @@ export function handleStartMatch(
   ctx.broadcastState();
 }
 
+export function startReadyOnlineMatch(ctx: RoomContext): boolean {
+  if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length ||
+      (ctx.state.status !== "WAITING" && ctx.state.status !== "READY_TO_START") ||
+      !readyRoster(ctx)) return false;
+  ctx.pausedByTv = false;
+  ctx.state.status = "PLAYING";
+  unregisterRoom(ctx.getRoomCode());
+  const players = Object.values(ctx.state.players);
+  const redeal = ctx.state.mode === "SECRET_SERVICE" && ctx.state.gameState?.spies?.length !== players.length;
+  if (redeal) {
+    ctx.state.gameState = dealLobbyMatch(ctx);
+    if (players.length > 2 || players[0].role === players[1].role) {
+      players.forEach((p, index) => { p.role = index === 0 ? "KILLER" : "DETECTIVE"; });
+    }
+  }
+  ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
+  // Запускаем серверный таймер хода при переходе в PLAYING по готовности
+  // обоих игроков (PLAYER_READY), без ТВ-экрана.
+  if (ctx.state.gameState) {
+    ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
+  }
+  ctx.broadcastRaw(JSON.stringify({ type: "ALL_PLAYERS_READY" }));
+  return true;
+}
+
 export function handlePlayerReady(
   ctx: RoomContext,
   action: any,
@@ -699,34 +724,12 @@ export function handlePlayerReady(
     if (senderClientId) {
       ctx.state.readyClients.add(senderClientId);
     }
-    if (readyRoster(ctx)) {
-      if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length > 0) {
-        ctx.state.status = "READY_TO_START";
-      } else {
-        ctx.pausedByTv = false;
-        ctx.state.status = "PLAYING";
-        unregisterRoom(ctx.getRoomCode());
-        const players = Object.values(ctx.state.players);
-        const redeal = ctx.state.mode === "SECRET_SERVICE" && ctx.state.gameState?.spies?.length !== players.length;
-        if (redeal) {
-          ctx.state.gameState = dealLobbyMatch(ctx);
-          if (players.length > 2 || players[0].role === players[1].role) {
-            players.forEach((p, index) => { p.role = index === 0 ? "KILLER" : "DETECTIVE"; });
-          }
-        }
-        ctx.beginMatch(ctx.state.gameState?.opponent === "ONLINE");
-        // Запускаем серверный таймер хода при переходе в PLAYING по готовности
-        // обоих игроков (PLAYER_READY), без ТВ-экрана.
-        if (ctx.state.gameState) {
-          ctx.startTurnTimer(ctx.state.gameState.currentTurn || "KILLER", TURN_TIME_LIMIT_MS);
-        }
-        ctx.broadcastRaw(JSON.stringify({ type: "ALL_PLAYERS_READY" }));
-        if (redeal || ctx.state.mode === "LINE_UP") ctx.broadcastState();
-      }
-      ctx.broadcastStatus();
-    } else {
-      ctx.broadcastStatus();
+    if (ctx.isTvParty || Object.keys(ctx.state.tvDisplays).length > 0) {
+      if (readyRoster(ctx)) ctx.state.status = "READY_TO_START";
+    } else if (startReadyOnlineMatch(ctx)) {
+      ctx.broadcastState();
     }
+    ctx.broadcastStatus();
     return true;
   }
 

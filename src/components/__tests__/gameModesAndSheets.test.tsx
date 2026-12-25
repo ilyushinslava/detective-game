@@ -26,6 +26,7 @@ describe("Интеграционные тесты: Режимы игры, Дос
   describe("1. Досье Закона (MANIAC_VS_OPERATIVE)", () => {
     it("отображает карточки алиби на ходе Закона и НЕ показывает 'ЗАКРЫТО (ЧУЖОЙ ХОД)'", () => {
       const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+      state.board = [dummyChars];
       state.detectiveHand = ["c1", "c2", "c3"];
       state.currentTurn = "DETECTIVE";
 
@@ -59,9 +60,14 @@ describe("Интеграционные тесты: Режимы игры, Дос
       expect(screen.getByText("Елена Вэнс")).toBeDefined();
       expect(screen.getByText("Маркус Грей")).toBeDefined();
 
-      // Клик по первой карте вызывает handleExonerateFromHand и закрывает шторку
+      fireEvent.click(screen.getByTestId("dossier-card-c2"));
+      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c2");
       const cardBtn = screen.getByTestId("dossier-card-c1");
       fireEvent.click(cardBtn);
+      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c1");
+      expect(handleExonerate).not.toHaveBeenCalled();
+      expect(setIsHandSheetOpen).not.toHaveBeenCalled();
+      fireEvent.click(screen.getByRole("button", { name: /выбрать/i }));
 
       expect(handleExonerate).toHaveBeenCalledWith("c1");
       expect(setIsHandSheetOpen).toHaveBeenCalledWith(false);
@@ -118,6 +124,7 @@ describe("Интеграционные тесты: Режимы игры, Дос
   describe("2. Маски вора (THIEF_HUNT)", () => {
     it("отображает маски вора на ходе Грабителя, позволяет сменить маску", () => {
       const state = createInitialState("THIEF_HUNT", "PVP", "KILLER");
+      state.board = [dummyChars];
       state.killerHand = ["c2", "c3"];
       state.currentTurn = "KILLER";
 
@@ -146,6 +153,10 @@ describe("Интеграционные тесты: Режимы игры, Дос
       expect(screen.getByTestId("thief-mask-card-c3")).toBeDefined();
 
       fireEvent.click(screen.getByTestId("thief-mask-card-c2"));
+      expect(handleFastDisguise).not.toHaveBeenCalled();
+      expect(setIsHandSheetOpen).not.toHaveBeenCalled();
+      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c2");
+      fireEvent.click(screen.getByRole("button", { name: /выбрать/i }));
       expect(handleFastDisguise).toHaveBeenCalledWith("c2");
       expect(setIsHandSheetOpen).toHaveBeenCalledWith(false);
     });

@@ -44,16 +44,20 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
 
   return (
   <div data-duel={isDuel || undefined} className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
-    <div className="mb-1 flex min-h-11 shrink-0 flex-wrap items-center justify-between gap-1.5">
-      <div className="flex flex-wrap items-center gap-1.5 min-w-0">
-        <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300">{g.availableActions}</span>
+    <div className="mb-1 flex min-h-10 shrink-0 items-center justify-between gap-2">
+      <div
+        className={`flex min-w-0 ${
+          handIdsCount > 0 ? 'flex-col items-start gap-0.5' : 'flex-wrap items-center gap-1.5'
+        }`}
+      >
+        <span className="font-display text-xs font-bold uppercase tracking-wider text-zinc-300 leading-tight">{g.availableActions}</span>
         <motion.span
           key={isSubmittingAction ? 'submitting' : activePhase}
           data-testid="controller-phase-badge"
           initial={shouldReduceMotion ? false : { opacity: 0.65, scale: 0.96 }}
           animate={{ opacity: 1, scale: 1 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.18, ease: [0.22, 1, 0.36, 1] }}
-          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono font-bold uppercase tracking-wider ${
+          className={`inline-flex items-center gap-1.5 px-2 py-0.5 rounded-full border text-[11px] font-mono font-bold uppercase tracking-wider leading-none ${
             isSubmittingAction
               ? 'bg-blue-950/90 border-blue-400/70 text-blue-100'
               : activePhase === 'SHIFT'
@@ -87,7 +91,7 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
       {handIdsCount > 0 && (
         <Button
           variant="secondary"
-          className="!h-11 min-h-[44px] rounded-neo-control px-3 text-xs touch-manipulation"
+          className="!h-11 min-h-[44px] shrink-0 rounded-neo-control px-3 text-xs touch-manipulation"
           onClick={() => {
             hapticImpactLight();
             onOpenHandSheet();
@@ -100,7 +104,7 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
     {activeAIThinking && (
       <ThinkingBanner label={g.opponentTurnCaps} className="mb-2" />
     )}
-    <div ref={actionsScrollRef} data-testid="controller-actions-scroll" className="min-h-0 space-y-2 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y">
+    <div ref={actionsScrollRef} data-testid="controller-actions-scroll" className="min-h-0 space-y-1.5 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y">
       <AnimatePresence>
         {rejectMessage && (
           <motion.div

@@ -52,7 +52,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   return (
   <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5 min-w-0 min-h-0 overflow-hidden">
     {/* Индикатор раздумий AI-бота */}
-    <div className="h-8 [@media(max-height:760px)]:h-6 shrink-0">
+    <div className="h-8 [@media(max-height:760px)]:h-2 shrink-0">
       {activeAIThinking && <ThinkingBanner label={g.analyzing} className="shrink-0" />}
     </div>
 
@@ -206,30 +206,30 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       />
 
       {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (ПРОТОКОЛ ОПЕРАТИВНОЙ СВОДКИ) */}
-      <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-20 shrink-0">
+      <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-[96px] shrink-0">
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
-        <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 flex flex-col min-h-0 overflow-hidden">
-          <div className="flex items-center text-xs sm:text-sm lg:text-base font-display uppercase sm:tracking-widest text-zinc-300 mb-1 font-bold shrink-0">
+        <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 [@media(max-height:760px)]:py-1.5 [@media(max-height:760px)]:px-2 flex flex-col min-h-0 overflow-hidden">
+          <div className="flex items-center text-xs sm:text-sm lg:text-base [@media(max-height:760px)]:text-xs font-display uppercase sm:tracking-widest text-zinc-300 mb-1 [@media(max-height:760px)]:mb-0.5 font-bold shrink-0">
             <span className="flex items-center gap-1.5 [overflow-wrap:anywhere]">
               <Icons.Terminal />
               {g.caseTimelineCaps}
             </span>
           </div>
 
-          <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base font-sans custom-scrollbar">
+          <div className="flex-1 overflow-y-auto min-h-0 pr-1 text-sm lg:text-base [@media(max-height:760px)]:text-xs font-sans custom-scrollbar">
             {log && log.length > 0 ? (
-              log.slice(-8).map((entry, idx) => {
+              log.slice(-8).reverse().map((entry, idx) => {
                 const isThreatEvent = isThreatLogEntry(entry);
                 return (
                   <div
                     key={idx}
-                    className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 px-1 text-zinc-200 flex items-stretch gap-2 font-sans leading-snug`}
+                    className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 [@media(max-height:760px)]:py-0.5 px-1 text-zinc-200 flex items-stretch gap-2 font-sans leading-snug`}
                   >
                     <span
                       aria-hidden="true"
                       className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-rose-600' : 'bg-blue-600'}`}
                     />
-                    <span className="flex-1 text-sm lg:text-base whitespace-normal break-words">{localizeEvent(entry, g)}</span>
+                    <span className="flex-1 text-sm lg:text-base [@media(max-height:760px)]:text-xs whitespace-normal break-words">{localizeEvent(entry, g)}</span>
                   </div>
                 );
               })

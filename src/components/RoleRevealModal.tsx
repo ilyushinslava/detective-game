@@ -350,7 +350,7 @@ export const RoleRevealModal = ({
         role="dialog"
         aria-modal="true"
         aria-label={g.roleRevealLabel}
-        className={`w-full max-w-lg max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(740px,calc(100dvh-2rem))] neo-modal-dossier ${
+        className={`w-full max-w-lg h-[min(580px,calc(100dvh-1.5rem))] sm:h-[min(640px,calc(100dvh-2rem))] max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(740px,calc(100dvh-2rem))] neo-modal-dossier ${
           isPhaseRed ? "neo-modal-dossier--danger" : ""
         } rounded-neo-panel p-4 sm:p-5 flex flex-col justify-between text-center relative overflow-hidden`}
       >
@@ -426,7 +426,7 @@ export const RoleRevealModal = ({
               </p>
               </div>
             </div>
-            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P1_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -498,7 +498,7 @@ export const RoleRevealModal = ({
               </p>
               </div>
             </div>
-            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("SPY_P2_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -660,7 +660,7 @@ export const RoleRevealModal = ({
               </p>
               </div>
             </div>
-            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("KILLER_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
@@ -731,7 +731,7 @@ export const RoleRevealModal = ({
               </p>
               </div>
             </div>
-            <div className="relative z-10 pt-3 mt-3 w-full shrink-0 neo-dossier-perforation">
+            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
               <button
                 onClick={() => setPhase("DETECTIVE_REVEAL")}
                 className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"

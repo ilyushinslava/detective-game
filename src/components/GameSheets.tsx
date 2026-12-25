@@ -1,8 +1,8 @@
+import { getCharacterName } from "../i18n/characterNames";
 import { useTranslation } from "../i18n/context";
 import React, { memo, useEffect, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import type { Character, GameState } from "../types/game";
-import { CardPositionPreview } from "./CardPositionPreview";
 import { DetectiveHand } from "./DetectiveHand";
 import { ThiefHand } from "./ThiefHand";
 import { ArchiveState } from "./ui/ArchiveState";
@@ -17,6 +17,8 @@ export interface GameSheetsProps {
   isKillerTurn: boolean;
   isHandSheetOpen: boolean;
   setIsHandSheetOpen: (val: boolean) => void;
+  previewId?: string | null;
+  onPreviewChange?: (id: string | null) => void;
   isLogOpen: boolean;
   setIsLogOpen: (val: boolean) => void;
   logContainerRef?: React.RefObject<HTMLDivElement | null>;
@@ -33,25 +35,49 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   isKillerTurn,
   isHandSheetOpen,
   setIsHandSheetOpen,
+  previewId: controlledPreviewId,
+  onPreviewChange,
   isLogOpen,
   setIsLogOpen,
   logContainerRef,
   handleExonerateFromHand,
   handleFastDisguise,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
-  const [previewId, setPreviewId] = useState<string | null>(null);
+  const { lang, t: { gameplay: g } } = useTranslation();
+  const [internalPreviewId, setInternalPreviewId] = useState<string | null>(null);
+  const rawPreviewId = controlledPreviewId !== undefined ? controlledPreviewId : internalPreviewId;
+  const setPreviewId = (id: string | null) => {
+    if (onPreviewChange) {
+      onPreviewChange(id);
+    } else {
+      setInternalPreviewId(id);
+    }
+  };
   const isMask = gameState.mode === "THIEF_HUNT";
   const canChoose = isHandSheetOpen && isHumanTurn && !gameState.winner &&
     (isMask ? isKillerTurn : gameState.mode === "MANIAC_VS_OPERATIVE" && isDetectiveTurn);
   const hand = isMask ? gameState.killerHand : gameState.detectiveHand;
-  const preview = canChoose && previewId && hand?.includes(previewId) ? previewId : null;
+  const preview = canChoose && rawPreviewId && hand?.includes(rawPreviewId) ? rawPreviewId : null;
   useEffect(() => {
-    if (!preview) setPreviewId(null);
-  }, [preview]);
+    if (!preview && rawPreviewId !== null) setPreviewId(null);
+  }, [preview, rawPreviewId]);
 
   const safeChars = allChars || gameState.board?.flat() || [];
   const characterNames = safeChars.map((c) => c.name).filter(Boolean);
+  const previewChar = preview ? safeChars.find((c) => c.id === preview) : null;
+  const previewName = previewChar ? getCharacterName(previewChar, lang) : preview ?? "";
+  const previewNum = preview ? `#${preview.replace("c", "").padStart(2, "0")}` : "";
+
+  const handleConfirmPreview = (id: string) => {
+    (isMask ? handleFastDisguise : handleExonerateFromHand)?.(id);
+    setPreviewId(null);
+    setIsHandSheetOpen(false);
+  };
+
+  const handleCloseHandSheet = () => {
+    setPreviewId(null);
+    setIsHandSheetOpen(false);
+  };
 
   useEffect(() => {
     if (!isHandSheetOpen && !isLogOpen) return;
@@ -70,7 +96,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
   return (
     <>
       <AnimatePresence>
-        {isHandSheetOpen && (
+        {isHandSheetOpen && !preview && (
           <motion.div
             data-testid="hand-sheet-backdrop"
             initial={{ opacity: 0 }}
@@ -81,7 +107,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
           >
             <div
               className="absolute inset-0"
-              onClick={() => setIsHandSheetOpen(false)}
+              onClick={handleCloseHandSheet}
             />
             <motion.div
               role="dialog"
@@ -103,19 +129,13 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                 <button
                   type="button"
                   aria-label={g.closePanel}
-                  onClick={() => setIsHandSheetOpen(false)}
+                  onClick={handleCloseHandSheet}
                   className="w-11 h-11 min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/10 text-zinc-400 hover:text-white flex items-center justify-center text-sm font-bold cursor-pointer transition active:scale-95 touch-manipulation"
                 >
                   ✕
                 </button>
               </div>
 
-              {preview && (
-                <CardPositionPreview board={gameState.board} id={preview} onConfirm={(id) => {
-                  (isMask ? handleFastDisguise : handleExonerateFromHand)?.(id);
-                  setIsHandSheetOpen(false);
-                }} />
-              )}
               <div className="overflow-y-auto custom-scrollbar space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pr-1">
                 {gameState.mode === "MANIAC_VS_OPERATIVE" && (
                   <DetectiveHand
@@ -125,7 +145,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                       Boolean(isHumanTurn && isDetectiveTurn && !gameState.winner)
                     }
                     characterImages={characterImages}
-                    onExonerateFromHand={setPreviewId}
+                    onExonerateFromHand={(id) => setPreviewId(id)}
                     previewId={preview}
                   />
                 )}
@@ -137,12 +157,65 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                       Boolean(isHumanTurn && isKillerTurn && !gameState.winner)
                     }
                     characterImages={characterImages}
-                    onFastDisguise={setPreviewId}
+                    onFastDisguise={(id) => setPreviewId(id)}
                     previewId={preview}
                   />
                 )}
               </div>
             </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      <AnimatePresence>
+        {isHandSheetOpen && preview && (
+          <motion.div
+            data-testid="hand-preview-bar"
+            data-card-id={preview}
+            initial={{ y: 40, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 40, opacity: 0 }}
+            transition={{ type: "spring", damping: 26, stiffness: 320 }}
+            className="fixed inset-x-0 bottom-0 z-50 pointer-events-none px-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] pt-2 flex justify-center"
+          >
+            <div
+              className={`pointer-events-auto w-full max-w-md neo-card rounded-neo-panel border ${
+                isMask ? "border-rose-500/60" : "border-blue-500/60"
+              } p-2.5 shadow-2xl flex items-center gap-2`}
+            >
+              <button
+                type="button"
+                data-testid="hand-preview-back"
+                aria-label={isMask ? g.thiefSMasks : g.evidenceFileAlibis}
+                onClick={() => setPreviewId(null)}
+                className="min-w-[44px] min-h-[44px] px-2.5 rounded-neo-control bg-zinc-900 border border-white/15 text-zinc-200 hover:text-white text-xs font-bold flex items-center justify-center shrink-0 cursor-pointer touch-manipulation"
+              >
+                ←
+              </button>
+              <button
+                type="button"
+                data-testid="hand-preview-confirm"
+                onClick={() => handleConfirmPreview(preview)}
+                className={`flex-1 min-w-0 min-h-[44px] px-3 py-1.5 rounded-neo-control ${
+                  isMask ? "neo-button-danger" : "neo-button-primary"
+                } flex flex-col items-center justify-center text-center cursor-pointer touch-manipulation`}
+              >
+                <span className="font-display text-xs sm:text-sm font-black uppercase tracking-wider text-white leading-tight break-words">
+                  {isMask ? g.changeMask : g.checkAlibi}: {previewName}
+                </span>
+                <span className="font-mono text-[11px] text-white/80 leading-tight">
+                  {previewNum}
+                </span>
+              </button>
+              <button
+                type="button"
+                aria-label={g.close}
+                onClick={handleCloseHandSheet}
+                className="min-w-[44px] min-h-[44px] rounded-neo-control bg-zinc-900 border border-white/15 text-zinc-400 hover:text-white text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer touch-manipulation"
+              >
+                ✕
+              </button>
+            </div>
           </motion.div>
         )}
       </AnimatePresence>

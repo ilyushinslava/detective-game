@@ -50,7 +50,7 @@ export const en: TranslationSchema = {
     ageRatingAria: "Age rating 16+",
     legalInfo: "Legal Info",
     wakingServer: "Connecting…",
-    tagline: "Unmask your rival in the crowd by shifting city blocks",
+    tagline: "Spot your rival in the crowd before they outsmart you.",
     tvMobileDesc: "TV board & phone controllers",
   },
   settings: {

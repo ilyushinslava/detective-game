@@ -61,13 +61,14 @@ describe("Интеграционные тесты: Режимы игры, Дос
       expect(screen.getByText("Маркус Грей")).toBeDefined();
 
       fireEvent.click(screen.getByTestId("dossier-card-c2"));
-      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c2");
+      expect(screen.getByTestId("hand-preview-bar").dataset.cardId).toBe("c2");
+      fireEvent.click(screen.getByTestId("hand-preview-back"));
       const cardBtn = screen.getByTestId("dossier-card-c1");
       fireEvent.click(cardBtn);
-      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c1");
+      expect(screen.getByTestId("hand-preview-bar").dataset.cardId).toBe("c1");
       expect(handleExonerate).not.toHaveBeenCalled();
       expect(setIsHandSheetOpen).not.toHaveBeenCalled();
-      fireEvent.click(screen.getByRole("button", { name: /выбрать/i }));
+      fireEvent.click(screen.getByTestId("hand-preview-confirm"));
 
       expect(handleExonerate).toHaveBeenCalledWith("c1");
       expect(setIsHandSheetOpen).toHaveBeenCalledWith(false);
@@ -155,8 +156,8 @@ describe("Интеграционные тесты: Режимы игры, Дос
       fireEvent.click(screen.getByTestId("thief-mask-card-c2"));
       expect(handleFastDisguise).not.toHaveBeenCalled();
       expect(setIsHandSheetOpen).not.toHaveBeenCalled();
-      expect(screen.getByTestId("card-position").dataset.cardId).toBe("c2");
-      fireEvent.click(screen.getByRole("button", { name: /выбрать/i }));
+      expect(screen.getByTestId("hand-preview-bar").dataset.cardId).toBe("c2");
+      fireEvent.click(screen.getByTestId("hand-preview-confirm"));
       expect(handleFastDisguise).toHaveBeenCalledWith("c2");
       expect(setIsHandSheetOpen).toHaveBeenCalledWith(false);
     });

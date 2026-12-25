@@ -197,7 +197,7 @@ describe("MobileControllerView Component", () => {
 
     fireEvent.click(screen.getByTestId(`${card}-${hand[1]}`));
     expect(dispatch).not.toHaveBeenCalled();
-    fireEvent.click(screen.getByRole("button", { name: /выбрать/i }));
+    fireEvent.click(screen.getByTestId("hand-preview-confirm"));
     expect(dispatch).toHaveBeenCalledTimes(1);
     expect(dispatch).toHaveBeenCalledWith({ type: action, payload: { targetId: hand[1] } });
   });

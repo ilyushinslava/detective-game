@@ -189,8 +189,14 @@ export const MainMenu = ({
   const dragControls = useDragControls();
   const screenContainerRef = useRef<HTMLDivElement>(null);
 
+  const handleStartGameWithReset: MainMenuProps["onStartGame"] = (...args) => {
+    setNavDirection("none");
+    setScreen("HOME");
+    onStartGame(...args);
+  };
+
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
-  const network = useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume });
+  const network = useLobbyNetwork({ profile, screen, onStartGame: handleStartGameWithReset, allowRoomResume });
 
   const isMenuBusy = Boolean(
     network.isWaitingForOpponent ||
@@ -350,7 +356,7 @@ export const MainMenu = ({
               network.setIsCreateRoomOpen(true);
             }}
             onStartOffline={(effectiveCount, targetTrophies) => {
-              onStartGame(selectedMode, selectedOpponent, selectedRole, effectiveCount, targetTrophies, 0, 0);
+              handleStartGameWithReset(selectedMode, selectedOpponent, selectedRole, effectiveCount, targetTrophies, 0, 0);
             }}
           />
         );

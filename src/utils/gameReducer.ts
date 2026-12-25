@@ -1,4 +1,4 @@
-import { nextAgentIndex } from "./gameLogic/boardCore";
+import { nextAgentIndex, resolveNextPlayerInfo } from "./gameLogic/boardCore";
 import { DEFAULT_MAX_TURNS, GAME_RULES, matchesActionMode } from "../constants/gameRules";
 import type { GameState, Role } from "../types/game";
 import type { GameAction } from "../types/multiplayer";
@@ -43,6 +43,35 @@ const NON_GAMEPLAY_ACTIONS: ReadonlySet<string> = new Set([
 const DUEL_ONLY = new Set(["DUEL_TIMEOUT_PASS", "RESOLVE_DUEL_TIE_BREAK", "RESTART_DUEL"]);
 const TARGET_REQUIRED = new Set(["KILL_CHARACTER", "ROB_NEIGHBOR", "ACCUSE", "ARREST", "DUEL_ACCUSE",
   "CAPTURE_SPY", "INTERROGATE", "FAST_DISGUISE", "EXONERATE", "SWEAR_IN_OFFICER"]);
+
+// Ход подписывает действующий игрок, тайм-аут — принимающий ход.
+function resolveTurnTransition(state: GameState, event: "move" | "timeout") {
+  const nextTurn: Role = state.currentTurn === "KILLER" ? "DETECTIVE" : "KILLER";
+  const { mode, spies, activeSpyIndex } = state;
+  if (mode === "SECRET_SERVICE" && spies) {
+    if (event === "timeout" && spies.length) {
+      const nextSpyIndex = nextAgentIndex(state);
+      const { nextPlayerName } = resolveNextPlayerInfo(state, nextTurn, nextSpyIndex);
+      return { nextTurn: state.currentTurn, nextSpyIndex, roleName: nextPlayerName };
+    }
+    if (event === "move" && activeSpyIndex !== undefined) {
+      return { nextTurn, nextSpyIndex: nextAgentIndex(state), roleName: spies[activeSpyIndex].name };
+    }
+  }
+
+  const role = event === "move" ? state.currentTurn : nextTurn;
+  if (mode === "MANIAC_VS_OPERATIVE" || mode === "THIEF_HUNT" || (mode === "LINE_UP" && event === "timeout")) {
+    const { nextPlayerName } = resolveNextPlayerInfo(state, role);
+    const roleName = event === "move" ? nextPlayerName.toUpperCase() : nextPlayerName;
+    return { nextTurn, nextSpyIndex: activeSpyIndex, roleName };
+  }
+
+  // Сохраняем прежние подписи END_TURN в дуэли и ходов без данных агента.
+  const roleName = event === "move"
+    ? (role === "KILLER" ? "МАНЬЯК" : "ОПЕРАТИВНИК")
+    : (role === "DETECTIVE" ? "Сыщик" : "Преступник");
+  return { nextTurn, nextSpyIndex: activeSpyIndex, roleName };
+}
 
 export function gameReducer(state: GameState, action: GameAction): GameState {
   if (!matchesActionMode(state.mode, action.type)) return state;
@@ -106,26 +135,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (newBoard === state.board) {
         return state;
       }
-      const nextTurn = state.currentTurn === "KILLER" ? "DETECTIVE" : "KILLER";
+      const { nextTurn, nextSpyIndex, roleName } = resolveTurnTransition(state, "move");
 
-      let nextSpyIndex = state.activeSpyIndex;
-      let currentRoleName =
-        state.currentTurn === "KILLER" ? "МАНЬЯК" : "ОПЕРАТИВНИК";
-
-      if (state.mode === "THIEF_HUNT") {
-        currentRoleName = state.currentTurn === "KILLER" ? "ГРАБИТЕЛЬ" : "ПОЛИЦИЯ";
-      }
-
-      if (
-        state.mode === "SECRET_SERVICE" &&
-        state.spies &&
-        state.activeSpyIndex !== undefined
-      ) {
-        nextSpyIndex = nextAgentIndex(state);
-        currentRoleName = state.spies[state.activeSpyIndex].name;
-      }
-
-      const actionText = `${currentRoleName} сдвинул ${
+      const actionText = `${roleName} сдвинул ${
         shiftType === "ROW" ? `ряд ${index + 1}` : `колонку ${index + 1}`
       }.`;
 
@@ -189,23 +201,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       };
 
     case "END_TURN": {
-      const nextTurn = state.currentTurn === "KILLER" ? "DETECTIVE" : "KILLER";
-      let nextSpyIndex = state.activeSpyIndex;
-      let currentRoleName =
-        state.currentTurn === "KILLER" ? "МАНЬЯК" : "ОПЕРАТИВНИК";
-
-      if (state.mode === "THIEF_HUNT") {
-        currentRoleName = state.currentTurn === "KILLER" ? "ГРАБИТЕЛЬ" : "ПОЛИЦИЯ";
-      }
-
-      if (
-        state.mode === "SECRET_SERVICE" &&
-        state.spies &&
-        state.activeSpyIndex !== undefined
-      ) {
-        nextSpyIndex = nextAgentIndex(state);
-        currentRoleName = state.spies[state.activeSpyIndex].name;
-      }
+      const { nextTurn, nextSpyIndex, roleName } = resolveTurnTransition(state, "move");
 
       return {
         ...state,
@@ -218,7 +214,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         ...EMPTY_INTERROGATION,
         disguisedNotification: null,
         isHotseatCoverOpen: false,
-        log: [...state.log, `${currentRoleName} завершил ход.`],
+        log: [...state.log, `${roleName} завершил ход.`],
       };
     }
 
@@ -346,8 +342,8 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
     case "TIMEOUT_PASS":
     case "DUEL_TIMEOUT_PASS": {
       if (state.winner) return state;
-      if (state.mode === "SECRET_SERVICE" && state.spies && state.spies.length > 0) {
-        const nextSpyIndex = nextAgentIndex(state);
+      const { nextTurn, nextSpyIndex, roleName } = resolveTurnTransition(state, "timeout");
+      if (state.mode === "SECRET_SERVICE" && state.spies?.length && nextSpyIndex !== undefined) {
         const nextSpy = state.spies[nextSpyIndex];
         return {
           ...state,
@@ -357,20 +353,9 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
           ...EMPTY_INTERROGATION,
           log: [
             ...state.log,
-            `Время хода истекло. Ход переходит к агенту: ${nextSpy?.name || `Агент ${nextSpyIndex + 1}`}.`,
+            `Время хода истекло. Ход переходит к агенту: ${roleName}.`,
           ],
         };
-      }
-      const nextTurn: Role = state.currentTurn === "DETECTIVE" ? "KILLER" : "DETECTIVE";
-      let roleName = "Соперник";
-      if (state.mode === "LINE_UP") {
-        roleName = nextTurn === "DETECTIVE" ? "Следователь" : "Подозреваемый";
-      } else if (state.mode === "MANIAC_VS_OPERATIVE") {
-        roleName = nextTurn === "DETECTIVE" ? "Оперативник" : "Маньяк";
-      } else if (state.mode === "THIEF_HUNT") {
-        roleName = nextTurn === "DETECTIVE" ? "Полиция" : "Грабитель";
-      } else {
-        roleName = nextTurn === "DETECTIVE" ? "Сыщик" : "Преступник";
       }
       return {
         ...state,

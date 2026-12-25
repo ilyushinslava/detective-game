@@ -187,6 +187,11 @@ export function isPoliceAccuseTargetInRange(
   return false;
 }
 
+function rotateArray<T>(line: T[], direction: "FORWARD" | "BACKWARD"): void {
+  if (direction === "FORWARD") line.unshift(line.pop()!);
+  else line.push(line.shift()!);
+}
+
 /**
  * Выполняет циклический сдвиг выбранного ряда или колонки игрового поля.
  * Крайний персонаж перемещается на противоположный конец линии.
@@ -247,25 +252,10 @@ export function shiftBoard(
   const newBoard = board.map((row) => [...row]);
 
   if (type === "ROW") {
-    const row = [...newBoard[index]];
-    if (direction === "FORWARD") {
-      const last = row.pop()!;
-      row.unshift(last);
-    } else {
-      const first = row.shift()!;
-      row.push(first);
-    }
-    newBoard[index] = row;
+    rotateArray(newBoard[index], direction);
   } else {
-    const col: Character[] = [];
-    for (let r = 0; r < numRows; r++) col.push(newBoard[r][index]);
-    if (direction === "FORWARD") {
-      const last = col.pop()!;
-      col.unshift(last);
-    } else {
-      const first = col.shift()!;
-      col.push(first);
-    }
+    const col = newBoard.map(row => row[index]);
+    rotateArray(col, direction);
     for (let r = 0; r < numRows; r++) newBoard[r][index] = col[r];
   }
 

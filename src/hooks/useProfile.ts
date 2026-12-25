@@ -13,7 +13,8 @@ import { storage, safeLocalStorage } from "../utils/storage";
 import { getCurrentLanguage } from "../i18n/context";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
-import { migrateProfileStats, evaluateAchievements, type MatchOutcomeContext } from "../utils/achievementEngine";
+import { applyLocalMatchReward, buildDisplayProfile } from "./profileHelpers";
+import { migrateProfileStats } from "../utils/achievementEngine";
 import {
   calculateMatchCashReward,
   calculateMmrDelta,
@@ -25,11 +26,9 @@ import {
 } from "../utils/matchRewards";
 import type { RecoveredMatch } from "../types/profile";
 import {
-  applyRecoveredRewards,
   listRecoveredMatches,
   listRecoveredSeatsForLocalSync,
   mergeMatchHistory,
-  recoveredHistoryEntry,
   recoverPendingMatches,
   subscribeToRecoveredMatches,
 } from "../utils/matchRecovery";
@@ -573,68 +572,24 @@ export function useProfile() {
     // приведённая к серверным рамкам режима.
     const durationSeconds = clampMatchDuration(mode, matchDetails?.durationSeconds);
 
-    const isDetWin = isWinner && role === "DETECTIVE";
-    const isManWin = isWinner && role === "KILLER";
     let finalMmr = Math.max(100, profile.mmr + mmrDelta);
     let newlyUnlockedList: Achievement[] = [];
 
     setProfile((prev) => {
-      if (prev.recentMatches?.some(entry => entry.seatNo === undefined && entry.id === matchId)) return prev;
-      const newWins = (prev.stats?.wins || 0) + (isWinner ? 1 : 0);
-      const newLosses = (prev.stats?.losses || 0) + (isWinner || isDraw ? 0 : 1);
-      const newXp = prev.xp + (isWinner ? 50 : 15);
-      const newLevel = Math.floor(newXp / 100) + 1;
-      const newMmr = Math.max(100, prev.mmr + mmrDelta);
-      finalMmr = newMmr;
-
-      const newRank = getLocalMatchRank(newMmr);
-
-      const newMatchEntry: MatchHistoryEntry = {
-        id: matchId,
-        matchId: matchId,
-        mode: mode,
-        winnerRole: winnerRole,
-        role: role,
-        ...(isDraw ? { outcome: "draw" as const } : {}),
-        isWinner: isWinner,
-        mmrDelta: mmrDelta,
-        durationSeconds: durationSeconds,
+      const result = applyLocalMatchReward(prev, {
+        matchId, mode, role, winnerRole, isWin: isWinner, isDraw, mmrDelta, cashAwarded, durationSeconds,
         createdAt: new Date().toISOString(),
-      };
-      const recentMatches = mergeMatchHistory(prev.recentMatches ?? [], [newMatchEntry]);
-
-      const nextBase: UserProfile = {
-        ...prev,
-        cash: Math.max(0, prev.cash + cashAwarded),
-        xp: newXp,
-        level: newLevel,
-        rank: newRank,
-        mmr: newMmr,
-        matchesPlayed: prev.matchesPlayed + 1,
-        winsDetective: prev.winsDetective + (isDetWin ? 1 : 0),
-        winsManiac: prev.winsManiac + (isManWin ? 1 : 0),
-        stats: { wins: newWins, losses: newLosses },
-        recentMatches,
-      };
-
-      const outcomeContext: MatchOutcomeContext = {
-        mode: mode,
-        role: role,
-        isWin: isWinner,
-        durationSeconds: durationSeconds,
+        language: getCurrentLanguage(),
         isOnline: matchDetails?.isOnline,
         isTvParty: matchDetails?.isTvParty,
         isFlawless: matchDetails?.isFlawless,
         shiftsCount: matchDetails?.shiftsCount,
-      };
-
-      const evalRes = evaluateAchievements(nextBase, outcomeContext);
-      newlyUnlockedList = evalRes.newlyUnlocked;
-      if (evalRes.newlyUnlocked.length > 0) {
-        setLatestUnlockedAchievement(evalRes.newlyUnlocked[0]);
-      }
-
-      return evalRes.updatedProfile;
+      });
+      if (!result) return prev;
+      finalMmr = result.updatedProfile.mmr;
+      newlyUnlockedList = result.newlyUnlocked;
+      if (newlyUnlockedList.length > 0) setLatestUnlockedAchievement(newlyUnlockedList[0]);
+      return result.updatedProfile;
     });
 
     if (!isCloudConnected) {
@@ -724,52 +679,10 @@ export function useProfile() {
     };
   }, [creditOwner]);
   const bonus = daily.owner === creditOwner ? daily.coins : 0;
-  const displayProfile = useMemo(() => {
-    const cash = bonus + profile.cash + ((cloudProfile?.cash ?? DEFAULT_LOCAL_PROFILE.cash) - DEFAULT_LOCAL_PROFILE.cash);
-    const mmr = profile.mmr + ((cloudProfile?.mmr ?? DEFAULT_LOCAL_PROFILE.mmr) - DEFAULT_LOCAL_PROFILE.mmr);
-    const xp = profile.xp + (cloudProfile?.xp ?? 0);
-    const confirmedSeats = new Set<string>();
-    const gamesWithoutWinOrLoss = new Set<string>();
-    for (const match of confirmedHistory) {
-      if (match.seatNo === undefined) continue;
-      if (match.outcome === "draw" || confirmedSeats.has(match.matchId)) gamesWithoutWinOrLoss.add(match.matchId);
-      confirmedSeats.add(match.matchId);
-    }
-    const cloudLosses = Math.max(0, (cloudProfile?.stats?.losses ?? 0) - gamesWithoutWinOrLoss.size);
-    const persistedMatchIds = new Set<string>([
-      ...(profile.recentMatches ?? []).map((m) => m.matchId),
-      ...confirmedHistory.map((m) => m.matchId),
-    ]);
-    return applyRecoveredRewards({
-      ...profile,
-      ...(cloudProfile && {
-        id: cloudProfile.id,
-        nickname: cloudProfile.nickname,
-        agentName: cloudProfile.agentName,
-        avatar: cloudProfile.avatar,
-        avatarId: cloudProfile.avatarId,
-        rank: cloudProfile.rank,
-      }),
-      ...(pending?.agent_name && { nickname: pending.agent_name, agentName: pending.agent_name }),
-      ...(pending?.avatar_id && { avatarId: pending.avatar_id, avatar: pending.avatar_id }),
-      cash: Math.max(0, cash),
-      mmr: Math.max(100, mmr),
-      xp,
-      level: Math.floor(xp / 100) + 1,
-      matchesPlayed: profile.matchesPlayed + (cloudProfile?.matchesPlayed ?? 0),
-      winsDetective: profile.winsDetective + (cloudProfile?.winsDetective ?? 0),
-      winsManiac: profile.winsManiac + (cloudProfile?.winsManiac ?? 0),
-      stats: {
-        wins: (profile.stats?.wins ?? 0) + (cloudProfile?.stats?.wins ?? 0),
-        losses: (profile.stats?.losses ?? 0) + cloudLosses,
-      },
-      recentMatches: mergeMatchHistory(
-        recoveredMatches.map(recoveredHistoryEntry),
-        profile.recentMatches ?? [],
-        confirmedHistory,
-      ),
-    }, recoveredMatches, Boolean(owner), persistedMatchIds);
-  }, [profile, cloudProfile, confirmedHistory, recoveredMatches, bonus, owner, pending?.agent_name, pending?.avatar_id]);
+  const displayProfile = useMemo(() => buildDisplayProfile({
+    profile, defaults: DEFAULT_LOCAL_PROFILE, cloudProfile, confirmedHistory, recoveredMatches,
+    bonus, owner, pendingName: pending?.agent_name, pendingAvatar: pending?.avatar_id,
+  }), [profile, cloudProfile, confirmedHistory, recoveredMatches, bonus, owner, pending?.agent_name, pending?.avatar_id]);
   return {
     profile: displayProfile,
     isLoading,

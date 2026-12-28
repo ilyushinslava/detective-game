@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#07080B" />
-  <title>Удаление аккаунта и данных / Delete Account — Под подозрением (Prime Suspect)</title>
+  <title>Удаление аккаунта и данных / Delete Account — Под подозрением (Under Inquiry)</title>
   <style>
     :root {
       --bg-main: #07080B;
@@ -263,7 +263,7 @@
     <header class="topbar">
       <a class="brand" href="./">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span id="brand-name">Под подозрением / Prime Suspect</span>
+        <span id="brand-name">Под подозрением / Under Inquiry</span>
       </a>
       <nav class="nav-links" aria-label="Navigation / Навигация">
         <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
@@ -277,7 +277,7 @@
       <div class="hero-tag">ACCOUNT &amp; DATA DELETION // GOOGLE PLAY &amp; APP STORE</div>
       <h1 id="hero-title">Удаление аккаунта и данных / Delete Account</h1>
       <p id="hero-sub" class="hero-sub">
-        Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Prime Suspect).
+        Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Under Inquiry).
       </p>
     </section>
 
@@ -290,7 +290,7 @@
           <ol>
             <li>Откройте игру <strong>«Под подозрением»</strong> и войдите в свой профиль.</li>
             <li>Нажмите на карточку профиля в верхней панели главного меню.</li>
-            <li>Выберите действие <strong>«Удалить аккаунт»</strong> и подтвердите удаление.</li>
+            <li>Выберите действие <strong>«Удалить данные»</strong> и подтвердите удаление.</li>
           </ol>
           <p><strong>Что удаляется:</strong></p>
           <ul>
@@ -314,7 +314,7 @@
           <h2><span class="dot dot--law" aria-hidden="true"></span>3. Запрос на удаление без доступа к приложению</h2>
           <p>
             Если вы уже удалили приложение или не можете войти в профиль, направьте запрос оператору с указанием вашего
-            игрового логина (или технического идентификатора <code>@noir.local</code>).
+            игрового логина или внутреннего идентификатора профиля.
           </p>
           <div class="placeholder">[Указать оператора и контакт для обращений по персональным данным]</div>
           <div class="placeholder">[Указать сроки обработки запроса и удаления резервных копий]</div>
@@ -327,9 +327,9 @@
         <article class="card">
           <h2><span class="dot" aria-hidden="true"></span>1. Delete Your Account Inside the App</h2>
           <ol>
-            <li>Open <strong>Prime Suspect</strong> and sign in to your profile.</li>
+            <li>Open <strong>Under Inquiry</strong> and sign in to your profile.</li>
             <li>Open your Player Profile from the top bar of the main menu.</li>
-            <li>Select <strong>“Delete Account”</strong> and confirm the action.</li>
+            <li>Select <strong>“Delete Data”</strong> and confirm the action.</li>
           </ol>
           <p><strong>What is deleted:</strong></p>
           <ul>
@@ -353,7 +353,7 @@
           <h2><span class="dot dot--law" aria-hidden="true"></span>3. Request Deletion Without App Access</h2>
           <p>
             If you uninstalled the app or cannot sign in, contact the operator with your in-game login
-            (or internal technical identifier <code>@noir.local</code>).
+            or internal profile ID.
           </p>
           <div class="placeholder">[Insert operator name and contact for personal data requests]</div>
           <div class="placeholder">[Insert request processing timeframe and backup purge schedule]</div>
@@ -362,7 +362,7 @@
     </main>
 
     <footer>
-      <span id="footer-brand">«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 16+</span>
       <span><a id="footer-privacy" class="inline-link" href="./privacy.html">Privacy Policy</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
     </footer>
   </div>
@@ -386,21 +386,21 @@
         var footerPrivacy = document.getElementById('footer-privacy');
         var footerPlay = document.getElementById('footer-play');
         if (isEn) {
-          if (brand) brand.textContent = 'Prime Suspect';
+          if (brand) brand.textContent = 'Under Inquiry';
           if (navPrivacy) { navPrivacy.textContent = 'Privacy Policy'; navPrivacy.href = './privacy.html#en'; }
           if (navPlay) navPlay.textContent = 'Play Game';
           if (heroTitle) heroTitle.textContent = 'Delete Account & Data';
-          if (heroSub) heroSub.textContent = 'How to delete your server account, linked feedback, and local data for Prime Suspect.';
-          if (footerBrand) footerBrand.textContent = 'Prime Suspect • Neo-Noir Detective Strategy • 16+';
+          if (heroSub) heroSub.textContent = 'How to delete your server account, linked feedback, and local data for Under Inquiry.';
+          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 16+';
           if (footerPrivacy) footerPrivacy.href = './privacy.html#en';
           if (footerPlay) footerPlay.textContent = 'Play Game';
         } else {
-          if (brand) brand.textContent = 'Под подозрением / Prime Suspect';
+          if (brand) brand.textContent = 'Под подозрением / Under Inquiry';
           if (navPrivacy) { navPrivacy.textContent = 'Приватность'; navPrivacy.href = './privacy.html#ru'; }
           if (navPlay) navPlay.textContent = 'В игру';
           if (heroTitle) heroTitle.textContent = 'Удаление аккаунта и данных / Delete Account';
-          if (heroSub) heroSub.textContent = 'Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Prime Suspect).';
-          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+';
+          if (heroSub) heroSub.textContent = 'Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Under Inquiry).';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 16+';
           if (footerPrivacy) footerPrivacy.href = './privacy.html#ru';
         }
       }

@@ -4,7 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
   <meta name="theme-color" content="#07080B" />
-  <title>Политика конфиденциальности / Privacy Policy — Под подозрением (Prime Suspect)</title>
+  <title>Политика конфиденциальности / Privacy Policy — Под подозрением (Under Inquiry)</title>
   <style>
     :root {
       --bg-main: #07080B;
@@ -261,7 +261,7 @@
     <header class="topbar">
       <a class="brand" href="./">
         <span class="brand-dot" aria-hidden="true"></span>
-        <span id="brand-name">Под подозрением / Prime Suspect</span>
+        <span id="brand-name">Под подозрением / Under Inquiry</span>
       </a>
       <nav class="nav-links" aria-label="Navigation / Навигация">
         <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
@@ -288,7 +288,7 @@
           <h2><span class="dot" aria-hidden="true"></span>1. Минимизация данных</h2>
           <p>
             Мы не собираем реальные адреса электронной почты, номера телефонов, геолокацию или платёжные реквизиты.
-            При создании профиля логин преобразуется во внутренний технический идентификатор (<code>@noir.local</code>).
+            При создании профиля логин преобразуется во внутренний технический идентификатор.
           </p>
         </article>
 
@@ -303,8 +303,7 @@
         <article class="card">
           <h2><span class="dot" aria-hidden="true"></span>3. Данные на устройстве</h2>
           <p>
-            В <code>localStorage</code> и <code>sessionStorage</code> хранятся настройки, данные профиля, сессии и подключения
-            (<code>noir_*</code>, <code>crime_city_*</code>, <code>requiem_*</code>, <code>prime_suspect_*</code>, <code>tv_*</code>, <code>ws_*</code>).
+            В <code>localStorage</code> и <code>sessionStorage</code> хранятся настройки, данные профиля, сессии и подключения.
           </p>
           <p>
             <code>IndexedDB</code> хранит прогресс (<code>requiem_game_db</code>) и данные восстановления матчей
@@ -353,7 +352,7 @@
           <h2><span class="dot" aria-hidden="true"></span>1. Data Minimization</h2>
           <p>
             We do not collect real email addresses, phone numbers, geolocation, or payment details.
-            When creating a profile, your login is converted into an internal technical identifier (<code>@noir.local</code>).
+            When creating a profile, your login is converted into an internal technical identifier.
           </p>
         </article>
 
@@ -368,8 +367,7 @@
         <article class="card">
           <h2><span class="dot" aria-hidden="true"></span>3. On-Device Data</h2>
           <p>
-            <code>localStorage</code> and <code>sessionStorage</code> hold settings, profile, session, and connection data
-            (<code>noir_*</code>, <code>crime_city_*</code>, <code>requiem_*</code>, <code>prime_suspect_*</code>, <code>tv_*</code>, <code>ws_*</code>).
+            <code>localStorage</code> and <code>sessionStorage</code> hold settings, profile, session, and connection data.
           </p>
           <p>
             <code>IndexedDB</code> holds progress (<code>requiem_game_db</code>) and match recovery data
@@ -413,7 +411,7 @@
     </main>
 
     <footer>
-      <span id="footer-brand">«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+</span>
+      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 16+</span>
       <span><a id="footer-delete" class="inline-link" href="./delete-account.html">Delete Account</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
     </footer>
   </div>
@@ -437,21 +435,21 @@
         var footerDelete = document.getElementById('footer-delete');
         var footerPlay = document.getElementById('footer-play');
         if (isEn) {
-          if (brand) brand.textContent = 'Prime Suspect';
+          if (brand) brand.textContent = 'Under Inquiry';
           if (navDelete) { navDelete.textContent = 'Delete Account'; navDelete.href = './delete-account.html#en'; }
           if (navPlay) navPlay.textContent = 'Play Game';
           if (heroTitle) heroTitle.textContent = 'Privacy Policy';
           if (heroSub) heroSub.textContent = 'Current edition for the web app (PWA), mobile builds, and TV Party mode. No hidden telemetry or automatic crash reporting.';
-          if (footerBrand) footerBrand.textContent = 'Prime Suspect • Neo-Noir Detective Strategy • 16+';
+          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 16+';
           if (footerDelete) footerDelete.href = './delete-account.html#en';
           if (footerPlay) footerPlay.textContent = 'Play Game';
         } else {
-          if (brand) brand.textContent = 'Под подозрением / Prime Suspect';
+          if (brand) brand.textContent = 'Под подозрением / Under Inquiry';
           if (navDelete) { navDelete.textContent = 'Удаление аккаунта'; navDelete.href = './delete-account.html#ru'; }
           if (navPlay) navPlay.textContent = 'В игру';
           if (heroTitle) heroTitle.textContent = 'Политика конфиденциальности / Privacy Policy';
           if (heroSub) heroSub.textContent = 'Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party. Без скрытой телеметрии и автоматической отправки сбоев.';
-          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Prime Suspect) • Neo-Noir Detective Strategy • 16+';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 16+';
           if (footerDelete) footerDelete.href = './delete-account.html#ru';
         }
       }

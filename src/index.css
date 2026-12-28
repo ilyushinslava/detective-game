@@ -609,6 +609,22 @@ html:has(.tv-root) {
   border-bottom-color: var(--neo-stamp-exposed-inner);
 }
 
+.neo-stamp-band--neutral {
+  background: rgba(24, 24, 27, 0.9);
+  border-top-color: rgba(161, 161, 170, 0.55);
+  border-bottom-color: rgba(161, 161, 170, 0.55);
+}
+
+.neo-stamp-band--neutral::after {
+  border-top-color: rgba(212, 212, 216, 0.25);
+  border-bottom-color: rgba(212, 212, 216, 0.25);
+}
+
+.neo-stamp-band--neutral .neo-stamp-band-text {
+  color: #e4e4e7;
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85);
+}
+
 .neo-stamp-band-text {
   position: relative;
   z-index: 2;

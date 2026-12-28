@@ -768,6 +768,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           isSuspenseDimmed={isSuspenseDimmed}
                           suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
                           suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
+                          suspenseOutcome={isSuspenseSpotlight ? activeSuspenseClimax?.outcome : undefined}
                         />
                       </motion.div>
                     );

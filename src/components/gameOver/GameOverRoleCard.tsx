@@ -89,7 +89,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </div>
       )}
 
-      <div className="relative z-10 flex items-center justify-between gap-1.5 min-w-0 w-full">
+      <div className="relative z-30 flex items-center justify-between gap-1.5 min-w-0 w-full">
         {isCharWinner ? (
           <span className={`font-display font-black text-[11px] uppercase tracking-wider px-2 py-0.5 rounded-neo-badge whitespace-normal break-words min-w-0 ${winnerPillClass}`}>
             {winnerLabel}
@@ -104,20 +104,41 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
         </span>
       </div>
 
-      {!isCharWinner && char && (
-        <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
-          <div
-            data-testid="gameover-stamp-band"
-            className={`neo-stamp-band ${
-              isKillerSide ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
-            }`}
-          >
-            <span className="neo-stamp-band-text">
-              {localizeEvent(getDefeatLabel(char), g)}
-            </span>
+      {!isCharWinner && char && (() => {
+        const defeatLabelText = localizeEvent(getDefeatLabel(char), g);
+        if (char.isArrested) {
+          return (
+            <div className="neo-arrest-gate neo-arrest-gate--animate" aria-hidden="true">
+              <div className="neo-arrest-bars" />
+              <div className="neo-arrest-flash" />
+              <div
+                data-testid="gameover-stamp-band"
+                className="neo-arrest-stamp neo-stamp-band--arrested"
+              >
+                <span className="neo-stamp-band-text">{defeatLabelText}</span>
+              </div>
+            </div>
+          );
+        }
+        const statusBandClass =
+          char.unmaskedSpyIndex !== undefined
+            ? 'neo-stamp-band--exposed'
+            : char.isAlive === false
+              ? 'neo-stamp-band--dead'
+              : char.isExonerated
+                ? 'neo-stamp-band--alibi'
+                : 'neo-stamp-band--neutral';
+        return (
+          <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+            <div
+              data-testid="gameover-stamp-band"
+              className={`neo-stamp-band ${statusBandClass}`}
+            >
+              <span className="neo-stamp-band-text">{defeatLabelText}</span>
+            </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       <div className="game-over-participant-name relative z-30 mt-auto pr-6 min-w-0 w-full">
         <span

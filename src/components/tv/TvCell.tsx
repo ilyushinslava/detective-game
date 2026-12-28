@@ -29,6 +29,7 @@ interface TvCellProps {
   isSuspenseDimmed?: boolean;
   suspenseStampText?: string | null;
   suspenseTone?: 'law' | 'threat';
+  suspenseOutcome?: 'caught' | 'exposed' | 'alibi' | 'killed';
 }
 
 const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
@@ -47,6 +48,7 @@ const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
   if (prev.isSuspenseDimmed !== next.isSuspenseDimmed) return false;
   if (prev.suspenseStampText !== next.suspenseStampText) return false;
   if (prev.suspenseTone !== next.suspenseTone) return false;
+  if (prev.suspenseOutcome !== next.suspenseOutcome) return false;
   if (prev.shiftTrail?.type !== next.shiftTrail?.type) return false;
   if (prev.shiftTrail?.index !== next.shiftTrail?.index) return false;
   if (prev.shiftTrail?.direction !== next.shiftTrail?.direction) return false;
@@ -85,6 +87,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   isSuspenseDimmed = false,
   suspenseStampText = null,
   suspenseTone = 'law',
+  suspenseOutcome,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
@@ -96,6 +99,8 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       ? SPY_COLORS[char.unmaskedSpyIndex % SPY_COLORS.length]
       : null;
   const portraitUrl = getCharacterPortraitPath(char.id);
+  const resolvedSuspenseOutcome =
+    suspenseOutcome ?? (suspenseTone === 'threat' ? 'killed' : 'alibi');
 
   return (
     <div
@@ -104,9 +109,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       data-tv-suspense-dimmed={isSuspenseDimmed ? 'true' : undefined}
       className={`tv-board-cell relative w-full h-full rounded-neo-control overflow-hidden bg-[#0B0E14] border transition-colors duration-150 flex flex-col select-none ${
         isSuspenseSpotlight
-          ? suspenseTone === 'threat'
+          ? resolvedSuspenseOutcome === 'killed'
             ? 'border-rose-300 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-rose-400'
-            : 'border-blue-300 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-blue-400'
+            : resolvedSuspenseOutcome === 'caught'
+              ? 'border-slate-200 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-slate-300'
+              : resolvedSuspenseOutcome === 'exposed'
+                ? 'border-[#b85d4b] border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-[#b85d4b]'
+                : 'border-sky-300 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-sky-400'
           : isSuspenseDimmed
             ? 'border-white/5 bg-zinc-950 opacity-25 scale-[0.98] z-0'
             : isError
@@ -138,9 +147,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             className="absolute inset-0 pointer-events-none z-20"
             style={{
               background:
-                suspenseTone === 'threat'
+                resolvedSuspenseOutcome === 'killed'
                   ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(225,29,72,0.24) 48%, transparent 82%)'
-                  : 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(37,99,235,0.24) 48%, transparent 82%)',
+                  : resolvedSuspenseOutcome === 'caught'
+                    ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(148,163,184,0.24) 48%, transparent 82%)'
+                    : resolvedSuspenseOutcome === 'exposed'
+                      ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(184,93,75,0.28) 48%, transparent 82%)'
+                      : 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(56,189,248,0.24) 48%, transparent 82%)',
             }}
           />
         )}
@@ -209,21 +222,53 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         {/* Облегающая лента-штамп досье (ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
         <AnimatePresence>
           {isSuspenseSpotlight && suspenseStampText && (
-            <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0 z-30">
-              <motion.div
-                key={`tv_climax_${char.id}_${suspenseStampText}`}
-                data-testid="tv-climax-stamp"
-                initial={{ opacity: 0, scale: 1.6, y: '-50%', rotate: -10 }}
-                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                transition={STAMP_SPRING}
-                className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
-                  suspenseTone === 'threat' ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
-                }`}
-              >
-                <span className="neo-stamp-band-text">{suspenseStampText}</span>
-              </motion.div>
-            </div>
+            resolvedSuspenseOutcome === 'caught' ? (
+              <div key={`tv_climax_${char.id}_${suspenseStampText}`} className="neo-arrest-gate neo-arrest-gate--animate z-30">
+                <div className="neo-arrest-bars" aria-hidden="true" />
+                <div className="neo-arrest-flash" aria-hidden="true" />
+                <div
+                  data-testid="tv-climax-stamp"
+                  className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested"
+                >
+                  <span className="neo-stamp-band-text">{suspenseStampText}</span>
+                </div>
+              </div>
+            ) : (
+              <React.Fragment key={`tv_climax_${char.id}_${suspenseStampText}`}>
+                {resolvedSuspenseOutcome === 'alibi' && (
+                  <div className="neo-fx-alibi-scan z-20" aria-hidden="true" />
+                )}
+                {resolvedSuspenseOutcome === 'exposed' && (
+                  <div className="neo-fx-exposed-frame z-20" aria-hidden="true">
+                    <span /><span /><span /><span />
+                  </div>
+                )}
+                {resolvedSuspenseOutcome === 'killed' && (
+                  <>
+                    <div className="neo-fx-killed-shadow z-20" aria-hidden="true" />
+                    <div className="neo-fx-killed-glint z-20" aria-hidden="true" />
+                  </>
+                )}
+                <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0 z-30">
+                  <motion.div
+                    data-testid="tv-climax-stamp"
+                    initial={{ opacity: 0, scale: 1.08, y: '-50%', rotate: -6 }}
+                    animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+                    exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                    transition={STAMP_SPRING}
+                    className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
+                      resolvedSuspenseOutcome === 'killed'
+                        ? 'neo-stamp-band--dead'
+                        : resolvedSuspenseOutcome === 'exposed'
+                          ? 'neo-stamp-band--exposed'
+                          : 'neo-stamp-band--alibi'
+                    }`}
+                  >
+                    <span className="neo-stamp-band-text">{suspenseStampText}</span>
+                  </motion.div>
+                </div>
+              </React.Fragment>
+            )
           )}
 
           {isDead && !(isSuspenseSpotlight && suspenseStampText) && (

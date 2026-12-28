@@ -1,6 +1,7 @@
 import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useState } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import { partyService } from '../../utils/partyPeer';
 import { triggerHaptic } from '../../utils/haptics';
@@ -270,51 +271,146 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
   activeSuspenseClimax,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
-  const isThreat = activeSuspenseClimax.tone === 'threat';
+  const shouldReduceMotion = useReducedMotion();
+  const outcome =
+    activeSuspenseClimax.outcome ??
+    (activeSuspenseClimax.tone === 'law' ? 'alibi' : 'caught');
+  const isAlibi = outcome === 'alibi';
+  const isCaught = outcome === 'caught';
+  const isExposed = outcome === 'exposed';
+  const isKilled = outcome === 'killed';
+  const portraitUrl = activeSuspenseClimax.targetId
+    ? getCharacterPortraitPath(activeSuspenseClimax.targetId)
+    : '';
+  const kickerText = isAlibi
+    ? g.alibiConfirmed
+    : isCaught
+      ? g.targetArrested
+      : isExposed
+        ? g.identityExposed
+        : g.targetEliminated;
+
   return (
     <div
       data-testid="controller-suspense-climax"
+      data-suspense-outcome={outcome}
       className="flex h-[100dvh] w-full max-w-full flex-col items-center justify-center bg-background-controller p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] text-zinc-100 select-none font-sans overflow-hidden relative"
     >
       <div
         aria-hidden="true"
-        className={`absolute inset-0 pointer-events-none ${
-          isThreat ? 'neo-controller-atmosphere-threat' : 'neo-controller-atmosphere-law'
-        }`}
+        className="absolute inset-0 pointer-events-none"
+        style={{
+          backgroundImage: isKilled
+            ? 'radial-gradient(circle at center, rgba(225, 29, 72, 0.36) 0%, rgba(15, 7, 11, 0.92) 58%, rgba(7, 8, 11, 0.97) 100%)'
+            : isCaught
+              ? 'radial-gradient(circle at center, rgba(148, 163, 184, 0.24) 0%, rgba(12, 16, 24, 0.92) 60%, rgba(7, 8, 11, 0.97) 100%)'
+              : isExposed
+                ? 'radial-gradient(circle at center, rgba(184, 93, 75, 0.32) 0%, rgba(15, 11, 11, 0.92) 60%, rgba(7, 8, 11, 0.97) 100%)'
+                : 'radial-gradient(circle at center, rgba(56, 189, 248, 0.22) 0%, rgba(7, 8, 11, 0.88) 64%)',
+        }}
       />
-      <motion.div
-        aria-hidden="true"
-        initial={{ scale: 0.82, opacity: 0.25 }}
-        animate={{ scale: [0.85, 1.15, 0.9], opacity: [0.25, 0.65, 0.25] }}
-        transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
-        className={`pointer-events-none absolute w-56 h-56 rounded-full border-2 ${
-          isThreat
-            ? 'border-rose-500/45 shadow-[0_0_48px_rgba(225,29,72,0.3)]'
-            : 'border-blue-500/45 shadow-[0_0_48px_rgba(37,99,235,0.3)]'
-        }`}
-      />
-      <motion.div
-        initial={{ opacity: 0, scale: 1.35, rotate: -10 }}
-        animate={{ opacity: 1, scale: 1, rotate: -4 }}
-        transition={{ type: 'spring', stiffness: 380, damping: 24 }}
-        className="relative z-10 flex flex-col items-center text-center gap-4 max-w-xs w-full"
-      >
-        <span className="text-xs font-mono uppercase tracking-[0.25em] text-zinc-300 font-bold">
-          {g.confirmFile}
-        </span>
-        <div
-          className={`neo-stamp-band neo-stamp-band--large relative w-full ${
-            isThreat ? 'neo-stamp-band--dead' : 'neo-stamp-band--alibi'
+      {!shouldReduceMotion && (
+        <motion.div
+          aria-hidden="true"
+          initial={{ scale: 0.82, opacity: 0.25 }}
+          animate={{ scale: [0.85, 1.14, 0.9], opacity: [0.25, 0.6, 0.25] }}
+          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+          className={`pointer-events-none absolute w-56 h-56 rounded-full border-2 ${
+            isKilled
+              ? 'border-rose-500/45 shadow-[0_0_48px_rgba(225,29,72,0.3)]'
+              : isCaught
+                ? 'border-slate-300/45 shadow-[0_0_48px_rgba(148,163,184,0.28)]'
+                : isExposed
+                  ? 'border-[#b85d4b]/55 shadow-[0_0_48px_rgba(184,93,75,0.32)]'
+                  : 'border-sky-400/45 shadow-[0_0_48px_rgba(56,189,248,0.28)]'
+          }`}
+        />
+      )}
+      <div className="relative z-10 flex flex-col items-center text-center gap-3.5 max-w-xs w-full">
+        <span
+          className={`text-xs font-mono uppercase tracking-[0.25em] font-bold ${
+            isKilled
+              ? 'text-rose-300/95'
+              : isCaught
+                ? 'text-slate-200'
+                : isExposed
+                  ? 'text-[#e6b8ae]'
+                  : 'text-sky-200/90'
           }`}
         >
-          <span className="neo-stamp-band-text">{activeSuspenseClimax.stampText}</span>
-        </div>
+          {kickerText}
+        </span>
+
         {activeSuspenseClimax.targetName && (
           <span className="font-display text-lg font-black uppercase tracking-wider text-white whitespace-normal break-words">
             {activeSuspenseClimax.targetName}
           </span>
         )}
-      </motion.div>
+
+        {portraitUrl && (
+          <div
+            className={`relative w-28 h-28 rounded-neo-panel overflow-hidden bg-background-surface shadow-[0_12px_32px_rgba(0,0,0,0.82)] ${
+              isCaught
+                ? 'border-2 border-slate-300/85'
+                : isExposed
+                  ? 'border border-[#b85d4b]'
+                  : isKilled
+                    ? 'border border-rose-500/80'
+                    : 'border border-sky-400/70'
+            }`}
+          >
+            <img
+              src={portraitUrl}
+              alt={activeSuspenseClimax.targetName || ''}
+              className={`w-full h-full object-cover object-top grayscale contrast-115 ${
+                isKilled ? 'brightness-50' : 'brightness-90'
+              }`}
+            />
+            {isCaught && (
+              <div
+                className={`neo-arrest-gate ${shouldReduceMotion ? '' : 'neo-arrest-gate--animate'}`}
+                aria-hidden="true"
+              >
+                <div className="neo-arrest-bars" />
+                <div className="neo-arrest-flash" />
+              </div>
+            )}
+            {isAlibi && !shouldReduceMotion && (
+              <div className="neo-fx-alibi-scan" aria-hidden="true" />
+            )}
+            {isExposed && (
+              <div className="neo-fx-exposed-frame" aria-hidden="true">
+                <span /><span /><span /><span />
+              </div>
+            )}
+            {isKilled && (
+              <>
+                <div className="neo-fx-killed-shadow" aria-hidden="true" />
+                {!shouldReduceMotion && <div className="neo-fx-killed-glint" aria-hidden="true" />}
+              </>
+            )}
+          </div>
+        )}
+
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, scale: isAlibi ? 0.95 : 1.08 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.46, delay: isCaught && !shouldReduceMotion ? 0.14 : 0, ease: [0.22, 1, 0.36, 1] }}
+          className={`neo-stamp-band neo-stamp-band--large neo-stamp-band--flow relative inset-auto w-full ${
+            isKilled
+              ? 'neo-stamp-band--dead border-2 border-rose-500/85 bg-background-main/95 shadow-[0_0_34px_rgba(225,29,72,0.48)]'
+              : isCaught
+                ? 'neo-stamp-band--arrested shadow-[0_8px_24px_rgba(0,0,0,0.82)]'
+                : isExposed
+                  ? 'neo-stamp-band--exposed shadow-[0_0_28px_rgba(184,93,75,0.4)]'
+                  : 'neo-stamp-band--alibi'
+          }`}
+        >
+          <span className="neo-stamp-band-text whitespace-normal break-words text-center">
+            {activeSuspenseClimax.stampText}
+          </span>
+        </motion.div>
+      </div>
     </div>
   );
 };

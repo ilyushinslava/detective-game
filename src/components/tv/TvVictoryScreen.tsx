@@ -337,7 +337,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-                {!isKillerWinner && mode !== 'SECRET_SERVICE' ? (
+                {!isKillerWinner && killer?.isArrested ? (
                   <div
                     className={`neo-arrest-gate ${shouldReduceMotion ? '' : 'neo-arrest-gate--animate'}`}
                     aria-hidden="true"
@@ -358,7 +358,13 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     <div
                       data-testid="tv-victory-stamp-band"
                       className={`neo-stamp-band ${
-                        isKillerWinner ? 'neo-stamp-band--dead' : 'neo-stamp-band--exposed'
+                        isKillerWinner
+                          ? 'neo-stamp-band--dead'
+                          : killer?.unmaskedSpyIndex !== undefined
+                            ? 'neo-stamp-band--exposed'
+                            : killer?.isAlive === false
+                              ? 'neo-stamp-band--dead'
+                              : 'neo-stamp-band--neutral'
                       }`}
                     >
                       <span className="neo-stamp-band-text">

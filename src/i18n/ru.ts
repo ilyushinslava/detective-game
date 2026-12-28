@@ -799,6 +799,8 @@ export const ru = {
     connectedToTv: "ПОДКЛЮЧЕНО К ТВ",
     waitForTheGameToStartOn: "Ожидайте запуска игры на телевизоре.",
     confirmFile: "ПОДТВЕРЖДЕНИЕ ДОСЬЕ",
+    targetArrested: "ЦЕЛЬ ЗАДЕРЖАНА",
+    identityExposed: "ЛИЧНОСТЬ РАСКРЫТА",
     blockedNoUndo: "Обратный ход запрещён",
     dragLine: (axis: string | number, index: string | number) => `${axis} ${index} · потяните`,
     row: "Ряд",

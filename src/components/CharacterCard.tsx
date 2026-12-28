@@ -115,14 +115,14 @@ const CharacterCardComponent = ({
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
             ? isSecretService || character.unmaskedSpyIndex !== undefined
-              ? "bg-zinc-950/95 border-purple-700/70 shadow-[inset_0_0_16px_rgba(126,34,206,0.3)]"
+              ? "bg-zinc-950/95 border-[#b85d4b]/75 shadow-[inset_0_0_16px_rgba(184,93,75,0.28)]"
               : isArrested
-                ? "bg-amber-950/75 border-2 border-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.45)] z-20"
+                ? "bg-slate-900/80 border-2 border-slate-400 shadow-[inset_0_1px_0_rgba(248,250,252,0.28),0_0_16px_rgba(148,163,184,0.3)] z-20"
                 : "bg-zinc-950/95 border-rose-800/75 shadow-[inset_0_0_16px_rgba(190,18,60,0.32)]"
             : isTargetVictim
               ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
               : isArrested
-                ? "bg-amber-950/75 border-2 border-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.45)] z-20"
+                ? "bg-slate-900/80 border-2 border-slate-400 shadow-[inset_0_1px_0_rgba(248,250,252,0.28),0_0_16px_rgba(148,163,184,0.3)] z-20"
                 : isExonerated
                   ? "bg-gradient-to-b from-sky-950/45 to-background-surface border-dashed border-sky-500/60 shadow-[0_0_10px_rgba(56,189,248,0.2)]"
                   : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
@@ -208,18 +208,18 @@ const CharacterCardComponent = ({
         );
       })()}
 
-      <div className="flex items-start justify-between gap-0.5 z-10 w-full leading-none px-0.5 pt-0.5">
+      <div className="flex items-start justify-between gap-0.5 z-30 w-full leading-none px-0.5 pt-0.5">
         <div className="flex items-center gap-1 shrink-0 min-w-0">
           <span
             className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
               isMyCharacter && active ? "hidden lg:inline" : "inline"
             } ${
-              isDead
-                ? isArrested && !isSecretService
-                  ? "text-amber-300"
-                  : "text-zinc-400 line-through"
-                : isArrested
-                  ? "text-amber-300"
+              isArrested && !(isDead && (isSecretService || character.unmaskedSpyIndex !== undefined))
+                ? "px-1 py-[1px] rounded bg-background-main/90 border border-slate-400/45 text-slate-100"
+                : isDead
+                  ? isSecretService || character.unmaskedSpyIndex !== undefined
+                    ? "text-[#e6b8ae] line-through"
+                    : "text-zinc-400 line-through"
                   : isExonerated
                     ? "text-sky-300"
                     : "text-zinc-300"
@@ -357,18 +357,18 @@ const CharacterCardComponent = ({
         )}
       </AnimatePresence>
 
-      <div className="character-name-plate absolute bottom-0 inset-x-0 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
+      <div className="character-name-plate absolute bottom-0 inset-x-0 z-30 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
           className={`character-name w-full text-center flex flex-col items-center text-[11px] xl:text-xs 2xl:text-sm font-bold text-zinc-200 leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact bg-gradient-to-t from-black/90 via-black/75 to-black/40 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
             isDead
               ? isSecretService || character.unmaskedSpyIndex !== undefined
-                ? "text-purple-300 line-through"
+                ? "text-[#e6b8ae] line-through"
                 : isArrested
-                  ? "text-amber-200"
+                  ? "text-slate-100"
                   : "text-rose-300/85 line-through"
               : isArrested
-                ? "text-amber-200"
+                ? "text-slate-100"
                 : isTargetVictim
                   ? "text-rose-300"
                   : isExonerated

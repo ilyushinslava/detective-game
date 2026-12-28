@@ -118,12 +118,12 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
                   : active && inRadarArea
                     ? 'border-blue-400/85 ring-1 ring-blue-400/60 z-10'
                     : char.isArrested
-                      ? 'border-2 border-amber-500/90'
+                      ? 'border-2 border-slate-400/90'
                       : isExonerated
                         ? 'border-dashed border-sky-500/60'
                         : isDead
                           ? isSecretService || char.unmaskedSpyIndex !== undefined
-                            ? 'border-purple-700/70'
+                            ? 'border-[#b85d4b]/75'
                             : 'border-rose-800/75'
                           : 'border-[color:var(--neo-card-edge)]'
       }`}
@@ -169,15 +169,19 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
 
         <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
 
-        {/* Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) */}
-        <div className="absolute top-0 inset-x-0 flex items-center justify-between p-0.5 sm:p-1 z-10 w-full pointer-events-none">
+        {/* Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) — строго поверх решётки */}
+        <div className="absolute top-0 inset-x-0 flex items-center justify-between p-0.5 sm:p-1 z-30 w-full pointer-events-none">
           <span
             className={`text-[11px] leading-none sm:text-xs font-mono font-bold px-1 py-0.5 rounded ${
-              isDead
-                ? 'bg-zinc-950/90 text-zinc-500 line-through'
-                : isExonerated
-                  ? 'bg-blue-950/90 text-blue-300 border border-blue-500/35'
-                  : 'bg-black/80 text-zinc-200 border border-white/10'
+              char.isArrested && !(isDead && (isSecretService || char.unmaskedSpyIndex !== undefined))
+                ? 'bg-background-main/90 text-slate-100 border border-slate-400/45'
+                : isDead
+                  ? isSecretService || char.unmaskedSpyIndex !== undefined
+                    ? 'bg-zinc-950/90 text-[#e6b8ae] border border-[#b85d4b]/45 line-through'
+                    : 'bg-zinc-950/90 text-zinc-500 line-through'
+                  : isExonerated
+                    ? 'bg-sky-950/90 text-sky-300 border border-sky-500/35'
+                    : 'bg-black/80 text-zinc-200 border border-white/10'
             }`}
           >
             #{char.id.replace('c', '').padStart(2, '0')}
@@ -223,83 +227,85 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           )}
 
           {isDead && !(isSuspenseSpotlight && suspenseStampText) && (
-            <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
-              <motion.div
-                key={`tv_dead_${char.id}`}
-                data-testid="tv-eliminated-stamp"
-                initial={{
-                  opacity: 0,
-                  scale: 1.1,
-                  y: '-50%',
-                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
-                }}
-                animate={{
-                  opacity: 1,
-                  scale: 1,
-                  y: '-50%',
-                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
-                }}
-                exit={{
-                  opacity: 0,
-                  scale: 0.95,
-                  y: '-50%',
-                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
-                }}
-                transition={STAMP_FADE}
-                className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] ${
-                  isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? 'neo-stamp-band--exposed -rotate-6'
-                    : char.isArrested
-                      ? 'neo-stamp-band--arrested rotate-[3deg]'
-                      : 'neo-stamp-band--dead -rotate-6'
-                }`}
-              >
-                <span className="neo-stamp-band-text">
-                  {spyMeta && (
-                    <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-purple-400'}`} />
-                  )}
-                  <span>
-                    {isSecretService || char.unmaskedSpyIndex !== undefined
-                      ? <>{g.exposed}{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
-                      : char.isArrested
-                        ? g.arrested
-                        : isManiacMode(mode)
-                          ? g.victim
-                          : g.out}
-                  </span>
-                </span>
-              </motion.div>
-            </div>
+            char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? (
+              <div key={`tv_dead_arrest_${char.id}`} className="neo-arrest-gate neo-arrest-gate--animate">
+                <div className="neo-arrest-bars" aria-hidden="true" />
+                <div className="neo-arrest-flash" aria-hidden="true" />
+                <div
+                  data-testid="tv-eliminated-stamp"
+                  className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested"
+                >
+                  <span className="neo-stamp-band-text">{g.arrested}</span>
+                </div>
+              </div>
+            ) : (
+              <React.Fragment key={`tv_dead_${char.id}`}>
+                {isSecretService || char.unmaskedSpyIndex !== undefined ? (
+                  <div className="neo-fx-exposed-frame" aria-hidden="true">
+                    <span /><span /><span /><span />
+                  </div>
+                ) : (
+                  <>
+                    <div className="neo-fx-killed-shadow" aria-hidden="true" />
+                    <div className="neo-fx-killed-glint" aria-hidden="true" />
+                  </>
+                )}
+                <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
+                  <motion.div
+                    data-testid="tv-eliminated-stamp"
+                    initial={{ opacity: 0, scale: 1.08, y: '-50%', rotate: -6 }}
+                    animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+                    exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                    transition={STAMP_FADE}
+                    className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
+                      isSecretService || char.unmaskedSpyIndex !== undefined
+                        ? 'neo-stamp-band--exposed'
+                        : 'neo-stamp-band--dead'
+                    }`}
+                  >
+                    <span className="neo-stamp-band-text">
+                      {spyMeta && (
+                        <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-[#b85d4b]'}`} />
+                      )}
+                      <span>
+                        {isSecretService || char.unmaskedSpyIndex !== undefined
+                          ? <>{g.exposed}{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
+                          : isManiacMode(mode)
+                            ? g.victim
+                            : g.out}
+                      </span>
+                    </span>
+                  </motion.div>
+                </div>
+              </React.Fragment>
+            )
           )}
 
           {isExonerated && !(isSuspenseSpotlight && suspenseStampText) && (
-            <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
-              <motion.div
-                key={`tv_alibi_${char.id}`}
-                initial={{ opacity: 0, scale: 1.1, y: '-50%', rotate: -6 }}
-                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                transition={STAMP_FADE}
-                className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
-              >
-                <span className="neo-stamp-band-text">{g.alibi}</span>
-                <span className="neo-stamp-band-sub">{g.confirmed}</span>
-              </motion.div>
-            </div>
+            <React.Fragment key={`tv_alibi_${char.id}`}>
+              <div className="neo-fx-alibi-scan" aria-hidden="true" />
+              <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                  animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
+                  exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                  transition={STAMP_FADE}
+                  className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
+                >
+                  <span className="neo-stamp-band-text">{g.alibi}</span>
+                  <span className="neo-stamp-band-sub">{g.confirmed}</span>
+                </motion.div>
+              </div>
+            </React.Fragment>
           )}
 
           {char.isArrested && !isDead && !(isSuspenseSpotlight && suspenseStampText) && (
-            <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
-              <motion.div
-                key={`tv_arrest_${char.id}`}
-                initial={{ opacity: 0, scale: 1.1, y: '-50%', rotate: 3 }}
-                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: 3 }}
-                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: 3 }}
-                transition={STAMP_FADE}
-                className="neo-stamp-band neo-stamp-band--large neo-stamp-band--arrested -left-[9%] -right-[9%] w-[118%] rotate-[3deg]"
-              >
+            <div key={`tv_arrest_${char.id}`} className="neo-arrest-gate neo-arrest-gate--animate">
+              <div className="neo-arrest-bars" aria-hidden="true" />
+              <div className="neo-arrest-flash" aria-hidden="true" />
+              <div className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested">
                 <span className="neo-stamp-band-text">{g.arrested}</span>
-              </motion.div>
+              </div>
             </div>
           )}
         </AnimatePresence>

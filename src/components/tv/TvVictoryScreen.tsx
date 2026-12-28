@@ -337,22 +337,36 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   </div>
                 )}
                 <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-                <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+                {!isKillerWinner && mode !== 'SECRET_SERVICE' ? (
                   <div
-                    data-testid="tv-victory-stamp-band"
-                    className={`neo-stamp-band ${
-                      isKillerWinner
-                        ? 'neo-stamp-band--dead'
-                        : mode === 'SECRET_SERVICE'
-                          ? 'neo-stamp-band--exposed'
-                          : 'neo-stamp-band--arrested'
-                    }`}
+                    className={`neo-arrest-gate ${shouldReduceMotion ? '' : 'neo-arrest-gate--animate'}`}
+                    aria-hidden="true"
                   >
-                    <span className="neo-stamp-band-text">
-                      {isKillerWinner ? g.victory : localizeEvent(getDefeatLabel(killer), g)}
-                    </span>
+                    <div className="neo-arrest-bars" />
+                    <div className="neo-arrest-flash" />
+                    <div
+                      data-testid="tv-victory-stamp-band"
+                      className="neo-arrest-stamp neo-stamp-band--arrested"
+                    >
+                      <span className="neo-stamp-band-text">
+                        {localizeEvent(getDefeatLabel(killer), g)}
+                      </span>
+                    </div>
                   </div>
-                </div>
+                ) : (
+                  <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
+                    <div
+                      data-testid="tv-victory-stamp-band"
+                      className={`neo-stamp-band ${
+                        isKillerWinner ? 'neo-stamp-band--dead' : 'neo-stamp-band--exposed'
+                      }`}
+                    >
+                      <span className="neo-stamp-band-text">
+                        {isKillerWinner ? g.victory : localizeEvent(getDefeatLabel(killer), g)}
+                      </span>
+                    </div>
+                  </div>
+                )}
               </div>
 
               <div className="min-w-0 flex-1 overflow-hidden flex flex-col justify-center text-left gap-1.5">

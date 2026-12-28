@@ -801,6 +801,8 @@ export const en: TranslationSchema = {
     connectedToTv: "CONNECTED TO TV",
     waitForTheGameToStartOn: "Wait for the game to start on the TV.",
     confirmFile: "CONFIRM FILE",
+    targetArrested: "TARGET ARRESTED",
+    identityExposed: "IDENTITY EXPOSED",
     blockedNoUndo: "Reverse move blocked",
     dragLine: (axis: string | number, index: string | number) => `${axis} ${index} · drag`,
     row: "Row",

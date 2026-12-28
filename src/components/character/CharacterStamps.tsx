@@ -39,66 +39,86 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
     isLarge ? "neo-stamp-band-zone--large bottom-[46px]" : "bottom-[28px]"
   }`;
 
+  const renderArrestGate = (key: string, label: React.ReactNode) => (
+    <div
+      key={key}
+      className={`neo-arrest-gate ${shouldReduceMotion ? "" : "neo-arrest-gate--animate"}`}
+    >
+      <div className="neo-arrest-bars" aria-hidden="true" />
+      <div className="neo-arrest-flash" aria-hidden="true" />
+      <div
+        data-testid="stamp-band"
+        data-stamp-variant="arrested"
+        className={`neo-arrest-stamp neo-stamp-band--arrested ${isLarge ? "neo-arrest-stamp--large" : ""}`}
+      >
+        <span className="neo-stamp-band-text">{label}</span>
+      </div>
+    </div>
+  );
+
   const renderBand = (
     key: string,
     variant: "dead" | "alibi" | "arrested" | "exposed",
     label: React.ReactNode,
     subtitle?: string
   ) => {
-    const isArrestedVariant = variant === "arrested";
-    const targetRotate = isArrestedVariant ? 3 : -6;
-    const initialRotate = isArrestedVariant ? 6 : -9;
-    const bounceRotate = isArrestedVariant ? 2.5 : -5.5;
+    if (variant === "arrested") {
+      return renderArrestGate(key, label);
+    }
+
     const variantClass =
       variant === "dead"
         ? "neo-stamp-band--dead -rotate-6"
-        : variant === "arrested"
-          ? "neo-stamp-band--arrested rotate-[3deg]"
-          : variant === "exposed"
-            ? "neo-stamp-band--exposed -rotate-6"
-            : "neo-stamp-band--alibi -rotate-6";
+        : variant === "exposed"
+          ? "neo-stamp-band--exposed -rotate-6"
+          : "neo-stamp-band--alibi -rotate-6";
 
     return (
-      <div className={zoneClass}>
-        <motion.div
-          key={key}
-          data-testid="stamp-band"
-          data-stamp-variant={variant}
-          initial={
-            shouldReduceMotion
-              ? { opacity: 0, scale: 1, y: "-50%", rotate: targetRotate }
-              : { opacity: 0, scale: 1.38, y: "-50%", rotate: initialRotate }
-          }
-          animate={
-            shouldReduceMotion
-              ? { opacity: 1, scale: 1, y: "-50%", rotate: targetRotate }
-              : {
-                  opacity: [0, 1, 1],
-                  scale: [1.38, 0.96, 1],
-                  y: "-50%",
-                  rotate: [initialRotate, bounceRotate, targetRotate],
-                }
-          }
-          exit={
-            shouldReduceMotion
-              ? { opacity: 0, scale: 1, y: "-50%", rotate: targetRotate }
-              : { opacity: 0, scale: 0.94, y: "-50%", rotate: targetRotate }
-          }
-          transition={
-            shouldReduceMotion
-              ? { duration: 0 }
-              : { duration: 0.24, times: [0, 0.68, 1], ease: [0.22, 1, 0.36, 1] }
-          }
-          className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] ${variantClass} ${
-            isLarge ? "neo-stamp-band--large" : ""
-          }`}
-        >
-          <span className="neo-stamp-band-text">{label}</span>
-          {isLarge && subtitle && (
-            <span className="neo-stamp-band-sub">{subtitle}</span>
-          )}
-        </motion.div>
-      </div>
+      <React.Fragment key={key}>
+        {!shouldReduceMotion && variant === "alibi" && (
+          <div className="neo-fx-alibi-scan" aria-hidden="true" />
+        )}
+        {variant === "exposed" && (
+          <div className="neo-fx-exposed-frame" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+            <span />
+          </div>
+        )}
+        {variant === "dead" && (
+          <>
+            <div className="neo-fx-killed-shadow" aria-hidden="true" />
+            {!shouldReduceMotion && <div className="neo-fx-killed-glint" aria-hidden="true" />}
+          </>
+        )}
+        <div className={zoneClass}>
+          <motion.div
+            data-testid="stamp-band"
+            data-stamp-variant={variant}
+            initial={
+              shouldReduceMotion
+                ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
+                : { opacity: 0, scale: variant === "alibi" ? 0.95 : 1.08, y: "-50%", rotate: -6 }
+            }
+            animate={{ opacity: 1, scale: 1, y: "-50%", rotate: -6 }}
+            exit={{ opacity: 0, scale: 0.96, y: "-50%", rotate: -6 }}
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : { duration: 0.46, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+            }
+            className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] ${variantClass} ${
+              isLarge ? "neo-stamp-band--large" : ""
+            }`}
+          >
+            <span className="neo-stamp-band-text">{label}</span>
+            {isLarge && subtitle && (
+              <span className="neo-stamp-band-sub">{subtitle}</span>
+            )}
+          </motion.div>
+        </div>
+      </React.Fragment>
     );
   };
 
@@ -111,7 +131,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
               "exposed",
               <>
                 <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-purple-400"}`}
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
                 />
                 <span>{g.exposed}</span>
                 <span className="sr-only">{spyMeta.name.toUpperCase()}</span>

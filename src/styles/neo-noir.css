@@ -140,6 +140,18 @@
   --neo-stamp-exposed-text: #f2cdc5;
   --neo-stamp-exposed-glow: rgba(184, 93, 75, 0.38);
 
+  /* Тайминги и кривые драматичного появления статусных штампов */
+  --neo-stamp-ease-impact: cubic-bezier(0.16, 1, 0.3, 1);
+  --neo-stamp-ease-scan: cubic-bezier(0.25, 0.1, 0.25, 1);
+  --neo-stamp-arrest-bars-duration: 800ms;
+  --neo-stamp-arrest-flash-duration: 920ms;
+  --neo-stamp-arrest-stamp-delay: 1020ms;
+  --neo-stamp-arrest-stamp-duration: 480ms;
+  --neo-stamp-killed-shadow-duration: 780ms;
+  --neo-stamp-killed-glint-duration: 760ms;
+  --neo-stamp-exposed-focus-duration: 760ms;
+  --neo-stamp-alibi-scan-duration: 860ms;
+
   /* Tactile Dossier: Clue slips, Clearance tags, Viewfinder */
   --neo-clue-fill: linear-gradient(160deg, #191e29 0%, #10131a 60%, #090b10 100%);
   --neo-clue-stub-bg: rgba(7, 8, 11, 0.78);
@@ -194,5 +206,13 @@
     --neo-screen-duration: 0ms;
     --neo-screen-duration-tv: 0ms;
     --neo-screen-scale-from: 1;
+    --neo-stamp-arrest-bars-duration: 0ms;
+    --neo-stamp-arrest-flash-duration: 0ms;
+    --neo-stamp-arrest-stamp-delay: 0ms;
+    --neo-stamp-arrest-stamp-duration: 0ms;
+    --neo-stamp-killed-shadow-duration: 0ms;
+    --neo-stamp-killed-glint-duration: 0ms;
+    --neo-stamp-exposed-focus-duration: 0ms;
+    --neo-stamp-alibi-scan-duration: 0ms;
   }
 }

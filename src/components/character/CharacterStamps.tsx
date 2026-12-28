@@ -73,6 +73,49 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
           ? "neo-stamp-band--exposed -rotate-6"
           : "neo-stamp-band--alibi -rotate-6";
 
+    const stampMotion = (() => {
+      if (shouldReduceMotion) {
+        return {
+          initial: false as const,
+          animate: { opacity: 1, scale: 1, y: "-50%", rotate: -6 },
+          exit: { opacity: 0, transition: { duration: 0 } },
+          transition: { duration: 0 },
+        };
+      }
+      if (variant === "dead") {
+        return {
+          initial: { opacity: 0, scale: 1.24, y: "-50%", rotate: -8 },
+          animate: { opacity: 1, scale: 1, y: "-50%", rotate: -6 },
+          exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
+          transition: { duration: 0.74, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
+        };
+      }
+      if (variant === "exposed") {
+        return {
+          initial: { opacity: 0, scale: 1.32, y: "-50%", rotate: -9 },
+          animate: {
+            opacity: [0, 1, 1],
+            scale: [1.32, 0.96, 1],
+            y: "-50%",
+            rotate: [-9, -5.4, -6],
+          },
+          exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
+          transition: {
+            duration: 0.76,
+            delay: 0.12,
+            times: [0, 0.66, 1],
+            ease: [0.16, 1, 0.3, 1] as const,
+          },
+        };
+      }
+      return {
+        initial: { opacity: 0, scale: 0.92, y: "-50%", rotate: -6 },
+        animate: { opacity: 1, scale: 1, y: "-50%", rotate: -6 },
+        exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
+        transition: { duration: 0.56, delay: 0.42, ease: [0.22, 1, 0.36, 1] as const },
+      };
+    })();
+
     return (
       <React.Fragment key={key}>
         {!shouldReduceMotion && variant === "alibi" && (
@@ -96,18 +139,10 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
           <motion.div
             data-testid="stamp-band"
             data-stamp-variant={variant}
-            initial={
-              shouldReduceMotion
-                ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
-                : { opacity: 0, scale: variant === "alibi" ? 0.95 : 1.08, y: "-50%", rotate: -6 }
-            }
-            animate={{ opacity: 1, scale: 1, y: "-50%", rotate: -6 }}
-            exit={{ opacity: 0, scale: 0.96, y: "-50%", rotate: -6 }}
-            transition={
-              shouldReduceMotion
-                ? { duration: 0 }
-                : { duration: 0.46, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
-            }
+            initial={stampMotion.initial}
+            animate={stampMotion.animate}
+            exit={stampMotion.exit}
+            transition={stampMotion.transition}
             className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] ${variantClass} ${
               isLarge ? "neo-stamp-band--large" : ""
             }`}

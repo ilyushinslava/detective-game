@@ -725,11 +725,23 @@ html:has(.tv-root) {
   user-select: none;
 }
 
-/* Статус «АРЕСТОВАН»: ровная стальная решётка (Вариант A) + прямой штамп */
+/* Статус «АРЕСТОВАН»: ровная стальная решётка (Вариант A) с металлическим отскоком + отложенный удар штампа */
 @keyframes neoArrestBarsDrop {
   0% {
     transform: translateY(-104%);
-    opacity: 0.55;
+    opacity: 0.45;
+  }
+  68% {
+    transform: translateY(2.4%);
+    opacity: 1;
+  }
+  82% {
+    transform: translateY(-1.6%);
+    opacity: 1;
+  }
+  92% {
+    transform: translateY(0.6%);
+    opacity: 1;
   }
   100% {
     transform: translateY(0%);
@@ -738,11 +750,11 @@ html:has(.tv-root) {
 }
 
 @keyframes neoArrestSoftSheen {
-  0%, 55% {
+  0%, 48% {
     opacity: 0;
   }
-  78% {
-    opacity: 0.3;
+  70% {
+    opacity: 0.38;
   }
   100% {
     opacity: 0;
@@ -752,7 +764,11 @@ html:has(.tv-root) {
 @keyframes neoArrestStampSmooth {
   0% {
     opacity: 0;
-    transform: translateY(-50%) scale(1.06);
+    transform: translateY(-50%) scale(1.22);
+  }
+  65% {
+    opacity: 1;
+    transform: translateY(-50%) scale(0.97);
   }
   100% {
     opacity: 1;
@@ -760,17 +776,17 @@ html:has(.tv-root) {
   }
 }
 
-/* Статус «АЛИБИ»: плавный синий скан слева направо */
+/* Статус «АЛИБИ»: спокойный, заметный синий скан слева направо */
 @keyframes neoAlibiScanSweep {
   0% {
     transform: translateX(-135%) skewX(-12deg);
     opacity: 0;
   }
-  25% {
-    opacity: 0.85;
+  16% {
+    opacity: 0.92;
   }
-  80% {
-    opacity: 0.72;
+  82% {
+    opacity: 0.84;
   }
   100% {
     transform: translateX(155%) skewX(-12deg);
@@ -778,11 +794,15 @@ html:has(.tv-root) {
   }
 }
 
-/* Статус «РАСКРЫТ»: плавный зум-фокус сургучной рамки видоискателя */
+/* Статус «РАСКРЫТ»: выразительный зум-подъезд и фиксация сургучной рамки видоискателя */
 @keyframes neoExposedFocusSmooth {
   0% {
-    transform: scale(1.12);
+    transform: scale(1.32);
     opacity: 0;
+  }
+  64% {
+    transform: scale(0.96);
+    opacity: 0.96;
   }
   100% {
     transform: scale(1);
@@ -790,7 +810,7 @@ html:has(.tv-root) {
   }
 }
 
-/* Статус «УБИТ»: плавный уход в тень + мягкий рубиновый блик */
+/* Статус «УБИТ»: мягкое затухание фона карточки + медленный рубиновый блик */
 @keyframes neoKilledShadowSmooth {
   0% {
     opacity: 0;
@@ -803,15 +823,15 @@ html:has(.tv-root) {
 @keyframes neoKilledGlintSmooth {
   0% {
     opacity: 0;
-    transform: scale(0.88);
+    transform: scale(0.84);
   }
-  45% {
-    opacity: 0.45;
-    transform: scale(1.02);
+  42% {
+    opacity: 0.62;
+    transform: scale(1.04);
   }
   100% {
     opacity: 0;
-    transform: scale(1.08);
+    transform: scale(1.12);
   }
 }
 
@@ -847,7 +867,7 @@ html:has(.tv-root) {
 }
 
 .neo-arrest-gate--animate .neo-arrest-bars {
-  animation: neoArrestBarsDrop 660ms var(--neo-control-ease) forwards;
+  animation: neoArrestBarsDrop var(--neo-stamp-arrest-bars-duration) var(--neo-screen-ease) forwards;
 }
 
 .neo-arrest-flash {
@@ -859,7 +879,7 @@ html:has(.tv-root) {
 }
 
 .neo-arrest-gate--animate .neo-arrest-flash {
-  animation: neoArrestSoftSheen 700ms ease-out forwards;
+  animation: neoArrestSoftSheen var(--neo-stamp-arrest-flash-duration) ease-out forwards;
 }
 
 .neo-arrest-stamp {
@@ -894,7 +914,7 @@ html:has(.tv-root) {
 }
 
 .neo-arrest-gate--animate .neo-arrest-stamp {
-  animation: neoArrestStampSmooth 460ms var(--neo-screen-ease) 260ms both;
+  animation: neoArrestStampSmooth var(--neo-stamp-arrest-stamp-duration) var(--neo-stamp-ease-impact) var(--neo-stamp-arrest-stamp-delay) both;
 }
 
 .neo-arrest-stamp::before,
@@ -951,7 +971,7 @@ html:has(.tv-root) {
     transparent 100%
   );
   will-change: transform, opacity;
-  animation: neoAlibiScanSweep 580ms var(--neo-screen-ease) forwards;
+  animation: neoAlibiScanSweep var(--neo-stamp-alibi-scan-duration) var(--neo-stamp-ease-scan) forwards;
 }
 
 .neo-fx-exposed-frame {
@@ -964,7 +984,7 @@ html:has(.tv-root) {
   pointer-events: none;
   opacity: 0.88;
   will-change: transform, opacity;
-  animation: neoExposedFocusSmooth 520ms var(--neo-screen-ease) forwards;
+  animation: neoExposedFocusSmooth var(--neo-stamp-exposed-focus-duration) var(--neo-stamp-ease-impact) forwards;
 }
 
 .neo-fx-exposed-frame > span {
@@ -988,7 +1008,7 @@ html:has(.tv-root) {
   pointer-events: none;
   background: radial-gradient(circle at 50% 42%, rgba(76, 5, 25, 0.24) 0%, rgba(12, 4, 8, 0.62) 72%, rgba(7, 8, 11, 0.8) 100%);
   will-change: opacity;
-  animation: neoKilledShadowSmooth 560ms var(--neo-screen-ease) forwards;
+  animation: neoKilledShadowSmooth var(--neo-stamp-killed-shadow-duration) var(--neo-screen-ease) forwards;
 }
 
 .neo-fx-killed-glint {
@@ -999,7 +1019,7 @@ html:has(.tv-root) {
   opacity: 0;
   background: radial-gradient(circle at 50% 48%, rgba(225, 29, 72, 0.48), rgba(159, 18, 57, 0.12) 55%, transparent 78%);
   will-change: transform, opacity;
-  animation: neoKilledGlintSmooth 560ms ease-out forwards;
+  animation: neoKilledGlintSmooth var(--neo-stamp-killed-glint-duration) ease-out forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -249,9 +249,13 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 {isAlibiMiss ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 0.95 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.46, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.56,
+                      delay: reducedMotion ? 0 : 0.28,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi neo-stamp-band--flow relative inset-auto w-full"
                   >
                     <span className="neo-stamp-band-text whitespace-normal break-words text-center">{climax.stampText}</span>
@@ -259,9 +263,12 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : isKilled ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.08 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.22 }}
                     animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.46, ease: [0.22, 1, 0.36, 1] }}
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.68,
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--dead neo-stamp-band--flow relative inset-auto w-full border-2 border-rose-500/85 bg-background-main/95 shadow-[0_0_34px_rgba(225,29,72,0.48),inset_0_0_16px_rgba(225,29,72,0.25)]"
                   >
                     <span
@@ -279,9 +286,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : isExposed ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.08 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.46, ease: [0.22, 1, 0.36, 1] }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.28 }}
+                    animate={
+                      reducedMotion
+                        ? { opacity: 1, scale: 1 }
+                        : { opacity: [0, 1, 1], scale: [1.28, 0.96, 1] }
+                    }
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.72,
+                      times: [0, 0.66, 1],
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--exposed neo-stamp-band--flow relative inset-auto w-full shadow-[0_0_28px_rgba(184,93,75,0.4)]"
                   >
                     <span className="neo-stamp-band-text whitespace-normal break-words text-center">{climax.stampText}</span>
@@ -289,9 +304,18 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.06 }}
-                    animate={{ opacity: 1, scale: 1 }}
-                    transition={{ duration: reducedMotion ? 0 : 0.46, delay: reducedMotion ? 0 : 0.14, ease: [0.22, 1, 0.36, 1] }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.2 }}
+                    animate={
+                      reducedMotion
+                        ? { opacity: 1, scale: 1 }
+                        : { opacity: [0, 1, 1], scale: [1.2, 0.97, 1] }
+                    }
+                    transition={{
+                      duration: reducedMotion ? 0 : 0.48,
+                      delay: reducedMotion ? 0 : 0.34,
+                      times: [0, 0.65, 1],
+                      ease: [0.16, 1, 0.3, 1],
+                    }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--arrested neo-stamp-band--flow relative inset-auto w-full shadow-[0_8px_24px_rgba(0,0,0,0.82)]"
                   >
                     <span className="neo-stamp-band-text whitespace-normal break-words text-center">{climax.stampText}</span>

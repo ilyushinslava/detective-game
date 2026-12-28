@@ -117,7 +117,15 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
                   ? 'border-rose-500 ring-1 ring-rose-500/70 z-20'
                   : active && inRadarArea
                     ? 'border-blue-400/85 ring-1 ring-blue-400/60 z-10'
-                    : 'border-[color:var(--neo-card-edge)]'
+                    : char.isArrested
+                      ? 'border-2 border-amber-500/90'
+                      : isExonerated
+                        ? 'border-dashed border-sky-500/60'
+                        : isDead
+                          ? isSecretService || char.unmaskedSpyIndex !== undefined
+                            ? 'border-purple-700/70'
+                            : 'border-rose-800/75'
+                          : 'border-[color:var(--neo-card-edge)]'
       }`}
     >
       {/* 1. Зона портрета (flex-1 min-h-0): лицо всегда хорошо видно и не перекрывается нижней плашкой имени */}
@@ -219,19 +227,36 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
               <motion.div
                 key={`tv_dead_${char.id}`}
                 data-testid="tv-eliminated-stamp"
-                initial={{ opacity: 0, scale: 1.1, y: '-50%', rotate: -6 }}
-                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                initial={{
+                  opacity: 0,
+                  scale: 1.1,
+                  y: '-50%',
+                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
+                }}
+                animate={{
+                  opacity: 1,
+                  scale: 1,
+                  y: '-50%',
+                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
+                }}
+                exit={{
+                  opacity: 0,
+                  scale: 0.95,
+                  y: '-50%',
+                  rotate: char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? 3 : -6,
+                }}
                 transition={STAMP_FADE}
-                className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
-                  char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined)
-                    ? 'neo-stamp-band--alibi'
-                    : 'neo-stamp-band--dead'
+                className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] ${
+                  isSecretService || char.unmaskedSpyIndex !== undefined
+                    ? 'neo-stamp-band--exposed -rotate-6'
+                    : char.isArrested
+                      ? 'neo-stamp-band--arrested rotate-[3deg]'
+                      : 'neo-stamp-band--dead -rotate-6'
                 }`}
               >
                 <span className="neo-stamp-band-text">
                   {spyMeta && (
-                    <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-rose-500'}`} />
+                    <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-purple-400'}`} />
                   )}
                   <span>
                     {isSecretService || char.unmaskedSpyIndex !== undefined
@@ -267,11 +292,11 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
               <motion.div
                 key={`tv_arrest_${char.id}`}
-                initial={{ opacity: 0, scale: 1.1, y: '-50%', rotate: -6 }}
-                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
+                initial={{ opacity: 0, scale: 1.1, y: '-50%', rotate: 3 }}
+                animate={{ opacity: 1, scale: 1, y: '-50%', rotate: 3 }}
+                exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: 3 }}
                 transition={STAMP_FADE}
-                className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
+                className="neo-stamp-band neo-stamp-band--large neo-stamp-band--arrested -left-[9%] -right-[9%] w-[118%] rotate-[3deg]"
               >
                 <span className="neo-stamp-band-text">{g.arrested}</span>
               </motion.div>

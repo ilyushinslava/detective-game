@@ -206,7 +206,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
       />
 
       {/* БЛОК 4: ХРОНИКА РАССЛЕДОВАНИЯ (ПРОТОКОЛ ОПЕРАТИВНОЙ СВОДКИ) */}
-      <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-[96px] shrink-0">
+      <div className="neo-dossier-folder neo-dossier-folder--law min-w-0 h-20 sm:h-[120px] 2xl:h-[152px] sm:[@media(max-height:760px)]:h-[108px] shrink-0">
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
         <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 [@media(max-height:760px)]:py-1.5 [@media(max-height:760px)]:px-2 flex flex-col min-h-0 overflow-hidden">
           <div className="flex items-center text-xs sm:text-sm lg:text-base [@media(max-height:760px)]:text-xs font-display uppercase sm:tracking-widest text-zinc-300 mb-1 [@media(max-height:760px)]:mb-0.5 font-bold shrink-0">
@@ -229,7 +229,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
                       aria-hidden="true"
                       className={`w-1 rounded-full shrink-0 ${isThreatEvent ? 'bg-rose-600' : 'bg-blue-600'}`}
                     />
-                    <span className="flex-1 text-sm lg:text-base [@media(max-height:760px)]:text-xs whitespace-normal break-words">{localizeEvent(entry, g)}</span>
+                    <span className="flex-1 text-sm lg:text-base [@media(max-height:760px)]:text-xs [@media(max-height:760px)]:line-clamp-2 whitespace-normal break-words">{localizeEvent(entry, g)}</span>
                   </div>
                 );
               })

@@ -41,51 +41,66 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
 
   const renderBand = (
     key: string,
-    variant: "dead" | "alibi",
+    variant: "dead" | "alibi" | "arrested" | "exposed",
     label: React.ReactNode,
     subtitle?: string
-  ) => (
-    <div className={zoneClass}>
-      <motion.div
-        key={key}
-        data-testid="stamp-band"
-        data-stamp-variant={variant}
-        initial={
-          shouldReduceMotion
-            ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
-            : { opacity: 0, scale: 1.38, y: "-50%", rotate: -9 }
-        }
-        animate={
-          shouldReduceMotion
-            ? { opacity: 1, scale: 1, y: "-50%", rotate: -6 }
-            : {
-                opacity: [0, 1, 1],
-                scale: [1.38, 0.96, 1],
-                y: "-50%",
-                rotate: [-9, -5.5, -6],
-              }
-        }
-        exit={
-          shouldReduceMotion
-            ? { opacity: 0, scale: 1, y: "-50%", rotate: -6 }
-            : { opacity: 0, scale: 0.94, y: "-50%", rotate: -6 }
-        }
-        transition={
-          shouldReduceMotion
-            ? { duration: 0 }
-            : { duration: 0.24, times: [0, 0.68, 1], ease: [0.22, 1, 0.36, 1] }
-        }
-        className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
-          variant === "dead" ? "neo-stamp-band--dead" : "neo-stamp-band--alibi"
-        } ${isLarge ? "neo-stamp-band--large" : ""}`}
-      >
-        <span className="neo-stamp-band-text">{label}</span>
-        {isLarge && subtitle && (
-          <span className="neo-stamp-band-sub">{subtitle}</span>
-        )}
-      </motion.div>
-    </div>
-  );
+  ) => {
+    const isArrestedVariant = variant === "arrested";
+    const targetRotate = isArrestedVariant ? 3 : -6;
+    const initialRotate = isArrestedVariant ? 6 : -9;
+    const bounceRotate = isArrestedVariant ? 2.5 : -5.5;
+    const variantClass =
+      variant === "dead"
+        ? "neo-stamp-band--dead -rotate-6"
+        : variant === "arrested"
+          ? "neo-stamp-band--arrested rotate-[3deg]"
+          : variant === "exposed"
+            ? "neo-stamp-band--exposed -rotate-6"
+            : "neo-stamp-band--alibi -rotate-6";
+
+    return (
+      <div className={zoneClass}>
+        <motion.div
+          key={key}
+          data-testid="stamp-band"
+          data-stamp-variant={variant}
+          initial={
+            shouldReduceMotion
+              ? { opacity: 0, scale: 1, y: "-50%", rotate: targetRotate }
+              : { opacity: 0, scale: 1.38, y: "-50%", rotate: initialRotate }
+          }
+          animate={
+            shouldReduceMotion
+              ? { opacity: 1, scale: 1, y: "-50%", rotate: targetRotate }
+              : {
+                  opacity: [0, 1, 1],
+                  scale: [1.38, 0.96, 1],
+                  y: "-50%",
+                  rotate: [initialRotate, bounceRotate, targetRotate],
+                }
+          }
+          exit={
+            shouldReduceMotion
+              ? { opacity: 0, scale: 1, y: "-50%", rotate: targetRotate }
+              : { opacity: 0, scale: 0.94, y: "-50%", rotate: targetRotate }
+          }
+          transition={
+            shouldReduceMotion
+              ? { duration: 0 }
+              : { duration: 0.24, times: [0, 0.68, 1], ease: [0.22, 1, 0.36, 1] }
+          }
+          className={`neo-stamp-band -left-[9%] -right-[9%] w-[118%] ${variantClass} ${
+            isLarge ? "neo-stamp-band--large" : ""
+          }`}
+        >
+          <span className="neo-stamp-band-text">{label}</span>
+          {isLarge && subtitle && (
+            <span className="neo-stamp-band-sub">{subtitle}</span>
+          )}
+        </motion.div>
+      </div>
+    );
+  };
 
   return (
     <AnimatePresence>
@@ -93,19 +108,19 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
         (spyMeta
           ? renderBand(
               `dead_stamp_${characterId}`,
-              "dead",
+              "exposed",
               <>
                 <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-rose-500"}`}
+                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-purple-400"}`}
                 />
                 <span>{g.exposed}</span>
                 <span className="sr-only">{spyMeta.name.toUpperCase()}</span>
               </>
             )
           : isSecretService || unmaskedSpyIndex !== undefined
-            ? renderBand(`dead_stamp_${characterId}`, "dead", g.exposed)
+            ? renderBand(`dead_stamp_${characterId}`, "exposed", g.exposed)
             : isArrested
-              ? renderBand(`dead_stamp_${characterId}`, "alibi", g.arrested)
+              ? renderBand(`dead_stamp_${characterId}`, "arrested", g.arrested)
               : renderBand(`dead_stamp_${characterId}`, "dead", g.killed))}
 
       {excluded && renderBand(`excluded_${characterId}`, "alibi", g.ruledOut)}
@@ -116,7 +131,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
 
       {isArrested &&
         !isDead &&
-        renderBand(`arrest_stamp_${characterId}`, "alibi", g.arrested)}
+        renderBand(`arrest_stamp_${characterId}`, "arrested", g.arrested)}
     </AnimatePresence>
   );
 };

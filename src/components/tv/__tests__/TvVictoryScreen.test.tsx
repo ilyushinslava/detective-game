@@ -35,6 +35,11 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
       chronicle={summary} onRestart={restart} onExitToLobby={vi.fn()} />);
     const toggle = screen.getByRole('button', { name: 'Хроника дела' });
     expect(toggle.getAttribute('aria-expanded')).toBe('false');
+    // Первый ArrowUp переводит фокус на радиокнопки ролей, второй — на Хронику дела
+    fireEvent.keyDown(window, { key: 'ArrowUp' });
+    expect(document.activeElement?.getAttribute('role')).toBe('radio');
+    fireEvent.keyDown(window, { key: 'ArrowRight' });
+    expect(document.activeElement?.getAttribute('data-rematch-role')).toBe('RANDOM');
     fireEvent.keyDown(window, { key: 'ArrowUp' });
     fireEvent.keyDown(window, { key: 'Enter' });
     expect(screen.getByText('Выжило 1')).toBeDefined();
@@ -87,7 +92,7 @@ describe('TvVictoryScreen Component (Stage 3)', () => {
 
     // Компактная облегающая лента-штамп АРЕСТОВАН (1 строка, строго выше плашки имени)
     const stampBand = screen.getByTestId('tv-victory-stamp-band');
-    expect(stampBand.className).toContain('neo-stamp-band--alibi');
+    expect(stampBand.className).toContain('neo-stamp-band--arrested');
     expect(stampBand.textContent?.trim()).toBe('АРЕСТОВАН');
   });
 

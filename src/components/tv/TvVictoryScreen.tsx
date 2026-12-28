@@ -49,6 +49,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const [rematchRoleAction, setRematchRoleAction] = useState<TvRematchRoleAction>('SWAP');
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
   const chronicleRef = useRef<HTMLButtonElement>(null);
+  const radioGroupRef = useRef<HTMLDivElement>(null);
   const restartRef = useRef<HTMLButtonElement>(null);
   const lobbyRef = useRef<HTMLButtonElement>(null);
 
@@ -63,43 +64,107 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
   // Клавиатурная навигация D-Pad для пульта ТВ
   useEffect(() => {
+    const ROLE_OPTIONS: TvRematchRoleAction[] = ['SWAP', 'RANDOM', 'SAME'];
+    const focusRadio = (roleAction: TvRematchRoleAction) => {
+      radioGroupRef.current
+        ?.querySelector<HTMLButtonElement>(`[data-rematch-role="${roleAction}"]`)
+        ?.focus({ preventScroll: true });
+    };
+
     const handleKeyDown = (e: KeyboardEvent) => {
       if (e.defaultPrevented) return;
       const activeEl = document.activeElement as HTMLElement | null;
+      const isUp = e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19;
+      const isDown = e.key === 'ArrowDown' || e.keyCode === 40 || e.keyCode === 20;
+      const isLeft = e.key === 'ArrowLeft' || e.keyCode === 37 || e.keyCode === 21;
+      const isRight = e.key === 'ArrowRight' || e.keyCode === 39 || e.keyCode === 22;
+      const isConfirm = ['Enter', ' '].includes(e.key) || [13, 32, 23, 66].includes(e.keyCode);
+
       if (
         activeEl?.getAttribute('role') === 'radio' ||
         activeEl?.closest('[role="radiogroup"]')
       ) {
-        return;
-      }
-      if (chronicleRef.current && (e.key === 'ArrowUp' || e.keyCode === 38 || e.keyCode === 19)) {
-        e.preventDefault();
-        chronicleRef.current.focus({ preventScroll: true });
-        return;
-      }
-      if (chronicleRef.current && document.activeElement === chronicleRef.current) {
-        if (e.key === 'ArrowDown' || e.keyCode === 40 || e.keyCode === 20) {
+        const currentRole = (activeEl.getAttribute('data-rematch-role') as TvRematchRoleAction | null) ?? rematchRoleAction;
+        const idx = ROLE_OPTIONS.indexOf(currentRole);
+        if (isLeft) {
           e.preventDefault();
-          (focusedControl === 'RESTART' ? restartRef : lobbyRef).current?.focus();
+          soundManager.play('click');
+          const next = ROLE_OPTIONS[(idx - 1 + ROLE_OPTIONS.length) % ROLE_OPTIONS.length];
+          setRematchRoleAction(next);
+          focusRadio(next);
           return;
         }
-        if (['Enter', ' '].includes(e.key) || [13, 32, 23, 66].includes(e.keyCode)) {
+        if (isRight) {
+          e.preventDefault();
+          soundManager.play('click');
+          const next = ROLE_OPTIONS[(idx + 1) % ROLE_OPTIONS.length];
+          setRematchRoleAction(next);
+          focusRadio(next);
+          return;
+        }
+        if (isUp) {
+          if (chronicleRef.current) {
+            e.preventDefault();
+            soundManager.play('click');
+            chronicleRef.current.focus({ preventScroll: true });
+          }
+          return;
+        }
+        if (isDown) {
+          e.preventDefault();
+          soundManager.play('click');
+          (focusedControl === 'RESTART' ? restartRef : lobbyRef).current?.focus({ preventScroll: true });
+          return;
+        }
+        if (isConfirm) {
+          e.preventDefault();
+          soundManager.play('click');
+          setRematchRoleAction(currentRole);
+          return;
+        }
+        return;
+      }
+
+      if (chronicleRef.current && document.activeElement === chronicleRef.current) {
+        if (isDown) {
+          e.preventDefault();
+          soundManager.play('click');
+          focusRadio(rematchRoleAction);
+          return;
+        }
+        if (isConfirm) {
           e.preventDefault();
           chronicleRef.current.click();
           return;
         }
-        if (e.key === 'ArrowLeft' || e.keyCode === 21) restartRef.current?.focus();
-        if (e.key === 'ArrowRight' || e.keyCode === 22) lobbyRef.current?.focus();
+        if (isLeft) {
+          e.preventDefault();
+          restartRef.current?.focus({ preventScroll: true });
+          return;
+        }
+        if (isRight) {
+          e.preventDefault();
+          lobbyRef.current?.focus({ preventScroll: true });
+          return;
+        }
+        return;
       }
-      if (e.key === 'ArrowLeft' || e.keyCode === 37 || e.keyCode === 21) {
+
+      if (isUp) {
+        e.preventDefault();
+        soundManager.play('click');
+        focusRadio(rematchRoleAction);
+        return;
+      }
+      if (isLeft) {
         e.preventDefault();
         soundManager.play('click');
         setFocusedControl('RESTART');
-      } else if (e.key === 'ArrowRight' || e.keyCode === 39 || e.keyCode === 22) {
+      } else if (isRight) {
         e.preventDefault();
         soundManager.play('click');
         setFocusedControl('LOBBY');
-      } else if (e.key === 'Enter' || e.key === ' ' || e.keyCode === 13 || e.keyCode === 32 || e.keyCode === 23 || e.keyCode === 66) {
+      } else if (isConfirm) {
         e.preventDefault();
         soundManager.play('confirm');
         if (focusedControl === 'RESTART') {
@@ -118,7 +183,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const detectivePortraitUrl = detective?.id ? getCharacterPortraitPath(detective.id) : '';
 
   return (
-    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between p-4 sm:p-6 lg:p-8 box-border">
+    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between px-[3vw] py-[3vh] box-border">
       {/* Драматический нео-нуар градиент победы на угольной базе #07080B */}
       <div
         className={`absolute inset-0 pointer-events-none ${
@@ -257,7 +322,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
-              <div className="relative aspect-[3/4] h-full max-h-[24dvh] sm:max-h-[27dvh] rounded-neo-panel overflow-hidden border border-rose-500/45 shadow-neo-card bg-background-main shrink-0">
+              <div className="relative aspect-[3/4] h-full max-w-[35%] max-h-[min(24dvh,18rem)] sm:max-h-[min(27dvh,22rem)] rounded-neo-panel overflow-hidden border border-rose-500/45 shadow-neo-card bg-background-main shrink-0">
                 {killerPortraitUrl ? (
                   <img
                     src={killerPortraitUrl}
@@ -276,7 +341,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   <div
                     data-testid="tv-victory-stamp-band"
                     className={`neo-stamp-band ${
-                      !isKillerWinner ? 'neo-stamp-band--alibi' : 'neo-stamp-band--dead'
+                      isKillerWinner
+                        ? 'neo-stamp-band--dead'
+                        : mode === 'SECRET_SERVICE'
+                          ? 'neo-stamp-band--exposed'
+                          : 'neo-stamp-band--arrested'
                     }`}
                   >
                     <span className="neo-stamp-band-text">
@@ -336,7 +405,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             </div>
 
             <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
-              <div className="relative aspect-[3/4] h-full max-h-[24dvh] sm:max-h-[27dvh] rounded-neo-panel overflow-hidden border border-blue-500/45 shadow-neo-card bg-background-main shrink-0">
+              <div className="relative aspect-[3/4] h-full max-w-[35%] max-h-[min(24dvh,18rem)] sm:max-h-[min(27dvh,22rem)] rounded-neo-panel overflow-hidden border border-blue-500/45 shadow-neo-card bg-background-main shrink-0">
                 {detectivePortraitUrl ? (
                   <img
                     src={detectivePortraitUrl}
@@ -385,6 +454,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       <div className="w-full relative z-10 shrink-0 pt-2.5 border-t border-border-subtle flex flex-col items-center gap-2.5">
         {chronicle && <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />}
         <div
+          ref={radioGroupRef}
           className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-neo-panel bg-background-surface/90 border border-white/10 shadow-inner"
           role="radiogroup"
           aria-label={g.rematchRoles}
@@ -400,6 +470,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 key={opt.id}
                 type="button"
                 role="radio"
+                data-rematch-role={opt.id}
                 aria-checked={isSelected}
                 onClick={() => {
                   soundManager.play('click');

@@ -85,16 +85,30 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
             <label className="text-[11px] font-black text-zinc-400 uppercase tracking-widest mb-1.5 block">
               {cm.scenario}
             </label>
-            <select
-              value={selectedMode}
-              onChange={(e) => onSelectMode(e.target.value as GameModeType)}
-              className="w-full min-h-[44px] bg-zinc-950/80 border border-white/15 rounded-xl px-4 py-3 text-base [@media(hover:hover)_and_(pointer:fine)]:text-xs font-black tracking-widest text-zinc-200 focus:border-blue-500 outline-none appearance-none transition-colors uppercase shadow-inner cursor-pointer"
-            >
-              <option value="LINE_UP">{GAME_MODES_META.LINE_UP.title[lang]}</option>
-              <option value="SECRET_SERVICE">{GAME_MODES_META.SECRET_SERVICE.title[lang]}</option>
-              <option value="MANIAC_VS_OPERATIVE">{GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang]}</option>
-              <option value="THIEF_HUNT">{GAME_MODES_META.THIEF_HUNT.title[lang]}</option>
-            </select>
+            <div className="relative">
+              <select
+                value={selectedMode}
+                onChange={(e) => onSelectMode(e.target.value as GameModeType)}
+                className="w-full min-h-[44px] bg-zinc-950/80 border border-white/15 rounded-xl pl-4 pr-10 py-3 text-base [@media(hover:hover)_and_(pointer:fine)]:text-xs font-black tracking-widest text-zinc-200 focus:border-blue-500 outline-none appearance-none transition-colors uppercase shadow-inner cursor-pointer"
+              >
+                <option value="LINE_UP">{GAME_MODES_META.LINE_UP.title[lang]}</option>
+                <option value="SECRET_SERVICE">{GAME_MODES_META.SECRET_SERVICE.title[lang]}</option>
+                <option value="MANIAC_VS_OPERATIVE">{GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang]}</option>
+                <option value="THIEF_HUNT">{GAME_MODES_META.THIEF_HUNT.title[lang]}</option>
+              </select>
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 20 20"
+                fill="none"
+                stroke="currentColor"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 w-4 h-4 text-zinc-400"
+              >
+                <path d="M5 7.5l5 5 5-5" />
+              </svg>
+            </div>
           </div>
 
           <label className="flex min-h-11 items-center gap-3 cursor-pointer touch-manipulation p-1">

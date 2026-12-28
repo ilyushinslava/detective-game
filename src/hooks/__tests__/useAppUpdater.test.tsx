@@ -57,3 +57,14 @@ it("focuses Update and supports the TV remote", async () => {
   expect(screen.queryByRole("dialog")).toBeNull();
   expect(install).not.toHaveBeenCalled();
 });
+
+it("hides Later button when update is mandatory", async () => {
+  vi.stubGlobal(
+    "fetch",
+    vi.fn(async () => Response.json({ ...release, versionCode: 100, apkUrl: APK_URL, mandatory: true }))
+  );
+  render(<AppUpdateModal />);
+  const updateBtn = await screen.findByText("Обновить");
+  expect(updateBtn.className).toContain("outline-none");
+  expect(screen.queryByText("Позже")).toBeNull();
+});

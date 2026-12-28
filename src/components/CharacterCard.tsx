@@ -114,15 +114,17 @@ const CharacterCardComponent = ({
         isError
           ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
           : isDead
-            ? isSecretService
-              ? "bg-zinc-950/95 border-rose-900/50 shadow-inner"
-              : "bg-zinc-950/95 border-zinc-800/80 shadow-inner"
+            ? isSecretService || character.unmaskedSpyIndex !== undefined
+              ? "bg-zinc-950/95 border-purple-700/70 shadow-[inset_0_0_16px_rgba(126,34,206,0.3)]"
+              : isArrested
+                ? "bg-amber-950/75 border-2 border-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.45)] z-20"
+                : "bg-zinc-950/95 border-rose-800/75 shadow-[inset_0_0_16px_rgba(190,18,60,0.32)]"
             : isTargetVictim
               ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
               : isArrested
-                ? "bg-blue-950/80 border-blue-600 shadow-[0_0_15px_rgba(59,130,246,0.5)] z-20"
+                ? "bg-amber-950/75 border-2 border-amber-500 shadow-[0_0_16px_rgba(245,158,11,0.45)] z-20"
                 : isExonerated
-                  ? "bg-gradient-to-b from-blue-950/50 to-background-surface border-blue-800/50 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
+                  ? "bg-gradient-to-b from-sky-950/45 to-background-surface border-dashed border-sky-500/60 shadow-[0_0_10px_rgba(56,189,248,0.2)]"
                   : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
       } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
         isMyCharacter && active
@@ -213,10 +215,14 @@ const CharacterCardComponent = ({
               isMyCharacter && active ? "hidden lg:inline" : "inline"
             } ${
               isDead
-                ? "text-zinc-400 line-through"
-                : isExonerated
-                  ? "text-blue-400"
-                  : "text-zinc-300"
+                ? isArrested && !isSecretService
+                  ? "text-amber-300"
+                  : "text-zinc-400 line-through"
+                : isArrested
+                  ? "text-amber-300"
+                  : isExonerated
+                    ? "text-sky-300"
+                    : "text-zinc-300"
             }`}
           >
             {`#${character.id.replace("c", "").padStart(2, "0")}`}
@@ -354,16 +360,20 @@ const CharacterCardComponent = ({
       <div className="character-name-plate absolute bottom-0 inset-x-0 z-10 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[11px] font-bold text-zinc-200 leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact bg-gradient-to-t from-black/90 via-black/75 to-black/40 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] xl:text-xs 2xl:text-sm font-bold text-zinc-200 leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact bg-gradient-to-t from-black/90 via-black/75 to-black/40 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
             isDead
-              ? isSecretService
-                ? "text-rose-400 line-through"
-                : "text-zinc-400 line-through"
-              : isTargetVictim
-                ? "text-rose-300"
-                : isExonerated
-                  ? "text-blue-200"
-                  : ""
+              ? isSecretService || character.unmaskedSpyIndex !== undefined
+                ? "text-purple-300 line-through"
+                : isArrested
+                  ? "text-amber-200"
+                  : "text-rose-300/85 line-through"
+              : isArrested
+                ? "text-amber-200"
+                : isTargetVictim
+                  ? "text-rose-300"
+                  : isExonerated
+                    ? "text-sky-200"
+                    : ""
           }`}
         >
           {character.name.includes(" ") ? character.name.replace(" ", "\n") : character.name}

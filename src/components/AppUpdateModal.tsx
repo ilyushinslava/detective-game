@@ -15,10 +15,10 @@ export function AppUpdateModal({ visible = true }: { visible?: boolean }) {
   const title = release.mandatory
     ? (ru ? "Требуется обновление" : "Update required")
     : (ru ? "Доступно обновление" : "Update available");
-  const button = "rounded-neo-control min-h-[48px] px-5 font-bold text-white focus:ring-4 focus:ring-white";
+  const button = "rounded-neo-control min-h-[48px] px-5 font-bold text-white outline-none focus:ring-4 focus:ring-white";
   return (
     <Modal isOpen title={title + " v" + release.versionName} zIndexClass="z-[9999]"
-      onClose={busy ? () => {} : dismiss} closeOnBackdrop={false}>
+      onClose={busy || release.mandatory ? () => {} : dismiss} closeOnBackdrop={false}>
       <p className="text-center text-zinc-300" role="status">
         {status === "permission" ? (ru
           ? "Разрешите установку из этого источника и снова нажмите «Обновить»."
@@ -32,15 +32,23 @@ export function AppUpdateModal({ visible = true }: { visible?: boolean }) {
         if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
         event.preventDefault();
         event.stopPropagation();
-        if (!busy) (event.key === "ArrowRight" || event.key === "ArrowDown" ? later : primary).current?.focus();
+        if (!busy) {
+          if (release.mandatory) {
+            primary.current?.focus();
+          } else {
+            (event.key === "ArrowRight" || event.key === "ArrowDown" ? later : primary).current?.focus();
+          }
+        }
       }}>
         <button ref={primary} className={button + " bg-blue-600"} aria-disabled={busy} onClick={update}>
           {busy ? (ru ? "Загрузка…" : "Downloading…") : (ru ? "Обновить" : "Update")}
         </button>
-        <button ref={later} className={button + " bg-background-surface border border-white/30"}
-          disabled={busy} onClick={dismiss}>
-          {ru ? "Позже" : "Later"}
-        </button>
+        {!release.mandatory && (
+          <button ref={later} className={button + " bg-background-surface border border-white/30"}
+            disabled={busy} onClick={dismiss}>
+            {ru ? "Позже" : "Later"}
+          </button>
+        )}
       </div>
     </Modal>
   );

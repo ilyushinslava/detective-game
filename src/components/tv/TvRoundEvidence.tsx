@@ -62,14 +62,14 @@ export function TvRoundEvidence({
   return (
     <button
       type="button"
-      tabIndex={-1}
+      tabIndex={0}
       data-testid="tv-evidence-envelope"
       aria-expanded={isOpen}
       onClick={() => {
         soundManager.play('click');
         setIsOpen((open) => !open);
       }}
-      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-[filter,border-color] hover:brightness-105 ${
+      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-[filter,border-color] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
         isOpen ? 'envelope-open' : ''
       }`}
     >

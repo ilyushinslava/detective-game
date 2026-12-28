@@ -68,7 +68,7 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
 
   return (
     <>
-      <main className="hidden lg:flex flex-col px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-hidden [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
+      <main className="hidden lg:flex flex-col justify-center [@media(max-height:720px)]:justify-start px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-hidden [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
         <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight">
             {menuTitle}

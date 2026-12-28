@@ -275,30 +275,30 @@ a,
 }
 
 /* DEBT-06: Адаптивное масштабирование интерфейса TV Party для больших экранов */
-.tv-root {
+html:has(.tv-root) {
   font-size: 14px;
 }
 
 @media screen and (min-width: 1280px) {
-  .tv-root {
+  html:has(.tv-root) {
     font-size: 16px;
   }
 }
 
 @media screen and (min-width: 1920px) {
-  .tv-root {
+  html:has(.tv-root) {
     font-size: 18px;
   }
 }
 
 @media screen and (min-width: 2560px) {
-  .tv-root {
+  html:has(.tv-root) {
     font-size: 22px;
   }
 }
 
 @media screen and (min-width: 3840px) {
-  .tv-root {
+  html:has(.tv-root) {
     font-size: 26px;
   }
 }
@@ -450,6 +450,7 @@ a,
 /* ============================================================================
    Гибрид А + Б: Облегающая лента-штамп Neo-Noir (CharacterStamps / TvBoardView)
    ============================================================================ */
+@layer components {
 .neo-stamp-band-zone {
   position: absolute;
   top: 16px;
@@ -488,6 +489,15 @@ a,
   box-shadow:
     0 4px 12px rgba(0, 0, 0, 0.78),
     0 -2px 8px rgba(0, 0, 0, 0.45);
+}
+
+.neo-stamp-band--flow {
+  position: relative;
+  top: auto;
+  left: auto;
+  right: auto;
+  width: 100%;
+  transform: none;
 }
 
 .neo-stamp-band--large {
@@ -568,6 +578,35 @@ a,
   border-bottom-color: var(--neo-stamp-alibi-inner);
 }
 
+.neo-stamp-band--arrested {
+  background: var(--neo-stamp-arrested-bg);
+  border-top-color: var(--neo-stamp-arrested-border);
+  border-bottom-color: var(--neo-stamp-arrested-border);
+  border-top-width: 2px;
+  border-bottom-width: 2px;
+  transform: translateY(-50%) rotate(3deg);
+}
+
+.neo-stamp-band--arrested.neo-stamp-band--flow {
+  transform: none;
+}
+
+.neo-stamp-band--arrested::after {
+  border-top-color: var(--neo-stamp-arrested-inner);
+  border-bottom-color: var(--neo-stamp-arrested-inner);
+}
+
+.neo-stamp-band--exposed {
+  background: var(--neo-stamp-exposed-bg);
+  border-top-color: var(--neo-stamp-exposed-border);
+  border-bottom-color: var(--neo-stamp-exposed-border);
+}
+
+.neo-stamp-band--exposed::after {
+  border-top-color: var(--neo-stamp-exposed-inner);
+  border-bottom-color: var(--neo-stamp-exposed-inner);
+}
+
 .neo-stamp-band-text {
   position: relative;
   z-index: 2;
@@ -634,6 +673,16 @@ a,
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.8), 0 0 8px var(--neo-stamp-alibi-glow);
 }
 
+.neo-stamp-band--arrested .neo-stamp-band-text {
+  color: var(--neo-stamp-arrested-text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px var(--neo-stamp-arrested-glow);
+}
+
+.neo-stamp-band--exposed .neo-stamp-band-text {
+  color: var(--neo-stamp-exposed-text);
+  text-shadow: 0 1px 4px rgba(0, 0, 0, 0.85), 0 0 10px var(--neo-stamp-exposed-glow);
+}
+
 .neo-stamp-band-sub {
   position: relative;
   z-index: 2;
@@ -647,6 +696,7 @@ a,
   opacity: 0.92;
   white-space: nowrap;
   user-select: none;
+}
 }
 
 /* Компактный пунктирный сапфировый значок личного АЛИБИ в правом верхнем углу */

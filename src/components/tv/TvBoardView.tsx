@@ -599,7 +599,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   return (
     <div
       ref={boardRef}
-      className="tv-root flex h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden p-3 sm:p-4 lg:p-6 gap-2 sm:gap-2.5 font-sans relative box-border"
+      className="tv-root flex h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden px-[3vw] py-[3vh] gap-2 sm:gap-2.5 font-sans relative box-border"
     >
       {/* Кинематографичный радиальный градиент Neo-Noir */}
       <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />

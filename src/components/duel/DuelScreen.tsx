@@ -399,7 +399,7 @@ export const DuelScreen = ({
 
       {/* 5x5 Character Board */}
       <main className="duel-board-main flex-1 min-h-0 flex items-center justify-center my-1 sm:my-1.5 overflow-hidden">
-        <div className="duel-board-frame h-full max-h-[min(100%,52dvh)] lg:max-h-[min(100%,64dvh)] max-w-[min(100%,36rem)] lg:max-w-[min(100%,48rem)] aspect-square mx-auto flex items-center justify-center">
+        <div className="duel-board-frame h-full max-h-[min(100%,52dvh,36rem)] max-w-[min(100%,52dvh,36rem)] lg:max-h-[min(100%,64dvh,48rem)] lg:max-w-[min(100%,64dvh,48rem)] aspect-square mx-auto flex items-center justify-center">
           <ExcludedCharacters.Provider value={excluded}>
           <GameBoard
             mode="LINE_UP"

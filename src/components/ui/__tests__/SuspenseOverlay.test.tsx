@@ -173,7 +173,7 @@ describe('SuspenseOverlay & useSuspenseClimax', () => {
     expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-phase')).toBe('reveal');
     const stamp = screen.getByTestId('game-suspense-overlay-stamp');
     expect(stamp.textContent).toBe('РАСКРЫТ');
-    expect(stamp.className).toContain('neo-stamp-band--dead');
+    expect(stamp.className).toContain('neo-stamp-band--exposed');
 
     act(() => {
       vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS);

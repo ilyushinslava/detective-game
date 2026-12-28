@@ -702,7 +702,7 @@ export default function App() {
             transition={SCREEN_TRANSITION}
             className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
           >
-            <div className="w-full max-w-7xl mx-auto h-full flex flex-col min-h-0 overflow-hidden">
+            <div className="w-full max-w-[1600px] 2xl:max-w-[1800px] mx-auto h-full flex flex-col min-h-0 overflow-hidden">
               {gameState.mode === "LINE_UP" ? (
                 <Suspense fallback={<ScreenFallback />}>
                   <DuelScreen

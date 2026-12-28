@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import { getTvControllerJoinUrl } from '../../utils/tvControllerJoinUrl';
@@ -43,6 +43,18 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   const effectiveDisconnected = propActiveDisconnected || propDisconnectedPlayer;
   const isDisconnected = Boolean(effectiveDisconnected);
   const pauseRef = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const el = pauseRef.current;
+    if (!el) return;
+    if (!isOpen && !isDisconnected) {
+      el.setAttribute('inert', '');
+      (el as HTMLDivElement & { inert?: boolean }).inert = true;
+    } else {
+      el.removeAttribute('inert');
+      (el as HTMLDivElement & { inert?: boolean }).inert = false;
+    }
+  }, [isOpen, isDisconnected]);
 
   useEffect(() => {
     if (isOpen || isDisconnected) {

@@ -121,12 +121,24 @@
   --neo-stamp-dead-text: #fda4af;
   --neo-stamp-dead-glow: rgba(225, 29, 72, 0.45);
 
-  --neo-stamp-alibi-bg: rgba(17, 30, 74, 0.88);
-  --neo-stamp-alibi-border: #2563eb;
-  --neo-stamp-alibi-inner: rgba(191, 219, 254, 0.52);
-  --neo-stamp-alibi-text: #bfdbfe;
-  --neo-stamp-alibi-sub: #93c5fd;
-  --neo-stamp-alibi-glow: rgba(37, 99, 235, 0.45);
+  --neo-stamp-alibi-bg: rgba(15, 36, 68, 0.88);
+  --neo-stamp-alibi-border: #38bdf8;
+  --neo-stamp-alibi-inner: rgba(186, 230, 253, 0.5);
+  --neo-stamp-alibi-text: #bae6fd;
+  --neo-stamp-alibi-sub: #7dd3fc;
+  --neo-stamp-alibi-glow: rgba(56, 189, 248, 0.4);
+
+  --neo-stamp-arrested-bg: rgba(69, 26, 3, 0.92);
+  --neo-stamp-arrested-border: #f59e0b;
+  --neo-stamp-arrested-inner: rgba(253, 230, 138, 0.62);
+  --neo-stamp-arrested-text: #fde68a;
+  --neo-stamp-arrested-glow: rgba(245, 158, 11, 0.5);
+
+  --neo-stamp-exposed-bg: rgba(46, 16, 101, 0.92);
+  --neo-stamp-exposed-border: #a855f7;
+  --neo-stamp-exposed-inner: rgba(233, 213, 255, 0.58);
+  --neo-stamp-exposed-text: #e9d5ff;
+  --neo-stamp-exposed-glow: rgba(168, 85, 247, 0.5);
 
   /* Tactile Dossier: Clue slips, Clearance tags, Viewfinder */
   --neo-clue-fill: linear-gradient(160deg, #191e29 0%, #10131a 60%, #090b10 100%);

@@ -123,10 +123,11 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (!action.payload) return state;
       const { shiftType, index, direction } = action.payload;
 
-      // Блокируем анти-отмену ТОЛЬКО для локальных ходов. Удаленные ходы применяются безусловно.
+      // Блокируем анти-отмену и блокпост ТОЛЬКО для локальных ходов. Удаленные ходы применяются безусловно.
       if (
         !isRemote &&
-        isOppositeShift(state.lastShift, shiftType, index, direction)
+        (isOppositeShift(state.lastShift, shiftType, index, direction) ||
+          (state.blockedShift?.type === shiftType && state.blockedShift.index === index))
       ) {
         return state;
       }
@@ -147,6 +148,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
         currentTurn: nextTurn,
         activeSpyIndex: nextSpyIndex,
         lastShift: { type: shiftType, index, direction },
+        blockedShift: null,
         showLastShiftTrail: true,
         ...EMPTY_INTERROGATION,
         isHotseatCoverOpen: false,
@@ -212,6 +214,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
             ? state.spies[nextSpyIndex]?.secretId ?? state.detectiveSecretId
             : state.detectiveSecretId,
         ...EMPTY_INTERROGATION,
+        blockedShift: null,
         disguisedNotification: null,
         isHotseatCoverOpen: false,
         log: [...state.log, `${roleName} завершил ход.`],

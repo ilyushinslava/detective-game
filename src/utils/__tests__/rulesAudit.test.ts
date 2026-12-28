@@ -31,13 +31,15 @@ describe("Rules and Handbook Audit (Блок 1 Справочник)", () => {
     const enText = maniacEn.mechanics.map((m) => `${m.name} ${m.desc}`).join(" ");
 
     expect(ruText).toMatch(/3×3|3x3/);
-    expect(ruText).toMatch(/жертв/);
+    expect(ruText).toMatch(/цепочк/i);
+    expect(ruText).toMatch(/радиоперехват/i);
     expect(ruText).not.toMatch(/После ликвидации жертвы/i);
     expect(ruText).toMatch(/\+1 цель/);
     expect(ruText).toMatch(/2 карт/i);
     expect(ruText).toMatch(/16 пар ходов/);
 
     expect(enText).not.toMatch(/After eliminating a victim/i);
+    expect(enText).toMatch(/Radio Intercept/i);
     expect(enText).toMatch(/\+1 target/i);
     expect(enText).toMatch(/2 cards/i);
     expect(enText).toMatch(/16 turn pairs/i);
@@ -56,13 +58,14 @@ describe("Rules and Handbook Audit (Блок 1 Справочник)", () => {
     const ruText = thiefRu.mechanics.map((m) => `${m.name} ${m.desc}`).join(" ");
     const enText = thiefEn.mechanics.map((m) => `${m.name} ${m.desc}`).join(" ");
 
-    expect(ruText).toContain("Грабитель получит 1 монету");
-    expect(ruText).not.toMatch(/блокирует|блокируется/i);
+    expect(ruText).toMatch(/Грабителю 1 монету|Грабитель получит 1 монету/);
+    expect(ruText).toMatch(/блокпост/i);
     expect(ruText).toMatch(/патрул/i);
     expect(ruText).toMatch(/шефа/i);
     expect(ruText).toMatch(/колод/i);
     expect(ruText).toMatch(/16 пар ходов/);
 
+    expect(enText).toMatch(/Blockpost/i);
     expect(enText).toMatch(/chief/i);
     expect(enText).toMatch(/deck/i);
     expect(enText).toMatch(/16 turn pairs/i);

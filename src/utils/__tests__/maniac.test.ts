@@ -5,6 +5,7 @@ import {
   escapeManiac,
   accuseCharacter,
   getAdjacentCharacters,
+  getCharacterCoords,
 } from "../gameLogic";
 
 describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
@@ -190,5 +191,37 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
       newSecretId: backupCardId,
       targetRole: "DETECTIVE",
     });
+  });
+
+  it("Радиоперехват заказа: при убийстве нецелевого жителя раскрывает ряд или колонку актуальной цели", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+    const nonTarget = state.board.flat().find(
+      (c) =>
+        c.isAlive &&
+        !state.victimList.includes(c.id) &&
+        c.id !== state.detectiveSecretId &&
+        c.id !== state.killerSecretId,
+    )!;
+    state.killerSecretId = getAdjacentCharacters(state.board, nonTarget.id)[0].id;
+    const primaryTargetCoords = getCharacterCoords(state.board, state.victimList[0])!;
+
+    const rowState = killCharacter({ ...state, turnCount: 2 }, nonTarget.id);
+    expect(rowState.log[rowState.log.length - 1]).toContain(
+      `Радиоперехват заказа: следующая цель находится в ряду ${primaryTargetCoords.r + 1}.`,
+    );
+
+    const colState = killCharacter({ ...state, turnCount: 3 }, nonTarget.id);
+    expect(colState.log[colState.log.length - 1]).toContain(
+      `Радиоперехват заказа: следующая цель находится в колонке ${primaryTargetCoords.c + 1}.`,
+    );
+  });
+
+  it("Радиоперехват заказа не срабатывает при ликвидации основной цели victimList[0]", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+    const targetId = state.victimList[0];
+    state.killerSecretId = getAdjacentCharacters(state.board, targetId)[0].id;
+
+    const nextState = killCharacter({ ...state, turnCount: 2 }, targetId);
+    expect(nextState.log[nextState.log.length - 1]).not.toContain("Радиоперехват заказа:");
   });
 });

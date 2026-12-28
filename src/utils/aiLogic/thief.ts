@@ -136,6 +136,7 @@ export function getThiefAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "DETECTIVE",
       lastShift: bestShift,
+      blockedShift: null,
       ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
@@ -147,6 +148,7 @@ export function getThiefAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "DETECTIVE",
+    blockedShift: null,
     ...EMPTY_INTERROGATION,
     log: [...state.log, "Вор затаился и пропустил ход."],
   };
@@ -252,6 +254,7 @@ export function getPoliceAIMove(state: GameState): GameState {
       board: newBoard,
       currentTurn: "KILLER",
       lastShift: bestShift,
+      blockedShift: null,
       ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
@@ -263,6 +266,7 @@ export function getPoliceAIMove(state: GameState): GameState {
   return {
     ...state,
     currentTurn: "KILLER",
+    blockedShift: null,
     ...EMPTY_INTERROGATION,
     log: [...state.log, "Полиция пропустила ход."],
   };

@@ -1,7 +1,21 @@
 import { isActiveCharacter } from "../../constants/gameMeta";
 import { TROPHIES_REQUIRED } from "../../constants/gameRules";
-import type { GameState, Role } from "../../types/game";
-import { areAdjacent, EMPTY_INTERROGATION, isPoliceAccuseTargetInRange } from "./boardCore";
+import type { Character, GameState, Role } from "../../types/game";
+import {
+  areAdjacent,
+  EMPTY_INTERROGATION,
+  getCharacterCoords,
+  isPoliceAccuseTargetInRange,
+} from "./boardCore";
+
+function createBlockpostForCharacter(
+  board: Character[][],
+  characterId: string,
+): { type: "ROW" | "COL"; index: number } | null {
+  const coords = getCharacterCoords(board, characterId);
+  if (!coords) return null;
+  return { type: "ROW", index: coords.r };
+}
 
 export function robNeighbor(state: GameState, targetId: string): GameState {
   if (state.winner || state.mode !== "THIEF_HUNT") return state;
@@ -100,6 +114,17 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
         ? `Ошибка следствия: ${targetName} не маньяк. Оперативник потратил ход впустую.`
         : `Ложная проверка: ${targetName} не преступник, подозрения сняты.`;
   const nextWinner: Role | null = null;
+  const blockedShift =
+    state.mode === "THIEF_HUNT"
+      ? createBlockpostForCharacter(newBoard, targetId)
+      : null;
+  const nextLog = blockedShift
+    ? [
+        ...state.log,
+        logMsg,
+        `Блокпост: сдвиг ряда ${blockedShift.index + 1} заблокирован на 1 ход.`,
+      ]
+    : [...state.log, logMsg];
 
   return {
     ...state,
@@ -109,11 +134,11 @@ export function accuseCharacter(state: GameState, targetId: string): GameState {
     evidenceDeck: nextDeck,
     winner: nextWinner,
     currentTurn: "KILLER",
-    blockedShift: null,
+    blockedShift,
     lastShift: null,
     ...EMPTY_INTERROGATION,
     disguisedNotification: null,
-    log: [...state.log, logMsg],
+    log: nextLog,
   };
 }
 
@@ -164,6 +189,16 @@ export function swearInOfficer(
 
   const newTrophies = (state.trophiesKiller ?? 0) + 1;
   const isWin = newTrophies >= TROPHIES_REQUIRED;
+  const blockedShift = !isWin
+    ? createBlockpostForCharacter(state.board, newOfficerId)
+    : null;
+  const nextLog = [
+    ...state.log,
+    `Смена патруля. Грабитель похитил монету! Монеты: ${newTrophies}/${TROPHIES_REQUIRED}.`,
+    ...(blockedShift
+      ? [`Блокпост: сдвиг ряда ${blockedShift.index + 1} заблокирован на 1 ход.`]
+      : []),
+  ];
 
   return {
     ...state,
@@ -172,11 +207,8 @@ export function swearInOfficer(
     trophiesKiller: newTrophies,
     winner: isWin ? "KILLER" : null,
     currentTurn: "KILLER",
-    blockedShift: null,
+    blockedShift,
     ...EMPTY_INTERROGATION,
-    log: [
-      ...state.log,
-      `Смена патруля. Грабитель похитил монету! Монеты: ${newTrophies}/${TROPHIES_REQUIRED}.`,
-    ],
+    log: nextLog,
   };
 }

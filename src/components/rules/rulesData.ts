@@ -100,8 +100,8 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     },
     mechanics: [
       {
-        name: "Цепочка целей",
-        desc: "Маньяк может убить любого активного соседа, в том числе по диагонали. В зачёт серии идёт только первая цель цепочки. Обычная жертва выбывает без очка. Если у Оперативника нет запасной персоны в руке, его ликвидация приносит победу.",
+        name: "Цепочка целей и радиоперехват",
+        desc: "Маньяк может убить любого активного соседа, в том числе по диагонали. В зачёт серии идёт только первая цель цепочки. При ликвидации нецелевого жителя срабатывает радиоперехват заказа: Оперативник узнаёт номер ряда или колонки актуальной цели. Если у Оперативника нет запасной персоны в руке, его ликвидация приносит победу.",
         tag: "Охота",
       },
       {
@@ -158,8 +158,8 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
         tag: "Оцепление",
       },
       {
-        name: "Смена патруля",
-        desc: "Заменить патрульного картой из колоды. Грабитель получит 1 монету. Лимит партии — 16 пар ходов (ничья без победителя).",
+        name: "Смена патруля и блокпост",
+        desc: "Замена патрульного картой из колоды даёт Грабителю 1 монету, но выставляет Блокпост: ряд нового патрульного (как и ряд цели при промахе задержания) блокируется для сдвига на 1 ход. Лимит партии — 16 пар ходов (ничья без победителя).",
         tag: "Контроль",
       },
     ],
@@ -296,8 +296,8 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     },
     mechanics: [
       {
-        name: "Target Chain",
-        desc: "The Maniac can eliminate any active neighbor, including diagonally. Only the first target in the chain counts toward the streak. Eliminating the Operative with no backup persona wins immediately.",
+        name: "Target Chain & Radio Intercept",
+        desc: "The Maniac can eliminate any active neighbor, including diagonally. Only the first target in the chain counts toward the streak. Eliminating a non-target citizen triggers a Radio Intercept, revealing the row or column of the active target. Eliminating the Operative with no backup persona wins immediately.",
         tag: "Hunt",
       },
       {
@@ -354,8 +354,8 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
         tag: "Cordon",
       },
       {
-        name: "Patrol Rotation",
-        desc: "Replace a patrol officer from the deck. The Thief gains 1 coin. Match limit is 16 turn pairs (draw if reached).",
+        name: "Patrol Rotation & Blockpost",
+        desc: "Replacing a patrol officer from the deck gives the Thief 1 coin, but deploys a Blockpost: the new officer’s row (and the target’s row on a missed arrest) cannot be shifted for 1 turn. Match limit is 16 turn pairs (draw if reached).",
         tag: "Control",
       },
     ],

@@ -10,7 +10,9 @@ import {
   isPoliceAccuseTargetInRange,
   swearInOfficer,
   getAdjacentCharacters,
+  getCharacterCoords,
 } from "../gameLogic";
+import { getThiefAIMove } from "../aiLogic";
 
 describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
   it.each(["THIEF_HUNT", "MANIAC_VS_OPERATIVE"] as const)("counts pairs and shifts separately in %s", mode => {
@@ -126,5 +128,58 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
     // 3. Цель вне радиуса 3×3 от шефа и патрульных запрещена
     const farTargetId = state.board[4][0].id;
     expect(accuseCharacter(state, farTargetId)).toBe(state);
+  });
+
+  it("Блокпост: смена патруля и промах задержания блокируют сдвиг ряда на 1 ход", () => {
+    const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
+    state.currentTurn = "DETECTIVE";
+    state.detectiveSecretId = state.board[4][4].id;
+    state.uniformedOfficers = [state.board[0][0].id, state.board[0][4].id];
+    state.killerSecretId = state.board[0][1].id;
+
+    // 1. Промах задержания ставит блокпост на ряд проверенного персонажа
+    const missedTargetId = state.board[1][1].id;
+    const afterMiss = accuseCharacter(state, missedTargetId);
+    expect(afterMiss.blockedShift).toEqual({ type: "ROW", index: 1 });
+    expect(afterMiss.log[afterMiss.log.length - 1]).toContain("Блокпост: сдвиг ряда 2 заблокирован на 1 ход.");
+
+    // Локальный сдвиг заблокированной линии отклоняется редьюсером
+    const blockedAttempt = gameReducer(afterMiss, {
+      type: "SHIFT_BOARD",
+      payload: { shiftType: "ROW", index: 1, direction: "FORWARD" },
+    });
+    expect(blockedAttempt).toBe(afterMiss);
+
+    // Сдвиг другой линии проходит и снимает блокпост
+    const allowedShift = gameReducer(afterMiss, {
+      type: "SHIFT_BOARD",
+      payload: { shiftType: "ROW", index: 2, direction: "FORWARD" },
+    });
+    expect(allowedShift).not.toBe(afterMiss);
+    expect(allowedShift.blockedShift).toBeNull();
+
+    // 2. Смена патруля ставит блокпост на ряд нового патрульного
+    const newOfficerId = state.evidenceDeck[0];
+    const newOfficerCoords = getCharacterCoords(state.board, newOfficerId)!;
+    const afterRotation = swearInOfficer(state, state.uniformedOfficers[0]);
+    expect(afterRotation.blockedShift).toEqual({ type: "ROW", index: newOfficerCoords.r });
+    expect(afterRotation.log[afterRotation.log.length - 1]).toContain(
+      `Блокпост: сдвиг ряда ${newOfficerCoords.r + 1} заблокирован на 1 ход.`,
+    );
+
+    // 3. ИИ Грабителя не выбирает заблокированный ряд и снимает блокпост после своего хода
+    const aiReadyState = {
+      ...afterMiss,
+      killerSecretId: state.board[1][2].id,
+      board: afterMiss.board.map((row) => row.map((c) => ({ ...c, isRobbed: true }))),
+      killerHand: [],
+    };
+    const afterAi = getThiefAIMove(aiReadyState);
+    expect(afterAi.blockedShift).toBeNull();
+    if (afterAi.lastShift) {
+      expect(
+        afterAi.lastShift.type === "ROW" && afterAi.lastShift.index === 1,
+      ).toBe(false);
+    }
   });
 });

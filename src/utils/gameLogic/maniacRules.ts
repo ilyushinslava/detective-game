@@ -1,7 +1,7 @@
 import { GAME_RULES, MANIAC_ESCAPE_MIN_CARDS } from "../../constants/gameRules";
 import { isActiveCharacter } from "../../constants/gameMeta";
 import type { Character, GameState, Role } from "../../types/game";
-import { areAdjacent, EMPTY_INTERROGATION } from "./boardCore";
+import { areAdjacent, EMPTY_INTERROGATION, getCharacterCoords } from "./boardCore";
 
 /** Карта пригодна как личность Оперативника: жива и без алиби. */
 function isValidIdentityCard(board: Character[][], id: string): boolean {
@@ -117,6 +117,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
 
   let lastInterrogation = null;
   let interrogationLog = "";
+  let interceptLog = "";
 
   if (state.mode === "MANIAC_VS_OPERATIVE" && !winner) {
     const isNear = areAdjacent(state.board, newDetectiveSecretId, targetId);
@@ -126,6 +127,16 @@ export function killCharacter(state: GameState, targetId: string): GameState {
       isNear,
     };
     interrogationLog = ` Опрос свидетелей: Оперативник ${isNear ? "находился" : "НЕ находился"} рядом с убитым.`;
+
+    if (!isTargetVictim && newVictimList.length > 0) {
+      const targetCoords = getCharacterCoords(newBoard, newVictimList[0]);
+      if (targetCoords) {
+        const revealRow = (state.turnCount ?? state.log.length) % 2 === 0;
+        interceptLog = revealRow
+          ? ` Радиоперехват заказа: следующая цель находится в ряду ${targetCoords.r + 1}.`
+          : ` Радиоперехват заказа: следующая цель находится в колонке ${targetCoords.c + 1}.`;
+      }
+    }
   }
 
   const interrogationRadar = (state.mode === "MANIAC_VS_OPERATIVE" && !winner)
@@ -157,7 +168,7 @@ export function killCharacter(state: GameState, targetId: string): GameState {
         newDetectiveHand.length < state.detectiveHand.length
           ? " Улика уничтожена!"
           : ""
-      }${winner ? " Победа преступного мира!" : ""}${interrogationLog}`,
+      }${winner ? " Победа преступного мира!" : ""}${interrogationLog}${interceptLog}`,
     ],
   };
 }

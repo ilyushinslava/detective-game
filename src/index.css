@@ -137,6 +137,12 @@ a,
   }
 }
 
+@media (orientation: portrait) and (max-width: 359px) {
+  .match-board {
+    --board-edge: 1.05rem;
+  }
+}
+
 @media (max-width: 639px) {
   .tutorial-board .character-name {
     display: block;
@@ -459,6 +465,7 @@ html:has(.tv-root) {
   bottom: 28px;
   z-index: 20;
   pointer-events: none;
+  container-type: inline-size;
 }
 
 .neo-stamp-band-zone--large {
@@ -482,7 +489,7 @@ html:has(.tv-root) {
   border-bottom-style: solid;
   border-top-width: 1.5px;
   border-bottom-width: 1.5px;
-  padding: 4px;
+  padding: clamp(2px, 4cqi, 4px) clamp(2px, 4cqi, 6px);
   text-align: center;
   overflow: hidden;
   backdrop-filter: blur(2.5px);
@@ -631,13 +638,15 @@ html:has(.tv-root) {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 0.25rem;
+  gap: clamp(2px, 3cqi, 0.25rem);
+  max-width: 100%;
   font-family: var(--neo-font-display);
   font-weight: 700;
   text-transform: uppercase;
+  text-align: center;
   line-height: 1;
-  font-size: 11px;
-  letter-spacing: 0.08em;
+  font-size: clamp(6.5px, 11.5cqi, 11px);
+  letter-spacing: clamp(0.01em, 0.45cqi, 0.08em);
   white-space: nowrap;
   user-select: none;
 }
@@ -812,6 +821,7 @@ html:has(.tv-root) {
   z-index: 20;
   pointer-events: none;
   overflow: hidden;
+  container-type: inline-size;
 }
 
 .neo-arrest-bars {
@@ -854,15 +864,16 @@ html:has(.tv-root) {
 
 .neo-arrest-stamp {
   position: absolute;
-  left: 6%;
-  right: 6%;
+  left: clamp(2px, 4cqi, 6%);
+  right: clamp(2px, 4cqi, 6%);
   top: 52%;
   transform: translateY(-50%);
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 5px;
-  padding: 4px 6px;
+  gap: clamp(2px, 3cqi, 5px);
+  padding: clamp(2px, 4cqi, 4px) clamp(2px, 4cqi, 6px);
+  text-align: center;
   background: var(--neo-stamp-arrested-bg);
   border-top: 2px solid var(--neo-stamp-arrested-border);
   border-bottom: 2px solid var(--neo-stamp-arrested-border);
@@ -875,6 +886,13 @@ html:has(.tv-root) {
   will-change: transform, opacity;
 }
 
+.neo-arrest-stamp .neo-stamp-band-text {
+  font-size: clamp(5.5px, 9.6cqi, 11px);
+  letter-spacing: clamp(0em, 0.35cqi, 0.08em);
+  white-space: nowrap;
+  text-align: center;
+}
+
 .neo-arrest-gate--animate .neo-arrest-stamp {
   animation: neoArrestStampSmooth 460ms var(--neo-screen-ease) 260ms both;
 }
@@ -882,8 +900,8 @@ html:has(.tv-root) {
 .neo-arrest-stamp::before,
 .neo-arrest-stamp::after {
   content: "";
-  width: 3.5px;
-  height: 3.5px;
+  width: clamp(2px, 3cqi, 3.5px);
+  height: clamp(2px, 3cqi, 3.5px);
   border-radius: 9999px;
   background: #cbd5e1;
   box-shadow: 0 0 4px rgba(248, 250, 252, 0.7);
@@ -898,6 +916,22 @@ html:has(.tv-root) {
 .neo-arrest-stamp--large .neo-stamp-band-text {
   font-size: clamp(0.8125rem, 1.4vw, 1.125rem);
   letter-spacing: 0.12em;
+}
+
+@media (max-width: 359px) {
+  .neo-stamp-band-zone,
+  .neo-arrest-gate {
+    z-index: 31;
+  }
+
+  .neo-stamp-band-zone {
+    top: 13px;
+    bottom: 16px;
+  }
+
+  .neo-arrest-stamp {
+    top: 48%;
+  }
 }
 
 .neo-fx-alibi-scan {
@@ -922,7 +956,10 @@ html:has(.tv-root) {
 
 .neo-fx-exposed-frame {
   position: absolute;
-  inset: 7px;
+  top: clamp(14px, 24%, 20px);
+  bottom: clamp(14px, 24%, 22px);
+  left: 4px;
+  right: 4px;
   z-index: 18;
   pointer-events: none;
   opacity: 0.88;
@@ -932,8 +969,8 @@ html:has(.tv-root) {
 
 .neo-fx-exposed-frame > span {
   position: absolute;
-  width: 10px;
-  height: 10px;
+  width: clamp(6px, 14%, 10px);
+  height: clamp(6px, 14%, 10px);
   border-color: var(--neo-stamp-exposed-border);
   border-style: solid;
   border-width: 0;
@@ -1726,6 +1763,12 @@ button.neo-card-interactive:active:not(:disabled) {
   }
 }
 
+@media (orientation: portrait) and (max-width: 359px) {
+  .match-board {
+    --board-edge: 1.05rem;
+  }
+}
+
 @media (max-width: 639px) {
   .duel-screen .character-name-plate { inset-inline: 0; }
 
@@ -1742,19 +1785,6 @@ button.neo-card-interactive:active:not(:disabled) {
   .match-board {
     --board-edge: 1.375rem;
     --board-gap: 0.25rem;
-  }
-}
-
-/* На телефонах делим сторону поля между пятью картами и двумя стрелками. */
-@media (max-width: 639px), (orientation: landscape) and (max-height: 450px) {
-  .match-board {
-    --board-edge: min(44px, calc((100cqmin - 6 * var(--board-gap)) / 7));
-  }
-
-  .match-board .match-board-arrow {
-    place-self: center;
-    width: var(--board-edge);
-    height: var(--board-edge);
   }
 }
 
@@ -1858,7 +1888,9 @@ button.neo-card-interactive:active:not(:disabled) {
     padding-inline: max(0.5rem, env(safe-area-inset-left)) max(0.5rem, env(safe-area-inset-right));
   }
 
-  .mobile-match .match-board {
+  .mobile-match .match-board,
+  .tutorial-board .match-board {
+    --board-edge: 1.125rem;
     --board-gap: 0.125rem;
   }
 

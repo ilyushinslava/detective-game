@@ -208,7 +208,7 @@ const CharacterCardComponent = ({
         );
       })()}
 
-      <div className="flex items-start justify-between gap-0.5 z-30 w-full leading-none px-0.5 pt-0.5">
+      <div className="flex items-start justify-between gap-0.5 z-[35] w-full leading-none px-0.5 pt-0.5">
         <div className="flex items-center gap-1 shrink-0 min-w-0">
           <span
             className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${

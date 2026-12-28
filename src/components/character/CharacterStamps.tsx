@@ -131,7 +131,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
               "exposed",
               <>
                 <span
-                  className={`w-1.5 h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
+                  className={`w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
                 />
                 <span>{g.exposed}</span>
                 <span className="sr-only">{spyMeta.name.toUpperCase()}</span>

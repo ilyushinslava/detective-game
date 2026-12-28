@@ -1,13 +1,22 @@
 // @vitest-environment jsdom
 import React from "react";
 import { describe, it, expect, vi, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, within } from "@testing-library/react";
+import { GameScreen } from "../GameScreen";
 import { GameSheets } from "../GameSheets";
 import { DetectiveHand } from "../DetectiveHand";
 import { ThiefHand } from "../ThiefHand";
 import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { GameActionButtons } from "../game/GameActionDock";
 import { createInitialState } from "../../utils/gameLogic";
+
+vi.mock("framer-motion", async (importOriginal) => {
+  const actual = await importOriginal<typeof import("framer-motion")>();
+  return {
+    ...actual,
+    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
+  };
+});
 
 describe("Интеграционные тесты: Режимы игры, Досье и Боттом-шиты Neo-Noir", () => {
   afterEach(() => {
@@ -310,6 +319,201 @@ describe("Интеграционные тесты: Режимы игры, Дос
       const strongNames = Array.from(document.querySelectorAll("strong")).map((el) => el.textContent);
       expect(strongNames).toContain("Виктор Блэк");
       expect(strongNames).toContain("Елена Вэнс");
+    });
+  });
+
+  describe("6. Сквозной сценарий через реальный GameScreen (шторка → предпросмотр → 2-й тап на карте поля)", () => {
+    it("Досье (MANIAC_VS_OPERATIVE): открытие шторки → 1-й тап предпросмотр → 2-й тап по карте на поле → ровно 1 вызов handleExonerateFromHand", () => {
+      const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
+      const targetChar = state.board[1][2];
+      const otherChar = state.board[0][1];
+      state.currentTurn = "DETECTIVE";
+      state.detectiveHand = [targetChar.id, otherChar.id];
+
+      const handleExonerateFromHand = vi.fn();
+
+      function DossierGameScreenHarness() {
+        const [isHandSheetOpen, setIsHandSheetOpen] = React.useState(false);
+        const [selectedId, setSelectedId] = React.useState<string | null>(null);
+        const logRef = React.useRef<HTMLDivElement>(null);
+
+        return (
+          <GameScreen
+            gameState={state}
+            isHumanTurn={true}
+            currentRoleName="Оперативник"
+            actionPanelRoleName="Оперативник"
+            pillClasses=""
+            dotClasses=""
+            secondsElapsed={15}
+            formatTimer={() => "00:15"}
+            selectedId={selectedId}
+            setSelectedId={setSelectedId}
+            killerAdjacentIds={[]}
+            detectiveAdjacentIds={[]}
+            activeAgentAdjacentIds={[]}
+            showKillerRole={false}
+            setShowKillerRole={vi.fn()}
+            showDetectiveRole={false}
+            setShowDetectiveRole={vi.fn()}
+            showSpyP1Role={false}
+            setShowSpyP1Role={vi.fn()}
+            showSpyP2Role={false}
+            setShowSpyP2Role={vi.fn()}
+            role1Name="Маньяк"
+            role2Name="Оперативник"
+            killerNameText="••••••••"
+            detectiveNameText="••••••••"
+            canPeekKiller={false}
+            canPeekDetective={true}
+            isPVP={true}
+            myRoleColor="blue"
+            myCharacterId={state.detectiveSecretId}
+            effectiveRadarTargetId={null}
+            effectiveRadarCellIds={[]}
+            effectiveRadarColorClass={null}
+            errorCardId={null}
+            targetActions={[]}
+            isCleanupAvailable={false}
+            isDetectiveView={true}
+            isDetectiveTurn={true}
+            isKillerTurn={false}
+            isHandSheetOpen={isHandSheetOpen}
+            setIsHandSheetOpen={setIsHandSheetOpen}
+            isLogOpen={false}
+            setIsLogOpen={vi.fn()}
+            unreadLogCount={0}
+            setUnreadLogCount={vi.fn()}
+            logContainerRef={logRef}
+            handleReset={vi.fn()}
+            handleShift={vi.fn()}
+            handleExonerateFromHand={handleExonerateFromHand}
+            setIsMenuOpen={vi.fn()}
+          />
+        );
+      }
+
+      const { container } = render(<DossierGameScreenHarness />);
+
+      // 1. Открываем шторку Досье через кнопку GameScreen
+      const dossierBtn = screen.getAllByRole("button", { name: /Досье \(2\)/i })[0];
+      fireEvent.click(dossierBtn);
+      expect(screen.getByTestId(`dossier-card-${targetChar.id}`)).toBeDefined();
+
+      // 2. 1-й тап по карте в шторке переводит в режим предпросмотра без диспатча
+      fireEvent.click(screen.getByTestId(`dossier-card-${targetChar.id}`));
+      expect(screen.getByTestId("hand-preview-bar").dataset.cardId).toBe(targetChar.id);
+      expect(handleExonerateFromHand).not.toHaveBeenCalled();
+
+      // 3. 2-й тап по подсвеченной карте на реальном поле подтверждает действие ровно 1 раз
+      const targetCell = container.querySelector<HTMLElement>('[data-board-cell="1,2"]')!;
+      expect(targetCell.getAttribute("data-unreachable-cell")).toBeNull();
+      fireEvent.click(within(targetCell).getByText(targetChar.name));
+
+      expect(handleExonerateFromHand).toHaveBeenCalledTimes(1);
+      expect(handleExonerateFromHand).toHaveBeenCalledWith(targetChar.id);
+      expect(screen.queryByTestId("hand-preview-bar")).toBeNull();
+      expect(screen.queryByTestId(`dossier-card-${targetChar.id}`)).toBeNull();
+    });
+
+    it("Маски вора (THIEF_HUNT): открытие шторки → 1-й тап предпросмотр → 2-й тап по карте на поле → ровно 1 вызов handleFastDisguise", () => {
+      const state = createInitialState("THIEF_HUNT", "PVP", "KILLER");
+      const targetChar = state.board[2][1];
+      const otherChar = state.board[0][3];
+      state.currentTurn = "KILLER";
+      state.killerHand = [targetChar.id, otherChar.id];
+
+      const handleFastDisguise = vi.fn();
+
+      function MasksGameScreenHarness() {
+        const [isHandSheetOpen, setIsHandSheetOpen] = React.useState(false);
+        const [selectedId, setSelectedId] = React.useState<string | null>(null);
+        const logRef = React.useRef<HTMLDivElement>(null);
+
+        return (
+          <GameScreen
+            gameState={state}
+            isHumanTurn={true}
+            currentRoleName="Грабитель"
+            actionPanelRoleName="Грабитель"
+            pillClasses=""
+            dotClasses=""
+            secondsElapsed={15}
+            formatTimer={() => "00:15"}
+            selectedId={selectedId}
+            setSelectedId={setSelectedId}
+            killerAdjacentIds={[]}
+            detectiveAdjacentIds={[]}
+            activeAgentAdjacentIds={[]}
+            showKillerRole={false}
+            setShowKillerRole={vi.fn()}
+            showDetectiveRole={false}
+            setShowDetectiveRole={vi.fn()}
+            showSpyP1Role={false}
+            setShowSpyP1Role={vi.fn()}
+            showSpyP2Role={false}
+            setShowSpyP2Role={vi.fn()}
+            role1Name="Грабитель"
+            role2Name="Полиция"
+            killerNameText="••••••••"
+            detectiveNameText="••••••••"
+            canPeekKiller={true}
+            canPeekDetective={false}
+            isPVP={true}
+            myRoleColor="red"
+            myCharacterId={state.killerSecretId}
+            effectiveRadarTargetId={null}
+            effectiveRadarCellIds={[]}
+            effectiveRadarColorClass={null}
+            errorCardId={null}
+            targetActions={[
+              {
+                id: "disguise_thief",
+                label: "Конспирация",
+                onClick: () => setIsHandSheetOpen(true),
+                className: "",
+              },
+            ]}
+            isCleanupAvailable={false}
+            isDetectiveView={false}
+            isDetectiveTurn={false}
+            isKillerTurn={true}
+            isHandSheetOpen={isHandSheetOpen}
+            setIsHandSheetOpen={setIsHandSheetOpen}
+            isLogOpen={false}
+            setIsLogOpen={vi.fn()}
+            unreadLogCount={0}
+            setUnreadLogCount={vi.fn()}
+            logContainerRef={logRef}
+            handleReset={vi.fn()}
+            handleShift={vi.fn()}
+            handleFastDisguise={handleFastDisguise}
+            setIsMenuOpen={vi.fn()}
+          />
+        );
+      }
+
+      const { container } = render(<MasksGameScreenHarness />);
+
+      // 1. Открываем шторку Масок через кнопку «Конспирация» в GameScreen
+      const disguiseBtn = screen.getAllByRole("button", { name: /Конспирация/i })[0];
+      fireEvent.click(disguiseBtn);
+      expect(screen.getByTestId(`thief-mask-card-${targetChar.id}`)).toBeDefined();
+
+      // 2. 1-й тап по маске переводит в режим предпросмотра без диспатча
+      fireEvent.click(screen.getByTestId(`thief-mask-card-${targetChar.id}`));
+      expect(screen.getByTestId("hand-preview-bar").dataset.cardId).toBe(targetChar.id);
+      expect(handleFastDisguise).not.toHaveBeenCalled();
+
+      // 3. 2-й тап по подсвеченной карте на реальном поле подтверждает смену маски ровно 1 раз
+      const targetCell = container.querySelector<HTMLElement>('[data-board-cell="2,1"]')!;
+      expect(targetCell.getAttribute("data-unreachable-cell")).toBeNull();
+      fireEvent.click(within(targetCell).getByText(targetChar.name));
+
+      expect(handleFastDisguise).toHaveBeenCalledTimes(1);
+      expect(handleFastDisguise).toHaveBeenCalledWith(targetChar.id);
+      expect(screen.queryByTestId("hand-preview-bar")).toBeNull();
+      expect(screen.queryByTestId(`thief-mask-card-${targetChar.id}`)).toBeNull();
     });
   });
 });

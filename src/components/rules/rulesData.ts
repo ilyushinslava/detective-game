@@ -68,7 +68,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Колода улик и Алиби",
-        desc: "В колоде 25 карт, дублирующих жителей на поле. Взятие карты подтверждает алиби персонажа — этот житель точно невиновен.",
+        desc: "В колоде 25 карт, дублирующих жителей на поле. Взятие карты подтверждает алиби персонажа — этот житель точно невиновен. Выбор карты из руки двухшаговый: 1-й тап подсвечивает персонажа на поле, 2-й тап подтверждает действие.",
         tag: "Дедукция",
       },
       {
@@ -111,7 +111,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Алиби свидетелей",
-        desc: "Сыщик разыгрывает карты с руки на поле, исключая невиновных жителей из числа подозреваемых.",
+        desc: "Сыщик разыгрывает карты с руки на поле, исключая невиновных жителей из числа подозреваемых. При ранении Оперативник автоматически получает новую тайную личность — первую живую и неоправданную карту с руки; если подходящих карт нет, он погибает.",
         tag: "Следствие",
       },
       {
@@ -264,7 +264,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Clue Deck & Alibi",
-        desc: "The deck holds 25 cards matching the characters on the board. Drawing a card confirms that character’s alibi — they are proven innocent.",
+        desc: "The deck holds 25 cards matching the characters on the board. Drawing a card confirms that character’s alibi — they are proven innocent. Hand card selection is two-step: the 1st tap previews the character on the board, and the 2nd tap confirms the action.",
         tag: "Deduction",
       },
       {
@@ -307,7 +307,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
       },
       {
         name: "Witness Alibis",
-        desc: "The Operative plays cards from hand onto the board to clear innocent citizens from the suspect pool.",
+        desc: "The Operative plays cards from hand onto the board to clear innocent citizens from the suspect pool. If wounded, the Operative automatically takes a new secret identity — the first living, unexonerated card from hand; if none remain, they are eliminated.",
         tag: "Investigation",
       },
       {

@@ -141,25 +141,4 @@ describe("Сквозной аудит инвариантов (Кластеры 1
     });
   });
 
-  describe("5. Динамический список жертв маньяка", () => {
-    it("escapeManiac: успешный побег добавляет +1 цель в victimList", () => {
-      const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
-      const initialVictimCount = state.victimList.length;
-      const initialKillerId = state.killerSecretId;
-      
-      const [aliveChar, newVictimChar] = state.board.flat().filter(c =>
-        c.isAlive && !c.isExonerated && c.id !== initialKillerId &&
-        c.id !== state.detectiveSecretId && !state.victimList.includes(c.id)
-      );
-      state.evidenceDeck = [aliveChar.id, newVictimChar.id, ...state.evidenceDeck.filter(id => id !== aliveChar.id && id !== newVictimChar.id)];
-
-      const nextState = escapeManiac(state);
-
-      expect(nextState.killerSecretId).toBe(aliveChar.id);
-      expect(nextState.victimList.length).toBe(initialVictimCount + 1);
-      expect(nextState.victimList[nextState.victimList.length - 1]).toBe(newVictimChar.id);
-      expect(nextState.disguisedNotification).toEqual({ roleName: "Маньяк", newSecretId: aliveChar.id });
-    });
-  });
-
 });

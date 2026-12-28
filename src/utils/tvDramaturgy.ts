@@ -309,8 +309,9 @@ export function resolveAccusationSuspenseClimax(params: {
       return {
         targetId: targetChar.id,
         targetName: targetChar.name,
-        stampText: isSpyCatch ? g.exposed : isMiss ? g.error : g.arrested,
+        stampText: isMiss ? g.error : isSpyCatch ? g.exposed : g.arrested,
         tone: isSpyCatch || isMiss ? 'threat' : 'law',
+        outcome: isMiss ? 'alibi' : isSpyCatch ? 'exposed' : 'caught',
       };
     }
   }
@@ -325,11 +326,14 @@ export function resolveAccusationSuspenseClimax(params: {
         : gameState.detectiveSecretId || gameState.killerSecretId;
     const targetChar = fallbackId ? flatCards.find((c) => c.id === fallbackId) : undefined;
     if (targetChar) {
+      const isExposed = gameState.mode === 'SECRET_SERVICE';
+      const isMissLog = /ложн|ошиб|алиби|мимо/i.test(lastLog);
       return {
         targetId: targetChar.id,
         targetName: targetChar.name,
-        stampText: gameState.mode === 'SECRET_SERVICE' ? g.exposed : g.arrested,
+        stampText: isMissLog ? g.error : isExposed ? g.exposed : g.arrested,
         tone: gameState.winner === 'DETECTIVE' ? 'law' : 'threat',
+        outcome: isMissLog ? 'alibi' : isExposed ? 'exposed' : 'caught',
       };
     }
   }

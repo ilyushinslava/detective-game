@@ -10,6 +10,7 @@ import {
   KILL_SUSPENSE_CLIMAX_MS,
   SUSPENSE_BUILDUP_MS,
   TV_SUSPENSE_CLIMAX_MS,
+  resolveAccusationSuspenseClimax,
 } from '../../../utils/tvDramaturgy';
 import type { GameState } from '../../../types/game';
 
@@ -241,5 +242,105 @@ describe('SuspenseOverlay & useSuspenseClimax', () => {
     act(() => {
       vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS + 500);
     });
+  });
+
+  it('выставляет корректный data-suspense-outcome в резервных ветках recentAction (ARREST, CAPTURE_SPY, miss)', () => {
+    const base = createInitialState('MANIAC_VS_OPERATIVE', 'ONLINE', 'DETECTIVE');
+    const targetId = base.killerSecretId;
+    const winState: GameState = {
+      ...base,
+      winner: 'DETECTIVE',
+      log: [],
+    };
+    const now = 10_000;
+
+    // 1. Успешный арест через recentAction (tone: 'law', но outcome должен быть 'caught', а не 'alibi')
+    const arrestClimax = resolveAccusationSuspenseClimax({
+      gameState: winState,
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+      recentAction: { type: 'ARREST', targetId, isMiss: false, at: now - 200 },
+      now,
+    });
+    expect(arrestClimax?.outcome).toBe('caught');
+    const { rerender } = render(<SuspenseOverlay climax={arrestClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('caught');
+
+    // 2. Разоблачение шпиона через recentAction (CAPTURE_SPY → 'exposed')
+    const spyClimax = resolveAccusationSuspenseClimax({
+      gameState: { ...winState, mode: 'SECRET_SERVICE' },
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+      recentAction: { type: 'CAPTURE_SPY', targetId, isMiss: false, at: now - 200 },
+      now,
+    });
+    expect(spyClimax?.outcome).toBe('exposed');
+    rerender(<SuspenseOverlay climax={spyClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('exposed');
+
+    // 3. Ошибочное обвинение через recentAction (isMiss: true → 'alibi')
+    const missClimax = resolveAccusationSuspenseClimax({
+      gameState: { ...winState, winner: 'KILLER' },
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+      recentAction: { type: 'ACCUSE', targetId, isMiss: true, at: now - 200 },
+      now,
+    });
+    expect(missClimax?.outcome).toBe('alibi');
+    rerender(<SuspenseOverlay climax={missClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('alibi');
+  });
+
+  it('выставляет корректный data-suspense-outcome в резервной ветке журнала (arrest / exposed / miss)', () => {
+    const base = createInitialState('MANIAC_VS_OPERATIVE', 'ONLINE', 'DETECTIVE');
+
+    // 1. Задержание по записи лога при победе Детектива (tone: 'law', но outcome: 'caught')
+    const arrestLogClimax = resolveAccusationSuspenseClimax({
+      gameState: {
+        ...base,
+        winner: 'DETECTIVE',
+        log: ['Арест преступника завершён успешно.'],
+      },
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+    });
+    expect(arrestLogClimax?.outcome).toBe('caught');
+    const { rerender } = render(<SuspenseOverlay climax={arrestLogClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('caught');
+
+    // 2. Разоблачение шпиона по записи лога в SECRET_SERVICE (outcome: 'exposed')
+    const spyBase = createInitialState('SECRET_SERVICE', 'ONLINE', 'DETECTIVE');
+    const spyLogClimax = resolveAccusationSuspenseClimax({
+      gameState: {
+        ...spyBase,
+        winner: 'DETECTIVE',
+        log: ['Шпион разоблачён оперативной группой.'],
+      },
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+    });
+    expect(spyLogClimax?.outcome).toBe('exposed');
+    rerender(<SuspenseOverlay climax={spyLogClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('exposed');
+
+    // 3. Ложное обвинение в логе (outcome: 'alibi')
+    const missLogClimax = resolveAccusationSuspenseClimax({
+      gameState: {
+        ...base,
+        winner: 'KILLER',
+        log: ['Ложное обвинение! Лимит обвинений исчерпан.'],
+      },
+      prevArrestedIds: new Set(),
+      prevUnmaskedSpyIds: new Set(),
+      prevDuelAccusationsCount: 0,
+    });
+    expect(missLogClimax?.outcome).toBe('alibi');
+    rerender(<SuspenseOverlay climax={missLogClimax} reducedMotion />);
+    expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('alibi');
   });
 });

@@ -57,16 +57,28 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
     expect(nextState.winner).toBe("KILLER");
   });
 
-  it("Побег маньяка (escapeManiac): смена личности и добавление +1 цели", () => {
+  it("Побег маньяка (escapeManiac): смена личности и добавление +1 конкретной цели", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
     const initialVictimCount = state.victimList.length;
-    const aliveChar = state.board.flat().find((c) => c.isAlive && c.id !== state.killerSecretId && c.id !== state.detectiveSecretId)!;
-    state.evidenceDeck = [aliveChar.id, ...state.evidenceDeck.filter((id) => id !== aliveChar.id)];
+    const [aliveChar, newVictimChar] = state.board.flat().filter(
+      (c) =>
+        c.isAlive &&
+        !c.isExonerated &&
+        c.id !== state.killerSecretId &&
+        c.id !== state.detectiveSecretId &&
+        !state.victimList.includes(c.id)
+    );
+    state.evidenceDeck = [
+      aliveChar.id,
+      newVictimChar.id,
+      ...state.evidenceDeck.filter((id) => id !== aliveChar.id && id !== newVictimChar.id),
+    ];
 
     const nextState = escapeManiac(state);
 
     expect(nextState.killerSecretId).toBe(aliveChar.id);
     expect(nextState.victimList.length).toBe(initialVictimCount + 1);
+    expect(nextState.victimList[nextState.victimList.length - 1]).toBe(newVictimChar.id);
     expect(nextState.disguisedNotification).toEqual({ roleName: "Маньяк", newSecretId: aliveChar.id });
   });
 
@@ -110,7 +122,7 @@ describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
     }
   });
 
-  it("Автодобор victimList до 4 карт после убийства", () => {
+  it("После убийства последней цели victimList не добирается автоматически из колоды", () => {
     const state = createInitialState("MANIAC_VS_OPERATIVE", "PVP", "DETECTIVE");
     state.victimList = [state.victimList[0]]; // Оставляем 1 цель
     const aliveOthers = state.board.flat().filter(c => c.isAlive && c.id !== state.killerSecretId && c.id !== state.detectiveSecretId && c.id !== state.victimList[0]);

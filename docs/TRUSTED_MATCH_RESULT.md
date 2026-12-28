@@ -46,6 +46,36 @@ cash 0. Победа увеличивает счётчик соответств�
 выше READ COMMITTED конфликт параллельной транзакции может вернуть `40001`.
 В таком случае отправитель повторяет запрос в новой транзакции.
 
+## Матчи на 3–4 агентов (`record_trusted_agent_result`)
+
+Для многопользовательских партий `SECRET_SERVICE` на 3 или 4 места предусмотрена
+отдельная RPC-функция `public.record_trusted_agent_result` (миграция
+`20261223_trusted_agent_result.sql`), сохраняющая обратную совместимость и
+повторную доставку существующих 2-местных заданий через
+`record_trusted_match_result`. Отправитель в Standalone
+(`server-match-delivery.mjs`) и Worker (`src/server/partykitSupabase.ts`)
+маршрутизирует задание на `/rest/v1/rpc/record_trusted_agent_result`, если в
+теле присутствует `p_profiles`.
+
+| Поле RPC | Допустимые значения |
+| --- | --- |
+| `p_match_id`, `p_format`, `p_started_at`, `p_finished_at`, `p_duration_seconds` | Те же ограничения, что и в `record_trusted_match_result` (`p_format` — `standalone_online` или `standalone_rematch`). |
+| `p_mode` | Строго `SECRET_SERVICE`. |
+| `p_finish_reason` | `GAME_COMPLETED`, `TURN_TIMEOUT` или `OPPONENT_ABANDONED`. |
+| `p_profiles` | Массив `uuid[]` длиной строго 3 или 4 (индекс задаёт `seat_no` от `0` до `n - 1`). Все элементы не `NULL`. |
+| `p_roles` | Массив `text[]` той же длины `n`; значения — `KILLER`, `DETECTIVE` или `SPY`. |
+| `p_outcomes` | Массив `text[]` той же длины `n`; значения — `win` или `loss`. Минимум 1 победитель и строго меньше `n` победителей; более 1 победителя допускается только при `OPPONENT_ABANDONED`. |
+
+Атомарность, квитанция SHA-256 в `match_private.trusted_match_receipts`,
+блокировка профилей в порядке UUID, запись мест `0..n-1`, ответы (`recorded`,
+`already_recorded`) и коды ошибок (`22023`, `23505`, `23503`, `42501`) работают
+аналогично 2-местной RPC. Рейтинговые начисления (+25/−20 MMR, +100/+25 cash,
++50/+15 XP и счётчики побед `DETECTIVE`/`KILLER`) применяются только если все
+`n` профилей различны (`distinct_profiles = n`). При повторении UUID профиля на
+нескольких местах у каждого уникального профиля увеличивается только
+`matches_played` на 1, без изменения MMR, cash, XP и счётчиков побед. Права
+вызова выданы исключительно `service_role`.
+
 ## Доставка из Standalone
 
 Задайте в окружении процесса Standalone `STANDALONE_SUPABASE_URL` (корневой HTTPS

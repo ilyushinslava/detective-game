@@ -19,6 +19,11 @@ export function openStorage() {
   const matchDbPath = resolve(process.env.MATCH_RESULTS_DB_PATH || resolve(resolveDataDir(dir), 'results.sqlite'));
   const profileRoot = process.env.MATCH_RESULTS_DB_PATH && !dir ? dirname(matchDbPath) : dir;
   const profileDbPath = resolve(process.env.PROFILE_DB_PATH || resolve(resolveDataDir(profileRoot, 'dossier.sqlite'), 'dossier.sqlite'));
+  const legacyMatchDir = resolve(dir || '.match-data', '.match-data');
+  const legacyProfileDir = resolve(profileRoot || '.match-data', '.match-data');
+  const legacyDirDetected =
+    existsSync(resolve(legacyMatchDir, 'results.sqlite')) ||
+    existsSync(resolve(legacyProfileDir, 'dossier.sqlite'));
   mkdirSync(dirname(matchDbPath), { recursive: true });
   mkdirSync(dirname(profileDbPath), { recursive: true });
   const matchResults = openMatchResultStore(matchDbPath);
@@ -28,6 +33,20 @@ export function openStorage() {
   } catch (error) {
     matchResults.close();
     throw error;
+  }
+  if (process.env.NODE_ENV !== 'test') {
+    const dbDir = dirname(matchDbPath);
+    const profileDbDir = dirname(profileDbPath);
+    console.log(
+      JSON.stringify({
+        level: 'info',
+        service: 'standalone',
+        event: 'STORAGE_READY',
+        dbDir,
+        ...(profileDbDir !== dbDir ? { profileDbDir } : {}),
+        legacyDirDetected,
+      })
+    );
   }
 
   let isCloudSupabaseEnabled = false;

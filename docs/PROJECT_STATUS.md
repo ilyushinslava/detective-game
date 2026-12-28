@@ -5,6 +5,13 @@
 > Дата обновления: **2026-12-28**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Состояние на main (`e953b60`)
+
+- **Бренд и ключи:** завершён ребрендинг в **`Under Inquiry`**; ключи восстановления выдаются в формате `INQR-` с сохранением обратной совместимости для ранее выданных ключей `NOIR-`.
+- **Новые механики и визуальная полировка:** добавлены режимы/модификаторы **«Блокпост»** (в «Оцеплении») и **«Радиоперехват»** (в «Почерке убийцы»), а также плавные драматичные анимации статусных штампов (`АЛИБИ`, `АРЕСТОВАН`, `РАСКРЫТ`, `УБИТ`) с уважением к `prefers-reduced-motion`.
+- **PWA и сборка:** оптимизирован прекэш Workbox — ~3.85 МБ (129 записей, 0 MP3 в прекэше).
+- **Тесты и контроль качества:** `140` тестовых файлов (`1 367` тестов Vitest), `58/58` Playwright Browser, `12/12` Acceptance, `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json`, `npm run check:worker` и `npm run build` проходят без ошибок.
+
 ## CI на main после fc060d5
 
 В `fix/ci-main` локально воспроизведены 6 падений из 58 в Playwright browser.
@@ -140,6 +147,26 @@ npx tsc --noEmit -p tsconfig.app.json
 npm run check:worker
 npx vitest run
 npm run build
+```
+
+## Проверка Amvera и SQLite (`/data`)
+
+При старте `server-standalone.mjs` пишет в stdout строку `STORAGE_READY` с выбранным `dbDir` и флагом `legacyDirDetected` (наличие старых БД в `/data/.match-data`). Ручной дымовой тест после деплоя и перезапуска контейнера:
+
+```bash
+export AMVERA_URL="https://<your-app>.amvera.io"
+
+# 1. Проверка здоровья и доступности обеих SQLite
+curl -fsS "$AMVERA_URL/health"
+
+# 2. Создание/сохранение профиля (скопируйте sessionToken из ответа)
+curl -fsS -X POST "$AMVERA_URL/api/profile/init" \
+  -H "Content-Type: application/json" \
+  -d '{"agentName":"AmveraSmoke"}'
+
+# 3. После перезапуска контейнера в панели Amvera — проверка сохранности в /data
+curl -fsS "$AMVERA_URL/api/profile" \
+  -H "Authorization: Bearer <SESSION_TOKEN>"
 ```
 
 ## Правила фиксации изменений

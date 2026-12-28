@@ -1,3 +1,4 @@
+import { RECOVERY_KEY_EXAMPLE } from "../../config/brand";
 import React, { useState, useEffect, useMemo } from "react";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
@@ -98,7 +99,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       invalidCredentials: "Неверный логин или пароль",
       networkError: "Ошибка подключения",
       enterRecoveryIdentifier: "Укажите логин, позывной или ID агента",
-      enterRecoveryKey: "Введите резервный ключ доступа (NOIR-XXXX-XXXX)",
+      enterRecoveryKey: `Введите резервный ключ доступа (${RECOVERY_KEY_EXAMPLE})`,
       recoveryUnavailable: "Функция восстановления недоступна",
       invalidRecoveryKey: "Неверный идентификатор или резервный ключ доступа",
       acceptConsent: "Примите Пользовательское соглашение и Политику конфиденциальности",
@@ -167,7 +168,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
       if (!recoveryKeyInput.trim()) {
         setError({
           field: "recoveryKey",
-          message: a.errors.enterRecoveryKey || "Введите резервный ключ доступа (NOIR-XXXX-XXXX)",
+          message: a.errors.enterRecoveryKey || `Введите резервный ключ доступа (${RECOVERY_KEY_EXAMPLE})`,
         });
         soundManager.play("error");
         triggerHaptic("error");
@@ -460,7 +461,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setRecoveryKeyInput(e.target.value.toUpperCase());
                       setError(null);
                     }}
-                    placeholder="NOIR-XXXX-XXXX"
+                    placeholder={RECOVERY_KEY_EXAMPLE}
                     autoCapitalize="characters"
                     autoCorrect="off"
                     maxLength={24}

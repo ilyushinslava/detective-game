@@ -1,3 +1,4 @@
+import { BRAND } from "../../src/config/brand.ts";
 import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
@@ -41,7 +42,7 @@ export function generateServerRecoveryKey() {
     }
   };
   const chunk = (len) => Array.from({ length: len }, nextChar).join('');
-  return `NOIR-${chunk(4)}-${chunk(4)}-${chunk(4)}-${chunk(4)}`;
+  return `${BRAND.recoveryPrefix}${chunk(4)}-${chunk(4)}-${chunk(4)}-${chunk(4)}`;
 }
 
 export function buildAuthUser(row) {
@@ -49,7 +50,7 @@ export function buildAuthUser(row) {
   return {
     id: row.id,
     is_anonymous: isAnon,
-    email: row.login ? `${row.login}@noir.local` : undefined,
+    email: row.login ? `${row.login}@${BRAND.accountDomain}` : undefined,
     user_metadata: {
       ...(row.login ? { login: row.login } : {}),
       agent_name: row.agent_name,

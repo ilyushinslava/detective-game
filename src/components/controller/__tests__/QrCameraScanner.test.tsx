@@ -47,7 +47,7 @@ describe("QrCameraScanner and parseQrRoomCode", () => {
     });
 
     it("извлекает 5-значный номер комнаты из targetRoom параметра", () => {
-      const url = "https://prime-suspect.app/?targetRoom=12345";
+      const url = "https://under-inquiry.example/?targetRoom=12345";
       expect(parseQrRoomCode(url)).toBe("12345");
     });
 

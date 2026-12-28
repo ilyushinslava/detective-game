@@ -155,11 +155,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.minimizationTitle}
               </h3>
-              <p>
-                {l.privacy.minimizationP1Before}
-                <code className="text-xs font-mono text-blue-300">@noir.local</code>
-                {l.privacy.minimizationP1After}
-              </p>
+              <p>{l.privacy.minimizationP1}</p>
             </section>
 
             <section className="space-y-1.5 py-3.5">
@@ -173,13 +169,7 @@ export const LegalModal: React.FC<LegalModalProps> = ({
               <h3 className="text-sm font-black uppercase tracking-wider text-white">
                 {l.privacy.localStorageTitle}
               </h3>
-              <p>
-                {l.privacy.localStorageP1Before}
-                <code className="text-xs font-mono text-zinc-300">noir_*</code>,{" "}
-                <code className="text-xs font-mono text-zinc-300">crime_city_*</code>,{" "}
-                <code className="text-xs font-mono text-zinc-300">requiem_*, prime_suspect_*, tv_*, ws_*</code>
-                {l.privacy.localStorageP1After}
-              </p>
+              <p>{l.privacy.localStorageP1}</p>
             </section>
 
             <section className="space-y-1.5 py-3.5">

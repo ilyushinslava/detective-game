@@ -32,7 +32,7 @@ export function robNeighbor(state: GameState, targetId: string): GameState {
     disguisedNotification: null,
     log: [
       ...state.log,
-      `Грабитель похитил сокровище у ${targetChar.name}! Добыча: ${newTrophies}/${TROPHIES_REQUIRED}.${
+      `Грабитель похитил монету у ${targetChar.name}! Монеты: ${newTrophies}/${TROPHIES_REQUIRED}.${
         isWin ? " Грабитель украл всё и победил!" : ""
       }`,
     ],
@@ -176,7 +176,7 @@ export function swearInOfficer(
     ...EMPTY_INTERROGATION,
     log: [
       ...state.log,
-      `Полиция призвала к присяге нового офицера. Пользуясь суматохой, Грабитель украл сокровище! Добыча: ${newTrophies}/${TROPHIES_REQUIRED}.`,
+      `Смена патруля. Грабитель похитил монету! Монеты: ${newTrophies}/${TROPHIES_REQUIRED}.`,
     ],
   };
 }

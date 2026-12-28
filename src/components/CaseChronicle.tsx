@@ -58,9 +58,9 @@ export function parseChronicleEntry(raw: string, g = ru.gameplay): ParsedChronic
   } else if (/обвин/i.test(body) && !/сняты обвинения/i.test(body)) {
     kind = 'accusation';
     kindLabel = g.accusation;
-  } else if (/ликвидац|устран|убит|похит|краж|добыч|конспирац|сменил облик|провал/i.test(trimmed)) {
+  } else if (/ликвидац|устран|убит|похит|краж|добыч|монет|конспирац|сменил облик|провал/i.test(trimmed)) {
     kind = 'elimination';
-    kindLabel = /похит|краж|добыч/i.test(trimmed)
+    kindLabel = /похит|краж|добыч|монет/i.test(trimmed)
       ? g.theft
       : /конспирац|облик/i.test(trimmed)
         ? g.disguise
@@ -205,7 +205,7 @@ export function summarizeCase(state: Pick<GameState, 'board' | 'log' | 'turnCoun
   const log = state.log ?? [];
   const events = log.filter(entry => entry.trim() &&
     !/^(Операция началась|Раунд \d+|Матч начался|Матч перезапущен)|завершил ход/i.test(entry));
-  const significant = /ликвидац|устран|убит|задерж|арест|похит|добыч|разоблач|обвин|побед|пойман|раскры|время истек|сменил облик/i;
+  const significant = /ликвидац|устран|убит|задерж|арест|похит|добыч|монет|разоблач|обвин|побед|пойман|раскры|время истек|сменил облик/i;
   const selected = events.map((text, index) => ({ text, index }))
     .sort((a, b) => Number(significant.test(b.text)) - Number(significant.test(a.text)) || b.index - a.index)
     .slice(0, 4)

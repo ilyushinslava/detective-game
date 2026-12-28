@@ -8,6 +8,7 @@ import { mkdirSync, mkdtempSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { loadEnvFiles, parseEnvContent, resolveServerSupabaseConfig } from "../../../server-env.mjs";
+import { hashSecret } from "../../../server/profileStore/authHelpers.mjs";
 import { openDatabase } from "../../../server/profileStore/schema.mjs";
 import { openProfileStore } from "../../../server-profile-store.mjs";
 import { configureLocalProfileApi, localProfileApi, setStoredLocalPlayerId, setStoredLocalSessionToken } from "../../lib/localProfileApi";
@@ -306,7 +307,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(duplicate.profile.matchesPlayed).toBe(1);
   });
 
-  it("сохраняет гостевой прогресс при регистрации, проверяет пароль и восстанавливает профиль по коду NOIR-XXXX-XXXX", async () => {
+  it("сохраняет гостевой прогресс при регистрации, проверяет пароль и восстанавливает профиль по резервному ключу", async () => {
     const guest = store.initOrLoadProfile({
       playerId: "guest_upgrade_01",
       agentName: "Детектив Морроу",
@@ -340,7 +341,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
 
     expect(reg.ok).toBe(true);
     expect(reg.isAnonymous).toBe(false);
-    expect(reg.recoveryKey).toMatch(/^NOIR-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
+    expect(reg.recoveryKey).toMatch(/^INQR-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}-[2-9A-Z]{4}$/);
     expect(reg.profile.id).toBe("guest_upgrade_01");
     expect(reg.profile.cash).toBe(2000);
 
@@ -370,7 +371,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     });
     expect(recovered.ok).toBe(true);
     expect(recovered.profile.id).toBe("guest_upgrade_01");
-    expect(recovered.recoveryKey).toMatch(/^NOIR-/);
+    expect(recovered.recoveryKey).toMatch(/^INQR-/);
     expect(store.recoverAccount({ identifier: "agent_morrow", recoveryKey: reg.recoveryKey }).ok).toBe(false);
 
     // Новый пароль работает, старый — больше нет
@@ -516,6 +517,30 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(offlineMatch.newCash).toBe(1500);
   });
 
+  it("принимает старый ключ NOIR и заменяет его на INQR при смене пароля", () => {
+    const guest = store.initOrLoadProfile({ playerId: "legacy_key_001", agentName: "Север" });
+    const login = "legacy_agent";
+    const reg = store.registerAccount({ sessionToken: guest.sessionToken, login, password: "OldPassword123" });
+    expect(reg.ok).toBe(true);
+    const legacy = "NOIR-ABCD-EFGH-JKMN-PQRS";
+    store.close();
+    store = null;
+    const { db } = openDatabase(dbPath);
+    try {
+      db.prepare("UPDATE local_profiles SET recovery_key_hash = ? WHERE login = ?").run(hashSecret(legacy), login);
+    } finally {
+      db.close();
+    }
+    store = openProfileStore(dbPath);
+    expect(store.getProfile({ sessionToken: reg.sessionToken }).user.email).toBe("legacy_agent@underinquiry.local");
+    const result = store.recoverAccount({ identifier: login, recoveryKey: legacy, newPassword: "NewPassword123" });
+    expect(result.ok).toBe(true);
+    expect(result.profile.id).toBe(reg.profile.id);
+    expect(result.recoveryKey).toMatch(/^INQR-(?:[A-Z2-9]{4}-){3}[A-Z2-9]{4}$/);
+    expect(store.recoverAccount({ identifier: login, recoveryKey: legacy }).ok).toBe(false);
+    expect(store.recoverAccount({ identifier: login, recoveryKey: result.recoveryKey }).ok).toBe(true);
+  });
+
   it("отзывает токен при logoutAccount и инвалидирует все старые сессии при recoverAccount", () => {
     const guest = store.initOrLoadProfile({ playerId: "session_rev_01", agentName: "Агент Сессия" });
     const reg = store.registerAccount({
@@ -624,7 +649,7 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
     });
     expect(regRes.reachable).toBe(true);
     expect(regRes.data.ok).toBe(true);
-    expect(regRes.data.recoveryKey).toMatch(/^NOIR-/);
+    expect(regRes.data.recoveryKey).toMatch(/^INQR-/);
 
     // Имитация работы на другом устройстве: очищаем локальный токен и восстанавливаем по коду
     setStoredLocalSessionToken(null);
@@ -831,7 +856,7 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
 
     configureLocalProfileApi({ enabled: false, baseUrl: null, fetchImpl: null });
     const recovery = await localProfileApi.recoverAccount({
-      identifier: "static_agent", recoveryKey: "NOIR-AAAA-BBBB", newPassword: "secretPassword99",
+      identifier: "static_agent", recoveryKey: "INQR-AAAA-BBBB-CCCC-DDDD", newPassword: "secretPassword99",
     });
     expect(recovery.data).toMatchObject({ ok: false, status: 503 });
     expect(safeLocalStorage.getItem("noir_local_offline_accounts")).toBeNull();

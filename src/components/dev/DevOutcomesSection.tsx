@@ -18,13 +18,13 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
         onClick={() => { onForceWin("KILLER", "SKHVATKA"); onClose(); }}
         className="py-2 px-2.5 bg-rose-950/60 hover:bg-rose-900/80 border border-rose-700/50 rounded-xl text-rose-200 font-bold text-left transition cursor-pointer"
       >
-        Схватка: Бандит
+        Схватка: Маньяк
       </button>
       <button
         onClick={() => { onForceWin("DETECTIVE", "SKHVATKA"); onClose(); }}
         className="py-2 px-2.5 bg-blue-950/50 hover:bg-blue-900/70 border border-blue-700/40 rounded-xl text-blue-200 font-bold text-left transition cursor-pointer"
       >
-        Схватка: Инспектор
+        Схватка: Оперативник
       </button>
       <button
         onClick={() => { onForceWin("KILLER", "MANIAC_VS_OPERATIVE"); onClose(); }}
@@ -67,7 +67,7 @@ export const DevOutcomesSection: React.FC<DevOutcomesSectionProps> = ({
           onClick={() => { onTriggerCluesWin(); onClose(); }}
           className="py-2 px-2.5 col-span-2 bg-amber-950/60 hover:bg-amber-900/80 border border-amber-600/50 rounded-xl text-amber-200 font-bold text-left transition cursor-pointer"
         >
-          🏆 4 Улики: Победа Сыщика (Сетка 5×5)
+          🏆 4 Улики: Победа Оперативника (Сетка 5×5)
         </button>
       )}
     </div>

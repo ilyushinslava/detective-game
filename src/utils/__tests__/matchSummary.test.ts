@@ -132,7 +132,7 @@ describe('matchSummary', () => {
         url: 'https://example.com/detective-game/',
       });
 
-      expect(payload.fullText).toContain('Prime Suspect — Cordon');
+      expect(payload.fullText).toContain('Under Inquiry — Cordon');
       expect(payload.fullText).toContain('Title: Ghost');
       expect(payload.fullText).toContain('Time: 04:10');
       expect(payload.fullText).not.toContain('Turns:');
@@ -199,7 +199,7 @@ describe('matchSummary', () => {
       Object.defineProperty(navigator, 'share', { value: shareMock, configurable: true });
       Object.defineProperty(navigator, 'canShare', { value: canShareMock, configurable: true });
 
-      const pngFile = new File(['png-bytes'], 'prime-suspect-case.png', { type: 'image/png' });
+      const pngFile = new File(['png-bytes'], 'under-inquiry-case.png', { type: 'image/png' });
       const res = await shareOrCopyCase(samplePayload, pngFile);
 
       expect(res).toBe('shared');
@@ -227,7 +227,7 @@ describe('matchSummary', () => {
       Object.defineProperty(URL, 'revokeObjectURL', { value: revokeObjectUrlSpy, configurable: true });
       const clickSpy = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {});
 
-      const pngFile = new File(['png-bytes'], 'prime-suspect-case.png', { type: 'image/png' });
+      const pngFile = new File(['png-bytes'], 'under-inquiry-case.png', { type: 'image/png' });
       const res = await shareOrCopyCase(samplePayload, pngFile);
 
       expect(res).toBe('downloaded_and_copied');
@@ -301,7 +301,7 @@ describe('matchSummary', () => {
 
       const file = await generateCaseSharePng(input);
       expect(file).toBeInstanceOf(File);
-      expect(file?.name).toBe('prime-suspect-case.png');
+      expect(file?.name).toBe('under-inquiry-case.png');
       expect(file?.type).toBe('image/png');
 
       getContextSpy.mockRestore();

@@ -117,7 +117,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
       logMsg += ` ${activeSpy.name} собрал все трофеи и победил!`;
     } else {
       justCaughtSpyId = caughtSpy.id;
-      logMsg += ` Разоблаченный агент принял новую тайную личность из резерва.`;
+      logMsg += ` Разоблаченный агент принял новую персону из резерва.`;
     }
   } else {
     logMsg = `Промах: ${activeSpy.name} объявил подозрение на ${targetName}. Никто из агентов не признал эту личность.`;

@@ -327,7 +327,7 @@ describe("GameBoard: анимация патруля (THIEF_HUNT), handPreviewId
     const overlay = screen.getByTestId("game-suspense-overlay");
     expect(overlay.getAttribute("data-suspense-outcome")).toBe("killed");
     expect(overlay.getAttribute("data-suspense-phase")).toBe("buildup");
-    expect(screen.queryByRole("button", { name: /Принять личность/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Принять персону/i })).toBeNull();
 
     act(() => {
       vi.advanceTimersByTime(KILL_SUSPENSE_BUILDUP_MS + 20);
@@ -340,13 +340,13 @@ describe("GameBoard: анимация патруля (THIEF_HUNT), handPreviewId
       vi.advanceTimersByTime(KILL_SUSPENSE_CLIMAX_MS);
     });
     expect(screen.queryByTestId("game-suspense-overlay")).toBeNull();
-    const acceptBtn = screen.getByRole("button", { name: /Принять личность/i });
+    const acceptBtn = screen.getByRole("button", { name: /Принять персону/i });
     expect(acceptBtn).toBeDefined();
     expect(screen.getAllByText(backupCard.name).length).toBeGreaterThan(0);
 
     // 4. Закрываем окно новой личности
     fireEvent.click(acceptBtn);
-    expect(screen.queryByRole("button", { name: /Принять личность/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Принять персону/i })).toBeNull();
 
     // 5. Оперативник совершает свой ход (сдвиг), ход переходит к ИИ, и ИИ продолжает партию
     const shiftBtn = container.querySelector<HTMLButtonElement>("main button")!;

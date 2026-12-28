@@ -1,3 +1,4 @@
+import { BRAND } from '../config/brand';
 import type { GameModeType, Character, Role } from '../types/game';
 
 export const GAME_MODES = {
@@ -65,10 +66,7 @@ export interface GameModeMeta {
   };
 }
 
-export const GAME_TITLE = {
-  ru: 'Под подозрением',
-  en: 'Prime Suspect',
-} as const;
+export const GAME_TITLE = BRAND.title;
 
 /**
  * Единый источник истины (SSOT) для каноничных названий игровых режимов.
@@ -100,11 +98,11 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     },
     shortDesc: {
       ru: 'Вычисли маньяка по следу убийств в радиусе 3×3',
-      en: 'Track the killer by crime trails in a 3×3 radius',
+      en: 'Track the Maniac by crime trails in a 3×3 radius',
     },
     description: {
-      ru: 'Смертельная дуэль сыщика и маньяка. Вычислите логово по радиусу преступлений.',
-      en: 'A deadly duel between detective and killer. Deduce the lair by crime radius.',
+      ru: 'Смертельная дуэль Оперативника и Маньяка. Вычислите логово по радиусу преступлений.',
+      en: 'A deadly duel between the Operative and the Maniac. Deduce the lair by crime radius.',
     },
     tags: {
       ru: ['2 ИГРОКА', 'АСИММЕТРИЯ', 'ПОЧЕРК УБИЙЦЫ'],
@@ -113,7 +111,7 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
     players: { ru: '2 игрока', en: '2 players' },
     time: { ru: '20 мин', en: '20 min' },
     difficulty: { ru: 'Средняя', en: 'Medium' },
-    killerRoleName: { ru: 'Маньяк', en: 'Killer' },
+    killerRoleName: { ru: 'Маньяк', en: 'Maniac' },
     detectiveRoleName: { ru: 'Оперативник', en: 'Operative' },
     banner: {
       gradient: 'from-rose-950/60 via-zinc-950 to-zinc-950',
@@ -290,7 +288,7 @@ export function getGameModesList(lang: 'ru' | 'en' = 'ru'): GameModeCardData[] {
 }
 
 export function getKillerRoleName(mode?: GameModeType | string | null, lang: 'ru' | 'en' = 'ru'): string {
-  const fallback = lang === 'en' ? 'Killer' : 'Маньяк';
+  const fallback = lang === 'en' ? 'Maniac' : 'Маньяк';
   if (!mode || !(mode in GAME_MODES_META)) return fallback;
   return GAME_MODES_META[mode as GameModeType].killerRoleName?.[lang] || fallback;
 }

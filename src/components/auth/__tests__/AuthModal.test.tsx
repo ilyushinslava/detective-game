@@ -76,7 +76,7 @@ describe("AuthModal", () => {
   });
 
   it("в режиме CREATE_PROFILE вызывает linkAccount и переключается на экран RecoveryKeyView", async () => {
-    mockLinkAccount.mockResolvedValueOnce({ success: true, recoveryKey: "NOIR-AAAA-BBBB-CCCC-DDDD" });
+    mockLinkAccount.mockResolvedValueOnce({ success: true, recoveryKey: "INQR-AAAA-BBBB-CCCC-DDDD" });
 
     render(
       <AuthModal
@@ -198,7 +198,7 @@ describe("AuthModal", () => {
     expect(screen.getByText(/Примите Пользовательское соглашение/i)).toBeDefined();
   });
 
-  it("в режиме восстановления по ключу разрешает ввод 24-символьного ключа NOIR-XXXX-XXXX-XXXX-XXXX", () => {
+  it("в режиме восстановления по ключу разрешает ввод 24-символьного ключа INQR-XXXX-XXXX-XXXX-XXXX", () => {
     render(
       <AuthModal
         isOpen={true}
@@ -211,8 +211,9 @@ describe("AuthModal", () => {
     fireEvent.click(screen.getByRole("button", { name: "Восстановить по резервному ключу" }));
     const keyInput = screen.getByLabelText(/РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА/i) as HTMLInputElement;
     expect(keyInput.maxLength).toBe(24);
+    expect(keyInput.placeholder).toBe("INQR-XXXX-XXXX-XXXX-XXXX");
 
-    const fullKey = "NOIR-2345-ABCD-EFGH-JKLM";
+    const fullKey = "INQR-2345-ABCD-EFGH-JKLM";
     fireEvent.change(keyInput, { target: { value: fullKey } });
     expect(keyInput.value).toBe(fullKey);
     expect(keyInput.value.length).toBe(24);

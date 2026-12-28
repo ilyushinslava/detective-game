@@ -12,14 +12,14 @@ $ErrorActionPreference = "Stop"
 $OutputEncoding           = [System.Text.Encoding]::UTF8
 
 try {
-    $Host.UI.RawUI.WindowTitle = "Под подозрением — Игровой сервер (порт $Port)"
+    $Host.UI.RawUI.WindowTitle = "Под подозрением (Under Inquiry) — Игровой сервер (порт $Port)"
 } catch {}
 
 Set-Location -LiteralPath $PSScriptRoot
 
 Write-Host ""
 Write-Host "==============================================================" -ForegroundColor DarkGray
-Write-Host "  «ПОД ПОДОЗРЕНИЕМ» — АВТОНОМНЫЙ ЗАПУСК ИГРЫ (WINDOWS)" -ForegroundColor Cyan
+Write-Host "  «ПОД ПОДОЗРЕНИЕМ» (UNDER INQUIRY) — АВТОНОМНЫЙ ЗАПУСК ИГРЫ (WINDOWS)" -ForegroundColor Cyan
 Write-Host "==============================================================" -ForegroundColor DarkGray
 
 # 1. Проверка установленного Node.js и зависимостей

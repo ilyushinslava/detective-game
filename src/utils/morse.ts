@@ -1,6 +1,6 @@
 /**
  * Утилиты для работы с тактическим шифром Морзе
- * Единый стандарт приватности Prime Suspect
+ * Единый стандарт приватности Under Inquiry
  */
 
 export function normalizeMorse(input: string): string {

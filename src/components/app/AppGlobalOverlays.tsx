@@ -318,7 +318,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
             log: [
               ...prev.log,
               "Найдена 4-я ключевая улика!",
-              "Сыщик собрал все ключевые улики (4/4) и раскрыл дело! Победа Закона!",
+              "Оперативник собрал все ключевые улики (4/4) и раскрыл дело! Победа Закона!",
             ],
           }));
         }}
@@ -351,7 +351,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
               playerRole: "DETECTIVE",
               killCount: Math.max(prev.killCount, 1),
               inspectorChoices: choices,
-              log: [...prev.log, "[DEV] Принудительный выбор личности Оперативника"],
+              log: [...prev.log, "[DEV] Принудительный выбор персоны Оперативника"],
             };
           });
           setIsChoiceSheetMinimized(false);

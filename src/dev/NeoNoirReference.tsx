@@ -71,7 +71,7 @@ function BannerSamples() {
         <MatchStatusBanner
           isTurnTimerPaused={false}
           isDualDisconnectPaused={false}
-          rejectMessage="Цель вне радиуса 3×3. Выберите персонажа рядом с вашей тайной личностью."
+          rejectMessage="Цель вне радиуса 3×3. Выберите персонажа рядом с вашей персоной."
         />
       </div>
     </div>

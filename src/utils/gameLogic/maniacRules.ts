@@ -9,7 +9,7 @@ function isValidIdentityCard(board: Character[][], id: string): boolean {
   return Boolean(ch && ch.isAlive && !ch.isExonerated);
 }
 
-/** Удаляет выбывших персонажей из начала списка жертв. */
+/** Удаляет выбывших персонажей из начала цепочки целей. */
 function pruneDeadVictims(board: Character[][], victimList: string[]): string[] {
   const flatBoard = board.flat();
   const cleaned = [...victimList];
@@ -220,7 +220,7 @@ export function exonerateFromHand(state: GameState, id: string): GameState {
 }
 
 /**
- * Выполняет смену тайной личности преступника (конспирацию).
+ * Выполняет смену персоны преступника (конспирацию).
  * Извлекает верхнюю карту из колоды улик в качестве новой маскировки;
  * при пустой колоде или в режиме маньяка действие блокируется.
  * @param state Текущее состояние матча
@@ -328,7 +328,7 @@ export function escapeManiac(state: GameState): GameState {
       disguisedNotification: { roleName: "Маньяк", newSecretId: drawnId },
       log: [
         ...state.log,
-        "Маньяк успешно сбежал, сменил личность и добавил новую цель в список смертников!",
+        "Маньяк успешно сбежал, сменил персону и добавил новую цель в цепочку целей!",
       ],
     };
   } else {
@@ -340,7 +340,7 @@ export function escapeManiac(state: GameState): GameState {
       ...EMPTY_INTERROGATION,
       log: [
         ...state.log,
-        "Провал побега: в резерве колоды не найдено доступных живых прикрытий.",
+        "Провал побега: в резерве колоды не найдено доступных живых персон.",
       ],
     };
   }

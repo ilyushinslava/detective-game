@@ -68,7 +68,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     wins: 'ПОБЕД:',
     losses: 'ПОРАЖЕНИЙ:',
     sideBalance: 'БАЛАНС СТОРОН',
-    detective: 'СЫЩИК',
+    detective: 'ОПЕРАТИВНИК',
     maniac: 'МАНЬЯК',
     recentMatches: 'ПОСЛЕДНИЕ МАТЧИ',
     emptyHistory: 'История игр пуста. Сыграйте матч, чтобы увидеть результаты здесь.',

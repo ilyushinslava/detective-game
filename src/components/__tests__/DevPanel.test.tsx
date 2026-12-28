@@ -44,7 +44,7 @@ describe("DevPanel", () => {
     const onClose = vi.fn();
     const { container } = render(<DevPanel {...defaultProps} onForceWin={onForceWin} onClose={onClose} />);
 
-    const outcomeBtn = within(container).getByText(/Схватка: Бандит/i);
+    const outcomeBtn = within(container).getByText(/Схватка: Маньяк/i);
     fireEvent.click(outcomeBtn);
 
     expect(onForceWin).toHaveBeenCalledWith("KILLER", "SKHVATKA");

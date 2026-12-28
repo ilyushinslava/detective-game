@@ -39,7 +39,7 @@ export const MOCK_NETWORK_ROOMS: MockRoomInfo[] = [
   {
     roomCode: "room_lineup_07",
     mode: "LINE_UP",
-    hostName: "Инспектор Лестрейд",
+    hostName: "Агент Север",
     status: "WAITING",
     playersCount: 1,
     maxPlayers: 2,
@@ -67,9 +67,9 @@ export const MOCK_NETWORK_ROOMS: MockRoomInfo[] = [
     isPrivate: false,
   },
   {
-    roomCode: "room_noir_44",
+    roomCode: "room_case_44",
     mode: "SECRET_SERVICE",
-    hostName: "Нуар_44",
+    hostName: "Досье_44",
     status: "IN_GAME",
     playersCount: 2,
     maxPlayers: 2,

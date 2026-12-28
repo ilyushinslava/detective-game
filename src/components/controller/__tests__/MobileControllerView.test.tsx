@@ -574,11 +574,11 @@ describe("MobileControllerView Component", () => {
     // Переключаемся на сектор 1-го патрульного
     fireEvent.click(screen.getByTestId("locator-anchor-officer-0"));
 
-    // В центре — сам патрульный с бейджем ПАТРУЛЬ; при его выборе Задержание заблокировано, а Вызов патруля активен
+    // В центре — сам патрульный с бейджем ПАТРУЛЬ; при его выборе Задержание заблокировано, а Смена патруля активен
     const officerCenterBtn = screen.getByRole("button", { name: officer1.name });
     fireEvent.click(officerCenterBtn);
     const accuseBtn = screen.getByRole("button", { name: /Задержание/i }) as HTMLButtonElement;
-    const patrolBtn = screen.getByRole("button", { name: /Вызов патруля/i }) as HTMLButtonElement;
+    const patrolBtn = screen.getByRole("button", { name: /Смена патруля/i }) as HTMLButtonElement;
     expect(accuseBtn.disabled).toBe(true);
     expect(patrolBtn.disabled).toBe(false);
 
@@ -631,7 +631,7 @@ describe("MobileControllerView Component", () => {
       />
     );
     fireEvent.click(screen.getByRole("button", { name: officer.name }));
-    expect((screen.getByRole("button", { name: /Вызов патруля/i }) as HTMLButtonElement).disabled).toBe(false);
+    expect((screen.getByRole("button", { name: /Смена патруля/i }) as HTMLButtonElement).disabled).toBe(false);
     unmount();
 
     const maniacState = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");

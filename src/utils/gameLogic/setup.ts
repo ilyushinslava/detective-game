@@ -242,6 +242,6 @@ export function setInspectorRole(
     detectiveSecretId: chosenId,
     detectiveHand: remainingHand,
     inspectorChoices: [],
-    log: [...state.log, "Оперативник выбрал тайную личность. Карты сформировали досье алиби."],
+    log: [...state.log, "Оперативник выбрал персону. Карты сформировали досье алиби."],
   };
 }

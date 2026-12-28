@@ -50,7 +50,7 @@ test("Онбординг на смартфоне (390×844): карточка р
   const roleTip = page.getByTestId("onboarding-tip-role-hold");
   await expect(roleTip).toBeVisible();
   await expect(roleTip).toContainText(
-    "Удерживайте карточку, чтобы подсмотреть свою личность"
+    "Удерживайте карточку, чтобы подсмотреть свою персону"
   );
   await expect(roleTip).toBeInViewport({ ratio: 1 });
   await expectNoDocumentScroll(page);

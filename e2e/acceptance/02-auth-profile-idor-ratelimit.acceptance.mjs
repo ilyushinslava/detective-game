@@ -97,7 +97,7 @@ test("2. Авторизация, профиль, F5-персистентност
   expect(afterLogoutRes.status()).toBe(401);
 
   // 5) recoverAccount по recoveryKey -> 200 + новый рабочий токен
-  expect(recoveryKey).toMatch(/^NOIR-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
+  expect(recoveryKey).toMatch(/^INQR-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}-[A-Z0-9]{4}$/);
   expect(recoveryKey).toHaveLength(24);
 
   const recoverRes = await request.post(`${origin}/api/profile/recover`, {
@@ -115,7 +115,7 @@ test("2. Авторизация, профиль, F5-персистентност
   });
   expect(afterRecoverProfile.status()).toBe(200);
 
-  // 5b) Реальный UI-ввод 24-символьного recoveryKey (NOIR-XXXX-XXXX-XXXX-XXXX) через AuthModal
+  // 5b) Реальный UI-ввод 24-символьного recoveryKey (INQR-XXXX-XXXX-XXXX-XXXX) через AuthModal
   await page.evaluate(() => {
     localStorage.clear();
     sessionStorage.clear();

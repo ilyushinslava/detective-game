@@ -1,4 +1,4 @@
-# Архитектура проекта: «Под подозрением (Prime Suspect)»
+# Архитектура проекта: «Под подозрением (Under Inquiry)»
 
 > **Статус:** Актуальная техническая спецификация системы (Релиз v2.0.0)  
 > **Стек:** React 18, TypeScript (строгий режим `noImplicitAny`, `strictNullChecks`), Tailwind CSS, Framer Motion, Supabase (PostgreSQL, RLS, RPC), PartyServer WebSocket, Vite, IndexedDB, Capacitor 8.  
@@ -97,7 +97,7 @@
    - `src/utils/haptics.ts` — ядро кроссплатформенной тактильной отдачи на Capacitor Haptics с безопасным каскадом веб-фоллбэков.
 
 3. **Интернационализация и аутентификация:**
-   - `src/contexts/AuthContext.tsx` — контекст анонимной авторизации и привязки аккаунта по логину/паролю без сбора персональных данных (`@noir.local`).
+   - `src/contexts/AuthContext.tsx` — контекст анонимной авторизации и привязки аккаунта по логину/паролю без сбора персональных данных (виртуальный адрес Supabase для старых аккаунтов, `@underinquiry.local` для SQLite).
    - `src/i18n/context.tsx` — типизированный React-провайдер интернационализации (`useTranslation`, `useLanguage`) со словарями `ru.ts` и `en.ts`.
 
 ---
@@ -200,7 +200,7 @@
 2. **Серверное хранилище Standalone (SQLite):** `server-standalone.mjs` использует две раздельные базы SQLite — `dossier.sqlite` (профили, авторизация) и `results.sqlite` (результаты матчей и очередь доставки в Supabase). Каталог задаётся переменной `MATCH_DATA_DIR` (на Amvera — постоянный том `/data`, с независимым поиском в `/data` и `/data/.match-data`; пути также переопределяются через `PROFILE_DB_PATH` и `MATCH_RESULTS_DB_PATH`).
 3. **Облачная база (Supabase):**
    - Таблицы `profiles`, `matches`, `match_participants`.
-   - Авторизация по логину/паролю без сбора Email-адресов (`@noir.local`).
+   - Авторизация по логину/паролю без сбора Email-адресов (виртуальный адрес Supabase для старых аккаунтов, `@underinquiry.local` для SQLite).
    - Рейтинговая система (MMR), история матчей и таблица лидеров.
 4. **Отказоустойчивость (Graceful Degradation):**
    - При отсутствии переменных `VITE_SUPABASE_URL` / `VITE_SUPABASE_ANON_KEY` клиент плавно переключается на встроенный mock-клиент без сбоев интерфейса.

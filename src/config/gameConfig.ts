@@ -1,10 +1,12 @@
 import { DUEL_MATCH_LIMIT_SECONDS, TURN_TIME_LIMIT_SECONDS } from "../constants/gameRules";
+import { BRAND } from "./brand";
 import { DEFAULT_GATEWAY } from "./gateway";
 
 export const GAME_CONFIG = {
-  APP_NAME: "Под подозрением",
+  APP_NAME: BRAND.title.ru,
+  APP_NAME_EN: BRAND.title.en,
   APP_SUBTITLE: "Последний выстрел",
-  APP_FULL_TITLE: "Под подозрением: Последний выстрел",
+  APP_FULL_TITLE: `${BRAND.title.ru}: Последний выстрел`,
   VERSION: "1.0.1",
   TIMERS: {
     TURN_TIME_LIMIT_SEC: TURN_TIME_LIMIT_SECONDS,

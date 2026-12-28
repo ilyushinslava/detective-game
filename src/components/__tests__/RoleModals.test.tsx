@@ -48,7 +48,7 @@ describe("IdentityRevealModal", () => {
     render(<IdentityRevealModal {...defaultProps} isPvpPassPhase={false} />);
     expect(screen.getByText("John Doe")).toBeDefined();
 
-    const acceptBtn = screen.getByText(/Принять личность/);
+    const acceptBtn = screen.getByText(/Принять персону/);
     expect(acceptBtn).toBeDefined();
     fireEvent.click(acceptBtn);
     expect(mockOnAcceptIdentity).toHaveBeenCalled();
@@ -100,7 +100,7 @@ describe("InspectorChoiceModal", () => {
     expect(charCard).not.toBeNull();
     fireEvent.click(charCard!);
 
-    const confirmBtn = screen.getByText("Подтвердить личность").closest("button");
+    const confirmBtn = screen.getByText("Подтвердить персону").closest("button");
     expect(confirmBtn).toBeDefined();
     expect(confirmBtn?.disabled).toBe(false);
     
@@ -111,15 +111,15 @@ describe("InspectorChoiceModal", () => {
   it("позволяет сворачивать модалку для осмотра поля", () => {
     render(<InspectorChoiceModal {...defaultProps} />);
     
-    expect(screen.queryByRole("button", { name: /Выбор личности/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Выбор персоны/i })).toBeNull();
 
     const minimizeBtn = screen.getByRole("button", { name: /Осмотреть поле/i });
     fireEvent.click(minimizeBtn);
 
-    const restoreBtn = screen.getByRole("button", { name: /Выбор личности/i });
+    const restoreBtn = screen.getByRole("button", { name: /Выбор персоны/i });
     expect(restoreBtn).toBeDefined();
 
     fireEvent.click(restoreBtn);
-    expect(screen.queryByRole("button", { name: /Выбор личности/i })).toBeNull();
+    expect(screen.queryByRole("button", { name: /Выбор персоны/i })).toBeNull();
   });
 });

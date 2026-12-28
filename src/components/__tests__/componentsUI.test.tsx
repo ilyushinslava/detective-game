@@ -142,12 +142,12 @@ it("локальная Директива показывает Зениту и �
     handleExitToMenu={vi.fn()} handleReset={vi.fn()} handleSelectInspectorRole={vi.fn()}
     requestRematch={vi.fn()} setFullscreenImage={vi.fn()} />);
   expect(screen.getByText(/Агент 1: Зенит/)).toBeDefined();
-  fireEvent.click(screen.getByText("Показать личность"));
+  fireEvent.click(screen.getByText("Показать персону"));
   expect(screen.getByText(names[0])).toBeDefined();
   expect(screen.queryByText(names[1])).toBeNull();
   fireEvent.click(screen.getByText(/Скрыть и передать/));
   expect(screen.getByText(/Агент 2: Дамаск/)).toBeDefined();
-  fireEvent.click(screen.getByText("Показать личность"));
+  fireEvent.click(screen.getByText("Показать персону"));
   expect(screen.getByText(names[1])).toBeDefined();
   expect(screen.queryByText(names[0])).toBeNull();
   unmount();

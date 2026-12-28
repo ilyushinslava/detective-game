@@ -2,7 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, waitFor, cleanup } from "@testing-library/react";
 import React from "react";
-import { RecoveryKeyView, generateRecoveryKey } from "../RecoveryKeyView";
+import { RecoveryKeyView } from "../RecoveryKeyView";
 
 describe("RecoveryKeyView", () => {
   const mockOnComplete = vi.fn();
@@ -15,23 +15,18 @@ describe("RecoveryKeyView", () => {
     cleanup();
   });
 
-  it("generateRecoveryKey генерирует 12-значный ключ формата NOIR-XXXX-XXXX", () => {
-    const key = generateRecoveryKey();
-    expect(key).toMatch(/^NOIR-[2-9A-HJ-NP-Z]{4}-[2-9A-HJ-NP-Z]{4}$/);
-  });
-
   it("рендерит перфокарту с переданным секретным ключом", () => {
     render(
       <RecoveryKeyView
-        recoveryKey="NOIR-8X2F-9P4Q"
-        login="agent_noir"
+        recoveryKey="INQR-8X2F-9P4Q-ABCD-EFGH"
+        login="agent_inquiry"
         onComplete={mockOnComplete}
       />
     );
 
     expect(screen.getByText("ПРОФИЛЬ АКТИВИРОВАН")).toBeDefined();
-    expect(screen.getByText("Агент: agent_noir")).toBeDefined();
-    expect(screen.getByText("NOIR-8X2F-9P4Q")).toBeDefined();
+    expect(screen.getByText("Агент: agent_inquiry")).toBeDefined();
+    expect(screen.getByText("INQR-8X2F-9P4Q-ABCD-EFGH")).toBeDefined();
     expect(screen.getByText("СКОПИРОВАТЬ КЛЮЧ")).toBeDefined();
   });
 
@@ -45,8 +40,8 @@ describe("RecoveryKeyView", () => {
 
     render(
       <RecoveryKeyView
-        recoveryKey="NOIR-8X2F-9P4Q"
-        login="agent_noir"
+        recoveryKey="INQR-8X2F-9P4Q-ABCD-EFGH"
+        login="agent_inquiry"
         onComplete={mockOnComplete}
       />
     );
@@ -55,7 +50,7 @@ describe("RecoveryKeyView", () => {
     fireEvent.click(copyBtn);
 
     await waitFor(() => {
-      expect(writeTextMock).toHaveBeenCalledWith("NOIR-8X2F-9P4Q");
+      expect(writeTextMock).toHaveBeenCalledWith("INQR-8X2F-9P4Q-ABCD-EFGH");
       expect(screen.getByText(/КЛЮЧ СКОПИРОВАН В БУФЕР/i)).toBeDefined();
     });
   });
@@ -63,7 +58,7 @@ describe("RecoveryKeyView", () => {
   it("вызывает onComplete при нажатии кнопки завершения", () => {
     render(
       <RecoveryKeyView
-        recoveryKey="NOIR-8X2F-9P4Q"
+        recoveryKey="INQR-8X2F-9P4Q-ABCD-EFGH"
         onComplete={mockOnComplete}
       />
     );

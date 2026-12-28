@@ -43,7 +43,7 @@ describe("Rules and Handbook Audit (Блок 1 Справочник)", () => {
     expect(enText).toMatch(/16 turn pairs/i);
   });
 
-  it("проверяет корректность правил режима Оцепление (THIEF) в RU и EN: 8 сокровищ, расход колоды, зона шефа и патрульных, лимит 16 пар ходов", () => {
+  it("проверяет корректность правил режима Оцепление (THIEF) в RU и EN: 8 монет, расход колоды, зона шефа и патрульных, лимит 16 пар ходов", () => {
     const thiefRu = MODES_DATA.THIEF;
     const thiefEn = MODES_DATA_EN.THIEF;
 
@@ -56,7 +56,7 @@ describe("Rules and Handbook Audit (Блок 1 Справочник)", () => {
     const ruText = thiefRu.mechanics.map((m) => `${m.name} ${m.desc}`).join(" ");
     const enText = thiefEn.mechanics.map((m) => `${m.name} ${m.desc}`).join(" ");
 
-    expect(ruText).toContain("Грабитель получит 1 сокровище");
+    expect(ruText).toContain("Грабитель получит 1 монету");
     expect(ruText).not.toMatch(/блокирует|блокируется/i);
     expect(ruText).toMatch(/патрул/i);
     expect(ruText).toMatch(/шефа/i);

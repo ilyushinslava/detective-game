@@ -20,7 +20,7 @@ describe('TvScreensaver Component (OLED Protection)', () => {
   it('renders black screen with floating logo when isIdle is true', () => {
     render(<TvScreensaver isIdle={true} onDismiss={vi.fn()} />);
     expect(screen.getByText(/OLED PROTECTION/i)).toBeDefined();
-    expect(screen.getByText(/PRIME SUSPECT/i)).toBeDefined();
+    expect(screen.getByText(/UNDER INQUIRY/i)).toBeDefined();
   });
 
   it('calls onDismiss and prevents event propagation on user keydown or click', () => {

@@ -11,11 +11,11 @@ export const ONBOARDING_TIP_KEYS: Record<OnboardingTipId, string> = {
 
 export const ONBOARDING_TIP_COPY_BY_LANG: Record<Language, Record<OnboardingTipId, string>> = {
   ru: {
-    role_hold_peek: "Удерживайте карточку, чтобы подсмотреть свою личность",
+    role_hold_peek: "Удерживайте карточку, чтобы подсмотреть свою персону",
     line_up_categories: "Задавайте вопросы по категориям, чтобы отсекать по половине стола",
   },
   en: {
-    role_hold_peek: "Hold the card to peek at your secret identity",
+    role_hold_peek: "Hold the card to peek at your persona",
     line_up_categories: "Ask questions by category to eliminate half the board at once",
   },
 };

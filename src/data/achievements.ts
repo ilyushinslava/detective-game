@@ -1,5 +1,5 @@
 // src/data/achievements.ts
-// Реестр достижений детективной стратегии «Под подозрением» (Neo-Noir)
+// Реестр достижений детективной стратегии «Под подозрением» (Under Inquiry)
 
 export type AchievementCategory =
   | "MANIAC"
@@ -75,9 +75,9 @@ export const ACHIEVEMENTS: Achievement[] = [
   {
     id: "thief_night_heist",
     title: "Ночной налёт",
-    titleEn: "Night Heist",
-    description: "Похитите сокровища и ускользните от патрулей (1 победа)",
-    descriptionEn: "Steal the treasures and evade patrols (1 win)",
+    titleEn: "Midnight Raid",
+    description: "Похитьте монеты и ускользните от патрулей (1 победа)",
+    descriptionEn: "Steal the coins and evade patrols (1 win)",
     category: "THIEF_HUNT",
     iconName: "Briefcase",
     rewardCoins: 150,

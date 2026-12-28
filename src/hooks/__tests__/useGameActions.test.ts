@@ -231,8 +231,8 @@ describe("useGameActions Hook", () => {
     });
   });
 
-  describe("THIEF_HUNT: Действие 'Вызов патруля' (SWEAR_IN_OFFICER)", () => {
-    it("Кнопка 'Вызов патруля' заблокирована (disabled: true), если игрок не выделил офицера", () => {
+  describe("THIEF_HUNT: Действие 'Смена патруля' (SWEAR_IN_OFFICER)", () => {
+    it("Кнопка 'Смена патруля' заблокирована (disabled: true), если игрок не выделил офицера", () => {
       const state = createInitialState("THIEF_HUNT", "AI", "DETECTIVE");
       state.currentTurn = "DETECTIVE";
       expect(state.uniformedOfficers?.length).toBeGreaterThan(0);
@@ -251,7 +251,7 @@ describe("useGameActions Hook", () => {
       expect(patrolAction?.disabled).toBe(true);
     });
 
-    it("Кнопка 'Вызов патруля' заблокирована (disabled: true), если выбран персонаж не из uniformedOfficers", () => {
+    it("Кнопка 'Смена патруля' заблокирована (disabled: true), если выбран персонаж не из uniformedOfficers", () => {
       const state = createInitialState("THIEF_HUNT", "AI", "DETECTIVE");
       state.currentTurn = "DETECTIVE";
       const nonOfficerId = "c99_unknown";
@@ -274,7 +274,7 @@ describe("useGameActions Hook", () => {
       expect(mockParams.dispatchAction).not.toHaveBeenCalled();
     });
 
-    it("Кнопка 'Вызов патруля' активна ТОЛЬКО при выделении карточки офицера из uniformedOfficers", () => {
+    it("Кнопка 'Смена патруля' активна ТОЛЬКО при выделении карточки офицера из uniformedOfficers", () => {
       const state = createInitialState("THIEF_HUNT", "AI", "DETECTIVE");
       state.currentTurn = "DETECTIVE";
       const chosenOfficerId = state.uniformedOfficers![0];

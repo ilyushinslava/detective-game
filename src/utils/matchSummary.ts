@@ -1,3 +1,4 @@
+import { BRAND } from '../config/brand';
 import type { GameModeType, Role } from '../types/game';
 import { GAME_TITLE, getGameModeTitle } from '../constants/gameMeta';
 
@@ -406,7 +407,7 @@ export async function generateCaseSharePng(input: CaseCardRenderInput): Promise<
       }
     });
     if (!blob) return null;
-    return new File([blob], 'prime-suspect-case.png', { type: 'image/png' });
+    return new File([blob], BRAND.shareCardFilename, { type: 'image/png' });
   } catch {
     return null;
   }
@@ -427,7 +428,7 @@ export function downloadCaseSharePng(file: File): boolean {
     const objectUrl = URL.createObjectURL(file);
     const link = document.createElement('a');
     link.href = objectUrl;
-    link.download = file.name || 'prime-suspect-case.png';
+    link.download = file.name || BRAND.shareCardFilename;
     link.style.display = 'none';
     document.body.appendChild(link);
     link.click();

@@ -211,7 +211,7 @@ test("Приватный стол отклоняет неверный Морзе
     expect(await accepted.json()).toEqual({ ok: true, roomCode: host.room });
     await expect.poll(() => guest.room).toBe(host.room);
 
-    const role = guest.page.getByText("Ваша секретная личность", { exact: true }).filter({ visible: true });
+    const role = guest.page.getByText("Ваша персона", { exact: true }).filter({ visible: true });
     const readyButton = guest.page.getByRole("button", { name: "ГОТОВ", exact: true });
     for (const viewport of mobileViewports) {
       await guest.page.setViewportSize(viewport);

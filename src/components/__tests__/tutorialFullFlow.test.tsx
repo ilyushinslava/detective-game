@@ -203,10 +203,10 @@ describe("Интерактивное обучение Академии — 4 к�
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c7"));
     fireEvent.click(screen.getByRole("button", { name: /Конспирация/i }));
 
-    // Шаг 3: Вызов патруля (Борис Песцов c16)
+    // Шаг 3: Смена патруля (Борис Песцов c16)
     expect(screen.getByText(/Шаг 3\/6/i)).toBeDefined();
     fireEvent.click(screen.getByTestId("tutorial-hand-card-c16"));
-    fireEvent.click(screen.getByRole("button", { name: /Вызов патруля/i }));
+    fireEvent.click(screen.getByRole("button", { name: /Смена патруля/i }));
 
     // Шаг 4: Задержание Софии Романовой (c7) в радиусе 3×3 нового патрульного
     expect(screen.getByText(/Шаг 4\/6/i)).toBeDefined();

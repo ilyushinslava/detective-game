@@ -1,3 +1,4 @@
+import { BRAND } from "./src/config/brand";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import { VitePWA, type ManifestOptions } from "vite-plugin-pwa";
@@ -20,9 +21,9 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
   const resolvedBase = resolveBasePath(rawBasePath);
   return {
     id: resolvedBase,
-    name: "Под подозрением (Prime Suspect)",
-    short_name: "Под подозрением",
-    description: "Детективная пошаговая стратегия в стиле Neo-Noir (16+)",
+    name: `${BRAND.title.ru} (${BRAND.title.en})`,
+    short_name: BRAND.title.ru,
+    description: "Тактическая детективная пошаговая стратегия (16+)",
     lang: "ru",
     categories: ["games", "strategy"],
     start_url: resolvedBase,

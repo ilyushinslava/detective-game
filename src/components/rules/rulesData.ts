@@ -44,7 +44,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role1: {
       name: "Криминал",
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
-      goal: "Скрывать тайную личность среди жителей, маневрировать по сетке и устранять цели или накапливать добычу.",
+      goal: "Скрывать персону среди жителей, маневрировать по сетке и устранять цели или накапливать монеты.",
     },
     role2: {
       name: "Закон",
@@ -83,7 +83,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     title: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.ru,
     badge: "Спецоперация",
     format: `5×5 • ${GAME_MODES_META.MANIAC_VS_OPERATIVE.players?.ru}`,
-    desc: "Серийный убийца действует по скрытому заказу из 4 жертв. Оперативник идет по горячим следам, чтобы остановить кровавую цепочку.",
+    desc: "Маньяк должен устранить четыре цели по порядку. Оперативник идет по горячим следам, чтобы остановить кровавую цепочку.",
     bannerGradient: "from-rose-950 via-zinc-950/70 to-transparent",
     borderColor: "border-rose-500/40",
     badgeColor: "text-rose-400",
@@ -91,7 +91,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("MANIAC_VS_OPERATIVE"),
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
-      goal: "Устранить 4 цели по порядку или ликвидировать Оперативника без запасной личности.",
+      goal: "Устранить 4 цели по порядку или ликвидировать Оперативника без запасной персоны.",
     },
     role2: {
       name: getDetectiveRoleName("MANIAC_VS_OPERATIVE"),
@@ -100,23 +100,23 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     },
     mechanics: [
       {
-        name: "Список 4 жертв",
-        desc: "Маньяк может убить любого активного соседа, в том числе по диагонали. В зачёт серии идёт только первая цель списка. Обычная жертва выбывает без очка. Если у Оперативника нет запасной личности в руке, его ликвидация приносит победу.",
+        name: "Цепочка целей",
+        desc: "Маньяк может убить любого активного соседа, в том числе по диагонали. В зачёт серии идёт только первая цель цепочки. Обычная жертва выбывает без очка. Если у Оперативника нет запасной персоны в руке, его ликвидация приносит победу.",
         tag: "Охота",
       },
       {
         name: "Конспирация",
-        desc: "Отдельное действие в свой ход при наличии минимум 2 карт в колоде улик: Маньяк скрытно берёт новую живую и неоправданную личность, получая штраф +1 цель в список жертв.",
+        desc: "Отдельное действие в свой ход при наличии минимум 2 карт в колоде улик: Маньяк скрытно берёт новую живую и неоправданную персону, получая штраф +1 цель в цепочку.",
         tag: "Маскировка",
       },
       {
         name: "Алиби свидетелей",
-        desc: "Сыщик разыгрывает карты с руки на поле, исключая невиновных жителей из числа подозреваемых. При ранении Оперативник автоматически получает новую тайную личность — первую живую и неоправданную карту с руки; если подходящих карт нет, он погибает.",
+        desc: "Оперативник разыгрывает карты с руки на поле, исключая невиновных жителей из числа подозреваемых. При ранении Оперативник автоматически получает новую персону — первую живую и неоправданную карту с руки; если подходящих карт нет, он погибает.",
         tag: "Следствие",
       },
       {
         name: "Сектор задержания",
-        desc: "Сыщик задерживает Убийцу в зоне 3×3 вокруг своей тайной личности. При ошибке вы теряете ход, а невиновный получает алиби. Лимит партии — 16 пар ходов (ничья без победителя).",
+        desc: "Оперативник задерживает Маньяка в зоне 3×3 вокруг своей персоны. При ошибке вы теряете ход, а невиновный получает алиби. Лимит партии — 16 пар ходов (ничья без победителя).",
         tag: "Финал",
       },
     ],
@@ -134,32 +134,32 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("THIEF_HUNT"),
       badgeColor: "bg-amber-950/80 text-amber-300 border border-amber-700/60",
-      goal: "Собрать 8 сокровищ до задержания.",
+      goal: "Собрать 8 монет до задержания.",
     },
     role2: {
       name: getDetectiveRoleName("THIEF_HUNT"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Задержать Грабителя, пока он не собрал 8 сокровищ.",
+      goal: "Задержать Грабителя, пока он не собрал 8 монет.",
     },
     mechanics: [
       {
         name: "Взлом сейфов",
-        desc: "Каждый персонаж хранит сокровище. Грабитель обчищает соседние клетки, помечая ограбленных маркером взлома. Повторно ограбить того же жителя нельзя.",
-        tag: "Добыча",
+        desc: "Каждый персонаж хранит монету. Грабитель обчищает соседние клетки, помечая ограбленных маркером взлома. Повторно ограбить того же жителя нельзя.",
+        tag: "Монеты",
       },
       {
         name: "Смена внешности",
-        desc: "Грабитель держит в руке запасные маски и может сменить текущую личность на карту из руки, возвращая прежнюю в руку. Смена расходует 1 карту общей колоды (при пустой колоде недоступна).",
+        desc: "Грабитель держит в руке запасные маски и может сменить текущую персону на карту из руки, возвращая прежнюю в руку. Смена расходует 1 карту общей колоды (при пустой колоде недоступна).",
         tag: "Маскировка",
       },
       {
         name: "Патрули полиции",
-        desc: "Полиция держит на поле 1 тайного шефа и 2 открытых патрульных. Зона задержания 3×3 формируется вокруг тайной личности шефа и вокруг любого дежурного патрульного.",
+        desc: "Полиция держит на поле 1 тайного шефа и 2 открытых патрульных. Зона задержания 3×3 формируется вокруг персоны шефа и вокруг любого дежурного патрульного.",
         tag: "Оцепление",
       },
       {
-        name: "Вызов патруля",
-        desc: "Заменить патрульного картой из колоды. Грабитель получит 1 сокровище. Лимит партии — 16 пар ходов (ничья без победителя).",
+        name: "Смена патруля",
+        desc: "Заменить патрульного картой из колоды. Грабитель получит 1 монету. Лимит партии — 16 пар ходов (ничья без победителя).",
         tag: "Контроль",
       },
     ],
@@ -169,7 +169,7 @@ export const MODES_DATA: Record<ModeTab, ModeInfo> = {
     title: GAME_MODES_META.LINE_UP.title.ru,
     badge: "Дуэль",
     format: "5×5 • 2 игрока",
-    desc: "У каждого игрока своя тайная личность среди 25 персонажей. Задавайте вопросы по очереди и сравнивайте ответы с приметами на карточках.",
+    desc: "У каждого игрока своя персона среди 25 персонажей. Задавайте вопросы по очереди и сравнивайте ответы с приметами на карточках.",
     bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
     borderColor: "border-blue-500/40",
     badgeColor: "text-blue-400",
@@ -240,7 +240,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     role1: {
       name: "Criminal",
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
-      goal: "Conceal your secret identity among citizens, maneuver across the grid, and eliminate targets or collect loot.",
+      goal: "Conceal your persona among citizens, maneuver across the grid, and eliminate targets or collect coins.",
     },
     role2: {
       name: "Law",
@@ -279,7 +279,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     title: GAME_MODES_META.MANIAC_VS_OPERATIVE.title.en,
     badge: "Special Op",
     format: `5×5 • ${GAME_MODES_META.MANIAC_VS_OPERATIVE.players?.en}`,
-    desc: "A serial killer follows a hidden hit list of 4 victims. The Operative tracks fresh leads to stop the killing spree.",
+    desc: "The Maniac must eliminate four targets in sequence. The Operative tracks fresh leads to stop the killing spree.",
     bannerGradient: "from-rose-950 via-zinc-950/70 to-transparent",
     borderColor: "border-rose-500/40",
     badgeColor: "text-rose-400",
@@ -287,32 +287,32 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("MANIAC_VS_OPERATIVE", "en"),
       badgeColor: "bg-rose-950/80 text-rose-400 border border-rose-700/60",
-      goal: "Eliminate 4 targets in order, or eliminate the Operative when they have no backup identity.",
+      goal: "Eliminate 4 targets in order, or eliminate the Operative when they have no backup persona.",
     },
     role2: {
       name: getDetectiveRoleName("MANIAC_VS_OPERATIVE", "en"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Deduce and arrest the Killer within your 3×3 area (a wrong arrest costs your turn and grants the innocent an alibi).",
+      goal: "Deduce and arrest the Maniac within your 3×3 area (a wrong arrest costs your turn and grants the innocent an alibi).",
     },
     mechanics: [
       {
-        name: "4-Victim Hit List",
-        desc: "The Killer can eliminate any active neighbor, including diagonally. Only the first target on the list counts toward the streak. Eliminating the Operative with no backup identity wins immediately.",
+        name: "Target Chain",
+        desc: "The Maniac can eliminate any active neighbor, including diagonally. Only the first target in the chain counts toward the streak. Eliminating the Operative with no backup persona wins immediately.",
         tag: "Hunt",
       },
       {
         name: "Disguise Swap",
-        desc: "A separate action on the Killer’s turn when at least 2 cards remain in the clue deck: secretly draw a new living, unexonerated identity at the penalty of +1 target on the hit list.",
+        desc: "A separate action on the Maniac’s turn when at least 2 cards remain in the clue deck: secretly draw a new living, unexonerated persona at the penalty of +1 target in the chain.",
         tag: "Disguise",
       },
       {
         name: "Witness Alibis",
-        desc: "The Operative plays cards from hand onto the board to clear innocent citizens from the suspect pool. If wounded, the Operative automatically takes a new secret identity — the first living, unexonerated card from hand; if none remain, they are eliminated.",
+        desc: "The Operative plays cards from hand onto the board to clear innocent citizens from the suspect pool. If wounded, the Operative automatically takes a new persona — the first living, unexonerated card from hand; if none remain, they are eliminated.",
         tag: "Investigation",
       },
       {
         name: "Arrest Sector",
-        desc: "The Operative arrests the Killer within the 3×3 area around their secret identity. A wrong arrest costs your turn and gives the innocent an alibi. Match limit is 16 turn pairs (draw if reached).",
+        desc: "The Operative arrests the Maniac within the 3×3 area around their persona. A wrong arrest costs your turn and gives the innocent an alibi. Match limit is 16 turn pairs (draw if reached).",
         tag: "Endgame",
       },
     ],
@@ -320,7 +320,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
   THIEF: {
     id: "THIEF",
     title: GAME_MODES_META.THIEF_HUNT.title.en,
-    badge: "Heist",
+    badge: "Interception",
     format: `5×5 • ${GAME_MODES_META.THIEF_HUNT.players?.en}`,
     desc: "A night burglar empties wealthy citizens’ safes. Police close in using open patrol officers.",
     bannerGradient: "from-amber-950 via-zinc-950/70 to-transparent",
@@ -330,32 +330,32 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     role1: {
       name: getKillerRoleName("THIEF_HUNT", "en"),
       badgeColor: "bg-amber-950/80 text-amber-300 border border-amber-700/60",
-      goal: "Steal 8 treasures before getting arrested.",
+      goal: "Steal 8 coins before getting arrested.",
     },
     role2: {
       name: getDetectiveRoleName("THIEF_HUNT", "en"),
       badgeColor: "bg-blue-950/80 text-blue-300 border border-blue-700/60",
-      goal: "Arrest the Thief before they collect 8 treasures.",
+      goal: "Arrest the Thief before they collect 8 coins.",
     },
     mechanics: [
       {
         name: "Safe Cracking",
-        desc: "Each character holds a treasure. The Thief loots adjacent tiles, marking robbed citizens. A citizen cannot be robbed twice.",
+        desc: "Each character holds a coin. The Thief loots adjacent tiles, marking robbed citizens. A citizen cannot be robbed twice.",
         tag: "Loot",
       },
       {
         name: "Disguise Change",
-        desc: "The Thief holds backup disguises in hand and can swap to a card from hand, returning the old identity to hand. Swapping discards 1 card from the shared deck (unavailable when empty).",
+        desc: "The Thief holds backup disguises in hand and can swap to a card from hand, returning the old persona to hand. Swapping discards 1 card from the shared deck (unavailable when empty).",
         tag: "Disguise",
       },
       {
         name: "Police Patrols",
-        desc: "Police operate with 1 secret chief and 2 open patrol officers on the grid. The 3×3 arrest zone forms around the chief’s secret identity and around any active patrol officer.",
+        desc: "Police operate with 1 secret chief and 2 open patrol officers on the grid. The 3×3 arrest zone forms around the chief’s persona and around any active patrol officer.",
         tag: "Cordon",
       },
       {
-        name: "Call Patrol",
-        desc: "Replace a patrol officer from the deck. The Thief gains 1 treasure. Match limit is 16 turn pairs (draw if reached).",
+        name: "Patrol Rotation",
+        desc: "Replace a patrol officer from the deck. The Thief gains 1 coin. Match limit is 16 turn pairs (draw if reached).",
         tag: "Control",
       },
     ],
@@ -365,7 +365,7 @@ export const MODES_DATA_EN: Record<ModeTab, ModeInfo> = {
     title: GAME_MODES_META.LINE_UP.title.en,
     badge: "Duel",
     format: "5×5 • 2 players",
-    desc: "Each player has a secret identity among 25 characters. Take turns asking questions and cross-checking traits on the cards.",
+    desc: "Each player has a persona among 25 characters. Take turns asking questions and cross-checking traits on the cards.",
     bannerGradient: "from-blue-950 via-zinc-950/70 to-transparent",
     borderColor: "border-blue-500/40",
     badgeColor: "text-blue-400",

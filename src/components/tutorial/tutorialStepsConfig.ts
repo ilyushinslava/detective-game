@@ -141,7 +141,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     },
     {
       instruction:
-        "Смените личность. В список жертв добавится ещё одна цель.",
+        "Смените персону. В цепочку целей добавится ещё одна цель.",
       gameMode: "MANIAC_VS_OPERATIVE",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -155,7 +155,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
   SPECIAL_MODES: [
     {
       instruction:
-        `Оцепление. Выберите соседку с монетой Анну Мороз. Для победы Грабителю нужно ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} сокровищ.`,
+        `Оцепление. Выберите соседку с монетой Анну Мороз. Для победы Грабителю нужно ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} монет.`,
       gameMode: "THIEF_HUNT",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -168,7 +168,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     },
     {
       instruction:
-        "Выберите Софию Романову в масках Грабителя, чтобы сменить личность.",
+        "Выберите Софию Романову в масках Грабителя, чтобы сменить персону.",
       gameMode: "THIEF_HUNT",
       activeTurn: "KILLER",
       neighborRole: "red",
@@ -182,7 +182,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
     },
     {
       instruction:
-        "Теперь вы играете за Полицию. Замените патрульного Бориса Песцова. Грабитель получит одно сокровище.",
+        "Теперь вы играете за Полицию. Замените патрульного Бориса Песцова. Грабитель получит одну монету.",
       gameMode: "THIEF_HUNT",
       activeTurn: "DETECTIVE",
       neighborRole: "blue",
@@ -190,7 +190,7 @@ export const TUTORIAL_STEPS_CONFIG: Record<
       allowedCardIds: ["c16"],
       targetCardId: "c16",
       buttonActionKey: "SWEAR_IN_OFFICER",
-      buttonLabel: "Вызов патруля",
+      buttonLabel: "Смена патруля",
       buttonVariant: "secondary",
       handSource: "UNIFORMED_OFFICERS",
     },
@@ -291,14 +291,14 @@ const TUTORIAL_STEPS_EN_OVERRIDES: Record<
     },
     {
       instruction:
-        "Change your identity. Another target will be added to the victim list.",
+        "Change your persona. Another target will be added to the target chain.",
       buttonLabel: "Disguise",
     },
   ],
   SPECIAL_MODES: [
     {
       instruction:
-        `Lockdown. Select your neighbor with a coin, Anna Moroz. The Thief needs ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} treasures to win.`,
+        `Lockdown. Select your neighbor with a coin, Anna Moroz. The Thief needs ${WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED} coins to win.`,
       buttonLabel: "Steal",
     },
     {
@@ -308,8 +308,8 @@ const TUTORIAL_STEPS_EN_OVERRIDES: Record<
     },
     {
       instruction:
-        "Now you are playing as the Police. Replace patrol officer Boris Pestsov. The Thief gains one treasure.",
-      buttonLabel: "Call patrol",
+        "Now you are playing as the Police. Replace patrol officer Boris Pestsov. The Thief gains one coin.",
+      buttonLabel: "Patrol Rotation",
     },
     {
       instruction:

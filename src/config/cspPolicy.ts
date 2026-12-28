@@ -69,6 +69,7 @@ export interface CspConfig {
 export function buildCspPolicy(config: CspConfig = {}): string {
   const connectSrc = [...new Set([
     ...CSP_CONNECT_SRC_BASE,
+    "https://ilyushinslava.github.io/detective-game/downloads/version.json",
     ...apiSources(config.localApiUrl),
     ...(config.extraConnectSrc ?? []).map((item) => item.trim()).filter(Boolean),
   ])];

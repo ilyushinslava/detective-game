@@ -5,6 +5,15 @@
 > Дата обновления: **2026-12-25**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Обновление Android TV (2026-12-28)
+
+В `feat/android-apk-auto-update` от `0d99fef` добавлены проверка GitHub Pages при запуске,
+модалка с управлением пультом, загрузка APK через HTTPS и запуск системного установщика.
+Версия 1.0.1 (1001). Инструкция по ключу подписи и публикации — в README.
+Проверены Vitest (30 тестов), TypeScript, build, android:sync, debug APK (JDK 21)
+и фокус пульта в Playwright с имитацией Android. Следующий шаг — подготовить подписанный
+релиз, опубликовать по согласованию и проверить переход на больший versionCode на ТВ.
+
 ## Текущее состояние на 2026-12-25
 
 **Синхронизация 3 E2E-тестов с компактной шапкой и расширенным полем** в `fix/ci-3-e2e-after-round68` от `main`. После сжатия шапки `GameTopHeader` (`36×36` на `< 640px`) и `--board-edge` (`1.5rem / 1.375rem / 1.25rem / 1.05rem`) в `ab1fcd7` обновлены проверки геометрии в `e2e/academy-course.e2e.mjs`, `e2e/onboarding-tips.e2e.mjs` и `e2e/tv-reject.e2e.mjs` без ослабления проверок. Локально прошли все 3 Playwright-теста (`3/3`) и `npx tsc --noEmit`. Публикации не было.

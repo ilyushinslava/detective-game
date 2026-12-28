@@ -44,6 +44,7 @@ describe("SEC-ENV-01: CSP policy", () => {
   it("connect-src покрывает Supabase и fallback-шлюз", () => {
     const connectSrc = getDirective(policy, "connect-src");
     expect(connectSrc).toContain("'self'");
+    expect(connectSrc).toContain("https://ilyushinslava.github.io/detective-game/downloads/version.json");
     expect(connectSrc).toContain("https://*.supabase.co");
     expect(connectSrc).toContain("wss://*.supabase.co");
     expect(gatewaySources("game.example.com")).toEqual(["https://game.example.com", "wss://game.example.com"]);

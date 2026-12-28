@@ -652,6 +652,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       }).toBe(true);
       await expect(pause).toBeFocused();
       await tv.keyboard.press("ArrowDown");
+      await expect(tv.getByTestId("tv-evidence-envelope")).toBeFocused();
+      await tv.keyboard.press("ArrowUp");
       await expect(pause).toBeFocused();
       await expectNoDocumentScroll(tv);
 

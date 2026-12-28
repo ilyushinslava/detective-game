@@ -71,12 +71,13 @@ async function expectDesktopMatchGeometry(page) {
         await expect(page.getByRole("button", { name })).toBeInViewport({ ratio: 1 });
       }
       const match = page.locator(".mobile-match");
+      const matchWidth = Math.min(width, width >= 1536 ? 1800 : 1600);
       expect(await match.evaluate((element) => ({
         center: element.getBoundingClientRect().left + element.clientWidth / 2,
         width: element.clientWidth,
         contentWidth: element.scrollWidth,
         documentWidth: document.documentElement.scrollWidth,
-      }))).toEqual({ center: width / 2, width: 1280, contentWidth: 1280, documentWidth: width });
+      }))).toEqual({ center: width / 2, width: matchWidth, contentWidth: matchWidth, documentWidth: width });
     }
   } finally {
     await page.setViewportSize(originalViewport);

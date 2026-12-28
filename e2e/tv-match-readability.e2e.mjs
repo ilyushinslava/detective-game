@@ -55,7 +55,8 @@ test("Пояснения действий ТВ помещаются в пане�
         return errors;
       })).toEqual([]);
     };
-    for (const [width, height, fontSize] of [[1280, 720, 16], [1920, 1080, 18], [3840, 2160, 18]]) {
+    // На 2xl пояснения используют text-lg (1.125rem), базовый кегль ТВ растёт с разрешением.
+    for (const [width, height, fontSize] of [[1280, 720, 16], [1920, 1080, 18 * 1.125], [3840, 2160, 26 * 1.125]]) {
       await tv.setViewportSize({ width, height });
       await expect(descriptions.first()).toHaveCSS("font-size", `${fontSize}px`);
       await expectLayout();

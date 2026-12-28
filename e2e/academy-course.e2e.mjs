@@ -18,8 +18,10 @@ test("Академия — четыре дела и 16 шагов до заве�
   const checkGeometry = async () => {
     const issues = await academy.evaluate(root => {
       const bad = [];
-      // Стрелки занимают край поля по короткой оси и целую ячейку по длинной (--board-edge: 1.5rem / 1.375rem / 1.25rem / 1.05rem).
+      // В низкой альбомной ориентации край поля 18px, ряд с подсветкой может занять 20px (иконка 16px и две рамки по 2px).
+      const compact = matchMedia("(orientation: landscape) and (max-height: 450px)").matches;
       const edge = innerWidth > innerHeight ? 24 : innerWidth >= 640 ? 22 : innerWidth < 360 ? 17 : 20;
+      const fitsEdge = size => compact ? size >= 18 && size <= 20 : size === edge;
       for (const el of root.querySelectorAll("button, .match-board, .tutorial-board")) {
         if (!el.getClientRects().length) continue;
         const rect = el.getBoundingClientRect();
@@ -33,8 +35,8 @@ test("Академия — четыре дела и 16 шагов до заве�
             bad.push([el.dataset.testid, "Размер стрелки не совпадает с ячейкой", coords]);
           }
         }
-        if ((row ? el.offsetWidth !== edge : el.offsetWidth < 44) ||
-            (column ? el.offsetHeight !== edge : el.offsetHeight < 44) ||
+        if ((row ? !fitsEdge(el.offsetWidth) : el.offsetWidth < 44) ||
+            (column ? !fitsEdge(el.offsetHeight) : el.offsetHeight < 44) ||
             rect.top < -1 || rect.bottom > innerHeight + 1 ||
             rect.left < -1 || rect.right > innerWidth + 1) {
           bad.push([el.dataset.testid || el.className.slice(0, 25), el.offsetWidth, el.offsetHeight, rect.top]);

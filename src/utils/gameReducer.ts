@@ -127,7 +127,7 @@ export function gameReducer(state: GameState, action: GameAction): GameState {
       if (
         !isRemote &&
         (isOppositeShift(state.lastShift, shiftType, index, direction) ||
-          (state.blockedShift?.type === shiftType && state.blockedShift.index === index))
+          (state.blockedShift?.type === shiftType && state.blockedShift?.index === index))
       ) {
         return state;
       }

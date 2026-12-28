@@ -1312,6 +1312,12 @@ html:has(.tv-root) {
   --neo-folder-spine: var(--neo-clearance-threat-spine);
 }
 
+.neo-dossier-folder--neutral {
+  --neo-folder-border: rgba(255, 255, 255, 0.16);
+  --neo-folder-inner: rgba(255, 255, 255, 0.08);
+  --neo-folder-spine: linear-gradient(180deg, #71717A 0%, #3F3F46 100%);
+}
+
 .neo-dossier-folder-spine {
   width: 5px;
   flex-shrink: 0;

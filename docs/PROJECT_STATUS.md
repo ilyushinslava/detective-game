@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-28**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Десктопная раскладка главного меню / лобби (`feat/desktop-lobby-layout`)
+
+Пересобрана десктопная раскладка (`lg+`/`xl+`) в `ModeShowcase.tsx`, `NetworkSidebar.tsx`, `LobbyGrid.tsx`, `ModeCard.tsx`, `DailyCaseCard.tsx` и `src/index.css` без изменения мобильной и ТВ-версий: шапка и заголовок очищены (убрана висящая справа карточка «Дело дня»), основная сетка выстроена в 2 равновысокие колонки (`items-stretch`, слева онлайн — крупная рубиновая `БЫСТРАЯ ИГРА` со ставкой `250` и `СЕТЕВЫЕ СТОЛЫ`, справа — `ОДИНОЧНАЯ ИГРА` | `ИГРА НА ОДНОМ ЭКРАНЕ` и компактный `ТВ РЕЖИМ` в спокойном графитовом стиле `.neo-dossier-folder--neutral`), а внизу добавлена ровная полоса утилит `ДЕЛО ДНЯ (+50)`, `ОБУЧЕНИЕ`, `СПРАВОЧНИК`. Проверены Playwright на `1280×720`, `1440×900`, `390×844` (переполнение `0px`, разность высот колонок `0px`), Vitest (`screensInteraction.test.tsx`, `componentsUI.test.tsx` — 13/13), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build`. Следующий шаг — ревью и публикация ветки `feat/desktop-lobby-layout`.
+
 ## Единый SSOT карточек и статусов для ТВ и пульта (`feat/tv-controller-card-ssot`)
 
 Вынесен единый источник истины `src/components/character/cardVisuals.ts` и токен `--neo-card-name-plate-bg` в `src/styles/neo-noir.css`. `CharacterCard`, `GameBoard`, `TvCell`, `TvBoardView`, `ControllerLocatorGrid`, `ControllerWaitingView`, `DetectiveNotebookModal`, `ControllerActionsAndConfirm` и `useControllerTargetsAndActions` переведены на общие рамки статусов (`АЛИБИ`, `АРЕСТОВАН`, `РАСКРЫТ`, `УБИТ`, цель, подсветка зоны 3×3), общий фон плашки имени и единый движок штампов `CharacterStamps` (с `prefers-reduced-motion` и `ExcludedCharacters` для дуэли). Проверены 5 профильных наборов Vitest, обе проверки TypeScript и production-сборка. Следующий шаг — ревью и публикация ветки `feat/tv-controller-card-ssot`.

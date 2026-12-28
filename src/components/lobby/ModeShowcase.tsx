@@ -62,34 +62,30 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   const { t: i18n } = useTranslation();
   const m = { ...i18n.menu, ...t?.menu };
   const daily = onDailyCase && <DailyCaseCard onStart={onDailyCase} disabled={isCreating} />;
+  const desktopDaily = onDailyCase && <DailyCaseCard onStart={onDailyCase} disabled={isCreating} className="h-full px-3.5 py-2" />;
   const menuTitle = title || m.title;
   const tagline = m.tagline;
   const tvMobileDesc = m.tvMobileDesc;
+  const utilityCount = (desktopDaily ? 1 : 0) + 1 + (onOpenRules ? 1 : 0);
+  const utilityGridCols = utilityCount === 3 ? "grid-cols-3" : utilityCount === 2 ? "grid-cols-2" : "grid-cols-1";
 
   return (
     <>
-      <main className="hidden lg:flex flex-col justify-center [@media(max-height:720px)]:justify-start px-6 xl:px-10 py-2.5 xl:py-3.5 w-full max-w-[1700px] mx-auto select-none flex-1 gap-2.5 xl:gap-3.5 min-h-0 overflow-hidden [@media(max-height:720px)]:gap-2 [@media(max-height:720px)]:py-2">
-        <div className="relative flex flex-col justify-center items-center py-1 xl:py-2 px-4 text-center select-none shrink-0">
+      <main className="hidden lg:flex flex-col justify-center px-6 xl:px-10 py-3 xl:py-5 w-full max-w-[1260px] mx-auto select-none flex-1 gap-4 xl:gap-5 min-h-0 overflow-hidden [@media(max-height:760px)]:gap-2.5 [@media(max-height:760px)]:py-2">
+        {/* Чистый центрированный заголовок */}
+        <div className="flex flex-col justify-center items-center py-0.5 xl:py-1 px-4 text-center select-none shrink-0">
           <h1 className="text-3xl xl:text-4xl font-display font-black tracking-tight uppercase text-zinc-100 leading-tight">
             {menuTitle}
           </h1>
-          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-[38%] leading-snug">
+          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-xl leading-snug">
             {tagline}
           </p>
-          {daily && <div className="absolute right-0 top-1/2 -translate-y-1/2 w-[30%] max-w-sm">{daily}</div>}
         </div>
 
-        <div className="flex flex-row gap-x-6 xl:gap-x-10 w-full shrink-0 items-start">
-          <LobbyGrid
-            onSelectSolo={onSelectSolo}
-            onSelectLocalDuel={onSelectLocalDuel}
-            onOpenTvParty={onOpenTvParty}
-            onOpenTutorial={onOpenTutorial}
-            onOpenRules={onOpenRules}
-            t={t}
-          />
-
+        {/* Основная 2-колоночная сетка: Онлайн слева | Соло, локальная и ТВ справа */}
+        <div className="grid grid-cols-12 gap-4 xl:gap-6 w-full shrink-0 items-stretch">
           <NetworkSidebar
+            className="col-span-5"
             hasActiveGame={hasActiveGame}
             onResumeGame={onResumeGame}
             isCreating={isCreating}
@@ -99,6 +95,62 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             onlineRoomsCount={onlineRoomsCount}
             t={t}
           />
+
+          <LobbyGrid
+            className="col-span-7"
+            onSelectSolo={onSelectSolo}
+            onSelectLocalDuel={onSelectLocalDuel}
+            onOpenTvParty={onOpenTvParty}
+            t={t}
+          />
+        </div>
+
+        {/* Полоса утилит в одну ровную строку: Дело дня, Обучение, Справочник */}
+        <div className={`grid ${utilityGridCols} gap-3 xl:gap-4 w-full shrink-0 items-stretch`}>
+          {desktopDaily}
+
+          <button
+            type="button"
+            onClick={onOpenTutorial}
+            data-testid="open-tutorial-btn"
+            onPointerEnter={() => import("../TutorialScreen")}
+            className="flex items-center justify-between gap-2.5 w-full min-h-[52px] xl:min-h-[56px] px-3.5 py-2 text-left rounded-neo-card neo-card-interactive text-zinc-200 hover:text-white transition-[transform,color,border-color] cursor-pointer group active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
+            title={m.tutorialTitle}
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-5 h-5 text-zinc-400 group-hover:text-blue-300 transition-colors shrink-0">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            <span className="flex flex-col flex-1 min-w-0 leading-tight">
+              <span className="font-display font-bold uppercase text-sm text-zinc-100 group-hover:text-white whitespace-normal break-words">
+                {m.tutorial}
+              </span>
+              <span className="text-xs text-zinc-400 whitespace-normal break-words">
+                {m.tutorialDesc}
+              </span>
+            </span>
+            <Icons.ArrowRight aria-hidden="true" className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color] shrink-0" />
+          </button>
+
+          {onOpenRules && (
+            <button
+              type="button"
+              onClick={onOpenRules}
+              className="flex items-center justify-between gap-2.5 w-full min-h-[52px] xl:min-h-[56px] px-3.5 py-2 text-left rounded-neo-card neo-card-interactive text-zinc-200 hover:text-white transition-[transform,color,border-color] cursor-pointer group active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
+              title={m.rulebookTitle}
+            >
+              <Icons.Shield aria-hidden="true" className="w-5 h-5 text-zinc-400 group-hover:text-blue-300 transition-colors shrink-0" />
+              <span className="flex flex-col flex-1 min-w-0 leading-tight">
+                <span className="font-display font-bold uppercase text-sm text-zinc-100 group-hover:text-white whitespace-normal break-words">
+                  {m.rulebook}
+                </span>
+                <span className="text-xs text-zinc-400 whitespace-normal break-words">
+                  {m.rulebookDesc}
+                </span>
+              </span>
+              <Icons.ArrowRight aria-hidden="true" className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color] shrink-0" />
+            </button>
+          )}
         </div>
       </main>
 

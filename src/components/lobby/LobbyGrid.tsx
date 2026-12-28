@@ -7,8 +7,9 @@ export interface LobbyGridProps {
   onSelectSolo: () => void;
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
-  onOpenTutorial: () => void;
+  onOpenTutorial?: () => void;
   onOpenRules?: () => void;
+  className?: string;
   t: {
     menu: {
       soloCases?: string;
@@ -32,45 +33,16 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
   onSelectSolo,
   onSelectLocalDuel,
   onOpenTvParty,
-  onOpenTutorial,
-  onOpenRules,
+  className = "",
   t: propT,
 }) => {
   const { t: i18n } = useTranslation();
   const m = { ...i18n.menu, ...propT?.menu };
   return (
-    <div className="w-[58%] xl:w-[60%] flex flex-col">
-      {/* Аккуратная верхняя строка быстрых ссылок: Обучение и Справочник */}
-      <div className="flex items-center gap-2 mb-2 xl:mb-2.5 shrink-0">
-        <button
-          onClick={onOpenTutorial}
-          data-testid="open-tutorial-btn"
-          onPointerEnter={() => import("../TutorialScreen")}
-          className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
-          title={m.tutorialTitle}
-        >
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0">
-            <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-            <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-          </svg>
-          <span>{m.tutorial}</span>
-        </button>
-
-        {onOpenRules && (
-          <button
-            onClick={onOpenRules}
-            className="min-h-[44px] min-w-[44px] px-3 xl:px-3.5 rounded-neo-control neo-card-interactive text-zinc-200 hover:text-white flex items-center gap-2 text-xs font-sans font-bold tracking-wider uppercase transition-[transform,color] cursor-pointer group active:scale-[0.98]"
-            title={m.rulebookTitle}
-          >
-            <Icons.Shield className="w-3.5 h-3.5 text-zinc-400 group-hover:text-white transition-colors shrink-0" />
-            <span>{m.rulebook}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Сетка 3-х локальных режимов: 2 одиночных слота сверху + 1 широкий ТВ-режим снизу */}
-      <div className="grid grid-cols-2 gap-2.5 xl:gap-3.5">
-        {/* Карточка 1 (1 колонка): Одиночные дела (PVE) */}
+    <div className={`flex flex-col gap-3 xl:gap-4 h-full min-w-0 ${className}`}>
+      {/* Верхний ряд: 2 одиночных/локальных режима рядом */}
+      <div className="grid grid-cols-2 gap-3 xl:gap-4 flex-1 min-h-0">
+        {/* Карточка 1: Одиночная игра (PVE) */}
         <ModeCard
           variant="pve"
           title={m.soloCases}
@@ -78,9 +50,10 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           actionText={m.soloAction}
           icon={<Icons.User className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectSolo}
+          className="h-full"
         />
 
-        {/* Карточка 2 (1 колонка): На одном экране (PVP) - в синем стиле PVE */}
+        {/* Карточка 2: Игра на одном экране (PVP) */}
         <ModeCard
           variant="pvp"
           title={m.localDuel}
@@ -88,19 +61,21 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
           actionText={m.localAction}
           icon={<Icons.Users className="w-5 h-5 xl:w-6 xl:h-6" />}
           onClick={onSelectLocalDuel}
-        />
-
-        {/* Карточка 3 (2 колонки - широкий формат): ТВ Режим (TV PARTY) */}
-        <ModeCard
-          wide
-          variant="tv"
-          title={m.tvMode}
-          description={m.tvCardDesc}
-          actionText={m.tvAction}
-          icon={<Icons.Tv className="w-5 h-5 xl:w-6 xl:h-6" />}
-          onClick={onOpenTvParty}
+          className="h-full"
         />
       </div>
+
+      {/* Нижняя компактная карточка: ТВ Режим (в спокойном графитовом стиле) */}
+      <ModeCard
+        wide
+        variant="tv"
+        title={m.tvMode}
+        description={m.tvCardDesc}
+        actionText={m.tvAction}
+        icon={<Icons.Tv className="w-5 h-5 xl:w-6 xl:h-6" />}
+        onClick={onOpenTvParty}
+        className="shrink-0"
+      />
     </div>
   );
 };

@@ -226,7 +226,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
       {networkTab === "TABLES" ? (
         <>
           {/* Rooms List / Empty State */}
-          <div className="flex-1 min-h-0 overflow-y-auto px-4 sm:px-6 py-4 custom-scrollbar">
+          <div className="flex-1 min-h-0 overflow-y-auto overscroll-contain touch-pan-y px-4 sm:px-6 py-4 [@media(max-height:450px)]:py-1 custom-scrollbar">
             {roomListStatus !== "ready" || sortedRooms.length === 0 ? (
               <TablesEmptyState
                 lobbyTab={lobbyTab}

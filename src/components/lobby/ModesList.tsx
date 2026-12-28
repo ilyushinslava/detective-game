@@ -33,8 +33,8 @@ export const ModesList: React.FC<ModesListProps> = ({
         <div aria-hidden="true" />
       </div>
 
-      <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-3 sm:px-4 py-1.5 sm:py-6 pb-[max(0.5rem,env(safe-area-inset-bottom))] min-h-0 overflow-y-auto overscroll-contain custom-scrollbar">
-        <div className="my-auto grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-4 w-full">
+      <div className="flex-1 flex flex-col max-w-4xl mx-auto w-full px-3 sm:px-4 py-1.5 sm:py-6 [@media(max-height:450px)]:pt-1 touch-pan-y pb-[max(0.5rem,env(safe-area-inset-bottom))] min-h-0 overflow-y-auto overscroll-contain custom-scrollbar">
+        <div className="my-auto shrink-0 grid grid-cols-1 md:grid-cols-2 gap-1.5 sm:gap-4 w-full">
           {modes.map((mode) => {
             const ModeIcon = mode.icon || Icons.Crosshair;
             const bannerPath = modeBanners[mode.id];
@@ -51,14 +51,14 @@ export const ModesList: React.FC<ModesListProps> = ({
                   isThreatMode
                     ? "neo-dossier-folder--threat hover:border-rose-500/70 focus-visible:ring-rose-500/75"
                     : "neo-dossier-folder--law hover:border-blue-500/70 focus-visible:ring-blue-500/75"
-                } hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer touch-manipulation group text-left min-h-[76px] sm:min-h-[124px] focus-visible:outline-none focus-visible:ring-2`}
+                } hover:-translate-y-0.5 active:scale-[0.99] cursor-pointer touch-manipulation group text-left min-h-[76px] sm:min-h-[124px] [@media(max-height:450px)]:min-h-[96px] focus-visible:outline-none focus-visible:ring-2`}
               >
                 <div aria-hidden="true" className="neo-dossier-folder-spine" />
                 <div className="neo-dossier-stub w-12 px-1 gap-1.5" aria-hidden="true">
                   <ModeIcon className={`w-5 h-5 ${isThreatMode ? "text-rose-400" : "text-blue-400"}`} />
                 </div>
 
-                <div className="relative flex-1 min-w-0 p-2 sm:p-5 flex flex-col justify-between overflow-hidden">
+                <div className="relative flex-1 min-w-0 p-2 sm:p-5 [@media(max-height:450px)]:p-2 flex flex-col justify-between overflow-hidden">
                   {bannerSrc && (
                     <div
                       aria-hidden="true"

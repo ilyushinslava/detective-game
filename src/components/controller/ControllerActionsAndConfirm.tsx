@@ -44,7 +44,7 @@ export const ControllerActionsPanel: React.FC<ControllerActionsPanelProps> = ({
 
   return (
   <div data-duel={isDuel || undefined} className="controller-actions relative z-10 flex min-h-[6rem] flex-col">
-    <div className="mb-1 flex min-h-10 shrink-0 items-center justify-between gap-2">
+    <div className="mb-1 h-compact:mb-0 flex min-h-10 shrink-0 items-center justify-between gap-2">
       <div
         className={`flex min-w-0 ${
           handIdsCount > 0 ? 'flex-col items-start gap-0.5' : 'flex-wrap items-center gap-1.5'

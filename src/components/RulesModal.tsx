@@ -120,6 +120,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
     <Modal
       isOpen={isOpen}
       onClose={onClose}
+      scrollable
       maxWidth="max-w-2xl"
       zIndexClass="z-popover"
       className="p-4 sm:p-6 max-h-[90dvh] text-left"
@@ -127,7 +128,7 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
       <div
         onTouchStart={handleTouchStart}
         onTouchEnd={handleTouchEnd}
-        className="flex flex-col h-full overflow-hidden"
+        className="flex flex-col h-full min-h-0 h-compact:h-auto h-compact:shrink-0"
       >
         {/* Шапка модального окна */}
         <div className="flex justify-between items-center mb-3 shrink-0 border-b border-white/10 pb-2.5">

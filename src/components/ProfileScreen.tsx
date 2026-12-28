@@ -308,8 +308,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
       </header>
 
-      {/* Основной контент: строго помещается в 100dvh на сводке без скролла страницы */}
-      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto px-3 py-2 sm:p-5 flex flex-col gap-2 sm:gap-3.5 overflow-hidden">
+      {/* Шапка остаётся на месте, карточка и вкладки прокручиваются вместе */}
+      <div className="flex-1 min-h-0 max-w-4xl w-full mx-auto px-3 py-2 sm:p-5 flex flex-col gap-2 sm:gap-3.5 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y">
         
         {/* Карточка агента (компактная, без лишних вложенных рамок и шума) */}
         <div className="neo-card rounded-neo-panel flex flex-col shrink-0 overflow-hidden">
@@ -485,7 +485,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         </div>
 
         {activeTab === 'overview' && (
-          <div className="flex-1 min-h-0 flex flex-col gap-2 sm:gap-3 overflow-hidden">
+          <div className="shrink-0 flex flex-col gap-2 sm:gap-3">
             {/* Защита аккаунта / Сохранение прогресса */}
             <AccountSecurityCard
               isAnonymous={isAnonymous}
@@ -551,13 +551,13 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
         )}
 
         {activeTab === 'modes' && (
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pb-2">
+          <div className="shrink-0 pb-2">
             <ModeStatsSection stats={profile.detailedStats} />
           </div>
         )}
 
         {activeTab === 'achievements' && (
-          <div className="flex-1 min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pb-2">
+          <div className="shrink-0 pb-2">
             <AchievementsSection
               unlockedAchievements={profile.unlockedAchievements}
               achievementProgress={profile.achievementProgress}

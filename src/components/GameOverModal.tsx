@@ -284,7 +284,7 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         maxWidth="max-w-md sm:max-w-lg"
         scrollable={true}
         overlayClassName="bg-neo-scrim/92"
-        className="game-over-screen items-center p-5 sm:p-8"
+        className="game-over-screen items-center p-5 sm:p-8 [@media(max-height:450px)]:!p-2 [@media(max-height:450px)]:items-stretch"
       >
         <div ref={modalContentRef} className="w-full flex flex-col items-center">
         {/* Акцентная карточка исхода матча в стиле Neo-Noir */}

@@ -1349,7 +1349,7 @@ export const en: TranslationSchema = {
     licenses: {
       title: "Asset and Font Licenses",
       audioLabel: "Audio:",
-      audioDesc: "Sound effects and background ambient audio are licensed under the Pixabay Content License (free for commercial and non-commercial use).",
+      audioDesc: "Sound effects are licensed under the Pixabay Content License (free for commercial and non-commercial use).",
       portraitsLabel: "Character Portraits:",
       portraitsDesc: "Portraits of suspects and agents were created using generative AI tools and adapted to the Neo-Noir art direction.",
       fontsLabel: "Fonts:",

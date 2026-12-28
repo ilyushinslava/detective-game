@@ -136,7 +136,7 @@ describe("Звуковая система и тактильный отклик (
     it("воспроизводит все типы эффектов без ошибок", () => {
       const soundTypes = [
         "splash", "slide", "kill", "disguise", "radar",
-        "arrest", "error", "deny", "click", "confirm", "tapMenu", "impact", "gameStart", "win", "lose", "patrol", "steal"
+        "arrest", "error", "deny", "click", "confirm", "tapMenu", "impact", "win", "lose", "patrol", "steal"
       ] as const;
 
       soundTypes.forEach((type) => {
@@ -155,7 +155,7 @@ describe("Звуковая система и тактильный отклик (
       vi.resetModules();
       const restored = (await import("../audio")).soundManager;
       expect(restored.getMuted()).toBe(true);
-      restored.play("gameStart");
+      restored.play("win");
       expect(restored.toggleMute()).toBe(false);
       expect(localStorage.getItem("crime_city_sfx")).toBe("true");
       restored.toggleAmbient();
@@ -307,7 +307,7 @@ describe("Звуковая система и тактильный отклик (
       const decode = vi.spyOn(manager, "fetchAndDecode").mockResolvedValue({});
       try {
         manager.lastPlayTime.clear();
-        soundManager.play("gameStart");
+        soundManager.play("win");
         expect(decode).toHaveBeenCalledOnce();
         soundManager.toggleSfx();
         soundManager.toggleSfx();
@@ -334,6 +334,34 @@ describe("Звуковая система и тактильный отклик (
       first.onended!(new Event("ended"));
       second.onerror!(new Event("error"));
       expect(manager.active.size).toBe(0);
+    });
+
+    it("при скрытии вкладки (visibilitychange -> hidden) останавливает джинглы, тон Морзе и переводит ctx в suspend", () => {
+      const manager = soundManager as any;
+      const previous = manager.ctx;
+      const suspend = vi.fn().mockResolvedValue(undefined);
+      const jingleSource = { start: vi.fn(), stop: vi.fn(), connect: vi.fn(), disconnect: vi.fn() };
+      const morseStop = vi.fn();
+      const hiddenDesc = Object.getOwnPropertyDescriptor(document, "hidden");
+      manager.ctx = { state: "running", currentTime: 0, suspend };
+      manager.startSource({}, jingleSource, true);
+      manager.morseOsc = { stop: morseStop, disconnect: vi.fn() };
+      manager.morseGain = { disconnect: vi.fn(), gain: { value: 0.18, cancelScheduledValues: vi.fn(), setValueAtTime: vi.fn(), linearRampToValueAtTime: vi.fn() } };
+      try {
+        Object.defineProperty(document, "hidden", { value: true, configurable: true });
+        document.dispatchEvent(new Event("visibilitychange"));
+        expect(jingleSource.stop).toHaveBeenCalledOnce();
+        expect(morseStop).toHaveBeenCalledOnce();
+        expect(suspend).toHaveBeenCalledOnce();
+      } finally {
+        if (hiddenDesc) {
+          Object.defineProperty(document, "hidden", hiddenDesc);
+        } else {
+          Object.defineProperty(document, "hidden", { value: false, configurable: true });
+        }
+        soundManager.stopAll();
+        manager.ctx = previous;
+      }
     });
   });
 

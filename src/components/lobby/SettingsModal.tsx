@@ -1,4 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { App } from "@capacitor/app";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Switch } from "../ui/Switch";
@@ -33,6 +35,21 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
     return safeLocalStorage.getItem("crime_city_haptics") !== "false";
   });
+  const [versionLabel, setVersionLabel] = useState<string>(GAME_CONFIG.VERSION);
+
+  useEffect(() => {
+    if (!isOpen || !Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
+    let cancelled = false;
+    void App.getInfo()
+      .then((info) => {
+        if (cancelled || !info?.version) return;
+        setVersionLabel(info.build ? `${info.version} (${info.build})` : info.version);
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isOpen]);
 
   return (
     <>
@@ -264,7 +281,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
 
             <div className="text-center pt-1">
               <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
-                v{GAME_CONFIG.VERSION}
+                v{versionLabel}
                 <a className="ml-3 text-blue-400 underline focus:ring-2" href={APK_URL}>
                   {lang === "ru" ? "Скачать APK для Android TV" : "Download Android TV APK"}
                 </a>

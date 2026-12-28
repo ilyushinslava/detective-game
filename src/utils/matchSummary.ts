@@ -95,7 +95,7 @@ export function getShareableGameUrl(): string {
   if (typeof window !== 'undefined' && window.location?.origin && window.location.origin !== 'null') {
     return `${window.location.origin}${basePath}`;
   }
-  return `https://elink-dev.github.io${basePath}`;
+  return `https://ilyushinslava.github.io${basePath}`;
 }
 
 /**

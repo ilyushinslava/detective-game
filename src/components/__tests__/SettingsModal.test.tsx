@@ -159,7 +159,7 @@ describe("SettingsModal (MainMenu)", () => {
 
     expect(screen.getByText("Отзыв")).toBeDefined();
     expect(screen.getByText("Инфо")).toBeDefined();
-    expect(screen.getByText(/v0\.9\.0/i)).toBeDefined();
+    expect(screen.getByText(/v1\.0\.1/i)).toBeDefined();
 
     // Открытие модалки правовой информации
     fireEvent.click(screen.getByText("Инфо"));

@@ -5,7 +5,7 @@ export const GAME_CONFIG = {
   APP_NAME: "Под подозрением",
   APP_SUBTITLE: "Последний выстрел",
   APP_FULL_TITLE: "Под подозрением: Последний выстрел",
-  VERSION: "0.9.0",
+  VERSION: "1.0.1",
   TIMERS: {
     TURN_TIME_LIMIT_SEC: TURN_TIME_LIMIT_SECONDS,
     DUEL_MATCH_LIMIT_SEC: DUEL_MATCH_LIMIT_SECONDS,

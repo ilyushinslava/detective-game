@@ -14,7 +14,6 @@ type SoundType =
   | 'confirm'
   | 'tapMenu'
   | 'impact'
-  | 'gameStart'
   | 'win'
   | 'lose'
   | 'patrol'
@@ -32,7 +31,6 @@ const SOUND_LIBRARY: Record<SoundType, string[]> = {
   arrest: [getPath('arrest.mp3')],
   error: [getPath('error.mp3')],
   impact: [getPath('impact.mp3')],
-  gameStart: [getPath('game-start.mp3')],
   win: [getPath('win.mp3')],
   lose: [getPath('lose.mp3')],
   patrol: [getPath('patrol-siren.mp3')],
@@ -43,7 +41,7 @@ const SOUND_LIBRARY: Record<SoundType, string[]> = {
   tapMenu: [getPath('tapInMenu.mp3')],
 };
 
-const JINGLE_SOUNDS: readonly SoundType[] = ['win', 'lose', 'gameStart', 'splash'];
+const JINGLE_SOUNDS: readonly SoundType[] = ['win', 'lose', 'splash'];
 const DEBOUNCE_MS = 85;
 const UI_SOUNDS: readonly SoundType[] = ['click', 'confirm', 'tapMenu', 'error', 'deny'];
 
@@ -83,13 +81,21 @@ class SoundController {
   }
 
   private recoverContext = (): void => {
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.stopMorseTone();
+      this.stopJingles();
+      if (this.ctx && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+        void this.ctx.suspend().catch(() => {});
+      }
+      return;
+    }
     if (!this.ctx) return;
     if (this.ctx.state === 'running') {
       this.removeUnlockListeners();
       return;
     }
     this.addUnlockListeners();
-    if (!document.hidden) this.resumeContext();
+    this.resumeContext();
   };
 
   private addUnlockListeners(): void {

@@ -329,8 +329,19 @@ export default function App() {
   };
 
   const [isDuelPaused, setIsDuelPaused] = useState(false);
+  const [isDocumentHidden, setIsDocumentHidden] = useState(
+    () => typeof document !== "undefined" && document.hidden
+  );
+
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const handleVisibilityChange = () => setIsDocumentHidden(document.hidden);
+    document.addEventListener("visibilitychange", handleVisibilityChange);
+    return () => document.removeEventListener("visibilitychange", handleVisibilityChange);
+  }, []);
+
   const isGamePaused = isTurnTimerPaused || isDualDisconnectPaused ||
-    (gameState.opponent !== "ONLINE" && (isPauseOpen || isDuelPaused || Boolean(gameState.isPrivacyScreenActive)));
+    (gameState.opponent !== "ONLINE" && (isPauseOpen || isDuelPaused || isDocumentHidden || Boolean(gameState.isPrivacyScreenActive)));
 
   // Игровой таймер замирает на время серверных пауз (пауза хода / двойной дисконнект),
   // сохраняя накопленное время.

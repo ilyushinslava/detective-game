@@ -15,6 +15,7 @@ vi.mock("../../../contexts/AuthContext", async (importOriginal) => {
       signIn: mockSignIn,
       linkAccount: mockLinkAccount,
       isAnonymous: true,
+      storageMode: "local_device",
     }),
   };
 });
@@ -35,6 +36,7 @@ describe("AuthModal", () => {
     render(<AuthModal isOpen={true} onClose={mockOnClose} onSuccess={mockOnSuccess} />);
 
     expect(screen.getByText("Создать профиль")).toBeDefined();
+    expect(screen.getByText("Гостевой профиль сохранён на устройстве")).toBeDefined();
     expect(screen.getByText("Вход")).toBeDefined();
     expect(screen.getByPlaceholderText("agent_77")).toBeDefined();
     expect(screen.getByPlaceholderText("••••••••")).toBeDefined();

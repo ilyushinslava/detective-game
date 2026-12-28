@@ -3,6 +3,7 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Input } from "../ui/Input";
 import { useAuthSafe, validateLogin, validatePassword } from "../../contexts/AuthContext";
+import { ProfileStorageNotice } from "./ProfileStorageNotice";
 import { useTranslation } from "../../i18n/context";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
@@ -264,7 +265,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           }
         } else {
           setError({
-            field: "login",
+            field: res.error === a.errors.networkError ? "general" : "login",
             message: res.error || a.errors.linkAccountError || "Ошибка привязки аккаунта",
           });
           soundManager.play("error");
@@ -385,6 +386,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           {/* Контейнер с фиксированной минимальной высотой для предотвращения скачков интерфейса (Layout Shift) */}
           <div className="auth-fields min-h-[350px] sm:min-h-[360px] flex flex-col justify-between">
             <div className="flex flex-col gap-2.5">
+              {error?.message !== a.errors.networkError && <ProfileStorageNotice />}
               {/* Информационный текст */}
               <p className="text-[11px] font-sans text-zinc-400 leading-relaxed">
                 {tab === "CREATE_PROFILE"

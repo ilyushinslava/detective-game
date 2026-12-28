@@ -116,7 +116,11 @@ export const en: TranslationSchema = {
     protectAccount: "Secure Account",
     saving: "Saving...",
     saveProgressDesc: "Create a profile to permanently save your current rating, statistics, and coins.",
-    localSyncNotice: "Progress, achievements, and match history are saved in your profile and on this device.",
+    storageMode: {
+      local_device: "Guest profile saved on this device",
+      local_server: "Profile saved on the server",
+      supabase: "Cloud sync is active",
+    },
     createOrSignIn: "CREATE PROFILE / SIGN IN",
     tabs: {
       overview: "Overview",
@@ -226,7 +230,7 @@ export const en: TranslationSchema = {
       enterPassword: "Enter password",
       passwordLength: "Password must be at least 6 characters",
       invalidCredentials: "Invalid login or password",
-      networkError: "Connection error",
+      networkError: "Unable to connect right now. You can continue as a guest",
       enterRecoveryIdentifier: "Enter login, callsign, or agent ID",
       enterRecoveryKey: "Enter backup recovery key (NOIR-XXXX-XXXX)",
       recoveryUnavailable: "Account recovery is unavailable",

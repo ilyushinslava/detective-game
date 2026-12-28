@@ -15,6 +15,8 @@ import {
 } from "../lib/localProfileApi";
 import { storage, safeLocalStorage } from "../utils/storage";
 import { getCurrentLanguage } from "../i18n/context";
+import { ru } from "../i18n/ru";
+import { en } from "../i18n/en";
 import type { Language } from "../i18n/types";
 import { partyService } from "../utils/partyPeer";
 import type { UserProfile } from "../types/profile";
@@ -155,6 +157,10 @@ export interface AuthResult {
   success: boolean;
   error?: string;
   recoveryKey?: string;
+}
+
+function connectionFailure(lang: Language): AuthResult {
+  return { success: false, error: (lang === "en" ? en : ru).auth.errors.networkError };
 }
 
 export type ArchiveStorageMode = "supabase" | "local_server" | "local_device";
@@ -346,6 +352,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         agentName: currentCallsign,
       });
 
+      if (data.status === 503) return connectionFailure(lang);
       if (!data.ok) {
         return {
           success: false,
@@ -424,6 +431,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         login: login.trim(),
         password,
       });
+      if (data.status === 503) return connectionFailure(lang);
       if (!data.ok) {
         return {
           success: false,
@@ -520,6 +528,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       newPassword: newPassword || undefined,
     });
 
+    if (data.status === 503) return connectionFailure(lang);
     if (!data.ok || !data.user) {
       return {
         success: false,

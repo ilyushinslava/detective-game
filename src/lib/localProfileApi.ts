@@ -146,7 +146,8 @@ export function resolveLocalApiBaseUrl(): string | null {
   }
 
   const { httpProtocol, host } = partyService.resolveEndpoints();
-  if (!host || (!isSameOriginGateway && !isLocalOrLanHostname(host.replace(/:\d+$/, "")) && !host.endsWith(".onrender.com"))) {
+  const hostedApi = host?.endsWith(".onrender.com") || (httpProtocol === "https:" && host?.endsWith(".amvera.tech"));
+  if (!host || (!isSameOriginGateway && !isLocalOrLanHostname(host.replace(/:\d+$/, "")) && !hostedApi)) {
     return null;
   }
 
@@ -257,7 +258,7 @@ async function requestLocalApi<T extends LocalProfileResponse>(
       return { reachable: false, data: null };
     }
 
-    setArchiveStatus("connected");
+    setArchiveStatus(response.status === 503 || parsed.status === 503 ? "fallback" : "connected");
     if (options.method === "DELETE") {
       return { reachable: true, data: { ...parsed, ok: response.ok && parsed.ok === true, status: response.status } };
     }

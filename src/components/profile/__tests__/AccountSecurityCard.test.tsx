@@ -70,7 +70,7 @@ describe("AccountSecurityCard", () => {
     );
 
     expect(screen.queryByText(/SQLite/i)).toBeNull();
-    expect(screen.getByText(/Прогресс, достижения и история матчей сохраняются в профиле/i)).toBeDefined();
+    expect(screen.getByText("Профиль сохранён на сервере")).toBeDefined();
     const btn = screen.getByRole("button", { name: /СОЗДАТЬ ПРОФИЛЬ \/ ВОЙТИ/i });
     expect(btn).toBeDefined();
     fireEvent.click(btn);
@@ -111,8 +111,9 @@ describe("AccountSecurityCard", () => {
     expect(screen.queryByPlaceholderText("••••••••")).toBeNull();
   });
 
-  it("не рендерит ничего (return null), если пользователь авторизован или привязка успешна", () => {
-    const { container } = render(
+  it("после привязки показывает только статус синхронизации", () => {
+    vi.spyOn(supabaseModule, "isSupabaseConfigured", "get").mockReturnValue(true);
+    render(
       <AccountSecurityCard
         isAnonymous={false}
         isAccountProtectedSuccess={true}
@@ -121,7 +122,7 @@ describe("AccountSecurityCard", () => {
       />
     );
 
-    expect(container.firstChild).toBeNull();
+    expect(screen.getByText("Облачная синхронизация активна")).toBeDefined();
     expect(screen.queryByText("АККАУНТ ЗАЩИЩЕН")).toBeNull();
     expect(screen.queryByText("СОХРАНЕНИЕ ПРОГРЕССА")).toBeNull();
   });

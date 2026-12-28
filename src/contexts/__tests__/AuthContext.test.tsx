@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
+import { partyService } from "../../utils/partyPeer";
 
 const mockSupabaseState = vi.hoisted(() => ({
   configured: false,
@@ -36,6 +37,7 @@ vi.mock("../../lib/supabase", async () => {
 });
 import {
   configureLocalProfileApi, getStoredLocalSessionToken, setStoredLocalSessionToken, setStoredLocalPlayerId,
+  localProfileApi, resolveLocalApiBaseUrl,
 } from "../../lib/localProfileApi";
 import {
   AuthProvider,
@@ -100,7 +102,41 @@ describe("AuthContext - Классическая система Логин/Па�
 
   afterEach(() => {
     vi.unstubAllGlobals();
+    vi.unstubAllEnvs();
+    vi.restoreAllMocks();
     configureLocalProfileApi({ enabled: null, baseUrl: null, fetchImpl: null });
+  });
+
+  it("отправляет регистрацию на HTTPS-шлюз Amvera и учитывает явный адрес API", async () => {
+    const host = "detective-ilyushinslava.mia0.amvera.tech";
+    vi.stubEnv("VITE_WS_GATEWAY", `https://${host}`);
+    vi.stubEnv("VITE_LOCAL_API_URL", "");
+    const endpoint = vi.spyOn(partyService, "resolveEndpoints")
+      .mockReturnValue({ host, httpProtocol: "https:", wsProtocol: "wss:" });
+    const fetchImpl = vi.fn(async () => Response.json({ ok: true }));
+    configureLocalProfileApi({ enabled: true, fetchImpl });
+    expect(resolveLocalApiBaseUrl()).toBe(`https://${host}`);
+    const result = await localProfileApi.registerAccount({ login: "agent77", password: "example" });
+    expect(result.data.status).toBe(200);
+    expect(fetchImpl).toHaveBeenCalledWith(`https://${host}/api/profile/register`, expect.objectContaining({ method: "POST" }));
+    endpoint.mockReturnValue({ host: `${host}.example.org`, httpProtocol: "https:", wsProtocol: "wss:" });
+    expect(resolveLocalApiBaseUrl()).toBeNull();
+    vi.stubEnv("VITE_LOCAL_API_URL", "https://profiles.example.org/");
+    expect(resolveLocalApiBaseUrl()).toBe("https://profiles.example.org");
+  });
+
+  it("при HTTP 503 оставляет гостя на устройстве и объясняет сбой на английском", async () => {
+    localStorage.setItem("crime_city_lang", "en");
+    configureLocalProfileApi({
+      enabled: true, baseUrl: "http://127.0.0.1:1999",
+      fetchImpl: async () => Response.json({ ok: false, error: "Unavailable" }, { status: 503 }),
+    });
+    const { result } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => {
+      const response = await result.current.signIn("agent77", "example");
+      expect(response.error).toBe("Unable to connect right now. You can continue as a guest");
+    });
+    expect(result.current.storageMode).toBe("local_device");
   });
 
   it("удаляет автономный аккаунт без API и очищает старые секреты", async () => {
@@ -197,7 +233,7 @@ describe("AuthContext - Классическая система Логин/Па�
         linkRes = await result.current.linkAccount("phantom_99", "secretPass");
       });
       expect(linkRes.success).toBe(false);
-      expect(linkRes.error).toContain("подключение");
+      expect(linkRes.error).toBe("Сейчас не удаётся подключиться. Можно продолжить как гость");
       expect(result.current.isAnonymous).toBe(true);
     });
 
@@ -214,7 +250,7 @@ describe("AuthContext - Классическая система Логин/Па�
       });
 
       expect(signInRes.success).toBe(false);
-      expect(signInRes.error).toContain("подключение");
+      expect(signInRes.error).toBe("Сейчас не удаётся подключиться. Можно продолжить как гость");
       expect(result.current.isAnonymous).toBe(true);
     });
   });

@@ -114,7 +114,11 @@ export const ru = {
     protectAccount: "Защитить аккаунт",
     saving: "Сохранение...",
     saveProgressDesc: "Создайте профиль, чтобы навсегда сохранить текущий рейтинг, статистику и монеты.",
-    localSyncNotice: "Прогресс, достижения и история матчей сохраняются в профиле и на этом устройстве.",
+    storageMode: {
+      local_device: "Гостевой профиль сохранён на устройстве",
+      local_server: "Профиль сохранён на сервере",
+      supabase: "Облачная синхронизация активна",
+    },
     createOrSignIn: "СОЗДАТЬ ПРОФИЛЬ / ВОЙТИ",
     tabs: {
       overview: "Сводка",
@@ -224,7 +228,7 @@ export const ru = {
       enterPassword: "Введите пароль",
       passwordLength: "Пароль должен содержать не менее 6 символов",
       invalidCredentials: "Неверный логин или пароль",
-      networkError: "Ошибка подключения",
+      networkError: "Сейчас не удаётся подключиться. Можно продолжить как гость",
       enterRecoveryIdentifier: "Укажите логин, позывной или ID агента",
       enterRecoveryKey: "Введите резервный ключ доступа (NOIR-XXXX-XXXX)",
       recoveryUnavailable: "Функция восстановления недоступна",

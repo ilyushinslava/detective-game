@@ -1,6 +1,6 @@
 import React from 'react';
 import { Button } from '../ui/Button';
-import { isSupabaseConfigured } from '../../lib/supabase';
+import { ProfileStorageNotice } from '../auth/ProfileStorageNotice';
 import { useTranslation } from '../../i18n/context';
 
 export interface AccountSecurityCardProps {
@@ -13,7 +13,6 @@ export interface AccountSecurityCardProps {
     accountSecured?: string;
     saveProgress?: string;
     saveProgressDesc?: string;
-    localSyncNotice?: string;
     createOrSignIn?: string;
     loginLink?: string;
     saveWarning?: string;
@@ -52,9 +51,8 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
     }
   };
 
-  // Если аккаунт уже защищен или привязка прошла успешно — ничего не отображаем (убираем лишний визуальный шум)
   if (!isAnonymous || isAccountProtectedSuccess) {
-    return null;
+    return <ProfileStorageNotice />;
   }
 
   return (
@@ -69,11 +67,7 @@ export const AccountSecurityCard: React.FC<AccountSecurityCardProps> = ({
         {p.saveProgressDesc || t.profile.saveProgressDesc}
       </p>
 
-      {!isSupabaseConfigured && (
-        <p className="hidden sm:block text-[11px] font-sans text-zinc-400 leading-snug">
-          {p.localSyncNotice || t.profile.localSyncNotice}
-        </p>
-      )}
+      <ProfileStorageNotice />
 
       <Button
         variant="primary"

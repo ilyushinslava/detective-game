@@ -117,10 +117,10 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
               animate={{ y: 0 }}
               exit={{ y: "100%" }}
               transition={{ type: "spring", damping: 25, stiffness: 300 }}
-              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 max-h-[92dvh] flex flex-col z-10 shadow-2xl"
+              className="relative neo-card border-t border-white/10 rounded-t-neo-panel p-4 h-compact:py-2 max-h-[92dvh] h-compact:max-h-[96dvh] flex flex-col z-10 shadow-2xl"
             >
-              <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3 shrink-0" />
-              <div className="flex items-center justify-between mb-3 border-b border-white/10 pb-2.5 shrink-0">
+              <div className="w-12 h-1 bg-white/20 rounded-full mx-auto mb-3 h-compact:mb-1 shrink-0" />
+              <div className="flex items-center justify-between mb-3 h-compact:mb-1 border-b border-white/10 pb-2.5 h-compact:pb-1 shrink-0">
                 <h3 className="text-sm font-black text-zinc-100 uppercase tracking-wider">
                   {gameState.mode === "THIEF_HUNT"
                     ? g.thiefSMasks
@@ -136,7 +136,7 @@ export const GameSheets: React.FC<GameSheetsProps> = memo(({
                 </button>
               </div>
 
-              <div className="overflow-y-auto custom-scrollbar space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pr-1">
+              <div className="min-h-0 overflow-y-auto overscroll-contain touch-pan-y custom-scrollbar space-y-2 pb-[max(1.5rem,env(safe-area-inset-bottom))] pr-1">
                 {gameState.mode === "MANIAC_VS_OPERATIVE" && (
                   <DetectiveHand
                     handIds={gameState.detectiveHand || []}

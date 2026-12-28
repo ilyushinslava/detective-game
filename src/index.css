@@ -1397,12 +1397,6 @@ button.neo-card-interactive:active:not(:disabled) {
   }
 }
 
-@media (orientation: portrait) and (max-width: 359px) {
-  .match-board {
-    --board-edge: 1.05rem;
-  }
-}
-
 @media (max-width: 639px) {
   .duel-screen .character-name-plate { inset-inline: 0; }
 
@@ -1419,6 +1413,19 @@ button.neo-card-interactive:active:not(:disabled) {
   .match-board {
     --board-edge: 1.375rem;
     --board-gap: 0.25rem;
+  }
+}
+
+/* На телефонах делим сторону поля между пятью картами и двумя стрелками. */
+@media (max-width: 639px), (orientation: landscape) and (max-height: 450px) {
+  .match-board {
+    --board-edge: min(44px, calc((100cqmin - 6 * var(--board-gap)) / 7));
+  }
+
+  .match-board .match-board-arrow {
+    place-self: center;
+    width: var(--board-edge);
+    height: var(--board-edge);
   }
 }
 
@@ -1499,6 +1506,11 @@ button.neo-card-interactive:active:not(:disabled) {
   .auth-recovery .auth-field > p { position: static; }
 }
 
+@media (max-height: 620px) {
+  .controller-action-grid { gap: 0.25rem; }
+  .controller-action-grid > button { min-height: 44px; padding-block: 0.25rem; }
+}
+
 /* Защита от поломки вёрстки в альбомной ориентации смартфонов (например iPhone 844×390) */
 @media (orientation: landscape) and (max-height: 450px) {
   .mobile-match .match-header {
@@ -1518,7 +1530,6 @@ button.neo-card-interactive:active:not(:disabled) {
   }
 
   .mobile-match .match-board {
-    --board-edge: 1.125rem;
     --board-gap: 0.125rem;
   }
 
@@ -1666,7 +1677,7 @@ button.neo-card-interactive:active:not(:disabled) {
   /* Главное меню: компактный горизонтальный 2-колоночный макет с сохранёнными зонами >= 44px */
   .main-menu-root .lobby-mobile-showcase {
     flex-direction: row;
-    align-items: center;
+    align-items: safe center;
     gap: 0.75rem;
     padding-block: 0.25rem;
     padding-inline: max(0.75rem, env(safe-area-inset-left)) max(0.75rem, env(safe-area-inset-right));

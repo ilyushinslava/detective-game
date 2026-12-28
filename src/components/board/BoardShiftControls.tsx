@@ -187,7 +187,7 @@ export const ColShiftBar: React.FC<ColShiftControlsProps> = ({
                 isActive,
                 isHighlighted,
                 hasAnyHighlight,
-                inBoardGrid ? "w-full h-full" : "w-full h-6 sm:h-6 md:h-7 lg:h-8 xl:h-9 min-h-[24px] lg:min-h-[32px] xl:min-h-[36px]",
+                inBoardGrid ? "match-board-arrow w-full h-full" : "w-full h-6 sm:h-6 md:h-7 lg:h-8 xl:h-9 min-h-[24px] lg:min-h-[32px] xl:min-h-[36px]",
                 disabled
               )}
               title={label}
@@ -264,7 +264,7 @@ export const RowShiftBar: React.FC<RowShiftControlsProps> = ({
               isActive,
               isHighlighted,
               hasAnyHighlight,
-              "w-full h-full",
+              inBoardGrid ? "match-board-arrow w-full h-full" : "w-full h-full",
               disabled
             )}
             title={label}

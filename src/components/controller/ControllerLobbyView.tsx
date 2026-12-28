@@ -87,7 +87,7 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       </div>
 
       {/* Центральный блок контента */}
-      <div className="flex-1 flex flex-col justify-start gap-2.5 sm:gap-3 py-2.5 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar relative z-10 w-full max-w-md mx-auto">
+      <div className="flex-1 flex flex-col justify-start gap-2.5 sm:gap-3 py-2.5 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y relative z-10 w-full max-w-md [@media(max-height:450px)]:py-1 [@media(max-height:450px)]:gap-1 mx-auto">
         {/* Карточка пропуска и готовности текущего игрока */}
         <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
           <div className="neo-dossier-folder-spine" aria-hidden="true" />

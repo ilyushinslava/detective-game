@@ -5,6 +5,7 @@ import { useState, useRef, useEffect, useMemo, useCallback, lazy, Suspense } fro
 import { motion, AnimatePresence, MotionConfig } from "framer-motion";
 import { Capacitor } from "@capacitor/core";
 import { isAndroidTvDevice } from "./utils/isAndroidTvDevice";
+import { AppUpdateModal } from "./components/AppUpdateModal";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType } from "./types/game";
 import { MainMenu } from "./components/MainMenu";
@@ -619,6 +620,9 @@ export default function App() {
           <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
           <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
         </div>
+
+        <AppUpdateModal visible={!showSplash && (tvPartyState === "TV_HOME" ||
+          (isLobbyOpen && !isMenuBusy && tvPartyState === "NONE"))} />
 
         {showSplash && !isControllerMode && (
           <SplashScreen

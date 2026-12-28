@@ -1,0 +1,10 @@
+{
+  "versionCode": 1001,
+  "versionName": "1.0.1",
+  "apkUrl": "https://ilyushinslava.github.io/detective-game/downloads/prime-suspect-tv.apk",
+  "changelog": {
+    "ru": "Проверка обновлений при запуске Android TV.",
+    "en": "Check for updates on Android TV at startup."
+  },
+  "mandatory": false
+}

@@ -13,7 +13,10 @@
         "dev": "vite --host",
         "build": "tsc && vite build",
         "build:standalone": "tsc && vite build --mode standalone",
-        "android:sync": "npm run build -- --base / --outDir dist-android && cap sync android",
+        "android:prepare-pages": "node scripts/android-publish-pages.mjs",
+        "android:upload-pages": "gh-pages -d public -s \"downloads/{prime-suspect-tv.apk,version.json}\" --add",
+        "android:publish-pages": "npm run android:prepare-pages && npm run android:upload-pages",
+        "android:sync": "npm run build -- --base / --outDir dist-android && node -e \"require('node:fs').rmSync('dist-android/downloads/prime-suspect-tv.apk',{force:true})\" && cap sync android",
         "preview": "vite preview",
         "test": "vitest run",
         "test:e2e": "playwright test",
@@ -23,7 +26,7 @@
         "optimize:assets": "node scripts/optimize-images.mjs",
         "audit:all": "vitest run && tsc --noEmit && tsc --noEmit -p tsconfig.app.json && npm run check:worker && vite build",
         "predeploy": "npm run build",
-        "deploy": "gh-pages -d dist",
+        "deploy": "gh-pages -d dist --add -s \"{*,!(downloads)/**}\"",
         "test:coverage": "vitest run --coverage"
     },
     "dependencies": {

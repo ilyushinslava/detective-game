@@ -89,6 +89,32 @@ npm run android:sync
 
 Команда собирает веб-часть для Capacitor в `dist-android/` и переносит её в нативный проект. После этого APK можно собрать в Android Studio с JDK 21 в настройках Gradle. Для сайта используйте `npm run build`, который создаёт сборку GitHub Pages в `dist/`.
 
+### Обновления Android TV через GitHub Pages
+
+Один раз установите на ТВ версию с проверкой обновлений (1.0.1, код 1001).
+При запуске Android проверяет [version.json](https://ilyushinslava.github.io/detective-game/downloads/version.json).
+В главном меню выберите «Обновить». Если Android запросит разрешение на установку
+из этого источника, разрешите его для Prime Suspect, вернитесь и снова нажмите
+«Обновить». Установку подтверждает пользователь. Флаг `mandatory` меняет заголовок,
+возможность отложить сохраняется. Без сети запуск продолжается.
+
+1. Используйте JDK 21, Android SDK 36 и **тот же ключ подписи** для всех выпусков.
+   В окружении задайте `JAVA_HOME`, `ANDROID_HOME`, `TV_KEYSTORE` (абсолютный путь
+   за пределами репозитория), `TV_KEY_ALIAS`, `TV_STORE_PASSWORD`, `TV_KEY_PASSWORD`.
+   APK с другой подписью поверх старого Android не установит, в том числе при смене debug на release.
+2. Перед следующим выпуском увеличьте `versionCode` и обновите `versionName` в
+   `android/app/build.gradle`. В `public/downloads/version.json` отредактируйте
+   `changelog.ru` и `changelog.en` (до 240 символов каждый) и `mandatory`.
+3. Из корня выполните `npm run android:publish-pages`. Команда синхронизирует Capacitor,
+   собирает подписанный release, переносит APK и версию из метаданных Gradle в
+   `public/downloads/` и публикует только эти два файла в корень ветки `gh-pages`
+   под каталогом `downloads/`. Нужны права записи в origin и Pages из корня этой ветки.
+   Сохраните изменения JSON в Git. Сам APK игнорируется в исходной ветке.
+4. Для локальной подготовки без публикации выполните `npm run android:prepare-pages`.
+   Обычный `npm run deploy` пропускает downloads и сохраняет старые файлы сайта.
+
+[Скачать APK для Android TV](https://ilyushinslava.github.io/detective-game/downloads/prime-suspect-tv.apk)
+
 ### Сквозные тесты Playwright
 
 ```bash

@@ -12,3 +12,4 @@ export * from './NetworkSidebar';
 export * from './SettingsModal';
 export * from './TvPartyModal';
 export * from './LobbyHomeView';
+export * from './DesktopLobbyView';

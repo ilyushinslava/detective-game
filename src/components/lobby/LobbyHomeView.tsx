@@ -2,6 +2,7 @@ import React from "react";
 import type { UserProfile } from "../../types/profile";
 import { LobbyHeader } from "./LobbyHeader";
 import { ModeShowcase } from "./ModeShowcase";
+import { DesktopLobbyView } from "./DesktopLobbyView";
 import lobbyBg from "../../assets/lobby_background.webp";
 
 interface LobbyHomeViewProps {
@@ -66,7 +67,32 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
         <div className="absolute inset-0 bg-[image:var(--neo-lobby-vignette)] opacity-90" />
       </div>
 
-      <div className="relative z-10 flex-1 flex flex-col pt-[max(0.5rem,env(safe-area-inset-top))] w-full max-w-full min-h-0 overflow-hidden">
+      {/* Десктопная компоновка (lg+) */}
+      <DesktopLobbyView
+        title={title}
+        profile={profile}
+        onOpenProfile={onOpenProfile}
+        onOpenDevPanel={onOpenDevPanel}
+        onOpenSettings={onOpenSettings}
+        onOpenLogin={onOpenLogin}
+        hasActiveGame={hasActiveGame}
+        onResumeGame={onResumeGame}
+        isCreating={isCreating}
+        onQuickPlay={onQuickPlay}
+        onCancelQuickPlay={onCancelQuickPlay}
+        onDailyCase={onDailyCase}
+        onSelectSolo={onSelectSolo}
+        onSelectLocalDuel={onSelectLocalDuel}
+        onOpenTvParty={onOpenTvParty}
+        onOpenOnline={onOpenOnline}
+        onlineRoomsCount={onlineRoomsCount}
+        onOpenRules={onOpenRules}
+        onOpenTutorial={onOpenTutorial}
+        t={t}
+      />
+
+      {/* Мобильная и планшетная компоновка (< lg) */}
+      <div className="relative z-10 flex-1 flex flex-col lg:hidden pt-[max(0.5rem,env(safe-area-inset-top))] w-full max-w-full min-h-0 overflow-hidden">
         <LobbyHeader
           title={title}
           profile={profile}

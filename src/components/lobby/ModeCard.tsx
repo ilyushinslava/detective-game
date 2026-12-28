@@ -6,6 +6,7 @@ export interface ModeCardProps {
   description: string;
   actionText: string;
   icon: React.ReactNode;
+  badge?: React.ReactNode;
   onClick: () => void;
   variant?: "pve" | "pvp" | "tv" | "online";
   wide?: boolean;
@@ -18,6 +19,7 @@ const VARIANT_STYLES = {
     borderHover: "hover:border-blue-500/65",
     focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
+    actionHover: "group-hover:border-blue-400/45 group-hover:bg-blue-600/15",
     textHover: "group-hover:text-white",
   },
   pvp: {
@@ -25,13 +27,15 @@ const VARIANT_STYLES = {
     borderHover: "hover:border-blue-500/65",
     focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
+    actionHover: "group-hover:border-blue-400/45 group-hover:bg-blue-600/15",
     textHover: "group-hover:text-white",
   },
   tv: {
     folder: "neo-dossier-folder--neutral",
-    borderHover: "hover:border-blue-500/50",
+    borderHover: "hover:border-zinc-400/50",
     focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
-    iconColor: "text-zinc-300 group-hover:text-blue-200",
+    iconColor: "text-zinc-300 group-hover:text-white",
+    actionHover: "group-hover:border-white/25 group-hover:bg-white/[0.08]",
     textHover: "group-hover:text-white",
   },
   online: {
@@ -39,6 +43,7 @@ const VARIANT_STYLES = {
     borderHover: "hover:border-blue-500/65",
     focusRing: "focus-visible:ring-blue-400/90 focus-visible:border-blue-400/80",
     iconColor: "text-blue-300 group-hover:text-blue-200",
+    actionHover: "group-hover:border-blue-400/45 group-hover:bg-blue-600/15",
     textHover: "group-hover:text-white",
   },
 };
@@ -48,6 +53,7 @@ export const ModeCard: React.FC<ModeCardProps> = ({
   description,
   actionText,
   icon,
+  badge,
   onClick,
   variant = "pve",
   wide = false,
@@ -69,35 +75,41 @@ export const ModeCard: React.FC<ModeCardProps> = ({
       </div>
 
       {wide ? (
-        <div className="relative z-10 flex-1 min-w-0 px-3.5 py-3 xl:px-4 xl:py-3.5 flex items-center justify-between gap-4">
+        <div className="relative z-10 flex-1 min-w-0 px-3.5 py-3 xl:px-4 xl:py-3.5 flex items-center justify-between gap-3">
           <div className="flex flex-col min-w-0">
-            <h3 className={`font-display font-black text-base xl:text-lg text-white uppercase tracking-tight whitespace-normal leading-tight ${styles.textHover} transition`}>
-              {title}
-            </h3>
-            <p className="text-[11px] xl:text-xs text-zinc-400 mt-0.5 leading-snug whitespace-normal">
+            <div className="flex items-center gap-2 flex-wrap">
+              <h3 className={`font-display font-black text-base xl:text-lg text-white uppercase tracking-tight whitespace-normal leading-tight ${styles.textHover} transition`}>
+                {title}
+              </h3>
+              {badge}
+            </div>
+            <p className="text-xs text-zinc-400 mt-0.5 leading-snug whitespace-normal">
               {description}
             </p>
           </div>
 
-          <div className={`flex items-center gap-2 text-[11px] xl:text-xs font-sans font-bold uppercase tracking-wider text-zinc-300 ${styles.textHover} transition shrink-0 pl-3 border-l border-dashed border-white/15`}>
+          <div className={`min-h-[40px] px-3.5 rounded-neo-control bg-white/[0.04] border border-white/10 ${styles.actionHover} flex items-center gap-2 text-xs font-display font-bold uppercase tracking-wider text-zinc-200 ${styles.textHover} transition-colors shrink-0`}>
             <span>{actionText}</span>
-            <Icons.ArrowRight className="w-3.5 h-3.5 xl:w-4 xl:h-4 group-hover:translate-x-1 transition-transform" />
+            <Icons.ArrowRight className="w-3.5 h-3.5 group-hover:translate-x-0.5 transition-transform" />
           </div>
         </div>
       ) : (
-        <div className="relative z-10 flex-1 min-w-0 p-3.5 xl:p-4 flex flex-col justify-between">
+        <div className="relative z-10 flex-1 min-w-0 p-4 flex flex-col justify-between gap-4">
           <div className="flex flex-col min-w-0">
-            <h3 className={`font-display font-black text-base xl:text-lg text-white uppercase tracking-tight whitespace-normal leading-tight ${styles.textHover} transition`}>
-              {title}
-            </h3>
-            <p className="text-[11px] xl:text-xs text-zinc-400 mt-1 leading-snug whitespace-normal">
+            <div className="flex items-center justify-between gap-2">
+              <h3 className={`font-display font-black text-base xl:text-lg text-white uppercase tracking-tight whitespace-normal leading-tight ${styles.textHover} transition`}>
+                {title}
+              </h3>
+              {badge}
+            </div>
+            <p className="text-xs text-zinc-400 mt-1 leading-snug whitespace-normal">
               {description}
             </p>
           </div>
 
-          <div className={`pt-2.5 xl:pt-3 border-t border-dashed border-white/15 mt-3 xl:mt-4 flex items-center justify-between text-[11px] xl:text-xs font-sans font-bold uppercase tracking-wider text-zinc-400 ${styles.textHover} transition shrink-0 w-full`}>
+          <div className={`h-11 xl:h-12 px-3.5 rounded-neo-control bg-white/[0.04] border border-white/10 ${styles.actionHover} flex items-center justify-between text-xs font-display font-bold uppercase tracking-wider text-zinc-200 ${styles.textHover} transition-colors shrink-0 w-full`}>
             <span>{actionText}</span>
-            <Icons.ArrowRight className="w-3.5 h-3.5 xl:w-4 xl:h-4 group-hover:translate-x-1.5 transition-transform" />
+            <Icons.ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
           </div>
         </div>
       )}

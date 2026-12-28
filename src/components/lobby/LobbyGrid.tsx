@@ -2,70 +2,55 @@ import React from "react";
 import { ModeCard } from "./ModeCard";
 import { Icons } from "../ui/Icons";
 import { useTranslation } from "../../i18n/context";
+import { formatPlural } from "../../i18n/plural";
+import { ru } from "../../i18n/ru";
 
 export interface LobbyGridProps {
-  onSelectSolo: () => void;
-  onSelectLocalDuel: () => void;
+  onOpenOnline: () => void;
+  onlineRoomsCount?: number;
   onOpenTvParty: () => void;
-  onOpenTutorial?: () => void;
-  onOpenRules?: () => void;
   className?: string;
   t: {
     menu: {
-      soloCases?: string;
-      soloCardDesc?: string;
-      soloAction?: string;
-      localDuel?: string;
-      localCardDesc?: string;
-      localAction?: string;
+      networkTables?: string;
+      networkTablesDesc?: string;
+      openNetworkTables?: string;
       tvMode?: string;
       tvCardDesc?: string;
       tvAction?: string;
-      tutorial?: string;
-      tutorialTitle?: string;
-      rulebook?: string;
-      rulebookTitle?: string;
     };
   };
 }
 
 export const LobbyGrid: React.FC<LobbyGridProps> = ({
-  onSelectSolo,
-  onSelectLocalDuel,
+  onOpenOnline,
+  onlineRoomsCount = 0,
   onOpenTvParty,
   className = "",
   t: propT,
 }) => {
-  const { t: i18n } = useTranslation();
-  const m = { ...i18n.menu, ...propT?.menu };
+  const { t: i18n, lang } = useTranslation();
+  const m = { ...ru.menu, ...i18n?.menu, ...propT?.menu };
+  const roomsPlural = i18n?.plurals?.rooms ?? ru.plurals.rooms;
+
   return (
-    <div className={`flex flex-col gap-3 xl:gap-4 h-full min-w-0 ${className}`}>
-      {/* Верхний ряд: 2 одиночных/локальных режима рядом */}
-      <div className="grid grid-cols-2 gap-3 xl:gap-4 flex-1 min-h-0">
-        {/* Карточка 1: Одиночная игра (PVE) */}
-        <ModeCard
-          variant="pve"
-          title={m.soloCases}
-          description={m.soloCardDesc}
-          actionText={m.soloAction}
-          icon={<Icons.User className="w-5 h-5 xl:w-6 xl:h-6" />}
-          onClick={onSelectSolo}
-          className="h-full"
-        />
+    <div className={`grid grid-cols-2 gap-4 items-stretch w-full min-w-0 ${className}`}>
+      <ModeCard
+        wide
+        variant="online"
+        title={m.networkTables}
+        description={m.networkTablesDesc}
+        actionText={m.openNetworkTables}
+        icon={<Icons.Radar className="w-5 h-5 xl:w-6 xl:h-6" />}
+        badge={
+          <span className="text-[11px] font-mono font-bold tabular-nums px-2 py-0.5 rounded-neo-badge bg-background-surface/90 border border-blue-500/30 text-blue-200 shrink-0">
+            {formatPlural(onlineRoomsCount, roomsPlural, lang)}
+          </span>
+        }
+        onClick={onOpenOnline}
+        className="h-full"
+      />
 
-        {/* Карточка 2: Игра на одном экране (PVP) */}
-        <ModeCard
-          variant="pvp"
-          title={m.localDuel}
-          description={m.localCardDesc}
-          actionText={m.localAction}
-          icon={<Icons.Users className="w-5 h-5 xl:w-6 xl:h-6" />}
-          onClick={onSelectLocalDuel}
-          className="h-full"
-        />
-      </div>
-
-      {/* Нижняя компактная карточка: ТВ Режим (в спокойном графитовом стиле) */}
       <ModeCard
         wide
         variant="tv"
@@ -74,7 +59,7 @@ export const LobbyGrid: React.FC<LobbyGridProps> = ({
         actionText={m.tvAction}
         icon={<Icons.Tv className="w-5 h-5 xl:w-6 xl:h-6" />}
         onClick={onOpenTvParty}
-        className="shrink-0"
+        className="h-full"
       />
     </div>
   );

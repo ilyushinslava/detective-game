@@ -25,6 +25,7 @@ import {
   type RecentAccusationAction,
   type SuspenseClimaxState,
 } from '../../utils/tvDramaturgy';
+import { getRoleTargetBorderClass } from '../character';
 import type { ShiftWizardStep } from './ControllerShiftPanel';
 
 // Время авто-скрытия инлайн-плашки причины отказа действия (мс).
@@ -176,9 +177,7 @@ export function useControllerTargetsAndActions({
     c,
   ]);
 
-  const targetBorderClass = isKiller
-    ? 'border-rose-500 bg-rose-950/40 shadow-[0_0_15px_rgba(225,29,72,0.35)]'
-    : 'border-blue-500 bg-blue-950/40 shadow-[0_0_15px_rgba(37,99,235,0.35)]';
+  const targetBorderClass = getRoleTargetBorderClass(isKiller);
 
   const allowSelfTarget = (isThiefHuntMode(gameState.mode) && isKiller) || isSecretService;
 

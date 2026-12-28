@@ -153,6 +153,9 @@ interface ControllerActionConfirmModalProps {
   pendingAction: ActionDescriptor | null;
   pendingTargetCharacter: Character | null;
   mode: GameModeType | undefined;
+  isUniformedOfficer?: boolean;
+  isTargetVictim?: boolean;
+  isRadarCenter?: boolean;
   errorTargetId: string | null;
   marks: Record<string, string>;
   isAwaitingTurnEnd: boolean;
@@ -166,6 +169,9 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
   pendingAction,
   pendingTargetCharacter,
   mode,
+  isUniformedOfficer = false,
+  isTargetVictim = false,
+  isRadarCenter = false,
   errorTargetId,
   marks,
   isAwaitingTurnEnd,
@@ -261,6 +267,9 @@ export const ControllerActionConfirmModal: React.FC<ControllerActionConfirmModal
                       mode={mode || 'MANIAC_VS_OPERATIVE'}
                       character={pendingTargetCharacter}
                       isSelected={false}
+                      isUniformedOfficer={isUniformedOfficer}
+                      isTargetVictim={isTargetVictim}
+                      isRadarCenter={isRadarCenter}
                       isError={pendingTargetCharacter.id === errorTargetId}
                       isPVP={true}
                       onClick={() => {}}

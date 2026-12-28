@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { summarizeCase } from '../CaseChronicle';
 import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
@@ -7,7 +7,6 @@ import type { GameState, LastShift } from '../../types/game';
 import {
   isActiveCharacter,
   isSecretServiceMode,
-  isManiacMode,
   GAME_MODES,
   getRoleName,
   getKillerRoleName,
@@ -31,6 +30,7 @@ import { isActionRejectReason } from '../../utils/serverEvents';
 import { useWakeLock } from '../../hooks/useWakeLock';
 import { TvPauseModal } from './TvPauseModal';
 import { TvCell } from './TvCell';
+import { ExcludedCharacters, getExcludedCharacterIds, isCharacterTargetVictim } from '../character';
 import { useTvBoardDerivedState } from './useTvBoardDerivedState';
 import { useTvBoardControls } from './useTvBoardControls';
 import { TvBoardHeader } from './TvBoardHeader';
@@ -111,6 +111,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const isVictoryScreenVisible = isFinished && !activeSuspenseClimax;
   const boardRef = useRef<HTMLDivElement>(null);
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
+  const excludedIds = useMemo(() => getExcludedCharacterIds(gameState), [gameState?.mode, gameState?.duelAccusations, gameState?.accusedTargets]);
 
   const {
     focusedControl,
@@ -703,6 +704,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                   boardSize={boardSize}
                 />
 
+                <ExcludedCharacters.Provider value={excludedIds}>
                 <div
                   className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
                   style={{
@@ -756,7 +758,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           isLineActive={isLineActive}
                           inRadarCenter={inRadarCenter}
                           inRadarArea={inRadarArea}
-                          isTargetVictim={Boolean(isManiacMode(gameState?.mode) && gameState?.victimList?.[0] === char.id)}
+                          isTargetVictim={isCharacterTargetVictim(char.id, gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE, gameState?.victimList)}
                           isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
                           mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
                           boardSize={boardSize}
@@ -774,6 +776,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                     );
                   })}
                 </div>
+                </ExcludedCharacters.Provider>
               </div>
             </div>
           </div>

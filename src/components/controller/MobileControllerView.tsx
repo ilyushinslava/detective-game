@@ -778,6 +778,9 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
           setIsNotebookOpen(false);
         }}
         characters={currentMatchCharacters}
+        mode={gameState.mode}
+        victimList={gameState.victimList}
+        uniformedOfficers={gameState.uniformedOfficers}
         marks={marks}
         notes={notes}
         onCycleMark={cycleMark}

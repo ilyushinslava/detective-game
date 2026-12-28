@@ -2,8 +2,23 @@ import { useTranslation } from "../i18n/context";
 import { memo, useState } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 import { type Character, type GameModeType } from "../types/game";
-import { characterHasCoin, characterStatus, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
-import { renderSilhouette, CharacterStamps, CoinIndicator, type StampSize } from "./character";
+import { characterHasCoin, isSecretServiceMode, isThiefHuntMode } from "../constants/gameMeta";
+import {
+  renderSilhouette,
+  CharacterStamps,
+  CoinIndicator,
+  CARD_NAME_PLATE_BG_CLASS,
+  resolveCardVisualState,
+  getCardFrameClasses,
+  getNeighborDashedBorderClass,
+  getMyCharacterRingClass,
+  getMyCharacterViewfinderBorderClass,
+  getMyCharacterViewfinderColorVar,
+  getSelectionHighlightClass,
+  getCardNumberClass,
+  getCardNameTextClass,
+  type StampSize,
+} from "./character";
 import { characterImages } from "../constants/characterImages";
 
 export { renderSilhouette };
@@ -88,11 +103,10 @@ const CharacterCardComponent = ({
 }: CharacterCardProps) => {
   const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
-  const { active, isDead, isArrested, isExonerated } = characterStatus(character);
+  const visual = resolveCardVisualState(character, mode, { isTargetVictim: targetVictim });
+  const { active, isDead, isArrested, isExonerated, isTargetVictim, hasCoin } = visual;
   const isSecretService = isSecretServiceMode(mode);
-  const isTargetVictim = active && targetVictim;
   const neighborHighlightColor = active && neighborColor;
-  const hasCoin = characterHasCoin(character, mode);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLDivElement>) => {
     if (e.key === 'Enter' || e.key === ' ') {
@@ -110,35 +124,14 @@ const CharacterCardComponent = ({
       onKeyDown={handleKeyDown}
       animate={isError ? { x: [-8, 8, -5, 5, 0] } : {}}
       transition={{ duration: 0.4 }}
-      className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-[transform,border-color,box-shadow] duration-100 motion-reduce:transition-none ${active ? `active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${!isSelected ? "[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.015]" : ""}` : "cursor-default"} touch-manipulation overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
-        isError
-          ? "bg-rose-950/40 border-rose-500 ring-2 ring-rose-500/70 shadow-[0_0_20px_rgba(244,63,94,0.6)] z-30"
-          : isDead
-            ? isSecretService || character.unmaskedSpyIndex !== undefined
-              ? "bg-zinc-950/95 border-[#b85d4b]/75 shadow-[inset_0_0_16px_rgba(184,93,75,0.28)]"
-              : isArrested
-                ? "bg-slate-900/80 border-2 border-slate-400 shadow-[inset_0_1px_0_rgba(248,250,252,0.28),0_0_16px_rgba(148,163,184,0.3)] z-20"
-                : "bg-zinc-950/95 border-rose-800/75 shadow-[inset_0_0_16px_rgba(190,18,60,0.32)]"
-            : isTargetVictim
-              ? "bg-rose-950/40 border-rose-600 shadow-[0_0_15px_rgba(220,38,38,0.4)]"
-              : isArrested
-                ? "bg-slate-900/80 border-2 border-slate-400 shadow-[inset_0_1px_0_rgba(248,250,252,0.28),0_0_16px_rgba(148,163,184,0.3)] z-20"
-                : isExonerated
-                  ? "bg-gradient-to-b from-sky-950/45 to-background-surface border-dashed border-sky-500/60 shadow-[0_0_10px_rgba(56,189,248,0.2)]"
-                  : "bg-[image:var(--neo-card-fill)] border-[color:var(--neo-card-edge)] hover:border-[color:var(--neo-card-edge-hover)] shadow-neo-card"
-      } ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
-        isMyCharacter && active
-          ? myRoleColor === "red"
-            ? "ring-2 ring-rose-500 z-20"
-            : "ring-2 ring-blue-500 z-20"
-          : ""
-      } ${
-        isHandPreview && active
-          ? "border-white ring-2 ring-white scale-[1.06] shadow-[0_0_24px_rgba(255,255,255,0.45)] z-40"
-          : isSelected && active
-            ? `${neighborHighlightColor ? "" : "border-white "}ring-2 ring-white z-30`
-            : ""
-      }`}
+      className={`relative w-full aspect-square rounded-neo-card-compact sm:rounded-neo-control p-0.5 sm:p-1.5 flex flex-col justify-between border select-none transition-[transform,border-color,box-shadow] duration-100 motion-reduce:transition-none ${active ? `active:scale-[0.98] motion-reduce:active:scale-100 cursor-pointer ${!isSelected ? "[@media(hover:hover)_and_(pointer:fine)]:hover:scale-[1.015]" : ""}` : "cursor-default"} touch-manipulation overflow-hidden outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${getCardFrameClasses(visual, { isError, interactive: true })} ${neighborHighlightColor ? `${neighborHighlightColor} z-10` : ""} ${
+        isMyCharacter && active ? getMyCharacterRingClass(myRoleColor) : ""
+      } ${getSelectionHighlightClass({
+        active,
+        isSelected,
+        isHandPreview,
+        hasNeighborHighlight: Boolean(neighborHighlightColor),
+      })}`}
     >
       {/* Тонкий стеклянный блик на верхней кромке карточки (Glassmorphism Neo-Noir) */}
       <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none rounded-t-neo-card-compact sm:rounded-t-neo-control z-base" />
@@ -147,15 +140,7 @@ const CharacterCardComponent = ({
       {active && neighborRole && !isMyCharacter && (
         <div
           data-testid="neighbor-highlight"
-          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border border-dashed ${
-            neighborRole === "red"
-              ? "border-rose-500/80"
-              : neighborRole === "blue"
-                ? "border-blue-500/80"
-                : myRoleColor === "red"
-                  ? "border-rose-500/80"
-                  : "border-blue-500/80"
-          }`}
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-10 border border-dashed ${getNeighborDashedBorderClass(neighborRole, myRoleColor)}`}
         />
       )}
 
@@ -163,12 +148,8 @@ const CharacterCardComponent = ({
       {isMyCharacter && active && (
         <div
           data-testid="my-character-highlight"
-          style={{ "--neo-vf-color": myRoleColor === "red" ? "var(--neo-viewfinder-threat)" : "var(--neo-viewfinder-law)" } as React.CSSProperties}
-          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${
-            myRoleColor === "red"
-              ? "border-rose-500/60"
-              : "border-blue-500/60"
-          }`}
+          style={{ "--neo-vf-color": getMyCharacterViewfinderColorVar(myRoleColor) } as React.CSSProperties}
+          className={`absolute inset-0 rounded-neo-card-compact sm:rounded-neo-control pointer-events-none z-20 border ${getMyCharacterViewfinderBorderClass(myRoleColor)}`}
         >
           <span className="neo-vf-corner neo-vf-tl" />
           <span className="neo-vf-corner neo-vf-tr" />
@@ -213,17 +194,7 @@ const CharacterCardComponent = ({
           <span
             className={`character-number text-[11px] md:text-xs font-mono font-bold drop-shadow shrink-0 ${
               isMyCharacter && active ? "hidden lg:inline" : "inline"
-            } ${
-              isArrested && !(isDead && (isSecretService || character.unmaskedSpyIndex !== undefined))
-                ? "px-1 py-[1px] rounded bg-background-main/90 border border-slate-400/45 text-slate-100"
-                : isDead
-                  ? isSecretService || character.unmaskedSpyIndex !== undefined
-                    ? "text-[#e6b8ae] line-through"
-                    : "text-zinc-400 line-through"
-                  : isExonerated
-                    ? "text-sky-300"
-                    : "text-zinc-300"
-            }`}
+            } ${getCardNumberClass(visual)}`}
           >
             {`#${character.id.replace("c", "").padStart(2, "0")}`}
           </span>
@@ -360,21 +331,7 @@ const CharacterCardComponent = ({
       <div className="character-name-plate absolute bottom-0 inset-x-0 z-30 flex flex-col items-center justify-end pointer-events-none transform-none">
         <span
           title={character.name}
-          className={`character-name w-full text-center flex flex-col items-center text-[11px] xl:text-xs 2xl:text-sm font-bold text-zinc-200 leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact bg-gradient-to-t from-black/90 via-black/75 to-black/40 transform-none break-normal whitespace-pre-line hyphens-none select-none ${
-            isDead
-              ? isSecretService || character.unmaskedSpyIndex !== undefined
-                ? "text-[#e6b8ae] line-through"
-                : isArrested
-                  ? "text-slate-100"
-                  : "text-rose-300/85 line-through"
-              : isArrested
-                ? "text-slate-100"
-                : isTargetVictim
-                  ? "text-rose-300"
-                  : isExonerated
-                    ? "text-sky-200"
-                    : ""
-          }`}
+          className={`character-name w-full text-center flex flex-col items-center text-[11px] xl:text-xs 2xl:text-sm font-bold leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact ${CARD_NAME_PLATE_BG_CLASS} transform-none break-normal whitespace-pre-line hyphens-none select-none ${getCardNameTextClass(visual)}`}
         >
           {character.name.includes(" ") ? character.name.replace(" ", "\n") : character.name}
         </span>

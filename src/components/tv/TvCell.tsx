@@ -1,15 +1,27 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
-import { ShiftTrailCell } from '../board/ShiftTrailCell';
-import { renderSilhouette } from '../CharacterCard';
-import { getCharacterPortraitPath } from '../../constants/characterImages';
-import { characterHasCoin, characterStatus, isManiacMode, isSecretServiceMode } from '../../constants/gameMeta';
-import { SPY_COLORS, type Character, type GameModeType } from '../../types/game';
-import { TvBoardIcons as Icons } from './TvBoardIcons';
-
-const STAMP_SPRING = { type: 'spring', stiffness: 420, damping: 24, delay: 0.16 } as const;
-const STAMP_FADE = { duration: 0.25, ease: 'easeOut' } as const;
+import React, { useState } from "react";
+import { ShiftTrailCell } from "../board/ShiftTrailCell";
+import { renderSilhouette } from "../CharacterCard";
+import {
+  CARD_NAME_PLATE_BG_CLASS,
+  CharacterStamps,
+  CoinIndicator,
+  TV_LINE_ACTIVE_CLASS,
+  TV_RADAR_AREA_CLASS,
+  TV_RADAR_CENTER_CLASS,
+  TV_SUSPENSE_DIMMED_CLASS,
+  getCardFrameClasses,
+  getCardNameTextClass,
+  getCardNumberClass,
+  getTvSuspenseBeamBackground,
+  getTvSuspenseSpotlightClass,
+  resolveCardVisualState,
+  type StampOverride,
+} from "../character";
+import { getCharacterPortraitPath } from "../../constants/characterImages";
+import { characterHasCoin, isManiacMode, isSecretServiceMode } from "../../constants/gameMeta";
+import type { Character, GameModeType } from "../../types/game";
+import { TvBoardIcons as Icons } from "./TvBoardIcons";
 
 interface TvCellProps {
   char: Character;
@@ -28,8 +40,8 @@ interface TvCellProps {
   isSuspenseSpotlight?: boolean;
   isSuspenseDimmed?: boolean;
   suspenseStampText?: string | null;
-  suspenseTone?: 'law' | 'threat';
-  suspenseOutcome?: 'caught' | 'exposed' | 'alibi' | 'killed';
+  suspenseTone?: "law" | "threat";
+  suspenseOutcome?: "caught" | "exposed" | "alibi" | "killed";
 }
 
 const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
@@ -71,7 +83,6 @@ const areTvCellPropsEqual = (prev: TvCellProps, next: TvCellProps): boolean => {
 
 export const TvCell: React.FC<TvCellProps> = React.memo(({
   char,
-  index,
   isLineActive,
   inRadarCenter,
   inRadarArea,
@@ -86,75 +97,69 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   isSuspenseSpotlight = false,
   isSuspenseDimmed = false,
   suspenseStampText = null,
-  suspenseTone = 'law',
+  suspenseTone = "law",
   suspenseOutcome,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
-  const { active, isDead, isExonerated } = characterStatus(char);
+  const visual = resolveCardVisualState(char, mode, { isTargetVictim });
+  const { active, isDead, isArrested, isExonerated, hasCoin } = visual;
   const isSecretService = isSecretServiceMode(mode);
-  const hasCoin = characterHasCoin(char, mode);
-  const spyMeta =
-    char.unmaskedSpyIndex !== undefined
-      ? SPY_COLORS[char.unmaskedSpyIndex % SPY_COLORS.length]
-      : null;
   const portraitUrl = getCharacterPortraitPath(char.id);
   const resolvedSuspenseOutcome =
-    suspenseOutcome ?? (suspenseTone === 'threat' ? 'killed' : 'alibi');
+    suspenseOutcome ?? (suspenseTone === "threat" ? "killed" : "alibi");
+
+  const frameClass = isSuspenseSpotlight
+    ? `${getCardFrameClasses(visual)} ${getTvSuspenseSpotlightClass(resolvedSuspenseOutcome)}`
+    : isSuspenseDimmed
+      ? TV_SUSPENSE_DIMMED_CLASS
+      : isError
+        ? getCardFrameClasses(visual, { isError: true })
+        : isLineActive
+          ? `${getCardFrameClasses(visual)} ${TV_LINE_ACTIVE_CLASS}`
+          : active && inRadarCenter
+            ? `${getCardFrameClasses(visual)} ${TV_RADAR_CENTER_CLASS}`
+            : active && inRadarArea
+              ? `${getCardFrameClasses(visual)} ${TV_RADAR_AREA_CLASS}`
+              : getCardFrameClasses(visual);
+
+  const suspenseOverrideStamp: StampOverride | null =
+    isSuspenseSpotlight && suspenseStampText
+      ? {
+          key: `tv_climax_${char.id}_${suspenseStampText}`,
+          variant:
+            resolvedSuspenseOutcome === "caught"
+              ? "arrested"
+              : resolvedSuspenseOutcome === "killed"
+                ? "dead"
+                : resolvedSuspenseOutcome === "exposed"
+                  ? "exposed"
+                  : "alibi",
+          label: suspenseStampText,
+          testId: "tv-climax-stamp",
+          zIndexClass: "z-30",
+        }
+      : null;
 
   return (
     <div
       data-tv-cell-id={char.id}
-      data-tv-suspense-spotlight={isSuspenseSpotlight ? 'true' : undefined}
-      data-tv-suspense-dimmed={isSuspenseDimmed ? 'true' : undefined}
-      className={`tv-board-cell relative w-full h-full rounded-neo-control overflow-hidden bg-[#0B0E14] border transition-colors duration-150 flex flex-col select-none ${
-        isSuspenseSpotlight
-          ? resolvedSuspenseOutcome === 'killed'
-            ? 'border-rose-300 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-rose-400'
-            : resolvedSuspenseOutcome === 'caught'
-              ? 'border-slate-200 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-slate-300'
-              : resolvedSuspenseOutcome === 'exposed'
-                ? 'border-[#b85d4b] border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-[#b85d4b]'
-                : 'border-sky-300 border-t-2 border-t-white scale-[1.05] z-40 ring-2 ring-sky-400'
-          : isSuspenseDimmed
-            ? 'border-white/5 bg-zinc-950 opacity-25 scale-[0.98] z-0'
-            : isError
-              ? 'border-rose-500 z-30 ring-2 ring-rose-500/80'
-              : isLineActive
-                ? 'border-blue-400 border-t-2 border-t-white z-30 ring-2 ring-blue-400/85'
-                : active && inRadarCenter
-                  ? 'border-rose-500 ring-1 ring-rose-500/70 z-20'
-                  : active && inRadarArea
-                    ? 'border-blue-400/85 ring-1 ring-blue-400/60 z-10'
-                    : char.isArrested
-                      ? 'border-2 border-slate-400/90'
-                      : isExonerated
-                        ? 'border-dashed border-sky-500/60'
-                        : isDead
-                          ? isSecretService || char.unmaskedSpyIndex !== undefined
-                            ? 'border-[#b85d4b]/75'
-                            : 'border-rose-800/75'
-                          : 'border-[color:var(--neo-card-edge)]'
-      }`}
+      data-tv-suspense-spotlight={isSuspenseSpotlight ? "true" : undefined}
+      data-tv-suspense-dimmed={isSuspenseDimmed ? "true" : undefined}
+      className={`tv-board-cell relative w-full h-full rounded-neo-control overflow-hidden border transition-colors duration-150 motion-reduce:transition-none flex flex-col select-none ${frameClass}`}
     >
       {/* 1. Зона портрета (flex-1 min-h-0): лицо всегда хорошо видно и не перекрывается нижней плашкой имени */}
-      <div className="relative flex-1 min-h-0 w-full overflow-hidden bg-zinc-950">
+      <div className="relative flex-1 min-h-0 w-full overflow-hidden">
+        {/* Тонкий стеклянный блик на верхней кромке карточки (SSOT с CharacterCard) */}
+        <div className="absolute inset-x-0 top-0 h-1/4 bg-gradient-to-b from-white/[0.1] to-transparent pointer-events-none z-base" />
+
         {/* Луч прожектора на подозреваемом во время паузы саспенса */}
         {isSuspenseSpotlight && (
           <div
             aria-hidden="true"
             data-testid="tv-spotlight-beam"
             className="absolute inset-0 pointer-events-none z-20"
-            style={{
-              background:
-                resolvedSuspenseOutcome === 'killed'
-                  ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(225,29,72,0.24) 48%, transparent 82%)'
-                  : resolvedSuspenseOutcome === 'caught'
-                    ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(148,163,184,0.24) 48%, transparent 82%)'
-                    : resolvedSuspenseOutcome === 'exposed'
-                      ? 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(184,93,75,0.28) 48%, transparent 82%)'
-                      : 'radial-gradient(ellipse 90% 75% at 50% 10%, rgba(255,255,255,0.34) 0%, rgba(56,189,248,0.24) 48%, transparent 82%)',
-            }}
+            style={{ background: getTvSuspenseBeamBackground(resolvedSuspenseOutcome) }}
           />
         )}
 
@@ -164,8 +169,8 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             <img
               src={portraitUrl}
               alt={char.name}
-              className={`w-full h-full object-cover object-top ${
-                isDead ? 'grayscale brightness-50 opacity-75' : 'opacity-95'
+              className={`w-full h-full object-cover object-top transition-[filter,opacity] duration-700 ease-out motion-reduce:transition-none ${
+                isDead ? "grayscale contrast-110 brightness-50 opacity-80" : "opacity-95"
               }`}
               onError={() => setImgError(true)}
               decoding="async"
@@ -175,7 +180,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
               {renderSilhouette(char.id)}
             </div>
           )}
-          {isDead && !char.isArrested && (
+          {isDead && !isArrested && (
             <div aria-hidden="true" className="absolute inset-0 bg-rose-950/35" />
           )}
         </div>
@@ -185,23 +190,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         {/* Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) — строго поверх решётки */}
         <div className="absolute top-0 inset-x-0 flex items-center justify-between p-0.5 sm:p-1 z-30 w-full pointer-events-none">
           <span
-            className={`text-[11px] leading-none sm:text-xs font-mono font-bold px-1 py-0.5 rounded ${
-              char.isArrested && !(isDead && (isSecretService || char.unmaskedSpyIndex !== undefined))
-                ? 'bg-background-main/90 text-slate-100 border border-slate-400/45'
-                : isDead
-                  ? isSecretService || char.unmaskedSpyIndex !== undefined
-                    ? 'bg-zinc-950/90 text-[#e6b8ae] border border-[#b85d4b]/45 line-through'
-                    : 'bg-zinc-950/90 text-zinc-500 line-through'
-                  : isExonerated
-                    ? 'bg-sky-950/90 text-sky-300 border border-sky-500/35'
-                    : 'bg-black/80 text-zinc-200 border border-white/10'
-            }`}
+            className={`text-[11px] leading-none sm:text-xs font-mono font-bold px-1 py-0.5 rounded ${getCardNumberClass(visual, { pill: true })}`}
           >
-            #{char.id.replace('c', '').padStart(2, '0')}
+            #{char.id.replace("c", "").padStart(2, "0")}
           </span>
 
           <div className="flex items-center gap-0.5">
-            {isTargetVictim && active && (
+            {visual.isTargetVictim && (
               <span className="p-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-rose-400">
                 <Icons.Crosshair />
               </span>
@@ -219,170 +214,45 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           </div>
         </div>
 
-        {/* Облегающая лента-штамп досье (ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН) */}
-        <AnimatePresence>
-          {isSuspenseSpotlight && suspenseStampText && (
-            resolvedSuspenseOutcome === 'caught' ? (
-              <div key={`tv_climax_${char.id}_${suspenseStampText}`} className="neo-arrest-gate neo-arrest-gate--animate z-30">
-                <div className="neo-arrest-bars" aria-hidden="true" />
-                <div className="neo-arrest-flash" aria-hidden="true" />
-                <div
-                  data-testid="tv-climax-stamp"
-                  className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested"
-                >
-                  <span className="neo-stamp-band-text">{suspenseStampText}</span>
-                </div>
-              </div>
-            ) : (
-              <React.Fragment key={`tv_climax_${char.id}_${suspenseStampText}`}>
-                {resolvedSuspenseOutcome === 'alibi' && (
-                  <div className="neo-fx-alibi-scan z-20" aria-hidden="true" />
-                )}
-                {resolvedSuspenseOutcome === 'exposed' && (
-                  <div className="neo-fx-exposed-frame z-20" aria-hidden="true">
-                    <span /><span /><span /><span />
-                  </div>
-                )}
-                {resolvedSuspenseOutcome === 'killed' && (
-                  <>
-                    <div className="neo-fx-killed-shadow z-20" aria-hidden="true" />
-                    <div className="neo-fx-killed-glint z-20" aria-hidden="true" />
-                  </>
-                )}
-                <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0 z-30">
-                  <motion.div
-                    data-testid="tv-climax-stamp"
-                    initial={{ opacity: 0, scale: 1.08, y: '-50%', rotate: -6 }}
-                    animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                    exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                    transition={STAMP_SPRING}
-                    className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
-                      resolvedSuspenseOutcome === 'killed'
-                        ? 'neo-stamp-band--dead'
-                        : resolvedSuspenseOutcome === 'exposed'
-                          ? 'neo-stamp-band--exposed'
-                          : 'neo-stamp-band--alibi'
-                    }`}
-                  >
-                    <span className="neo-stamp-band-text">{suspenseStampText}</span>
-                  </motion.div>
-                </div>
-              </React.Fragment>
-            )
-          )}
-
-          {isDead && !(isSuspenseSpotlight && suspenseStampText) && (
-            char.isArrested && !(isSecretService || char.unmaskedSpyIndex !== undefined) ? (
-              <div key={`tv_dead_arrest_${char.id}`} className="neo-arrest-gate neo-arrest-gate--animate">
-                <div className="neo-arrest-bars" aria-hidden="true" />
-                <div className="neo-arrest-flash" aria-hidden="true" />
-                <div
-                  data-testid="tv-eliminated-stamp"
-                  className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested"
-                >
-                  <span className="neo-stamp-band-text">{g.arrested}</span>
-                </div>
-              </div>
-            ) : (
-              <React.Fragment key={`tv_dead_${char.id}`}>
-                {isSecretService || char.unmaskedSpyIndex !== undefined ? (
-                  <div className="neo-fx-exposed-frame" aria-hidden="true">
-                    <span /><span /><span /><span />
-                  </div>
-                ) : (
-                  <>
-                    <div className="neo-fx-killed-shadow" aria-hidden="true" />
-                    <div className="neo-fx-killed-glint" aria-hidden="true" />
-                  </>
-                )}
-                <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
-                  <motion.div
-                    data-testid="tv-eliminated-stamp"
-                    initial={{ opacity: 0, scale: 1.08, y: '-50%', rotate: -6 }}
-                    animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                    exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                    transition={STAMP_FADE}
-                    className={`neo-stamp-band neo-stamp-band--large -left-[9%] -right-[9%] w-[118%] -rotate-6 ${
-                      isSecretService || char.unmaskedSpyIndex !== undefined
-                        ? 'neo-stamp-band--exposed'
-                        : 'neo-stamp-band--dead'
-                    }`}
-                  >
-                    <span className="neo-stamp-band-text">
-                      {spyMeta && (
-                        <span className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || 'bg-[#b85d4b]'}`} />
-                      )}
-                      <span>
-                        {isSecretService || char.unmaskedSpyIndex !== undefined
-                          ? <>{g.exposed}{spyMeta?.name && <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>}</>
-                          : isManiacMode(mode)
-                            ? g.victim
-                            : g.out}
-                      </span>
-                    </span>
-                  </motion.div>
-                </div>
-              </React.Fragment>
-            )
-          )}
-
-          {isExonerated && !(isSuspenseSpotlight && suspenseStampText) && (
-            <React.Fragment key={`tv_alibi_${char.id}`}>
-              <div className="neo-fx-alibi-scan" aria-hidden="true" />
-              <div className="neo-stamp-band-zone neo-stamp-band-zone--large inset-0">
-                <motion.div
-                  initial={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                  animate={{ opacity: 1, scale: 1, y: '-50%', rotate: -6 }}
-                  exit={{ opacity: 0, scale: 0.95, y: '-50%', rotate: -6 }}
-                  transition={STAMP_FADE}
-                  className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi -left-[9%] -right-[9%] w-[118%] -rotate-6"
-                >
-                  <span className="neo-stamp-band-text">{g.alibi}</span>
-                  <span className="neo-stamp-band-sub">{g.confirmed}</span>
-                </motion.div>
-              </div>
-            </React.Fragment>
-          )}
-
-          {char.isArrested && !isDead && !(isSuspenseSpotlight && suspenseStampText) && (
-            <div key={`tv_arrest_${char.id}`} className="neo-arrest-gate neo-arrest-gate--animate">
-              <div className="neo-arrest-bars" aria-hidden="true" />
-              <div className="neo-arrest-flash" aria-hidden="true" />
-              <div className="neo-arrest-stamp neo-arrest-stamp--large neo-stamp-band--arrested">
-                <span className="neo-stamp-band-text">{g.arrested}</span>
-              </div>
-            </div>
-          )}
-        </AnimatePresence>
+        {/* Облегающая лента-штамп досье (SSOT CharacterStamps: ЖЕРТВА / ВЫБЫЛ, РАСКРЫТ, АЛИБИ, АРЕСТОВАН, ИСКЛЮЧЁН) */}
+        <CharacterStamps
+          isDead={isDead}
+          isExonerated={isExonerated}
+          isArrested={isArrested}
+          characterId={char.id}
+          unmaskedSpyIndex={char.unmaskedSpyIndex}
+          isSecretService={isSecretService}
+          size="large"
+          deadLabel={isManiacMode(mode) ? g.victim : g.out}
+          showSpyName={true}
+          zoneClassName="inset-0"
+          deadStampTestId="tv-eliminated-stamp"
+          overrideStamp={suspenseOverrideStamp}
+        />
 
         {char.isRobbed && active && (
-          <span className="absolute top-1 right-1 z-20 rounded-neo-badge bg-background-main px-1 text-[11px] font-display text-zinc-100">{g.robbedCaps}</span>
+          <span className="absolute top-1 right-1 z-20 rounded-neo-badge bg-background-main px-1 text-[11px] font-display text-zinc-100">
+            {g.robbedCaps}
+          </span>
         )}
 
         {/* Индикатор монеты в правом нижнем углу портрета (не перекрывает имя) */}
         {hasCoin && !isDead && (
-          <div
-            data-testid="tv-coin-indicator"
-            title={g.goldCoin}
-            className="absolute bottom-1 right-1 z-20 pointer-events-none flex items-center justify-center"
-          >
-            <svg
-              viewBox="0 0 24 24"
-              className="w-4 h-4 sm:w-5 sm:h-5"
-              fill="none"
-            >
-              <circle cx="12" cy="12" r="9" fill="var(--neo-coin-fill)" stroke="var(--neo-coin-stroke)" strokeWidth="1.5" />
-              <path d="M12 7v10M15 9.5a3 3 0 0 0-6 0c0 3 6 2 6 5a3 3 0 0 1-6 0" stroke="var(--neo-coin-glyph)" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round" />
-            </svg>
-          </div>
+          <CoinIndicator
+            testId="tv-coin-indicator"
+            className="absolute bottom-1 right-1 z-20"
+            iconClassName="w-4 h-4 sm:w-5 sm:h-5"
+          />
         )}
       </div>
 
-      {/* 2. Компактная нижняя плашка имени (shrink-0, строго под портретом без перекрытия лица) */}
-      <div className="shrink-0 w-full bg-[#090B10] border-t border-white/10 px-1 py-0.5 sm:py-1 flex items-center justify-center pointer-events-none z-10">
+      {/* 2. Компактная нижняя плашка имени (SSOT-фон и цвет статуса с CharacterCard) */}
+      <div
+        className={`shrink-0 w-full ${CARD_NAME_PLATE_BG_CLASS} border-t border-white/10 px-1 py-0.5 sm:py-1 flex items-center justify-center pointer-events-none z-10`}
+      >
         <span
           title={char.name}
-          className="block w-full font-bold text-zinc-100 uppercase tracking-tight whitespace-normal text-center leading-[1.08] text-[11px] xl:text-xs 2xl:text-sm font-sans [overflow-wrap:anywhere]"
+          className={`block w-full font-bold uppercase tracking-tight whitespace-normal text-center leading-[1.08] text-[11px] xl:text-xs 2xl:text-sm font-sans [overflow-wrap:anywhere] ${getCardNameTextClass(visual)}`}
         >
           {char.name}
         </span>

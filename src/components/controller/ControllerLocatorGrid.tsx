@@ -1,9 +1,18 @@
 import { useTranslation } from "../../i18n/context";
-import React from 'react';
+import React, { useMemo } from 'react';
 import type { Character, GameState } from '../../types/game';
 import { isActiveCharacter } from '../../constants/gameMeta';
 import { hapticSelection, hapticError } from '../../utils/haptics';
 import { CharacterCard } from '../CharacterCard';
+import {
+  ExcludedCharacters,
+  LOCATOR_DEFAULT_CELL_CLASS,
+  getExcludedCharacterIds,
+  getLocatorCenterBorderClass,
+  getMyCharacterViewfinderColorVar,
+  getNeighborHighlightRingClass,
+  isCharacterTargetVictim,
+} from '../character';
 import { ShiftTrailCell } from '../board/ShiftTrailCell';
 import { ControllerIcons as Icons } from './controllerIcons';
 import type { LocatorCell } from './useControllerTargetsAndActions';
@@ -52,6 +61,13 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
   onFlashErrorTarget,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
+  const mode = gameState?.mode || 'MANIAC_VS_OPERATIVE';
+  const excludedIds = useMemo(
+    () => getExcludedCharacterIds(gameState),
+    [gameState?.mode, gameState?.duelAccusations, gameState?.accusedTargets]
+  );
+  const myRoleColor = isKiller ? 'red' : 'blue';
+  const activeSectorRoleColor = isKiller && !activeLocatorAnchorId ? 'red' : 'blue';
   const renderDossierStampOverlay = (char: Character) => {
     const status = marks[char.id];
     if (status === 'CLEARED' && isActiveCharacter(char) && !char.isExonerated) {
@@ -154,6 +170,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
             <span className="text-xs text-zinc-400 font-mono">{g.noAvailableTargets}</span>
           </div>
         ) : (
+          <ExcludedCharacters.Provider value={excludedIds}>
           <div data-testid="controller-locator" data-duel={isDuel || undefined} className={`controller-locator-grid grid w-full aspect-square gap-1 sm:gap-2 ${isDuel ? 'grid-cols-5 grid-rows-5' : 'grid-cols-3 grid-rows-3'}`}>
             {locatorGrid.map((cell, idx) => {
               if (cell.isOutOfBounds) {
@@ -181,8 +198,11 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
               const isSelfCenter = isCenter && char.id === mySecretId;
               const centerToneThreat = isSelfCenter && isKiller;
               const viewfinderStyle = isCenter
-                ? ({ '--neo-vf-color': centerToneThreat ? 'var(--neo-viewfinder-threat)' : 'var(--neo-viewfinder-law)' } as React.CSSProperties)
+                ? ({ '--neo-vf-color': getMyCharacterViewfinderColorVar(centerToneThreat ? 'red' : 'blue') } as React.CSSProperties)
                 : undefined;
+              const cellNeighborRole = !isDuel && !isCenter && active ? activeSectorRoleColor : null;
+              const isTargetVictim = isCharacterTargetVictim(char.id, mode, gameState.victimList);
+              const isRadarCenter = Boolean(gameState.interrogationRadar?.targetId === char.id);
 
               return (
                 <div
@@ -199,10 +219,8 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                     isSelected
                       ? `${targetBorderClass} z-10 cursor-pointer`
                       : isCenter
-                        ? centerToneThreat
-                          ? 'border-rose-500/45 bg-rose-950/20 shadow-[0_0_12px_rgba(225,29,72,0.22)] hover:border-rose-400/70 cursor-pointer active:scale-95'
-                          : 'border-blue-500/45 bg-blue-950/20 shadow-[0_0_12px_rgba(37,99,235,0.22)] hover:border-blue-400/70 cursor-pointer active:scale-95'
-                        : 'border-white/12 border-t-white/25 bg-background-surface/85 shadow-neo-card hover:border-zinc-400 cursor-pointer active:scale-95'
+                        ? getLocatorCenterBorderClass(centerToneThreat)
+                        : LOCATOR_DEFAULT_CELL_CLASS
                   }`}
                 >
                   {isCenter && (
@@ -223,12 +241,17 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
                   )}
                   <div className={`w-full h-full ${isDuel ? 'rounded-neo-card-compact' : 'rounded-neo-card'} overflow-hidden bg-background-card relative`}>
                     <CharacterCard
-                      mode={gameState?.mode || 'MANIAC_VS_OPERATIVE'}
+                      mode={mode}
                       character={char}
                       isSelected={isSelected}
+                      neighborRole={cellNeighborRole}
+                      neighborHighlightColor={getNeighborHighlightRingClass(cellNeighborRole)}
                       isUniformedOfficer={Boolean(gameState.uniformedOfficers?.includes(char.id))}
+                      isTargetVictim={isTargetVictim}
+                      isRadarCenter={isRadarCenter}
                       isError={char.id === errorTargetId}
                       isPVP={true}
+                      myRoleColor={myRoleColor}
                       stampSize={isDuel ? 'compact' : 'large'}
                       onClick={() => {
                         if (activeAIThinking || (char.id === mySecretId && !allowSelfTarget)) return;
@@ -279,6 +302,7 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
               );
             })}
           </div>
+          </ExcludedCharacters.Provider>
         )}
       </div>
     </div>

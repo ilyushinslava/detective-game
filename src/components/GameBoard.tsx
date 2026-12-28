@@ -3,6 +3,7 @@ import { motion, LayoutGroup } from "framer-motion";
 import type { Character, LastShift, GameModeType } from "../types/game";
 import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
+import { getNeighborHighlightRingClass } from "./character";
 import { isOppositeShift, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
@@ -464,13 +465,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       character={alibiIds && alibiIds.includes(character.id) ? { ...character, isExonerated: true } : character}
                       isSelected={isSelected}
                       neighborRole={neighborRole}
-                      neighborHighlightColor={
-                        neighborRole === "red"
-                          ? "border-rose-500 ring-2 ring-rose-500/85"
-                          : neighborRole === "blue"
-                            ? "border-blue-500 ring-2 ring-blue-500/85"
-                            : null
-                      }
+                      neighborHighlightColor={getNeighborHighlightRingClass(neighborRole)}
                       isUniformedOfficer={uniformedOfficerSet.has(character.id)}
                       patrolTransition={cellPatrolTransition}
                       isHandPreview={isHandPreview}

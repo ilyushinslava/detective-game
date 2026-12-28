@@ -3,6 +3,9 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, cleanup } from "@testing-library/react";
 import { CharacterCard, areCharacterCardPropsEqual } from "../CharacterCard";
 import { TvCell } from "../tv/TvCell";
+import { CARD_NAME_PLATE_BG_CLASS } from "../character";
+import { MobileControllerView } from "../controller/MobileControllerView";
+import { createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
 import { characterHasCoin } from "../../constants/gameMeta";
 import type { Character } from "../../types/game";
 
@@ -200,5 +203,82 @@ describe("CharacterCard: Визуальные слои границы и эле�
     expect(largeBand.className).toContain("neo-stamp-band--large");
     expect(largeBand.textContent).toContain("АЛИБИ");
     expect(largeBand.textContent).toContain("ПОДТВЕРЖДЕНО");
+  });
+
+  it("8. SSOT: TvCell использует те же классы рамок статусов и общий фон плашки имени, что и CharacterCard", () => {
+    const targetChar: Character = { ...mockCharacter, isAlive: true };
+    const { container: cardContainer } = render(
+      <CharacterCard
+        mode="MANIAC_VS_OPERATIVE"
+        character={targetChar}
+        isSelected={false}
+        isTargetVictim={true}
+        onClick={vi.fn()}
+      />
+    );
+    const { container: tvContainer } = render(
+      <TvCell
+        char={targetChar}
+        index={0}
+        row={0}
+        col={0}
+        boardSize={5}
+        isLineActive={false}
+        inRadarCenter={false}
+        inRadarArea={false}
+        isTargetVictim={true}
+        isUniformedOfficer={false}
+        mode="MANIAC_VS_OPERATIVE"
+        shiftTrail={null}
+      />
+    );
+
+    const cardRoot = cardContainer.firstElementChild as HTMLElement;
+    const tvRoot = tvContainer.firstElementChild as HTMLElement;
+    expect(cardRoot.className).toContain("border-rose-600");
+    expect(tvRoot.className).toContain("border-rose-600");
+    expect(cardContainer.innerHTML).toContain(CARD_NAME_PLATE_BG_CLASS);
+    expect(tvContainer.innerHTML).toContain(CARD_NAME_PLATE_BG_CLASS);
+    expect(tvContainer.innerHTML).not.toContain("bg-[#090B10]");
+  });
+
+  it("9. SSOT: мобильный пульт отображает цель, подсветку зоны 3x3 и официальные статусы на локаторе и экране ожидания", () => {
+    const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");
+    const killerNeighbors = getAdjacentCharacters(state.board, state.killerSecretId!);
+    expect(killerNeighbors.length).toBeGreaterThanOrEqual(3);
+
+    const targetNeighbor = killerNeighbors[0];
+    const alibiNeighbor = killerNeighbors[1];
+    const deadNeighbor = killerNeighbors[2];
+    state.victimList = [targetNeighbor.id];
+    alibiNeighbor.isExonerated = true;
+    deadNeighbor.isAlive = false;
+    state.currentTurn = "KILLER";
+
+    const { container, rerender } = render(
+      <MobileControllerView
+        gameState={state}
+        playerRole="KILLER"
+        onDispatchAction={vi.fn()}
+      />
+    );
+
+    expect(container.querySelectorAll('[data-testid="neighbor-highlight"]').length).toBeGreaterThan(0);
+    expect(container.textContent).toContain("АЛИБИ");
+    expect(container.textContent).toContain("УБИТ");
+    const targetCardBtn = container.querySelector(`[aria-label="${targetNeighbor.name}"]`) as HTMLElement;
+    expect(targetCardBtn).not.toBeNull();
+    expect(targetCardBtn.className).toContain("border-rose-600");
+
+    // Переключаем ход на DETECTIVE -> экран ожидания Киллера со списком соседей
+    rerender(
+      <MobileControllerView
+        gameState={{ ...state, currentTurn: "DETECTIVE" }}
+        playerRole="KILLER"
+        onDispatchAction={vi.fn()}
+      />
+    );
+    expect(container.querySelector('[data-testid="controller-waiting"]')).not.toBeNull();
+    expect(container.textContent).toContain("АЛИБИ");
   });
 });

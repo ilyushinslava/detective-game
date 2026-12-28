@@ -1,6 +1,12 @@
 import { useTranslation } from "../../i18n/context";
 import React, { useState, useMemo } from 'react';
-import type { Character } from '../../types/game';
+import type { Character, GameModeType } from '../../types/game';
+import {
+  getCardNameTextClass,
+  getOfficialStatusBadge,
+  isCharacterTargetVictim,
+  resolveCardVisualState,
+} from '../character';
 import { useDetectiveNotebook, type CharacterNoteStatus } from '../../hooks/useDetectiveNotebook';
 import { Button } from '../ui/Button';
 import { Textarea } from '../ui/Input';
@@ -14,6 +20,9 @@ export interface DetectiveNotebookModalProps {
   isOpen: boolean;
   onClose: () => void;
   characters: Character[];
+  mode?: GameModeType;
+  victimList?: string[];
+  uniformedOfficers?: string[];
   marks?: Record<string, CharacterNoteStatus>;
   notes?: string;
   sessionKey?: string;
@@ -57,6 +66,9 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
   isOpen,
   onClose,
   characters,
+  mode = 'MANIAC_VS_OPERATIVE',
+  victimList,
+  uniformedOfficers,
   marks,
   notes,
   sessionKey,
@@ -244,6 +256,15 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                   const mark = activeMarks[char.id] || 'NEUTRAL';
                   const isCleared = mark === 'CLEARED';
                   const isSuspect = mark === 'SUSPECT';
+                  const isTargetVictim = isCharacterTargetVictim(char.id, mode, victimList);
+                  const isUniformedOfficer = Boolean(uniformedOfficers?.includes(char.id));
+                  const visual = resolveCardVisualState(char, mode, { isTargetVictim });
+                  const officialBadge = getOfficialStatusBadge(visual, {
+                    exposed: g.exposed,
+                    arrested: g.arrested,
+                    killed: g.killed,
+                    alibi: g.alibi,
+                  });
 
                   const imgAsset =
                     characterImages?.[`./assets/characters/${char.id}.webp`]?.default ||
@@ -259,7 +280,11 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                           ? 'neo-dossier-folder--law'
                           : isSuspect
                             ? 'neo-dossier-folder--threat'
-                            : 'hover:border-white/25'
+                            : visual.status === 'killed' || visual.status === 'exposed' || visual.status === 'target'
+                              ? 'neo-dossier-folder--threat'
+                              : visual.status === 'alibi'
+                                ? 'neo-dossier-folder--law'
+                                : 'hover:border-white/25'
                       }`}
                     >
                       <div className="flex items-center gap-2.5 min-w-0 flex-1">
@@ -271,7 +296,11 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                               loading="lazy"
                               decoding="async"
                               className={`w-full h-full object-cover ${
-                                isCleared ? 'grayscale opacity-60' : ''
+                                visual.isDead
+                                  ? 'grayscale brightness-50 opacity-75'
+                                  : isCleared
+                                    ? 'grayscale opacity-60'
+                                    : ''
                               }`}
                             />
                           </div>
@@ -282,18 +311,33 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                         )}
                         <span
                           className={`text-xs font-bold leading-tight ${
-                            isCleared
-                              ? 'text-blue-200 line-through'
-                              : isSuspect
-                                ? 'text-rose-200'
-                                : 'text-zinc-200'
+                            visual.status !== 'active'
+                              ? getCardNameTextClass(visual)
+                              : isCleared
+                                ? 'text-blue-200 line-through'
+                                : isSuspect
+                                  ? 'text-rose-200'
+                                  : 'text-zinc-200'
                           }`}
                         >
                           {char.name}
                         </span>
                       </div>
 
-                      <div className="shrink-0 ml-2">
+                      <div className="shrink-0 ml-2 flex items-center gap-1">
+                        {isUniformedOfficer && visual.active && (
+                          <span className="px-1.5 py-0.5 rounded bg-blue-950/90 border border-blue-500/60 text-[11px] font-bold uppercase text-blue-300">
+                            {g.patrol}
+                          </span>
+                        )}
+                        {officialBadge && (
+                          <span
+                            data-stamp-variant={officialBadge.variant}
+                            className={`px-1.5 py-0.5 rounded-lg border text-[11px] font-bold uppercase ${officialBadge.className}`}
+                          >
+                            {officialBadge.label}
+                          </span>
+                        )}
                         {isCleared && (
                           <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-lg bg-blue-900/60 border border-blue-500/50 text-[11px] font-bold text-blue-200">
                             <Icons.Check />
@@ -306,7 +350,7 @@ export const DetectiveNotebookModal: React.FC<DetectiveNotebookModalProps> = ({
                             {g.suspect}
                           </span>
                         )}
-                        {!isCleared && !isSuspect && (
+                        {!isCleared && !isSuspect && !officialBadge && (
                           <span className="px-2 py-0.5 rounded-lg bg-background-main/85 text-[11px] font-medium text-zinc-400 border border-white/10">
                             {g.unmarked}
                           </span>

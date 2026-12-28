@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-28**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Единый SSOT карточек и статусов для ТВ и пульта (`feat/tv-controller-card-ssot`)
+
+Вынесен единый источник истины `src/components/character/cardVisuals.ts` и токен `--neo-card-name-plate-bg` в `src/styles/neo-noir.css`. `CharacterCard`, `GameBoard`, `TvCell`, `TvBoardView`, `ControllerLocatorGrid`, `ControllerWaitingView`, `DetectiveNotebookModal`, `ControllerActionsAndConfirm` и `useControllerTargetsAndActions` переведены на общие рамки статусов (`АЛИБИ`, `АРЕСТОВАН`, `РАСКРЫТ`, `УБИТ`, цель, подсветка зоны 3×3), общий фон плашки имени и единый движок штампов `CharacterStamps` (с `prefers-reduced-motion` и `ExcludedCharacters` для дуэли). Проверены 5 профильных наборов Vitest, обе проверки TypeScript и production-сборка. Следующий шаг — ревью и публикация ветки `feat/tv-controller-card-ssot`.
+
 ## Контакты оператора (`chore/legal-contacts`)
 
 В игре и на страницах конфиденциальности и удаления аккаунта на RU/EN указаны ilyush_in и sambody003@mail.ru. Профиль и статистика хранятся до удаления аккаунта пользователем, логи — до 30 дней, резервные копии — до 14 дней. Срок обработки запросов отдельно не задан. Прошли 2 теста LegalModal, обе проверки TypeScript и сборка. Следующий шаг — ревью ветки.

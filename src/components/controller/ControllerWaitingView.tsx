@@ -4,6 +4,14 @@ import React from "react";
 import { motion, useReducedMotion } from "framer-motion";
 import type { GameState, Character } from "../../types/game";
 import { CharacterCard } from "../CharacterCard";
+import {
+  CoinIndicator,
+  getCardNameTextClass,
+  getCompactStatusRowClass,
+  getOfficialStatusBadge,
+  isCharacterTargetVictim,
+  resolveCardVisualState,
+} from "../character";
 import { ThinkingBanner } from "../ui/ThinkingBanner";
 import { OnboardingTooltip } from "../ui/OnboardingTooltip";
 import { getOnboardingTipCopy, useOnboardingTip } from "../../utils/onboardingTips";
@@ -239,6 +247,10 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                       mode={gameState?.mode || "MANIAC_VS_OPERATIVE"}
                       character={myCharacter}
                       isSelected={false}
+                      isUniformedOfficer={Boolean(gameState.uniformedOfficers?.includes(myCharacter.id))}
+                      isTargetVictim={isCharacterTargetVictim(myCharacter.id, gameState?.mode || "MANIAC_VS_OPERATIVE", gameState.victimList)}
+                      isRadarCenter={Boolean(gameState.interrogationRadar?.targetId === myCharacter.id)}
+                      myRoleColor={isKiller ? "red" : "blue"}
                       isPVP={true}
                       onClick={() => {}}
                     />
@@ -307,6 +319,17 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
               </div>
               <div className="neo-dossier-perforation pt-2 grid grid-cols-2 overflow-y-auto overscroll-contain custom-scrollbar gap-1.5">
                 {neighbors.map((c) => {
+                  const mode = gameState?.mode || "MANIAC_VS_OPERATIVE";
+                  const isTargetVictim = isCharacterTargetVictim(c.id, mode, gameState.victimList);
+                  const isUniformedOfficer = Boolean(gameState.uniformedOfficers?.includes(c.id));
+                  const isRadarCenter = Boolean(gameState.interrogationRadar?.targetId === c.id);
+                  const visual = resolveCardVisualState(c, mode, { isTargetVictim });
+                  const officialBadge = getOfficialStatusBadge(visual, {
+                    exposed: g.exposed,
+                    arrested: g.arrested,
+                    killed: g.killed,
+                    alibi: g.alibi,
+                  });
                   const stamp = marks?.[c.id] || "NEUTRAL";
                   const nextStamp = stamp === "CLEARED" ? "NEUTRAL" : "CLEARED";
                   return (
@@ -319,17 +342,68 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
                         setMark(c.id, nextStamp);
                       }}
                       title={stamp === "CLEARED" ? g.removePersonalAlibi : g.markPersonalAlibi}
-                      className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-neo-control border text-xs font-mono transition-colors cursor-pointer active:scale-[0.97] touch-manipulation text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
-                        stamp === "CLEARED"
-                          ? "bg-blue-600/20 border-blue-600 border-dashed text-blue-100"
-                          : "bg-zinc-900/90 border-white/15 text-zinc-200 hover:border-white/25"
-                      }`}
+                      className={`inline-flex items-center gap-1.5 min-h-[44px] w-full px-2.5 py-1.5 rounded-neo-control border text-xs font-mono transition-colors cursor-pointer active:scale-[0.97] touch-manipulation text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${getCompactStatusRowClass(visual, stamp)}`}
                     >
                       <span className="text-blue-400 font-bold shrink-0">#{c.id.replace("c", "").padStart(2, "0")}</span>
-                      <span className="font-sans font-semibold text-zinc-100 whitespace-normal break-words leading-tight flex-1 min-w-0">{c.name}</span>
-                      {stamp === "CLEARED" && (
-                        <span className="px-1 py-[1px] rounded bg-blue-600 text-white text-[11px] font-bold uppercase shrink-0">{g.alibi}</span>
-                      )}
+                      <span className={`font-sans font-semibold whitespace-normal break-words leading-tight flex-1 min-w-0 ${getCardNameTextClass(visual)}`}>{c.name}</span>
+                      <span className="inline-flex items-center gap-1 shrink-0">
+                        {visual.hasCoin && !visual.isDead && (
+                          <CoinIndicator iconClassName="w-3.5 h-3.5" />
+                        )}
+                        {visual.isTargetVictim && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            className="w-3 h-3 text-rose-500 shrink-0"
+                            aria-hidden="true"
+                          >
+                            <circle cx="12" cy="12" r="10" />
+                            <line x1="22" y1="12" x2="18" y2="12" />
+                            <line x1="6" y1="12" x2="2" y2="12" />
+                            <line x1="12" y1="6" x2="12" y2="2" />
+                            <line x1="12" y1="22" x2="12" y2="18" />
+                          </svg>
+                        )}
+                        {isUniformedOfficer && visual.active && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2"
+                            className="w-3 h-3 text-blue-400 shrink-0"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+                            <path d="M8 11l4 3 4-3" />
+                          </svg>
+                        )}
+                        {isRadarCenter && visual.active && (
+                          <svg
+                            viewBox="0 0 24 24"
+                            fill="none"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            className="w-3 h-3 text-blue-400 shrink-0"
+                            aria-hidden="true"
+                          >
+                            <path d="M12 20v-8" />
+                            <path d="M8 12a4 4 0 0 1 8 0" />
+                            <path d="M4 12a8 8 0 0 1 16 0" />
+                          </svg>
+                        )}
+                        {officialBadge ? (
+                          <span
+                            data-stamp-variant={officialBadge.variant}
+                            className={`px-1 py-[1px] rounded border text-[11px] font-bold uppercase shrink-0 ${officialBadge.className}`}
+                          >
+                            {officialBadge.label}
+                          </span>
+                        ) : stamp === "CLEARED" ? (
+                          <span className="px-1 py-[1px] rounded bg-blue-600 text-white text-[11px] font-bold uppercase shrink-0">{g.alibi}</span>
+                        ) : null}
+                      </span>
                     </button>
                   );
                 })}
@@ -343,6 +417,9 @@ export const ControllerWaitingView: React.FC<ControllerWaitingViewProps> = ({
         isOpen={isNotebookOpen}
         onClose={() => setIsNotebookOpen(false)}
         characters={currentMatchCharacters}
+        mode={gameState.mode}
+        victimList={gameState.victimList}
+        uniformedOfficers={gameState.uniformedOfficers}
         marks={marks}
         notes={notes}
         onCycleMark={cycleMark}

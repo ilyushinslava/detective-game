@@ -2,11 +2,9 @@ import React, { useEffect, useState } from "react";
 import type { UserProfile } from "../../types/profile";
 import { Icons } from "../ui/Icons";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
-import { ALL_CHARACTERS } from "../../constants/characters";
 import { DEFAULT_BET } from "../../constants/gameRules";
 import { useAuthSafe } from "../../contexts/AuthContext";
 import { useTranslation } from "../../i18n/context";
-import { getCharacterName } from "../../i18n/characterNames";
 import { formatPlural } from "../../i18n/plural";
 import { ru } from "../../i18n/ru";
 import { localizeGuestCallsign } from "../../utils/guestManager";
@@ -412,9 +410,7 @@ export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
 
             <div className="relative w-full max-w-[620px] h-full">
               {HERO_CARDS.map((card) => {
-                const char = ALL_CHARACTERS.find((c) => c.id === card.id) ?? { id: card.id, name: "" };
                 const portrait = getCharacterPortraitPath(card.id);
-                const fullName = getCharacterName(char, lang);
                 const isSuspect = card.accent === "suspect";
                 const isAlibi = card.accent === "alibi";
                 const isDim = card.accent === "dim";
@@ -436,7 +432,7 @@ export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
                       decoding="async"
                       className={`w-full h-full object-cover object-top ${isAlibi ? "brightness-90 saturate-75" : ""}`}
                     />
-                    <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/35" />
+                    <div className="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/35" />
 
                     {/* Номер карточки в левом верхнем углу */}
                     <span className="absolute top-2 left-2 px-1.5 py-0.5 rounded-md bg-black/65 border border-white/15 font-mono text-[11px] font-bold text-zinc-200 leading-none">
@@ -452,19 +448,12 @@ export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
 
                     {/* Аутентичный синий штамп АЛИБИ (строго #2563EB) */}
                     {isAlibi && (
-                      <div className="neo-stamp-band-zone bottom-[40px]">
+                      <div className="neo-stamp-band-zone bottom-[24px]">
                         <div className="neo-stamp-band neo-stamp-band--alibi">
                           <span className="neo-stamp-band-text">{g.alibi || "АЛИБИ"}</span>
                         </div>
                       </div>
                     )}
-
-                    {/* Плашка имени снизу */}
-                    <div className="absolute inset-x-0 bottom-0 px-2.5 py-2 bg-[var(--neo-card-name-plate-bg)] border-t border-white/10">
-                      <span className="block font-display font-bold text-xs xl:text-sm uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
-                        {fullName}
-                      </span>
-                    </div>
                   </div>
                 );
               })}

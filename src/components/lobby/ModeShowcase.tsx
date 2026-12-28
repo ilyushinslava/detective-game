@@ -1,9 +1,10 @@
-import { DailyCaseCard } from "./DailyCaseCard";
-import React from "react";
-import { BiometricSlider } from "../BiometricSlider";
+import React, { useEffect, useState } from "react";
 import { Icons } from "../ui/Icons";
-import { Card } from "../ui/Card";
 import { useTranslation } from "../../i18n/context";
+import { ru } from "../../i18n/ru";
+import { DEFAULT_BET } from "../../constants/gameRules";
+import { getCharacterPortraitPath } from "../../constants/characterImages";
+import { DAILY_BONUS, readDailyResult, utcDate } from "../../utils/dailyCase";
 
 export interface ModeShowcaseProps {
   title?: string;
@@ -29,15 +30,49 @@ export interface ModeShowcaseProps {
       quickPlay?: string;
       searching?: string;
       soloCases?: string;
+      soloCardDesc?: string;
       localDuel?: string;
+      localCardDesc?: string;
       tvMode?: string;
       onlineOps?: string;
+      networkTables?: string;
       rulebook?: string;
       rulebookDesc?: string;
       tutorial?: string;
       tutorialDesc?: string;
     };
   };
+}
+
+const MOBILE_HERO_CARDS = [
+  {
+    id: "c3",
+    num: "#03",
+    positionClass: "left-0 top-3 w-[78px] sm:w-[92px] aspect-[3/4]",
+    rotateClass: "-rotate-[9deg]",
+    zClass: "z-10",
+    accent: "alibi" as const,
+  },
+  {
+    id: "c2",
+    num: "#02",
+    positionClass: "right-0 top-3 w-[78px] sm:w-[92px] aspect-[3/4]",
+    rotateClass: "rotate-[9deg]",
+    zClass: "z-10",
+    accent: "dim" as const,
+  },
+  {
+    id: "c1",
+    num: "#01",
+    positionClass: "left-1/2 -translate-x-1/2 top-0 w-[88px] sm:w-[104px] aspect-[3/4]",
+    rotateClass: "rotate-0",
+    zClass: "z-20",
+    accent: "suspect" as const,
+  },
+];
+
+function todayDailyResult() {
+  return readDailyResult(utcDate());
 }
 
 export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
@@ -58,132 +93,277 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   t,
 }) => {
   const { t: i18n } = useTranslation();
-  const m = { ...i18n.menu, ...t?.menu };
-  const daily = onDailyCase && <DailyCaseCard onStart={onDailyCase} disabled={isCreating} />;
+  const m = { ...ru.menu, ...i18n?.menu, ...t?.menu };
+  const dailyText = i18n?.dailyCase ?? ru.dailyCase;
+  const g = i18n?.gameplay ?? ru.gameplay;
   const menuTitle = title || m.title;
   const tagline = m.tagline;
   const tvMobileDesc = m.tvMobileDesc;
 
-  return (
-      <main className="lobby-mobile-showcase lg:hidden flex-1 flex flex-col justify-between px-3.5 sm:px-5 pt-1.5 pb-2.5 overflow-hidden w-full select-none min-h-0 gap-2 sm:gap-3 [@media(min-height:621px)_and_(max-height:700px)]:gap-1.5 [@media(min-height:621px)_and_(max-height:700px)]:pb-1.5 h-compact:gap-1 h-compact:py-1">
-        <div className="lobby-mobile-hero relative flex-1 flex flex-col justify-center items-center py-1.5 sm:py-4 px-4 text-center select-none shrink-0 overflow-visible [@media(min-height:621px)_and_(max-height:700px)]:py-1 h-compact:py-0.5">
-          <h1 className="text-2xl xs:text-3xl sm:text-5xl font-display font-black tracking-tight uppercase text-zinc-100 leading-[1.08] py-0.5 max-w-[340px] xs:max-w-md sm:max-w-xl">
-            {menuTitle}
-          </h1>
+  const [dailyResult, setDailyResult] = useState(todayDailyResult);
+  useEffect(() => {
+    const refresh = () => setDailyResult(todayDailyResult());
+    window.addEventListener("focus", refresh);
+    window.addEventListener("storage", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      window.removeEventListener("storage", refresh);
+    };
+  }, []);
 
-          <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1 max-w-xs sm:max-w-md leading-snug h-compact:hidden">
-            {tagline}
-          </p>
+  return (
+    <main className="lobby-mobile-showcase lg:hidden flex-1 flex flex-col justify-between px-4 sm:px-6 pt-2 pb-3 overflow-hidden w-full max-w-lg mx-auto select-none min-h-0 gap-3 [@media(max-height:700px)]:gap-2 [@media(max-height:700px)]:pb-2 h-compact:gap-1.5 h-compact:py-1">
+      {/* Hero-зона: мини-веер из 3 карточек (без имён), заголовок и слоган */}
+      <div className="lobby-mobile-hero flex-1 min-h-0 flex flex-col justify-center items-center text-center select-none">
+        <div
+          aria-hidden="true"
+          className="relative w-[224px] sm:w-[264px] h-[120px] sm:h-[144px] mb-2.5 sm:mb-3.5 shrink-0 pointer-events-none [@media(max-height:680px)]:h-[96px] [@media(max-height:680px)]:mb-1.5 h-compact:hidden"
+        >
+          {MOBILE_HERO_CARDS.map((card) => {
+            const portrait = getCharacterPortraitPath(card.id);
+            const isSuspect = card.accent === "suspect";
+            const isAlibi = card.accent === "alibi";
+
+            return (
+              <div
+                key={card.id}
+                className={`absolute ${card.positionClass} ${card.rotateClass} ${card.zClass} rounded-neo-badge overflow-hidden bg-background-surface shadow-[0_14px_30px_rgba(0,0,0,0.8)] border ${
+                  isSuspect
+                    ? "border-rose-500/75 shadow-[0_14px_34px_rgba(0,0,0,0.85),0_0_20px_rgba(225,29,72,0.22)]"
+                    : isAlibi
+                      ? "border-blue-500/65"
+                      : "border-white/15 opacity-80"
+                }`}
+              >
+                <img
+                  src={portrait}
+                  alt=""
+                  decoding="async"
+                  className={`w-full h-full object-cover object-top ${isAlibi ? "brightness-90 saturate-75" : ""}`}
+                />
+                <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-transparent to-black/30" />
+
+                <span className="absolute top-1 left-1 px-1 py-0.5 rounded bg-black/65 border border-white/15 font-mono text-[10px] font-bold text-zinc-200 leading-none">
+                  {card.num}
+                </span>
+
+                {isSuspect && (
+                  <span className="absolute top-1 right-1 w-5 h-5 rounded-full bg-rose-950/85 border border-rose-500/60 flex items-center justify-center text-rose-400">
+                    <Icons.Target className="w-3 h-3" />
+                  </span>
+                )}
+
+                {isAlibi && (
+                  <div className="neo-stamp-band-zone bottom-[14px]">
+                    <div className="neo-stamp-band neo-stamp-band--alibi">
+                      <span className="neo-stamp-band-text">{g.alibi || "АЛИБИ"}</span>
+                    </div>
+                  </div>
+                )}
+              </div>
+            );
+          })}
         </div>
 
-        <div className="lobby-mobile-controls w-full flex flex-col gap-2.5 shrink-0 [@media(min-height:621px)_and_(max-height:700px)]:gap-2 h-compact:gap-1">
-          {/* Сетка 3-х режимов: 2 карточки сверху + 1 широкая карточка ТВ снизу */}
-          {daily}
-          <div className="lobby-mobile-modes grid grid-cols-2 gap-2 sm:gap-2.5 w-full h-compact:gap-y-1">
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onSelectSolo}
-              className="min-h-[84px] sm:min-h-[96px] p-3 sm:p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 h-compact:min-h-16 h-compact:p-2"
-            >
-              <Icons.User className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
-              <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors mt-2">
-                {m.soloCases}
-              </span>
-            </Card>
+        <h1 className="text-[28px] xs:text-3xl sm:text-4xl font-display font-black tracking-tight uppercase text-white leading-[1.02] max-w-[340px] sm:max-w-md drop-shadow-[0_4px_16px_rgba(0,0,0,0.65)]">
+          {menuTitle}
+        </h1>
 
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onSelectLocalDuel}
-              className="min-h-[84px] sm:min-h-[96px] p-3 sm:p-3.5 flex flex-col justify-between cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 h-compact:min-h-16 h-compact:p-2"
-            >
-              <Icons.Users className="w-5 h-5 text-blue-400 group-hover:text-blue-300 transition-colors shrink-0" />
-              <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors mt-2">
-                {m.localDuel}
-              </span>
-            </Card>
+        <p className="text-xs sm:text-sm font-sans text-zinc-300/90 tracking-wide mt-1.5 max-w-[300px] sm:max-w-md leading-snug h-compact:hidden">
+          {tagline}
+        </p>
+      </div>
 
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onOpenTvParty}
-              className="col-span-2 min-h-[76px] sm:min-h-[88px] p-3 sm:p-3.5 flex items-center justify-between cursor-pointer active:scale-[0.99] group text-left relative overflow-hidden focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 h-compact:min-h-14 h-compact:p-2"
+      {/* Нижняя интерактивная зона */}
+      <div className="lobby-mobile-controls w-full flex flex-col gap-3 shrink-0 [@media(max-height:700px)]:gap-2 h-compact:gap-1.5">
+        {/* Возобновление активного матча (если есть) */}
+        {hasActiveGame && onResumeGame && (
+          <button
+            type="button"
+            onClick={onResumeGame}
+            className="w-full min-h-[44px] px-3.5 py-2 rounded-neo-control bg-blue-950/55 border border-blue-500/45 active:scale-[0.99] transition cursor-pointer touch-manipulation group flex items-center justify-between gap-2 text-left"
+          >
+            <div className="flex items-center gap-2.5 min-w-0">
+              <Icons.Play className="w-4 h-4 text-blue-400 shrink-0" />
+              <span className="text-xs sm:text-sm font-display font-bold uppercase tracking-wider text-white whitespace-normal leading-tight">
+                {m.resume}
+              </span>
+            </div>
+            <Icons.ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
+          </button>
+        )}
+
+        {/* Главная мощная рубиновая кнопка БЫСТРАЯ ИГРА */}
+        <div className="lobby-mobile-quickplay w-full flex items-center gap-2">
+          <button
+            type="button"
+            disabled={isCreating}
+            onClick={onQuickPlay}
+            className="flex-1 min-h-[52px] sm:min-h-[56px] px-5 rounded-neo-control bg-gradient-to-b from-rose-500 to-rose-700 active:scale-[0.99] border border-rose-400/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(225,29,72,0.38)] disabled:opacity-80 transition-[transform,background-color] cursor-pointer touch-manipulation flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
+          >
+            <span className="flex items-center gap-2.5 min-w-0">
+              {isCreating ? (
+                <svg className="animate-spin motion-reduce:animate-none w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none">
+                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
+                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
+                </svg>
+              ) : (
+                <Icons.Play className="w-4 h-4 text-white shrink-0" />
+              )}
+              <span className="font-display font-black text-base sm:text-lg uppercase tracking-wider text-white whitespace-normal leading-tight">
+                {isCreating ? m.searching : m.quickPlay}
+              </span>
+            </span>
+
+            <span className="flex items-center gap-1 px-2.5 py-1 rounded-neo-pill bg-black/30 border border-amber-400/30 font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
+              <Icons.Coin aria-hidden="true" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
+              {DEFAULT_BET}
+            </span>
+          </button>
+
+          {isCreating && onCancelQuickPlay && (
+            <button
+              type="button"
+              onClick={onCancelQuickPlay}
+              aria-label={g.cancelSearch}
+              className="min-h-[52px] sm:min-h-[56px] min-w-[48px] rounded-neo-control bg-zinc-900/90 border border-white/15 text-zinc-200 font-mono text-sm font-bold cursor-pointer touch-manipulation active:scale-95"
+            >
+              ✕
+            </button>
+          )}
+        </div>
+
+        {/* Режимы: чистый список с разделителями, как на ПК */}
+        <div className="lobby-mobile-modes w-full flex flex-col divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
+          <button
+            type="button"
+            onClick={onSelectSolo}
+            className="w-full min-h-[48px] py-2.5 px-1.5 active:bg-white/[0.05] transition-colors cursor-pointer touch-manipulation group flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Icons.User className="w-5 h-5 text-blue-400 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-display font-bold text-sm uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                  {m.soloCases}
+                </span>
+                <span className="text-xs text-zinc-400 leading-snug whitespace-normal">
+                  {m.soloCardDesc}
+                </span>
+              </div>
+            </div>
+            <Icons.ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+          </button>
+
+          <button
+            type="button"
+            onClick={onSelectLocalDuel}
+            className="w-full min-h-[48px] py-2.5 px-1.5 active:bg-white/[0.05] transition-colors cursor-pointer touch-manipulation group flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Icons.Users className="w-5 h-5 text-blue-400 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-display font-bold text-sm uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                  {m.localDuel}
+                </span>
+                <span className="text-xs text-zinc-400 leading-snug whitespace-normal">
+                  {m.localCardDesc}
+                </span>
+              </div>
+            </div>
+            <Icons.ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+          </button>
+
+          {onOpenOnline && (
+            <button
+              type="button"
+              onClick={onOpenOnline}
+              className="w-full min-h-[48px] py-2.5 px-1.5 active:bg-white/[0.05] transition-colors cursor-pointer touch-manipulation group flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
             >
               <div className="flex items-center gap-3 min-w-0">
-                <Icons.Tv className="w-5 h-5 text-rose-400 group-hover:text-rose-300 transition-colors shrink-0" />
-                <div className="flex flex-col min-w-0">
-                  <span className="font-bold text-xs sm:text-sm whitespace-normal leading-tight text-zinc-100 uppercase tracking-wider group-hover:text-white transition-colors">
-                    {m.tvMode}
+                <Icons.Radar className="w-5 h-5 text-blue-400 shrink-0" />
+                <div className="flex items-center gap-2 min-w-0 flex-wrap">
+                  <span className="font-display font-bold text-sm uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                    {m.networkTables}
                   </span>
-                  <span className="text-xs text-zinc-400 mt-0.5 leading-snug">
-                    {tvMobileDesc}
+                  <span className="font-mono text-[11px] font-bold tabular-nums px-1.5 py-0.5 rounded-md bg-white/[0.06] border border-white/10 text-blue-300 shrink-0">
+                    {onlineRoomsCount}
                   </span>
                 </div>
               </div>
-              <Icons.ArrowRight className="w-4 h-4 text-zinc-400 group-hover:text-white group-hover:translate-x-1 transition-[transform,color] shrink-0" />
-            </Card>
-          </div>
+              <Icons.ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+            </button>
+          )}
 
-          {/* Блок «Быстрая игра» */}
-          <div className="lobby-mobile-quickplay w-full flex flex-col gap-2">
-            {hasActiveGame && onResumeGame && (
-              <button
-                type="button"
-                onClick={onResumeGame}
-                className="w-full min-h-[52px] px-3.5 py-2.5 rounded-neo-card bg-blue-950/50 border border-blue-500/45 hover:border-blue-400/75 transition-colors cursor-pointer group flex items-center justify-between gap-2 text-left"
-              >
-                <div className="flex items-center gap-2.5 min-w-0">
-                  <Icons.Play className="w-4 h-4 text-blue-400 shrink-0" />
-                  <span className="text-xs sm:text-sm font-bold uppercase tracking-wider text-white group-hover:text-blue-200 transition-colors whitespace-normal leading-tight">
-                    {m.resume}
-                  </span>
-                </div>
-                <Icons.ArrowRight className="w-4 h-4 text-blue-300 shrink-0" />
-              </button>
-            )}
-
-            <div className="w-full">
-              <BiometricSlider
-                onTrigger={onQuickPlay}
-                onCancel={onCancelQuickPlay}
-                disabled={isCreating}
-                text={isCreating ? m.searching : m.quickPlay}
-              />
+          <button
+            type="button"
+            onClick={onOpenTvParty}
+            className="w-full min-h-[48px] py-2.5 px-1.5 active:bg-white/[0.05] transition-colors cursor-pointer touch-manipulation group flex items-center justify-between gap-3 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          >
+            <div className="flex items-center gap-3 min-w-0">
+              <Icons.Tv className="w-5 h-5 text-zinc-400 shrink-0" />
+              <div className="flex flex-col min-w-0">
+                <span className="font-display font-bold text-sm uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                  {m.tvMode}
+                </span>
+                <span className="text-xs text-zinc-400 leading-snug whitespace-normal">
+                  {tvMobileDesc}
+                </span>
+              </div>
             </div>
-          </div>
-
-          <div className="w-full grid grid-cols-2 gap-2 sm:gap-2.5">
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onOpenTutorial}
-              data-testid="open-tutorial-btn"
-              onPointerEnter={() => import("../TutorialScreen")}
-              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0">
-                <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
-                <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
-              </svg>
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
-                {m.tutorial}
-              </span>
-            </Card>
-
-            <Card
-              as="button"
-              variant="interactive"
-              onClick={onOpenRules}
-              className="min-h-11 sm:min-h-12 py-2 flex items-center justify-center gap-2 px-3 text-zinc-300 hover:text-white cursor-pointer active:scale-[0.99] group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
-            >
-              <Icons.Shield className="w-4 h-4 text-zinc-400 group-hover:text-white transition-colors shrink-0" />
-              <span className="text-xs font-bold uppercase tracking-wider text-zinc-100 group-hover:text-white whitespace-normal">
-                {t.menu.rulebook || "Правила"}
-              </span>
-            </Card>
-          </div>
+            <Icons.ArrowRight className="w-4 h-4 text-zinc-500 shrink-0" />
+          </button>
         </div>
-      </main>
+
+        {/* Нижняя компактная строка: Дело дня (+50), Обучение, Справочник */}
+        <div className="w-full flex items-stretch gap-1.5 sm:gap-2">
+          {onDailyCase && (
+            <button
+              type="button"
+              disabled={isCreating}
+              onClick={onDailyCase}
+              className="flex-1 min-h-[44px] px-2.5 py-1.5 rounded-neo-control border border-blue-500/45 bg-blue-950/55 active:scale-[0.98] transition cursor-pointer touch-manipulation disabled:opacity-50 flex items-center justify-center gap-1.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
+            >
+              <Icons.Shield aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-bold text-zinc-100 leading-tight whitespace-normal">
+                {dailyText.title}
+              </span>
+              <span className="font-mono font-bold text-[11px] sm:text-xs text-amber-400 tabular-nums shrink-0">
+                {dailyResult?.completed ? "✓" : "+"}
+                {DAILY_BONUS}
+              </span>
+            </button>
+          )}
+
+          <button
+            type="button"
+            onClick={onOpenTutorial}
+            data-testid="open-tutorial-btn"
+            onPointerEnter={() => import("../TutorialScreen")}
+            className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-neo-control bg-white/[0.04] border border-white/10 active:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer touch-manipulation flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          >
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" className="w-3.5 h-3.5 text-zinc-400 shrink-0">
+              <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+              <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+            </svg>
+            <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-zinc-200 leading-tight whitespace-normal">
+              {m.tutorial}
+            </span>
+          </button>
+
+          {onOpenRules && (
+            <button
+              type="button"
+              onClick={onOpenRules}
+              className="min-h-[44px] px-2.5 sm:px-3 py-1.5 rounded-neo-control bg-white/[0.04] border border-white/10 active:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer touch-manipulation flex items-center justify-center gap-1.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            >
+              <Icons.Shield aria-hidden="true" className="w-3.5 h-3.5 text-zinc-400 shrink-0" />
+              <span className="text-[11px] sm:text-xs font-semibold uppercase tracking-wide text-zinc-200 leading-tight whitespace-normal">
+                {m.rulebook}
+              </span>
+            </button>
+          )}
+        </div>
+      </div>
+    </main>
   );
 };

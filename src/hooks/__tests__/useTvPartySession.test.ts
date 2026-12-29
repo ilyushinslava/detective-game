@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useTvPartySession } from "../useTvPartySession";
 import { partyService } from "../../utils/partyPeer";
+import { checkGateways } from "../../config/gatewaySession";
 
 describe("useTvPartySession", () => {
   const createBaseParams = (overrides: Partial<Parameters<typeof useTvPartySession>[0]> = {}) => ({
@@ -48,6 +49,22 @@ describe("useTvPartySession", () => {
   const openTv = () => renderHook(() =>
     useTvPartySession(createBaseParams({ clientTypeParam: "TV_DISPLAY", roomParam: "12345" }))
   );
+
+  it("открывает ТВ-лобби до ответа /health и сохраняет его при отказе CORS", async () => {
+    let fail!: (error: Error) => void;
+    vi.stubGlobal("fetch", vi.fn(() => new Promise<Response>((_, reject) => { fail = reject; })));
+    try {
+      const check = checkGateways(["https://primary.example"]);
+      const { result } = openTv();
+      expect(result.current.tvPartyState).toBe("TV_LOBBY");
+      expect(partyService.connect).toHaveBeenCalled();
+      fail(new TypeError("Failed to fetch"));
+      expect(await check).toBeNull();
+      expect(result.current.tvPartyState).toBe("TV_LOBBY");
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
 
   it("ловит ошибку шлюза даже внутри connect без события action", () => {
     vi.mocked(partyService.connect).mockImplementationOnce(() => {
@@ -299,5 +316,31 @@ describe("useTvPartySession", () => {
     expect(result.current.isTvOffline).toBe(false);
     expect(result.current.tvConnectionFailure).toBeNull();
     partyService.roomCode = "";
+  });
+
+  it("фиксирует ТВ-режим (TV_HOME) при аварийном выходе с clientType=TV_DISPLAY и не открывает обычное меню", () => {
+    window.history.replaceState({}, "", "/?clientType=TV_DISPLAY&room=12345");
+    const setIsLobbyOpen = vi.fn();
+    const { result } = renderHook(() =>
+      useTvPartySession(
+        createBaseParams({
+          clientTypeParam: "TV_DISPLAY",
+          roomParam: "12345",
+          setIsLobbyOpen,
+        })
+      )
+    );
+
+    expect(result.current.tvPartyState).toBe("TV_LOBBY");
+
+    act(() => {
+      result.current.handleEmergencyDisconnectCancel();
+    });
+
+    expect(result.current.tvPartyState).toBe("TV_HOME");
+    expect(setIsLobbyOpen).toHaveBeenCalledWith(false);
+    expect(setIsLobbyOpen).not.toHaveBeenCalledWith(true);
+    expect(new URLSearchParams(window.location.search).get("clientType")).toBe("TV_DISPLAY");
+    expect(new URLSearchParams(window.location.search).get("room")).toBeNull();
   });
 });

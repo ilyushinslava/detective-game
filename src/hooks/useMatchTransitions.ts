@@ -171,13 +171,15 @@ export function useMatchTransitions({
     setIsLobbyOpen(false);
   };
 
+  const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY";
+
   const handleExitToMenu = () => {
     soundManager.stopJingles?.();
     setIsPauseOpen(false);
     partyService.disconnect();
     safeSessionStorage.removeItem("mp_session");
     setOpponentDisconnectedNotice(false);
-    if (isAndroidTv) {
+    if (isTvLocked) {
       setTvPartyState("TV_LOBBY");
       setIsLobbyOpen(false);
       return;
@@ -209,12 +211,19 @@ export function useMatchTransitions({
         const cleanUrl = new URL(window.location.href);
         cleanUrl.searchParams.delete("room");
         cleanUrl.searchParams.delete("targetRoom");
-        cleanUrl.searchParams.delete("clientType");
         cleanUrl.searchParams.delete("role");
-        window.history.replaceState({}, "", cleanUrl.pathname || "/");
+        if (isTvLocked) {
+          if (clientTypeParam === "TV_DISPLAY") {
+            cleanUrl.searchParams.set("clientType", "TV_DISPLAY");
+          }
+          window.history.replaceState({}, "", cleanUrl.pathname + cleanUrl.search + cleanUrl.hash);
+        } else {
+          cleanUrl.searchParams.delete("clientType");
+          window.history.replaceState({}, "", cleanUrl.pathname || "/");
+        }
       } catch {}
     }
-    if (isAndroidTv) {
+    if (isTvLocked) {
       setTvPartyState("TV_HOME");
       setIsLobbyOpen(false);
       return;

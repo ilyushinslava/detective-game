@@ -75,7 +75,8 @@ export default function App() {
     return new URLSearchParams(window.location.search).get("room");
   });
 
-  if (clientTypeParam === "TV_DISPLAY" && !roomParam && typeof window !== "undefined" && typeof window.location?.replace === "function") {
+  const didMountRef = useRef(false);
+  if (!didMountRef.current && clientTypeParam === "TV_DISPLAY" && !roomParam && typeof window !== "undefined" && typeof window.location?.replace === "function") {
     const code = Math.floor(10000 + Math.random() * 90000).toString();
     safeSessionStorage.setItem("tv_party_room", code);
     const newUrl = new URL(window.location.href);
@@ -84,6 +85,12 @@ export default function App() {
     window.location.replace(newUrl.toString());
     return null;
   }
+
+  useEffect(() => {
+    didMountRef.current = true;
+  }, []);
+
+  const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY";
 
   const clearUrlParams = useCallback(() => {
     setClientTypeParam(undefined);
@@ -100,7 +107,7 @@ export default function App() {
     return !initialController && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession());
   });
   const [, setActiveMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
-  const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv);
+  const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv && clientTypeParam !== "TV_DISPLAY");
   const [isMenuBusy, setIsMenuBusy] = useState(false);
   const [hasStartedEver, setHasStartedEver] = useState(false);
   const {
@@ -507,6 +514,22 @@ export default function App() {
 
   const isTvDisplay = isAndroidTv || clientTypeParam === "TV_DISPLAY" || tvPartyState.startsWith("TV_");
 
+  useEffect(() => {
+    if (typeof document === "undefined") return;
+    const root = document.documentElement;
+    if (isTvDisplay) {
+      root.classList.add("tv-lite");
+      root.setAttribute("data-tv-perf", "lite");
+    } else {
+      root.classList.remove("tv-lite");
+      root.removeAttribute("data-tv-perf");
+    }
+    return () => {
+      root.classList.remove("tv-lite");
+      root.removeAttribute("data-tv-perf");
+    };
+  }, [isTvDisplay]);
+
   const menuBackHandlerRef = useRef<(() => boolean) | null>(null);
   const registerMenuBackHandler = useCallback((handler: (() => boolean) | null) => {
     menuBackHandlerRef.current = handler;
@@ -623,7 +646,7 @@ export default function App() {
         handleLeaveControllerLobby();
         return true;
       }
-      if (isLobbyOpen && !isAndroidTv) {
+      if (isLobbyOpen && !isTvLocked) {
         if (menuBackHandlerRef.current?.()) {
           return true;
         }
@@ -638,16 +661,25 @@ export default function App() {
     exitHintMessage: g.pressBackAgainToExit,
   });
 
+  const tvScreenTransition = isTvDisplay ? { duration: 0 } : TV_SCREEN_TRANSITION;
+
   return (
-    <MotionConfig reducedMotion="user">
+    <MotionConfig reducedMotion={isTvDisplay ? "always" : "user"}>
     <BannerViewerProvider>
-      <div className="fixed inset-0 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-background-main bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main overflow-hidden select-none">
-        {/* Фоновые сферы скрыты на мобильных экранах (< 640px) для лёгкого рендеринга iOS WebKit. */}
-        <div aria-hidden="true" className="hidden sm:block absolute inset-0 overflow-clip pointer-events-none">
-          <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
-          <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
-          <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
-        </div>
+      <div
+        data-tv-perf={isTvDisplay ? "lite" : undefined}
+        className={`fixed inset-0 w-full h-[100dvh] min-h-[100dvh] flex flex-col bg-background-main ${
+          isTvDisplay ? "tv-lite" : "bg-[radial-gradient(ellipse_at_top,_var(--tw-gradient-stops))] from-background-panel via-background-main to-background-main"
+        } overflow-hidden select-none`}
+      >
+        {/* Фоновые сферы скрыты на мобильных экранах (< 640px) и в ТВ-режиме для лёгкого рендеринга. */}
+        {!isTvDisplay && (
+          <div aria-hidden="true" className="hidden sm:block absolute inset-0 overflow-clip pointer-events-none">
+            <div className="absolute -top-32 -left-32 w-96 h-96 rounded-full bg-blue-600/15 blur-3xl" />
+            <div className="absolute top-1/3 -right-32 w-96 h-96 rounded-full bg-rose-600/[0.07] blur-3xl" />
+            <div className="absolute -bottom-32 left-1/4 w-96 h-96 rounded-full bg-blue-600/10 blur-3xl" />
+          </div>
+        )}
 
         <AppUpdateModal visible={!showSplash && (tvPartyState === "TV_HOME" ||
           (isLobbyOpen && !isMenuBusy && tvPartyState === "NONE"))} />
@@ -667,7 +699,7 @@ export default function App() {
         className="w-full max-w-full mx-auto h-full relative flex flex-col overflow-hidden"
         {...(tvPartyState !== "NONE" ? { inert: "", "aria-hidden": true } : {})}
       >
-      {isLobbyOpen && !isAndroidTv ? (
+      {isLobbyOpen && !isTvLocked ? (
         <div
           key="main-menu"
           className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
@@ -985,7 +1017,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={TV_SCREEN_TRANSITION}
+            transition={tvScreenTransition}
             className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
@@ -1016,7 +1048,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={TV_SCREEN_TRANSITION}
+            transition={tvScreenTransition}
             className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
@@ -1035,7 +1067,7 @@ export default function App() {
                 }}
                 roleDistribution={tvRoleDistribution}
                 roomStatus={controllerRoomStatus}
-                hideExit={isAndroidTv}
+                hideExit={isTvLocked}
                 onStartGame={(mode, passAndPlay) => {
                   setIsTvPassAndPlay(passAndPlay);
                   partyService.sendAction({
@@ -1055,7 +1087,7 @@ export default function App() {
             initial={{ opacity: 0, scale: 0.99 }}
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0 }}
-            transition={TV_SCREEN_TRANSITION}
+            transition={tvScreenTransition}
             className="fixed inset-0 z-50 h-[100dvh] min-h-[100dvh] bg-background-main overflow-hidden neo-screen-stage"
           >
             <Suspense fallback={<ScreenFallback />}>
@@ -1063,7 +1095,7 @@ export default function App() {
                 gameState={displayState}
                 turnDeadline={isTvDisconnected ? null : tvTurnDeadline}
                 selectedLine={tvLinePreview}
-                hideExit={false}
+                hideExit={isTvLocked}
                 isAIThinking={isAIThinking}
                 roomCode={tvRoomCode}
                 morseCode={tvMorseCode}
@@ -1163,6 +1195,7 @@ export default function App() {
         clearLatestUnlockedAchievement={clearLatestUnlockedAchievement}
         isLiveTvMatch={isLiveTvMatch}
         isTvPartyActive={isTvPartyActive}
+        isTvLocked={isTvLocked}
         tvDisconnectedPlayer={tvDisconnectedPlayer}
         isLobbyOpen={isLobbyOpen}
         tvPartyState={tvPartyState}

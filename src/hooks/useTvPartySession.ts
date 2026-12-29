@@ -571,19 +571,32 @@ export function useTvPartySession({
     setTvRoomCode("");
     setTvMorseCode("");
     setTvPlayers({});
+    const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY" || activeClientType === "TV_DISPLAY";
     if (typeof window !== "undefined") {
       try {
         const url = new URL(window.location.href);
-        url.search = "";
-        window.history.replaceState({}, "", url.pathname || "/");
+        if (isTvLocked) {
+          url.searchParams.delete("room");
+          url.searchParams.delete("targetRoom");
+          url.searchParams.delete("role");
+          if (clientTypeParam === "TV_DISPLAY" || activeClientType === "TV_DISPLAY") {
+            url.searchParams.set("clientType", "TV_DISPLAY");
+          }
+          window.history.replaceState({}, "", url.pathname + url.search + url.hash);
+        } else {
+          url.search = "";
+          window.history.replaceState({}, "", url.pathname || "/");
+        }
       } catch {}
     }
-    clearClientUrlState();
-    if (isAndroidTv) {
+    if (isTvLocked) {
+      setActiveRoomParam(null);
+      setActiveTargetRoomParam(null);
       setTvPartyState("TV_HOME");
       setIsLobbyOpen(false);
       return;
     }
+    clearClientUrlState();
     setTvPartyState("NONE");
     setIsLobbyOpen(true);
   };

@@ -196,4 +196,23 @@ describe("useMatchTransitions", () => {
     expect(params.setIsLobbyOpen).toHaveBeenCalledWith(false);
     expect(params.exitToMenuMultiplayer).not.toHaveBeenCalled();
   });
+
+  it("handleExitToMenu и handleExitTvParty при clientType=TV_DISPLAY не переводят в обычное меню", () => {
+    const params = createParams({ clientTypeParam: "TV_DISPLAY", tvPartyState: "TV_LOBBY" });
+    const { result } = renderHook(() => useMatchTransitions(params));
+
+    act(() => {
+      result.current.handleExitToMenu();
+    });
+    expect(params.setTvPartyState).toHaveBeenCalledWith("TV_LOBBY");
+    expect(params.setIsLobbyOpen).toHaveBeenCalledWith(false);
+    expect(params.exitToMenuMultiplayer).not.toHaveBeenCalled();
+
+    act(() => {
+      result.current.handleExitTvParty();
+    });
+    expect(params.setTvPartyState).toHaveBeenCalledWith("TV_HOME");
+    expect(params.setIsLobbyOpen).toHaveBeenCalledWith(false);
+    expect(params.setIsLobbyOpen).not.toHaveBeenCalledWith(true);
+  });
 });

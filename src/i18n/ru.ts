@@ -1116,6 +1116,7 @@ export const ru = {
     waitingToReconnect: "Ожидаем восстановления связи",
     remoteDisabledUntilConnectionIsRestored: "Управление пультом временно заблокировано до восстановления связи",
     reconnectCaps: "ПЕРЕПОДКЛЮЧИТЬСЯ",
+    newRoomCaps: "НОВАЯ КОМНАТА",
     connectCaps: "К ПОДКЛЮЧЕНИЮ",
     mainMenuCancel: "В ГЛАВНОЕ МЕНЮ (ОТМЕНА)",
     playerLabel: "Игрок",

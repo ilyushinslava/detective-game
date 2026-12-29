@@ -96,4 +96,35 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
     fireEvent.click(reconnectBtn);
     expect(onReconnectMock).toHaveBeenCalledTimes(1);
   });
+
+  it('hides main-menu exit button on TV host (hideExitToMenu=true) and offers reconnect + TV home', () => {
+    const onCancel = vi.fn();
+    const onReconnect = vi.fn();
+    const onReturnToTvHome = vi.fn();
+
+    render(
+      <TvNetworkDisconnectModal
+        isOpen={true}
+        hideExitToMenu={true}
+        onCancel={onCancel}
+        onReconnect={onReconnect}
+        onReturnToTvHome={onReturnToTvHome}
+      />
+    );
+
+    expect(screen.queryByTestId('connection-loss-cancel-btn')).toBeNull();
+    expect(screen.queryByText(/В ГЛАВНОЕ МЕНЮ/i)).toBeNull();
+
+    const reconnectBtn = screen.getByTestId('connection-loss-reconnect-btn');
+    const tvHomeBtn = screen.getByTestId('connection-loss-tv-home-btn');
+    expect(document.activeElement).toBe(reconnectBtn);
+
+    fireEvent.click(tvHomeBtn);
+    expect(onReturnToTvHome).toHaveBeenCalledTimes(1);
+    expect(onCancel).not.toHaveBeenCalled();
+
+    fireEvent.keyDown(window, { key: 'Escape' });
+    expect(onReturnToTvHome).toHaveBeenCalledTimes(2);
+    expect(onCancel).not.toHaveBeenCalled();
+  });
 });

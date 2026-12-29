@@ -97,6 +97,7 @@ interface AppGlobalOverlaysProps {
   clearLatestUnlockedAchievement: () => void;
   isLiveTvMatch: boolean;
   isTvPartyActive: boolean;
+  isTvLocked?: boolean;
   tvDisconnectedPlayer: TvDisconnectedPlayer | null;
   isLobbyOpen: boolean;
   tvPartyState: TvPartyState;
@@ -197,6 +198,7 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   clearLatestUnlockedAchievement,
   isLiveTvMatch,
   isTvPartyActive,
+  isTvLocked = false,
   tvDisconnectedPlayer,
   isLobbyOpen,
   tvPartyState,
@@ -436,8 +438,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
       title={g.matchAnnulled}
       message={matchAnnulledMessage || g.matchAnnulledResultDiscarded}
       hint={g.noRatingPointsOrRewardsWereAwarded}
-      primaryLabel={g.mainMenu}
-      onPrimary={handleExitToMenu}
+      primaryLabel={isTvLocked ? g.newRoomCaps : g.mainMenu}
+      onPrimary={isTvLocked ? handleEmergencyDisconnectCancel : handleExitToMenu}
     />
 
     {/* Рассинхронизация состояния с сервером */}
@@ -463,8 +465,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
       title={g.sessionOpenedInAnotherTab}
       message={sessionSupersededMessage || ""}
       hint={g.anotherWindowNowControlsTheGameReturn}
-      primaryLabel={g.mainMenu}
-      onPrimary={handleExitToMenu}
+      primaryLabel={isTvLocked ? g.newRoomCaps : g.mainMenu}
+      onPrimary={isTvLocked ? handleEmergencyDisconnectCancel : handleExitToMenu}
     />
 
     {/* Защита OLED-экранов от выгорания */}
@@ -481,6 +483,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
         failureMessage={tvConnectionFailure}
         isController={isControllerReconnecting}
         isOffline={isTvOffline}
+        hideExitToMenu={isTvLocked && !isControllerReconnecting}
+        onReturnToTvHome={isTvLocked && !isControllerReconnecting ? handleEmergencyDisconnectCancel : undefined}
         onReconnect={isControllerReconnecting ? () => partyService.retryConnection() : handleTvReconnect}
         onCancel={isControllerReconnecting ? () => handleLeaveControllerLobby() : handleEmergencyDisconnectCancel}
       />

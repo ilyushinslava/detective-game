@@ -10,6 +10,8 @@ export interface TvNetworkDisconnectModalProps {
   maxAttempts?: number;
   onCancel?: () => void;
   onReconnect?: () => void;
+  onReturnToTvHome?: () => void;
+  hideExitToMenu?: boolean;
   failureMessage?: string | null;
   isController?: boolean;
   isOffline?: boolean;
@@ -26,19 +28,28 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   maxAttempts = 10,
   onCancel,
   onReconnect,
+  onReturnToTvHome,
+  hideExitToMenu = false,
   failureMessage,
   isController,
   isOffline = false,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const cancelButton = useRef<HTMLButtonElement>(null);
+  const tvHomeButton = useRef<HTMLButtonElement>(null);
   const reconnectButton = useRef<HTMLButtonElement>(null);
+
+  const secondaryButtonRef = hideExitToMenu ? tvHomeButton : cancelButton;
+  const secondaryAction = hideExitToMenu ? onReturnToTvHome : onCancel;
 
   useEffect(() => {
     if (!isOpen) return;
     const previousFocus = document.activeElement;
     const focusPrimary = () => {
-      const target = (onReconnect && (failureMessage || isOffline)) ? reconnectButton.current : cancelButton.current;
+      const target =
+        onReconnect && (hideExitToMenu || failureMessage || isOffline)
+          ? reconnectButton.current
+          : secondaryButtonRef.current ?? reconnectButton.current;
       target?.focus({ preventScroll: true });
     };
     focusPrimary();
@@ -59,7 +70,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       document.removeEventListener('focusin', handleFocusOut);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [isOpen, onReconnect, failureMessage, isOffline]);
+  }, [isOpen, onReconnect, hideExitToMenu, failureMessage, isOffline, secondaryButtonRef]);
 
   // Блокировка игрового ввода с пульта (D-Pad, клавиатура, указатели), кроме кнопок восстановления и аварийного выхода
   useEffect(() => {
@@ -72,13 +83,13 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
         if (key === 'Escape' || keyCode === 4 || keyCode === 8) {
           e.preventDefault();
           e.stopPropagation();
-          onCancel?.();
+          secondaryAction?.();
           return;
         }
-        if (onReconnect && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab')) {
+        if (onReconnect && secondaryButtonRef.current && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab')) {
           e.preventDefault();
           e.stopPropagation();
-          const next = document.activeElement === reconnectButton.current ? cancelButton.current : reconnectButton.current;
+          const next = document.activeElement === reconnectButton.current ? secondaryButtonRef.current : reconnectButton.current;
           next?.focus({ preventScroll: true });
           return;
         }
@@ -105,7 +116,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
       window.removeEventListener('pointerdown', blockAllInput, true);
       window.removeEventListener('click', blockAllInput, true);
     };
-  }, [isOpen, onCancel, onReconnect]);
+  }, [isOpen, secondaryAction, onReconnect, secondaryButtonRef]);
 
   return (
     <AnimatePresence>
@@ -160,21 +171,36 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                   <span>{g.reconnectCaps}</span>
                 </button>
               )}
-              <button
-                type="button"
-                ref={cancelButton}
-                data-emergency-exit="true"
-                data-testid="connection-loss-cancel-btn"
-                onClick={() => {
-                  if (onCancel) {
-                    onCancel();
-                  }
-                }}
-                className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
-              >
-                <Icons.Close className="w-4 h-4 text-rose-300" />
-                <span>{isController ? g.connectCaps : g.mainMenuCancel}</span>
-              </button>
+              {hideExitToMenu ? (
+                onReturnToTvHome && (
+                  <button
+                    type="button"
+                    ref={tvHomeButton}
+                    data-emergency-exit="true"
+                    data-testid="connection-loss-tv-home-btn"
+                    onClick={() => onReturnToTvHome()}
+                    className="min-h-[44px] px-6 py-3.5 rounded-xl border border-white/25 hover:border-white/50 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color] duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white flex items-center gap-2"
+                  >
+                    <span>{g.newRoomCaps}</span>
+                  </button>
+                )
+              ) : (
+                <button
+                  type="button"
+                  ref={cancelButton}
+                  data-emergency-exit="true"
+                  data-testid="connection-loss-cancel-btn"
+                  onClick={() => {
+                    if (onCancel) {
+                      onCancel();
+                    }
+                  }}
+                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
+                >
+                  <Icons.Close className="w-4 h-4 text-rose-300" />
+                  <span>{isController ? g.connectCaps : g.mainMenuCancel}</span>
+                </button>
+              )}
             </div>
           </div>
         </motion.div>

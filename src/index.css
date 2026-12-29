@@ -266,6 +266,119 @@ a,
   animation: none !important;
 }
 
+/* Облегчённый режим рендеринга для Android TV / YaOS (armeabi-v7a):
+ * без backdrop-filter, тяжёлых размытых теней, blur-слоёв и бесконечных анимаций,
+ * с сохранением чёткого контрастного Neo-Noir (#09090B / #121215 + резкие рамки). */
+.tv-lite,
+[data-tv-perf="lite"] {
+  --neo-panel-blur: 0px;
+  --neo-panel-fill: #121215;
+  --neo-panel-fill-hover: #18181b;
+  --neo-panel-depth: none;
+  --neo-panel-depth-hover: none;
+  --neo-card-depth: none;
+  --neo-card-tv-fill: #121215;
+  --neo-tv-panel-depth: none;
+  --neo-notice-depth: none;
+  --neo-status-depth: none;
+  --neo-control-relief: none;
+  --neo-control-relief-hover: none;
+  --neo-glow-law: none;
+  --neo-glow-threat: none;
+  --neo-tv-atmosphere: #09090b;
+  --neo-screen-duration: 0ms;
+  --neo-screen-duration-tv: 0ms;
+  --neo-screen-scale-from: 1;
+}
+
+.tv-lite *,
+.tv-lite *::before,
+.tv-lite *::after,
+[data-tv-perf="lite"] *,
+[data-tv-perf="lite"] *::before,
+[data-tv-perf="lite"] *::after {
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+}
+
+.tv-lite [class*="blur-"],
+.tv-lite [class*="drop-shadow"],
+[data-tv-perf="lite"] [class*="blur-"],
+[data-tv-perf="lite"] [class*="drop-shadow"] {
+  filter: none !important;
+}
+
+.tv-lite [class*="shadow-"],
+.tv-lite .neo-panel,
+.tv-lite .neo-card,
+.tv-lite .neo-card-interactive,
+.tv-lite .neo-modal-dossier,
+.tv-lite .neo-dossier-folder,
+.tv-lite .neo-clearance-tag,
+.tv-lite .tv-portrait,
+.tv-lite .tv-cinema .tv-cinema-action,
+[data-tv-perf="lite"] [class*="shadow-"],
+[data-tv-perf="lite"] .neo-panel,
+[data-tv-perf="lite"] .neo-card,
+[data-tv-perf="lite"] .neo-card-interactive,
+[data-tv-perf="lite"] .neo-modal-dossier,
+[data-tv-perf="lite"] .neo-dossier-folder,
+[data-tv-perf="lite"] .neo-clearance-tag,
+[data-tv-perf="lite"] .tv-portrait,
+[data-tv-perf="lite"] .tv-cinema .tv-cinema-action {
+  box-shadow: none !important;
+}
+
+.tv-lite .tv-cinema,
+[data-tv-perf="lite"] .tv-cinema {
+  background: #09090b !important;
+}
+
+.tv-lite .tv-mode img,
+[data-tv-perf="lite"] .tv-mode img {
+  mask-image: none;
+  -webkit-mask-image: none;
+  opacity: 0.22;
+}
+
+.tv-lite .neo-modal-dossier,
+[data-tv-perf="lite"] .neo-modal-dossier {
+  background: #121215 !important;
+  border-color: rgba(255, 255, 255, 0.18) !important;
+}
+
+.tv-lite .animate-pulse,
+.tv-lite .animate-liquid,
+.tv-lite .animate-ping,
+.tv-lite .animate-bounce,
+[data-tv-perf="lite"] .animate-pulse,
+[data-tv-perf="lite"] .animate-liquid,
+[data-tv-perf="lite"] .animate-ping,
+[data-tv-perf="lite"] .animate-bounce {
+  animation: none !important;
+}
+
+.tv-lite .shift-trail-cell,
+[data-tv-perf="lite"] .shift-trail-cell {
+  animation: none !important;
+  opacity: 0.35;
+}
+
+.tv-lite .neo-control,
+.tv-lite .neo-btn,
+.tv-lite .neo-card-interactive,
+.tv-lite .neo-dossier-folder,
+.tv-lite .neo-clearance-tag,
+.tv-lite .neo-clue-slip,
+[data-tv-perf="lite"] .neo-control,
+[data-tv-perf="lite"] .neo-btn,
+[data-tv-perf="lite"] .neo-card-interactive,
+[data-tv-perf="lite"] .neo-dossier-folder,
+[data-tv-perf="lite"] .neo-clearance-tag,
+[data-tv-perf="lite"] .neo-clue-slip {
+  transition: none !important;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .neo-card,
   .neo-panel,

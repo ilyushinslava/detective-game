@@ -1118,6 +1118,7 @@ export const en: TranslationSchema = {
     waitingToReconnect: "Waiting to reconnect",
     remoteDisabledUntilConnectionIsRestored: "Remote disabled until connection is restored",
     reconnectCaps: "RECONNECT",
+    newRoomCaps: "NEW ROOM",
     connectCaps: "CONNECT",
     mainMenuCancel: "MAIN MENU (CANCEL)",
     playerLabel: "Player",

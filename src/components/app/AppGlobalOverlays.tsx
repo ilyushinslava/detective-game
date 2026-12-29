@@ -7,6 +7,7 @@ import type { TvPartyState } from "../../hooks/useTvPartySession";
 import type { Character, GameModeType, GameState, Role } from "../../types/game";
 import type { GameAction } from "../../types/multiplayer";
 import { soundManager } from "../../utils/audio";
+import { musicManager } from "../../utils/musicManager";
 import { triggerHaptic } from "../../utils/haptics";
 import { partyService } from "../../utils/partyPeer";
 import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
@@ -53,6 +54,8 @@ interface AppGlobalOverlaysProps {
   closeRules: () => void;
   isSfxEnabled: boolean;
   setIsSfxEnabled: React.Dispatch<React.SetStateAction<boolean>>;
+  isMusicEnabled?: boolean;
+  setIsMusicEnabled?: React.Dispatch<React.SetStateAction<boolean>>;
   isAmbientEnabled: boolean;
   setIsAmbientEnabled: React.Dispatch<React.SetStateAction<boolean>>;
   isHapticsEnabled: boolean;
@@ -151,6 +154,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   closeRules,
   isSfxEnabled,
   setIsSfxEnabled,
+  isMusicEnabled,
+  setIsMusicEnabled,
   isAmbientEnabled,
   setIsAmbientEnabled,
   isHapticsEnabled,
@@ -287,9 +292,14 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
         activeRulesTab={activeRulesTab}
         onCloseRules={closeRules}
         isSfxEnabled={isSfxEnabled}
+        isMusicEnabled={isMusicEnabled ?? musicManager.getEnabled()}
         isAmbientEnabled={isAmbientEnabled}
         isHapticsEnabled={isHapticsEnabled}
         onToggleSfx={() => setIsSfxEnabled(soundManager.toggleSfx())}
+        onToggleMusic={() => {
+          const next = musicManager.toggle();
+          setIsMusicEnabled?.(next);
+        }}
         onToggleAmbient={() => setIsAmbientEnabled(soundManager.toggleAmbient())}
         onToggleHaptics={() => {
           const newVal = !isHapticsEnabled;

@@ -76,9 +76,11 @@ export interface GameModalsContainerProps {
   activeRulesTab?: import("./rules").ModeTab;
   onCloseRules: () => void;
   isSfxEnabled: boolean;
+  isMusicEnabled?: boolean;
   isAmbientEnabled: boolean;
   isHapticsEnabled: boolean;
   onToggleSfx: () => void;
+  onToggleMusic?: () => void;
   onToggleAmbient: () => void;
   onToggleHaptics: () => void;
 
@@ -150,9 +152,11 @@ export const GameModalsContainer: React.FC<GameModalsContainerProps> = ({
   activeRulesTab,
   onCloseRules,
   isSfxEnabled,
+  isMusicEnabled,
   isAmbientEnabled,
   isHapticsEnabled,
   onToggleSfx,
+  onToggleMusic,
   onToggleAmbient,
   onToggleHaptics,
   fullscreenCard,
@@ -251,9 +255,11 @@ export const GameModalsContainer: React.FC<GameModalsContainerProps> = ({
         onLeaveGame={onExitToMenu}
         onOpenDevPanel={onOpenDevPanel}
         isSfxEnabled={isSfxEnabled}
+        isMusicEnabled={isMusicEnabled}
         isAmbientEnabled={isAmbientEnabled}
         isHapticsEnabled={isHapticsEnabled}
         onToggleSfx={onToggleSfx}
+        onToggleMusic={onToggleMusic}
         onToggleAmbient={onToggleAmbient}
         onToggleHaptics={onToggleHaptics}
       />

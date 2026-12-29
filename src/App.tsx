@@ -22,6 +22,8 @@ import { useTvPartySession } from "./hooks/useTvPartySession";
 import { useMatchTransitions } from "./hooks/useMatchTransitions";
 import { createInitialState } from "./utils/gameLogic";
 import { soundManager } from "./utils/audio";
+import { musicManager } from "./utils/musicManager";
+import { useMusicScene } from "./hooks/useMusicScene";
 import { LiquidBackground } from "./components/ui/LiquidBackground";
 import { AppGlobalOverlays } from "./components/app/AppGlobalOverlays";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
@@ -219,8 +221,23 @@ export default function App() {
   const [isAccuseModalOpen, setIsAccuseModalOpen] = useState(false);
 
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
+  const [isMusicEnabled, setIsMusicEnabled] = useState(musicManager.getEnabled());
   const [isAmbientEnabled, setIsAmbientEnabled] = useState(soundManager.getAmbientEnabled());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => safeLocalStorage.getItem("crime_city_haptics") !== "false");
+
+  useEffect(() => {
+    return musicManager.subscribe(() => {
+      setIsMusicEnabled(musicManager.getEnabled());
+    });
+  }, []);
+
+  useMusicScene({
+    showSplash,
+    isLobbyOpen,
+    tvPartyState,
+    hasWinner: Boolean(gameState.winner),
+    isControllerMode: isControllerMode || clientTypeParam === "CONTROLLER",
+  });
 
   const gameStateRef = useRef(gameState);
   useEffect(() => {
@@ -1103,6 +1120,8 @@ export default function App() {
         closeRules={closeRules}
         isSfxEnabled={isSfxEnabled}
         setIsSfxEnabled={setIsSfxEnabled}
+        isMusicEnabled={isMusicEnabled}
+        setIsMusicEnabled={setIsMusicEnabled}
         isAmbientEnabled={isAmbientEnabled}
         setIsAmbientEnabled={setIsAmbientEnabled}
         isHapticsEnabled={isHapticsEnabled}

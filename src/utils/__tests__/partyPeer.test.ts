@@ -4,7 +4,7 @@ import { GAME_CONFIG } from "../../config/gameConfig";
 import { CommandQueue } from "../partyPeer/protocol";
 import { partyService, readRoomSession } from "../partyPeer";
 import type { GameAction } from "../../types/multiplayer";
-import { cloudGateways, firstLiveGateway } from "../../config/gateway";
+import { cloudGateways, firstLiveGateway, pingGateway } from "../../config/gateway";
 import { activeGateway, bindRoomGateway, gatewayQuery, initializeGateway } from "../../config/gatewaySession";
 import { safeSessionStorage } from "../storage";
 import { rememberMatchSeat } from "../matchRecovery";
@@ -166,6 +166,29 @@ describe("PartyService Network Client", () => {
       vi.stubGlobal("location", new URL("http://localhost:1999"));
       await initializeGateway();
       vi.unstubAllEnvs();
+    });
+
+    it("не заменяет новый шлюз запоздалым ответом стартовой проверки", async () => {
+      let resolve!: (response: Response) => void;
+      vi.stubGlobal("fetch", vi.fn()
+        .mockImplementationOnce(() => new Promise<Response>(done => { resolve = done; }))
+        .mockResolvedValueOnce(healthy())
+        .mockRejectedValueOnce(new TypeError("blocked"))
+        .mockResolvedValueOnce(healthy()));
+      const startup = initializeGateway();
+      await initializeGateway();
+      resolve(healthy());
+      await startup;
+      expect(activeGateway()).toBe(backup);
+    });
+
+    it("отличает ошибку fetch от HTTP и не выводит адрес или текст исключения", async () => {
+      vi.stubGlobal("fetch", vi.fn().mockRejectedValueOnce(new TypeError("private URL"))
+        .mockResolvedValueOnce(new Response(null, { status: 503 })));
+      const report = vi.fn();
+      await pingGateway(primary, report);
+      await pingGateway(primary, report);
+      expect(report.mock.calls).toEqual([["DNS/fetch error"], ["HTTP 503"]]);
     });
 
     it("убирает дубли и сохраняет приоритет основного", async () => {
@@ -419,6 +442,20 @@ describe("PartyService Network Client", () => {
       expect(ws.readyState).toBe(MockWebSocket.CLOSED);
       expect(sessionStorage.getItem("mp_session")).toBeNull();
       expect(MockWebSocket.instances).toHaveLength(1);
+    });
+
+    it("ТВ заменяет зависший CONNECTING и получает код close после error", () => {
+      vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
+      const reason = vi.fn();
+      partyService.subscribe("tvNetworkFailure", reason);
+      partyService.connect("12345", "TV_HOST", true, "MANIAC_VS_OPERATIVE", "tv_12345", "TV_DISPLAY");
+      partyService.pauseForTvRetry();
+      partyService.retryConnection();
+      expect(MockWebSocket.instances[0].readyState).toBe(MockWebSocket.CLOSED);
+      const ws = MockWebSocket.instances[1];
+      ws.onerror?.(new Event("error"));
+      (ws.onclose as Function)({ code: 1006 });
+      expect(reason).toHaveBeenCalledWith("WS close 1006");
     });
 
     it.each(["timeout", "reset", "close"])("завершает первое подключение без повторов (%s)", (cause) => {

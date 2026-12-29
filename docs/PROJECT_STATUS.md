@@ -5,15 +5,19 @@
 > Дата обновления: **2026-12-29**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
-<<<<<<< HEAD
+## Пульт и повторное подключение ТВ (`fix/tv-disconnect-focus-and-retry`)
+
+От `main` (`08e59ab9`, основной шлюз Cloudflare Worker). После заставки сетевое окно получает фокус и обрабатывает стрелки, OK и Back без участия лобби. «Переподключиться» показывает «Подключаемся…», повторно выбирает шлюз и заменяет сокет. «Новая комната» очищает старую сессию и открывает `TV_HOME`. В окне видны код закрытия WS, таймаут или ошибка проверки шлюза.
+
+Vitest 116/116, обе проверки TypeScript и production-сборка прошли. Локальный Playwright в Chromium 1280×720 с имитацией WS close 4002 подтвердил фокус без Back, один новый сокет и выход на чистый ТВ-экран. Следующий шаг — проверить на Яндекс ТВ Станции 43 с YaOS и записать фактическую причину ошибки при подключении к Worker. Публикации не было.
+
 ## Оптимизация ТВ-режима и блокировка выхода в меню (`fix/tv-perf-and-lock-mode`)
 
 Ветка от `fix/android-tv-crash-and-name` (`7b6a5f38`). Для ТВ-режима (`isAndroidTv`, `clientType=TV_DISPLAY`, экраны `TV_*`) на `<html>` и корневой контейнер добавлены класс `.tv-lite` и атрибут `data-tv-perf="lite"`: в `src/index.css` отключены `backdrop-filter`, `blur-*`/`drop-shadow`, тяжёлые многослойные `box-shadow`, `mask-image` на баннерах режимов и бесконечные CSS-анимации (`animate-pulse`, `animate-liquid`, `.shift-trail-cell`), сохранены контрастные тёмные поверхности `#09090B` / `#121215` и чёткие рамки Neo-Noir; в `App.tsx` убраны фоновые `blur-3xl`-сферы и включён `MotionConfig reducedMotion="always"`. Зафиксирован ТВ-режим при ошибках и навигации: при `clientType=TV_DISPLAY` или `isAndroidTv` в `TvNetworkDisconnectModal` скрыта кнопка «В главное меню (Отмена)» (остаются «Переподключиться» и «Новая комната» с возвратом в `TV_HOME`), в `TvLobbyView`/`TvBoardView`/`TvPauseModal` скрыт выход в обычное меню, `MainMenu` не монтируется, а `handleEmergencyDisconnectCancel` / `handleExitToMenu` / `handleExitTvParty` и `ServerMessageModal` не переводят ТВ на `MENU`. Проверены Vitest 117/117 (профильные наборы), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было.
-=======
+
 ## CORS GitHub Pages и запуск ТВ-лобби (`fix/server-cors-gh-pages`)
 
 В Amvera закреплён PUBLIC_CLIENT_ORIGIN=https://ilyushinslava.github.io в дополнение к ALLOWED_ORIGINS. Локально проверены OPTIONS и обычные запросы /health и /api/profile/init, включая отказ чужому домену. TV_DISPLAY пропускает инициализацию профиля, лобби открывается до завершения фоновой проверки /health. Vitest 176/176, обе проверки TypeScript и сборка прошли. После согласованного выпуска проверить ответы Amvera с GitHub Pages на ТВ. Причина отказа в действующем окружении не подтверждена.
->>>>>>> fix/server-cors-gh-pages
 
 ## Исправление запуска и названия Android TV (`fix/android-tv-crash-and-name`)
 

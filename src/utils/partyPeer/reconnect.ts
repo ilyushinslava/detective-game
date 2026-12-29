@@ -83,14 +83,20 @@ export class PartyService extends PartySession {
     const generation = ++this.connectionGeneration;
     const origin = activeGateway();
     if (origin && (this.reconnectAttempts > 0 || gatewayPings()[origin] === null)) {
-      void pingGateway(origin).then(ms => {
+      let reason = "DNS/fetch error";
+      void pingGateway(origin, detail => { reason = detail; }).then(ms => {
         if (generation !== this.connectionGeneration) return;
+        if (ms === null) this.reportTvFailure(reason);
         if (ms === null || origin !== activeGateway()) return this.scheduleReconnect();
         this.openRoomSocket(roomCode);
       });
       return;
     }
     this.openRoomSocket(roomCode);
+  }
+
+  private reportTvFailure(reason: string) {
+    if (this.clientType === "TV_DISPLAY") this.emit("tvNetworkFailure", reason);
   }
 
   private openRoomSocket(roomCode: string): void {
@@ -102,8 +108,11 @@ export class PartyService extends PartySession {
       const ws = new WebSocket(url);
       this.socket = ws;
       let opened = false;
+      let timedOut = false;
       this.stopConnectTimer = this.watchGateway(this.reconnectAttempts === 0 ? host : "", CONNECT_TIMEOUT_MS, () => {
         if (this.socket !== ws || opened) return;
+        timedOut = true;
+        this.reportTvFailure("WS timeout");
         if (this.reconnectAttempts === 0) this.failGateway();
         else ws.close();
       });
@@ -225,6 +234,7 @@ export class PartyService extends PartySession {
       ws.onclose = (event) => {
         if (this.socket === ws) {
           this.stopConnectTimer?.();
+          if (!timedOut) this.reportTvFailure(event?.code ? "WS close " + event.code : "WS closed");
           if (!opened && this.reconnectAttempts === 0) return this.failGateway();
           const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
           if (isBrowserOffline && !this.isExplicitDisconnect && !this.isSessionSuperseded && this.roomCode) {
@@ -266,6 +276,8 @@ export class PartyService extends PartySession {
 
       ws.onerror = (err) => {
         if (this.socket !== ws) return;
+        // WebView сообщает код только в close после error. Пока ждём, действует таймер подключения.
+        if (this.clientType === "TV_DISPLAY" && !opened) return;
         if (!opened && this.reconnectAttempts === 0) return this.failGateway();
         const isBrowserOffline = typeof navigator !== "undefined" && navigator.onLine === false;
         if (isBrowserOffline && this.roomCode && !this.isExplicitDisconnect) {
@@ -290,6 +302,7 @@ export class PartyService extends PartySession {
         }
       };
     } catch (err) {
+      this.reportTvFailure("WS error");
       console.error("[PartyService] Connection failed:", err);
       this.failGateway();
     }
@@ -387,6 +400,18 @@ export class PartyService extends PartySession {
       this.reconnectTimeout = null;
     }
     this.ensureConnection();
+  }
+
+  // При ручной проверке шлюза старый сокет и отложенные попытки не должны ожить.
+  pauseForTvRetry(): void {
+    this.isExplicitDisconnect = true;
+    this.connectionGeneration++;
+    this.stopConnectTimer?.();
+    this.stopHeartbeat();
+    this.closeSocket();
+    if (this.reconnectTimeout) clearTimeout(this.reconnectTimeout);
+    this.reconnectTimeout = null;
+    this.reconnectAttempts = 0;
   }
 
   retryConnection(): void {

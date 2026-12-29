@@ -2,6 +2,7 @@ import { useTranslation } from "../i18n/context";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { TIMINGS, TURN_GRACE_PERIOD_SECONDS } from "../constants/gameRules";
 import type { GameModeType, GameState, Role, ShiftPayload } from "../types/game";
+import { initializeGateway, forgetRoomGateway } from "../config/gatewaySession";
 import { partyService } from "../utils/partyPeer";
 import { safeLocalStorage, safeSessionStorage } from "../utils/storage";
 import {
@@ -127,6 +128,9 @@ export function useTvPartySession({
   // Отслеживание разрыва сетевого соединения (PartyKit)
   const [isTvDisconnected, setIsTvDisconnected] = useState(false);
   const [isTvOffline, setIsTvOffline] = useState(false);
+  const [tvDiagnostic, setTvDiagnostic] = useState<string | null>(null);
+  const [tvRetrying, setTvRetrying] = useState(false);
+  const retryRef = useRef<(() => Promise<void>) | null>(null);
   const [tvReconnectAttempt, setTvReconnectAttempt] = useState(1);
   const [tvConnectionFailure, setTvConnectionFailure] = useState<string | null>(null);
 
@@ -372,6 +376,13 @@ export function useTvPartySession({
     setTvConnectionFailure(null);
     setIsTvDisconnected(false);
     setIsTvOffline(false);
+    setTvDiagnostic(null);
+    setTvRetrying(false);
+    let retrying = false;
+    const finishRetry = () => {
+      retrying = false;
+      setTvRetrying(false);
+    };
     let failed = false;
     let awaitingCode = true;
     const stopWaiting = () => {
@@ -381,6 +392,7 @@ export function useTvPartySession({
     const fail = (message: string, preserveCredentials = false) => {
       if (failed) return;
       failed = true;
+      finishRetry();
       stopWaiting();
       if (!preserveCredentials) {
         partyService.disconnect();
@@ -392,7 +404,14 @@ export function useTvPartySession({
       g.gatewayUnavailableReconnectChooseAnotherGatewayGateway,
       preserveCredentials
     );
-    const missingCode = () => fail(g.noMorseCodeReceivedReturnToThe);
+    const missingCode = () => {
+      setTvDiagnostic(previous => previous ?? "Morse timeout");
+      fail(g.noMorseCodeReceivedReturnToThe);
+    };
+    const unsubDiagnostic = partyService.subscribe("tvNetworkFailure", (reason: string) => {
+      setTvDiagnostic(reason);
+      finishRetry();
+    });
     // Открытый сокет с PONG ещё не подтверждает выдачу кода комнаты.
     let codeTimer = setTimeout(missingCode, 15_000);
     const unsubWaking = partyService.subscribe("gatewayWaking", (waking: boolean) => {
@@ -407,6 +426,8 @@ export function useTvPartySession({
 
     const unsubConn = partyService.subscribe("connectionStateChange", (st: any) => {
       if (st.isConnected) {
+        finishRetry();
+        setTvDiagnostic(null);
         failed = false;
         setIsTvOffline(false);
         setIsTvDisconnected(false);
@@ -416,6 +437,8 @@ export function useTvPartySession({
       if (st.isOffline) {
         // При коротком обрыве Wi-Fi на ТВ сохраняем креденшалы и предлагаем переподключиться.
         clearTimeout(codeTimer);
+        finishRetry();
+        setTvDiagnostic(previous => previous ?? "Offline");
         setIsTvOffline(true);
         setIsTvDisconnected(true);
         setTvConnectionFailure(g.noWiFiConnectionCheckYourNetwork);
@@ -434,6 +457,8 @@ export function useTvPartySession({
 
     const unsubRoomStatus = partyService.subscribe("roomStatus", (data: any) => {
       failed = false;
+      finishRetry();
+      setTvDiagnostic(null);
       setIsTvDisconnected(false);
       setIsTvOffline(false);
       setTvConnectionFailure(null);
@@ -465,6 +490,8 @@ export function useTvPartySession({
     const unsubSyncState = partyService.subscribe("syncState", (state: any, role?: Role, status?: string) => {
       // При получении синхронизации соединение гарантированно активно
       failed = false;
+      finishRetry();
+      setTvDiagnostic(null);
       setIsTvDisconnected(false);
       setIsTvOffline(false);
       setTvConnectionFailure(null);
@@ -515,9 +542,45 @@ export function useTvPartySession({
       }
     });
 
-    partyService.connect(tvRoomCode, "TV_HOST", true, "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
+    const connectHost = () => partyService.connect(
+      tvRoomCode, "TV_HOST", true, tvSelectedMode, "tv_" + tvRoomCode, "TV_DISPLAY"
+    );
+    const retry = async () => {
+      if (retrying) return;
+      if (partyService.sessionSuperseded) {
+        setTvDiagnostic("SESSION_SUPERSEDED");
+        setTvConnectionFailure(g.sessionOpenedInAnotherTab);
+        return;
+      }
+      retrying = true;
+      failed = false;
+      stopWaiting();
+      setTvRetrying(true);
+      setTvDiagnostic(null);
+      setTvConnectionFailure(null);
+      setIsTvOffline(false);
+      setTvReconnectAttempt(1);
+      partyService.pauseForTvRetry();
+      try {
+        await initializeGateway();
+      } catch {
+        if (retryRef.current !== retry) return;
+        setTvDiagnostic("DNS/fetch error");
+        gatewayFailure(true);
+        return;
+      }
+      if (retryRef.current !== retry) return;
+      awaitingCode = true;
+      codeTimer = setTimeout(missingCode, 15_000);
+      if (partyService.roomCode === tvRoomCode) partyService.retryConnection();
+      else connectHost();
+    };
+    retryRef.current = retry;
+    connectHost();
     return () => {
       clearTimeout(codeTimer);
+      retryRef.current = null;
+      unsubDiagnostic();
       unsubError();
       unsubWaking();
       unsubConn();
@@ -527,26 +590,31 @@ export function useTvPartySession({
     };
   }, [isTvPartyActive, tvRoomCode]);
 
-  const handleTvReconnect = () => {
-    if (!tvRoomCode) return;
-    setTvConnectionFailure(null);
-    setIsTvOffline(false);
-    setTvReconnectAttempt(1);
-    if (partyService.roomCode === tvRoomCode && typeof partyService.retryConnection === "function") {
-      partyService.retryConnection();
-    } else {
-      partyService.connect(tvRoomCode, "TV_HOST", true, tvSelectedMode || "MANIAC_VS_OPERATIVE", `tv_${tvRoomCode}`, "TV_DISPLAY");
-    }
-  };
+  const handleTvReconnect = () => retryRef.current?.();
 
   const handleEmergencyDisconnectCancel = () => {
+    retryRef.current = null;
+    setTvRetrying(false);
+    setTvDiagnostic(null);
+    setTvReconnectAttempt(1);
+    setTvReadyClients(new Set());
+    setTvDisconnectedPlayers({});
+    setTvLinePreview(null);
+    setTvTurnDeadline(null);
+    setControllerRoomStatus("WAITING");
+    setIsTvPassAndPlay(false);
     onCleanupMultiplayerRef.current();
     setIsTvDisconnected(false);
     setIsTvOffline(false);
     setTvConnectionFailure(null);
     partyService.disconnect();
+    const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY" || activeClientType === "TV_DISPLAY";
+    if (isTvLocked) {
+      forgetRoomGateway();
+      if (tvRoomCode) safeSessionStorage.removeItem("crime_city_auth_" + tvRoomCode);
+    }
     try {
-      if (tvRoomCode && confirmedRoomRef.current === tvRoomCode) {
+      if (!isTvLocked && tvRoomCode && confirmedRoomRef.current === tvRoomCode) {
         safeSessionStorage.setItem(
           "crime_city_last_room",
           JSON.stringify({
@@ -571,7 +639,6 @@ export function useTvPartySession({
     setTvRoomCode("");
     setTvMorseCode("");
     setTvPlayers({});
-    const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY" || activeClientType === "TV_DISPLAY";
     if (typeof window !== "undefined") {
       try {
         const url = new URL(window.location.href);
@@ -579,6 +646,8 @@ export function useTvPartySession({
           url.searchParams.delete("room");
           url.searchParams.delete("targetRoom");
           url.searchParams.delete("role");
+          url.searchParams.delete("session");
+          url.searchParams.delete("gateway");
           if (clientTypeParam === "TV_DISPLAY" || activeClientType === "TV_DISPLAY") {
             url.searchParams.set("clientType", "TV_DISPLAY");
           }
@@ -631,6 +700,8 @@ export function useTvPartySession({
     isTvOffline,
     tvReconnectAttempt,
     tvConnectionFailure,
+    tvRetrying,
+    tvDiagnostic,
     isTvPartyActive,
     tvTurnDeadline,
     isLiveTvMatch,

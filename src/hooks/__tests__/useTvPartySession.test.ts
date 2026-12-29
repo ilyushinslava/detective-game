@@ -3,6 +3,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { useTvPartySession } from "../useTvPartySession";
 import { partyService } from "../../utils/partyPeer";
+import * as gateways from "../../config/gatewaySession";
 import { checkGateways } from "../../config/gatewaySession";
 
 describe("useTvPartySession", () => {
@@ -281,7 +282,7 @@ describe("useTvPartySession", () => {
     expect(result.current.isControllerMode).toBe(false);
   });
 
-  it("PWA-03: сохраняет креденшалы ТВ при коротком обрыве Wi-Fi и позволяет переподключиться", () => {
+  it("PWA-03: сохраняет креденшалы ТВ при коротком обрыве Wi-Fi и позволяет переподключиться", async () => {
     const retrySpy = vi.spyOn(partyService, "retryConnection").mockImplementation(() => {});
     sessionStorage.setItem("crime_city_auth_12345", "tok_tv_keep");
     const { result } = openTv();
@@ -308,14 +309,49 @@ describe("useTvPartySession", () => {
     expect(partyService.disconnect).not.toHaveBeenCalled();
     expect(sessionStorage.getItem("crime_city_auth_12345")).toBe("tok_tv_keep");
 
-    act(() => {
-      result.current.handleTvReconnect();
-    });
+    await act(async () => { await result.current.handleTvReconnect(); });
 
     expect(retrySpy).toHaveBeenCalledTimes(1);
     expect(result.current.isTvOffline).toBe(false);
     expect(result.current.tvConnectionFailure).toBeNull();
     partyService.roomCode = "";
+  });
+
+  it("после ошибки заново проверяет шлюз, открывает сокет и снова ограничивает ожидание кода", async () => {
+    vi.useFakeTimers();
+    const init = vi.spyOn(gateways, "initializeGateway").mockResolvedValue();
+    const { result } = openTv();
+    act(() => {
+      partyService.emit("tvNetworkFailure", "WS close 1006");
+      partyService.emit("error", { message: "GATEWAY_UNAVAILABLE" });
+    });
+    expect(result.current.tvDiagnostic).toBe("WS close 1006");
+    await act(async () => {
+      await Promise.all([result.current.handleTvReconnect(), result.current.handleTvReconnect()]);
+    });
+    expect(init).toHaveBeenCalledTimes(1);
+    expect(partyService.connect).toHaveBeenCalledTimes(2);
+    expect(result.current.tvRetrying).toBe(true);
+    act(() => { vi.advanceTimersByTime(15000); });
+    expect(result.current.tvDiagnostic).toBe("Morse timeout");
+    expect(result.current.tvRetrying).toBe(false);
+  });
+
+  it("не возвращает старую комнату после завершения проверки шлюза", async () => {
+    const { result } = openTv();
+    sessionStorage.setItem("crime_city_auth_12345", "old");
+    sessionStorage.setItem("ws_room_gateway", "old");
+    await act(async () => {
+      const pending = result.current.handleTvReconnect();
+      result.current.handleEmergencyDisconnectCancel();
+      await pending;
+    });
+    expect(result.current.tvPartyState).toBe("TV_HOME");
+    expect(result.current.isTvDisconnected).toBe(false);
+    expect(partyService.connect).toHaveBeenCalledTimes(1);
+    expect(sessionStorage.getItem("crime_city_auth_12345")).toBeNull();
+    expect(sessionStorage.getItem("ws_room_gateway")).toBeNull();
+    expect(localStorage.getItem("tv_session_room_code")).toBeNull();
   });
 
   it("фиксирует ТВ-режим (TV_HOME) при аварийном выходе с clientType=TV_DISPLAY и не открывает обычное меню", () => {

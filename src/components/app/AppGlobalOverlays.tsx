@@ -85,6 +85,8 @@ interface AppGlobalOverlaysProps {
   sessionSupersededMessage: string | null;
   isOledIdle: boolean;
   resetOledTimer: () => void;
+  tvRetrying: boolean;
+  tvDiagnostic: string | null;
   isTvDisconnected: boolean;
   isTvOffline?: boolean;
   isControllerReconnecting: boolean;
@@ -186,6 +188,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
   sessionSupersededMessage,
   isOledIdle,
   resetOledTimer,
+  tvRetrying,
+  tvDiagnostic,
   isTvDisconnected,
   isTvOffline = false,
   isControllerReconnecting,
@@ -480,6 +484,8 @@ export const AppGlobalOverlays: React.FC<AppGlobalOverlaysProps> = ({
         isOpen={isTvDisconnected || isControllerReconnecting}
         attempt={tvReconnectAttempt}
         maxAttempts={GAME_CONFIG.NETWORK.RECONNECT.MAX_ATTEMPTS}
+        retrying={tvRetrying}
+        diagnostic={tvDiagnostic}
         failureMessage={tvConnectionFailure}
         isController={isControllerReconnecting}
         isOffline={isTvOffline}

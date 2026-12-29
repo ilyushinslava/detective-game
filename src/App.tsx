@@ -172,6 +172,8 @@ export default function App() {
     isTvOffline,
     tvReconnectAttempt,
     tvConnectionFailure,
+    tvRetrying,
+    tvDiagnostic,
     isTvPartyActive,
     tvTurnDeadline,
     isLiveTvMatch,
@@ -537,6 +539,10 @@ export default function App() {
 
   useHardwareBackButton({
     closeOverlay: () => {
+      if (isTvDisconnected) {
+        if (!showSplash) handleEmergencyDisconnectCancel();
+        return true;
+      }
       if (fullscreenImage) {
         setFullscreenImage(null);
         return true;
@@ -1183,11 +1189,13 @@ export default function App() {
         sessionSupersededMessage={sessionSupersededMessage}
         isOledIdle={isOledIdle}
         resetOledTimer={resetOledTimer}
-        isTvDisconnected={isTvDisconnected}
+        isTvDisconnected={isTvDisconnected && !showSplash}
         isTvOffline={isTvOffline}
         isControllerReconnecting={isControllerReconnecting}
         tvReconnectAttempt={tvReconnectAttempt}
         tvConnectionFailure={tvConnectionFailure}
+        tvRetrying={tvRetrying}
+        tvDiagnostic={tvDiagnostic}
         handleTvReconnect={handleTvReconnect}
         handleLeaveControllerLobby={handleLeaveControllerLobby}
         handleEmergencyDisconnectCancel={handleEmergencyDisconnectCancel}

@@ -6,6 +6,7 @@ const roomKey = "ws_room_gateway";
 const listeners = new Set<() => void>();
 let active = "";
 let measurement = 0;
+let initialization = 0;
 let pings: Record<string, number | null> = {};
 
 export function subscribeGateway(listener: () => void) {
@@ -30,6 +31,7 @@ export function gatewayOptions() {
 
 export function selectGateway(origin: string | null) {
   if (!origin || !gatewayOptions().includes(origin)) return false;
+  initialization++;
   safeSessionStorage.setItem(preferenceKey, origin);
   active = origin;
   notify();
@@ -60,6 +62,7 @@ export async function checkGateways(origins = gatewayOptions()) {
 }
 
 export async function initializeGateway() {
+  const id = ++initialization;
   const origins = gatewayOptions();
   active = "";
   if (!origins.length) return;
@@ -80,6 +83,8 @@ export async function initializeGateway() {
     return;
   }
   const ordered = preferred ? [preferred, ...origins.filter(origin => origin !== preferred)] : origins;
-  active = await checkGateways(ordered) || origins[0];
+  const selected = await checkGateways(ordered);
+  if (id !== initialization) return;
+  active = selected || origins[0];
   notify();
 }

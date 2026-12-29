@@ -1117,6 +1117,7 @@ export const en: TranslationSchema = {
     attempt: "Attempt",
     waitingToReconnect: "Waiting to reconnect",
     remoteDisabledUntilConnectionIsRestored: "Remote disabled until connection is restored",
+    connectingToGateway: "Connecting…",
     reconnectCaps: "RECONNECT",
     newRoomCaps: "NEW ROOM",
     connectCaps: "CONNECT",

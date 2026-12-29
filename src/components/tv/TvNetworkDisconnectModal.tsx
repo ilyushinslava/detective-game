@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useEffect, useRef } from 'react';
+import React, { useEffect, useLayoutEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from '../ui/Modal';
 import { Icons } from '../ui/Icons';
@@ -15,6 +15,8 @@ export interface TvNetworkDisconnectModalProps {
   failureMessage?: string | null;
   isController?: boolean;
   isOffline?: boolean;
+  retrying?: boolean;
+  diagnostic?: string | null;
 }
 
 /**
@@ -32,7 +34,8 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   hideExitToMenu = false,
   failureMessage,
   isController,
-  isOffline = false,
+  retrying = false,
+  diagnostic,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const cancelButton = useRef<HTMLButtonElement>(null);
@@ -45,78 +48,55 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
   useEffect(() => {
     if (!isOpen) return;
     const previousFocus = document.activeElement;
-    const focusPrimary = () => {
-      const target =
-        onReconnect && (hideExitToMenu || failureMessage || isOffline)
-          ? reconnectButton.current
-          : secondaryButtonRef.current ?? reconnectButton.current;
-      target?.focus({ preventScroll: true });
+    const dialog = (reconnectButton.current ?? secondaryButtonRef.current)?.closest('[role="alertdialog"]');
+    dialog?.setAttribute('data-tv-network-active', 'true');
+    const ensureFocus = () => {
+      if (document.activeElement === secondaryButtonRef.current || document.activeElement === reconnectButton.current) return;
+      (reconnectButton.current ?? secondaryButtonRef.current)?.focus({ preventScroll: true });
     };
-    focusPrimary();
-    const rafId = requestAnimationFrame(focusPrimary);
-
-    const handleFocusOut = () => {
-      const active = document.activeElement as HTMLElement | null;
-      if (!active?.closest?.('[data-emergency-exit="true"]')) {
-        requestAnimationFrame(focusPrimary);
-      }
-    };
-    window.addEventListener('blur', handleFocusOut);
-    document.addEventListener('focusin', handleFocusOut);
-
+    (reconnectButton.current ?? secondaryButtonRef.current)?.focus({ preventScroll: true });
+    const frame = requestAnimationFrame(ensureFocus);
+    const timer = window.setTimeout(ensureFocus, 250);
+    document.addEventListener('focusin', ensureFocus);
+    window.addEventListener('focus', ensureFocus);
     return () => {
-      cancelAnimationFrame(rafId);
-      window.removeEventListener('blur', handleFocusOut);
-      document.removeEventListener('focusin', handleFocusOut);
+      dialog?.removeAttribute('data-tv-network-active');
+      cancelAnimationFrame(frame);
+      window.clearTimeout(timer);
+      document.removeEventListener('focusin', ensureFocus);
+      window.removeEventListener('focus', ensureFocus);
       if (previousFocus instanceof HTMLElement && previousFocus.isConnected) previousFocus.focus();
     };
-  }, [isOpen, onReconnect, hideExitToMenu, failureMessage, isOffline, secondaryButtonRef]);
+  }, [isOpen, secondaryButtonRef]);
 
-  // Блокировка игрового ввода с пульта (D-Pad, клавиатура, указатели), кроме кнопок восстановления и аварийного выхода
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (!isOpen) return;
-
     const blockAllInput = (e: Event) => {
-      const target = e.target as HTMLElement | null;
-      if (e.type === 'keydown') {
-        const { key, keyCode } = e as KeyboardEvent;
-        if (key === 'Escape' || keyCode === 4 || keyCode === 8) {
-          e.preventDefault();
-          e.stopPropagation();
-          secondaryAction?.();
-          return;
-        }
-        if (onReconnect && secondaryButtonRef.current && (key === 'ArrowLeft' || key === 'ArrowRight' || key === 'Tab')) {
-          e.preventDefault();
-          e.stopPropagation();
-          const next = document.activeElement === reconnectButton.current ? secondaryButtonRef.current : reconnectButton.current;
-          next?.focus({ preventScroll: true });
-          return;
-        }
-      }
-
-      if (target?.closest?.('[data-emergency-exit="true"]') &&
-          (!(e instanceof KeyboardEvent) || e.key === 'Enter' || e.key === ' ' || e.keyCode === 23 || e.keyCode === 66)) return;
-
+      if (!(e instanceof KeyboardEvent) && e.target instanceof Element &&
+          e.target.closest('[data-emergency-exit="true"]')) return;
       e.preventDefault();
       e.stopPropagation();
-      if (typeof (e as any).stopImmediatePropagation === 'function') {
-        (e as any).stopImmediatePropagation();
+      e.stopImmediatePropagation();
+      if (!(e instanceof KeyboardEvent) || e.type !== 'keydown') return;
+
+      const { key, keyCode } = e;
+      const primary = reconnectButton.current;
+      const secondary = secondaryButtonRef.current;
+      if (['Escape', 'Backspace', 'BrowserBack', 'GoBack'].includes(key) || [4, 8, 27].includes(keyCode)) {
+        if (!e.repeat) secondaryAction?.();
+      } else if (['ArrowLeft', 'ArrowRight', 'ArrowUp', 'ArrowDown', 'Tab'].includes(key) ||
+                 [19, 20, 21, 22, 37, 38, 39, 40].includes(keyCode)) {
+        const next = document.activeElement === primary ? secondary : primary;
+        (next ?? primary ?? secondary)?.focus({ preventScroll: true });
+      } else if (!e.repeat && (['Enter', ' ', 'Space'].includes(key) || e.code === 'Space' ||
+                 [13, 23, 32, 66].includes(keyCode))) {
+        (document.activeElement === secondary ? secondary : primary ?? secondary)?.click();
       }
     };
-
-    window.addEventListener('keydown', blockAllInput, true);
-    window.addEventListener('keyup', blockAllInput, true);
-    window.addEventListener('pointerdown', blockAllInput, true);
-    window.addEventListener('click', blockAllInput, true);
-
-    return () => {
-      window.removeEventListener('keydown', blockAllInput, true);
-      window.removeEventListener('keyup', blockAllInput, true);
-      window.removeEventListener('pointerdown', blockAllInput, true);
-      window.removeEventListener('click', blockAllInput, true);
-    };
-  }, [isOpen, secondaryAction, onReconnect, secondaryButtonRef]);
+    const events = ['keydown', 'keyup', 'pointerdown', 'click'];
+    events.forEach(type => window.addEventListener(type, blockAllInput, true));
+    return () => events.forEach(type => window.removeEventListener(type, blockAllInput, true));
+  }, [isOpen, secondaryAction, secondaryButtonRef]);
 
   return (
     <AnimatePresence>
@@ -128,7 +108,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           aria-label={g.serverConnectionLost}
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
+          exit={{ opacity: 0, pointerEvents: "none" }}
           transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
           className="fixed inset-0 h-[100dvh] z-critical bg-neo-scrim/95 sm:backdrop-blur-md flex flex-col items-center justify-center p-6 sm:p-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] select-none"
         >
@@ -157,6 +137,10 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
               </>
             )}
 
+            {diagnostic && (
+              <p className="relative z-10 font-mono text-xs sm:text-sm text-zinc-300 mb-3">{diagnostic}</p>
+            )}
+
             {/* Переподключение и аварийный выход */}
             <div className="relative z-10 neo-dossier-perforation pt-5 w-full flex flex-wrap items-center justify-center gap-3">
               {onReconnect && (
@@ -165,10 +149,12 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                   ref={reconnectButton}
                   data-emergency-exit="true"
                   data-testid="connection-loss-reconnect-btn"
-                  onClick={() => onReconnect()}
+                  aria-busy={retrying}
+                  aria-disabled={retrying}
+                  onClick={() => !retrying && onReconnect()}
                   className="min-h-[44px] px-6 py-3.5 rounded-xl border border-blue-500/60 hover:border-blue-400 bg-blue-600/25 hover:bg-blue-600/40 text-blue-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(37,99,235,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 flex items-center gap-2"
                 >
-                  <span>{g.reconnectCaps}</span>
+                  <span>{retrying ? g.connectingToGateway : g.reconnectCaps}</span>
                 </button>
               )}
               {hideExitToMenu ? (

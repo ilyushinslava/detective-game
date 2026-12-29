@@ -77,12 +77,12 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
     fireEvent.keyDown(window, { key: 'Escape' });
     expect(onCancelMock).toHaveBeenCalledTimes(2);
     for (const keyCode of [23, 66]) {
-      expect(fireEvent.keyDown(cancelBtn, { keyCode })).toBe(true);
+      expect(fireEvent.keyDown(cancelBtn, { keyCode })).toBe(false);
     }
     for (const keyCode of [4, 8]) {
       expect(fireEvent.keyDown(window, { keyCode })).toBe(false);
     }
-    expect(onCancelMock).toHaveBeenCalledTimes(4);
+    expect(onCancelMock).toHaveBeenCalledTimes(6);
   });
 
   it('PWA-03: renders reconnect button when onReconnect is provided and invokes it on click', () => {
@@ -95,6 +95,29 @@ describe('TvNetworkDisconnectModal (Network Resilience)', () => {
 
     fireEvent.click(reconnectBtn);
     expect(onReconnectMock).toHaveBeenCalledTimes(1);
+  });
+
+  it('сохраняет выбор пульта при перерисовке, обрабатывает OK один раз и показывает причину', () => {
+    const retry = vi.fn();
+    const home = vi.fn();
+    const view = (busy = false) => <TvNetworkDisconnectModal isOpen hideExitToMenu
+      onReconnect={() => retry()} onReturnToTvHome={home} retrying={busy} diagnostic="WS close 1006" />;
+    const { rerender } = render(view());
+    expect(screen.getByText('WS close 1006')).toBeDefined();
+    for (const key of ['ArrowDown', 'ArrowUp', 'ArrowRight', 'ArrowLeft']) {
+      fireEvent.keyDown(window, { key });
+      rerender(view());
+      expect(document.activeElement).toBe(screen.getByTestId('connection-loss-tv-home-btn'));
+      fireEvent.keyDown(window, { keyCode: 23 });
+      fireEvent.keyDown(window, { key });
+    }
+    expect(home).toHaveBeenCalledTimes(4);
+    for (const key of ['Enter', ' ', 'Space']) fireEvent.keyDown(window, { key });
+    fireEvent.keyDown(window, { keyCode: 23, repeat: true });
+    rerender(view(true));
+    expect(screen.getByText('Подключаемся…')).toBeDefined();
+    fireEvent.keyDown(window, { keyCode: 23 });
+    expect(retry).toHaveBeenCalledTimes(3);
   });
 
   it('hides main-menu exit button on TV host (hideExitToMenu=true) and offers reconnect + TV home', () => {

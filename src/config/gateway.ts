@@ -37,7 +37,7 @@ export function cloudGateways(primary: string, backups: string): string[] {
   return [...origins];
 }
 
-export async function pingGateway(origin: string): Promise<number | null> {
+export async function pingGateway(origin: string, reportFailure?: (reason: string) => void): Promise<number | null> {
   const controller = new AbortController();
   const timer = setTimeout(() => controller.abort(), 2500);
   const start = performance.now();
@@ -46,11 +46,18 @@ export async function pingGateway(origin: string): Promise<number | null> {
       signal: controller.signal, cache: "no-store", credentials: "omit", redirect: "error",
     });
     // Провайдер может вернуть HTML-заглушку с кодом 200.
-    if (!response.ok) return null;
+    if (!response.ok) {
+      reportFailure?.("HTTP " + response.status);
+      return null;
+    }
     const body: unknown = await response.json();
-    if (!body || typeof body !== "object" || !("ok" in body) || body.ok !== true) return null;
+    if (!body || typeof body !== "object" || !("ok" in body) || body.ok !== true) {
+      reportFailure?.("Invalid /health");
+      return null;
+    }
     return Math.max(1, Math.round(performance.now() - start));
-  } catch {
+  } catch (error) {
+    reportFailure?.(controller.signal.aborted ? "HTTP timeout" : error instanceof SyntaxError ? "Invalid /health" : "DNS/fetch error");
     return null;
   } finally {
     clearTimeout(timer);

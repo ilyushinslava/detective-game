@@ -143,7 +143,7 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
         </div>
 
         {!isTv && (
-          <div className="pointer-events-auto flex flex-col items-center mb-2">
+          <div className={`flex flex-col items-center mb-2 ${isFading ? "pointer-events-none" : "pointer-events-auto"}`}>
             <div className="text-[11px] sm:text-xs md:text-sm font-black tracking-widest uppercase text-white/90 border border-white/15 bg-black/85 sm:bg-black/70 sm:backdrop-blur-md px-8 py-3.5 rounded-full hover:bg-white/10 hover:border-white/30 transition-[transform,background-color,border-color] shadow-[0_0_25px_rgba(0,0,0,0.8)] active:scale-95">
               <span className="block lg:hidden">{t.splash.tapToEnter}</span>
               <span className="hidden lg:block">{t.splash.clickAnywhere}</span>

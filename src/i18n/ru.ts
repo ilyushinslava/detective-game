@@ -1115,6 +1115,7 @@ export const ru = {
     attempt: "Попытка",
     waitingToReconnect: "Ожидаем восстановления связи",
     remoteDisabledUntilConnectionIsRestored: "Управление пультом временно заблокировано до восстановления связи",
+    connectingToGateway: "Подключаемся…",
     reconnectCaps: "ПЕРЕПОДКЛЮЧИТЬСЯ",
     newRoomCaps: "НОВАЯ КОМНАТА",
     connectCaps: "К ПОДКЛЮЧЕНИЮ",

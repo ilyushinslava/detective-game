@@ -48,7 +48,7 @@ export function useSpatialNavigation({
     };
 
     const tryApplyInitialFocus = (): boolean => {
-      if (typeof document === 'undefined') return true;
+      if (typeof document === 'undefined' || document.querySelector('[data-tv-network-active]')) return true;
       const root = containerRef?.current || document;
       const rootEl = root instanceof Element ? root : document.documentElement;
       const inertAncestor = rootEl.closest('[inert]');
@@ -99,7 +99,7 @@ export function useSpatialNavigation({
     if (!enabled) return;
 
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.defaultPrevented) return;
+      if (e.defaultPrevented || document.querySelector('[data-tv-network-active]')) return;
       const target = document.activeElement;
       const isInput = target && (target.tagName === 'INPUT' || target.tagName === 'TEXTAREA');
 

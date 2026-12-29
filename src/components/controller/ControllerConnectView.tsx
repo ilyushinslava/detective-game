@@ -324,7 +324,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
             hapticImpactLight();
             onBackToMenu();
           }}
-          className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-zinc-900/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
+          className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-[rgb(var(--neo-recess))]/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
         >
           {targetId ? g.roomList : g.menu}
         </Button>
@@ -366,28 +366,25 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
       {/* Карточка пропуска: позывной агента */}
       <div className="max-w-sm mx-auto w-full my-2 [@media(max-height:700px)]:my-0 relative z-10 shrink-0">
-        <div className="neo-dossier-folder neo-dossier-folder--law w-full">
-          <div className="neo-dossier-folder-spine" aria-hidden="true" />
-          <div className="relative z-10 flex-1 min-w-0 p-3 h-compact:px-2 h-compact:py-1.5 space-y-1.5 h-compact:space-y-1">
-            <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold leading-tight">
-              <label htmlFor="controller-nickname">{g.agentCallSign}</label>
-              <span className="text-blue-400 tracking-wider text-right">
-                {targetId ? g.joinPrivateRoom : g.connectToTv}
-              </span>
-            </div>
-            <div className="neo-dossier-perforation pt-2 h-compact:pt-1">
-              <Input
-                id="controller-nickname"
-                type="text"
-                maxLength={18}
-                value={nickname}
-                onChange={(e) => handleNicknameChange(e.target.value)}
-                placeholder={g.agent}
-                className="min-h-[44px] py-2 bg-zinc-900/90 text-base font-sans uppercase font-bold tracking-wider shadow-inner"
-              />
-            </div>
+        <section className="w-full min-w-0 p-3 h-compact:px-2 h-compact:py-1.5 space-y-1.5 h-compact:space-y-1">
+          <div className="flex items-center justify-between gap-2 text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold leading-tight">
+            <label htmlFor="controller-nickname">{g.agentCallSign}</label>
+            <span className="text-blue-400 tracking-wider text-right">
+              {targetId ? g.joinPrivateRoom : g.connectToTv}
+            </span>
           </div>
-        </div>
+          <div className="pt-2 h-compact:pt-1">
+            <Input
+              id="controller-nickname"
+              type="text"
+              maxLength={18}
+              value={nickname}
+              onChange={(e) => handleNicknameChange(e.target.value)}
+              placeholder={g.agent}
+              className="min-h-[44px] py-2 bg-[rgb(var(--neo-recess))]/90 text-base font-sans uppercase font-bold tracking-wider shadow-inner"
+            />
+          </div>
+        </section>
       </div>
 
       {/* Быстрый возврат в последнюю комнату (TTL 5 мин) */}
@@ -487,38 +484,35 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
 
       {(targetId || activeTab === 'MORSE') && (
         <div className="flex-1 flex flex-col justify-between lg:landscape:justify-start lg:landscape:gap-1 lg:landscape:[@media(min-height:760px)]:gap-4 max-w-sm mx-auto w-full relative z-10 py-1 h-compact:py-0 [&>*]:shrink-0">
-          <div className="neo-dossier-folder neo-dossier-folder--law w-full mb-2 h-compact:mb-0">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 p-2.5 h-compact:px-2 h-compact:py-1.5 space-y-2 h-compact:space-y-0.5">
-              <div className="flex items-center justify-between w-full px-0.5">
-                <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
-                  {g.morseCode}
-                </span>
-                <span className="text-[11px] font-mono text-blue-400 font-bold tracking-wider tabular-nums">
-                  {morseBuffer.length}/7
-                </span>
-              </div>
-
-              <div className={`neo-dossier-perforation pt-2 h-compact:pt-1 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
-                {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
-                  const sym = morseBuffer[idx];
-                  return (
-                    <div key={idx} className="flex items-center justify-center">
-                      {sym === '.' ? (
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-colors" />
-                      ) : sym === '-' ? (
-                        <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.95),0_0_20px_rgba(255,255,255,0.5)] transition-colors" />
-                      ) : idx === morseBuffer.length ? (
-                        <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-colors" />
-                      ) : (
-                        <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-zinc-900/60 transition-colors" />
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
+          <section className="w-full mb-2 h-compact:mb-0 min-w-0 p-2.5 h-compact:px-2 h-compact:py-1.5 space-y-2 h-compact:space-y-0.5">
+            <div className="flex items-center justify-between w-full px-0.5">
+              <span className="text-[11px] font-display uppercase tracking-[0.25em] text-zinc-400 font-bold">
+                {g.morseCode}
+              </span>
+              <span className="text-[11px] font-mono text-blue-400 font-bold tracking-wider tabular-nums">
+                {morseBuffer.length}/7
+              </span>
             </div>
-          </div>
+
+            <div className={`pt-2 h-compact:pt-1 flex items-center justify-center gap-2 [@media(max-width:349px)]:gap-1 h-12 px-2 w-full ${activeBannerText ? 'h-compact:h-8' : 'h-compact:h-9'}`}>
+              {[0, 1, 2, 3, 4, 5, 6].map((idx) => {
+                const sym = morseBuffer[idx];
+                return (
+                  <div key={idx} className="flex items-center justify-center">
+                    {sym === '.' ? (
+                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full bg-white shadow-[shadow:var(--neo-morse-symbol-shadow)] transition-colors" />
+                    ) : sym === '-' ? (
+                      <div className="w-8 sm:w-10 h-4 sm:h-5 rounded-full bg-white shadow-[shadow:var(--neo-morse-symbol-shadow)] transition-colors" />
+                    ) : idx === morseBuffer.length ? (
+                      <div className="w-4 h-4 sm:w-5 sm:h-5 rounded-full border-2 border-dashed border-blue-400/80 bg-blue-500/15 transition-colors" />
+                    ) : (
+                      <div className="w-3.5 h-3.5 sm:w-4 sm:h-4 rounded-full border border-white/15 bg-[rgb(var(--neo-recess))]/60 transition-colors" />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </section>
 
           {/* Телеграфный ключ */}
           <div className="my-auto lg:landscape:my-0 flex flex-col items-center justify-center w-full">
@@ -533,7 +527,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                     cy="90"
                     r={RING_RADIUS}
                     fill="none"
-                    stroke="rgba(255, 255, 255, 0.08)"
+                    stroke="rgb(var(--neo-glass) / 8%)"
                     strokeWidth="4"
                   />
                   <circle
@@ -548,7 +542,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                     strokeDashoffset={strokeDashoffset}
                     style={{
                       filter: isKeyDown
-                        ? `drop-shadow(0 0 10px ${isDashReached ? 'rgba(96,165,250,0.9)' : 'rgba(59,130,246,0.7)'})`
+                        ? `drop-shadow(0 0 10px ${isDashReached ? 'var(--neo-morse-dash-glow)' : 'var(--neo-morse-dot-glow)'})`
                         : 'none',
                     }}
                   />
@@ -573,12 +567,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       soundManager.stopMorseTone();
                     }
                   }}
-                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-[68px] h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer shadow-2xl relative overflow-hidden transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
+                  className={`size-32 [@media(min-height:621px)_and_(max-height:700px)]:size-24 h-compact:size-[68px] h-compact:[&_span]:tracking-normal rounded-full border-4 flex flex-col items-center justify-center select-none touch-none cursor-pointer relative overflow-hidden transition-transform duration-150 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                     isKeyDown
                       ? isDashReached
-                        ? 'bg-blue-600 border-blue-200 text-white shadow-[0_0_35px_rgba(37,99,235,0.9)] scale-95'
-                        : 'bg-background-panel border-blue-400/80 text-white shadow-[0_0_25px_rgba(37,99,235,0.6)] scale-95'
-                      : 'bg-background-surface border-white/20 text-zinc-300 hover:border-blue-400 shadow-[0_0_25px_rgba(0,0,0,0.8)]'
+                        ? 'bg-blue-600 border-blue-200 text-white shadow-[shadow:var(--neo-morse-dash-shadow)] scale-95'
+                        : 'bg-background-panel border-blue-400/80 text-white shadow-[shadow:var(--neo-morse-dot-shadow)] scale-95'
+                      : 'bg-background-surface border-white/20 text-zinc-300 hover:border-blue-400 shadow-[shadow:var(--neo-morse-idle-shadow)]'
                   }`}
                 >
                   {/* Непрерывное радиальное заполнение прогресса удержания (точка -> тире) */}
@@ -598,7 +592,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
                       <div className="h-6 flex items-center justify-center mb-1">
                         <div
                           data-testid="morse-morph-glyph"
-                          className="h-4 rounded-full bg-white shadow-[0_0_12px_rgba(255,255,255,0.9)]"
+                          className="h-4 rounded-full bg-white shadow-[shadow:var(--neo-morse-glyph-shadow)]"
                           style={{
                             width: `${Math.round(16 + holdProgress * 28)}px`,
                           }}

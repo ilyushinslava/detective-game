@@ -77,7 +77,7 @@ export const AvatarPickerModal: React.FC<AvatarPickerModalProps> = ({
                     height={128}
                     loading="lazy"
                     decoding="async"
-                    className="absolute inset-0 w-full h-full object-cover filter contrast-110"
+                    className="absolute inset-0 w-full h-full object-cover object-top filter contrast-110"
                   />
                   {isSelected && (
                     <>

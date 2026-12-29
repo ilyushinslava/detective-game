@@ -43,9 +43,9 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
       transition={{ duration: 0.2 }}
       className="fixed inset-0 z-50 h-[100dvh] w-full bg-background-main neo-controller-atmosphere-law flex justify-center overflow-hidden font-sans select-none text-zinc-100"
     >
-      <div className="w-full max-w-lg md:max-w-3xl mx-auto h-full flex flex-col justify-between relative overflow-hidden bg-background-surface/95 md:border-x md:border-border-subtle shadow-neo-tv-panel">
+      <div className="w-full max-w-lg md:max-w-2xl mx-auto h-full flex flex-col justify-between relative overflow-hidden">
         {/* Шапка Академии */}
-        <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.25rem,env(safe-area-inset-top))] pb-1 shrink-0 border-b border-border-subtle bg-background-panel/90 shadow-neo-status">
+        <header className="flex items-center justify-between gap-3 px-4 pt-[max(0.5rem,env(safe-area-inset-top))] pb-2.5 shrink-0 border-b border-white/[0.08]">
           <Button
             ref={closeRef}
             variant="secondary"
@@ -90,8 +90,8 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         </header>
 
         {/* Список 4 модулей (дел Академии) */}
-        <div className="flex-1 min-h-0 px-3 py-1 flex flex-col">
-          <div className="my-auto grid grid-cols-1 [@media(max-height:520px)_and_(min-width:540px)]:grid-cols-2 gap-1 sm:gap-2 w-full">
+        <div className="flex-1 min-h-0 px-3 sm:px-6 py-2 flex flex-col">
+          <div className="my-auto flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08] [@media(max-height:520px)_and_(min-width:540px)]:grid [@media(max-height:520px)_and_(min-width:540px)]:grid-cols-2 [@media(max-height:520px)_and_(min-width:540px)]:divide-y-0 [@media(max-height:520px)_and_(min-width:540px)]:gap-x-4 w-full">
             {modulesList.map((mod) => {
               const isCompleted = completedModules.includes(mod.id);
 
@@ -101,35 +101,43 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
                   type="button"
                   onClick={() => onStartModule(mod.id)}
                   data-testid={`tutorial-module-card-${mod.id}`}
-                  className={`neo-dossier-folder ${isCompleted ? "neo-dossier-folder--law" : "neo-dossier-folder--threat"} neo-control w-full text-left cursor-pointer touch-manipulation min-h-[44px]`}
+                  className="w-full flex items-center gap-3 px-2 sm:px-3 py-2.5 [@media(min-height:740px)]:py-4 text-left cursor-pointer touch-manipulation min-h-[44px] hover:bg-white/[0.03] active:bg-white/[0.06] transition-colors group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/75"
                 >
-                  <span aria-hidden="true" className="neo-dossier-folder-spine" />
-                  <span aria-hidden="true" className="neo-dossier-stub w-3" />
-                  <span className="block min-w-0 flex-1 p-2 [@media(min-height:740px)]:p-3.5">
-                  <div className="flex items-start justify-between gap-1">
-                    <div className="min-w-0 flex flex-col gap-0.5">
-                      <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
-                        {mod.caseNumber}
-                      </span>
-                      <span className="font-display text-sm sm:text-base font-bold text-white uppercase tracking-wide leading-snug whitespace-normal break-words">
-                        {mod.title}
-                      </span>
+                  <span
+                    aria-hidden="true"
+                    className={`w-1 self-stretch rounded-full shrink-0 ${
+                      isCompleted ? "bg-blue-500" : "bg-rose-500/80"
+                    }`}
+                  />
+                  <span className="block min-w-0 flex-1">
+                    <div className="flex items-start justify-between gap-2">
+                      <div className="min-w-0 flex flex-col gap-0.5">
+                        <span className="text-[11px] font-mono font-bold uppercase tracking-widest text-blue-400">
+                          {mod.caseNumber}
+                        </span>
+                        <span className="font-display text-sm sm:text-base font-bold text-white uppercase tracking-wide leading-snug whitespace-normal break-words">
+                          {mod.title}
+                        </span>
+                      </div>
+
+                      {isCompleted && (
+                        <span
+                          data-testid={`tutorial-module-status-${mod.id}`}
+                          className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
+                        >
+                          {tr.completedBadge}
+                        </span>
+                      )}
                     </div>
 
-                    {isCompleted && (
-                      <span
-                        data-testid={`tutorial-module-status-${mod.id}`}
-                        className="tv-law-stamp shrink-0 inline-flex items-center px-2.5 py-1 rounded-neo-card-compact font-mono text-[11px] font-bold uppercase tracking-wider text-blue-100 -rotate-2"
-                      >
-                        {tr.completedBadge}
-                      </span>
-                    )}
-                  </div>
-
-                  <span className="hidden [@media(min-height:640px)]:block text-xs text-zinc-300 font-sans leading-relaxed whitespace-normal break-words">
-                    {mod.subtitle}
+                    <span className="hidden [@media(min-height:640px)]:block mt-1 text-xs text-zinc-400 group-hover:text-zinc-300 font-sans leading-relaxed whitespace-normal break-words transition-colors">
+                      {mod.subtitle}
+                    </span>
                   </span>
-                  </span>
+                  <Icons.ChevronRight
+                    aria-hidden="true"
+                    className="w-4 h-4 text-zinc-500 group-hover:text-white group-hover:translate-x-0.5 transition-[transform,color] shrink-0"
+                  />
                 </button>
               );
             })}
@@ -137,7 +145,7 @@ export const TutorialMenuView: React.FC<TutorialMenuViewProps> = ({
         </div>
 
         {/* Нижний док действий в Thumb Zone */}
-        <div className="px-4 sm:px-6 pt-1 pb-[max(0.25rem,env(safe-area-inset-bottom))] bg-background-panel/90 border-t border-border-subtle shrink-0">
+        <div className="px-4 sm:px-6 pt-2.5 pb-[max(0.5rem,env(safe-area-inset-bottom))] border-t border-white/[0.08] shrink-0">
           {allModulesCompleted ? (
             isRewardClaimed ? (
               <Button

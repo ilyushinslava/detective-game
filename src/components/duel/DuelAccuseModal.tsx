@@ -78,14 +78,14 @@ export const DuelAccuseModal = ({
           <img
             src={imageAsset}
             alt={getCharacterName(targetCharacter, lang)}
-            className="absolute inset-0 w-full h-full object-cover opacity-75 grayscale contrast-125 pointer-events-none"
+            className="absolute inset-0 w-full h-full object-cover object-top contrast-105 pointer-events-none"
           />
         ) : (
           <div className="absolute inset-0 flex items-center justify-center text-zinc-500 font-mono text-xs">
             {g.noPhoto}
           </div>
         )}
-        <div className="absolute bottom-0 inset-x-0 h-1/2 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent pointer-events-none" />
+        <div className="absolute bottom-0 inset-x-0 h-1/3 bg-gradient-to-t from-background-main/90 via-background-main/40 to-transparent pointer-events-none" />
 
         <div className="absolute bottom-0 inset-x-0 p-3 flex flex-col items-center pointer-events-none">
           <span className="text-[11px] font-mono text-rose-400 mb-0.5">

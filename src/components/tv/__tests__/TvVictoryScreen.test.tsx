@@ -4,6 +4,9 @@ import React from 'react';
 import { render, screen, fireEvent, cleanup } from '@testing-library/react';
 import { summarizeCase } from '../../CaseChronicle';
 import { TvVictoryScreen } from '../TvVictoryScreen';
+import { TvBoardView } from '../TvBoardView';
+import { createInitialState } from '../../../utils/gameLogic';
+import { getCharacterPortraitPath } from '../../../constants/characterImages';
 import type { Character } from '../../../types/game';
 
 const mockKiller: Character = {
@@ -23,6 +26,27 @@ const mockDetective: Character = {
 };
 
 describe('TvVictoryScreen Component (Stage 3)', () => {
+  it.each([6, 7, 8, 9])('показывает победителя и трофеи остальных при %i агентах', count => {
+    const state = createInitialState('SECRET_SERVICE', 'ONLINE', 'KILLER', count);
+    const spies = state.spies!;
+    state.winner = 'DETECTIVE';
+    state.winningSpyIndex = count - 1;
+    state.activeSpyIndex = 0;
+    spies.forEach((spy, i) => { spy.trophies = i % 3; });
+    const winner = spies[count - 1];
+    winner.trophies = 3;
+    const persona = state.board.flat().find(card => card.id === winner.secretId)!;
+    render(<TvBoardView gameState={state} />);
+    expect(screen.getByRole('heading', { level: 1 }).textContent).toContain(winner.name);
+    expect(screen.getByRole('img', { name: persona.name }).getAttribute('src'))
+      .toBe(getCharacterPortraitPath(winner.secretId));
+    const columns = screen.getAllByRole('list');
+    expect(columns).toHaveLength(count === 6 ? 1 : 2);
+    expect(columns.every(column => column.classList.contains('divide-y'))).toBe(true);
+    expect(screen.getAllByRole('listitem').map(row => row.textContent))
+      .toEqual(spies.slice(0, -1).map(spy => spy.name + spy.trophies));
+  });
+
   it('считает живых, отбирает четыре события по порядку и раскрывает хронику с пульта', () => {
     const summary = summarizeCase({
       board: [[mockKiller, { ...mockDetective, isAlive: false }]], turnCount: 7,

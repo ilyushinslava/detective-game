@@ -71,7 +71,8 @@ export function useTvBoardDerivedState({
   const log = gameState?.log ?? [];
   const initialLogCount = log[1] === ru.gameplay.round1FirstTurn ? 2 : 0;
   const logEntriesCount = log.length - initialLogCount;
-  const roundNumber = Math.max(1, Math.floor(logEntriesCount / 2) + 1);
+  const turnDivisor = isSecretService ? Math.max(1, spies.length) : 2;
+  const roundNumber = Math.max(1, Math.floor(logEntriesCount / turnDivisor) + 1);
 
   const radarTargetId = gameState?.interrogationRadar?.targetId;
   const radarCoords = useMemo(() => {
@@ -167,6 +168,7 @@ export function useTvBoardDerivedState({
   return {
     isSecretService,
     spies,
+    activeSpyIndex,
     isKillerTurn,
     killerScore,
     killerTarget,

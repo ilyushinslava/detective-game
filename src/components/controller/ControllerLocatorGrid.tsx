@@ -60,8 +60,16 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
   onPlayDenySound,
   onFlashErrorTarget,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g }, lang } = useTranslation();
   const mode = gameState?.mode || 'MANIAC_VS_OPERATIVE';
+  const centerCell = !isDuel
+    ? locatorGrid.find((cell) => cell.isCenter && !cell.isOutOfBounds)
+    : undefined;
+  const centerCoordLabel = centerCell
+    ? (lang === 'en'
+        ? `R${centerCell.nr + 1}·C${centerCell.nc + 1}`
+        : `Р${centerCell.nr + 1}·С${centerCell.nc + 1}`)
+    : null;
   const excludedIds = useMemo(
     () => getExcludedCharacterIds(gameState),
     [gameState?.mode, gameState?.duelAccusations, gameState?.accusedTargets]
@@ -101,7 +109,17 @@ export const ControllerLocatorGrid: React.FC<ControllerLocatorGridProps> = ({
     <div className="controller-locator-slot relative z-10 flex flex-1 items-center justify-center">
       <div className="controller-locator-content">
         <div className="flex items-center justify-between gap-2 font-display text-xs font-bold uppercase tracking-wider text-zinc-300 mb-1 sm:mb-2">
-          <span className="whitespace-nowrap">{g.neighbors33}</span>
+          <span className="inline-flex items-center gap-1.5 whitespace-nowrap">
+            <span>{g.neighbors33}</span>
+            {centerCoordLabel && (
+              <span
+                data-testid="locator-center-coord"
+                className="font-mono text-xs font-semibold normal-case tracking-normal text-zinc-400 tabular-nums"
+              >
+                {centerCoordLabel}
+              </span>
+            )}
+          </span>
           {selectedTargetId && selectedTargetId !== mySecretId && gameState.board.flat().some(c => c.id === selectedTargetId && isActiveCharacter(c)) ? (
             <button
               type="button"

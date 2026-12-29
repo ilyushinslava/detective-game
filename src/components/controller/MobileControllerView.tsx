@@ -46,6 +46,7 @@ import {
 export interface MobileControllerViewProps {
   gameState: GameState;
   playerRole: Role;
+  mySpyIndex?: number;
   onDispatchAction: (action: any) => void;
   onSelectLinePreview?: (line: any) => void;
   onExit?: () => void;
@@ -70,6 +71,7 @@ type ActionDef = ActionDescriptor;
 export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   gameState,
   playerRole,
+  mySpyIndex: propMySpyIndex,
   onDispatchAction,
   onSelectLinePreview,
   onExit,
@@ -175,6 +177,7 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
   } = useControllerTargetsAndActions({
     gameState,
     playerRole,
+    propMySpyIndex,
     selectedTargetId,
     activeLocatorAnchorId,
     setActiveLocatorAnchorId,

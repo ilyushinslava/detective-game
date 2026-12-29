@@ -41,7 +41,8 @@ const getModeBannerSrc = (mode: GameModeType): string => {
   return `${base}${MODE_BANNER_IMAGE[mode]}`;
 };
 
-const visibleSlots = 4;
+const DEFAULT_VISIBLE_SLOTS = 4;
+const MAX_VISIBLE_SLOTS = 9;
 
 export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   roomCode,
@@ -264,7 +265,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
             <span data-testid="tv-lobby-ready-counter">{g.readyCaps} {readyCount}/{playerEntries.length}</span>
           </div>
           <p>{isPassAndPlay ? g.atLeast1Controller : g.atLeast2Controllers}</p>
-          <div className="tv-slots">
+          <div
+            className="tv-slots"
+            data-compact-grid={playerEntries.length > DEFAULT_VISIBLE_SLOTS ? 'true' : undefined}
+          >
             {playerEntries.map(([id, player], idx) => {
               const isReady = Boolean(readyClients?.has(id));
               const portrait = ALL_CHARACTERS[idx % ALL_CHARACTERS.length];
@@ -281,12 +285,21 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                 </div>
               );
             })}
-            {Array.from({ length: visibleSlots - playerEntries.length }, (_, i) => (
-              <div key={i} className="text-white/60">
-                <span className="font-mono">{String(playerEntries.length + i + 1).padStart(2, '0')}</span>
-                {i === 0 && !playerEntries.length ? g.scanTheQrCodeToJoin : g.waiting}
-              </div>
-            ))}
+            {Array.from(
+              {
+                length: Math.max(
+                  0,
+                  (playerEntries.length > DEFAULT_VISIBLE_SLOTS ? MAX_VISIBLE_SLOTS : DEFAULT_VISIBLE_SLOTS) -
+                    playerEntries.length
+                ),
+              },
+              (_, i) => (
+                <div key={i} className="text-white/60">
+                  <span className="font-mono">{String(playerEntries.length + i + 1).padStart(2, '0')}</span>
+                  {i === 0 && !playerEntries.length ? g.scanTheQrCodeToJoin : g.waiting}
+                </div>
+              )
+            )}
           </div>
         </section>
       </div>

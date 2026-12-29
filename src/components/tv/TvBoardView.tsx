@@ -525,6 +525,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const {
     isSecretService,
     spies,
+    activeSpyIndex,
     isKillerTurn,
     killerScore,
     killerTarget,
@@ -610,6 +611,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         mode={gameState?.mode}
         isSecretService={isSecretService}
         spies={spies}
+        roundNumber={roundNumber}
         killerRoleName={killerRoleName}
         detectiveRoleName={detectiveRoleName}
         killerScore={killerScore}
@@ -621,22 +623,32 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
       <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
-        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Поле 5×5 с монолитной тактической плитой) */}
-        <div className="w-full h-[min(104vw,47dvh)] shrink-0 sm:w-[66%] lg:w-[68%] sm:h-full sm:shrink flex items-center justify-center min-w-0">
+        {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Масштабируемое поле 5×5 / 6×6 / 7×7) */}
+        <div className="w-full flex-1 min-h-0 sm:w-[66%] lg:w-[68%] sm:h-full flex items-center justify-center min-w-0">
           <div
-            className="neo-panel relative w-full h-full max-w-[min(100%,calc(100dvh-110px))] max-h-full aspect-square p-2 sm:p-2.5 2xl:p-3 rounded-neo-panel-large border border-white/15 border-t-2 border-t-white/20 flex items-center justify-center"
+            className={`neo-panel relative h-full max-h-full max-w-full aspect-square ${
+              boardSize >= 6 ? 'p-1.5 sm:p-2 2xl:p-2.5' : 'p-2 sm:p-2.5 2xl:p-3'
+            } rounded-neo-panel-large border border-white/15 border-t-2 border-t-white/20 flex items-center justify-center`}
           >
             <TvBoardStageBanners
               currentBanner={currentBanner}
               showRejectNotice={showRejectNotice}
             />
 
-            <div className="grid grid-cols-[20px_minmax(0,1fr)] sm:grid-cols-[24px_minmax(0,1fr)] grid-rows-[20px_minmax(0,1fr)] sm:grid-rows-[24px_minmax(0,1fr)] gap-1 sm:gap-1.5 w-full h-full">
+            <div
+              className={`grid ${
+                boardSize >= 6
+                  ? 'grid-cols-[18px_minmax(0,1fr)] sm:grid-cols-[20px_minmax(0,1fr)] grid-rows-[18px_minmax(0,1fr)] sm:grid-rows-[20px_minmax(0,1fr)] gap-1'
+                  : 'grid-cols-[20px_minmax(0,1fr)] sm:grid-cols-[24px_minmax(0,1fr)] grid-rows-[20px_minmax(0,1fr)] sm:grid-rows-[24px_minmax(0,1fr)] gap-1 sm:gap-1.5'
+              } w-full h-full`}
+            >
               {/* Номера столбцов 1..N по верхнему краю поля */}
               <div
                 data-testid="tv-board-col-indices"
                 aria-hidden="true"
-                className="col-start-2 row-start-1 grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full pointer-events-none select-none"
+                className={`col-start-2 row-start-1 grid ${
+                  boardSize >= 6 ? 'gap-1 sm:gap-1.5' : 'gap-1.5 sm:gap-2 2xl:gap-2.5'
+                } w-full h-full pointer-events-none select-none`}
                 style={{ gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))` }}
               >
                 {Array.from({ length: boardSize }, (_, idx) => {
@@ -667,7 +679,9 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
               <div
                 data-testid="tv-board-row-indices"
                 aria-hidden="true"
-                className="col-start-1 row-start-2 grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full pointer-events-none select-none"
+                className={`col-start-1 row-start-2 grid ${
+                  boardSize >= 6 ? 'gap-1 sm:gap-1.5' : 'gap-1.5 sm:gap-2 2xl:gap-2.5'
+                } w-full h-full pointer-events-none select-none`}
                 style={{ gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))` }}
               >
                 {Array.from({ length: boardSize }, (_, idx) => {
@@ -706,7 +720,9 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
 
                 <ExcludedCharacters.Provider value={excludedIds}>
                 <div
-                  className="grid gap-1.5 sm:gap-2 2xl:gap-2.5 w-full h-full"
+                  className={`grid ${
+                    boardSize >= 6 ? 'gap-1 sm:gap-1.5' : 'gap-1.5 sm:gap-2 2xl:gap-2.5'
+                  } w-full h-full`}
                   style={{
                     gridTemplateColumns: `repeat(${boardSize}, minmax(0, 1fr))`,
                     gridTemplateRows: `repeat(${boardSize}, minmax(0, 1fr))`,
@@ -782,11 +798,15 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
           </div>
         </div>
 
-        {/* ПРАВАЯ ЗОНА (~32%): Терминал хода и хроники расследования */}
+        {/* ПРАВАЯ ЗОНА (~32%): Терминал хода, трофеев и хроники расследования */}
         <TvBoardSidebar
           activeAIThinking={activeAIThinking}
           activeTurnName={activeTurnName}
           isKillerTurn={isKillerTurn}
+          isSecretService={isSecretService}
+          spies={spies}
+          activeSpyIndex={activeSpyIndex}
+          spyTargetTrophies={killerTarget}
           selectedLine={selectedLine}
           selectedLineType={selectedLineType}
           selectedLineIdx={selectedLineIdx}

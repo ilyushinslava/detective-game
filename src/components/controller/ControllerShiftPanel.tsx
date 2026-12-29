@@ -455,7 +455,7 @@ export function ControllerShiftPanel({
             : { type: 'spring', damping: 28, stiffness: 300 }
         }
         className={`neo-modal-dossier w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] ${
-          !isRowAxis && boardSize >= 7 ? 'px-2 py-3 sm:p-4' : 'p-3 sm:p-4'
+          !isRowAxis && boardSize >= 7 ? 'px-1.5 [@media(min-width:380px)]:px-2 py-3 sm:p-4' : 'p-3 sm:p-4'
         } pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden bg-background-surface`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
@@ -540,7 +540,7 @@ export function ControllerShiftPanel({
               className={
                 isRowAxis
                   ? 'flex flex-col gap-1.5 w-full'
-                  : `grid ${boardSize >= 7 ? 'gap-1' : 'gap-1.5'} w-full h-[236px] sm:h-[268px]`
+                  : `grid ${boardSize >= 7 ? 'gap-0.5 [@media(min-width:380px)]:gap-1' : 'gap-1.5'} w-full h-[236px] sm:h-[268px]`
               }
               style={
                 isRowAxis
@@ -628,7 +628,9 @@ export function ControllerShiftPanel({
                     <span
                       data-testid={negBlocked ? `shift-anti-undo-${i}-${negDir}` : undefined}
                       aria-hidden="true"
-                      className={`relative z-10 w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
+                      className={`relative z-10 ${
+                        !isRowAxis && boardSize >= 7 ? 'w-6 h-6 [@media(min-width:380px)]:w-7 [@media(min-width:380px)]:h-7' : 'w-7 h-7'
+                      } rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
                         negBlocked
                           ? 'bg-rose-950/80 border border-rose-600 text-rose-200 shadow-[shadow:var(--neo-shift-stop-danger-shadow)]'
                           : isDraggingThis && trackDrag.activeDir === negDir
@@ -658,7 +660,9 @@ export function ControllerShiftPanel({
                       className={`absolute left-1/2 top-1/2 z-20 pointer-events-none rounded-lg border flex items-center justify-center font-mono font-bold ${
                         isRowAxis
                           ? `${boardSize >= 7 ? 'h-8' : 'h-9'} w-24 flex-row gap-2 text-sm`
-                          : 'w-9 h-20 flex-col gap-1.5 text-sm'
+                          : boardSize >= 7
+                            ? 'w-7 [@media(min-width:380px)]:w-8 sm:w-9 h-20 flex-col gap-1 text-xs sm:text-sm'
+                            : 'w-9 h-20 flex-col gap-1.5 text-sm'
                       } ${
                         isBlockedNow
                           ? 'bg-rose-950 border-rose-600 text-rose-100 shadow-[shadow:var(--neo-shift-handle-danger-shadow)]'
@@ -678,7 +682,9 @@ export function ControllerShiftPanel({
                     <span
                       data-testid={posBlocked ? `shift-anti-undo-${i}-${posDir}` : undefined}
                       aria-hidden="true"
-                      className={`relative z-10 w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
+                      className={`relative z-10 ${
+                        !isRowAxis && boardSize >= 7 ? 'w-6 h-6 [@media(min-width:380px)]:w-7 [@media(min-width:380px)]:h-7' : 'w-7 h-7'
+                      } rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
                         posBlocked
                           ? 'bg-rose-950/80 border border-rose-600 text-rose-200 shadow-[shadow:var(--neo-shift-stop-danger-shadow)]'
                           : isDraggingThis && trackDrag.activeDir === posDir

@@ -105,6 +105,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
   const visual = resolveCardVisualState(char, mode, { isTargetVictim });
   const { active, isDead, isArrested, isExonerated, hasCoin } = visual;
   const isSecretService = isSecretServiceMode(mode);
+  const isCompactGrid = boardSize >= 6;
   const portraitUrl = getCharacterPortraitPath(char.id);
   const resolvedSuspenseOutcome =
     suspenseOutcome ?? (suspenseTone === "threat" ? "killed" : "alibi");
@@ -188,9 +189,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
         <ShiftTrailCell shift={shiftTrail} row={row} col={col} rows={boardSize} cols={boardSize} tv />
 
         {/* Верхняя сервисная строчка (Номер ячейки и статусы офицера/прицела/радара) — строго поверх решётки */}
-        <div className="absolute top-0 inset-x-0 flex items-center justify-between p-0.5 sm:p-1 z-30 w-full pointer-events-none">
+        <div className={`absolute top-0 inset-x-0 flex items-center justify-between ${isCompactGrid ? 'p-0.5' : 'p-0.5 sm:p-1'} z-30 w-full pointer-events-none`}>
           <span
-            className={`text-[11px] leading-none sm:text-xs font-mono font-bold px-1 py-0.5 rounded ${getCardNumberClass(visual, { pill: true })}`}
+            className={
+              isCompactGrid
+                ? `text-[11px] leading-none font-mono font-bold drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)] ${getCardNumberClass(visual, { pill: false })}`
+                : `text-[11px] leading-none sm:text-xs font-mono font-bold px-1 py-0.5 rounded ${getCardNumberClass(visual, { pill: true })}`
+            }
           >
             #{char.id.replace("c", "").padStart(2, "0")}
           </span>
@@ -222,7 +227,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           characterId={char.id}
           unmaskedSpyIndex={char.unmaskedSpyIndex}
           isSecretService={isSecretService}
-          size="large"
+          size={isCompactGrid ? "compact" : "large"}
           deadLabel={isManiacMode(mode) ? g.victim : g.out}
           showSpyName={true}
           zoneClassName="inset-0"
@@ -248,13 +253,19 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
 
       {/* 2. Компактная нижняя плашка имени (SSOT-фон и цвет статуса с CharacterCard) */}
       <div
-        className={`shrink-0 w-full ${CARD_NAME_PLATE_BG_CLASS} border-t border-white/10 px-1 py-0.5 sm:py-1 flex items-center justify-center pointer-events-none z-10`}
+        className={`shrink-0 w-full ${CARD_NAME_PLATE_BG_CLASS} border-t border-white/10 ${
+          isCompactGrid ? 'px-0.5 py-[1px]' : 'px-1 py-0.5 sm:py-1'
+        } flex items-center justify-center pointer-events-none z-10`}
       >
         <span
           title={char.name}
-          className={`block w-full font-bold uppercase tracking-tight whitespace-normal text-center leading-[1.08] text-[11px] xl:text-xs 2xl:text-sm font-sans [overflow-wrap:anywhere] ${getCardNameTextClass(visual)}`}
+          className={`block w-full font-bold uppercase tracking-tight text-center font-sans ${
+            isCompactGrid
+              ? 'whitespace-nowrap leading-none text-[11px] xl:text-xs'
+              : 'whitespace-normal leading-[1.08] text-[11px] xl:text-xs 2xl:text-sm [overflow-wrap:anywhere]'
+          } ${getCardNameTextClass(visual)}`}
         >
-          {char.name}
+          {isCompactGrid ? (char.name.split(' ').pop() || char.name) : char.name}
         </span>
       </div>
     </div>

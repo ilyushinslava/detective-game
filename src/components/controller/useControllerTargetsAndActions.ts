@@ -54,6 +54,7 @@ export type LocatorCell =
 interface UseControllerTargetsAndActionsParams {
   gameState: GameState;
   playerRole: Role;
+  propMySpyIndex?: number;
   selectedTargetId: string | null;
   activeLocatorAnchorId: string | null;
   setActiveLocatorAnchorId: React.Dispatch<React.SetStateAction<string | null>>;
@@ -66,6 +67,7 @@ interface UseControllerTargetsAndActionsParams {
 export function useControllerTargetsAndActions({
   gameState,
   playerRole,
+  propMySpyIndex,
   selectedTargetId,
   activeLocatorAnchorId,
   setActiveLocatorAnchorId,
@@ -85,9 +87,12 @@ export function useControllerTargetsAndActions({
         .map((spy, idx) => (spy?.secretId ? idx : -1))
         .filter((idx) => idx !== -1)
     : [];
-  const mySpyIndex = gameState.mySpyIndex ?? (unmaskedSpyIndices.length === 1
-    ? unmaskedSpyIndices[0]
-    : (playerRole === 'KILLER' ? 0 : 1));
+  const mySpyIndex =
+    propMySpyIndex ??
+    gameState.mySpyIndex ??
+    (unmaskedSpyIndices.length === 1
+      ? unmaskedSpyIndices[0]
+      : (gameState.activeSpyIndex ?? 0));
 
   // Очередь хода по каноническим правилам
   const isTurnActuallyMine = isSecretService

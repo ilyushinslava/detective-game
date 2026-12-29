@@ -1,7 +1,7 @@
 import { localizeEvent } from "../../i18n/events";
 import { useTranslation } from "../../i18n/context";
 import React from 'react';
-import type { GameModeType, LastShift } from '../../types/game';
+import type { GameModeType, LastShift, SpyPlayer } from '../../types/game';
 import { ActionIcons } from '../ui/ActionIcons';
 import { Icons as UiIcons } from '../ui/Icons';
 import { ThinkingBanner } from '../ui/ThinkingBanner';
@@ -16,10 +16,27 @@ interface RoleSpecificActionItem {
   tone: 'amber' | 'neutral' | 'blue' | 'red';
 }
 
+// Тактические маркеры резидентур для 2–9 агентов (Neo-Noir, без indigo/cyan/purple)
+const TV_AGENT_MARKERS = [
+  { dot: 'bg-rose-500', spine: 'bg-rose-500', text: 'text-rose-300' },
+  { dot: 'bg-blue-500', spine: 'bg-blue-500', text: 'text-blue-300' },
+  { dot: 'bg-amber-500', spine: 'bg-amber-500', text: 'text-amber-300' },
+  { dot: 'bg-emerald-500', spine: 'bg-emerald-500', text: 'text-emerald-300' },
+  { dot: 'bg-zinc-300', spine: 'bg-zinc-300', text: 'text-zinc-200' },
+  { dot: 'bg-red-600', spine: 'bg-red-600', text: 'text-red-300' },
+  { dot: 'bg-orange-400', spine: 'bg-orange-400', text: 'text-orange-300' },
+  { dot: 'bg-teal-400', spine: 'bg-teal-400', text: 'text-teal-300' },
+  { dot: 'bg-stone-400', spine: 'bg-stone-400', text: 'text-stone-300' },
+] as const;
+
 interface TvBoardSidebarProps {
   activeAIThinking: boolean;
   activeTurnName: string;
   isKillerTurn: boolean;
+  isSecretService?: boolean;
+  spies?: SpyPlayer[];
+  activeSpyIndex?: number;
+  spyTargetTrophies?: number;
   selectedLine: LastShift | { type: 'ROW' | 'COL'; index: number; direction?: 'FORWARD' | 'BACKWARD' } | null;
   selectedLineType: 'ROW' | 'COL' | null;
   selectedLineIdx: number;
@@ -39,6 +56,10 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   activeAIThinking,
   activeTurnName,
   isKillerTurn,
+  isSecretService = false,
+  spies = [],
+  activeSpyIndex = 0,
+  spyTargetTrophies = 3,
   selectedLine,
   selectedLineType,
   selectedLineIdx,
@@ -49,6 +70,8 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
   log,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
+  const showSpyStandings = isSecretService && spies.length > 0;
+  const isTwoColumnStandings = spies.length >= 7;
   return (
   <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5 min-w-0 min-h-0 overflow-hidden">
     {/* Индикатор раздумий AI-бота */}
@@ -123,15 +146,93 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
           )}
         </div>
 
-        {/* Заголовок блока действий */}
-        <div className="flex items-center text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
+        {/* Заголовок блока действий или таблицы трофеев */}
+        <div className="flex items-center justify-between text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
           <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
             <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
-            {g.availableActions}
+            {showSpyStandings ? g.spies : g.availableActions}
           </span>
+          {showSpyStandings && (
+            <span className="font-mono text-xs text-zinc-400 tabular-nums">
+              0–{spyTargetTrophies}
+            </span>
+          )}
         </div>
 
-        {/* Список действий со скроллом */}
+        {showSpyStandings ? (
+          <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 overflow-hidden">
+            {/* Таблица трофеев всех агентов (до 9 игроков, при 7–9 — в 2 компактные колонки) */}
+            <div
+              data-testid="tv-spy-standings"
+              data-columns={isTwoColumnStandings ? '2' : '1'}
+              className={
+                isTwoColumnStandings
+                  ? 'grid grid-cols-2 gap-x-3 content-start min-h-0'
+                  : 'flex flex-col min-h-0'
+              }
+            >
+              {spies.map((spy, idx) => {
+                const marker = TV_AGENT_MARKERS[idx % TV_AGENT_MARKERS.length];
+                const isActive = idx === activeSpyIndex;
+                return (
+                  <div
+                    key={spy.id || idx}
+                    data-testid={`tv-spy-row-${idx}`}
+                    data-active-spy={isActive ? 'true' : undefined}
+                    className={`flex items-center gap-2 min-w-0 ${
+                      isTwoColumnStandings
+                        ? 'py-1 [@media(max-height:760px)]:py-0.5 border-t border-white/10'
+                        : 'py-1.5 [@media(max-height:760px)]:py-1'
+                    } ${!isTwoColumnStandings && idx > 0 ? 'neo-dossier-perforation' : ''} ${
+                      isActive ? 'bg-blue-950/35 px-1.5 -mx-1.5 rounded-md' : 'px-0.5'
+                    }`}
+                  >
+                    <span
+                      aria-hidden="true"
+                      className={`w-1 self-stretch rounded-full shrink-0 ${
+                        isActive ? marker.spine : 'bg-transparent'
+                      }`}
+                    />
+                    <span
+                      aria-hidden="true"
+                      className={`size-2 rounded-full shrink-0 ${marker.dot}`}
+                    />
+                    <span
+                      className={`min-w-0 flex-1 font-display font-bold uppercase tracking-wide whitespace-normal break-words [overflow-wrap:anywhere] leading-tight ${
+                        isTwoColumnStandings
+                          ? 'text-xs xl:text-sm'
+                          : 'text-sm lg:text-base'
+                      } ${isActive ? 'text-white' : 'text-zinc-200'}`}
+                    >
+                      {spy.name}
+                    </span>
+                    <span
+                      className={`shrink-0 font-mono font-black tabular-nums ${
+                        isTwoColumnStandings
+                          ? 'text-xs xl:text-sm'
+                          : 'text-sm lg:text-base'
+                      } ${marker.text}`}
+                    >
+                      {spy.trophies}/{spyTargetTrophies}
+                    </span>
+                  </div>
+                );
+              })}
+            </div>
+
+            {/* Компактная строка доступных действий режима */}
+            <div className="neo-dossier-perforation pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] xl:text-xs font-display uppercase tracking-wider text-zinc-400 shrink-0">
+              <span>{g.boardManeuver}</span>
+              {roleSpecificActions.map((act, i) => (
+                <span key={i} className="inline-flex items-center gap-1 text-zinc-300">
+                  <span aria-hidden="true" className="text-zinc-600">·</span>
+                  <span>{act.name}</span>
+                </span>
+              ))}
+            </div>
+          </div>
+        ) : (
+        /* Список действий со скроллом */
         <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
           {/* Маневр поля */}
           <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
@@ -195,6 +296,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
             );
           })}
         </div>
+        )}
       </div>
     </div>
 

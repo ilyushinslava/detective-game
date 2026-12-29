@@ -101,6 +101,35 @@
   --neo-control-disabled-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.72) 0%, rgba(14, 17, 23, 0.86) 100%);
   --neo-control-disabled-border: rgb(255 255 255 / 0.12);
   --neo-control-disabled-text: rgb(244 244 245 / 0.56);
+
+  --neo-morse-light: 96 165 250;
+  --neo-morse-symbol-shadow: 0 0 12px rgb(var(--neo-glass) / 95%), 0 0 20px rgb(var(--neo-glass) / 50%);
+  --neo-morse-dash-shadow: 0 0 35px rgb(var(--neo-law) / 90%);
+  --neo-morse-dot-shadow: 0 0 25px rgb(var(--neo-law) / 60%);
+  --neo-morse-idle-shadow: 0 0 25px rgb(var(--neo-scrim) / 80%);
+  --neo-morse-glyph-shadow: 0 0 12px rgb(var(--neo-glass) / 90%);
+  --neo-morse-dash-glow: rgb(var(--neo-morse-light) / 90%);
+  --neo-morse-dot-glow: rgb(var(--neo-accent-primary) / 70%);
+  --neo-controller-mode-shadow: 0 0 12px rgb(var(--neo-law) / 30%);
+  --neo-controller-role-shadow: 0 0 12px rgb(var(--neo-threat) / 30%);
+  --neo-shift-tab-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 18%);
+  --neo-shift-track-danger-shadow: inset 0 2px 8px rgb(var(--neo-scrim) / 70%), 0 0 14px rgb(var(--neo-threat) / 35%);
+  --neo-shift-track-active-shadow: inset 0 2px 8px rgb(var(--neo-scrim) / 60%), 0 0 18px rgb(var(--neo-law) / 40%);
+  --neo-shift-track-selected-shadow: inset 0 2px 8px rgb(var(--neo-scrim) / 65%), 0 0 12px rgb(var(--neo-law) / 28%);
+  --neo-shift-track-enabled-shadow: inset 0 2px 8px rgb(var(--neo-scrim) / 65%);
+  --neo-shift-track-idle-shadow: inset 0 2px 8px rgb(var(--neo-scrim) / 70%);
+  --neo-shift-stop-danger-shadow: 0 0 10px rgb(var(--neo-threat) / 45%);
+  --neo-shift-stop-active-shadow: 0 0 12px rgb(var(--neo-law) / 60%);
+  --neo-shift-handle-danger-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 18%), 0 0 16px rgb(var(--neo-threat) / 50%);
+  --neo-shift-handle-active-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 30%), 0 0 18px rgb(var(--neo-law) / 65%);
+  --neo-shift-handle-selected-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 22%), 0 0 14px rgb(var(--neo-law) / 45%);
+  --neo-shift-handle-idle-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 14%), 0 4px 10px rgb(var(--neo-scrim) / 65%);
+  --neo-shift-handle-bottom: #121620;
+  --neo-shift-track-selected: #121722;
+  --neo-shift-track-enabled: #10141d;
+  --neo-shift-handle-selected: #1a2742;
+  --neo-shift-handle-top: #1e2431;
+
   --neo-control-focus: rgb(147 197 253);
   --neo-control-relief: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 -2px 3px rgba(0, 0, 0, 0.78), 0 6px 18px rgba(0, 0, 0, 0.68);
   --neo-control-relief-hover: inset 0 1px 0 rgba(255, 255, 255, 0.38), inset 0 -2px 3px rgba(0, 0, 0, 0.78), 0 10px 24px rgba(0, 0, 0, 0.8);

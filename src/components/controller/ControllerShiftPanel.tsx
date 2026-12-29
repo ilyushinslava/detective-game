@@ -456,7 +456,7 @@ export function ControllerShiftPanel({
         }
         className={`neo-modal-dossier w-full max-h-[calc(100dvh-max(0.75rem,env(safe-area-inset-top)))] ${
           !isRowAxis && boardSize >= 7 ? 'px-2 py-3 sm:p-4' : 'p-3 sm:p-4'
-        } pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden bg-[#0E1117]`}
+        } pb-[max(0.75rem,env(safe-area-inset-bottom))] rounded-t-neo-panel flex flex-col overflow-hidden bg-background-surface`}
       >
         <div className="neo-modal-spine" aria-hidden="true" />
 
@@ -511,8 +511,8 @@ export function ControllerShiftPanel({
                 onClick={() => handleAxisChange('ROW')}
                 className={`min-h-[44px] rounded-neo-control px-3 py-2 flex items-center justify-center gap-2 font-display text-xs font-bold uppercase tracking-wider touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 transition-colors duration-150 ${
                   isRowAxis
-                    ? 'bg-blue-600/20 text-white border border-blue-500/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
-                    : 'bg-[#07080B] text-zinc-400 border border-white/10 hover:text-zinc-200'
+                    ? 'bg-blue-600/20 text-white border border-blue-500/70 shadow-[shadow:var(--neo-shift-tab-shadow)]'
+                    : 'bg-background-main text-zinc-400 border border-white/10 hover:text-zinc-200'
                 }`}
               >
                 <Icons.AxisHorizontal className="w-4 h-4 shrink-0" />
@@ -525,8 +525,8 @@ export function ControllerShiftPanel({
                 onClick={() => handleAxisChange('COL')}
                 className={`min-h-[44px] rounded-neo-control px-3 py-2 flex items-center justify-center gap-2 font-display text-xs font-bold uppercase tracking-wider touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 transition-colors duration-150 ${
                   !isRowAxis
-                    ? 'bg-blue-600/20 text-white border border-blue-500/70 shadow-[inset_0_1px_0_rgba(255,255,255,0.18)]'
-                    : 'bg-[#07080B] text-zinc-400 border border-white/10 hover:text-zinc-200'
+                    ? 'bg-blue-600/20 text-white border border-blue-500/70 shadow-[shadow:var(--neo-shift-tab-shadow)]'
+                    : 'bg-background-main text-zinc-400 border border-white/10 hover:text-zinc-200'
                 }`}
               >
                 <Icons.AxisVertical className="w-4 h-4 shrink-0" />
@@ -603,14 +603,14 @@ export function ControllerShiftPanel({
                         : 'h-full w-full py-2.5 flex-col'
                     } ${
                       isBlockedNow
-                        ? 'bg-rose-950/25 border-[#E11D48] shadow-[inset_0_2px_8px_rgba(0,0,0,0.7),0_0_14px_rgba(225,29,72,0.35)]'
+                        ? 'bg-rose-950/25 border-rose-600 shadow-[shadow:var(--neo-shift-track-danger-shadow)]'
                         : isArmed
-                          ? 'bg-blue-950/35 border-blue-400 shadow-[inset_0_2px_8px_rgba(0,0,0,0.6),0_0_18px_rgba(37,99,235,0.4)]'
+                          ? 'bg-blue-950/35 border-blue-400 shadow-[shadow:var(--neo-shift-track-active-shadow)]'
                           : isDraggingThis
-                            ? 'bg-[#121722] border-[#2563EB] shadow-[inset_0_2px_8px_rgba(0,0,0,0.65),0_0_12px_rgba(37,99,235,0.28)]'
+                            ? 'bg-[var(--neo-shift-track-selected)] border-blue-600 shadow-[shadow:var(--neo-shift-track-selected-shadow)]'
                             : isSelected
-                              ? 'bg-[#10141D] border-white/20 shadow-[inset_0_2px_8px_rgba(0,0,0,0.65)]'
-                              : 'bg-[#07080B] border-white/10 shadow-[inset_0_2px_8px_rgba(0,0,0,0.7)]'
+                              ? 'bg-[var(--neo-shift-track-enabled)] border-white/20 shadow-[shadow:var(--neo-shift-track-enabled-shadow)]'
+                              : 'bg-background-main border-white/10 shadow-[shadow:var(--neo-shift-track-idle-shadow)]'
                     }`}
                   >
                     {/* Металлические/угольные насечки дорожки */}
@@ -619,8 +619,8 @@ export function ControllerShiftPanel({
                       className="absolute inset-0 pointer-events-none opacity-35"
                       style={{
                         backgroundImage: isRowAxis
-                          ? 'repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 1px, transparent 1px, transparent 14px)'
-                          : 'repeating-linear-gradient(180deg, rgba(255,255,255,0.12) 0px, rgba(255,255,255,0.12) 1px, transparent 1px, transparent 14px)',
+                          ? 'repeating-linear-gradient(90deg, rgb(var(--neo-glass) / 12%) 0px, rgb(var(--neo-glass) / 12%) 1px, transparent 1px, transparent 14px)'
+                          : 'repeating-linear-gradient(180deg, rgb(var(--neo-glass) / 12%) 0px, rgb(var(--neo-glass) / 12%) 1px, transparent 1px, transparent 14px)',
                       }}
                     />
 
@@ -630,10 +630,10 @@ export function ControllerShiftPanel({
                       aria-hidden="true"
                       className={`relative z-10 w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
                         negBlocked
-                          ? 'bg-rose-950/80 border border-[#E11D48] text-rose-200 shadow-[0_0_10px_rgba(225,29,72,0.45)]'
+                          ? 'bg-rose-950/80 border border-rose-600 text-rose-200 shadow-[shadow:var(--neo-shift-stop-danger-shadow)]'
                           : isDraggingThis && trackDrag.activeDir === negDir
-                            ? 'bg-[#2563EB] text-white border border-blue-300/70 shadow-[0_0_12px_rgba(37,99,235,0.6)]'
-                            : 'bg-[#151922]/80 border border-white/10 text-zinc-400'
+                            ? 'bg-blue-600 text-white border border-blue-300/70 shadow-[shadow:var(--neo-shift-stop-active-shadow)]'
+                            : 'bg-background-panel/80 border border-white/10 text-zinc-400'
                       }`}
                     >
                       {negBlocked ? (
@@ -661,12 +661,12 @@ export function ControllerShiftPanel({
                           : 'w-9 h-20 flex-col gap-1.5 text-sm'
                       } ${
                         isBlockedNow
-                          ? 'bg-rose-950 border-[#E11D48] text-rose-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.18),0_0_16px_rgba(225,29,72,0.5)]'
+                          ? 'bg-rose-950 border-rose-600 text-rose-100 shadow-[shadow:var(--neo-shift-handle-danger-shadow)]'
                           : isArmed
-                            ? 'bg-[#2563EB] border-blue-300 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.3),0_0_18px_rgba(37,99,235,0.65)]'
+                            ? 'bg-blue-600 border-blue-300 text-white shadow-[shadow:var(--neo-shift-handle-active-shadow)]'
                             : isDraggingThis
-                              ? 'bg-[#1A2742] border-blue-400/80 text-white shadow-[inset_0_1px_0_rgba(255,255,255,0.22),0_0_14px_rgba(37,99,235,0.45)]'
-                              : 'bg-gradient-to-b from-[#1E2431] to-[#121620] border-white/15 text-zinc-100 shadow-[inset_0_1px_0_rgba(255,255,255,0.14),0_4px_10px_rgba(0,0,0,0.65)]'
+                              ? 'bg-[var(--neo-shift-handle-selected)] border-blue-400/80 text-white shadow-[shadow:var(--neo-shift-handle-selected-shadow)]'
+                              : 'bg-gradient-to-b from-[var(--neo-shift-handle-top)] to-[var(--neo-shift-handle-bottom)] border-white/15 text-zinc-100 shadow-[shadow:var(--neo-shift-handle-idle-shadow)]'
                       }`}
                     >
                       <span className="text-[11px] opacity-45">{isRowAxis ? '⋮' : '⋯'}</span>
@@ -680,10 +680,10 @@ export function ControllerShiftPanel({
                       aria-hidden="true"
                       className={`relative z-10 w-7 h-7 rounded-md flex items-center justify-center font-mono text-xs font-bold pointer-events-none ${
                         posBlocked
-                          ? 'bg-rose-950/80 border border-[#E11D48] text-rose-200 shadow-[0_0_10px_rgba(225,29,72,0.45)]'
+                          ? 'bg-rose-950/80 border border-rose-600 text-rose-200 shadow-[shadow:var(--neo-shift-stop-danger-shadow)]'
                           : isDraggingThis && trackDrag.activeDir === posDir
-                            ? 'bg-[#2563EB] text-white border border-blue-300/70 shadow-[0_0_12px_rgba(37,99,235,0.6)]'
-                            : 'bg-[#151922]/80 border border-white/10 text-zinc-400'
+                            ? 'bg-blue-600 text-white border border-blue-300/70 shadow-[shadow:var(--neo-shift-stop-active-shadow)]'
+                            : 'bg-background-panel/80 border border-white/10 text-zinc-400'
                       }`}
                     >
                       {posBlocked ? (

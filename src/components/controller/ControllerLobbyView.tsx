@@ -87,177 +87,165 @@ export const ControllerLobbyView: React.FC<ControllerLobbyViewProps> = ({
       </div>
 
       {/* Центральный блок контента */}
-      <div className="flex-1 flex flex-col justify-start gap-2.5 sm:gap-3 py-2.5 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y relative z-10 w-full max-w-md [@media(max-height:450px)]:py-1 [@media(max-height:450px)]:gap-1 mx-auto">
+      <div className="flex-1 flex flex-col justify-start divide-y divide-border-subtle py-2.5 min-h-0 overflow-y-auto overscroll-contain custom-scrollbar touch-pan-y relative z-10 w-full max-w-md [@media(max-height:450px)]:py-1 mx-auto">
         {/* Карточка пропуска и готовности текущего игрока */}
-        <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
-          <div className="neo-dossier-folder-spine" aria-hidden="true" />
-          <div className="relative z-10 flex-1 min-w-0 p-3 sm:p-3.5 flex flex-col gap-2.5">
-            <div className="flex items-center justify-between gap-2.5">
-              <div className="flex items-center gap-2.5 min-w-0 flex-1">
-                <div className="relative w-10 h-10 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
-                  {isHost ? (
-                    <Icons.Crown className="w-4 h-4 text-amber-400" />
-                  ) : (
-                    <span>{(myNickname || g.p).slice(0, 1).toUpperCase()}</span>
-                  )}
-                </div>
-                <div className="min-w-0 flex-1">
-                  <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-                    {isHost ? g.roomHost : g.player}
-                  </div>
-                  <div className="text-sm sm:text-base font-display font-black text-white leading-tight whitespace-normal break-words" title={myNickname}>{myNickname}</div>
-                </div>
-              </div>
-              {isReady ? (
-                <span className="neo-dossier-stamp shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
-                  {g.readyToPlay}
-                </span>
-              ) : (
-                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
-                  {g.notReady}
-                </span>
-              )}
-            </div>
-
-            <div className="neo-dossier-perforation pt-2.5">
-              <Button
-                variant={isReady ? 'law' : 'secondary'}
-                onClick={() => {
-                  if (isReady) {
-                    hapticSelection();
-                  } else {
-                    hapticConfirm();
-                  }
-                  onToggleReady();
-                }}
-                className="w-full !h-auto min-h-[44px] py-2 px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap text-center leading-tight transition-colors"
-              >
-                <div className="flex items-center justify-center gap-2">
-                  <span className={`w-2 h-2 rounded-full shrink-0 ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
-                  <span>{isReady ? g.cancelReady : g.iMReady}</span>
-                </div>
-              </Button>
-            </div>
-          </div>
-        </div>
-
-        {/* Карточка статуса второго игрока (оппонента) */}
-        <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
-          <div className="neo-dossier-folder-spine" aria-hidden="true" />
-          <div className="relative z-10 flex-1 min-w-0 p-2.5 sm:p-3 flex items-center justify-between gap-2">
+        <section className="shrink-0 min-w-0 p-3 sm:p-3.5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2.5">
             <div className="flex items-center gap-2.5 min-w-0 flex-1">
-              <div className="w-9 h-9 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
-                {opponent ? '2' : '?'}
+              <div className="relative w-10 h-10 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-blue-300 font-display text-sm font-black shrink-0">
+                {isHost ? (
+                  <Icons.Crown className="w-4 h-4 text-amber-400" />
+                ) : (
+                  <span>{(myNickname || g.p).slice(0, 1).toUpperCase()}</span>
+                )}
               </div>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">{g.opponentCaps}</div>
-                <div
-                  className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight whitespace-normal break-words"
-                  title={opponent ? opponent.nickname : undefined}
-                >
-                  {opponent ? opponent.nickname : g.waitingForConnection}
+                <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                  {isHost ? g.roomHost : g.player}
                 </div>
+                <div className="text-sm sm:text-base font-display font-black text-white leading-tight whitespace-normal break-words" title={myNickname}>{myNickname}</div>
               </div>
             </div>
-            <div className="shrink-0">
-              {opponent ? (
-                opponentReady ? (
-                  <span className="neo-dossier-stamp whitespace-normal sm:whitespace-nowrap text-center">{g.ready}</span>
-                ) : (
-                  <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-zinc-900/90 text-zinc-400 uppercase tracking-wider whitespace-normal sm:whitespace-nowrap text-center">
-                    {g.waiting}
-                  </span>
-                )
-              ) : (
-                <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider whitespace-normal sm:whitespace-nowrap text-center">{g.searching}</span>
-              )}
+            {isReady ? (
+              <span className="neo-dossier-stamp shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
+                {g.readyToPlay}
+              </span>
+            ) : (
+              <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-[rgb(var(--neo-recess))]/90 text-zinc-400 uppercase tracking-wider shrink-0 whitespace-normal sm:whitespace-nowrap text-center">
+                {g.notReady}
+              </span>
+            )}
+          </div>
+
+          <div className="pt-2.5">
+            <Button
+              variant={isReady ? 'law' : 'secondary'}
+              onClick={() => {
+                if (isReady) {
+                  hapticSelection();
+                } else {
+                  hapticConfirm();
+                }
+                onToggleReady();
+              }}
+              className="w-full !h-auto min-h-[44px] py-2 px-3 rounded-neo-control font-sans font-bold uppercase tracking-wide sm:tracking-wider text-xs sm:text-sm whitespace-normal sm:whitespace-nowrap text-center leading-tight transition-colors"
+            >
+              <div className="flex items-center justify-center gap-2">
+                <span className={`w-2 h-2 rounded-full shrink-0 ${isReady ? 'bg-white' : 'bg-zinc-400'}`} />
+                <span>{isReady ? g.cancelReady : g.iMReady}</span>
+              </div>
+            </Button>
+          </div>
+        </section>
+
+        {/* Карточка статуса второго игрока (оппонента) */}
+        <section className="shrink-0 min-w-0 p-2.5 sm:p-3 flex items-center justify-between gap-2">
+          <div className="flex items-center gap-2.5 min-w-0 flex-1">
+            <div className="w-9 h-9 rounded-neo-card-compact bg-background-main/90 border border-white/15 flex items-center justify-center text-zinc-300 font-mono text-xs font-bold shrink-0">
+              {opponent ? '2' : '?'}
+            </div>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-display uppercase text-zinc-400 font-bold tracking-wider">{g.opponentCaps}</div>
+              <div
+                className="text-xs sm:text-sm font-display font-bold text-zinc-200 leading-tight whitespace-normal break-words"
+                title={opponent ? opponent.nickname : undefined}
+              >
+                {opponent ? opponent.nickname : g.waitingForConnection}
+              </div>
             </div>
           </div>
-        </div>
+          <div className="shrink-0">
+            {opponent ? (
+              opponentReady ? (
+                <span className="neo-dossier-stamp whitespace-normal sm:whitespace-nowrap text-center">{g.ready}</span>
+              ) : (
+                <span className="text-[11px] font-display font-bold px-2.5 py-1 rounded-neo-badge border border-white/12 bg-[rgb(var(--neo-recess))]/90 text-zinc-400 uppercase tracking-wider whitespace-normal sm:whitespace-nowrap text-center">
+                  {g.waiting}
+                </span>
+              )
+            ) : (
+              <span className="text-[11px] font-display font-bold text-zinc-500 tracking-wider whitespace-normal sm:whitespace-nowrap text-center">{g.searching}</span>
+            )}
+          </div>
+        </section>
 
         {/* Настройки партии (Хост управляет, Гость видит выбранное) */}
         {isHost ? (
-          <div className="neo-dossier-folder neo-dossier-folder--law shrink-0">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 p-3 flex flex-col gap-2.5">
-              <div className="flex flex-col gap-1.5">
-                <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-                  {g.gameModeHostSelects}
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {MODES.map((m) => {
-                    const isSelected = selectedMode === m.id;
-                    return (
-                      <button
-                        key={m.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          if (!isSelected) hapticSelection();
-                          onSelectMode?.(m.id);
-                        }}
-                        className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
-                          isSelected
-                            ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[0_0_12px_rgba(37,99,235,0.3)]'
-                            : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight whitespace-normal break-words text-center">{m.badge}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-
-              <div className="neo-dossier-perforation pt-2.5 flex flex-col gap-1.5">
-                <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-                  {g.roleAssignment}
-                </div>
-                <div className="grid grid-cols-3 gap-1.5">
-                  {[
-                    { id: 'RANDOM', label: g.random },
-                    { id: 'HOST_KILLER', label: g.iMTheCriminal },
-                    { id: 'HOST_DETECTIVE', label: g.iMTheDetective },
-                  ].map((r) => {
-                    const isSelected = roleDistribution === r.id;
-                    return (
-                      <button
-                        key={r.id}
-                        type="button"
-                        aria-pressed={isSelected}
-                        onClick={() => {
-                          if (!isSelected) hapticSelection();
-                          onSelectRoleDistribution?.(r.id as any);
-                        }}
-                        className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${
-                          isSelected
-                            ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[0_0_12px_rgba(225,29,72,0.3)]'
-                            : 'bg-zinc-900/60 border-white/10 text-zinc-400 hover:text-zinc-200'
-                        }`}
-                      >
-                        <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight break-words">{r.label}</div>
-                      </button>
-                    );
-                  })}
-                </div>
-              </div>
-            </div>
-          </div>
-        ) : (
-          <div className="neo-dossier-folder neo-dossier-folder--law shrink-0 text-left">
-            <div className="neo-dossier-folder-spine" aria-hidden="true" />
-            <div className="relative z-10 flex-1 min-w-0 p-3 flex flex-col gap-1.5">
+          <section className="shrink-0 min-w-0 p-3 flex flex-col gap-2.5">
+            <div className="flex flex-col gap-1.5">
               <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
-                {g.matchMode}
+                {g.gameModeHostSelects}
               </div>
-              <div className="text-sm font-display font-black text-white">
-                {MODES.find((m) => m.id === selectedMode)?.label || g.maniacVsDetective}
-              </div>
-              <div className="text-[11px] text-zinc-400 font-sans">
-                {g.theHostSetsTheModeAndRules}
+              <div className="grid grid-cols-3 gap-1.5">
+                {MODES.map((m) => {
+                  const isSelected = selectedMode === m.id;
+                  return (
+                    <button
+                      key={m.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        if (!isSelected) hapticSelection();
+                        onSelectMode?.(m.id);
+                      }}
+                      className={`min-h-[44px] py-2 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
+                        isSelected
+                          ? 'bg-blue-950/80 border-blue-500 text-white font-black shadow-[shadow:var(--neo-controller-mode-shadow)]'
+                          : 'bg-[rgb(var(--neo-recess))]/60 border-white/10 text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      <div className="text-[11px] font-display font-bold uppercase tracking-wider leading-tight whitespace-normal break-words text-center">{m.badge}</div>
+                    </button>
+                  );
+                })}
               </div>
             </div>
-          </div>
+
+            <div className="pt-2.5 flex flex-col gap-1.5">
+              <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+                {g.roleAssignment}
+              </div>
+              <div className="grid grid-cols-3 gap-1.5">
+                {[
+                  { id: 'RANDOM', label: g.random },
+                  { id: 'HOST_KILLER', label: g.iMTheCriminal },
+                  { id: 'HOST_DETECTIVE', label: g.iMTheDetective },
+                ].map((r) => {
+                  const isSelected = roleDistribution === r.id;
+                  return (
+                    <button
+                      key={r.id}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => {
+                        if (!isSelected) hapticSelection();
+                        onSelectRoleDistribution?.(r.id as any);
+                      }}
+                      className={`min-h-[44px] py-1.5 px-1.5 rounded-neo-control text-center border transition-colors cursor-pointer touch-manipulation flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/70 ${
+                        isSelected
+                          ? 'bg-rose-950/80 border-rose-500 text-rose-200 font-bold shadow-[shadow:var(--neo-controller-role-shadow)]'
+                          : 'bg-[rgb(var(--neo-recess))]/60 border-white/10 text-zinc-400 hover:text-zinc-200'
+                      }`}
+                    >
+                      <div className="text-[11px] font-display font-bold uppercase tracking-wide leading-tight break-words">{r.label}</div>
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          </section>
+        ) : (
+          <section className="shrink-0 text-left min-w-0 p-3 flex flex-col gap-1.5">
+            <div className="text-[11px] font-display uppercase tracking-widest text-zinc-400 font-bold">
+              {g.matchMode}
+            </div>
+            <div className="text-sm font-display font-black text-white">
+              {MODES.find((m) => m.id === selectedMode)?.label || g.maniacVsDetective}
+            </div>
+            <div className="text-[11px] text-zinc-400 font-sans">
+              {g.theHostSetsTheModeAndRules}
+            </div>
+          </section>
         )}
       </div>
 

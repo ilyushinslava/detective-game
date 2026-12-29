@@ -87,7 +87,7 @@ npm run build
 npm run android:sync
 ```
 
-Команда собирает веб-часть для Capacitor в `dist-android/` и переносит её в нативный проект. После этого APK можно собрать в Android Studio с JDK 21 в настройках Gradle. Для сайта используйте `npm run build`, который создаёт сборку GitHub Pages в `dist/`.
+Команда переносит в Android настройки Capacitor и локальную страницу ошибки из `android-shell/`. Соберите APK в Android Studio с JDK 21 или командой `./gradlew assembleDebug` в `android/`. При запуске ТВ открывает GitHub Pages с `?clientType=TV_DISPLAY`. Для обновления игры достаточно опубликовать веб-сборку на Pages. Изменения самой оболочки требуют новой APK.
 
 ### Обновления Android TV через GitHub Pages
 

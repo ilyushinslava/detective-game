@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-29**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Облачная оболочка Android TV (`feat/android-tv-cloud-shell`)
+
+От `674e07d`. Capacitor открывает GitHub Pages с параметром `clientType=TV_DISPLAY`. В APK остаётся локальная страница повтора, экран удерживает `FLAG_KEEP_SCREEN_ON`. Синхронизация и `assembleDebug` прошли. Проверены содержимое APK, фокус, Enter и клик в Chromium с имитацией Pages. Далее проверить на ТВ запуск без сети, повтор после подключения, Back и удержание экрана. Публикации не было.
+
 ## Веб-обновления для «вечной» Android TV APK (`feat/android-cloud-web-update`)
 
 От `main` (`674e07d`). В `useAppUpdater.ts` отключена автопроверка скачивания APK при загрузке с `https://ilyushinslava.github.io/detective-game/` (оставлена для локальных сборок `dist-android` и под явным флагом `?forceApkUpdate=1` или `VITE_ENABLE_REMOTE_APK_UPDATER=true`); в `SettingsModal.tsx` ссылка на скачивание APK скрыта внутри удалённой Android-оболочки. В `AppGlobalOverlays.tsx` разрешено тихое автообновление Service Worker на стартовом экране `TV_HOME` (в простое без комнаты и модалок), в `PwaUpdateToast.tsx` добавлена проверка обновления SW по `Capacitor App appStateChange` без конфликтов с `useHardwareBackButton`. Файлы `android/` и `capacitor.config.ts` не затронуты.

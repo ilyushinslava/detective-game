@@ -42,6 +42,7 @@ export interface CharacterCardProps {
   myRoleColor?: "red" | "blue";
   isLastRobbed?: boolean;
   stampSize?: StampSize;
+  hideNameOnMobile?: boolean;
   onClick: () => void;
 }
 
@@ -66,6 +67,7 @@ export const areCharacterCardPropsEqual = (
   if (prev.myRoleColor !== next.myRoleColor) return false;
   if (prev.isLastRobbed !== next.isLastRobbed) return false;
   if (prev.stampSize !== next.stampSize) return false;
+  if (prev.hideNameOnMobile !== next.hideNameOnMobile) return false;
 
   const prevChar = prev.character;
   const nextChar = next.character;
@@ -100,6 +102,7 @@ const CharacterCardComponent = ({
   isPVP = false,
   myRoleColor,
   stampSize = "compact",
+  hideNameOnMobile = false,
 }: CharacterCardProps) => {
   const { t: { gameplay: g } } = useTranslation();
   const [imgError, setImgError] = useState(false);
@@ -273,6 +276,7 @@ const CharacterCardComponent = ({
         unmaskedSpyIndex={character.unmaskedSpyIndex}
         isSecretService={isSecretService}
         size={stampSize}
+        zoneClassName={hideNameOnMobile ? "bottom-1 sm:bottom-[28px]" : undefined}
       />
 
       <AnimatePresence>
@@ -328,7 +332,11 @@ const CharacterCardComponent = ({
         )}
       </AnimatePresence>
 
-      <div className="character-name-plate absolute bottom-0 inset-x-0 z-30 flex flex-col items-center justify-end pointer-events-none transform-none">
+      <div
+        className={`character-name-plate absolute bottom-0 inset-x-0 z-30 ${
+          hideNameOnMobile ? "hidden sm:flex" : "flex"
+        } flex-col items-center justify-end pointer-events-none transform-none`}
+      >
         <span
           title={character.name}
           className={`character-name w-full text-center flex flex-col items-center text-[11px] xl:text-xs 2xl:text-sm font-bold leading-[1.02] md:leading-[1.08] tracking-tighter uppercase px-0.5 sm:px-1 py-[1px] rounded-b-neo-card-compact ${CARD_NAME_PLATE_BG_CLASS} transform-none break-normal whitespace-pre-line hyphens-none select-none ${getCardNameTextClass(visual)}`}

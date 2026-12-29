@@ -193,6 +193,45 @@ describe("GameBoard Controls", () => {
     expect(mockOnShift).toHaveBeenCalledWith("ROW", 6, expect.any(String));
   });
 
+  it("в SECRET_SERVICE 6x6/7x7 скрывает подписи имён в ячейках на <640px и показывает выбранную цель и статус в плоской строке", () => {
+    const board7x7 = createCustomBoard(7);
+    board7x7[0][1] = { ...board7x7[0][1], isExonerated: true };
+    board7x7[0][2] = { ...board7x7[0][2], isAlive: false, unmaskedSpyIndex: 0 };
+
+    const { container, rerender } = render(
+      <GameBoard
+        {...defaultProps}
+        mode="SECRET_SERVICE"
+        board={board7x7}
+        selectedCharacterId="c2"
+      />
+    );
+
+    const namePlates = container.querySelectorAll(".character-name-plate");
+    expect(namePlates.length).toBe(49);
+    expect(namePlates[0].className).toContain("hidden");
+    expect(namePlates[0].className).toContain("sm:flex");
+
+    const readout = container.querySelector('[aria-live="polite"]');
+    expect(readout).not.toBeNull();
+    expect(readout?.className).toContain("sm:hidden");
+    expect(readout?.textContent).toContain("#02");
+    expect(readout?.textContent).toContain("Char 2");
+    expect(readout?.textContent).toContain("АЛИБИ");
+
+    rerender(
+      <GameBoard
+        {...defaultProps}
+        mode="SECRET_SERVICE"
+        board={board7x7}
+        selectedCharacterId="c3"
+      />
+    );
+    expect(readout?.textContent).toContain("#03");
+    expect(readout?.textContent).toContain("Char 3");
+    expect(readout?.textContent).toContain("РАСКРЫТ");
+  });
+
   describe("gridShift indication & regression", () => {
     it("при вызове маневра колонки colIndex: 2, direction: 'up' в стейт индикации попадает ровно { type: 'col', index: 2, direction: 'up' }, а не противоположное направление", () => {
       // BACKWARD для COL соответствует стрелке вверх (up)

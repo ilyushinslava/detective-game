@@ -1828,6 +1828,11 @@ button.neo-card-interactive:active:not(:disabled) {
 }
 
 @media (max-width: 639px) {
+  .match-board[data-dense-mobile="true"] {
+    --board-edge: 1.25rem;
+    --board-gap: 0.125rem;
+  }
+
   .duel-screen .character-name-plate { inset-inline: 0; }
 
   .mobile-match .match-board .character-name,

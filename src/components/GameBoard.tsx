@@ -1,12 +1,13 @@
 import React, { useRef, useState, useEffect, useMemo } from "react";
 import { motion, LayoutGroup } from "framer-motion";
-import type { Character, LastShift, GameModeType } from "../types/game";
+import { SPY_COLORS, type Character, type LastShift, type GameModeType } from "../types/game";
 import { ShiftTrailCell } from "./board/ShiftTrailCell";
 import { CharacterCard } from "./CharacterCard";
-import { getNeighborHighlightRingClass } from "./character";
+import { getNeighborHighlightRingClass, resolveCardVisualState } from "./character";
 import { isOppositeShift, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
-import { isActiveCharacter } from "../constants/gameMeta";
+import { isActiveCharacter, isSecretServiceMode } from "../constants/gameMeta";
 import { BOARD_GRID_SIZE } from "../constants/gameRules";
+import { useTranslation } from "../i18n/context";
 import {
   ColShiftBar,
   RowShiftBar,
@@ -91,6 +92,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     onShift,
   } = props;
 
+  const { t: { gameplay: g } } = useTranslation();
   const selectedCharacterId = props.selectedCharacterId ?? props.selectedId ?? null;
   const onSelectCharacter = props.onSelectCharacter ?? props.onCardClick ?? (() => {});
   const killerAdjacentIds = props.killerAdjacentIds ?? props.adjacentIds ?? [];
@@ -104,6 +106,8 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   const isLineUp = mode === "LINE_UP";
   const numRows = board.length;
   const numCols = board[0]?.length || BOARD_GRID_SIZE;
+  const boardSize = Math.max(numRows, numCols);
+  const isCompactMobileGrid = isSecretServiceMode(mode) && boardSize >= 6;
 
   // Определение активной подсвечиваемой роли и её секретного персонажа
   const activeRole = showKillerHints ? "red" : showDetectiveHints ? "blue" : null;
@@ -306,8 +310,72 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
     "--board-rows": `repeat(${numRows}, minmax(0, 1fr))`,
   } as React.CSSProperties;
 
-  return (
+  const inspectedCharacterId = isCompactMobileGrid
+    ? (selectedCharacterId ?? handPreviewId ?? myCharacterId ?? activeSecretId ?? props.activeAgentId ?? null)
+    : null;
+
+  const inspectedCharacter = useMemo(() => {
+    if (!inspectedCharacterId) return null;
+    for (const row of board) {
+      const found = row.find((c) => c.id === inspectedCharacterId);
+      if (found) {
+        return alibiIds.includes(found.id) ? { ...found, isExonerated: true } : found;
+      }
+    }
+    return null;
+  }, [board, inspectedCharacterId, alibiIds]);
+
+  const inspectedVisual = useMemo(
+    () =>
+      inspectedCharacter
+        ? resolveCardVisualState(inspectedCharacter, mode, {
+            isTargetVictim: inspectedCharacter.id === targetVictimId,
+          })
+        : null,
+    [inspectedCharacter, mode, targetVictimId]
+  );
+
+  const isInspectedMyChar = Boolean(
+    inspectedCharacter &&
+      ((activeSecretId && inspectedCharacter.id === activeSecretId) ||
+        (!activeRole && myCharacterId && inspectedCharacter.id === myCharacterId))
+  );
+
+  const inspectedStatus = useMemo(() => {
+    if (!inspectedCharacter || !inspectedVisual) return null;
+    if (inspectedVisual.isExposed) {
+      const spyMeta =
+        inspectedCharacter.unmaskedSpyIndex !== undefined
+          ? SPY_COLORS[inspectedCharacter.unmaskedSpyIndex % SPY_COLORS.length]
+          : null;
+      return {
+        label: g.exposed,
+        colorClass: "text-[#e6b8ae]",
+        dotClass: spyMeta?.bg ?? null,
+      };
+    }
+    if (inspectedVisual.isArrestedVisual) {
+      return { label: g.arrested, colorClass: "text-zinc-200", dotClass: null };
+    }
+    if (inspectedVisual.isKilledVisual) {
+      return { label: g.killed, colorClass: "text-rose-400", dotClass: null };
+    }
+    if (inspectedVisual.isExoneratedVisual) {
+      return { label: g.alibi, colorClass: "text-blue-400", dotClass: null };
+    }
+    if (isInspectedMyChar) {
+      return {
+        label: g.you,
+        colorClass: effectiveRoleColor === "red" ? "text-rose-400" : "text-blue-400",
+        dotClass: null,
+      };
+    }
+    return { label: g.events.suspect, colorClass: "text-zinc-400", dotClass: null };
+  }, [inspectedCharacter, inspectedVisual, isInspectedMyChar, effectiveRoleColor, g]);
+
+  const boardFrame = (
     <div
+      data-dense-mobile={isCompactMobileGrid ? "true" : undefined}
       className={useSharedGrid
         ? "match-board relative isolate mx-auto w-full max-w-full max-h-full aspect-square shrink-0 touch-none select-none"
         : "relative flex flex-col items-center justify-between p-0 select-none mx-auto w-full h-auto max-w-full max-h-full aspect-square landscape:w-auto landscape:h-full shrink-0 touch-none"}
@@ -360,7 +428,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
         {/* ЕДИНЫЙ GRID ИГРОВОГО ПОЛЯ */}
         <LayoutGroup id="game-board-grid">
           <div
-            className={useSharedGrid ? "match-board-cells grid w-full h-full aspect-square min-w-0 min-h-0 touch-none select-none relative isolate" : "h-full aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"}
+            className={useSharedGrid ? "match-board-cells grid w-full h-full aspect-square min-w-0 min-h-0 touch-none select-none relative isolate" : "h-full min-w-0 flex-1 aspect-square grid gap-0.5 sm:gap-1 touch-none select-none relative isolate"}
             style={{
               gridTemplateColumns: useSharedGrid ? undefined : `repeat(${numCols}, minmax(0, 1fr))`,
               gridTemplateRows: useSharedGrid ? undefined : `repeat(${numRows}, minmax(0, 1fr))`,
@@ -478,6 +546,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
                       isOverlapZone={false}
                       isPVP={isPVP}
                       myRoleColor={effectiveRoleColor}
+                      hideNameOnMobile={isCompactMobileGrid}
                       onClick={() => handleCardClick(character.id)}
                     />
 
@@ -528,6 +597,54 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
           onShiftCol={handleShiftCol}
         />
       )}
+    </div>
+  );
+
+  if (!isCompactMobileGrid) {
+    return boardFrame;
+  }
+
+  return (
+    <div className="flex flex-col items-center justify-center w-full h-full min-w-0 min-h-0">
+      <div
+        aria-live="polite"
+        className="sm:hidden w-full shrink-0 min-h-[28px] px-2 py-1 flex items-center justify-between gap-2 border-b border-white/[0.08] text-left select-none"
+      >
+        {inspectedCharacter ? (
+          <>
+            <div className="flex items-baseline gap-1.5 min-w-0">
+              <span className="font-mono text-[11px] font-bold text-zinc-400 shrink-0">
+                {`#${inspectedCharacter.id.replace("c", "").padStart(2, "0")}`}
+              </span>
+              <span className="text-xs font-semibold text-zinc-100 leading-tight whitespace-normal break-words">
+                {inspectedCharacter.name}
+              </span>
+            </div>
+            {inspectedStatus && (
+              <span className={`inline-flex items-center gap-1 font-mono text-[11px] font-bold uppercase tracking-wider shrink-0 ${inspectedStatus.colorClass}`}>
+                {inspectedStatus.dotClass && (
+                  <span className={`w-1.5 h-1.5 rounded-full shrink-0 ${inspectedStatus.dotClass}`} />
+                )}
+                {inspectedStatus.label}
+              </span>
+            )}
+          </>
+        ) : (
+          <span className="text-xs text-zinc-400 leading-tight">
+            {g.selectTarget}
+          </span>
+        )}
+      </div>
+
+      <div
+        className={
+          useSharedGrid
+            ? "match-board-slot flex-1 min-h-0 min-w-0 w-full flex items-center justify-center"
+            : "flex-1 min-h-0 min-w-0 w-full flex items-center justify-center"
+        }
+      >
+        {boardFrame}
+      </div>
     </div>
   );
 });

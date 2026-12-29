@@ -1,7 +1,7 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">Under Inquiry</string>
-    <string name="title_activity_main">Under Inquiry</string>
+    <string name="app_name">Под подозрением</string>
+    <string name="title_activity_main">Под подозрением</string>
     <string name="package_name">com.ilyushinslava.primesuspect</string>
     <string name="custom_url_scheme">com.ilyushinslava.primesuspect</string>
 </resources>

@@ -76,6 +76,8 @@ export default {
         'neo-card': 'var(--neo-card-depth)',
         'neo-tv-panel': 'var(--neo-tv-panel-depth)',
         'neo-notice': 'var(--neo-notice-depth)',
+        'neo-law': 'var(--neo-glow-law)',
+        'neo-threat': 'var(--neo-glow-threat)',
       },
       zIndex: {
         base: '1',

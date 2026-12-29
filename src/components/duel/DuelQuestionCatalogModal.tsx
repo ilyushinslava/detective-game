@@ -172,7 +172,7 @@ export const DuelQuestionCatalogModal = ({
                 onClick={() => setSelectedCategory(cat)}
                 className={`min-h-[44px] px-3 sm:px-3.5 py-2 rounded-neo-control text-[11px] font-black uppercase tracking-widest whitespace-nowrap shrink-0 transition border cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70 ${
                   isActive
-                    ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-[0_0_10px_rgba(37,99,235,0.25)]"
+                    ? "bg-blue-950/60 border-blue-500/50 text-blue-200 shadow-neo-law"
                     : "bg-background-surface/70 border-white/10 text-zinc-400 hover:text-zinc-200 hover:border-white/25"
                 }`}
               >
@@ -183,7 +183,7 @@ export const DuelQuestionCatalogModal = ({
         </div>
 
         {/* Question List */}
-        <div className="flex-1 overflow-y-auto [@media(max-height:480px)]:overflow-visible custom-scrollbar space-y-2 pr-1 min-h-0">
+        <div className="flex-1 overflow-y-auto [@media(max-height:480px)]:overflow-visible custom-scrollbar pr-1 min-h-0">
           {filteredQuestions.length === 0 ? (
             <ArchiveState
               compact
@@ -193,44 +193,47 @@ export const DuelQuestionCatalogModal = ({
               description={g.tryADifferentSearchOrCategory}
             />
           ) : (
-            filteredQuestions.map((q) => {
-              const isSelected = pendingQuestionId === q.id;
-              return (
-                <button type="button" aria-pressed={isSelected}
-                  key={q.id}
-                  onClick={() => setPendingQuestionId(q.id)}
-                  className={`w-full text-left focus-visible:ring-2 focus-visible:ring-inset neo-dossier-folder cursor-pointer transition-[transform,border-color,box-shadow] ${
-                    isSelected
-                      ? "neo-dossier-folder--law shadow-[0_0_15px_rgba(37,99,235,0.2)]"
-                      : "hover:border-white/25"
-                  }`}
-                >
-                  {isSelected && <span className="neo-dossier-folder-spine" />}
-                  <span className="flex-1 p-3.5 flex flex-col gap-2 min-w-0">
-                    <span className="flex items-start justify-between gap-3">
-                      <span className={`text-sm font-bold leading-snug ${isSelected ? "text-blue-100" : "text-zinc-200"}`}>
-                        {q.text}
-                      </span>
-                      {isSelected && (
-                        <span className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-[0_0_8px_rgba(37,99,235,0.8)]">
-                          <Icons.Check />
+            <div className="flex flex-col divide-y divide-white/[0.08] border-y border-white/[0.08]">
+              {filteredQuestions.map((q) => {
+                const isSelected = pendingQuestionId === q.id;
+                return (
+                  <button
+                    type="button"
+                    aria-pressed={isSelected}
+                    key={q.id}
+                    onClick={() => setPendingQuestionId(q.id)}
+                    className={`w-full text-left flex min-h-[44px] cursor-pointer transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-blue-500/70 ${
+                      isSelected
+                        ? "bg-blue-950/35 border-l-2 border-l-blue-500"
+                        : "border-l-2 border-l-transparent hover:bg-white/[0.03]"
+                    }`}
+                  >
+                    <span className="flex-1 py-3 px-3 flex flex-col gap-1.5 min-w-0">
+                      <span className="flex items-start justify-between gap-3">
+                        <span className={`text-sm font-bold leading-snug ${isSelected ? "text-blue-100" : "text-zinc-200"}`}>
+                          {q.text}
                         </span>
-                      )}
-                    </span>
-                    <span className="flex flex-wrap items-center gap-1.5">
-                      <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded-neo-badge border border-white/15">
-                        {CATEGORY_LABELS[q.category]}
+                        {isSelected && (
+                          <span className="w-5 h-5 rounded-full bg-blue-500 text-zinc-950 flex items-center justify-center shrink-0 shadow-neo-law">
+                            <Icons.Check />
+                          </span>
+                        )}
                       </span>
-                      {q.tags.map((tag) => (
-                        <span key={tag} className="text-[11px] font-mono text-zinc-400 uppercase">
-                          #{tag}
+                      <span className="flex flex-wrap items-center gap-1.5">
+                        <span className="text-[11px] font-black uppercase tracking-widest text-zinc-300 bg-background-main px-2 py-0.5 rounded-neo-badge border border-white/15">
+                          {CATEGORY_LABELS[q.category]}
                         </span>
-                      ))}
+                        {q.tags.map((tag) => (
+                          <span key={tag} className="text-[11px] font-mono text-zinc-400 uppercase">
+                            #{tag}
+                          </span>
+                        ))}
+                      </span>
                     </span>
-                  </span>
-                </button>
-              );
-            })
+                  </button>
+                );
+              })}
+            </div>
           )}
         </div>
       </div>

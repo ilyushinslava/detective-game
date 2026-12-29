@@ -300,16 +300,15 @@ export const DuelScreen = ({
 
       {/* Transparent Accusation Tracking & Attempt Limit HUD */}
       <section
-        className={`duel-hud w-full max-w-xl lg:max-w-3xl mx-auto my-1 neo-dossier-folder ${
+        className={`duel-hud w-full max-w-xl lg:max-w-3xl mx-auto my-1 border-y border-white/[0.08] border-l-2 ${
           state.currentTurn === "DETECTIVE"
-            ? "neo-dossier-folder--law"
-            : "neo-dossier-folder--threat"
+            ? "border-l-blue-600/80"
+            : "border-l-rose-600/80"
         } shrink-0`}
       >
-        <span className="neo-dossier-folder-spine" />
-        <div className="flex-1 p-2 flex flex-col gap-1.5 min-w-0">
+        <div className="flex-1 py-1.5 px-2.5 flex flex-col divide-y divide-white/[0.08] min-w-0">
           {/* Top Row: Attempts for both sides */}
-          <div className="flex flex-wrap items-center justify-between gap-1.5 text-[11px] lg:text-sm font-mono uppercase tracking-wider">
+          <div className="pb-1.5 flex flex-wrap items-center justify-between gap-1.5 text-[11px] lg:text-sm font-mono uppercase tracking-wider">
             {/* Detective Attempts */}
             <div className="flex items-center gap-1.5">
               <span className="text-blue-400 font-bold">{g.investigator}</span>
@@ -321,7 +320,7 @@ export const DuelScreen = ({
                       key={`det_acc_${idx}`}
                       className={`w-2 h-2 rounded-full border ${
                         used
-                          ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(225,29,72,0.6)]"
+                          ? "bg-rose-500 border-rose-400 shadow-neo-threat"
                           : "bg-blue-950 border-blue-600/70"
                       }`}
                     />
@@ -344,7 +343,7 @@ export const DuelScreen = ({
                       key={`kil_acc_${idx}`}
                       className={`w-2 h-2 rounded-full border ${
                         used
-                          ? "bg-rose-500 border-rose-400 shadow-[0_0_6px_rgba(225,29,72,0.6)]"
+                          ? "bg-rose-500 border-rose-400 shadow-neo-threat"
                           : "bg-rose-950 border-rose-600/70"
                       }`}
                     />
@@ -358,7 +357,7 @@ export const DuelScreen = ({
           </div>
 
           {/* Bottom Row: Clear Chain of Accusation: [Кто] -> [Кого] -> [Результат] */}
-          <div className="mt-0.5 pt-2 neo-dossier-perforation flex items-center justify-between text-[11px] lg:text-sm">
+          <div className="pt-1.5 flex items-center justify-between text-[11px] lg:text-sm">
             {lastAccusation ? (
               <div className="w-full flex flex-wrap items-center gap-x-2 gap-y-1 font-mono min-w-0 sm:justify-between">
                 <div className="flex flex-wrap items-center gap-1 max-w-full">
@@ -381,7 +380,7 @@ export const DuelScreen = ({
                 <span
                   className={`max-w-full font-black px-1.5 py-0.5 rounded text-[11px] uppercase tracking-wider ${
                     lastAccusation.isHit
-                      ? "bg-blue-950/90 text-blue-200 border border-blue-500/75 shadow-[0_0_8px_rgba(37,99,235,0.4)]"
+                      ? "bg-blue-950/90 text-blue-200 border border-blue-500/75 shadow-neo-law"
                       : "bg-rose-950/90 text-rose-300 border border-rose-700/70"
                   }`}
                 >
@@ -499,9 +498,9 @@ export const DuelScreen = ({
             <div
               className={`w-14 h-14 rounded-full flex items-center justify-center text-xl font-black mb-3 border ${
                 state.winner === "DETECTIVE"
-                  ? "bg-blue-950/60 border-blue-500 text-blue-400 shadow-[0_0_20px_rgba(37,99,235,0.35)]"
+                  ? "bg-blue-950/60 border-blue-500 text-blue-400 shadow-neo-law"
                   : state.winner === "KILLER"
-                  ? "bg-rose-950/60 border-rose-500 text-rose-400 shadow-[0_0_20px_rgba(225,29,72,0.35)]"
+                  ? "bg-rose-950/60 border-rose-500 text-rose-400 shadow-neo-threat"
                   : "bg-background-panel border-white/20 text-zinc-200"
               }`}
             >
@@ -534,7 +533,7 @@ export const DuelScreen = ({
                 : g.allTiebreakersEqual}
             </p>
 
-            <div className="w-full flex flex-col gap-2 neo-dossier-perforation pt-4">
+            <div className="w-full flex flex-col gap-2 border-t border-white/[0.08] pt-4">
               <Button
                 variant={state.winner === "KILLER" ? "danger" : "law"}
                 fullWidth

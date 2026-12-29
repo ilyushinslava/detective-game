@@ -107,6 +107,17 @@ describe("AuthContext - Классическая система Логин/Па�
     configureLocalProfileApi({ enabled: null, baseUrl: null, fetchImpl: null });
   });
 
+  it.each(["clientType=TV_DISPLAY", "role=tv_display"])("пропускает профиль экрана %s", async query => {
+    vi.stubGlobal("location", new URL("https://ilyushinslava.github.io/detective-game/?room=12345&" + query));
+    const fetchImpl = vi.fn(async () => { throw new TypeError("offline"); });
+    configureLocalProfileApi({ enabled: true, baseUrl: "http://127.0.0.1:1999", fetchImpl });
+    expect(await localProfileApi.initProfile()).toEqual({ reachable: false, data: null });
+    expect(fetchImpl).not.toHaveBeenCalled();
+    vi.stubGlobal("location", new URL("https://ilyushinslava.github.io/?clientType=CONTROLLER"));
+    await localProfileApi.initProfile();
+    expect(fetchImpl).toHaveBeenCalledTimes(1);
+  });
+
   it("отправляет регистрацию на HTTPS-шлюз Amvera и учитывает явный адрес API", async () => {
     const host = "detective-ilyushinslava.mia0.amvera.tech";
     vi.stubEnv("VITE_WS_GATEWAY", `https://${host}`);

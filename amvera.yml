@@ -7,5 +7,5 @@ build:
 run:
   persistenceMount: /data
   command: /usr/bin/env
-  args: "MATCH_DATA_DIR=/data node server-standalone.mjs"
+  args: "MATCH_DATA_DIR=/data PUBLIC_CLIENT_ORIGIN=https://ilyushinslava.github.io node server-standalone.mjs"
   containerPort: 7860

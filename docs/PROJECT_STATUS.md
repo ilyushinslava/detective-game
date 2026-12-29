@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-29**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## CORS GitHub Pages и запуск ТВ-лобби (`fix/server-cors-gh-pages`)
+
+В Amvera закреплён PUBLIC_CLIENT_ORIGIN=https://ilyushinslava.github.io в дополнение к ALLOWED_ORIGINS. Локально проверены OPTIONS и обычные запросы /health и /api/profile/init, включая отказ чужому домену. TV_DISPLAY пропускает инициализацию профиля, лобби открывается до завершения фоновой проверки /health. Vitest 176/176, обе проверки TypeScript и сборка прошли. После согласованного выпуска проверить ответы Amvera с GitHub Pages на ТВ. Причина отказа в действующем окружении не подтверждена.
+
 ## Исправление запуска и названия Android TV (`fix/android-tv-crash-and-name`)
 
 Ветка от `main` (`0f23ce9a` / `f7858433`). Устранена точная причина вылета на Яндекс ТВ Станции 43 (YaOS, `com.yandex.webview` с `versionName` вида `"Chromium Version: 144.0.7559.240, Yandex Version: 26.11.0.0"`): в Capacitor 8 `SystemBars.getWebViewMajorVersion()` падал с `NumberFormatException` на `split("\\.")[0]`. В `capacitor.config.ts` задано `plugins.SystemBars.insetsHandling = 'disable'` (исключает вызов `initWindowInsetsListener()` и `getWebViewMajorVersion()` при старте, без правки `node_modules`). Ранее в этой же серии убрана тема `Theme.SplashScreen` и дефолтные `drawable*/splash.png` (обсидиановый `#09090B` фон окна и WebView), название в `strings.xml` и `capacitor.config.ts` переведено на **«Под подозрением»**. Выполнены `npm run android:sync`, `gradlew.bat assembleDebug`, `tsc --noEmit` и проверка `android/app/src/main/assets/capacitor.config.json`. Публикации не было.

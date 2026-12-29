@@ -8,6 +8,8 @@ import { isSupabaseConfigured } from "./supabase";
 import { safeLocalStorage } from "../utils/storage";
 import { isLocalOrLanHostname } from "../config/gateway";
 import { partyService } from "../utils/partyPeer";
+import { Capacitor } from "@capacitor/core";
+import { isAndroidTvDevice } from "../utils/isAndroidTvDevice";
 
 export type LocalArchiveStatus = "connected" | "fallback" | "checking";
 
@@ -301,6 +303,15 @@ function offlineAccountIds(): string[] {
 
 export const localProfileApi = {
   async initProfile(params: { playerId?: string; agentName?: string; avatarId?: string } = {}) {
+    // Общий путь AuthProvider и useProfile. Экран лобби не занимает место игрока.
+    if (typeof window !== "undefined") {
+      const query = new URLSearchParams(window.location.search);
+      const role = (query.get("clientType") || query.get("role"))?.toUpperCase();
+      if (role === "TV_DISPLAY" || (!role && !query.has("room") && !query.has("targetRoom") &&
+          isAndroidTvDevice(Capacitor.getPlatform(), window.navigator.userAgent))) {
+        return { reachable: false, data: null };
+      }
+    }
     offlineAccountIds();
     const playerId = getOrCreateLocalPlayerId(params.playerId);
     return requestLocalApi<LocalProfileResponse>("/api/profile/init", {

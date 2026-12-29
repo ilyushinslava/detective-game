@@ -1,5 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
+import App from "../../App";
+import { createElement } from "react";
+import { renderToStaticMarkup } from "react-dom/server";
+import { act, renderHook } from "@testing-library/react";
+import { useTvPartySession } from "../../hooks/useTvPartySession";
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../../server/index";
 import { partyService } from "../partyPeer";
 import { publicRoomsRegistry, roomToMorseRegistry, morseToRoomRegistry } from "../../server/lobby";
@@ -86,84 +91,55 @@ describe("Защита от эффекта «комнаты-призрака» (
     });
   });
 
-  describe("3. Изоляция сессий и предотвращение реанимации мёртвых комнат", () => {
-    it("при старте нового ТВ-режима генерирует свежий PIN и не реанимирует старый sessionStorage", () => {
+  describe("3. Изоляция сессий на Web", () => {
+    it("при запуске TV_DISPLAY без комнаты заменяет сохранённый PIN в адресе и сессии", () => {
       sessionStorage.setItem("tv_party_room", "11111");
-
-      const createFreshTvRoom = () => {
-        // Логика нового безопасного входа: генерация уникального кода
-        const freshCode = Math.floor(10000 + Math.random() * 90000).toString();
-        sessionStorage.setItem("tv_party_room", freshCode);
-        return freshCode;
-      };
-
-      const newCode = createFreshTvRoom();
-      expect(newCode).not.toBe("11111");
-      expect(sessionStorage.getItem("tv_party_room")).toBe(newCode);
+      const replace = vi.fn();
+      const location = new URL("http://localhost/?clientType=TV_DISPLAY");
+      vi.stubGlobal("window", { location: { href: location.href, search: location.search, replace }, sessionStorage, localStorage });
+      const random = vi.spyOn(Math, "random").mockReturnValue(0.5);
+      try {
+        renderToStaticMarkup(createElement(App));
+        expect(sessionStorage.getItem("tv_party_room")).toBe("55000");
+        expect(replace).toHaveBeenCalledOnce();
+        expect(new URL(replace.mock.calls[0][0]).searchParams.get("room")).toBe("55000");
+      } finally {
+        random.mockRestore();
+        vi.unstubAllGlobals();
+      }
     });
 
-    it("на обычном Web-клиенте без параметров URL не активирует TV_LOBBY из старого localStorage", () => {
-      // В localStorage остались следы прошлой сессии
+    it("игнорирует старое ТВ-лобби без параметров URL и очищает сессию при выходе", () => {
       localStorage.setItem("tv_session_room_code", "77777");
       localStorage.setItem("tv_session_party_state", "TV_LOBBY");
-
-      const resolveInitialTvPartyState = (
-        clientTypeParam?: string,
-        targetRoomParam?: string,
-        isAndroidTv: boolean = false
-      ) => {
-        if (clientTypeParam === "CONTROLLER" || targetRoomParam) return "CONTROLLER";
-        if (clientTypeParam === "TV_DISPLAY") return "TV_LOBBY";
-        if (isAndroidTv) {
-          const savedState = localStorage.getItem("tv_session_party_state");
-          const savedRoom = localStorage.getItem("tv_session_room_code");
-          if (savedState && savedRoom && ["TV_LOBBY", "TV_BOARD"].includes(savedState)) {
-            return "TV_LOBBY";
-          }
-          return "TV_LOBBY";
-        }
-        return "NONE";
-      };
-
-      // Браузер открыт на главной странице без параметров
-      const state = resolveInitialTvPartyState(undefined, undefined, false);
-      expect(state).toBe("NONE");
-    });
-
-    it("штатный выход из ТВ-режима на Web очищает ключи сессии и сбрасывает состояние в NONE", () => {
-      localStorage.setItem("tv_session_room_code", "88888");
-      localStorage.setItem("tv_session_party_state", "TV_LOBBY");
-      sessionStorage.setItem("tv_party_room", "88888");
-
-      let tvPartyState = "TV_LOBBY";
-      let tvRoomCode = "88888";
-      let isLobbyOpen = false;
-
-      const handleExitTvParty = (isAndroidTv: boolean = false) => {
-        partyService.disconnect();
-        try {
-          sessionStorage.removeItem("tv_party_room");
-          localStorage.removeItem("tv_session_party_state");
-          localStorage.removeItem("tv_session_room_code");
-        } catch {}
-        tvRoomCode = "";
-        if (isAndroidTv) {
-          tvPartyState = "TV_HOME";
-          isLobbyOpen = false;
-          return;
-        }
-        tvPartyState = "NONE";
-        isLobbyOpen = true;
-      };
-
-      handleExitTvParty(false);
-
-      expect(tvPartyState).toBe("NONE");
-      expect(tvRoomCode).toBe("");
-      expect(isLobbyOpen).toBe(true);
-      expect(localStorage.getItem("tv_session_room_code")).toBeNull();
-      expect(localStorage.getItem("tv_session_party_state")).toBeNull();
-      expect(sessionStorage.getItem("tv_party_room")).toBeNull();
+      const setIsLobbyOpen = vi.fn();
+      const connect = vi.spyOn(partyService, "connect").mockImplementation(() => {});
+      const { result, unmount } = renderHook(() => useTvPartySession({
+        isAndroidTv: false, clientTypeParam: undefined, roomParam: null, targetRoomParam: null,
+        profileNickname: "Host", gameWinner: null, setGameState: vi.fn(), setIsIntroPhase: vi.fn(),
+        setIsLobbyOpen, clearLatestUnlockedAchievement: vi.fn(), onCleanupMultiplayerRef: { current: vi.fn() },
+      }));
+      try {
+        expect(result.current.tvPartyState).toBe("NONE");
+        expect(result.current.tvRoomCode).toBe("");
+        act(() => {
+          result.current.setTvRoomCode("88888");
+          result.current.setTvPartyState("TV_LOBBY");
+        });
+        expect(result.current.tvPartyState).toBe("TV_LOBBY");
+        expect(localStorage.getItem("tv_session_room_code")).toBe("88888");
+        sessionStorage.setItem("tv_party_room", "88888");
+        act(() => result.current.handleEmergencyDisconnectCancel());
+        expect(result.current.tvPartyState).toBe("NONE");
+        expect(result.current.tvRoomCode).toBe("");
+        expect(setIsLobbyOpen).toHaveBeenCalledWith(true);
+        expect(localStorage.getItem("tv_session_room_code")).toBeNull();
+        expect(localStorage.getItem("tv_session_party_state")).toBeNull();
+        expect(sessionStorage.getItem("tv_party_room")).toBeNull();
+      } finally {
+        unmount();
+        connect.mockRestore();
+      }
     });
   });
 });

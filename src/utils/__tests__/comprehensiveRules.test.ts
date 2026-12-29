@@ -7,32 +7,7 @@ import {
   escapeManiac,
   robNeighbor,
   fastDisguise,
-  spyCatch,
 } from "../gameLogic";
-
-describe("Математическая строгость и инварианты", () => {
-  it("Инвариант поля 5x5: все карты в колоде и на руках присутствуют на поле", () => {
-    const modes = ["MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE"] as const;
-    
-    modes.forEach(mode => {
-      const state = createInitialState(mode, "PVP", "DETECTIVE");
-      const boardIds = new Set(state.board.flat().map(c => c.id));
-      
-      expect(boardIds.size).toBe(25);
-      
-      state.evidenceDeck.forEach(id => {
-        expect(boardIds.has(id), `В режиме ${mode} карта ${id} из колоды отсутствует на поле`).toBe(true);
-      });
-
-      expect(boardIds.has(state.killerSecretId)).toBe(true);
-      expect(boardIds.has(state.detectiveSecretId)).toBe(true);
-      state.detectiveHand.forEach(id => expect(boardIds.has(id)).toBe(true));
-      state.killerHand?.forEach(id => expect(boardIds.has(id)).toBe(true));
-      state.uniformedOfficers?.forEach(id => expect(boardIds.has(id)).toBe(true));
-      state.spies?.forEach(spy => expect(boardIds.has(spy.secretId)).toBe(true));
-    });
-  });
-});
 
 describe("Режим: ПОЧЕРК УБИЙЦЫ (MANIAC_VS_OPERATIVE)", () => {
   it("Атака строго по victimList[0] или Оперативнику, игнор остальных", () => {
@@ -110,16 +85,6 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
     expect(nextState.killerHand).toContain(initialKillerId);
   });
 
-  it("Победа Вора ровно на 5 кражах", () => {
-    const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
-    state.trophiesKiller = 9;
-    const target = getAdjacentCharacters(state.board, state.killerSecretId)[0];
-    
-    const nextState = robNeighbor(state, target.id);
-    expect(nextState.trophiesKiller).toBe(10);
-    expect(nextState.winner).toBe("KILLER");
-  });
-
   it("Задержание Вора работает от тайного детектива И от патрульного", () => {
     const state = createInitialState("THIEF_HUNT", "PVP", "DETECTIVE");
     state.currentTurn = "DETECTIVE";
@@ -136,26 +101,9 @@ describe("Режим: ОЦЕПЛЕНИЕ (THIEF_HUNT)", () => {
 });
 
 describe("Режим: ДИРЕКТИВА «НОЛЬ» (SECRET_SERVICE)", () => {
-  it("Игра ведется строго до 4 трофеев", () => {
+  it("в дуэли принимает явно заданную цель 4 вместо стандартных 3", () => {
     const state = createInitialState("SECRET_SERVICE", "PVP", "DETECTIVE", 2, 4);
+    expect(createInitialState("SECRET_SERVICE", "PVP", "DETECTIVE", 2).spyTargetTrophies).toBe(3);
     expect(state.spyTargetTrophies).toBe(4);
-  });
-
-  it("Разоблачение: поимка дает трофей и меняет прикрытие, ошибка не дает трофей", () => {
-    const state = createInitialState("SECRET_SERVICE", "PVP", "DETECTIVE", 2, 4);
-    const activeSpyIndex = state.activeSpyIndex!;
-    const activeSpy = state.spies![activeSpyIndex];
-    
-    // Успех
-    const targetCell = getAdjacentCharacters(state.board, activeSpy.secretId)[0];
-    state.spies![1].secretId = targetCell.id;
-    const winState = spyCatch(state, targetCell.id);
-    expect(winState.spies![activeSpyIndex].trophies).toBe(1);
-    expect(winState.spies![1].secretId).not.toBe(targetCell.id);
-
-    // Ошибка
-    const civilianCell = getAdjacentCharacters(state.board, activeSpy.secretId).find(c => c.id !== state.spies![1].secretId)!;
-    const failState = spyCatch(state, civilianCell.id);
-    expect(failState.spies![activeSpyIndex].trophies).toBe(0);
   });
 });

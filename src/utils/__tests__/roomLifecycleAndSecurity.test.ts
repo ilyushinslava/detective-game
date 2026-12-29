@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createInitialState } from "../gameLogic";
 import GameRoomServer from "../../server/index";
+import { joinRoom } from "../../../server/standalone/matchRoutes.mjs";
 import { rooms, getOrCreateRoom, scheduleRoomCleanup, EMPTY_ROOM_CLEANUP_DELAY_MS } from "../../../server-standalone.mjs";
 
 function createMockConn(id: string) {
@@ -321,78 +322,33 @@ describe("Room Lifecycle & Security Enhancements (Stage 1.1)", () => {
       expect(entry.cleanupTimer).toBeNull();
     });
 
-    it("increments generation on reconnect so stale cleanup callback cannot delete active room", () => {
-      const roomId = "test-generation-room";
-      const entry = getOrCreateRoom(roomId);
-
-      // Emulate scheduling a cleanup
-      const scheduledGen = ++entry.generation;
-      let cleanupRan = false;
-      entry.cleanupTimer = setTimeout(() => {
-        const currentEntry = rooms.get(roomId);
-        if (
-          currentEntry &&
-          currentEntry === entry &&
-          currentEntry.generation === scheduledGen &&
-          currentEntry.roomCtx._connectionsMap.size === 0
-        ) {
-          rooms.delete(roomId);
-          cleanupRan = true;
-        }
-      }, EMPTY_ROOM_CLEANUP_DELAY_MS);
-
-      // Client connects: clears timer and increments generation
-      clearTimeout(entry.cleanupTimer);
-      entry.cleanupTimer = null;
-      entry.generation++;
-
-      expect(entry.generation).toBeGreaterThan(scheduledGen);
-
-      // Fast-forward past cleanup delay
-      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS + 1000);
-
-      // Room must still exist in map
-      expect(rooms.has(roomId)).toBe(true);
-      expect(cleanupRan).toBe(false);
+    it("повторный вход отменяет очистку и меняет поколение комнаты", () => {
+      const id = "test-generation-room";
+      const entry = getOrCreateRoom(id);
+      scheduleRoomCleanup(id, entry);
+      const generation = entry.generation;
+      expect(entry.cleanupTimer).not.toBeNull();
+      const conn = createMockConn("back");
+      const joined = joinRoom(new URL("http://localhost/parties/main/" + id), conn.id, conn, getOrCreateRoom);
+      expect(joined?.entry).toBe(entry);
+      expect(entry.generation).toBeGreaterThan(generation);
+      expect(entry.cleanupTimer).toBeNull();
+      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS);
+      expect(rooms.get(id)).toBe(entry);
+      entry.server.dispose();
     });
 
-    it("protects newly created room with same ID against stale callback of replaced room", () => {
-      const roomId = "test-reused-room-id";
-      const oldEntry = getOrCreateRoom(roomId);
-      const oldScheduledGen = ++oldEntry.generation;
-
-      let oldCallbackDeleted = false;
-      setTimeout(() => {
-        const currentEntry = rooms.get(roomId);
-        if (
-          currentEntry &&
-          currentEntry === oldEntry &&
-          currentEntry.generation === oldScheduledGen &&
-          currentEntry.roomCtx._connectionsMap.size === 0
-        ) {
-          rooms.delete(roomId);
-          oldCallbackDeleted = true;
-        }
-      }, EMPTY_ROOM_CLEANUP_DELAY_MS);
-
-      // Emulate room replacement with brand new instance (different object reference)
-      const newCtx = { _connectionsMap: new Map() };
-      const newServer = new GameRoomServer(newCtx);
-      const newEntry = {
-        roomCtx: newCtx,
-        server: newServer,
-        generation: 1,
-        cleanupTimer: null,
-        cleanupScheduledAt: null,
-      };
-      rooms.set(roomId, newEntry);
-
-      // Old callback fires
-      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS + 1000);
-
-      // New entry must NOT be deleted because currentEntry !== oldEntry
-      expect(oldCallbackDeleted).toBe(false);
-      expect(rooms.get(roomId)).toBe(newEntry);
+    it("старый таймер не удаляет новую комнату с тем же кодом", () => {
+      const id = "test-reused-room-id";
+      const old = getOrCreateRoom(id);
+      scheduleRoomCleanup(id, old);
+      rooms.delete(id);
+      const replacement = getOrCreateRoom(id);
+      expect(replacement).not.toBe(old);
+      vi.advanceTimersByTime(EMPTY_ROOM_CLEANUP_DELAY_MS);
+      expect(rooms.get(id)).toBe(replacement);
+      old.server.dispose();
+      replacement.server.dispose();
     });
   });
 

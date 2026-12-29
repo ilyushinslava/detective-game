@@ -151,6 +151,37 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.gameState).toMatchObject({ matchBet: 725, matchPot: 1450 });
   });
 
+  it.each([5, 6, 7, 8, 9])("из %i агентов один возвращается за 1 мс, другой выбывает ровно в срок", count => {
+    const players = Array.from({ length: count }, (_, i) => createMockConn("seat" + i));
+    for (const [i, conn] of players.entries()) {
+      connections.push(conn);
+      connect(conn, { clientId: conn.id, mode: "SECRET_SERVICE", isHost: String(i === 0) });
+    }
+    players.forEach(conn => server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), conn));
+    expect(server.state.status).toBe("PLAYING");
+    const last = players[count - 1];
+    const token = server.state.players[last.id].authToken!;
+    const secret = server.state.gameState!.spies![count - 1].secretId;
+    server.onClose(players[0]);
+    server.onClose(last);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS - 1);
+    expect(server.state.players.seat0.isDisconnected).toBe(true);
+    const back = createMockConn("returned");
+    connections.push(back);
+    connect(back, { clientId: back.id, authToken: token });
+    expect(findMsg(back, "SESSION_RESTORED").state.mySpyIndex).toBe(count - 1);
+    vi.advanceTimersByTime(1);
+    expect(server.state.players.seat0).toBeUndefined();
+    expect(server.state.gameState!.spies![0]).toMatchObject({ departed: true, secretId: "" });
+    expect(server.ownsTurn(players[1].id)).toBe(true);
+    server.onClose(last);
+    vi.advanceTimersByTime(1);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.playerIndex(back.id)).toBe(count - 1);
+    expect(server.state.gameState!.spies![count - 1].secretId).toBe(secret);
+    expect(server.state.players[back.id].isDisconnected).toBe(false);
+  });
+
   it("после таймаута активного агента сохраняет места и ждёт возвращения остальных", () => {
     const players = Array.from({ length: 3 }, (_, i) => createMockConn(`spy${i}`));
     for (const [i, conn] of players.entries()) {

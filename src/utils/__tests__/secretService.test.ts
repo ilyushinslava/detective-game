@@ -72,6 +72,30 @@ describe("Режим: ДИРЕКТИВА «НОЛЬ» (SECRET_SERVICE)", () => {
     });
   });
 
+  it.each([[5, 6], [7, 7]])("для %i агентов поле со стороной %i не соединяет противоположные края", (count, size) => {
+    const { board } = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", count);
+    expect(board).toHaveLength(size);
+    for (const row of board) expect(row).toHaveLength(size);
+    board.forEach((row, r) => row.forEach((card, c) => {
+      const expected = board.flatMap((line, y) => line.filter((_, x) =>
+        Math.max(Math.abs(y - r), Math.abs(x - c)) === 1,
+      ));
+      const actual = getAdjacentCharacters(board, card.id);
+      expect(actual.map(cell => cell.id).sort()).toEqual(expected.map(cell => cell.id).sort());
+    }));
+  });
+
+  it("промах по соседнему мирному жителю передаёт ход без трофея и смены прикрытия", () => {
+    const state = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 2);
+    const [actor, rival] = state.spies!;
+    const civilian = getAdjacentCharacters(state.board, actor.secretId).find(c => c.id !== rival.secretId)!;
+    const secrets = state.spies!.map(spy => spy.secretId);
+    const next = spyCatch(state, civilian.id);
+    expect(next.activeSpyIndex).toBe(1);
+    expect(next.spies![0].trophies).toBe(0);
+    expect(next.spies!.map(spy => spy.secretId)).toEqual(secrets);
+  });
+
   it("Успешный арест шпиона (spyCatch): начисление трофея, смена прикрытия жертвы", () => {
     const state = createInitialState("SECRET_SERVICE", "PVP", "DETECTIVE", 2, 4);
     const activeSpyIndex = state.activeSpyIndex!;

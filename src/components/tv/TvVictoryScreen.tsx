@@ -3,7 +3,7 @@ import { useTranslation } from "../../i18n/context";
 import { getDefeatLabel } from "../../constants/gameMeta";
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, useReducedMotion } from 'framer-motion';
-import type { Character, GameModeType, Role } from '../../types/game';
+import type { Character, GameModeType, Role, SpyPlayer } from '../../types/game';
 import { getKillerRoleName, getDetectiveRoleName, getGameModeTitle } from '../../constants/gameMeta';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { CaseChronicle, type CaseSummary } from '../CaseChronicle';
@@ -16,6 +16,7 @@ export type TvRematchRoleAction = 'SWAP' | 'RANDOM' | 'SAME';
 export interface TvVictoryScreenProps {
   winner: Role;
   mode: GameModeType;
+  otherAgents?: Pick<SpyPlayer, 'id' | 'name' | 'trophies'>[];
   killer?: Character;
   detective?: Character;
   killerNickname?: string;
@@ -31,6 +32,7 @@ export interface TvVictoryScreenProps {
 export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   winner,
   mode,
+  otherAgents,
   killer,
   detective,
   killerNickname,
@@ -46,6 +48,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const shouldReduceMotion = useReducedMotion();
   const tvCascadeEase = [0.22, 1, 0.36, 1] as const;
   const isKillerWinner = winner === 'KILLER';
+  const standings = mode === 'SECRET_SERVICE' && otherAgents?.length ? otherAgents : undefined;
+  const split = standings && standings.length >= 6 ? Math.ceil(standings.length / 2) : 0;
   const [rematchRoleAction, setRematchRoleAction] = useState<TvRematchRoleAction>('SWAP');
   const [focusedControl, setFocusedControl] = useState<'RESTART' | 'LOBBY'>('RESTART');
   const chronicleRef = useRef<HTMLButtonElement>(null);
@@ -240,7 +244,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       </div>
 
       {/* Центральный кинематографичный сплит (Вариант A, 16:9 без скролла и без «коробки в коробке») */}
-      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[40%_60%] gap-6 lg:gap-10 py-4 relative z-10 w-full max-w-7xl mx-auto items-stretch">
+      <div className={`flex-1 min-h-0 grid grid-cols-1 ${standings ? 'lg:grid-cols-[2fr_3fr]' : 'lg:grid-cols-[40%_60%]'} gap-6 lg:gap-10 py-4 relative z-10 w-full max-w-7xl mx-auto items-stretch`}>
         {/* Левая колонка: чистый портрет победителя (object-cover object-top) */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }}
@@ -307,21 +311,21 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
-          className="flex flex-col justify-between min-h-0 min-w-0 py-1 gap-4"
+          className={`flex flex-col justify-between min-h-0 min-w-0 py-1 ${standings ? 'gap-2' : 'gap-4'}`}
         >
-          <div className="flex flex-col min-w-0 gap-4">
+          <div className={`flex flex-col min-w-0 ${standings ? 'gap-2' : 'gap-4'}`}>
             {/* Заголовок исхода */}
             <div className="min-w-0">
-              <div
+              {!standings && <div
                 className={`text-xs sm:text-sm font-display uppercase tracking-[0.22em] font-bold mb-1 ${
                   isKillerWinner ? 'text-rose-300' : 'text-blue-300'
                 }`}
               >
                 {isKillerWinner ? g.crimeCommitted : g.caseSolved}
-              </div>
+              </div>}
               <h1
                 title={g.victoryName(winnerRoleName)}
-                className={`text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-wider font-display leading-none whitespace-normal break-words [overflow-wrap:anywhere] ${
+                className={`${standings ? 'text-3xl lg:text-4xl' : 'text-3xl sm:text-5xl lg:text-6xl'} font-black uppercase tracking-wider font-display leading-none whitespace-normal break-words [overflow-wrap:anywhere] ${
                   isKillerWinner ? 'text-rose-400' : 'text-blue-400'
                 }`}
               >
@@ -357,7 +361,23 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               </div>
             </div>
 
-            {/* Компактная строка поверженного соперника без вложенной рамки */}
+            {standings ? (
+              <div className={split ? 'grid grid-cols-2 gap-6' : ''}>
+                {(split ? [standings.slice(0, split), standings.slice(split)] : [standings]).map((column, index) => (
+                  <ul key={index} className="min-w-0 divide-y divide-white/10">
+                    {column.map(agent => (
+                      <li key={agent.id} className="flex items-center justify-between gap-3 py-2 text-lg leading-tight">
+                        <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{agent.name}</span>
+                        <span className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
+                          <Icons.Trophy className="w-5 h-5 text-zinc-400" />
+                          {agent.trophies}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                ))}
+              </div>
+            ) : (
             <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/[0.08] min-w-0">
               <div className="flex items-center gap-4 min-w-0 flex-1">
                 <div className="relative aspect-[3/4] h-20 lg:h-24 rounded-neo-card overflow-hidden border border-white/15 bg-background-surface shrink-0">
@@ -410,6 +430,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 <span className="neo-stamp-band-text">{loserStampLabel}</span>
               </div>
             </div>
+            )}
           </div>
 
           {/* Нижняя зона управления (D-Pad TV навигация) */}

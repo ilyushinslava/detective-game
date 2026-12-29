@@ -1,6 +1,7 @@
 import { describe, it, expect } from "vitest";
 import {
   createInitialState,
+  cleanupDeadCharacters,
   spyCatch,
   spyInterrogate,
   getAdjacentCharacters,
@@ -19,6 +20,45 @@ describe("Режим: ДИРЕКТИВА «НОЛЬ» (SECRET_SERVICE)", () => {
     expect(ids).toHaveLength(size ** 2);
     expect(new Set(ids).size).toBe(size ** 2);
     expect(new Set(ids)).toEqual(new Set(state.board.flat().map(c => c.id)));
+  });
+
+  it("на 7×7 выдаёт только живой свободный секрет после разоблачений, зачисток и выхода агента", () => {
+    let state = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 9);
+    // Удлиняем только тестовую партию. После зачистки агенты занимают первые 9 клеток.
+    state.spyTargetTrophies = 50;
+    state.activeSpyIndex = 0;
+    const ids = state.board.flat().map(card => card.id);
+    state.spies!.forEach((spy, i) => { spy.secretId = ids[i]; });
+    state.evidenceDeck = ids.slice(9);
+
+    for (let turn = 0; turn <= 40; turn++) {
+      const spies = state.spies!;
+      const actor = spies[state.activeSpyIndex!];
+      if (turn === 40) {
+        expect(state.evidenceDeck).toHaveLength(0);
+        const leaving = spies.find(spy => spy !== actor && spy.secretId === state.board[1][1].id)
+          ?? spies.find(spy => spy.secretId === state.board[1][0].id)!;
+        leaving.departed = true;
+        leaving.secretId = "";
+      }
+      const occupied = new Set(spies.map(spy => spy.secretId));
+      const target = getAdjacentCharacters(state.board, actor.secretId).find(card => occupied.has(card.id))!;
+      const victim = spies.findIndex(spy => spy.secretId === target.id);
+      const reserve = state.board.flat().filter(card => card.isAlive && !occupied.has(card.id));
+      // Имитируем устаревшие записи колоды, включая уже погибшую персону.
+      state.evidenceDeck.unshift(actor.secretId, target.id, ids[1]);
+      const caught = spyCatch(state, target.id);
+      expect(caught.justCaughtSpyId).toBe(spies[victim].id);
+      expect(reserve.map(card => card.id)).toContain(caught.spies![victim].secretId);
+      state = cleanupDeadCharacters(caught);
+      expect(state).not.toBe(caught);
+      const active = state.spies!.filter(spy => !spy.departed).map(spy => spy.secretId);
+      expect(new Set(active).size).toBe(active.length);
+      const board = state.board.flat();
+      expect(board.filter(card => !card.isAlive)).toHaveLength(turn + 1);
+      expect(board.slice(0, active.length).map(card => card.id)).toEqual(expect.arrayContaining(active));
+      expect(board.slice(0, active.length).every(card => card.isAlive)).toBe(true);
+    }
   });
 
   it("сохраняет индекс девятого агента при победе и переходе очереди к первому", () => {

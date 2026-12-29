@@ -13,7 +13,7 @@ import {
   getDetectiveRoleName,
 } from '../../constants/gameMeta';
 import { partyService } from '../../utils/partyPeer';
-import { getSpyFinalists } from '../../utils/gameLogic';
+import { getSpyFinalists, getWinningSpy } from '../../utils/gameLogic';
 import {
   TV_SUSPENSE_CLIMAX_MS,
   collectArrestedIds,
@@ -553,8 +553,11 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   });
 
   if (isVictoryScreenVisible) {
-    const { winningSpy, opponentSpy } = getSpyFinalists(gameState);
-    const isKillerWinner = winningSpy ? spies[0]?.id === winningSpy.id : gameState.winner === 'KILLER';
+    const showStandings = isSecretService && spies.length >= 6;
+    const { winningSpy, opponentSpy } = showStandings
+      ? { winningSpy: getWinningSpy(gameState), opponentSpy: undefined }
+      : getSpyFinalists(gameState);
+    const isKillerWinner = winningSpy ? spies[0] === winningSpy : gameState.winner === 'KILLER';
     const leftSpy = isKillerWinner ? winningSpy : opponentSpy;
     const rightSpy = isKillerWinner ? opponentSpy : winningSpy;
     const finalKillerChar = flatCards.find(c => c.id === (leftSpy?.secretId ?? gameState.killerSecretId));
@@ -575,6 +578,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         className="w-full h-full"
       >
         <TvVictoryScreen
+          otherAgents={showStandings && winningSpy ? spies.filter(spy => spy !== winningSpy) : undefined}
           winner={isKillerWinner ? 'KILLER' : 'DETECTIVE'}
           mode={gameState.mode}
           killer={finalKillerChar}

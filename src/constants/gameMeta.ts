@@ -177,10 +177,10 @@ export const GAME_MODES_META: Record<GameModeType, GameModeMeta> = {
       en: 'Intelligence battle on city streets. Interrogate witnesses and expose handlers.',
     },
     tags: {
-      ru: ['2–4 ИГРОКА', 'КОНТРРАЗВЕДКА', 'БЛЕФ'],
-      en: ['2–4 PLAYERS', 'COUNTER-INTEL', 'BLUFF'],
+      ru: ['2–9 ИГРОКА', 'КОНТРРАЗВЕДКА', 'БЛЕФ'],
+      en: ['2–9 PLAYERS', 'COUNTER-INTEL', 'BLUFF'],
     },
-    players: { ru: '2–4 игрока', en: '2–4 players' },
+    players: { ru: '2–9 игрока', en: '2–9 players' },
     time: { ru: '30 мин', en: '30 min' },
     difficulty: { ru: 'Средняя', en: 'Medium' },
     killerRoleName: { ru: 'Зенит', en: 'Zenith' },

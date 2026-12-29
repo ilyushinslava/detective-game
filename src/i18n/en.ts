@@ -256,7 +256,7 @@ export const en: TranslationSchema = {
     essence: {
       MANIAC_VS_OPERATIVE: "The Operative tracks down and arrests the Maniac on a 5×5 board. The Maniac hunts 4 victims within a 3×3 radius and hides among citizens.",
       THIEF_HUNT: "The Thief steals coins from neighbors in a 3×3 radius and evades pursuit. Police set up cordons and block escape routes.",
-      SECRET_SERVICE: "2–6 undercover intelligence agents. Gather intel on rivals, shift the board, and keep your operative concealed.",
+      SECRET_SERVICE: "2–9 undercover intelligence agents. Gather intel on rivals, shift the board, and keep your operative concealed.",
       LINE_UP: "Classic deduction on a 5×5 grid: ask questions from the evidence catalog, narrow down suspects, and name the target first.",
       default: "Tactical deduction match on a 5×5 board: shift lines, gather clues, and outsmart your opponent.",
     },

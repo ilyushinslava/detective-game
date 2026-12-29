@@ -1,8 +1,8 @@
 import { nextAgentIndex } from "../utils/gameLogic/boardCore";
 import { GAME_MODES } from "../constants/gameMeta";
-import { DEFAULT_BET, spyGoal, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
+import { DEFAULT_BET, MAX_ONLINE_AGENTS, TURN_TIME_LIMIT_MS } from "../constants/gameRules";
 import type { GameState } from "../types/game";
-import { createInitialState } from "../utils/gameLogic";
+import { createInitialState, getWinningSpy } from "../utils/gameLogic";
 import { guestRegistry } from "../utils/guestManager";
 import { publicRoomsRegistry, restoreWaitingListing, unregisterRoom } from "./lobby";
 import type { MatchIdentity, MatchResult, MatchResultStore } from "./matchResults";
@@ -76,7 +76,7 @@ export function beginMatch(ctx: RoomContext, online = false): void {
   const players = Object.values(ctx.state.players);
   players.forEach((player, index) => { player.matchIndex = index; });
   const ordinaryOnline = online && !ctx.state.isPassAndPlay &&
-    (players.length === 2 || (ctx.state.mode === "SECRET_SERVICE" && [3, 4].includes(players.length))) &&
+    (players.length === 2 || (ctx.state.mode === "SECRET_SERVICE" && players.length >= 3 && players.length <= MAX_ONLINE_AGENTS)) &&
     players.every(({ clientType }) => clientType === "PLAYER") && Object.keys(ctx.state.tvDisplays).length === 0;
   ctx.matchFormat = ordinaryOnline
     ? (ctx.rematchReady ? "standalone_rematch" : "standalone_online")
@@ -177,6 +177,8 @@ export function finishMatch(
   if (ctx.finalizing) return;
   ctx.clearTurnTimer();
   const winnerRole = nextState?.winner ?? null;
+  const winningSpy = nextState && (!abandoned || nextState.winningSpyIndex !== undefined)
+    ? getWinningSpy(nextState) : undefined;
   const finishedAt = new Date();
   const result: MatchResult | undefined = ctx.matchId && ctx.resultStore ? {
     matchId: ctx.matchId,
@@ -191,14 +193,9 @@ export function finishMatch(
       ? { startedAt: new Date(ctx.matchStartedAt).toISOString(), format: ctx.matchFormat }
       : {}),
     seats: Array.from(ctx.seats, ([player, { seatNo, role, keyHash, profileId }]) => {
-      const hasTrophyWinner = nextState?.mode === "SECRET_SERVICE" &&
-        Array.isArray(nextState.spies) &&
-        nextState.spies.some((s) => (s.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length)));
-      const won = abandoned ? player !== abandoned && !player.isDisconnected : nextState?.mode === "SECRET_SERVICE"
-        ? (hasTrophyWinner
-            ? (nextState.spies?.[seatNo]?.trophies ?? 0) >= (nextState.spyTargetTrophies ?? spyGoal(nextState.spies?.length))
-            : seatNo === (winnerRole === "KILLER" ? 0 : 1))
-        : role === winnerRole;
+      const won = winningSpy
+        ? nextState?.spies?.[seatNo] === winningSpy
+        : abandoned ? player !== abandoned && !player.isDisconnected : role === winnerRole;
       return {
         seatNo, role, keyHash, ...(profileId ? { profileId } : {}),
         outcome: !winnerRole ? "annulled" : winnerRole === "DRAW" ? "draw" : won ? "win" : "loss",
@@ -410,9 +407,9 @@ export function handlePlayerLeftExplicit(
       // Не сдвигаем места: квитанции, маскирование и отметки на поле используют исходные индексы.
       leaving.isDisconnected = true;
       const spies = game.spies.map((spy, i) => i === index ? { ...spy, departed: true, secretId: "" } : spy);
-      const active = remainingPlayers.filter(p => !p.isDisconnected);
-      if (active.length === 1) {
-        const survivor = ctx.playerIndex(active[0].clientId);
+      // У остальных отключённых игроков ещё есть время вернуться.
+      if (remainingPlayers.length === 1) {
+        const survivor = ctx.playerIndex(remainingPlayers[0].clientId);
         const winner = survivor === 0 ? "KILLER" : "DETECTIVE";
         ctx.finishMatch({ ...game, spies, winner, winningSpyIndex: survivor, gameEndReason: "OPPONENT_ABANDONED" },
           "OPPONENT_ABANDONED", () => { ctx.broadcastStatus(); ctx.broadcastState(); }, leaving);

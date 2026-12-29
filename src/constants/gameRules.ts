@@ -27,9 +27,14 @@ export const MATCH_LINE_UP_MAX_DURATION_SECONDS = 1800;
 // Параметры поля
 export const BOARD_GRID_SIZE = 5;
 export const DEFAULT_MAX_TURNS = 16;
-export const MAX_ONLINE_AGENTS = 4;
-export const MAX_AGENTS = 6;
+export const MAX_AGENTS = 9;
+export const MAX_ONLINE_AGENTS = MAX_AGENTS;
 export const EXTENDED_BOARD_GRID_SIZE = 6;
+
+export function boardSizeForAgents(count: number): number {
+  if (count >= 7) return 7;
+  return count >= 5 ? EXTENDED_BOARD_GRID_SIZE : BOARD_GRID_SIZE;
+}
 export const MANIAC_ESCAPE_MIN_CARDS = 2;
 export const DUEL_MATCH_LIMIT_SECONDS = 8 * 60;
 

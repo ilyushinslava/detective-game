@@ -129,6 +129,7 @@ export function spyCatch(state: GameState, targetId: string): GameState {
     spies: newSpies,
     evidenceDeck: newDeck,
     winner,
+    winningSpyIndex: winner ? state.activeSpyIndex : undefined,
     activeSpyIndex: nextIndex,
     detectiveSecretId: newSpies[nextIndex].secretId,
     blockedShift: null,

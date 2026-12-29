@@ -1,3 +1,4 @@
+import { boardSizeForAgents, MAX_AGENTS, spyGoal } from "../../constants/gameRules";
 import React from "react";
 import type { GameModeType, OpponentType, Role } from "../../types/game";
 import type { GameModeCardData } from "../../constants/gameMeta";
@@ -40,6 +41,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
   onStartOffline,
 }) => {
   const { t, lang } = useTranslation();
+  const boardSize = boardSizeForAgents(playerCount);
   const md = t.modeDetail;
   const essenceMap = md.essence;
   const essence =
@@ -187,11 +189,11 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                   {md.agentsCount}
                 </h3>
                 <span className="text-xs font-mono text-zinc-400">
-                  {playerCount >= 5 ? "6×6" : "5×5"}
+                  {boardSize}×{boardSize}
                 </span>
               </div>
-              <div className="flex items-center gap-2">
-                {[2, 3, 4, 5, 6].map((num) => {
+              <div className="grid grid-cols-4 gap-2 sm:grid-cols-8">
+                {Array.from({ length: MAX_AGENTS - 1 }, (_, i) => i + 2).map((num) => {
                   const isPvpDisabled = selectedOpponent === "PVP" && num > 2;
                   const isSelected = playerCount === num && !isPvpDisabled;
                   return (
@@ -200,7 +202,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                       type="button"
                       disabled={isPvpDisabled}
                       onClick={() => !isPvpDisabled && setPlayerCount(num)}
-                      className={`min-w-[44px] min-h-[44px] flex-1 max-w-[56px] rounded-neo-control border text-xs font-bold transition-colors flex items-center justify-center touch-manipulation ${
+                      className={`min-w-[44px] min-h-[44px] rounded-neo-control border text-xs font-bold transition-colors flex items-center justify-center touch-manipulation ${
                         isSelected
                           ? "bg-blue-950/70 border-blue-500/60 text-white cursor-pointer"
                           : isPvpDisabled
@@ -241,7 +243,7 @@ export const ModeDetailView: React.FC<ModeDetailViewProps> = ({
                 onStartOnline();
               } else {
                 const effectiveCount = modeData.id === "SECRET_SERVICE" && selectedOpponent === "PVP" ? 2 : playerCount;
-                const targetTrophies = modeData.id === "SECRET_SERVICE" ? (effectiveCount === 3 ? 4 : 3) : 3;
+                const targetTrophies = modeData.id === "SECRET_SERVICE" ? spyGoal(effectiveCount) : 3;
                 onStartOffline(effectiveCount, targetTrophies);
               }
             }}

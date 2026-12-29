@@ -44,6 +44,17 @@ describe("SQLite match delivery", () => {
     store.close();
   });
 
+  it("queues all nine agents with the final seat as the sole winner", () => {
+    const seats = Array.from({ length: 9 }, (_, seatNo) => ({
+      seatNo, profileId: store.createMatchId(), keyHash: store.createCredentials().keyHash,
+      role: seatNo ? "DETECTIVE" : "KILLER", outcome: seatNo === 8 ? "win" : "loss",
+    }));
+    store.finalize({ ...result, mode: "SECRET_SERVICE", winnerRole: "DETECTIVE", seats });
+    expect(JSON.parse(job().payload)).toMatchObject({
+      p_profiles: seats.map(s => s.profileId), p_outcomes: [...Array(8).fill("loss"), "win"],
+    });
+  });
+
   it("freezes one RPC payload for both known profiles and rejects changes", () => {
     known();
     store.finalize({ ...result, matchPot: 500 });

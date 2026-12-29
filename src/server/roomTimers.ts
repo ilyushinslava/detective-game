@@ -3,7 +3,7 @@ import type { GameState, Role } from "../types/game";
 import { didAdvanceTurn } from "../utils/gameLogic";
 import { gameReducer } from "../utils/gameReducer";
 import { guestRegistry } from "../utils/guestManager";
-import { releaseDisconnectedPhones, removeRoomPlayer } from "./matchLifecycle";
+import { handlePlayerLeftExplicit, releaseDisconnectedPhones, removeRoomPlayer } from "./matchLifecycle";
 import { restoreWaitingListing, unregisterRoom } from "./lobby";
 import type { RoomContext } from "./roomBroadcast";
 
@@ -183,6 +183,11 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
   // или сессию, перенесённую на новый clientId.
   if (ctx.state.players[clientId]?.isDisconnected !== true) {
     ctx.disconnectTimers.delete(clientId);
+    return;
+  }
+  const game = ctx.state.gameState;
+  if (ctx.state.status === "PLAYING" && game?.mode === "SECRET_SERVICE" && (game.spies?.length ?? 0) > 2) {
+    handlePlayerLeftExplicit(ctx, clientId);
     return;
   }
   const playerWhoLeft = ctx.state.players[clientId];

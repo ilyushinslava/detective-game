@@ -130,8 +130,11 @@ export interface GameState {
 export const SPY_COLORS = [
   { name: "Зенит", text: "text-red-400", bg: "bg-red-950", border: "border-red-500", ring: "ring-red-500/80" },
   { name: "Дамаск", text: "text-blue-400", bg: "bg-blue-950", border: "border-blue-500", ring: "ring-blue-500/80" },
-  { name: "Филин", text: "text-rose-400", bg: "bg-rose-950", border: "border-rose-700", ring: "ring-rose-700/80" },
-  { name: "Спектр", text: "text-emerald-400", bg: "bg-emerald-950", border: "border-emerald-600", ring: "ring-emerald-600/80" },
-  { name: "Орион", text: "text-zinc-300", bg: "bg-zinc-800", border: "border-zinc-500", ring: "ring-zinc-400/80" },
-  { name: "Норд", text: "text-indigo-400", bg: "bg-indigo-950", border: "border-indigo-600", ring: "ring-indigo-600/80" },
+  { name: "Филин", text: "text-rose-300", bg: "bg-rose-950", border: "border-rose-400", ring: "ring-rose-400/80" },
+  { name: "Вектор", text: "text-stone-300", bg: "bg-stone-800", border: "border-stone-400", ring: "ring-stone-400/80" },
+  { name: "Агат", text: "text-zinc-400", bg: "bg-zinc-900", border: "border-zinc-500", ring: "ring-zinc-500/80" },
+  { name: "Норд", text: "text-blue-200", bg: "bg-blue-900", border: "border-blue-300", ring: "ring-blue-300/80" },
+  { name: "Спектр", text: "text-neutral-100", bg: "bg-neutral-800", border: "border-neutral-200", ring: "ring-neutral-200/80" },
+  { name: "Орион", text: "text-rose-400", bg: "bg-rose-950", border: "border-rose-600", ring: "ring-rose-600/80" },
+  { name: "Барс", text: "text-blue-300", bg: "bg-blue-950", border: "border-blue-400", ring: "ring-blue-400/80" },
 ];

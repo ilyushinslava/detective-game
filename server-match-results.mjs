@@ -22,7 +22,7 @@ function deliverySeats(result) {
       !Number.isFinite(start) || !Number.isFinite(finish) || finish < start ||
       new Date(start).toISOString() !== startedAt || new Date(finish).toISOString() !== finishedAt ||
       durationSeconds !== Math.floor((finish - start) / 1000) || durationSeconds > 2147483647 ||
-      (seats.length !== 2 && !(mode === 'SECRET_SERVICE' && [3, 4].includes(seats.length)))) return null;
+      (seats.length !== 2 && !(mode === 'SECRET_SERVICE' && seats.length >= 3 && seats.length <= 9))) return null;
 
   const ordered = seats.map((_, index) => seats.find(({ seatNo }) => seatNo === index));
   if (!ordered.every((seat) => seat && roles.has(seat.role))) return null;

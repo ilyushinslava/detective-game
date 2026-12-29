@@ -107,7 +107,7 @@ describe("TV Party: запуск и жизнь лобби", () => {
     }
   });
 
-  it.each([3, 4])("сбрасывает состояние ТВ-матча на %i игрока при реванше", (count) => {
+  it.each([3, 4, 9])("сбрасывает состояние ТВ-матча с числом участников %i при реванше", (count) => {
     const tv = connect("tv", "TV_DISPLAY");
     action(tv, "CHANGE_SETTINGS", { mode: "SECRET_SERVICE" });
     const players = Array.from({ length: count }, (_, i) => connect(`player-${i}`, "CONTROLLER"));
@@ -134,7 +134,7 @@ describe("TV Party: запуск и жизнь лобби", () => {
     expect(next).toMatchObject({
       winner: null, activeSpyIndex: 0, spyTargetTrophies: count === 3 ? 4 : 3, lastShift: null, matchPot: initial.matchPot,
     });
-    expect(next.log[0]).toContain(`${count} игрока`);
+    expect(next.log[0]).toContain(`${count} ${count < 5 ? "игрока" : "игроков"}`);
     players.forEach((player, index) => {
       expect(message(player, "STATE_UPDATE")?.state.spies[index].secretId).toBe(next.spies?.[index].secretId);
     });

@@ -2,9 +2,10 @@ import { ALL_CHARACTERS } from "../../constants/characters";
 import { DUEL_CHARACTERS } from "../../constants/duelCharacters";
 import { getCanonicalGameModeName } from "../../constants/gameMeta";
 import {
-  BOARD_GRID_SIZE, DEFAULT_MAX_TURNS, EXTENDED_BOARD_GRID_SIZE, GAME_RULES,
+  BOARD_GRID_SIZE, DEFAULT_MAX_TURNS, boardSizeForAgents, GAME_RULES,
   MAX_AGENTS, spyGoal,
 } from "../../constants/gameRules";
+import { SPY_COLORS } from "../../types/game";
 import type { Character, GameModeType, GameState, OpponentType, Role, SpyPlayer } from "../../types/game";
 import { getAdjacentCharacters, shuffle } from "./boardCore";
 
@@ -58,8 +59,7 @@ export function createInitialState(
   random = Math.random,
 ): GameState {
   const count = Math.min(Math.max(playerCount || 2, 2), MAX_AGENTS);
-  const boardSize = mode === "SECRET_SERVICE" && count >= 5
-    ? EXTENDED_BOARD_GRID_SIZE : BOARD_GRID_SIZE;
+  const boardSize = mode === "SECRET_SERVICE" ? boardSizeForAgents(count) : BOARD_GRID_SIZE;
 
   const board = createGameBoard(boardSize, mode, random);
   const boardCharacters = board.flat();
@@ -132,12 +132,11 @@ export function createInitialState(
     uniformedOfficers = deck.splice(0, 2);
   } else if (mode === "SECRET_SERVICE") {
     deck = shuffle(boardCharacters.map((c) => c.id), random);
-    const DEFAULT_SPY_CALLSIGNS = ["Зенит", "Дамаск", "Филин", "Вектор", "Агат", "Норд"];
     const cleanPlayerName = typeof playerName === "string" ? playerName.trim() : "";
-    const hostName = opponent !== "PVP" && cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : DEFAULT_SPY_CALLSIGNS[0];
+    const hostName = opponent !== "PVP" && cleanPlayerName && cleanPlayerName !== "Агент" ? cleanPlayerName : SPY_COLORS[0].name;
 
     spies = Array.from({ length: count }, (_, i) => {
-      const name = i === 0 ? hostName : (DEFAULT_SPY_CALLSIGNS[i] || "Агент " + (i + 1));
+      const name = i === 0 ? hostName : (SPY_COLORS[i]?.name || "Агент " + (i + 1));
       const isAI = opponent === "PVP" ? false : (opponent === "ONLINE" ? false : i > 0);
       const fallbackId = boardCharacters[i % boardCharacters.length].id;
       return {
@@ -181,8 +180,8 @@ export function createInitialState(
   let formatDesc = "";
   if (mode === "SECRET_SERVICE") {
     if (opponent === "PVP") formatDesc = "Дуэль разведок (Локально: Зенит против Дамаска, поле 5x5)";
-    else if (opponent === "ONLINE") formatDesc = `Сетевая игра (${spies?.length ?? 2} игрока, поле ${boardSize}×${boardSize})`;
-    else formatDesc = "Дуэльное шпионское противостояние (2 игрока, поле 5x5)";
+    else if (opponent === "ONLINE") formatDesc = `Сетевая игра (${count} ${count < 5 ? "игрока" : "игроков"}, поле ${boardSize}×${boardSize})`;
+    else formatDesc = `Против ИИ (агентов: ${count}, поле ${boardSize}×${boardSize})`;
   } else {
     formatDesc = opponent === "AI" ? "Против бота" : opponent === "ONLINE" ? "Сетевая игра" : "Вдвоем";
   }

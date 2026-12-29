@@ -223,14 +223,18 @@ describe("PartyKit Edge Supabase adapters", () => {
     await expect(store!.claim(matchId, 1, cred1.key, profile1)).resolves.toBe("already_bound");
     await expect(store!.claim(matchId, 1, cred1.key, profile0)).resolves.toBe("conflict");
     expect(rpcCalls).toHaveLength(attempts);
-    const profiles = [profile0, profile1, store!.createMatchId()];
-    await store!.finalize({ ...result, matchId: store!.createMatchId(), mode: "SECRET_SERVICE",
-      seats: profiles.map((profileId, seatNo) => ({
-        seatNo, profileId, keyHash: store!.createCredentials().keyHash,
-        role: seatNo ? "DETECTIVE" : "KILLER", outcome: seatNo === 2 ? "win" : "loss",
-      })) });
-    expect(rpcCalls.at(-1)?.url).toBe(supabaseUrl + "/rest/v1/rpc/record_trusted_agent_result");
-    expect(rpcCalls.at(-1)?.body).toMatchObject({ p_profiles: profiles, p_outcomes: ["loss", "loss", "win"] });
+    for (const count of [3, 9]) {
+      const profiles = Array.from({ length: count }, () => store!.createMatchId());
+      await store!.finalize({ ...result, matchId: store!.createMatchId(), mode: "SECRET_SERVICE",
+        seats: profiles.map((profileId, seatNo) => ({
+          seatNo, profileId, keyHash: store!.createCredentials().keyHash,
+          role: seatNo ? "DETECTIVE" : "KILLER", outcome: seatNo === count - 1 ? "win" : "loss",
+        })) });
+      expect(rpcCalls.at(-1)?.url).toBe(supabaseUrl + "/rest/v1/rpc/record_trusted_agent_result");
+      expect(rpcCalls.at(-1)?.body).toMatchObject({
+        p_profiles: profiles, p_outcomes: [...Array(count - 1).fill("loss"), "win"],
+      });
+    }
   });
 
   it("GameRoomServer автоматически подключает Supabase из room.env в среде PartyKit", () => {

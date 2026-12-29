@@ -1,3 +1,4 @@
+import { MAX_ONLINE_AGENTS } from "../constants/gameRules";
 import type {
   MatchIdentity,
   MatchResult,
@@ -254,7 +255,7 @@ function buildTrustedMatchPayload(
   }
 
   if (seats.length !== 2) {
-    if (mode !== "SECRET_SERVICE" || ![3, 4].includes(seats.length) ||
+    if (mode !== "SECRET_SERVICE" || seats.length < 3 || seats.length > MAX_ONLINE_AGENTS ||
         !winnerRole || !ALLOWED_ROLES.has(winnerRole)) return null;
     const ordered = [...seats].sort((a, b) => a.seatNo - b.seatNo);
     const profiles = ordered.map(s => owners[String(s.seatNo)]);

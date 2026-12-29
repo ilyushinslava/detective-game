@@ -151,7 +151,26 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.gameState).toMatchObject({ matchBet: 725, matchPot: 1450 });
   });
 
-  it.each([2, 3, 4])("раздаёт каждому из %i агентов своё место и один секрет в реванше", (count) => {
+  it("после таймаута активного агента сохраняет места и ждёт возвращения остальных", () => {
+    const players = Array.from({ length: 3 }, (_, i) => createMockConn(`spy${i}`));
+    for (const [i, conn] of players.entries()) {
+      connections.push(conn);
+      connect(conn, { clientId: conn.id, mode: "SECRET_SERVICE", isHost: String(i === 0) });
+    }
+    players.forEach(conn => server.onMessage(JSON.stringify({ type: "PLAYER_READY" }), conn));
+    server.onClose(players[0]);
+    vi.advanceTimersByTime(1000);
+    server.onClose(players[2]);
+    vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS - 1000);
+    expect(server.state.status).toBe("PLAYING");
+    expect(server.state.gameState?.spies?.[0]).toMatchObject({ departed: true, secretId: "" });
+    expect(server.ownsTurn(players[1].id)).toBe(true);
+    expect(server.playerIndex(players[2].id)).toBe(2);
+    vi.advanceTimersByTime(1000);
+    expect(server.state.gameState?.winningSpyIndex).toBe(1);
+  });
+
+  it.each([2, 3, 4, 6, 9])("раздаёт каждому из %i агентов своё место и один секрет в реванше", (count) => {
     const players = Array.from({ length: count }, (_, i) => createMockConn(`spy${i}`));
     const send = (conn: typeof players[number], type: string, payload?: object) =>
       server.onMessage(JSON.stringify({ type, payload }), conn);

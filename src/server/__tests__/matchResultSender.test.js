@@ -96,6 +96,32 @@ afterEach(async () => {
   rmSync(directory, { recursive: true, force: true });
 });
 
+it("keeps GitHub Pages CORS on Amvera with a custom allowlist", async () => {
+  const origin = "https://ilyushinslava.github.io";
+  const { health } = await standalone("", {
+    MATCH_DATA_DIR: join(directory, "volume"), MATCH_RESULTS_DB_PATH: "", PROFILE_DB_PATH: "",
+    ALLOWED_ORIGINS: "https://other.example", PUBLIC_CLIENT_ORIGIN: origin,
+  });
+  for (const [path, method] of [["/health", "GET"], ["/api/profile/init", "POST"]]) {
+    const url = new URL(path, health);
+    const headers = { origin, "Access-Control-Request-Method": method,
+      "Access-Control-Request-Headers": "content-type, authorization" };
+    const preflight = await fetch(url, { method: "OPTIONS", headers });
+    expect(preflight.status).toBe(204);
+    expect(preflight.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    expect(preflight.headers.get("Access-Control-Allow-Methods").split(", ")).toContain(method);
+    expect(preflight.headers.get("Access-Control-Allow-Headers").toLowerCase().split(", "))
+      .toEqual(expect.arrayContaining(["content-type", "authorization"]));
+    const response = await fetch(url, { method, headers: { origin, "Content-Type": "application/json" },
+      body: method === "POST" ? JSON.stringify({ playerId: "http_agent_01" }) : undefined });
+    expect(response.ok).toBe(true);
+    expect(response.headers.get("Access-Control-Allow-Origin")).toBe(origin);
+    const denied = await fetch(url, { method: "OPTIONS", headers: { ...headers, origin: origin + ".invalid" } });
+    expect(denied.status).toBe(403);
+    expect(denied.headers.has("Access-Control-Allow-Origin")).toBe(false);
+  }
+});
+
 it.each([
   ["results.sqlite", "match_results"],
   ["dossier.sqlite", "local_profiles"],

@@ -108,9 +108,14 @@ export function resolveAllowedOrigins(
   try {
     const proc = (globalThis as { process?: { env?: Record<string, unknown> } }).process;
     const fromProcess = proc?.env?.[ALLOWED_ORIGINS_ENV_KEY];
-    if (typeof fromProcess === "string" && fromProcess.trim()) {
-      return parseAllowedOrigins(fromProcess);
+    const origins = parseAllowedOrigins(typeof fromProcess === "string" ? fromProcess : undefined);
+    // Amvera закрепляет адрес клиента отдельно от списка дополнительных сайтов.
+    const client = proc?.env?.PUBLIC_CLIENT_ORIGIN;
+    if (typeof client === "string" && /^https:\/\/[\w.-]+\/?$/i.test(client)) {
+      const origin = normalizeOrigin(client);
+      if (!origins.includes(origin)) origins.push(origin);
     }
+    return origins;
   } catch (_) {
     // окружение без process — используем дефолт
   }

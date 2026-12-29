@@ -274,8 +274,6 @@ export const RoleRevealModal = ({
     onComplete();
   };
 
-  const isRedTheme = playerRole === "KILLER";
-
   const getOpponentText = (roleName: string) => {
     if (opponent === "ONLINE") return g.onlinePlayerRole(roleName);
     if (opponent === "PVP") return g.secondPlayerRole(roleName);
@@ -300,10 +298,163 @@ export const RoleRevealModal = ({
     phase === "KILLER_PROMPT" ||
     phase === "KILLER_REVEAL";
 
+  const isRevealPhase =
+    phase === "SECRET_SERVICE_SOLO" ||
+    phase === "SPY_P1_REVEAL" ||
+    phase === "SPY_P2_REVEAL" ||
+    phase === "SOLO_KILLER" ||
+    phase === "SOLO_DETECTIVE_REVEAL" ||
+    phase === "KILLER_REVEAL" ||
+    phase === "DETECTIVE_REVEAL";
+
+  const glowBackground = isPhaseRed
+    ? "radial-gradient(circle, rgb(var(--neo-threat) / 0.22) 0%, transparent 70%)"
+    : "radial-gradient(circle, rgb(var(--neo-law) / 0.22) 0%, transparent 70%)";
+
+  const renderRoleBrief = (params: {
+    character: Character | undefined;
+    roleName: string;
+    contextLine: string;
+    goalText: string;
+    actionRole: "KILLER" | "DETECTIVE";
+    isRed: boolean;
+    ctaLabel: string;
+    onCtaClick: () => void;
+    ctaTestId?: string;
+  }) => (
+    <div className="relative z-10 grid grid-cols-1 md:grid-cols-[304px_1fr] lg:grid-cols-[336px_1fr] flex-1 min-h-0 w-full overflow-y-auto md:overflow-hidden overscroll-contain">
+      {onCancelMatch && (
+        <button
+          type="button"
+          onClick={() => setShowExitConfirm(true)}
+          aria-label={g.leaveMatch}
+          className="absolute top-3 right-3 md:top-5 md:right-5 z-20 w-9 h-9 rounded-lg flex items-center justify-center text-zinc-400 hover:text-white hover:bg-white/[0.07] transition-colors duration-150 motion-reduce:transition-none cursor-pointer touch-manipulation"
+        >
+          <svg
+            viewBox="0 0 24 24"
+            fill="none"
+            stroke="currentColor"
+            strokeWidth="2"
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            className="w-4 h-4"
+            aria-hidden="true"
+          >
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      )}
+
+      {/* Левая колонка: портрет + плашка имени под фото */}
+      <div className="flex flex-col items-center md:items-stretch pt-4 px-4 pb-0 md:p-6 md:pr-0 md:min-h-0">
+        <CharacterRevealCard
+          character={params.character}
+          titleLabel={params.roleName}
+          isRed={params.isRed}
+          onOpenFullscreen={setFullscreenImage}
+        />
+      </div>
+
+      {/* Правая колонка: роль, цель, вкладки действий и главный CTA */}
+      <div className="flex flex-col min-h-0 px-4 pt-3 pb-4 sm:px-5 sm:pb-5 md:p-7 md:pl-8 text-center md:text-left">
+        <div className="flex items-center justify-center md:justify-start gap-2 mb-1.5 md:mb-2.5 md:pr-10">
+          <span
+            aria-hidden="true"
+            className={`w-2 h-2 rounded-full shrink-0 ${
+              params.isRed ? "bg-rose-500" : "bg-blue-500"
+            }`}
+          />
+          <span
+            className={`font-mono text-[11px] font-semibold uppercase tracking-wider ${
+              params.isRed ? "text-rose-300" : "text-blue-300"
+            }`}
+          >
+            {params.contextLine}
+          </span>
+        </div>
+
+        <h2 className="font-display font-bold text-[28px] sm:text-4xl md:text-[40px] text-white uppercase tracking-wide leading-[1.04] mb-2.5 md:mb-3.5 break-words">
+          {params.roleName}
+        </h2>
+
+        <p className="text-[13px] sm:text-sm md:text-[15px] text-zinc-200 leading-relaxed pb-3.5 md:pb-5 border-b border-white/[0.08]">
+          {params.goalText}
+        </p>
+
+        <div className="pt-2.5 md:pt-4 flex-1 flex flex-col min-h-0">
+          <ActionTilesGrid mode={mode} role={params.actionRole} />
+        </div>
+
+        <div className="pt-2 md:pt-3 mt-auto shrink-0">
+          <button
+            type="button"
+            data-testid={params.ctaTestId}
+            onClick={params.onCtaClick}
+            className={`w-full h-12 min-h-[48px] ${
+              params.isRed ? "neo-button-danger" : "neo-button-primary"
+            } disabled:opacity-40 disabled:cursor-not-allowed text-white font-display text-base font-semibold uppercase tracking-[0.08em] rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg touch-manipulation`}
+          >
+            <span>{params.ctaLabel}</span>
+            <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+          </button>
+        </div>
+      </div>
+    </div>
+  );
+
+  const renderPassPrompt = (params: {
+    contextLine: string;
+    heading: string;
+    description: string;
+    ctaLabel: string;
+    isRed: boolean;
+    onCtaClick: () => void;
+  }) => (
+    <div className="relative z-10 flex flex-col justify-between flex-1 min-h-0 w-full p-5 sm:p-7 text-center">
+      <div className="my-auto w-full flex flex-col items-center">
+        <div
+          className={`w-14 h-14 rounded-xl flex items-center justify-center mb-4 border ${
+            params.isRed
+              ? "bg-rose-950/35 border-rose-500/35 text-rose-400"
+              : "bg-blue-950/35 border-blue-500/35 text-blue-400"
+          }`}
+        >
+          <RoleRevealIcons.Lock className="w-6 h-6" />
+        </div>
+        <span
+          className={`font-mono text-[11px] font-semibold uppercase tracking-wider mb-2 ${
+            params.isRed ? "text-rose-300" : "text-blue-300"
+          }`}
+        >
+          {params.contextLine}
+        </span>
+        <h2 className="text-2xl sm:text-3xl font-display font-bold text-white uppercase tracking-wide mb-2.5">
+          {params.heading}
+        </h2>
+        <p className="text-xs sm:text-sm text-zinc-300 max-w-xs leading-relaxed">
+          {params.description}
+        </p>
+      </div>
+      <div className="pt-4 mt-4 border-t border-white/[0.08] w-full shrink-0">
+        <button
+          type="button"
+          onClick={params.onCtaClick}
+          className={`w-full h-12 min-h-[48px] touch-manipulation ${
+            params.isRed ? "neo-button-danger" : "neo-button-primary"
+          } text-white font-display text-base font-semibold uppercase tracking-[0.08em] rounded-xl transition flex items-center justify-center gap-2 cursor-pointer`}
+        >
+          <span>{params.ctaLabel}</span>
+          <RoleRevealIcons.ArrowRight className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+
   return (
     <div
       ref={modalRootRef}
-      className="fixed inset-0 top-0 left-0 w-full h-[100dvh] overflow-hidden z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-4 select-none modal-backdrop touch-none overscroll-contain"
+      className="fixed inset-0 top-0 left-0 w-full h-[100dvh] overflow-hidden z-50 flex items-center justify-center bg-background-main/95 sm:backdrop-blur-xl p-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))] sm:p-5 select-none modal-backdrop touch-none overscroll-contain"
       onTouchMove={(e) => e.stopPropagation()}
     >
       <FullscreenCharacterPreview
@@ -350,440 +501,172 @@ export const RoleRevealModal = ({
         role="dialog"
         aria-modal="true"
         aria-label={g.roleRevealLabel}
-        className={`w-full max-w-lg h-[min(580px,calc(100dvh-1.5rem))] sm:h-[min(640px,calc(100dvh-2rem))] max-h-[calc(100dvh-1.5rem)] sm:max-h-[min(740px,calc(100dvh-2rem))] neo-modal-dossier ${
-          isPhaseRed ? "neo-modal-dossier--danger" : ""
-        } rounded-neo-panel p-4 sm:p-5 flex flex-col justify-between text-center relative overflow-hidden`}
+        className={`w-full ${
+          isRevealPhase
+            ? "max-w-[400px] sm:max-w-[440px] md:max-w-[900px] max-h-[calc(100dvh-1.5rem)] md:h-[min(540px,calc(100dvh-2.5rem))]"
+            : phase === "DETECTIVE_CHOOSE"
+              ? "max-w-lg h-[min(600px,calc(100dvh-1.5rem))] p-4 sm:p-5"
+              : "max-w-md min-h-[340px] max-h-[calc(100dvh-1.5rem)]"
+        } bg-background-surface border border-white/15 rounded-2xl shadow-[0_32px_72px_rgba(0,0,0,0.85),inset_0_1px_0_rgba(255,255,255,0.12)] flex flex-col relative overflow-hidden`}
       >
-        <div className="neo-modal-spine" aria-hidden="true" />
+        {/* Мягкое фоновое свечение фракции через токены Neo-Noir */}
+        <div
+          aria-hidden="true"
+          style={{ background: glowBackground }}
+          className="pointer-events-none absolute -top-28 -left-16 w-[440px] h-[440px]"
+        />
+
         <motion.div
           key={phase}
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.985 }}
+          initial={
+            shouldReduceMotion ? false : { opacity: 0, y: 10, scale: 0.985 }
+          }
           animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10 flex flex-col justify-between flex-1 min-h-0 w-full"
+          transition={{
+            duration: shouldReduceMotion ? 0 : 0.22,
+            ease: [0.22, 1, 0.36, 1],
+          }}
+          className="relative z-10 flex flex-col flex-1 min-h-0 w-full"
         >
+          {/* Одиночная Директива "Ноль" */}
+          {phase === "SECRET_SERVICE_SOLO" &&
+            renderRoleBrief({
+              character: killer,
+              roleName: role1Name,
+              contextLine: GAME_MODES_META.SECRET_SERVICE.title[lang],
+              goalText: spyGoalDescription,
+              actionRole: "KILLER",
+              isRed: true,
+              ctaLabel: opponent === "ONLINE" ? g.ready : g.startOperation,
+              onCtaClick: opponent === "ONLINE" ? handleOnlineReady : onComplete,
+            })}
 
-        {/* Одиночная Директива "Ноль" */}
-        {phase === "SECRET_SERVICE_SOLO" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold uppercase tracking-wider text-rose-200">
-                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}{g.yourIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={killer}
-                titleLabel={role1Name}
-                isRed={true}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--threat">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="KILLER" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button
-                disabled={false}
-                onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
-                className="w-full neo-button-danger disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg h-12"
-              >
-                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {/* PVP Директива "Ноль": Игрок 1 */}
+          {phase === "SPY_P1_PROMPT" &&
+            renderPassPrompt({
+              contextLine: GAME_MODES_META.SECRET_SERVICE.title[lang],
+              heading: `${g.agent1} ${role1Name}`,
+              description: g.passTheDeviceToTheFirstAgent,
+              ctaLabel: g.showIdentity,
+              isRed: true,
+              onCtaClick: () => setPhase("SPY_P1_REVEAL"),
+            })}
 
-        {/* PVP Директива "Ноль": Игрок 1 */}
-        {phase === "SPY_P1_PROMPT" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
-              <div className="my-auto w-full flex flex-col items-center">
-              <div
-                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
-              >
-                <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
-              </div>
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                {g.agent1} {role1Name}
-              </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                {g.passTheDeviceToTheFirstAgent}
-              </p>
-              </div>
-            </div>
-            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
-              <button
-                onClick={() => setPhase("SPY_P1_REVEAL")}
-                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.showIdentity}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "SPY_P1_REVEAL" &&
+            renderRoleBrief({
+              character: killer,
+              roleName: role1Name,
+              contextLine: g.agent1,
+              goalText: spyGoalDescription,
+              actionRole: "KILLER",
+              isRed: true,
+              ctaLabel: g.hideAndPassToAgent2,
+              onCtaClick: () => setPhase("SPY_P2_PROMPT"),
+            })}
 
-        {phase === "SPY_P1_REVEAL" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {g.agent1YourIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={killer}
-                titleLabel={role1Name}
-                isRed={true}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--threat">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="KILLER" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button
-                onClick={() => setPhase("SPY_P2_PROMPT")}
-                className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.hideAndPassToAgent2}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {/* PVP Директива "Ноль": Игрок 2 */}
+          {phase === "SPY_P2_PROMPT" &&
+            renderPassPrompt({
+              contextLine: GAME_MODES_META.SECRET_SERVICE.title[lang],
+              heading: `${g.agent2} ${role2Name}`,
+              description: g.passTheDeviceToTheSecondAgent,
+              ctaLabel: g.showIdentity,
+              isRed: false,
+              onCtaClick: () => setPhase("SPY_P2_REVEAL"),
+            })}
 
-        {/* PVP Директива "Ноль": Игрок 2 */}
-        {phase === "SPY_P2_PROMPT" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
-              <div className="my-auto w-full flex flex-col items-center">
-              <div
-                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
-              >
-                <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
-              </div>
-              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {GAME_MODES_META.SECRET_SERVICE.title[lang]}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                {g.agent2} {role2Name}
-              </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                {g.passTheDeviceToTheSecondAgent}
-              </p>
-              </div>
-            </div>
-            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
-              <button
-                onClick={() => setPhase("SPY_P2_REVEAL")}
-                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.showIdentity}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "SPY_P2_REVEAL" &&
+            renderRoleBrief({
+              character: detective,
+              roleName: role2Name,
+              contextLine: g.agent2,
+              goalText: spyGoalDescription,
+              actionRole: "DETECTIVE",
+              isRed: false,
+              ctaLabel: g.startSpyDuel,
+              onCtaClick: onComplete,
+            })}
 
-        {phase === "SPY_P2_REVEAL" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {g.agent2YourIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={detective}
-                titleLabel={role2Name}
-                isRed={false}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1.5 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--law">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 p-2.5 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-xs font-bold text-zinc-100">{spyGoalDescription}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="DETECTIVE" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>{g.startSpyDuel}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {/* Режимы MANIAC, THIEF, LINE_UP */}
+          {phase === "SOLO_KILLER" &&
+            renderRoleBrief({
+              character: killer,
+              roleName: role1Name,
+              contextLine: getOpponentText(role2Name),
+              goalText: role1Goal,
+              actionRole: "KILLER",
+              isRed: true,
+              ctaLabel: opponent === "ONLINE" ? g.ready : g.startOperation,
+              onCtaClick: opponent === "ONLINE" ? handleOnlineReady : onComplete,
+              ctaTestId: "ready-button",
+            })}
 
-        {/* Режимы MANIAC, THIEF, LINE_UP */}
-        {phase === "SOLO_KILLER" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {g.yourSecretIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={killer}
-                titleLabel={role1Name}
-                isRed={true}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--threat">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
-                  </div>
-                </div>
-                <div className="neo-dossier-folder neo-dossier-folder--law">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-1.5 flex-1 flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider shrink-0">{g.opponent}</span>
-                    <span className="text-xs font-bold text-zinc-100 leading-snug">{getOpponentText(role2Name)}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="KILLER" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button
-                data-testid="ready-button"
-                disabled={false}
-                onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
-                className="w-full h-12 neo-button-danger disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-              >
-                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "SOLO_DETECTIVE_REVEAL" &&
+            renderRoleBrief({
+              character: detective,
+              roleName: role2Name,
+              contextLine: getOpponentText(role1Name),
+              goalText: role2Goal,
+              actionRole: "DETECTIVE",
+              isRed: false,
+              ctaLabel: opponent === "ONLINE" ? g.ready : g.startOperation,
+              onCtaClick: opponent === "ONLINE" ? handleOnlineReady : onComplete,
+              ctaTestId: "ready-button",
+            })}
 
-        {phase === "SOLO_DETECTIVE_REVEAL" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {g.yourSecretIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={detective}
-                titleLabel={role2Name}
-                isRed={false}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--law">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
-                  </div>
-                </div>
-                <div className="neo-dossier-folder neo-dossier-folder--threat">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-1.5 flex-1 flex items-baseline justify-between gap-2 flex-wrap">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider shrink-0">{g.opponent}</span>
-                    <span className="text-xs font-bold text-zinc-100 leading-snug">{getOpponentText(role1Name)}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="DETECTIVE" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button
-                data-testid="ready-button"
-                disabled={false}
-                onClick={opponent === "ONLINE" ? handleOnlineReady : onComplete}
-                className="w-full h-12 neo-button-primary disabled:opacity-40 disabled:cursor-not-allowed text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer shadow-lg"
-              >
-                <span>{opponent === "ONLINE" ? g.ready : g.startOperation}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {/* PVP Пошаговое раскрытие */}
+          {phase === "KILLER_PROMPT" &&
+            renderPassPrompt({
+              contextLine: g.sharedDevice,
+              heading: `${g.player1} ${role1Name}`,
+              description: g.passTheDeviceToPlayer1Make,
+              ctaLabel: g.viewSecretRole,
+              isRed: true,
+              onCtaClick: () => setPhase("KILLER_REVEAL"),
+            })}
 
-        {/* PVP Пошаговое раскрытие */}
-        {phase === "KILLER_PROMPT" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
-              <div className="my-auto w-full flex flex-col items-center">
-              <div
-                className="relative w-16 h-16 rounded-xl bg-rose-950/35 border border-rose-500/35 flex items-center justify-center mb-4 shrink-0"
-              >
-                <RoleRevealIcons.Lock className="w-6 h-6 text-rose-400" />
-              </div>
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {g.sharedDevice}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                {g.player1} {role1Name}
-              </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                {g.passTheDeviceToPlayer1Make}
-              </p>
-              </div>
-            </div>
-            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
-              <button
-                onClick={() => setPhase("KILLER_REVEAL")}
-                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.viewSecretRole}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "KILLER_REVEAL" &&
+            renderRoleBrief({
+              character: killer,
+              roleName: role1Name,
+              contextLine: g.player1,
+              goalText: role1Goal,
+              actionRole: "KILLER",
+              isRed: true,
+              ctaLabel: g.hideAndPassToOpponent,
+              onCtaClick: () => setPhase("DETECTIVE_PROMPT"),
+            })}
 
-        {phase === "KILLER_REVEAL" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--threat mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-rose-200 uppercase tracking-wider">
-                  {g.player1SIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={killer}
-                titleLabel={role1Name}
-                isRed={true}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--threat">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-[11px] text-zinc-300 leading-snug block">{role1Goal}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="KILLER" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button
-                onClick={() => setPhase("DETECTIVE_PROMPT")}
-                className="w-full h-12 neo-button-danger text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.hideAndPassToOpponent}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "DETECTIVE_PROMPT" &&
+            renderPassPrompt({
+              contextLine: g.sharedDevice,
+              heading: `${g.player2} ${role2Name}`,
+              description: g.passTheDeviceToPlayer2Make,
+              ctaLabel: g.viewSecretRole,
+              isRed: false,
+              onCtaClick: () => setPhase("DETECTIVE_REVEAL"),
+            })}
 
-        {phase === "DETECTIVE_PROMPT" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar">
-              <div className="my-auto w-full flex flex-col items-center">
-              <div
-                className="relative w-16 h-16 rounded-xl bg-blue-950/35 border border-blue-500/35 flex items-center justify-center mb-4 shrink-0"
-              >
-                <RoleRevealIcons.Lock className="w-6 h-6 text-blue-400" />
-              </div>
-              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {g.sharedDevice}
-                </span>
-              </div>
-              <h2 className="text-xl sm:text-2xl font-display font-bold text-white uppercase tracking-wider mb-2">
-                {g.player2} {role2Name}
-              </h2>
-              <p className="text-xs font-medium tracking-normal text-zinc-300 max-w-xs leading-relaxed">
-                {g.passTheDeviceToPlayer2Make}
-              </p>
-              </div>
-            </div>
-            <div className="relative z-10 pt-2.5 mt-2.5 w-full shrink-0 neo-dossier-perforation">
-              <button
-                onClick={() => setPhase("DETECTIVE_REVEAL")}
-                className="w-full h-12 min-h-[44px] touch-manipulation neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer"
-              >
-                <span>{g.viewSecretRole}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
+          {phase === "DETECTIVE_REVEAL" &&
+            renderRoleBrief({
+              character: detective,
+              roleName: role2Name,
+              contextLine: g.player2,
+              goalText: role2Goal,
+              actionRole: "DETECTIVE",
+              isRed: false,
+              ctaLabel: g.startMatch,
+              onCtaClick: onComplete,
+            })}
 
-        {phase === "DETECTIVE_REVEAL" && (
-          <>
-            <div className="relative z-10 flex flex-col items-center justify-start flex-1 w-full min-h-0 overflow-y-auto overflow-x-hidden touch-pan-y overscroll-contain custom-scrollbar pr-0.5">
-              <div className="neo-clearance-tag neo-clearance-tag--law mb-2.5 shrink-0">
-                <div className="neo-clearance-spine" aria-hidden="true" />
-                <span className="relative z-10 px-3 py-1 text-[11px] font-mono font-bold text-blue-200 uppercase tracking-wider">
-                  {g.player2SIdentity}
-                </span>
-              </div>
-              <CharacterRevealCard
-                character={detective}
-                titleLabel={role2Name}
-                isRed={false}
-                onOpenFullscreen={setFullscreenImage}
-              />
-              <div className="w-full text-left space-y-1 mt-0.5 shrink-0">
-                <div className="neo-dossier-folder neo-dossier-folder--law">
-                  <div className="neo-dossier-folder-spine" aria-hidden="true" />
-                  <div className="relative z-10 px-2.5 py-2 flex-1">
-                    <span className="text-[11px] font-mono font-bold text-zinc-400 uppercase tracking-wider block mb-0.5">{g.missionObjective}</span>
-                    <span className="text-[11px] text-zinc-300 leading-snug block">{role2Goal}</span>
-                  </div>
-                </div>
-              </div>
-              <ActionTilesGrid mode={mode} role="DETECTIVE" />
-            </div>
-            <div className="relative z-10 pt-2.5 w-full shrink-0 neo-dossier-perforation mt-2.5">
-              <button onClick={onComplete} className="w-full h-12 neo-button-primary text-white text-xs font-black uppercase tracking-widest rounded-xl transition flex items-center justify-center gap-2 cursor-pointer">
-                <span>{g.startMatch}</span> <RoleRevealIcons.ArrowRight className="w-4 h-4" />
-              </button>
-            </div>
-          </>
-        )}
-
-        {phase === "DETECTIVE_CHOOSE" && (
-          <DetectiveChoiceStep
-            inspectorChoices={inspectorChoices}
-            selectedInspectorId={selectedInspectorId}
-            onSelectInspectorId={setSelectedInspectorId}
-            onConfirmChoices={handleConfirmChoices}
-          />
-        )}
+          {phase === "DETECTIVE_CHOOSE" && (
+            <DetectiveChoiceStep
+              inspectorChoices={inspectorChoices}
+              selectedInspectorId={selectedInspectorId}
+              onSelectInspectorId={setSelectedInspectorId}
+              onConfirmChoices={handleConfirmChoices}
+            />
+          )}
         </motion.div>
       </div>
     </div>

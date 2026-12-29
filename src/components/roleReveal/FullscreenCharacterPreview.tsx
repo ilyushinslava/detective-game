@@ -109,15 +109,15 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
             <img
               src={character.url}
               alt={character.name}
-              className="w-full h-full object-cover grayscale contrast-125"
+              className="w-full h-full object-cover object-top"
             />
-            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/85 to-transparent p-6 pt-20 flex flex-col items-center text-center">
-              <span className="text-xs font-mono text-zinc-300 mb-2">
-                #{character.id.replace("c", "").padStart(2, "0")}
-              </span>
-              <h2 className="text-3xl font-display font-bold text-zinc-100 uppercase tracking-wider leading-tight">
+            <div className="absolute bottom-0 inset-x-0 bg-[image:var(--neo-card-name-plate-bg)] border-t border-white/10 px-5 py-4 flex items-baseline justify-between gap-3">
+              <h2 className="text-2xl sm:text-3xl font-display font-bold text-white uppercase tracking-wider leading-tight">
                 {character.name}
               </h2>
+              <span className="text-xs font-mono font-semibold text-zinc-300 shrink-0">
+                #{character.id.replace("c", "").padStart(2, "0")}
+              </span>
             </div>
           </motion.div>
         </motion.div>

@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import type { GameModeType, Role } from "../../types/game";
 import { RoleRevealIcons } from "./RoleRevealIcons";
 
@@ -15,32 +15,34 @@ export interface ActionTilesGridProps {
   role: Role | string;
 }
 
-export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) => {
-  const { t: { gameplay: g } } = useTranslation();
-  const [activeTooltip, setActiveTooltip] = useState<string | null>(null);
+export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({
+  mode,
+  role,
+}) => {
+  const {
+    t: { gameplay: g },
+  } = useTranslation();
 
-  const tiles: ActionTile[] = [];
   const isRed = role === "KILLER" || role === "SPY_P1";
-  const colorClass = isRed ? "text-rose-400" : "text-blue-400";
+  const tiles: ActionTile[] = [];
 
   if (mode === "LINE_UP") {
-    // Очная ставка — дуэль вопросов: у обеих сторон одинаковый набор действий.
     tiles.push({
       id: "duel_ask",
       label: g.question,
-      icon: <RoleRevealIcons.Info className={`w-6 h-6 ${colorClass}`} />,
+      icon: <RoleRevealIcons.Info className="w-[18px] h-[18px]" />,
       desc: g.askAboutAppearanceClothingOrAccessoriesYes,
     });
     tiles.push({
       id: "duel_accuse",
       label: g.accusationLabel,
-      icon: <RoleRevealIcons.Target className={`w-6 h-6 ${colorClass}`} />,
+      icon: <RoleRevealIcons.Target className="w-[18px] h-[18px]" />,
       desc: g.identifyYourOpponentACorrectGuessWins,
     });
     tiles.push({
       id: "duel_dossier",
       label: g.file,
-      icon: <RoleRevealIcons.Folder className={`w-6 h-6 ${colorClass}`} />,
+      icon: <RoleRevealIcons.Folder className="w-[18px] h-[18px]" />,
       desc: g.crossOffCandidatesBasedOnYourOpponent,
     });
   } else if (mode === "MANIAC_VS_OPERATIVE") {
@@ -48,38 +50,38 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "target_kill",
         label: g.eliminate,
-        icon: <RoleRevealIcons.Target className="w-6 h-6 text-rose-400" />,
+        icon: <RoleRevealIcons.Target className="w-[18px] h-[18px]" />,
         desc: g.eliminateTheCurrentTargetInTheOrder,
       });
       tiles.push({
         id: "shift",
         label: g.maneuverLabel,
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-rose-500" />,
+        icon: <RoleRevealIcons.Shift className="w-[18px] h-[18px]" />,
         desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "escape",
         label: g.disguiseLabel,
-        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-rose-400" />,
+        icon: <RoleRevealIcons.Eye className="w-[18px] h-[18px]" />,
         desc: g.drawACardAndChangeYourSecret,
       });
     } else {
       tiles.push({
         id: "accuse",
         label: g.arrestLabel,
-        icon: <RoleRevealIcons.Shield className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Shield className="w-[18px] h-[18px]" />,
         desc: g.accuseANeighborIfItSThe,
       });
       tiles.push({
         id: "shift",
         label: g.maneuverLabel,
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Shift className="w-[18px] h-[18px]" />,
         desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "alibi",
         label: g.alibiCheck,
-        icon: <RoleRevealIcons.Folder className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Folder className="w-[18px] h-[18px]" />,
         desc: g.playEvidenceFromYourHandOntoThe,
       });
     }
@@ -88,38 +90,38 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
       tiles.push({
         id: "steal",
         label: g.steal,
-        icon: <RoleRevealIcons.Coins className="w-6 h-6 text-zinc-300" />,
+        icon: <RoleRevealIcons.Coins className="w-[18px] h-[18px]" />,
         desc: g.stealFromASafeInYourCell,
       });
       tiles.push({
         id: "shift",
         label: g.maneuverLabel,
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-rose-500" />,
+        icon: <RoleRevealIcons.Shift className="w-[18px] h-[18px]" />,
         desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "disguise_thief",
         label: g.disguiseLabel,
-        icon: <RoleRevealIcons.Eye className="w-6 h-6 text-zinc-300" />,
+        icon: <RoleRevealIcons.Eye className="w-[18px] h-[18px]" />,
         desc: g.drawACardAndChangeYourSecret,
       });
     } else {
       tiles.push({
         id: "accuse_thief",
         label: g.arrestLabel,
-        icon: <RoleRevealIcons.Shield className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Shield className="w-[18px] h-[18px]" />,
         desc: g.accuseANeighborOfYourSecretIdentity,
       });
       tiles.push({
         id: "shift",
         label: g.maneuverLabel,
-        icon: <RoleRevealIcons.Shift className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Shift className="w-[18px] h-[18px]" />,
         desc: g.shiftARowOrColumnBy1,
       });
       tiles.push({
         id: "patrol",
         label: g.callPatrol,
-        icon: <RoleRevealIcons.Badge className="w-6 h-6 text-blue-400" />,
+        icon: <RoleRevealIcons.Badge className="w-[18px] h-[18px]" />,
         desc: g.replaceAVisibleOfficerWithACard,
       });
     }
@@ -127,54 +129,74 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
     tiles.push({
       id: "capture_spy",
       label: g.expose,
-      icon: <RoleRevealIcons.Target className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
+      icon: <RoleRevealIcons.Target className="w-[18px] h-[18px]" />,
       desc: g.revealANearbySuspectTakeIntelIf,
     });
     tiles.push({
       id: "shift",
       label: g.maneuverLabel,
-      icon: <RoleRevealIcons.Shift className={`w-6 h-6 ${isRed ? "text-rose-500" : "text-blue-400"}`} />,
+      icon: <RoleRevealIcons.Shift className="w-[18px] h-[18px]" />,
       desc: g.shiftARowOrColumnBy1,
     });
     tiles.push({
       id: "interrogate_spy",
       label: g.witnessInterview,
-      icon: <RoleRevealIcons.Radar className={`w-6 h-6 ${isRed ? "text-rose-400" : "text-blue-400"}`} />,
+      icon: <RoleRevealIcons.Radar className="w-[18px] h-[18px]" />,
       desc: g.findOutIfYourOpponentSSecret,
     });
   }
 
-  const selectedTile = tiles.find((t) => t.id === activeTooltip);
+  const firstTileId = tiles[0]?.id ?? null;
+  const [activeTabId, setActiveTabId] = useState<string | null>(firstTileId);
+
+  useEffect(() => {
+    setActiveTabId(firstTileId);
+  }, [firstTileId, mode, role]);
+
+  const selectedTile =
+    tiles.find((t) => t.id === activeTabId) ?? tiles[0] ?? null;
+
+  if (tiles.length === 0) return null;
+
+  const activeBorderClass = isRed ? "border-rose-500" : "border-blue-500";
+  const activeIconClass = isRed ? "text-rose-300" : "text-blue-300";
 
   return (
-    <div className="w-full mt-3 text-left">
-      <div className="flex items-center justify-between mb-2">
-        <span className="text-[11px] font-mono font-bold uppercase tracking-wider text-zinc-300">
-          {g.availableActions}
-        </span>
-        <span className="text-[11px] font-sans text-zinc-400 font-medium flex items-center gap-1">
-          <RoleRevealIcons.Info className="w-3.5 h-3.5 text-zinc-400 shrink-0" /> {g.tapForDetails}
-        </span>
-      </div>
-
-      <div className="grid grid-cols-3 gap-2 w-full">
+    <div className="w-full flex flex-col text-left">
+      <div
+        role="tablist"
+        aria-label={g.availableActions}
+        className="grid grid-cols-3 gap-1.5 border-b border-white/[0.08] w-full"
+      >
         {tiles.map((t) => {
-          const isCurrent = activeTooltip === t.id;
+          const isCurrent = selectedTile?.id === t.id;
           return (
             <button
               key={t.id}
               type="button"
-              onClick={() => setActiveTooltip((prev) => (prev === t.id ? null : t.id))}
-              className={`neo-dossier-folder flex-col items-center justify-center gap-2 px-1.5 py-3 sm:px-3 text-center cursor-pointer min-h-[76px] active:scale-[0.98] ${
+              role="tab"
+              aria-selected={isCurrent}
+              onClick={() => setActiveTabId(t.id)}
+              className={`group flex flex-col items-center md:items-start gap-1.5 px-1.5 pt-2 pb-2.5 md:px-2 md:pb-3 -mb-px border-b-2 text-center md:text-left cursor-pointer touch-manipulation transition-colors duration-150 motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 ${
+                isRed
+                  ? "focus-visible:ring-rose-400/80"
+                  : "focus-visible:ring-blue-400/80"
+              } ${
                 isCurrent
-                  ? isRed
-                    ? "neo-dossier-folder--threat ring-1 ring-rose-500/70"
-                    : "neo-dossier-folder--law ring-1 ring-blue-500/70"
-                  : "hover:border-white/30"
+                  ? `${activeBorderClass} text-white`
+                  : "border-transparent text-zinc-400 hover:text-zinc-200"
               }`}
             >
-              <span className="relative z-10">{t.icon}</span>
-              <span className="relative z-10 text-[11px] font-display font-bold text-zinc-100 uppercase sm:tracking-wider leading-tight break-words">
+              <span
+                className={`transition-colors duration-150 motion-reduce:transition-none ${
+                  isCurrent
+                    ? activeIconClass
+                    : "text-zinc-500 group-hover:text-zinc-300"
+                }`}
+              >
+                {t.icon}
+              </span>
+              <span className="font-display font-semibold text-xs sm:text-[13px] md:text-sm uppercase tracking-wide leading-tight break-words">
                 {t.label}
               </span>
             </button>
@@ -182,20 +204,20 @@ export const ActionTilesGrid: React.FC<ActionTilesGridProps> = ({ mode, role }) 
         })}
       </div>
 
-      {/* Плашка пояснения выбранного действия */}
-      {selectedTile && (
-        <div
-          className={`mt-2.5 neo-dossier-folder ${
-            isRed ? "neo-dossier-folder--threat" : "neo-dossier-folder--law"
-          } animate-fadeIn`}
-        >
-          <div className="neo-dossier-folder-spine" aria-hidden="true" />
-          <div className="relative z-10 p-3 text-xs text-zinc-200 font-medium tracking-normal text-left leading-relaxed">
-            <b className="text-white uppercase font-bold block mb-0.5">{selectedTile.label}:</b>
+      {/* Стабильная по высоте зона описания выбранного действия */}
+      <div
+        role="tabpanel"
+        className="pt-3 pb-1 min-h-[76px] sm:min-h-[80px] md:min-h-[88px] text-[13px] sm:text-sm text-zinc-300 leading-relaxed"
+      >
+        {selectedTile && (
+          <p>
+            <strong className="text-white font-semibold">
+              {selectedTile.label}:
+            </strong>{" "}
             {selectedTile.desc}
-          </div>
-        </div>
-      )}
+          </p>
+        )}
+      </div>
     </div>
   );
 };

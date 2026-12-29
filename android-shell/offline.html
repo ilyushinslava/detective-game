@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Under Inquiry — нет подключения</title>
+  <style>
+    body {
+      margin: 0;
+      min-height: 100vh;
+      display: grid;
+      place-items: center;
+      background: radial-gradient(ellipse at top, #172439, #07080b 70%);
+      color: #f1f5f9;
+      font: 3vmin/1.5 sans-serif;
+      text-align: center;
+    }
+    header { color: #93c5fd; font: bold 2.4vmin monospace; letter-spacing: .24em; }
+    h1 { font-size: 6vmin; margin: 4vmin 0 1vmin; }
+    p { margin: 0 0 6vmin; color: #cbd5e1; }
+    a {
+      display: inline-block;
+      padding: 1.6vmin 6vmin;
+      border-radius: 1vmin;
+      background: #2563eb;
+      color: white;
+      text-decoration: none;
+      font-weight: bold;
+    }
+    a:focus { outline: .45vmin solid white; outline-offset: .65vmin; }
+  </style>
+</head>
+<body>
+  <main>
+    <header>UNDER INQUIRY</header>
+    <h1>Не удалось открыть игру</h1>
+    <p>Проверьте подключение телевизора к интернету.</p>
+    <a id="retry" href="https://ilyushinslava.github.io/detective-game/?clientType=TV_DISPLAY">Повторить</a>
+  </main>
+  <script>document.getElementById('retry').focus()</script>
+</body>
+</html>

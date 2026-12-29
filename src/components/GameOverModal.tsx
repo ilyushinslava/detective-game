@@ -251,9 +251,9 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
             <img
               src={selectedImgUrl}
               alt={selectedPhotoChar.name}
-              className="w-full h-full object-cover grayscale contrast-125"
+              className="w-full h-full object-cover object-top contrast-110"
             />
-            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-zinc-950 via-zinc-950/80 to-transparent p-6 pt-20 flex flex-col items-center text-center">
+            <div className="absolute bottom-0 inset-x-0 bg-gradient-to-t from-background-main via-background-main/80 to-transparent p-6 pt-16 flex flex-col items-center text-center">
               <span className="text-xs font-mono text-zinc-400 mb-2">
                 #{selectedPhotoChar.id.replace('c', '').padStart(2, '0')}
               </span>
@@ -281,152 +281,134 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
         isOpen={true}
         variant={isKillerWinner ? 'danger' : 'center'}
         ariaLabel={headlineText}
-        maxWidth="max-w-md sm:max-w-lg"
+        maxWidth="max-w-md md:max-w-4xl"
         scrollable={true}
         overlayClassName="bg-neo-scrim/92"
-        className="game-over-screen items-center p-5 sm:p-8 [@media(max-height:450px)]:!p-2 [@media(max-height:450px)]:items-stretch"
+        className="game-over-screen !p-0 overflow-hidden bg-background-main"
       >
-        <div ref={modalContentRef} className="w-full flex flex-col items-center">
-        {/* Акцентная карточка исхода матча в стиле Neo-Noir */}
-        <motion.div
-          data-testid="game-over-outcome-card"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.24, delay: 0, ease: NEO_MODAL_EASE }}
-          className={`game-over-outcome-card relative shrink-0 w-full rounded-neo-panel border border-t-2 p-4 sm:p-5 mb-5 flex flex-col items-center text-center overflow-hidden ${
-            isKillerWinner
-              ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(225,29,72,0.18)]'
-              : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/50 via-background-surface/90 to-background-main/95 shadow-[0_14px_38px_rgba(0,0,0,0.75),0_0_30px_rgba(37,99,235,0.18)]'
-          }`}
-        >
-          <div className="game-over-decoration text-[11px] sm:text-xs font-display tracking-[0.22em] text-zinc-400 uppercase mb-3">
-            {go.protocol}
+        <div ref={modalContentRef} className="w-full grid grid-cols-1 md:grid-cols-[42%_58%] text-left">
+          {/* Левая колонка: чистый портрет победителя (object-cover object-top) */}
+          <div className="border-b md:border-b-0 md:border-r border-white/[0.08] bg-background-surface">
+            <GameOverRoleCard
+              char={isKillerWinner ? killer : detective}
+              roleName={isKillerWinner ? killerTitle : detectiveTitle}
+              isKillerSide={isKillerWinner}
+              isKillerWinner={isKillerWinner}
+              imgUrl={getCharacterImageUrl((isKillerWinner ? killer : detective)?.id, characterImages)}
+              winnerLabel={go.winner}
+              defeatLabel={go.defeat}
+              unrevealedLabel={go.unrevealed}
+              onSelectPhoto={setSelectedPhotoChar}
+            />
           </div>
 
-          {/* Драматичное свечение победителю: рубиновое для маньяка, сапфировое для оперативника */}
-          <div
-            className={`relative game-over-decoration w-16 h-16 sm:w-20 sm:h-20 rounded-neo-panel flex items-center justify-center mb-3 border transition-colors duration-500 ${
-              isKillerWinner
-                ? 'bg-gradient-to-br from-rose-950/90 via-rose-900/50 to-black/90 border-rose-500/70 text-rose-400 shadow-[0_0_28px_rgba(225,29,72,0.35)]'
-                : 'bg-gradient-to-br from-blue-950/90 via-blue-900/40 to-black/90 border-blue-500/70 text-blue-300 shadow-[0_0_28px_rgba(37,99,235,0.35)]'
-            }`}
+          {/* Правая колонка: вердикт, плоская статистика на разделителях, соперник и реванш */}
+          <motion.div
+            data-testid="game-over-outcome-card"
+            initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: shouldReduceMotion ? 0 : 0.22, ease: NEO_MODAL_EASE }}
+            className="flex flex-col justify-between p-5 sm:p-7 gap-5 min-w-0 bg-background-main"
           >
-            {isKillerWinner ? <Icons.Crosshair aria-hidden="true" className="w-8 h-8" /> : <Icons.Trophy aria-hidden="true" className="w-8 h-8" />}
-          </div>
+            <div className="flex flex-col min-w-0">
+              <div className="flex items-center justify-between gap-3 pb-3 border-b border-white/[0.08]">
+                {playerRole ? (
+                  <div className="game-over-outcome flex items-center gap-2 min-w-0">
+                    <span
+                      aria-hidden="true"
+                      className={`w-2 h-2 rounded-full shrink-0 ${
+                        isVictory ? 'bg-blue-500' : 'bg-rose-500'
+                      }`}
+                    />
+                    <span
+                      className={`text-xs font-display font-bold uppercase tracking-[0.16em] whitespace-normal break-words ${
+                        isVictory ? 'text-blue-300' : 'text-rose-300'
+                      }`}
+                    >
+                      {isVictory ? go.yourVictory : go.yourDefeat}
+                    </span>
+                  </div>
+                ) : (
+                  <span className="text-xs font-display font-bold uppercase tracking-[0.16em] text-zinc-400">
+                    {go.protocol}
+                  </span>
+                )}
+                <span className="text-xs font-medium text-zinc-400 shrink-0">
+                  {go.protocol}
+                </span>
+              </div>
 
-          {/* Акцидентный заголовок Neo-Noir */}
-          <h3
-            className={`game-over-heading font-display text-3xl sm:text-5xl font-black uppercase tracking-wider mb-2.5 leading-tight text-center ${
-              isKillerWinner
-                ? 'text-rose-400 drop-shadow-[0_0_25px_rgba(225,29,72,0.45)]'
-                : 'text-blue-400 drop-shadow-[0_0_25px_rgba(37,99,235,0.45)]'
-            }`}
-          >
-            {headlineText}
-          </h3>
-
-          {playerRole && (
-            <div
-              className={`game-over-outcome neo-clearance-tag mb-3 ${
-                isVictory ? 'neo-clearance-tag--law' : 'neo-clearance-tag--threat'
-              }`}
-            >
-              <div className="neo-clearance-spine" />
-              <span
-                className={`px-3.5 py-1 text-xs font-display font-black uppercase tracking-[0.2em] ${
-                  isVictory ? 'text-blue-100' : 'text-rose-100'
+              <h3
+                className={`game-over-heading font-display text-3xl sm:text-5xl font-black uppercase tracking-wider mt-4 leading-tight whitespace-normal break-words ${
+                  isKillerWinner ? 'text-rose-400' : 'text-blue-400'
                 }`}
               >
-                {isVictory ? go.yourVictory : go.yourDefeat}
-              </span>
-            </div>
-          )}
+                {headlineText}
+              </h3>
 
-          <motion.div
-            initial={shouldReduceMotion ? false : { opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: shouldReduceMotion ? 0 : 0.22, delay: shouldReduceMotion ? 0 : 0.14, ease: NEO_MODAL_EASE }}
-            className="game-over-details w-full pt-3 mt-1 border-t border-white/10 flex flex-col items-center gap-1.5"
-          >
-            <div
-              data-testid="game-over-match-title"
-              className={`inline-flex flex-wrap items-center justify-center max-w-full text-center gap-x-1.5 gap-y-0.5 px-3 py-1 rounded-full border text-xs font-mono uppercase tracking-wider ${
-                isKillerWinner
-                  ? 'border-rose-500/40 bg-rose-950/45 text-rose-200'
-                  : 'border-blue-500/40 bg-blue-950/45 text-blue-200'
-              }`}
-            >
-              <span className="text-zinc-400">{go.matchTitleLabel}</span>
-              <span className="font-bold text-zinc-100">{matchTitle}</span>
+              {/* Компактная статистика на тонких разделителях без вложенных коробок */}
+              <div className="game-over-details grid grid-cols-2 sm:grid-cols-3 gap-x-4 gap-y-3 py-3.5 mt-4 border-y border-white/[0.08]">
+                <div data-testid="game-over-match-title" className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    {go.matchTitleLabel}
+                  </span>
+                  <span className="text-sm sm:text-base font-bold text-white whitespace-normal break-words">
+                    {matchTitle}
+                  </span>
+                </div>
+
+                <RatingDeltaBadge
+                  label={go.rating}
+                  rating={rating}
+                  ratingDelta={ratingDelta}
+                />
+
+                <div className="flex flex-col gap-0.5 min-w-0">
+                  <span className="text-[11px] font-semibold uppercase tracking-wider text-zinc-400">
+                    {go.operationTime}
+                  </span>
+                  <div className="font-mono text-sm sm:text-base font-bold tabular-nums text-white flex flex-wrap items-baseline gap-x-2">
+                    <span>{elapsedTime}</span>
+                    {typeof turnCount === 'number' && turnCount > 0 && (
+                      <span className="text-xs font-sans font-medium text-zinc-400">
+                        {go.turnsCount}{' '}
+                        <span className="font-mono font-bold tabular-nums text-zinc-100">{turnCount}</span>
+                      </span>
+                    )}
+                  </div>
+                </div>
+              </div>
+
+              {/* Компактная строка поверженного соперника */}
+              <div className="mt-1">
+                <GameOverRoleCard
+                  char={isKillerWinner ? detective : killer}
+                  roleName={isKillerWinner ? detectiveTitle : killerTitle}
+                  isKillerSide={!isKillerWinner}
+                  isKillerWinner={isKillerWinner}
+                  imgUrl={getCharacterImageUrl((isKillerWinner ? detective : killer)?.id, characterImages)}
+                  winnerLabel={go.winner}
+                  defeatLabel={go.defeat}
+                  unrevealedLabel={go.unrevealed}
+                  onSelectPhoto={setSelectedPhotoChar}
+                />
+              </div>
             </div>
-            <RatingDeltaBadge
-              label={go.rating}
-              rating={rating}
-              ratingDelta={ratingDelta}
-            />
-            <p className="text-xs font-medium text-zinc-400 uppercase tracking-wide">
-              {go.operationTime} <span className="font-mono font-bold tabular-nums text-zinc-100">{elapsedTime}</span>
-              {typeof turnCount === 'number' && turnCount > 0 && (
-                <>
-                  {' • '}
-                  {go.turnsCount} <span className="font-mono font-bold tabular-nums text-zinc-100">{turnCount}</span>
-                </>
-              )}
-            </p>
+
+            <div className="game-over-actions shrink-0 w-full flex flex-col gap-2 pt-1">
+              <GameOverActions
+                isMultiplayer={isMultiplayer}
+                onRestart={onRestart}
+                onExitToMenu={onExitToMenu}
+                onRematchSwap={onRematchSwap}
+                onRematchRandom={onRematchRandom}
+                onRematchSame={onRematchSame}
+                onShareCase={handleShareCase}
+                shareStatus={shareStatus}
+                translations={go}
+              />
+            </div>
           </motion.div>
-        </motion.div>
-
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.98 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.26, delay: shouldReduceMotion ? 0 : 0.26, ease: NEO_MODAL_EASE }}
-          className="shrink-0 w-full flex flex-col"
-        >
-          <div className="game-over-reveal-label shrink-0 w-full flex items-center justify-between mb-2">
-            <span className="text-[11px] font-display font-bold uppercase tracking-[0.22em] text-zinc-400">
-              {go.roleReveal}
-            </span>
-          </div>
-
-          <div className="game-over-participants shrink-0 w-full grid grid-cols-2 gap-3 mb-5 text-left">
-            <GameOverRoleCard
-              char={killer}
-              roleName={killerTitle}
-              isKillerSide={true}
-              isKillerWinner={isKillerWinner}
-              imgUrl={getCharacterImageUrl(killer?.id, characterImages)}
-              winnerLabel={go.winner}
-              defeatLabel={go.defeat}
-              unrevealedLabel={go.unrevealed}
-              onSelectPhoto={setSelectedPhotoChar}
-            />
-            <GameOverRoleCard
-              char={detective}
-              roleName={detectiveTitle}
-              isKillerSide={false}
-              isKillerWinner={isKillerWinner}
-              imgUrl={getCharacterImageUrl(detective?.id, characterImages)}
-              winnerLabel={go.winner}
-              defeatLabel={go.defeat}
-              unrevealedLabel={go.unrevealed}
-              onSelectPhoto={setSelectedPhotoChar}
-            />
-          </div>
-        </motion.div>
-
-        <div className="game-over-actions shrink-0 neo-dossier-perforation w-full pt-4">
-          <GameOverActions
-            isMultiplayer={isMultiplayer}
-            onRestart={onRestart}
-            onExitToMenu={onExitToMenu}
-            onRematchSwap={onRematchSwap}
-            onRematchRandom={onRematchRandom}
-            onRematchSame={onRematchSame}
-            onShareCase={handleShareCase}
-            shareStatus={shareStatus}
-            translations={go}
-          />
-        </div>
         </div>
       </Modal>
     </>

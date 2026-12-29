@@ -71,17 +71,17 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
   }, [isDropdownOpen]);
 
   return (
-    <header className="w-full shrink-0 bg-background-main/95 sm:bg-background-main/80 sm:backdrop-blur-xl border-b border-border-subtle flex flex-col z-10">
-      {/* Верхний ряд: Навигация, главный переключатель [Столы | Друзья] и под-вкладки */}
+    <header className="w-full shrink-0 bg-background-main/95 border-b border-white/[0.08] flex flex-col z-10">
+      {/* Верхний ряд: плоская навигация, переключатель [Столы | Друзья] и вкладки комнат */}
       <div className={`flex flex-col sm:flex-row sm:items-center sm:justify-between ${gateway ? "[@media(max-width:739px)]:!flex-col [@media(max-width:739px)]:!items-stretch" : ""} px-3 sm:px-6 pt-[max(0.75rem,env(safe-area-inset-top))] pb-2.5 gap-2.5 ${showDemoButton ? "sm:flex-wrap" : ""}`}>
         <div className={`flex items-center gap-2 sm:gap-3 min-w-0 justify-between sm:justify-start ${gateway ? "[@media(max-width:859px)]:[&_.neo-tab_svg]:hidden [@media(max-width:859px)]:[&_.neo-tab]:px-1.5" : ""} ${showDemoButton ? "sm:shrink-0" : ""}`}>
-          <div className="flex items-center gap-2 min-w-0">
+          <div className="flex items-center gap-2 sm:gap-4 min-w-0">
             {onBack && (
               <Button
                 variant="ghost"
                 onClick={onBack}
                 aria-label={tb.backToMenu}
-                className="min-h-11 min-w-11 px-2 bg-white/[0.04] border border-white/10 text-zinc-400 hover:text-white hover:bg-white/[0.08] gap-1 text-[11px] font-bold uppercase tracking-widest shrink-0 transition cursor-pointer rounded-neo-card-compact"
+                className="min-h-11 min-w-11 px-2 text-zinc-400 hover:text-white hover:bg-white/[0.05] gap-1 text-xs font-bold uppercase tracking-wider shrink-0 transition cursor-pointer rounded-neo-control"
                 title={tb.backToMenu}
               >
                 <Icons.ChevronLeft className="w-4 h-4" />
@@ -89,8 +89,8 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
               </Button>
             )}
 
-            {/* Главный сегмент-контрол раздела: [ Столы | Друзья ] (монохромные иконки, 0 эмодзи) */}
-            <div className="flex items-center p-1 rounded-neo-control bg-background-surface/85 sm:bg-background-surface/50 border border-white/5 sm:backdrop-blur-md shrink-0">
+            {/* Главные вкладки раздела без вложенной коробки */}
+            <div className="flex items-center gap-1 sm:gap-2 shrink-0 border-l border-white/[0.08] pl-2 sm:pl-4">
               <button
                 type="button"
                 onClick={() => {
@@ -98,7 +98,11 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   onNetworkTabChange?.("TABLES");
                 }}
                 aria-pressed={networkTab === "TABLES"}
-                className="neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className={`neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border-b-2 transition-colors ${
+                  networkTab === "TABLES"
+                    ? "border-blue-500 text-white"
+                    : "border-transparent text-zinc-400 hover:text-zinc-200"
+                }`}
               >
                 <Icons.Radar className={`w-3.5 h-3.5 ${networkTab === "TABLES" ? "text-blue-400" : ""}`} />
                 <span>{tb.tabTables}</span>
@@ -111,7 +115,11 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   onNetworkTabChange?.("FRIENDS");
                 }}
                 aria-pressed={networkTab === "FRIENDS"}
-                className="neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 rounded-lg text-xs font-bold uppercase tracking-wider flex items-center gap-1.5"
+                className={`neo-tab min-h-11 py-1.5 px-2.5 sm:px-3 text-xs font-bold uppercase tracking-wider flex items-center gap-1.5 border-b-2 transition-colors ${
+                  networkTab === "FRIENDS"
+                    ? "border-blue-500 text-white"
+                    : "border-transparent text-zinc-400 hover:text-zinc-200"
+                }`}
               >
                 <Icons.Users className={`w-3.5 h-3.5 ${networkTab === "FRIENDS" ? "text-blue-400" : ""}`} />
                 <span>{tb.tabFriends}</span>
@@ -137,9 +145,9 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
           )}
         </div>
 
-        {/* Стеклянный сегмент-контрол вкладок комнат (только для вкладки TABLES) */}
+        {/* Плоские вкладки Открытые / Приватные с подчёркиванием */}
         {networkTab === "TABLES" && (
-          <div className="flex items-center gap-1.5 bg-background-surface/80 sm:bg-background-surface/30 p-1.5 rounded-neo-panel border border-white/5 sm:backdrop-blur-sm self-start sm:self-auto shrink-0 max-w-full">
+          <div className="flex items-center gap-4 self-start sm:self-auto shrink-0 max-w-full">
             <button
               type="button"
               onClick={() => {
@@ -147,10 +155,14 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 onTabChange("PUBLIC");
               }}
               aria-pressed={lobbyTab === "PUBLIC"}
-              className="neo-tab min-h-11 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
+              className={`neo-tab min-h-11 min-w-0 py-1.5 px-1 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+                lobbyTab === "PUBLIC"
+                  ? "border-blue-500 text-white"
+                  : "border-transparent text-zinc-400 hover:text-zinc-200"
+              }`}
             >
               <Icons.Globe className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PUBLIC" ? "text-blue-400" : ""}`} />
-              <span className={`whitespace-normal leading-tight ${lobbyTab === "PUBLIC" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>{tb.publicRooms}</span>
+              <span className="whitespace-normal leading-tight">{tb.publicRooms}</span>
               <Badge pill variant={lobbyTab === "PUBLIC" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {openRoomsCount}
               </Badge>
@@ -163,11 +175,15 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                 onTabChange("PRIVATE");
               }}
               aria-pressed={lobbyTab === "PRIVATE"}
-              className="neo-tab min-h-11 min-w-0 py-1.5 px-2.5 sm:px-3.5 rounded-neo-control text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1 sm:gap-2"
+              className={`neo-tab min-h-11 min-w-0 py-1.5 px-1 text-xs font-bold uppercase tracking-wider flex items-center justify-center gap-1.5 border-b-2 transition-colors ${
+                lobbyTab === "PRIVATE"
+                  ? "border-rose-500 text-white"
+                  : "border-transparent text-zinc-400 hover:text-zinc-200"
+              }`}
             >
-              <Icons.Lock className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PRIVATE" ? "text-blue-400" : ""}`} />
-              <span className={`whitespace-normal leading-tight ${lobbyTab === "PRIVATE" ? "text-white drop-shadow-[0_0_8px_rgba(59,130,246,0.4)]" : ""}`}>{tb.privateRooms}</span>
-              <Badge pill variant={lobbyTab === "PRIVATE" ? "law" : "neutral"} className="shrink-0 px-1.5 py-0">
+              <Icons.Lock className={`size-3.5 shrink-0 transition-colors ${lobbyTab === "PRIVATE" ? "text-rose-400" : ""}`} />
+              <span className="whitespace-normal leading-tight">{tb.privateRooms}</span>
+              <Badge pill variant={lobbyTab === "PRIVATE" ? "threat" : "neutral"} className="shrink-0 px-1.5 py-0">
                 {privateRoomsCount}
               </Badge>
             </button>
@@ -177,7 +193,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
       {/* Мобильная версия фильтра: только для вкладки TABLES */}
       {networkTab === "TABLES" && (
-        <div className="md:hidden relative w-full px-4 py-2 border-t border-white/[0.04] shrink-0" ref={dropdownRef}>
+        <div className="md:hidden relative w-full px-4 py-2 border-t border-white/[0.06] shrink-0" ref={dropdownRef}>
           <button
             type="button"
             onClick={() => {
@@ -186,7 +202,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
             }}
             aria-expanded={isDropdownOpen}
             aria-haspopup="listbox"
-            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider neo-control neo-button-primary cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
+            className="w-full flex items-center justify-between px-3.5 min-h-11 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider border border-white/10 bg-background-surface/70 text-zinc-200 cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75"
           >
             <div className="flex items-center gap-2 min-w-0">
               <Icons.Filter aria-hidden="true" className="w-4 h-4 shrink-0 text-zinc-400" />
@@ -198,7 +214,7 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
 
           {/* Выпадающий список режимов */}
           {isDropdownOpen && (
-            <div role="listbox" className="absolute left-4 right-4 top-full mt-1.5 z-50 max-h-[50dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-zinc-950/95 border border-white/15 p-1.5 sm:backdrop-blur-2xl shadow-[0_12px_36px_rgba(0,0,0,0.8),inset_0_1px_0_rgba(255,255,255,0.1)] space-y-1 animate-dropdownSlideDown">
+            <div role="listbox" className="absolute left-4 right-4 top-full mt-1.5 z-50 max-h-[50dvh] overflow-y-auto overscroll-contain custom-scrollbar rounded-neo-panel bg-background-surface border border-white/15 p-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.85)] space-y-1 animate-dropdownSlideDown">
               {roomFilters.map((filter) => {
                 const isSelected = roomFilter === filter.id;
                 return (
@@ -214,13 +230,13 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                     }}
                     className={`w-full min-h-11 flex items-center justify-between px-3.5 py-2.5 rounded-neo-control text-xs font-sans font-bold uppercase tracking-wider transition-colors duration-100 cursor-pointer touch-manipulation text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 ${
                       isSelected
-                        ? "bg-white/15 text-white border border-white/20 shadow-xs"
+                        ? "bg-white/12 text-white border border-white/20"
                         : "text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.05] border border-transparent"
                     }`}
                   >
                     <span className="whitespace-normal break-words leading-tight">{filter.label}</span>
                     {isSelected && (
-                      <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shadow-[0_0_6px_rgba(59,130,246,0.8)] shrink-0 ml-2" />
+                      <span className="h-1.5 w-1.5 rounded-full bg-blue-400 shrink-0 ml-2" />
                     )}
                   </button>
                 );
@@ -230,9 +246,9 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
         </div>
       )}
 
-      {/* Десктопная / планшетная версия: только для вкладки TABLES */}
+      {/* Десктопная / планшетная полоса фильтров на тонкой линии */}
       {networkTab === "TABLES" && (
-        <div className="hidden md:flex flex-wrap w-full items-center justify-center gap-2 px-6 py-2 border-t border-white/[0.04] shrink-0">
+        <div className="hidden md:flex flex-wrap w-full items-center gap-1.5 px-6 py-2 border-t border-white/[0.06] shrink-0">
           {roomFilters.map((filter) => {
             const isActive = roomFilter === filter.id;
             return (
@@ -244,7 +260,11 @@ export const TablesHeader: React.FC<TablesHeaderProps> = ({
                   if (soundManager?.play) soundManager.play("tapMenu");
                   onFilterChange(filter.id);
                 }}
-                className="neo-tab min-h-11 py-2 px-3.5 text-neo-caption font-sans font-bold uppercase tracking-wider rounded-lg shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 active:scale-95"
+                className={`min-h-10 py-1.5 px-3 text-xs font-sans font-bold uppercase tracking-wider rounded-neo-badge border transition-colors shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/75 ${
+                  isActive
+                    ? "bg-white/10 border-white/20 text-white"
+                    : "bg-transparent border-transparent text-zinc-400 hover:text-zinc-100 hover:bg-white/[0.04]"
+                }`}
               >
                 {filter.label}
               </button>

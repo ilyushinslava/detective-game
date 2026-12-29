@@ -97,33 +97,33 @@ export const GameOverActions: React.FC<GameOverActionsProps> = ({
         </Button>
       )}
 
-      {onShareCase && (
-        <Button
-          variant="secondary"
-          fullWidth
-          tabIndex={0}
-          data-testid="share-case-button"
-          onClick={onShareCase}
-          className="min-h-[44px] mt-2.5 text-xs font-display font-bold uppercase tracking-wider gap-2 whitespace-normal leading-tight"
-        >
-          {shareStatus === 'idle' ? (
-            <Icons.Share aria-hidden="true" className="w-4 h-4 shrink-0" />
-          ) : (
-            <Icons.Check aria-hidden="true" className="w-4 h-4 shrink-0 text-blue-300" />
-          )}
-          <span>{shareLabel}</span>
-        </Button>
-      )}
+      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 w-full">
+        {onShareCase && (
+          <Button
+            variant="ghost"
+            tabIndex={0}
+            data-testid="share-case-button"
+            onClick={onShareCase}
+            className="min-h-[44px] text-xs font-semibold text-zinc-300 hover:text-white gap-2 whitespace-normal leading-tight"
+          >
+            {shareStatus === 'idle' ? (
+              <Icons.Share aria-hidden="true" className="w-4 h-4 shrink-0" />
+            ) : (
+              <Icons.Check aria-hidden="true" className="w-4 h-4 shrink-0 text-blue-300" />
+            )}
+            <span>{shareLabel}</span>
+          </Button>
+        )}
 
-      <Button
-        variant="ghost"
-        fullWidth
-        tabIndex={0}
-        onClick={onExitToMenu}
-        className="game-over-exit min-h-[44px] text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-bold uppercase tracking-wider py-3 mt-2.5 transition-[transform,background-color,border-color,color,box-shadow] rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background-panel focus-visible:text-white cursor-pointer"
-      >
-        <span>{go.exitToMenu}</span>
-      </Button>
+        <Button
+          variant="ghost"
+          tabIndex={0}
+          onClick={onExitToMenu}
+          className="game-over-exit min-h-[44px] text-zinc-400 hover:text-zinc-100 text-xs sm:text-sm font-semibold rounded-xl focus:outline-none focus-visible:ring-2 focus-visible:ring-white/80 focus-visible:ring-offset-2 focus-visible:ring-offset-background-panel focus-visible:text-white cursor-pointer ml-auto"
+        >
+          <span>{go.exitToMenu}</span>
+        </Button>
+      </div>
     </>
   );
 };

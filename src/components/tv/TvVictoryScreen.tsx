@@ -182,8 +182,32 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const killerPortraitUrl = killer?.id ? getCharacterPortraitPath(killer.id) : '';
   const detectivePortraitUrl = detective?.id ? getCharacterPortraitPath(detective.id) : '';
 
+  const winnerChar = isKillerWinner ? killer : detective;
+  const loserChar = isKillerWinner ? detective : killer;
+  const winnerPortraitUrl = isKillerWinner ? killerPortraitUrl : detectivePortraitUrl;
+  const loserPortraitUrl = isKillerWinner ? detectivePortraitUrl : killerPortraitUrl;
+  const winnerRoleName = isKillerWinner ? killerRoleName : detectiveRoleName;
+  const loserRoleName = isKillerWinner ? detectiveRoleName : killerRoleName;
+  const winnerNickname = isKillerWinner
+    ? (killerNickname || g.criminalAgent)
+    : (detectiveNickname || g.investigatingAgent);
+  const loserNickname = isKillerWinner
+    ? (detectiveNickname || g.investigatingAgent)
+    : (killerNickname || g.criminalAgent);
+  const winnerFallbackName = isKillerWinner ? g.unknown : g.investigationTeam;
+  const loserFallbackName = isKillerWinner ? g.investigationTeam : g.unknown;
+
+  const loserStampClass = loserChar?.isArrested
+    ? 'neo-stamp-band--arrested'
+    : loserChar?.unmaskedSpyIndex !== undefined
+      ? 'neo-stamp-band--exposed'
+      : loserChar?.isAlive === false
+        ? 'neo-stamp-band--dead'
+        : 'neo-stamp-band--neutral';
+  const loserStampLabel = localizeEvent(getDefeatLabel(loserChar), g);
+
   return (
-    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between px-[3vw] py-[3vh] box-border">
+    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between px-[3vw] py-[2.5vh] box-border">
       {/* Драматический нео-нуар градиент победы на угольной базе #07080B */}
       <div
         className={`absolute inset-0 pointer-events-none ${
@@ -199,13 +223,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       />
 
       {/* Верхняя строка статуса */}
-      <div className="flex items-center justify-between gap-3 border-b border-border-subtle pb-3 relative z-10 shrink-0">
+      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3 relative z-10 shrink-0">
         <div className="flex items-center gap-3 min-w-0">
           <span
             className={`h-2.5 w-2.5 rounded-full shrink-0 ${
-              isKillerWinner
-                ? 'bg-rose-500 shadow-[0_0_12px_rgba(244,63,94,0.9)]'
-                : 'bg-blue-500 shadow-[0_0_12px_rgba(59,130,246,0.9)]'
+              isKillerWinner ? 'bg-rose-500' : 'bg-blue-500'
             }`}
           />
           <span className="text-xs lg:text-sm font-display uppercase tracking-[0.2em] text-zinc-300 font-bold whitespace-normal break-words leading-tight">
@@ -217,346 +239,273 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
         </div>
       </div>
 
-      {/* Центральная триумфальная зона (16:9 без скролла) */}
-      <div className="flex-1 flex flex-col justify-center items-center gap-3 lg:gap-4 py-2 relative z-10 w-full max-w-6xl mx-auto min-h-0">
-        {/* Акцентная карточка исхода партии */}
+      {/* Центральный кинематографичный сплит (Вариант A, 16:9 без скролла и без «коробки в коробке») */}
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[40%_60%] gap-6 lg:gap-10 py-4 relative z-10 w-full max-w-7xl mx-auto items-stretch">
+        {/* Левая колонка: чистый портрет победителя (object-cover object-top) */}
+        <motion.div
+          initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }}
+          animate={{ opacity: 1, scale: 1 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
+          className="relative rounded-neo-panel-large overflow-hidden border border-white/10 bg-background-surface min-h-0 flex flex-col justify-end"
+        >
+          {winnerPortraitUrl ? (
+            <>
+              <img
+                src={winnerPortraitUrl}
+                alt={winnerChar?.name || winnerFallbackName}
+                className="absolute inset-0 w-full h-full object-cover object-top contrast-105"
+              />
+              <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background-main via-background-main/80 to-transparent pointer-events-none" />
+            </>
+          ) : (
+            <div className="absolute inset-0 flex items-center justify-center text-zinc-400 font-sans text-sm">
+              {isKillerWinner ? g.noPhotoCaps : g.detectiveCaps}
+            </div>
+          )}
+
+          <div className="relative z-10 p-5 lg:p-7 flex flex-col gap-1.5 min-w-0">
+            <div className="flex flex-wrap items-center gap-2">
+              <span
+                className={`px-2.5 py-0.5 rounded-neo-badge font-display text-xs font-black uppercase tracking-wider text-white ${
+                  isKillerWinner ? 'bg-rose-600' : 'bg-blue-600'
+                }`}
+              >
+                {g.winner}
+              </span>
+              <span
+                title={winnerRoleName}
+                className={`font-mono text-xs lg:text-sm font-bold uppercase tracking-wider whitespace-normal break-words leading-tight ${
+                  isKillerWinner ? 'text-rose-300' : 'text-blue-300'
+                }`}
+              >
+                {winnerRoleName}
+              </span>
+            </div>
+
+            <div
+              title={winnerChar?.name || winnerFallbackName}
+              className="text-2xl sm:text-3xl lg:text-4xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] leading-tight"
+            >
+              {winnerChar?.name || winnerFallbackName}
+            </div>
+
+            <div className="pt-1.5 border-t border-white/15 flex flex-wrap items-baseline gap-x-2 text-xs lg:text-sm text-zinc-300 min-w-0">
+              <span className="font-sans font-bold uppercase text-zinc-400 shrink-0">{g.playerCaps}</span>
+              <span
+                title={winnerNickname}
+                className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] min-w-0 leading-tight"
+              >
+                {winnerNickname}
+              </span>
+            </div>
+          </div>
+        </motion.div>
+
+        {/* Правая колонка: вердикт, плоская телеметрия, соперник и управление D-Pad */}
         <motion.div
           data-testid="tv-victory-outcome-card"
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 12, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.26, delay: 0, ease: tvCascadeEase }}
-          className={`neo-panel relative w-full rounded-neo-panel-large border border-t-2 px-4 py-3 sm:px-6 sm:py-4 lg:px-8 lg:py-5 overflow-hidden shrink-0 ${
-            isKillerWinner
-              ? 'border-rose-500/35 border-t-rose-500/90 bg-gradient-to-b from-rose-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(225,29,72,0.22)]'
-              : 'border-blue-500/35 border-t-blue-500/90 bg-gradient-to-b from-blue-950/55 via-background-surface/90 to-background-main/95 shadow-[0_18px_48px_rgba(0,0,0,0.85),0_0_38px_rgba(37,99,235,0.22)]'
-          }`}
+          initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
+          animate={{ opacity: 1, y: 0 }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
+          className="flex flex-col justify-between min-h-0 min-w-0 py-1 gap-4"
         >
-          <div className="relative z-10 flex flex-col sm:flex-row items-center justify-between gap-3 sm:gap-5">
-            <div className="flex items-center gap-3 sm:gap-4 min-w-0 flex-1 w-full sm:w-auto">
+          <div className="flex flex-col min-w-0 gap-4">
+            {/* Заголовок исхода */}
+            <div className="min-w-0">
               <div
-                aria-hidden="true"
-                className={`w-12 h-12 sm:w-14 sm:h-14 lg:w-16 lg:h-16 rounded-neo-panel border flex items-center justify-center shrink-0 ${
-                  isKillerWinner
-                    ? 'bg-rose-950/80 border-rose-500/60 text-rose-300 shadow-[0_0_24px_rgba(225,29,72,0.35)]'
-                    : 'bg-blue-950/80 border-blue-500/60 text-blue-300 shadow-[0_0_24px_rgba(37,99,235,0.35)]'
+                className={`text-xs sm:text-sm font-display uppercase tracking-[0.22em] font-bold mb-1 ${
+                  isKillerWinner ? 'text-rose-300' : 'text-blue-300'
                 }`}
               >
-                {isKillerWinner ? (
-                  <Icons.Crosshair className="w-7 h-7 lg:w-8 lg:h-8" />
-                ) : (
-                  <Icons.Trophy className="w-7 h-7 lg:w-8 lg:h-8" />
-                )}
+                {isKillerWinner ? g.crimeCommitted : g.caseSolved}
               </div>
-              <div className="min-w-0 text-center sm:text-left">
-                <div
-                  className={`text-xs sm:text-sm font-display uppercase tracking-[0.25em] font-bold mb-0.5 ${
-                    isKillerWinner ? 'text-rose-300' : 'text-blue-300'
-                  }`}
-                >
-                  {isKillerWinner ? g.crimeCommitted : g.caseSolved}
+              <h1
+                title={g.victoryName(winnerRoleName)}
+                className={`text-3xl sm:text-5xl lg:text-6xl font-black uppercase tracking-wider font-display leading-none whitespace-normal break-words [overflow-wrap:anywhere] ${
+                  isKillerWinner ? 'text-rose-400' : 'text-blue-400'
+                }`}
+              >
+                {g.victoryName(winnerRoleName)}
+              </h1>
+            </div>
+
+            {/* Плоская строка статистики на тонких разделителях */}
+            <div className="grid grid-cols-3 divide-x divide-white/[0.08] border-y border-white/[0.08] py-3">
+              <div className="pr-4">
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase tracking-wider">
+                  {g.time}
                 </div>
-                <h1
-                  title={isKillerWinner ? g.victoryName(killerRoleName) : g.victoryName(detectiveRoleName)}
-                  className={`text-2xl sm:text-4xl lg:text-5xl font-black uppercase tracking-wider font-display leading-tight whitespace-normal break-words [overflow-wrap:anywhere] max-w-full ${
-                    isKillerWinner
-                      ? 'text-rose-400 drop-shadow-[0_0_32px_rgba(244,63,94,0.45)]'
-                      : 'text-blue-400 drop-shadow-[0_0_32px_rgba(59,130,246,0.45)]'
-                  }`}
-                >
-                  {isKillerWinner ? g.victoryName(killerRoleName) : g.victoryName(detectiveRoleName)}
-                </h1>
+                <div className="text-xl lg:text-3xl font-mono font-black tabular-nums text-white leading-tight mt-0.5">
+                  {elapsedTime}
+                </div>
+              </div>
+              <div className="px-4">
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase tracking-wider">
+                  {g.totalTurns}
+                </div>
+                <div className="text-xl lg:text-3xl font-display font-black tabular-nums text-white leading-tight mt-0.5">
+                  {turnCount}
+                </div>
+              </div>
+              <div className="pl-4">
+                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase tracking-wider">
+                  {g.eliminated}
+                </div>
+                <div className="text-xl lg:text-3xl font-display font-black tabular-nums text-rose-400 leading-tight mt-0.5">
+                  {eliminatedCount}
+                </div>
               </div>
             </div>
 
-            {/* Компактная сводка материалов следствия */}
-            <motion.div
-              initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: shouldReduceMotion ? 0 : 0.24, delay: shouldReduceMotion ? 0 : 0.14, ease: tvCascadeEase }}
-              className="flex items-center gap-2 sm:gap-3 shrink-0"
-            >
-              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-mono font-black tabular-nums text-white leading-tight">{elapsedTime}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.time}</div>
-              </div>
-              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-white leading-tight">{turnCount}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.totalTurns}</div>
-              </div>
-              <div className="rounded-neo-control border border-white/10 bg-background-main/80 px-3 py-1.5 text-center min-w-[76px]">
-                <div className="text-lg lg:text-2xl font-display font-black tabular-nums text-rose-400 leading-tight">{eliminatedCount}</div>
-                <div className="text-[11px] font-sans font-semibold text-zinc-400 uppercase">{g.eliminated}</div>
-              </div>
-            </motion.div>
-          </div>
-        </motion.div>
+            {/* Компактная строка поверженного соперника без вложенной рамки */}
+            <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/[0.08] min-w-0">
+              <div className="flex items-center gap-4 min-w-0 flex-1">
+                <div className="relative aspect-[3/4] h-20 lg:h-24 rounded-neo-card overflow-hidden border border-white/15 bg-background-surface shrink-0">
+                  {loserPortraitUrl ? (
+                    <img
+                      src={loserPortraitUrl}
+                      alt={loserChar?.name || loserFallbackName}
+                      className="w-full h-full object-cover object-top grayscale contrast-110 brightness-75"
+                    />
+                  ) : (
+                    <div className="w-full h-full flex items-center justify-center text-zinc-500 text-xs">
+                      {isKillerWinner ? g.detectiveCaps : g.noPhotoCaps}
+                    </div>
+                  )}
+                </div>
 
-        {/* Симметричная сетка раскрытия ролей (Преступник vs Сыщик) */}
-        <motion.div
-          initial={shouldReduceMotion ? false : { opacity: 0, y: 14, scale: 0.985 }}
-          animate={{ opacity: 1, y: 0, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.28, delay: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
-          className="grid grid-cols-2 gap-3 sm:gap-5 lg:gap-6 w-full flex-1 min-h-0 items-stretch max-h-[48dvh]"
-        >
-          {/* Левая карточка: Тайная личность преступника */}
-          <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-colors ${
-              isKillerWinner
-                ? 'border-rose-400/70 border-t-rose-400 ring-1 ring-rose-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(225,29,72,0.22)]'
-                : 'border-white/10 border-t-rose-500/55 bg-background-surface/75'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
-              <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-rose-300 font-bold">
-                {g.criminalSSecretIdentity}
-              </span>
-              <span
-                className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
-                  isKillerWinner
-                    ? 'bg-rose-600 text-white shadow-[0_0_12px_rgba(225,29,72,0.45)]'
-                    : 'bg-zinc-900 border border-white/10 text-zinc-300'
-                }`}
-              >
-                {isKillerWinner ? g.winner : g.defeat}
-              </span>
-            </div>
-
-            <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
-              <div className="relative aspect-[3/4] h-full max-w-[35%] max-h-[min(24dvh,18rem)] sm:max-h-[min(27dvh,22rem)] rounded-neo-panel overflow-hidden border border-rose-500/45 shadow-neo-card bg-background-main shrink-0">
-                {killerPortraitUrl ? (
-                  <img
-                    src={killerPortraitUrl}
-                    alt={killer?.name || g.criminal}
-                    className={`w-full h-full object-cover object-top ${
-                      !isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
-                    }`}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
-                    {g.noPhotoCaps}
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/90 via-black/30 to-transparent pointer-events-none" />
-                {!isKillerWinner && killer?.isArrested ? (
+                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                  <span
+                    title={loserRoleName}
+                    className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 whitespace-normal break-words leading-tight"
+                  >
+                    {loserRoleName}
+                  </span>
                   <div
-                    className={`neo-arrest-gate ${shouldReduceMotion ? '' : 'neo-arrest-gate--animate'}`}
-                    aria-hidden="true"
+                    title={loserChar?.name || loserFallbackName}
+                    className="text-lg lg:text-2xl font-black text-zinc-100 font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] leading-tight"
                   >
-                    <div className="neo-arrest-bars" />
-                    <div className="neo-arrest-flash" />
-                    <div
-                      data-testid="tv-victory-stamp-band"
-                      className="neo-arrest-stamp neo-stamp-band--arrested"
-                    >
-                      <span className="neo-stamp-band-text">
-                        {localizeEvent(getDefeatLabel(killer), g)}
-                      </span>
-                    </div>
+                    {loserChar?.name || loserFallbackName}
                   </div>
-                ) : (
-                  <div className="neo-stamp-band-zone neo-stamp-band-zone--victory" aria-hidden="true">
-                    <div
-                      data-testid="tv-victory-stamp-band"
-                      className={`neo-stamp-band ${
-                        isKillerWinner
-                          ? 'neo-stamp-band--dead'
-                          : killer?.unmaskedSpyIndex !== undefined
-                            ? 'neo-stamp-band--exposed'
-                            : killer?.isAlive === false
-                              ? 'neo-stamp-band--dead'
-                              : 'neo-stamp-band--neutral'
-                      }`}
+                  <div className="flex flex-wrap items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
+                    <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
+                    <span
+                      title={loserNickname}
+                      className="font-bold text-zinc-200 whitespace-normal break-words [overflow-wrap:anywhere] min-w-0 leading-tight"
                     >
-                      <span className="neo-stamp-band-text">
-                        {isKillerWinner ? g.victory : localizeEvent(getDefeatLabel(killer), g)}
-                      </span>
-                    </div>
+                      {loserNickname}
+                    </span>
                   </div>
-                )}
-              </div>
-
-              <div className="min-w-0 flex-1 overflow-hidden flex flex-col justify-center text-left gap-1.5">
-                <span
-                  title={killerRoleName}
-                  className="inline-block max-w-full w-fit whitespace-normal break-words leading-tight px-2 py-0.5 rounded-neo-badge border border-rose-500/40 bg-rose-950/60 text-xs font-display font-bold uppercase tracking-wider text-rose-200"
-                >
-                  {killerRoleName}
-                </span>
-                <div
-                  title={killer?.name || g.unknown}
-                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
-                >
-                  {killer?.name || g.unknown}
-                </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
-                  <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
-                  <span
-                    title={killerNickname || g.criminalAgent}
-                    className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
-                  >
-                    {killerNickname || g.criminalAgent}
-                  </span>
                 </div>
               </div>
-            </div>
-          </div>
 
-          {/* Правая карточка: Раскрытие роли детектива */}
-          <div
-            className={`neo-panel p-3 sm:p-4 lg:p-5 rounded-neo-panel-large border-t-2 shadow-neo-tv-panel flex flex-col justify-between min-h-0 min-w-0 overflow-hidden transition-colors ${
-              !isKillerWinner
-                ? 'border-blue-400/70 border-t-blue-400 ring-1 ring-blue-500/35 shadow-[0_14px_38px_rgba(0,0,0,0.85),0_0_30px_rgba(37,99,235,0.22)]'
-                : 'border-white/10 border-t-blue-500/55 bg-background-surface/75'
-            }`}
-          >
-            <div className="flex flex-wrap items-center justify-between gap-2 mb-2 shrink-0">
-              <span className="text-xs lg:text-sm font-display uppercase tracking-widest text-blue-300 font-bold">
-                {g.caseFiles}
-              </span>
-              <span
-                className={`px-2.5 py-0.5 rounded-neo-badge font-display text-[11px] lg:text-xs font-black uppercase tracking-wider ${
-                  !isKillerWinner
-                    ? 'bg-blue-600 text-white shadow-[0_0_12px_rgba(37,99,235,0.45)]'
-                    : 'bg-zinc-900 border border-white/10 text-zinc-300'
+              <div
+                data-testid="tv-victory-stamp-band"
+                className={`px-3 py-1.5 rounded-neo-badge border font-display text-xs lg:text-sm font-black uppercase tracking-widest shrink-0 ${loserStampClass} ${
+                  loserChar?.isArrested
+                    ? 'border-blue-500/50 bg-blue-950/50 text-blue-200'
+                    : 'border-rose-500/45 bg-rose-950/45 text-rose-200'
                 }`}
               >
-                {!isKillerWinner ? g.winner : localizeEvent(getDefeatLabel(detective), g)}
-              </span>
-            </div>
-
-            <div className="flex-1 min-h-0 flex items-center gap-3 sm:gap-4 lg:gap-5">
-              <div className="relative aspect-[3/4] h-full max-w-[35%] max-h-[min(24dvh,18rem)] sm:max-h-[min(27dvh,22rem)] rounded-neo-panel overflow-hidden border border-blue-500/45 shadow-neo-card bg-background-main shrink-0">
-                {detectivePortraitUrl ? (
-                  <img
-                    src={detectivePortraitUrl}
-                    alt={detective?.name || g.detective}
-                    className={`w-full h-full object-cover object-top ${
-                      isKillerWinner ? 'grayscale contrast-110 brightness-75' : ''
-                    }`}
-                  />
-                ) : (
-                  <div className="w-full h-full flex items-center justify-center text-zinc-400 font-sans text-xs">
-                    {g.detectiveCaps}
-                  </div>
-                )}
-                <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/25 to-transparent pointer-events-none" />
-              </div>
-
-              <div className="min-w-0 flex-1 overflow-hidden flex flex-col justify-center text-left gap-1.5">
-                <span
-                  title={detectiveRoleName}
-                  className="inline-block max-w-full w-fit whitespace-normal break-words leading-tight px-2 py-0.5 rounded-neo-badge border border-blue-500/40 bg-blue-950/60 text-xs font-display font-bold uppercase tracking-wider text-blue-200"
-                >
-                  {detectiveRoleName}
-                </span>
-                <div
-                  title={detective?.name || g.investigationTeam}
-                  className="text-lg sm:text-xl lg:text-2xl 2xl:text-3xl font-black text-white font-display uppercase whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 leading-tight"
-                >
-                  {detective?.name || g.investigationTeam}
-                </div>
-                <div className="pt-2 mt-1 border-t border-border-subtle flex flex-wrap items-baseline gap-x-2 gap-y-0.5 text-xs lg:text-sm text-zinc-400 min-w-0 overflow-hidden">
-                  <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
-                  <span
-                    title={detectiveNickname || g.investigatingAgent}
-                    className="font-bold text-white whitespace-normal break-words [overflow-wrap:anywhere] line-clamp-2 min-w-0 leading-tight"
-                  >
-                    {detectiveNickname || g.investigatingAgent}
-                  </span>
-                </div>
+                <span className="neo-stamp-band-text">{loserStampLabel}</span>
               </div>
             </div>
           </div>
-        </motion.div>
-      </div>
 
-      {/* Нижняя панель действий (D-Pad TV навигация) */}
-      <div className="w-full relative z-10 shrink-0 pt-2.5 border-t border-border-subtle flex flex-col items-center gap-2.5">
-        {chronicle && <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />}
-        <div
-          ref={radioGroupRef}
-          className="inline-flex flex-wrap items-center justify-center gap-1.5 p-1 rounded-neo-panel bg-background-surface/90 border border-white/10 shadow-inner"
-          role="radiogroup"
-          aria-label={g.rematchRoles}
-        >
-          {([
-            { id: 'SWAP', label: g.swapRolesLabel },
-            { id: 'RANDOM', label: g.rndRandomRoles },
-            { id: 'SAME', label: g.sameRolesLabel },
-          ] as const).map((opt) => {
-            const isSelected = rematchRoleAction === opt.id;
-            return (
-              <button
-                key={opt.id}
-                type="button"
-                role="radio"
-                data-rematch-role={opt.id}
-                aria-checked={isSelected}
+          {/* Нижняя зона управления (D-Pad TV навигация) */}
+          <div className="w-full shrink-0 flex flex-col items-stretch gap-3 mt-auto">
+            {chronicle && (
+              <div className="flex justify-start">
+                <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />
+              </div>
+            )}
+
+            <div
+              ref={radioGroupRef}
+              className="inline-flex flex-wrap items-center gap-2"
+              role="radiogroup"
+              aria-label={g.rematchRoles}
+            >
+              {([
+                { id: 'SWAP', label: g.swapRolesLabel },
+                { id: 'RANDOM', label: g.rndRandomRoles },
+                { id: 'SAME', label: g.sameRolesLabel },
+              ] as const).map((opt) => {
+                const isSelected = rematchRoleAction === opt.id;
+                return (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    role="radio"
+                    data-rematch-role={opt.id}
+                    aria-checked={isSelected}
+                    onClick={() => {
+                      soundManager.play('click');
+                      setRematchRoleAction(opt.id);
+                    }}
+                    className={`min-h-[44px] px-3.5 py-1.5 rounded-neo-control border text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
+                      isSelected
+                        ? 'bg-white/10 border-white/30 text-white'
+                        : 'bg-transparent border-white/10 text-zinc-400 hover:text-white hover:border-white/20'
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="flex items-center gap-3 w-full">
+              <Button
+                ref={restartRef}
+                variant={focusedControl === 'RESTART' ? 'primary-danger' : 'secondary'}
+                data-tv-victory-btn="restart"
+                tabIndex={0}
+                onFocus={() => setFocusedControl('RESTART')}
                 onClick={() => {
-                  soundManager.play('click');
-                  setRematchRoleAction(opt.id);
+                  soundManager.play('confirm');
+                  onRestart(rematchRoleAction);
                 }}
-                className={`neo-btn min-h-[44px] px-3.5 py-1.5 rounded-neo-control text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
-                  isSelected
-                    ? 'neo-btn-law text-blue-50 shadow-[0_0_15px_rgba(37,99,235,0.35)]'
+                className={`neo-btn flex-[1.4] min-h-[52px] rounded-neo-control font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
+                  focusedControl === 'RESTART'
+                    ? 'neo-btn-danger text-white shadow-[0_10px_28px_rgba(225,29,72,0.4)]'
                     : 'neo-btn-secondary text-zinc-300 hover:text-white'
                 }`}
               >
-                {opt.label}
-              </button>
-            );
-          })}
-        </div>
+                <div className="flex items-center justify-center gap-2.5">
+                  <Icons.Undo className="w-4 h-4" />
+                  <span>{g.playAgainRematch}</span>
+                </div>
+              </Button>
 
-        <div className="flex items-center justify-center gap-3 sm:gap-4 w-full max-w-2xl">
-          <Button
-            ref={restartRef}
-            variant={focusedControl === 'RESTART' ? 'primary-danger' : 'secondary'}
-            data-tv-victory-btn="restart"
-            tabIndex={0}
-            onFocus={() => setFocusedControl('RESTART')}
-            onClick={() => {
-              soundManager.play('confirm');
-              onRestart(rematchRoleAction);
-            }}
-            className={`neo-btn flex-[1.35] min-h-[48px] lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
-              focusedControl === 'RESTART'
-                ? 'neo-btn-danger text-white shadow-[0_0_30px_rgba(225,29,72,0.5)] scale-102'
-                : 'neo-btn-secondary text-zinc-300 hover:text-white'
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2.5">
-              <Icons.Undo className="w-4 h-4" />
-              <span>{g.playAgainRematch}</span>
+              <Button
+                ref={lobbyRef}
+                variant={focusedControl === 'LOBBY' ? 'primary' : 'secondary'}
+                data-tv-victory-btn="lobby"
+                tabIndex={0}
+                onFocus={() => setFocusedControl('LOBBY')}
+                onClick={() => {
+                  soundManager.play('confirm');
+                  onExitToLobby();
+                }}
+                className={`neo-btn flex-1 min-h-[52px] rounded-neo-control font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
+                  focusedControl === 'LOBBY'
+                    ? 'neo-btn-law text-white'
+                    : 'neo-btn-secondary text-zinc-300 hover:text-white'
+                }`}
+              >
+                <div className="flex items-center justify-center gap-2.5">
+                  <Icons.Home className="w-4 h-4" />
+                  <span>{g.tvLobby}</span>
+                </div>
+              </Button>
             </div>
-          </Button>
 
-          <Button
-            ref={lobbyRef}
-            variant={focusedControl === 'LOBBY' ? 'primary' : 'secondary'}
-            data-tv-victory-btn="lobby"
-            tabIndex={0}
-            onFocus={() => setFocusedControl('LOBBY')}
-            onClick={() => {
-              soundManager.play('confirm');
-              onExitToLobby();
-            }}
-            className={`neo-btn flex-1 min-h-[48px] lg:h-14 rounded-neo-panel font-display font-black uppercase tracking-wider text-sm lg:text-base cursor-pointer ${
-              focusedControl === 'LOBBY'
-                ? 'neo-btn-law text-white shadow-[0_0_30px_rgba(37,99,235,0.5)] scale-102'
-                : 'neo-btn-secondary text-zinc-300 hover:text-white'
-            }`}
-          >
-            <div className="flex items-center justify-center gap-2.5">
-              <Icons.Home className="w-4 h-4" />
-              <span>{g.tvLobby}</span>
+            <div className="text-xs font-sans uppercase tracking-wider font-semibold text-zinc-400">
+              <span>{g.dPadLeftRightSelectEnter}</span>
             </div>
-          </Button>
-        </div>
-
-        <div className="text-xs lg:text-sm font-sans uppercase tracking-wider font-semibold text-zinc-400 flex items-center gap-2">
-          <span>{g.dPadLeftRightSelectEnter}</span>
-        </div>
+          </div>
+        </motion.div>
       </div>
     </div>
   );

@@ -466,7 +466,7 @@ describe("Standalone match results", () => {
     expect(resolveDataDir(root, "dossier.sqlite")).toBe(legacy);
   });
 
-  it.each([2, 3, 4])("восстанавливает %i мест после общего разрыва без старых таймеров", count => {
+  it.each([2, 3, 4, 5, 6, 7, 8, 9])("восстанавливает %i мест после общего разрыва без старых таймеров", count => {
     const host = connect(0);
     if (count > 2) server.state.mode = "SECRET_SERVICE";
     for (let i = 1; i < count; i++) connect(i);

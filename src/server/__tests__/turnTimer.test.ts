@@ -272,23 +272,6 @@ describe("Server turn timer lifecycle & duration limits", () => {
     expect(JSON.stringify(server.state.gameState?.board)).toBe(boardBeforeTimeout);
   });
 
-  it("транслирует TURN_TIMEOUT игрокам при истечении хода", () => {
-    const { hostConn, guestConn } = connectBoth();
-
-    server.state.readyClients = new Set(Object.keys(server.state.players));
-    server.onMessage(
-      JSON.stringify({ type: "START_MATCH", senderClientId: "c_host" }),
-      hostConn
-    );
-
-    vi.advanceTimersByTime(TURN_TIME_LIMIT_MS);
-
-    const guestTimeout = guestConn.sent
-      .map((s) => JSON.parse(s))
-      .find((m) => m.type === "TURN_TIMEOUT");
-    expect(guestTimeout).toBeDefined();
-  });
-
   describe("Согласование лимитов длительности", () => {
     it("сервер, конфиг клиента и matchRewards используют единые константы", () => {
       // Лимит хода

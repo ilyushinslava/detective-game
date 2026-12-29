@@ -312,6 +312,37 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       expect(Object.keys(server.state.tvDisplays).length).toBe(1);
     });
 
+    it("SECRET_SERVICE принимает девятого, отклоняет десятого с ROOM_FULL и освобождает место после выхода", () => {
+      const join = (i: number) => {
+        const conn = createMockConn("socket-" + i);
+        connections.push(conn);
+        const query = new URLSearchParams({
+          clientId: "agent" + i, clientType: "CONTROLLER", isHost: String(i === 1), mode: "SECRET_SERVICE",
+        });
+        server.onConnect(conn, { request: new Request("http://localhost/party/security-test-room?" + query) });
+        return conn;
+      };
+      try {
+        const agents = Array.from({ length: 9 }, (_, i) => join(i + 1));
+        expect(server.state.players.agent9.connectionId).toBe(agents[8].id);
+        const full = Object.keys(server.state.players);
+        expect(full).toHaveLength(9);
+        const rejected = join(10);
+        expect(rejected.sent.map(raw => JSON.parse(raw))).toContainEqual(
+          expect.objectContaining({ type: "ERROR", message: "ROOM_FULL" }),
+        );
+        expect(rejected.close).toHaveBeenCalled();
+        expect(Object.keys(server.state.players)).toEqual(full);
+        server.onMessage(JSON.stringify({ type: "PLAYER_LEFT_EXPLICIT" }), agents[4]);
+        expect(server.state.players.agent5).toBeUndefined();
+        const replacement = join(11);
+        expect(server.state.players.agent11.connectionId).toBe(replacement.id);
+        expect(Object.keys(server.state.players)).toHaveLength(9);
+      } finally {
+        server.close();
+      }
+    });
+
     it("enforces controller limit based on game mode and rejects excess players with ROOM_FULL", () => {
       // Connect 2 controllers in MANIAC_VS_OPERATIVE (max 2 players)
       const p1Conn = createMockConn("conn_p1");

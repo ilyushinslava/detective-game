@@ -112,6 +112,7 @@ describe("Ядро правил игры (gameLogic)", () => {
     modes.forEach(mode => {
       const state = createInitialState(mode, "PVP", "DETECTIVE");
       const boardIds = new Set(state.board.flat().map(c => c.id));
+      expect(boardIds.size).toBe(25);
       
       // Проверяем колоду
       state.evidenceDeck.forEach(id => {

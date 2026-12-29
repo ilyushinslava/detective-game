@@ -210,4 +210,50 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
     const nickEl = screen.getByText("Инспектор Константин Громов");
     expect(nickEl.className).not.toContain("truncate");
   });
+
+  it.each([
+    { count: 6, readyCount: 4 },
+    { count: 9, readyCount: 9 },
+  ])(
+    "отображает $count игроков в компактной сетке SECRET_SERVICE, счётчик готовности $readyCount/$count и старт матча",
+    ({ count, readyCount }) => {
+      const onStartGame = vi.fn();
+      const players: Record<string, { nickname: string; isHost?: boolean }> = {};
+      const ready = new Set<string>();
+      for (let i = 1; i <= count; i++) {
+        const id = `p${i}`;
+        players[id] = { nickname: `Агент ${i}`, isHost: i === 1 };
+        if (i <= readyCount) ready.add(id);
+      }
+
+      const { container } = render(
+        <TvLobbyView
+          roomCode="NOIR9"
+          morseCode="..-.-.."
+          players={players}
+          readyClients={ready}
+          selectedMode={GAME_MODES.SECRET_SERVICE}
+          roomStatus={readyCount === count ? "READY_TO_START" : "WAITING"}
+          onStartGame={onStartGame}
+        />
+      );
+
+      for (let i = 1; i <= count; i++) {
+        expect(screen.getByText(`Агент ${i}`)).toBeDefined();
+      }
+      expect(screen.getByTestId("tv-lobby-ready-counter").textContent).toContain(`${readyCount}/${count}`);
+      expect(container.querySelector('.tv-slots[data-compact-grid="true"]')).not.toBeNull();
+
+      const startBtn = container.querySelector('[data-tv-start-btn="true"]') as HTMLButtonElement;
+      expect(startBtn).not.toBeNull();
+
+      if (readyCount === count) {
+        expect(startBtn.disabled).toBe(false);
+        fireEvent.click(startBtn);
+        expect(onStartGame).toHaveBeenCalledWith(GAME_MODES.SECRET_SERVICE, false);
+      } else {
+        expect(startBtn.disabled).toBe(true);
+      }
+    }
+  );
 });

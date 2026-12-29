@@ -14,8 +14,6 @@ describe("Интерактивное обучение Академии — 4 к�
     sessionStorage.clear();
     safeLocalStorage.clear();
     safeSessionStorage.clear();
-    window.HTMLMediaElement.prototype.play = vi.fn().mockImplementation(() => Promise.resolve());
-    window.HTMLMediaElement.prototype.pause = vi.fn();
     window.HTMLMediaElement.prototype.load = vi.fn();
   });
 

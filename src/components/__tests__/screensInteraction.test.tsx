@@ -8,8 +8,6 @@ import { I18nProvider } from "../../i18n/context";
 describe("Интерактивное взаимодействие с экранами (screensInteraction)", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    window.HTMLMediaElement.prototype.play = vi.fn().mockImplementation(() => Promise.resolve());
-    window.HTMLMediaElement.prototype.pause = vi.fn();
     window.HTMLMediaElement.prototype.load = vi.fn();
   });
 

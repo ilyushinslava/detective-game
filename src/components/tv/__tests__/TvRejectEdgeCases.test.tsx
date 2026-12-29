@@ -8,50 +8,9 @@ import { soundManager } from "../../../utils/audio";
 
 // Лёгкий мок framer-motion: AnimatePresence не держит элемент до конца
 // exit-анимации, поэтому авто-скрытие плашки проверяется детерминированно.
-vi.mock("framer-motion", async () => {
-  const React = await import("react");
-  const motionOnlyProps = new Set([
-    "initial",
-    "animate",
-    "exit",
-    "transition",
-    "variants",
-    "whileHover",
-    "whileTap",
-    "whileFocus",
-    "whileDrag",
-    "whileInView",
-    "drag",
-    "dragConstraints",
-    "dragElastic",
-    "layout",
-    "layoutId",
-    "onAnimationComplete",
-    "onAnimationStart",
-    "viewport",
-  ]);
-  const cache = new Map<string, any>();
-  const createMotionComponent = (tag: string) =>
-    React.forwardRef((props: any, ref: any) => {
-      const clean: any = {};
-      for (const key of Object.keys(props)) {
-        if (!motionOnlyProps.has(key)) clean[key] = props[key];
-      }
-      return React.createElement(tag, { ...clean, ref }, props.children);
-    });
-  const motion = new Proxy(
-    {},
-    {
-      get: (_target, tag: string) => {
-        if (!cache.has(tag)) cache.set(tag, createMotionComponent(tag));
-        return cache.get(tag);
-      },
-    }
-  );
-  const AnimatePresence = ({ children }: any) =>
-    React.createElement(React.Fragment, null, children);
-  return { motion, AnimatePresence, useReducedMotion: () => false };
-});
+vi.mock("framer-motion", async () =>
+  (await import("../../../test/mockFramerMotion")).createFramerMotionMock()
+);
 
 function createTvState() {
   const state = createInitialState("MANIAC_VS_OPERATIVE", "ONLINE", "KILLER");

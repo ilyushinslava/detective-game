@@ -10,13 +10,9 @@ import { BlindfoldCurtain } from "../ui/BlindfoldCurtain";
 import { GameActionButtons } from "../game/GameActionDock";
 import { createInitialState } from "../../utils/gameLogic";
 
-vi.mock("framer-motion", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("framer-motion")>();
-  return {
-    ...actual,
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
-});
+vi.mock("framer-motion", async () =>
+  (await import("../../test/mockFramerMotion")).createFramerMotionMock()
+);
 
 describe("Интеграционные тесты: Режимы игры, Досье и Боттом-шиты Neo-Noir", () => {
   afterEach(() => {

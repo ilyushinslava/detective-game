@@ -15,13 +15,9 @@ const { mockCalculateNextAIMove } = vi.hoisted(() => ({
   mockCalculateNextAIMove: vi.fn<(state: GameState) => GameState>(),
 }));
 
-vi.mock("framer-motion", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("framer-motion")>();
-  return {
-    ...actual,
-    AnimatePresence: ({ children }: { children?: React.ReactNode }) => <>{children}</>,
-  };
-});
+vi.mock("framer-motion", async () =>
+  (await import("../../test/mockFramerMotion")).createFramerMotionMock()
+);
 
 vi.mock("../../utils/haptics", () => ({
   triggerHaptic: vi.fn(),

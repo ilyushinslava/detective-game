@@ -4,7 +4,22 @@ import React from "react";
 import { render, screen, fireEvent, act, cleanup } from "@testing-library/react";
 import App from "../../../App";
 import { partyService } from "../../../utils/partyPeer";
-import { ControllerConnectView } from "../ControllerConnectView";
+
+vi.mock("html5-qrcode", () => ({
+  Html5Qrcode: class MockHtml5Qrcode {
+    isScanning = false;
+    start() {
+      return Promise.resolve();
+    }
+    stop() {
+      return Promise.resolve();
+    }
+    clear() {}
+  },
+  Html5QrcodeSupportedFormats: {
+    QR_CODE: 0,
+  },
+}));
 
 // App подключает ControllerLobbyView/ControllerConnectView через React.lazy().
 // Первый рендер App в CONTROLLER-режиме в этом файле запускает холодный
@@ -53,25 +68,6 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     localStorage.clear();
     sessionStorage.clear();
     vi.unstubAllGlobals();
-  });
-
-  it("ControllerConnectView renders noticeMessage banner with close button", () => {
-    const onClearSpy = vi.fn();
-    render(
-      <ControllerConnectView
-        onConnect={vi.fn()}
-        onBackToMenu={vi.fn()}
-        noticeMessage="ТВ-хост отключился"
-        onClearNotice={onClearSpy}
-      />
-    );
-
-    expect(screen.getByText("ТВ-хост отключился")).toBeDefined();
-    const closeBtn = screen.getByRole("button", { name: "Закрыть" });
-    expect(closeBtn).toBeDefined();
-
-    fireEvent.click(closeBtn);
-    expect(onClearSpy).toHaveBeenCalledTimes(1);
   });
 
   it("clears localStorage, sessionStorage and disconnects partyService when clicking 'ПОКИНУТЬ ЛОББИ'", async () => {

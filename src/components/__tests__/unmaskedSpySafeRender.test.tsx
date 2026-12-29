@@ -6,7 +6,8 @@ import { CharacterStamps } from "../character/CharacterStamps";
 import { CharacterCard } from "../CharacterCard";
 import { GameStatusBar } from "../game/GameStatusBar";
 import { SPY_COLORS } from "../../types/game";
-import type { Character, GameState } from "../../types/game";
+import type { Character } from "../../types/game";
+import { createInitialState } from "../../utils/gameLogic";
 
 const baseChar: Character = {
   id: "c01",
@@ -23,8 +24,8 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
     cleanup();
   });
 
-  it("1. SPY_COLORS содержит строго валидные имена и Tailwind классы для всех агентов", () => {
-    expect(SPY_COLORS.length).toBeGreaterThanOrEqual(6);
+  it("1. SPY_COLORS содержит строго валидные имена и Tailwind классы для всех 9 агентов", () => {
+    expect(SPY_COLORS.length).toBeGreaterThanOrEqual(9);
     SPY_COLORS.forEach((meta) => {
       expect(meta.name).toBeDefined();
       expect(typeof meta.name).toBe("string");
@@ -34,7 +35,7 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
     });
   });
 
-  it("2. CharacterStamps корректно и без исключений рендерит раскрытого шпиона (unmaskedSpyIndex 0..5)", () => {
+  it("2. CharacterStamps корректно и без исключений рендерит раскрытого шпиона (unmaskedSpyIndex 0..8)", () => {
     SPY_COLORS.forEach((meta, idx) => {
       const { container } = render(
         <CharacterStamps
@@ -51,7 +52,7 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
     });
   });
 
-  it("3. CharacterStamps с неизвестным индексом шпиона рендерит штамп без краша", () => {
+  it("3. CharacterStamps с неизвестным индексом шпиона (99) рендерит штамп без краша", () => {
     const { container } = render(
       <CharacterStamps
         isDead={true}
@@ -59,10 +60,11 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
         isArrested={false}
         characterId={baseChar.id}
         isSecretService={true}
-        unmaskedSpyIndex={0}
+        unmaskedSpyIndex={99}
       />
     );
-    expect(container.textContent).toContain("ЗЕНИТ");
+    const fallbackMeta = SPY_COLORS[99 % SPY_COLORS.length];
+    expect(container.textContent).toContain(fallbackMeta.name.toUpperCase());
   });
 
   it("4. CharacterCard рендерит и монету, и бейдж ВЫ без ошибок и в разных контейнерах", () => {
@@ -95,23 +97,8 @@ describe("P0 & P1 Regression: Safe rendering of unmasked spies and UI polish", (
   });
 
   it("5. GameStatusBar в режиме THIEF_HUNT отображает цель /8 (вместо /10)", () => {
-    const mockState: GameState = {
-      mode: "THIEF_HUNT",
-      board: [],
-      deck: [],
-      evidenceDeck: [],
-      characters: {},
-      killerId: "c01",
-      detectiveId: "c02",
-      turn: "KILLER",
-      winner: null,
-      killCount: 0,
-      trophiesKiller: 3,
-      moveCount: 5,
-      history: [],
-      status: "PLAYING",
-      opponent: "AI",
-    };
+    const mockState = createInitialState("THIEF_HUNT", "AI", "KILLER");
+    mockState.trophiesKiller = 3;
 
     render(
       <GameStatusBar

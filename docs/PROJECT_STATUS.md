@@ -7,7 +7,7 @@
 
 ## Брендинг Android TV (`feat/android-tv-branding`)
 
-Ветка от `main` (`9b36a8b`) со влитой `feat/android-tv-cloud-shell` (`f8e5a89`). Заменён дефолтный синий крест Capacitor на квадратную/круглую/адаптивную иконку игры из `public/apple-touch-icon.png` (все `mipmap-*` и тёмный фон `#09090B` в `values/ic_launcher_background.xml` и `drawable/ic_launcher_background.xml`). Создан Neo-Noir баннер `tv_banner.png` (`drawable-xhdpi` 640×360 и `drawable` 320×180) с названием **UNDER INQUIRY**, логотипом и рубиновым акцентом. В `AndroidManifest.xml` на `<application>` и `<activity>` явно указаны `android:banner="@drawable/tv_banner"` и `android:label="@string/app_name"` (`Under Inquiry`). Выполнены `npm run android:sync` и `./gradlew assembleDebug`, проверен `aapt2 dump badging`. Публикации не было.
+Ветка от `main` (`9b36a8b`) со влитой `feat/android-tv-cloud-shell` (`f8e5a89`). Заменён дефолтный синий крест Capacitor на квадратную/круглую/адаптивную иконку игры из `public/apple-touch-icon.png` (все `mipmap-*` и тёмный фон `#09090B` в `values/ic_launcher_background.xml` и `drawable/ic_launcher_background.xml`). Создан чистый Neo-Noir ТВ-баннер `tv_banner.png` (`drawable-xhdpi` 640×360 и `drawable` 320×180) с вырезанным светлым силуэтом логотипа (без белой рамки), рубиновым свечением и крупной кириллической типографикой **«ПОД ПОДОЗРЕНИЕМ»** (симметричные отступы 54px). В `AndroidManifest.xml` на `<application>` и `<activity>` явно указаны `android:banner="@drawable/tv_banner"` и `android:label="@string/app_name"` (`Under Inquiry`). Выполнены `npm run android:sync` и `./gradlew assembleDebug`, проверен `aapt2 dump badging`. Публикации не было.
 
 ## Облачная оболочка Android TV (`feat/android-tv-cloud-shell`)
 

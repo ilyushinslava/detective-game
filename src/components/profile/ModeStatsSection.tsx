@@ -68,8 +68,8 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
           description={ms.emptyDesc}
         />
       )}
-      {/* 3 карточки режимов */}
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5 sm:gap-4">
+      {/* 3 режима с разделителями и воздухом */}
+      <div className="grid grid-cols-1 md:grid-cols-3 divide-y md:divide-y-0 md:divide-x divide-white/[0.08] border-y border-white/[0.08]">
         {modeCards.map((card) => {
           const total = card.modeStats.matches;
           const wins = card.modeStats.wins;
@@ -85,16 +85,15 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
             : "border-white/15 text-zinc-300 bg-background-surface/80";
 
           const barColorClass = isRuby ? "bg-rose-600" : isSapphire ? "bg-blue-600" : "bg-blue-500";
-          const folderModifier = isRuby ? "neo-dossier-folder--threat" : "neo-dossier-folder--law";
 
           return (
             <div
               key={card.id}
-              className={`neo-dossier-folder ${folderModifier} flex-col justify-between p-3.5 sm:p-4 group`}
+              className="flex flex-col justify-between py-3.5 sm:py-4 md:px-4 first:md:pl-1 last:md:pr-1 group"
             >
               <div>
                 <div className="flex items-center justify-between gap-2 mb-1.5">
-                  <span className={`text-[11px] font-mono font-bold tabular-nums uppercase tracking-wider px-2 py-0.5 rounded border ${accentBadgeClass}`}>
+                  <span className={`text-[11px] font-mono font-bold tabular-nums uppercase tracking-wider px-2 py-0.5 rounded-neo-badge border ${accentBadgeClass}`}>
                     {formatPlural(total, t.plurals.matches, lang)}
                   </span>
                   <span className="text-[11px] font-mono font-black tabular-nums text-zinc-300">
@@ -120,7 +119,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
                 </div>
 
                 {/* Серии побед и счетчики */}
-                <div className="neo-dossier-perforation grid grid-cols-2 gap-2 pt-2.5 text-[11px] font-mono tabular-nums">
+                <div className="border-t border-white/[0.08] grid grid-cols-2 gap-2 pt-2.5 text-[11px] font-mono tabular-nums">
                   <div className="flex flex-col">
                     <span className="text-zinc-500 uppercase">{ms.winsLosses}</span>
                     <span className="text-zinc-200 font-bold">
@@ -140,10 +139,10 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         })}
       </div>
 
-      {/* Сетка дополнительных тактических показателей (2x2) */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-2.5 sm:gap-4">
+      {/* Сетка дополнительных тактических показателей (2x2 / 4x1) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 border-b border-white/[0.08] divide-y lg:divide-y-0 lg:divide-x divide-white/[0.08]">
         {/* Онлайн мультиплеер */}
-        <div className="neo-dossier-folder neo-dossier-folder--law flex-col justify-between p-3.5">
+        <div className="flex flex-col justify-between py-3 px-2 sm:px-3 first:lg:pl-1">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
             <span className="text-[11px] font-mono uppercase tracking-wider">{ms.onlineNetwork}</span>
             <span className="text-[11px] font-mono tabular-nums text-blue-400 font-bold">{onlineWinRate}%</span>
@@ -158,7 +157,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         </div>
 
         {/* TV Party */}
-        <div className="neo-dossier-folder flex-col justify-between p-3.5">
+        <div className="flex flex-col justify-between py-3 px-2 sm:px-3 border-l border-white/[0.08] lg:border-l-0">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
             <span className="text-[11px] font-mono uppercase tracking-wider">{ms.tvParty}</span>
             <span className="text-[11px] font-mono tabular-nums text-zinc-400 font-bold">{tvWinRate}%</span>
@@ -173,7 +172,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         </div>
 
         {/* Чистая работа (без ошибок) */}
-        <div className="neo-dossier-folder neo-dossier-folder--law flex-col justify-between p-3.5">
+        <div className="flex flex-col justify-between py-3 px-2 sm:px-3">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
             <span className="text-[11px] font-mono uppercase tracking-wider">{ms.flawless}</span>
             <span className="text-[11px] font-mono tabular-nums text-blue-400 font-bold">100%</span>
@@ -188,7 +187,7 @@ export const ModeStatsSection: React.FC<ModeStatsSectionProps> = ({ stats }) => 
         </div>
 
         {/* Блиц и сдвиги */}
-        <div className="neo-dossier-folder flex-col justify-between p-3.5">
+        <div className="flex flex-col justify-between py-3 px-2 sm:px-3 border-l border-white/[0.08] lg:border-l-0 last:lg:pr-1">
           <div className="flex items-center justify-between text-zinc-400 mb-1">
             <span className="text-[11px] font-mono uppercase tracking-wider">{ms.blitzRecord}</span>
             <span className="text-[11px] font-mono text-amber-400 font-bold">{ms.speed}</span>

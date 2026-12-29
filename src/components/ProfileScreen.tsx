@@ -320,7 +320,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                 <img
                   src={avatarPortraitUrl}
                   alt="Avatar"
-                  className="w-full h-full object-cover filter contrast-110"
+                  className="w-full h-full object-cover object-top filter contrast-110"
                 />
                 <button
                   type="button"

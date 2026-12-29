@@ -34,7 +34,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
   return (
     <div className="flex-1 min-h-0 flex flex-col gap-2.5 overflow-hidden">
       {recentMatches && recentMatches.length > 0 && (
-        <div className="flex items-center justify-end border-b border-white/10 pb-2 shrink-0">
+        <div className="flex items-center justify-end border-b border-white/[0.08] pb-2 shrink-0">
           <span className="text-[11px] font-mono text-zinc-400 uppercase">
             {recentMatches.length} {p.gamesUnit}
           </span>
@@ -42,7 +42,7 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
       )}
 
       {recentMatches && recentMatches.length > 0 ? (
-        <div className="flex-1 min-h-0 flex flex-col gap-1.5 sm:gap-2 overflow-y-auto pr-1 custom-scrollbar">
+        <div className="flex-1 min-h-0 flex flex-col divide-y divide-white/[0.08] border-b border-white/[0.08] overflow-y-auto pr-1 custom-scrollbar">
           {recentMatches.slice(0, 10).map((match: MatchHistoryEntry, idx: number) => {
             const isWin = match.isWinner;
             const isDraw = match.outcome === "draw";
@@ -54,17 +54,11 @@ export const MatchHistorySection: React.FC<MatchHistorySectionProps> = ({
             return (
               <div
                 key={match.id || `match_${idx}`}
-                className={`neo-dossier-folder items-center justify-between p-2 sm:p-2.5 shrink-0 ${
-                  isDraw
-                    ? ''
-                    : isWin
-                    ? 'neo-dossier-folder--law'
-                    : 'neo-dossier-folder--threat'
-                }`}
+                className="flex items-center justify-between gap-3 py-2.5 sm:py-3 px-1 shrink-0 hover:bg-white/[0.02] transition-colors"
               >
                 <div className="flex items-center gap-2.5 min-w-0">
                   <div
-                    className={`w-1.5 h-6 rounded-full shrink-0 ${
+                    className={`w-1 h-7 rounded-full shrink-0 ${
                       isDraw ? 'bg-zinc-500' : isWin ? 'bg-blue-600' : 'bg-rose-600'
                     }`}
                   />

@@ -71,7 +71,7 @@ export const TutorialActionBar: React.FC<TutorialActionBarProps> = ({
                     src={getCharacterPortraitPath(card.id)}
                     alt=""
                     aria-hidden="true"
-                    className="w-full h-full object-cover grayscale contrast-125"
+                    className="w-full h-full object-cover object-top grayscale contrast-125"
                   />
                 </span>
                 <span className="text-xs font-sans font-semibold leading-tight whitespace-normal break-words">

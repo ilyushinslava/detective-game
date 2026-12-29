@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest";
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { Capacitor } from "@capacitor/core";
-import { checkUpdate, APK_URL } from "../useAppUpdater";
+import { checkUpdate, APK_URL, isRemoteHostedApp, shouldCheckApkUpdate } from "../useAppUpdater";
 import { AppUpdateModal } from "../../components/AppUpdateModal";
 import release from "../../../public/downloads/version.json";
 
@@ -17,6 +17,8 @@ vi.mock("../../i18n/context", () => ({ useTranslation: () => ({ lang: "ru", t: {
 afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
+  vi.unstubAllEnvs();
+  window.history.replaceState({}, "", "/");
 });
 
 function mockRelease(versionCode: unknown, apkUrl = APK_URL) {
@@ -67,4 +69,38 @@ it("hides Later button when update is mandatory", async () => {
   const updateBtn = await screen.findByText("Обновить");
   expect(updateBtn.className).toContain("outline-none");
   expect(screen.queryByText("Позже")).toBeNull();
+});
+
+it("skips APK update checks when loaded remotely from gh-pages unless explicitly forced", async () => {
+  const ghPagesLocation = new URL("https://ilyushinslava.github.io/detective-game/");
+  expect(isRemoteHostedApp(ghPagesLocation)).toBe(true);
+  expect(isRemoteHostedApp(new URL("https://ilyushinslava.github.io/detective-game/index.html"))).toBe(true);
+  expect(isRemoteHostedApp(new URL("https://localhost/"))).toBe(false);
+
+  expect(shouldCheckApkUpdate(ghPagesLocation)).toBe(false);
+  expect(shouldCheckApkUpdate(new URL("https://localhost/"))).toBe(true);
+  expect(
+    shouldCheckApkUpdate(new URL("https://ilyushinslava.github.io/detective-game/?forceApkUpdate=1"))
+  ).toBe(true);
+
+  vi.stubEnv("VITE_ENABLE_REMOTE_APK_UPDATER", "true");
+  expect(shouldCheckApkUpdate(ghPagesLocation)).toBe(true);
+  vi.unstubAllEnvs();
+
+  const fetchMock = vi.fn(async () => Response.json({ ...release, versionCode: 100, apkUrl: APK_URL }));
+  vi.stubGlobal("fetch", fetchMock);
+  const originalLocation = window.location;
+  Object.defineProperty(window, "location", {
+    configurable: true,
+    value: ghPagesLocation,
+  });
+  try {
+    expect(await checkUpdate(new AbortController().signal)).toBeNull();
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    Object.defineProperty(window, "location", {
+      configurable: true,
+      value: originalLocation,
+    });
+  }
 });

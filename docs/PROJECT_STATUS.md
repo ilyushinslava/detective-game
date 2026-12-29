@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-29**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Веб-обновления для «вечной» Android TV APK (`feat/android-cloud-web-update`)
+
+От `main` (`674e07d`). В `useAppUpdater.ts` отключена автопроверка скачивания APK при загрузке с `https://ilyushinslava.github.io/detective-game/` (оставлена для локальных сборок `dist-android` и под явным флагом `?forceApkUpdate=1` или `VITE_ENABLE_REMOTE_APK_UPDATER=true`); в `SettingsModal.tsx` ссылка на скачивание APK скрыта внутри удалённой Android-оболочки. В `AppGlobalOverlays.tsx` разрешено тихое автообновление Service Worker на стартовом экране `TV_HOME` (в простое без комнаты и модалок), в `PwaUpdateToast.tsx` добавлена проверка обновления SW по `Capacitor App appStateChange` без конфликтов с `useHardwareBackButton`. Файлы `android/` и `capacitor.config.ts` не затронуты.
+
+Vitest 36/36 (`useAppUpdater`, `PwaUpdateToast`, `useHardwareBackButton`, `SettingsModal`), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build` прошли. Открытых вопросов нет. Далее — публикация ветки и совместная проверка с новой Android TV оболочкой.
+
 ## Тесты ядра и сервера (`chore/tests-core-server-cleanup`)
 
 От `03b5fc1`. Убраны дубли, проверки ТВ-сессии и очистки комнат используют код приложения и сервера. Для «Директивы Ноль» проверены приватность 2–9 мест, отказ десятому игроку и повторное занятие места, отключения и возврат 5–9 агентов на границе таймера, соседство на 6×6 и 7×7. Продуктовый код не менялся.

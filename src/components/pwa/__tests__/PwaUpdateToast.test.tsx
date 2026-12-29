@@ -3,7 +3,9 @@
  */
 import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import { render, screen, fireEvent, cleanup, waitFor } from "@testing-library/react";
+import { Capacitor } from "@capacitor/core";
+import { App as CapApp } from "@capacitor/app";
 import { PwaUpdateToast } from "../PwaUpdateToast";
 import { shouldAutoUpdatePwa } from "../../app/AppGlobalOverlays";
 import { partyService } from "../../../utils/partyPeer";
@@ -15,6 +17,12 @@ const mockSetNeedRefresh = vi.fn((val) => {
   mockNeedRefreshState = val;
 });
 const mockUpdateServiceWorker = vi.fn().mockResolvedValue(undefined);
+
+vi.mock("@capacitor/app", () => ({
+  App: {
+    addListener: vi.fn(),
+  },
+}));
 
 vi.mock("virtual:pwa-register/react", () => ({
   useRegisterSW: (options?: { onRegistered?: (r: ServiceWorkerRegistration | undefined) => void }) => {
@@ -172,7 +180,59 @@ describe("PwaUpdateToast Component (Поток 2 — PWA-обновления)",
     expect(shouldAutoUpdatePwa({ ...idle, hasOpenModal: true })).toBe(false);
     expect(shouldAutoUpdatePwa({ ...idle, activeRoomCode: "12345" })).toBe(false);
     expect(shouldAutoUpdatePwa({ ...idle, tvPartyState: "CONTROLLER" })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, tvPartyState: "TV_LOBBY" })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...idle, tvPartyState: "TV_BOARD" })).toBe(false);
     expect(shouldAutoUpdatePwa({ ...idle, hasStartedEver: true })).toBe(false);
     expect(shouldAutoUpdatePwa({ ...idle, isLobbyOpen: false })).toBe(false);
+
+    // На стартовом экране Android TV (TV_HOME) тихое автообновление SW разрешено в простое
+    const tvHomeIdle = {
+      isLobbyOpen: false,
+      tvPartyState: "TV_HOME" as const,
+      hasStartedEver: false,
+      hasOpenModal: false,
+      activeRoomCode: "",
+    };
+    expect(shouldAutoUpdatePwa(tvHomeIdle)).toBe(true);
+    expect(shouldAutoUpdatePwa({ ...tvHomeIdle, hasOpenModal: true })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...tvHomeIdle, activeRoomCode: "54321" })).toBe(false);
+    expect(shouldAutoUpdatePwa({ ...tvHomeIdle, hasStartedEver: true })).toBe(false);
+  });
+
+  it("в нативном Capacitor проверяет обновление SW при возврате приложения в активное состояние (appStateChange)", async () => {
+    let appStateHandler: ((state: { isActive: boolean }) => void) | null = null;
+    const removeMock = vi.fn();
+    const isNativeSpy = vi.spyOn(Capacitor, "isNativePlatform").mockReturnValue(true);
+    const addListenerSpy = vi
+      .mocked(CapApp.addListener)
+      .mockImplementation(async (eventName: string, listener: any) => {
+        if (eventName === "appStateChange") {
+          appStateHandler = listener;
+        }
+        return { remove: removeMock } as any;
+      });
+
+    const updateSpy = vi.fn().mockResolvedValue(undefined);
+    const { unmount } = render(<PwaUpdateToast needRefreshOverride={false} />);
+
+    capturedOnRegistered?.({
+      update: updateSpy,
+    } as unknown as ServiceWorkerRegistration);
+    updateSpy.mockClear();
+
+    await waitFor(() => expect(appStateHandler).not.toBeNull());
+    expect(addListenerSpy).toHaveBeenCalledWith("appStateChange", expect.any(Function));
+
+    appStateHandler!({ isActive: false });
+    expect(updateSpy).not.toHaveBeenCalled();
+
+    appStateHandler!({ isActive: true });
+    expect(updateSpy).toHaveBeenCalledTimes(1);
+
+    unmount();
+    expect(removeMock).toHaveBeenCalledTimes(1);
+
+    addListenerSpy.mockReset();
+    isNativeSpy.mockRestore();
   });
 });

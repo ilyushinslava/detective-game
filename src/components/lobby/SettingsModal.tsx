@@ -7,7 +7,7 @@ import { Switch } from "../ui/Switch";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
-import { APK_URL } from "../../hooks/useAppUpdater";
+import { APK_URL, isRemoteHostedApp } from "../../hooks/useAppUpdater";
 import { useTranslation } from "../../i18n/context";
 import { useAuthSafe, clearLocalAppData } from "../../contexts/AuthContext";
 import { LoginModal } from "./LoginModal";
@@ -282,9 +282,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
             <div className="text-center pt-1">
               <span className="text-[11px] font-mono text-zinc-400 tracking-wider">
                 v{versionLabel}
-                <a className="ml-3 text-blue-400 underline focus:ring-2" href={APK_URL}>
-                  {lang === "ru" ? "Скачать APK для Android TV" : "Download Android TV APK"}
-                </a>
+                {!(Capacitor.isNativePlatform() && Capacitor.getPlatform() === "android" && isRemoteHostedApp()) && (
+                  <a className="ml-3 text-blue-400 underline focus:ring-2" href={APK_URL}>
+                    {lang === "ru" ? "Скачать APK для Android TV" : "Download Android TV APK"}
+                  </a>
+                )}
               </span>
             </div>
           </div>

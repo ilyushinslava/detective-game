@@ -108,9 +108,11 @@ export function shouldAutoUpdatePwa(params: {
   hasOpenModal: boolean;
   activeRoomCode: string;
 }): boolean {
+  const isIdleHomeScreen =
+    params.tvPartyState === "TV_HOME" ||
+    (params.isLobbyOpen && params.tvPartyState === "NONE");
   return (
-    params.isLobbyOpen &&
-    params.tvPartyState === "NONE" &&
+    isIdleHomeScreen &&
     !params.hasStartedEver &&
     !params.hasOpenModal &&
     !params.activeRoomCode

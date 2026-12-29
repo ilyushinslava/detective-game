@@ -1,4 +1,6 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
+import { Capacitor } from "@capacitor/core";
+import { App as CapApp } from "@capacitor/app";
 import { motion, AnimatePresence } from "framer-motion";
 import { useRegisterSW } from "virtual:pwa-register/react";
 import { partyService } from "../../utils/partyPeer";
@@ -55,20 +57,55 @@ export const PwaUpdateToast: React.FC<PwaUpdateToastProps> = ({
     }
   }, [swUpdateServiceWorker, updateServiceWorkerOverride]);
 
-  // Проверяем свежую сборку при возврате во вкладку.
+  // Проверяем свежую сборку при возврате во вкладку или из фона в Capacitor.
   // SKIP_WAITING не отправляем в beforeunload, чтобы закрытие соседней вкладки не ломало lazy-чанки активной партии.
   useEffect(() => {
     if (typeof window === "undefined" || typeof document === "undefined") return;
 
+    const triggerUpdateCheck = () => {
+      registrationRef.current?.update().catch(() => {});
+    };
+
     const handleVisibilityChange = () => {
       if (document.visibilityState === "visible") {
-        registrationRef.current?.update().catch(() => {});
+        triggerUpdateCheck();
       }
     };
 
     document.addEventListener("visibilitychange", handleVisibilityChange);
+
+    let isMounted = true;
+    let appStateHandle: { remove?: () => Promise<void> | void } | null = null;
+    if (Capacitor.isNativePlatform()) {
+      try {
+        Promise.resolve(
+          CapApp.addListener("appStateChange", ({ isActive }) => {
+            if (isActive) {
+              triggerUpdateCheck();
+            }
+          })
+        )
+          .then((handle) => {
+            if (isMounted) {
+              appStateHandle = handle;
+            } else {
+              void handle?.remove?.();
+            }
+          })
+          .catch(() => {});
+      } catch {
+        // Окружение без Capacitor App плагина
+      }
+    }
+
     return () => {
+      isMounted = false;
       document.removeEventListener("visibilitychange", handleVisibilityChange);
+      try {
+        void appStateHandle?.remove?.();
+      } catch {
+        // Защитный fallback
+      }
     };
   }, []);
 

@@ -4,6 +4,43 @@ import { App } from "@capacitor/app";
 
 export const APK_URL = "https://ilyushinslava.github.io/detective-game/downloads/prime-suspect-tv.apk";
 const versionUrl = new URL("version.json", APK_URL).href;
+const REMOTE_APP_ORIGIN = new URL(APK_URL).origin;
+const REMOTE_APP_PATH_PREFIX = "/detective-game";
+
+export function isRemoteHostedApp(
+  locationObj: Pick<Location, "origin" | "pathname"> | null | undefined =
+    typeof window !== "undefined" ? window.location : null
+): boolean {
+  if (!locationObj) return false;
+  return (
+    locationObj.origin === REMOTE_APP_ORIGIN &&
+    (locationObj.pathname === REMOTE_APP_PATH_PREFIX ||
+      locationObj.pathname.startsWith(`${REMOTE_APP_PATH_PREFIX}/`))
+  );
+}
+
+function isRemoteApkUpdaterForced(
+  locationObj: Pick<Location, "search"> | null | undefined =
+    typeof window !== "undefined" ? window.location : null
+): boolean {
+  if (import.meta.env.VITE_ENABLE_REMOTE_APK_UPDATER === "true") return true;
+  if (!locationObj?.search) return false;
+  try {
+    return new URLSearchParams(locationObj.search).get("forceApkUpdate") === "1";
+  } catch {
+    return false;
+  }
+}
+
+export function shouldCheckApkUpdate(
+  locationObj: Pick<Location, "origin" | "pathname" | "search"> | null | undefined =
+    typeof window !== "undefined" ? window.location : null
+): boolean {
+  if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return false;
+  if (isRemoteHostedApp(locationObj) && !isRemoteApkUpdaterForced(locationObj)) return false;
+  return true;
+}
+
 type Release = {
   versionCode: number;
   versionName: string;
@@ -18,7 +55,7 @@ const installer = registerPlugin<{
 
 export async function checkUpdate(signal: AbortSignal): Promise<Release | null> {
   try {
-    if (!Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return null;
+    if (!shouldCheckApkUpdate()) return null;
     const current = Number((await App.getInfo()).build);
     if (!Number.isSafeInteger(current) || current <= 0 || signal.aborted) return null;
     const response = await fetch(versionUrl, { cache: "no-store", signal });

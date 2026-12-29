@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-29**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Брендинг Android TV (`feat/android-tv-branding`)
+
+Ветка от `main` (`9b36a8b`) со влитой `feat/android-tv-cloud-shell` (`f8e5a89`). Заменён дефолтный синий крест Capacitor на квадратную/круглую/адаптивную иконку игры из `public/apple-touch-icon.png` (все `mipmap-*` и тёмный фон `#09090B` в `values/ic_launcher_background.xml` и `drawable/ic_launcher_background.xml`). Создан Neo-Noir баннер `tv_banner.png` (`drawable-xhdpi` 640×360 и `drawable` 320×180) с названием **UNDER INQUIRY**, логотипом и рубиновым акцентом. В `AndroidManifest.xml` на `<application>` и `<activity>` явно указаны `android:banner="@drawable/tv_banner"` и `android:label="@string/app_name"` (`Under Inquiry`). Выполнены `npm run android:sync` и `./gradlew assembleDebug`, проверен `aapt2 dump badging`. Публикации не было.
+
 ## Облачная оболочка Android TV (`feat/android-tv-cloud-shell`)
 
 От `674e07d`. Capacitor открывает GitHub Pages с параметром `clientType=TV_DISPLAY`. В APK остаётся локальная страница повтора, экран удерживает `FLAG_KEEP_SCREEN_ON`. Синхронизация и `assembleDebug` прошли. Проверены содержимое APK, фокус, Enter и клик в Chromium с имитацией Pages. Далее проверить на ТВ запуск без сети, повтор после подключения, Back и удержание экрана. Публикации не было.

@@ -113,7 +113,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("открывает окно настроек при клике по иконке настроек в шапке", () => {
     render(<MainMenu {...defaultProps} />);
-    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    const settingsBtn = screen.getAllByRole("button", { name: "Настройки" })[0];
     
 
     fireEvent.click(settingsBtn);
@@ -123,7 +123,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("переключает только эффекты без запуска фоновой музыки", () => {
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     expect(screen.queryByText("AMBIENT")).toBeNull();
     fireEvent.click(screen.getAllByRole("switch")[0]);
     expect(mockToggleSfx).toHaveBeenCalledOnce();
@@ -132,14 +132,14 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("переключает тактильную отдачу (Haptics)", () => {
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     fireEvent.click(screen.getAllByRole("switch")[1]);
     expect(mockSetHapticsEnabled).toHaveBeenCalled();
   });
 
   it("закрывает окно настроек по кнопке закрытия", async () => {
     render(<MainMenu {...defaultProps} />);
-    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    const settingsBtn = screen.getAllByRole("button", { name: "Настройки" })[0];
     fireEvent.click(settingsBtn);
     
     expect(screen.getByText("SETTINGS")).toBeDefined();
@@ -154,7 +154,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("отображает блок с версией и кнопками 'Отзыв' и 'Инфо'", () => {
     render(<MainMenu {...defaultProps} />);
-    const settingsBtn = screen.getByRole("button", { name: "Настройки" });
+    const settingsBtn = screen.getAllByRole("button", { name: "Настройки" })[0];
     fireEvent.click(settingsBtn);
 
     expect(screen.getByText("Отзыв")).toBeDefined();
@@ -169,7 +169,7 @@ describe("SettingsModal (MainMenu)", () => {
   it("сбрасывает локальные данные при двухшаговом подтверждении", async () => {
     localStorage.setItem("noir_recovery_key", "TEST-KEY");
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
 
     fireEvent.click(screen.getByRole("button", { name: "Сбросить" }));
     expect(screen.getByText("Очистить данные на устройстве?")).toBeDefined();
@@ -182,7 +182,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("открывает FeedbackModal поверх SettingsModal через portal и закрывает по Escape только FeedbackModal", async () => {
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
     const settingsOverlay = settingsDialog.parentElement as HTMLElement;
     expect(settingsOverlay.className).toContain("z-popover");
@@ -204,7 +204,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("открывает LegalModal поверх SettingsModal через portal с z-index выше z-popover и закрывает по Escape только LegalModal", async () => {
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
 
     fireEvent.click(screen.getByText("Инфо"));
@@ -224,7 +224,7 @@ describe("SettingsModal (MainMenu)", () => {
 
   it("открывает AuthModal поверх SettingsModal через portal и закрывает по Escape только AuthModal", async () => {
     render(<MainMenu {...defaultProps} />);
-    fireEvent.click(screen.getByRole("button", { name: "Настройки" }));
+    fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     const settingsDialog = screen.getByText("SETTINGS").closest('[role="dialog"]') as HTMLElement;
 
     fireEvent.click(within(settingsDialog).getByRole("button", { name: "Войти" }));

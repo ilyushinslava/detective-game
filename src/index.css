@@ -127,6 +127,8 @@ a,
 .neo-control,
 .neo-card-interactive,
 .neo-dossier-folder {
+  --neo-folder-frame: "";
+  --neo-row-accent: none;
   touch-action: manipulation;
   -webkit-tap-highlight-color: transparent;
 }
@@ -1291,7 +1293,7 @@ html:has(.tv-root) {
 }
 
 .neo-dossier-folder::after {
-  content: "";
+  content: var(--neo-folder-frame);
   position: absolute;
   inset: 4px;
   border: 1px solid var(--neo-folder-inner, rgba(255, 255, 255, 0.08));
@@ -1301,12 +1303,14 @@ html:has(.tv-root) {
 }
 
 .neo-dossier-folder--law {
+  --neo-row-accent: 2px solid rgb(var(--neo-law));
   --neo-folder-border: rgba(37, 99, 235, 0.48);
   --neo-folder-inner: rgba(191, 219, 254, 0.14);
   --neo-folder-spine: var(--neo-clearance-law-spine);
 }
 
 .neo-dossier-folder--threat {
+  --neo-row-accent: 2px solid rgb(var(--neo-threat));
   --neo-folder-border: rgba(225, 29, 72, 0.52);
   --neo-folder-inner: rgba(253, 164, 175, 0.15);
   --neo-folder-spine: var(--neo-clearance-threat-spine);
@@ -1400,29 +1404,57 @@ html:has(.tv-root) {
   pointer-events: none;
 }
 
-.neo-modal-dossier {
-  position: relative;
-  background: var(--neo-clue-fill);
-  border: 1px solid var(--neo-modal-border, rgba(37, 99, 235, 0.45));
-  border-radius: var(--neo-radius-panel);
-  overflow: hidden;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.16), 0 24px 56px rgba(0, 0, 0, 0.86);
+@layer components {
+  .neo-modal-backdrop {
+    background-color: var(--neo-modal-backdrop);
+  }
 }
 
-.neo-modal-dossier::after {
-  content: "";
-  position: absolute;
-  inset: 4px;
-  border: 1px solid var(--neo-modal-inner, rgba(255, 255, 255, 0.08));
-  border-radius: calc(var(--neo-radius-panel) - 4px);
-  pointer-events: none;
-  z-index: 1;
+.neo-modal-dossier {
+  position: relative;
+  background: var(--neo-modal-fill);
+  border: 1px solid var(--neo-modal-border);
+  border-radius: var(--neo-modal-radius);
+  overflow: hidden;
+  box-shadow: var(--neo-modal-shadow);
+  --neo-clue-perforation: var(--neo-modal-divider);
 }
 
 .neo-modal-dossier--danger {
-  --neo-modal-border: rgba(225, 29, 72, 0.58);
-  --neo-modal-inner: rgba(253, 164, 175, 0.14);
+  --neo-modal-border: var(--neo-modal-danger-border);
   --neo-vf-color: var(--neo-viewfinder-threat);
+}
+
+.neo-card-flat,
+.neo-card-row,
+.neo-dossier-folder {
+  --neo-row-divider: none;
+}
+
+.neo-card-row + .neo-card-row,
+.neo-modal-dossier .neo-dossier-folder + .neo-dossier-folder {
+  --neo-row-divider: 1px solid var(--neo-modal-divider);
+}
+
+/* Выбранные элементы, предупреждения и карточки с корешком сохраняют оформление. */
+.neo-card-flat,
+.neo-card-row,
+.neo-modal-dossier .neo-dossier-folder:not(:where(
+  [aria-pressed="true"], [aria-selected="true"], [role="alert"],
+  :has(> .neo-dossier-folder-spine)
+)) {
+  --neo-folder-frame: none;
+  background: transparent;
+  border: 0;
+  border-top: var(--neo-row-divider, none);
+  border-inline-start: var(--neo-row-accent, none);
+  border-radius: 0;
+  box-shadow: none;
+}
+
+.neo-modal-dossier button.neo-dossier-folder:focus-visible {
+  outline: 2px solid var(--neo-control-focus);
+  outline-offset: -2px;
 }
 
 .neo-modal-spine {

@@ -50,6 +50,10 @@
   --neo-font-caption-size: 0.75rem;
   --neo-font-micro-size: 0.6875rem;
   --neo-text-primary: #f4f4f5;
+  --neo-text-muted: #a1a1aa;
+  --neo-archive-law: #60a5fa;
+  --neo-archive-threat: #fb7185;
+  --neo-switch-thumb-off: var(--neo-text-muted);
   --neo-text-white: #ffffff;
   --neo-coin-fill: #eab308;
   --neo-coin-stroke: #fef08a;
@@ -160,6 +164,13 @@
   --neo-clearance-fill: linear-gradient(180deg, #171c26 0%, #0e1117 65%, #07080b 100%);
   --neo-clearance-law-spine: linear-gradient(180deg, #2563eb 0%, #172554 100%);
   --neo-clearance-threat-spine: linear-gradient(180deg, #e11d48 0%, #4c0519 100%);
+  --neo-modal-fill: var(--neo-clue-fill);
+  --neo-modal-border: rgb(var(--neo-law) / 45%);
+  --neo-modal-danger-border: rgb(var(--neo-threat) / 58%);
+  --neo-modal-shadow: inset 0 1px 0 rgb(var(--neo-glass) / 16%), 0 24px 56px rgb(var(--neo-scrim) / 86%);
+  --neo-modal-radius: var(--neo-radius-panel);
+  --neo-modal-divider: var(--neo-border-subtle);
+  --neo-modal-backdrop: rgb(var(--neo-scrim) / 90%);
   --neo-modal-law-spine: linear-gradient(90deg, rgb(var(--neo-law)) 0%, rgb(var(--neo-law-deep)) 100%);
   --neo-modal-threat-spine: linear-gradient(90deg, rgb(var(--neo-threat)) 0%, rgb(var(--neo-alert)) 100%);
   --neo-viewfinder-law: #2563eb;
@@ -182,6 +193,10 @@
   --neo-tv-panel-depth: inset 0 1px 0 rgba(255, 255, 255, 0.1);
   --neo-card-depth: none;
   --neo-tv-atmosphere: linear-gradient(180deg, #14080e 0%, #0a0c11 45%, #07080b 100%);
+}
+
+@media (min-width: 640px) {
+  :root { --neo-modal-backdrop: rgb(var(--neo-scrim) / 80%); }
 }
 
 /* Облегчённый рендеринг для мобильных экранов и iOS WebKit: плотные поверхности без backdrop-filter и тяжёлых теней */

@@ -67,103 +67,49 @@ export const ArchiveState: React.FC<ArchiveStateProps> = ({
 
   const iconColorClass =
     resolvedTone === 'threat'
-      ? 'text-rose-400'
+      ? 'text-[color:var(--neo-archive-threat)]'
       : resolvedTone === 'law'
-        ? 'text-blue-400'
-        : 'text-zinc-400';
+        ? 'text-[color:var(--neo-archive-law)]'
+        : 'text-[color:var(--neo-text-muted)]';
 
-  const renderedGlyph =
-    variant === 'loading' ? (
-      <span
-        aria-hidden="true"
-        className={`${
-          compact ? 'w-4 h-4' : 'w-6 h-6'
-        } rounded-full border-2 border-white/15 border-t-blue-500 animate-spin shrink-0`}
-      />
-    ) : (
-      icon ??
-      (variant === 'error' ? (
-        <DefaultErrorIcon className={`${compact ? 'w-4 h-4' : 'w-6 h-6'} ${iconColorClass}`} />
-      ) : (
-        <DefaultEmptyIcon className={`${compact ? 'w-4 h-4' : 'w-6 h-6'} ${iconColorClass}`} />
-      ))
-    );
-
-  if (compact) {
-    const borderToneClass =
-      resolvedTone === 'threat'
-        ? 'border-rose-500/25'
-        : resolvedTone === 'law'
-          ? 'border-blue-500/25'
-          : 'border-white/12';
-
-    return (
-      <div
-        role={role}
-        aria-live={ariaLive}
-        className={`rounded-neo-card border border-dashed ${borderToneClass} bg-background-main/60 px-4 py-5 flex flex-col items-center justify-center text-center gap-1.5 ${className}`}
-      >
-        <div
-          className="w-9 h-9 rounded-neo-card-compact bg-background-surface/90 border border-white/10 flex items-center justify-center shrink-0"
-          aria-hidden="true"
-        >
-          {renderedGlyph}
-        </div>
-        <span className="text-xs font-display font-bold uppercase tracking-wider text-zinc-200 leading-snug">
-          {title}
-        </span>
-        {description && (
-          <p className="text-[11px] font-sans text-zinc-400 max-w-xs mx-auto leading-relaxed">
-            {description}
-          </p>
-        )}
-        {action && <div className="mt-2">{action}</div>}
-      </div>
-    );
-  }
-
-  const folderModifier =
-    resolvedTone === 'threat'
-      ? 'neo-dossier-folder--threat'
-      : resolvedTone === 'law'
-        ? 'neo-dossier-folder--law'
-        : '';
+  const iconSize = compact ? 'w-4 h-4' : 'w-6 h-6';
+  const renderedGlyph = variant === 'loading' ? (
+    <span className={`${iconSize} rounded-full border-2 border-border-medium border-t-current animate-spin shrink-0`} />
+  ) : (
+    icon ?? (variant === 'error'
+      ? <DefaultErrorIcon className={iconSize} />
+      : <DefaultEmptyIcon className={iconSize} />)
+  );
 
   return (
     <div
-      className={`neo-dossier-folder ${folderModifier} flex-col !items-center justify-center py-10 [@media(min-height:621px)_and_(max-height:700px)]:py-4 h-compact:py-2.5 px-6 text-center max-w-lg mx-auto w-full ${className}`}
+      role={role}
+      aria-live={ariaLive}
+      className={`flex flex-col items-center justify-center text-center ${
+        compact
+          ? 'px-4 py-5 gap-1.5'
+          : 'py-10 [@media(min-height:621px)_and_(max-height:700px)]:py-4 h-compact:py-2.5 px-6 max-w-lg mx-auto w-full'
+      } ${className}`}
     >
-      <div className="neo-modal-spine" aria-hidden="true" />
-
       <div
-        className={`relative mb-4 h-compact:mb-2 flex items-center justify-center ${
-          hideIconOnShortViewport ? '[@media(max-height:700px)]:hidden' : ''
-        }`}
+        aria-hidden="true"
+        className={`flex items-center justify-center shrink-0 ${iconColorClass} ${
+          compact ? 'size-9' : 'size-16 sm:size-20 h-compact:size-12 mb-4 h-compact:mb-2'
+        } ${!compact && hideIconOnShortViewport ? '[@media(max-height:700px)]:hidden' : ''}`}
       >
-        <div className="size-16 sm:size-20 h-compact:size-12 rounded-neo-panel border border-white/10 bg-background-main/90 p-3 flex items-center justify-center relative shadow-[inset_0_2px_16px_rgba(0,0,0,0.85)]">
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-tr" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-bl" />
-          <span aria-hidden="true" className="neo-vf-corner neo-vf-br" />
-          {renderedGlyph}
-        </div>
+        {renderedGlyph}
       </div>
-
-      <span
-        role={role}
-        aria-live={ariaLive}
-        className="text-xs sm:text-sm font-display font-bold tracking-widest text-zinc-200 uppercase mb-1.5 leading-snug"
-      >
+      <span className={`text-xs font-display font-bold uppercase text-[color:var(--neo-text-primary)] ${
+        compact ? 'tracking-wider leading-snug' : 'sm:text-sm tracking-widest mb-1.5 leading-snug'
+      }`}>
         {title}
       </span>
-
       {description && (
-        <p className="text-[11px] sm:text-xs text-zinc-400 max-w-xs mx-auto leading-relaxed font-sans">
+        <p className={`text-[11px] text-[color:var(--neo-text-muted)] max-w-xs mx-auto leading-relaxed font-sans ${compact ? '' : 'sm:text-xs'}`}>
           {description}
         </p>
       )}
-
-      {action && <div className="mt-5 [@media(max-height:700px)]:mt-2.5 flex flex-col items-center gap-2.5">{action}</div>}
+      {action && <div className={compact ? 'mt-2' : 'mt-5 [@media(max-height:700px)]:mt-2.5 flex flex-col items-center gap-2.5'}>{action}</div>}
     </div>
   );
 };

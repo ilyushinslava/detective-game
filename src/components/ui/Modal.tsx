@@ -336,7 +336,7 @@ export const Modal: React.FC<ModalProps> = ({
             isSheet
               ? 'items-end sm:items-center justify-center p-0 pt-[max(0.75rem,env(safe-area-inset-top))] sm:p-4'
               : 'items-center justify-center p-3 sm:p-4 pt-[max(0.75rem,env(safe-area-inset-top))] pb-[max(0.75rem,env(safe-area-inset-bottom))]'
-          } bg-neo-scrim/90 sm:bg-neo-scrim/80 sm:backdrop-blur-sm select-none ${
+          } neo-modal-backdrop sm:backdrop-blur-sm select-none ${
             scrollable ? 'touch-pan-y overscroll-contain' : 'modal-backdrop touch-none'
           } ${overlayClassName}`}
           onClick={closeOnBackdrop ? onClose : undefined}
@@ -370,11 +370,11 @@ export const Modal: React.FC<ModalProps> = ({
                   : { opacity: 0, scale: 0.96, y: 8 }
             }
             transition={modalTransition}
-            className={`w-full ${resolvedMaxWidth} neo-card neo-modal-dossier will-change-[transform,opacity] ${
+            className={`w-full ${resolvedMaxWidth} neo-modal-dossier will-change-[transform,opacity] ${
               isDanger ? 'neo-modal-dossier--danger' : ''
             } ${
               isSheet ? 'rounded-t-neo-panel-large sm:rounded-neo-panel pb-[max(1.25rem,env(safe-area-inset-bottom))]' : 'rounded-neo-panel'
-            } p-neo-panel shadow-2xl flex flex-col text-center relative touch-pan-y overscroll-contain max-h-[calc(100dvh-1.5rem)] overflow-hidden ${className}`}
+            } p-neo-panel flex flex-col text-center relative touch-pan-y overscroll-contain max-h-[calc(100dvh-1.5rem)] overflow-hidden ${className}`}
             onClick={(e) => e.stopPropagation()}
             onTouchStart={(e) => e.stopPropagation()}
             onTouchMove={(e) => e.stopPropagation()}
@@ -386,7 +386,7 @@ export const Modal: React.FC<ModalProps> = ({
             {title && (
               <div
                 id={titleId}
-                className={`relative z-10 shrink-0 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-dashed border-white/15 ${
+                className={`relative z-10 shrink-0 font-display text-xl font-black uppercase tracking-wider text-zinc-100 pb-3 mb-4 border-b border-[color:var(--neo-modal-divider)] ${
                   showCloseButton && onClose ? 'px-10' : ''
                 }`}
               >

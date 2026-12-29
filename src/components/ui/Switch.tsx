@@ -38,7 +38,7 @@ export const Switch: React.FC<SwitchProps> = ({
       <span
         style={{
           transform: checked ? "translate3d(24px, 0, 0)" : "translate3d(0, 0, 0)",
-          backgroundColor: checked ? "var(--neo-text-white)" : "rgb(161 161 170)",
+          backgroundColor: checked ? "var(--neo-text-white)" : "var(--neo-switch-thumb-off)",
         }}
         className="w-4 h-4 rounded-full shadow-md transition-transform duration-200 ease-[var(--neo-screen-ease)]"
       />

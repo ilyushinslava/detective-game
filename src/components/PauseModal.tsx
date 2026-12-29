@@ -12,9 +12,11 @@ export interface PauseModalProps {
   onLeaveGame: () => void;
   onOpenDevPanel?: () => void;
   isSfxEnabled?: boolean;
+  isMusicEnabled?: boolean;
   isAmbientEnabled?: boolean;
   isHapticsEnabled?: boolean;
   onToggleSfx?: () => void;
+  onToggleMusic?: () => void;
   onToggleAmbient?: () => void;
   onToggleHaptics?: () => void;
 }
@@ -28,8 +30,10 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onLeaveGame,
   onOpenDevPanel,
   isSfxEnabled = true,
+  isMusicEnabled = true,
   isHapticsEnabled = true,
   onToggleSfx,
+  onToggleMusic,
   onToggleHaptics,
 }) => {
   const { t: { gameplay: g } } = useTranslation();
@@ -99,7 +103,7 @@ export const PauseModal: React.FC<PauseModalProps> = ({
           {g.leaveGame}
         </Button>
 
-        {(onToggleSfx || onToggleHaptics) && (
+        {(onToggleSfx || onToggleMusic || onToggleHaptics) && (
           <div className="neo-dossier-perforation shrink-0 w-full pt-3 mt-1 flex flex-col gap-2.5">
             <span className="text-[11px] font-black text-zinc-400 uppercase tracking-widest text-center">
               {g.connectionSettings}
@@ -134,6 +138,43 @@ export const PauseModal: React.FC<PauseModalProps> = ({
                       <span
                         className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
                           isSfxEnabled
+                            ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
+                            : "translate-x-0 bg-zinc-500"
+                        }`}
+                      />
+                    </span>
+                  </button>
+                </div>
+              )}
+
+              {onToggleMusic && (
+                <div className="neo-dossier-folder shrink-0 items-center justify-between px-3 py-2.5 gap-3">
+                  <div className="flex flex-col text-left min-w-0">
+                    <span className="text-[11px] font-black text-zinc-200 uppercase tracking-widest">
+                      {g.music}
+                    </span>
+                    <span className="text-[11px] text-zinc-400 font-mono mt-0.5">
+                      {g.backgroundMusic}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    role="switch"
+                    aria-checked={isMusicEnabled}
+                    aria-label={g.music}
+                    onClick={onToggleMusic}
+                    className="min-w-[48px] min-h-[44px] shrink-0 flex items-center justify-center cursor-pointer touch-manipulation"
+                  >
+                    <span
+                      className={`w-12 h-6 rounded-full px-1 flex items-center transition-colors duration-200 ${
+                        isMusicEnabled
+                          ? "bg-blue-600 border border-blue-400/60 shadow-[0_0_12px_rgba(37,99,235,0.4)]"
+                          : "bg-background-main/90 border border-white/15"
+                      }`}
+                    >
+                      <span
+                        className={`w-4 h-4 rounded-full shadow-md transition-transform duration-200 ${
+                          isMusicEnabled
                             ? "translate-x-6 bg-white shadow-[0_0_6px_rgba(255,255,255,0.8)]"
                             : "translate-x-0 bg-zinc-500"
                         }`}

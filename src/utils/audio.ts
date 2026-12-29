@@ -1,5 +1,6 @@
 // src/utils/audio.ts
 import { safeLocalStorage } from './storage';
+import { musicManager } from './musicManager';
 
 type SoundType =
   | 'splash'
@@ -146,6 +147,7 @@ class SoundController {
   }
 
   public unlockAudioContext(): void {
+    musicManager.notifyUserGesture();
     this.initAudioContext();
     if (!this.ctx || this.resumePending) return;
     if (this.ctx.state === 'running') {
@@ -215,11 +217,16 @@ class SoundController {
   private startSource(
     ctx: AudioContext, source: AudioScheduledSourceNode, jingle: boolean, gain?: GainNode,
   ): void {
+    const stingerToken = jingle ? musicManager.beginStinger() : null;
+    let released = false;
     const release = () => {
+      if (released) return;
+      released = true;
       this.active.delete(stop);
       source.onended = null;
       source.disconnect();
       gain?.disconnect();
+      if (stingerToken) musicManager.endStinger(stingerToken);
     };
     const stop = () => {
       try { source.stop(); } catch {} finally { release(); }
@@ -344,9 +351,14 @@ class SoundController {
   private playHtml(path: string, volume: number, jingle: boolean): void {
     if (typeof Audio === 'undefined') return;
     const audio = new Audio(path);
+    const stingerToken = jingle ? musicManager.beginStinger() : null;
+    let released = false;
     const release = () => {
+      if (released) return;
+      released = true;
       this.active.delete(stop);
       audio.onended = audio.onerror = null;
+      if (stingerToken) musicManager.endStinger(stingerToken);
     };
     const stop = () => {
       release();

@@ -1,3 +1,5 @@
+import fs from "node:fs";
+import path from "node:path";
 import { BRAND } from "./src/config/brand";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
@@ -58,9 +60,22 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
   };
 }
 
+export function scanPublicAudioFiles(publicAudioDir = path.resolve(process.cwd(), "public/audio")): string[] {
+  try {
+    if (!fs.existsSync(publicAudioDir)) return [];
+    return fs
+      .readdirSync(publicAudioDir)
+      .filter((name) => /\.(?:mp3|ogg)$/i.test(name))
+      .sort();
+  } catch {
+    return [];
+  }
+}
+
 export default defineConfig(({ mode }) => {
   const env = loadEnv(mode, process.cwd(), "");
   const basePath = resolveBasePath(process.env.VITE_BASE_PATH || env.VITE_BASE_PATH);
+  const availableAudioFiles = scanPublicAudioFiles();
 
   return {
   plugins: [
@@ -110,7 +125,7 @@ export default defineConfig(({ mode }) => {
             handler: "NetworkOnly",
           },
           {
-            urlPattern: /\.mp3(?:\?.*)?$/i,
+            urlPattern: /\.(?:mp3|ogg)(?:\?.*)?$/i,
             handler: "StaleWhileRevalidate",
             options: {
               cacheName: "audio-sfx-cache",
@@ -132,6 +147,7 @@ export default defineConfig(({ mode }) => {
     __BUILD_TIMESTAMP__: JSON.stringify(
       new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })
     ),
+    __AVAILABLE_AUDIO_FILES__: JSON.stringify(availableAudioFiles),
   },
   build: {
     modulePreload: {

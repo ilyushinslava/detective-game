@@ -3,10 +3,12 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup, waitFor, within } from "@testing-library/react";
 import { MainMenu } from "../MainMenu";
 
-const { mockToggleSfx, mockToggleAmbient, mockSetHapticsEnabled } = vi.hoisted(() => ({
+const { mockToggleSfx, mockToggleAmbient, mockSetHapticsEnabled, mockToggleMusic, mockSetMusicVolume } = vi.hoisted(() => ({
   mockToggleSfx: vi.fn(() => false),
   mockToggleAmbient: vi.fn(() => true),
   mockSetHapticsEnabled: vi.fn(),
+  mockToggleMusic: vi.fn(() => false),
+  mockSetMusicVolume: vi.fn((v: number) => v),
 }));
 
 vi.mock("../../utils/audio", () => ({
@@ -16,6 +18,16 @@ vi.mock("../../utils/audio", () => ({
     toggleSfx: mockToggleSfx,
     toggleAmbient: mockToggleAmbient,
     play: vi.fn(),
+  },
+}));
+
+vi.mock("../../utils/musicManager", () => ({
+  musicManager: {
+    getEnabled: vi.fn(() => true),
+    getVolume: vi.fn(() => 0.35),
+    toggle: mockToggleMusic,
+    setVolume: mockSetMusicVolume,
+    subscribe: vi.fn(() => () => {}),
   },
 }));
 
@@ -121,19 +133,31 @@ describe("SettingsModal (MainMenu)", () => {
     expect(screen.getByText("SETTINGS")).toBeDefined();
   });
 
-  it("переключает только эффекты без запуска фоновой музыки", () => {
+  it("переключает эффекты и фоновую музыку независимо, а также меняет громкость музыки", () => {
     render(<MainMenu {...defaultProps} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
     expect(screen.queryByText("AMBIENT")).toBeNull();
-    fireEvent.click(screen.getAllByRole("switch")[0]);
+
+    const sfxSwitch = screen.getByRole("switch", { name: "SFX" });
+    const musicSwitch = screen.getByRole("switch", { name: "Фоновая музыка" });
+    const volumeSlider = screen.getByRole("slider", { name: "Громкость музыки" });
+
+    fireEvent.click(sfxSwitch);
     expect(mockToggleSfx).toHaveBeenCalledOnce();
+    expect(mockToggleMusic).not.toHaveBeenCalled();
     expect(mockToggleAmbient).not.toHaveBeenCalled();
+
+    fireEvent.click(musicSwitch);
+    expect(mockToggleMusic).toHaveBeenCalledOnce();
+
+    fireEvent.change(volumeSlider, { target: { value: "60" } });
+    expect(mockSetMusicVolume).toHaveBeenCalledWith(0.6);
   });
 
   it("переключает тактильную отдачу (Haptics)", () => {
     render(<MainMenu {...defaultProps} />);
     fireEvent.click(screen.getAllByRole("button", { name: "Настройки" })[0]);
-    fireEvent.click(screen.getAllByRole("switch")[1]);
+    fireEvent.click(screen.getByRole("switch", { name: "HAPTICS" }));
     expect(mockSetHapticsEnabled).toHaveBeenCalled();
   });
 

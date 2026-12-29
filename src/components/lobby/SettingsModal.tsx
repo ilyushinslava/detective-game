@@ -5,6 +5,7 @@ import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { Switch } from "../ui/Switch";
 import { soundManager } from "../../utils/audio";
+import { musicManager } from "../../utils/musicManager";
 import { triggerHaptic, setHapticsEnabled } from "../../utils/haptics";
 import { safeLocalStorage } from "../../utils/storage";
 import { APK_URL, isRemoteHostedApp } from "../../hooks/useAppUpdater";
@@ -32,9 +33,20 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [resetState, setResetState] = useState<"idle" | "busy" | "done" | "failed">("idle");
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
+  const [isMusicEnabled, setIsMusicEnabled] = useState(musicManager.getEnabled());
+  const [musicVolume, setMusicVolume] = useState(musicManager.getVolume());
   const [isHapticsEnabled, setIsHapticsEnabled] = useState(() => {
     return safeLocalStorage.getItem("crime_city_haptics") !== "false";
   });
+
+  useEffect(() => {
+    const sync = () => {
+      setIsMusicEnabled(musicManager.getEnabled());
+      setMusicVolume(musicManager.getVolume());
+    };
+    sync();
+    return musicManager.subscribe(sync);
+  }, [isOpen]);
   const [versionLabel, setVersionLabel] = useState<string>(GAME_CONFIG.VERSION);
 
   useEffect(() => {
@@ -91,6 +103,52 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                   setIsSfxEnabled(enabled);
                 }}
               />
+            </div>
+
+            {/* Фоновая музыка + громкость */}
+            <div className="flex flex-col px-3.5 py-3 gap-2.5 text-left">
+              <div className="flex items-center justify-between gap-3">
+                <div className="flex flex-col items-start text-left min-w-0">
+                  <span className="text-xs font-bold text-zinc-100 uppercase tracking-wider">{t.settings.music}</span>
+                  <span className="text-[11px] text-zinc-400 mt-0.5 leading-snug">{t.settings.musicDesc}</span>
+                </div>
+                <Switch
+                  checked={isMusicEnabled}
+                  ariaLabel={t.settings.music}
+                  onChange={() => {
+                    triggerHaptic("selection");
+                    const enabled = musicManager.toggle();
+                    setIsMusicEnabled(enabled);
+                  }}
+                />
+              </div>
+              <div className={`flex items-center gap-3 transition-opacity ${isMusicEnabled ? "opacity-100" : "opacity-45"}`}>
+                <label
+                  htmlFor="settings-music-volume"
+                  className="text-[11px] text-zinc-400 shrink-0"
+                >
+                  {t.settings.musicVolume}
+                </label>
+                <input
+                  id="settings-music-volume"
+                  type="range"
+                  min={0}
+                  max={100}
+                  step={5}
+                  value={Math.round(musicVolume * 100)}
+                  disabled={!isMusicEnabled}
+                  aria-label={t.settings.musicVolume}
+                  onChange={(e) => {
+                    const nextVolume = Number(e.target.value) / 100;
+                    const applied = musicManager.setVolume(nextVolume);
+                    setMusicVolume(applied);
+                  }}
+                  className="flex-1 h-2 min-h-[28px] accent-blue-600 cursor-pointer disabled:cursor-not-allowed"
+                />
+                <span className="text-[11px] font-mono text-zinc-300 tabular-nums w-9 text-right shrink-0">
+                  {Math.round(musicVolume * 100)}%
+                </span>
+              </div>
             </div>
 
             {/* Haptics */}

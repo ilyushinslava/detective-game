@@ -1,16 +1,24 @@
-import { useTranslation } from "../../i18n/context";
-import React, { useEffect } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
+import { useTranslation } from '../../i18n/context';
 import { GAME_TITLE } from '../../constants/gameMeta';
+import { ALL_CHARACTERS } from '../../constants/characters';
+import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { soundManager } from '../../utils/audio';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
+import { Icons } from '../ui/Icons';
 
 export interface TvHomeViewProps {
   onCreateRoom: () => void;
 }
 
+// Порядок в веере, от левого края к правому. Номера соответствуют каталогу.
+const poster = [6, 2, 0, 1, 3].map(index => ALL_CHARACTERS[index]);
+
 export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
-  const { t: { gameplay: g }, lang } = useTranslation();
-  useSpatialNavigation({ initialFocusSelector: '[data-tv-home-btn="true"]' });
+  const { t: { gameplay: g, settings }, lang, setLang } = useTranslation();
+  const homeRef = useRef<HTMLDivElement>(null);
+  const [muted, setMuted] = useState(() => soundManager.getMuted());
+  useSpatialNavigation({ containerRef: homeRef, initialFocusSelector: '[data-tv-home-btn="true"]' });
 
   useEffect(() => {
     soundManager.startTvAmbient();
@@ -25,33 +33,35 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
   };
 
   return (
-    <div className="tv-root fixed inset-0 z-50 flex flex-col justify-between bg-background-main text-white select-none p-10 lg:p-16 overflow-hidden font-sans">
-      {/* Кинематографичный многослойный градиент: от темно-бордового/винного к глубокому угольному */}
-      <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
-
-      {/* Центральный блок: Монументальный консольный логотип и сочный рубиновый CTA */}
-      <div className="relative z-10 my-auto flex flex-col items-center text-center max-w-4xl mx-auto space-y-12">
-        <div className="space-y-4">
-          <h1 className="text-7xl lg:text-9xl font-display font-black uppercase tracking-tight text-white drop-shadow-[0_15px_40px_rgba(0,0,0,0.95)]">
-            {GAME_TITLE[lang]}
-          </h1>
-          <p className="text-lg lg:text-xl font-sans font-light text-white/60 max-w-2xl mx-auto leading-relaxed">
-            {g.anInteractiveBattleOfDetectivesSpiesAnd}
-          </p>
-        </div>
-
-        {/* Сочный рубиновый CTA-элемент с градиентом, внутренней тенью и объемным свечением */}
-        <div className="w-full max-w-md">
-          <button
-            type="button"
-            data-tv-home-btn="true"
-            tabIndex={0}
-            onClick={handleCreate}
-            className="w-full py-5 px-8 rounded-2xl bg-gradient-to-r from-rose-700 via-rose-700 to-rose-800 hover:from-rose-600 hover:via-rose-600 hover:to-rose-700 border border-rose-400/40 text-white font-display font-black text-xl lg:text-2xl uppercase tracking-wider transition-[transform,background-color,border-color,box-shadow] duration-300 cursor-pointer shadow-[0_12px_35px_rgba(225,29,72,0.4),inset_0_1px_1px_rgba(255,255,255,0.4)] active:scale-95 focus:outline-none focus:scale-105 focus:border-white focus:bg-gradient-to-r focus:from-rose-600 focus:via-rose-500 focus:to-rose-600 focus:shadow-[0_0_50px_rgba(244,63,94,0.65),inset_0_0_25px_rgba(255,255,255,0.35)]"
-          >
-            <span className="drop-shadow-[0_2px_8px_rgba(0,0,0,0.5)]">{g.createRoom}</span>
-          </button>
-        </div>
+    <div ref={homeRef} className="tv-root tv-cinema tv-poster fixed inset-0 z-50">
+      <h1>{GAME_TITLE[lang]}</h1>
+      <div className="tv-fan" aria-hidden="true">
+        {poster.map(({ id }, index) => (
+          <div key={id} className="tv-portrait">
+            <img className="size-full object-cover object-top" src={getCharacterPortraitPath(id)} alt="" />
+            <span className="absolute top-[5%] rounded-neo-badge bg-black/80 px-[.35em] font-mono font-bold">
+              #{id.replace(/^c/, '').padStart(2, '0')}
+            </span>
+            {index === 1 && (
+              <span className="neo-stamp-band neo-stamp-band--alibi">{g.alibi}</span>
+            )}
+            {index === 2 && <Icons.Crosshair className="absolute bottom-[7%] right-[8%] size-[20%] text-rose-500" />}
+          </div>
+        ))}
+      </div>
+      <button type="button" className="tv-cinema-action" data-tv-home-btn="true" onClick={handleCreate}>
+        <Icons.Fingerprint className="size-[1.4em]" />
+        {g.createRoom}
+      </button>
+      <div className="flex items-center divide-x divide-white/15">
+        <button type="button" onClick={() => setMuted(soundManager.toggleMute())}>
+          {muted ? <Icons.VolumeOff className="size-[1.3em]" /> : <Icons.VolumeOn className="size-[1.3em]" />}
+          {muted ? g.unmuteTv : g.muteTv}
+        </button>
+        <button type="button" onClick={() => setLang(lang === 'ru' ? 'en' : 'ru')}>
+          <Icons.Globe className="size-[1.3em]" />
+          {settings.language} · {lang.toUpperCase()}
+        </button>
       </div>
     </div>
   );

@@ -1,6 +1,10 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, cleanup, waitFor } from "@testing-library/react";
+import { render, screen, cleanup, waitFor, fireEvent } from "@testing-library/react";
+import { TvHomeView } from "../TvHomeView";
+import { ALL_CHARACTERS } from "../../../constants/characters";
+import { GAME_MODES, GAME_MODES_META } from "../../../constants/gameMeta";
+import { ru } from "../../../i18n/ru";
 import { TvLobbyView } from "../TvLobbyView";
 import { TvPauseModal } from "../TvPauseModal";
 
@@ -15,6 +19,32 @@ describe("TvLobbyView Component (TASK-NET-002)", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it("показывает портреты без имён и создаёт комнату с главной", () => {
+    const onCreateRoom = vi.fn();
+    const { container } = render(<TvHomeView onCreateRoom={onCreateRoom} />);
+    expect(container.querySelectorAll("img")).toHaveLength(5);
+    for (const { name } of ALL_CHARACTERS) expect(container.textContent).not.toContain(name);
+    fireEvent.click(screen.getByRole("button", { name: ru.gameplay.createRoom }));
+    expect(onCreateRoom).toHaveBeenCalledTimes(1);
+  });
+
+  it("исключает отключившихся и запускает выбранный режим с одним телефоном", () => {
+    const onStartGame = vi.fn();
+    const onSelectMode = vi.fn();
+    render(<TvLobbyView roomCode="NOIR1" onStartGame={onStartGame} onSelectMode={onSelectMode}
+      connectedPlayers={{ a: { nickname: "Север" }, b: { nickname: "Тень", isDisconnected: true } }}
+      readyClients={new Set(["b"])} />);
+    expect(screen.queryByText("Тень")).toBeNull();
+    expect(screen.getByTestId("tv-lobby-ready-counter").textContent).toContain("0/1");
+    const mode = GAME_MODES.THIEF_HUNT;
+    fireEvent.click(screen.getByText(GAME_MODES_META[mode].title.ru));
+    expect(onSelectMode).toHaveBeenCalledWith(mode);
+    fireEvent.click(screen.getByText(ru.gameplay.passAndPlay));
+    fireEvent.keyDown(screen.getByText(ru.gameplay.startMatchCaps), { key: "Enter" });
+    expect(onStartGame).toHaveBeenCalledWith(mode, true);
+    expect(onStartGame).toHaveBeenCalledTimes(1);
   });
 
   it("показывает Морзе только после получения семи символов от сервера", () => {

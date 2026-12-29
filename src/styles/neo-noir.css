@@ -217,3 +217,169 @@
     --neo-stamp-alibi-scan-duration: 0ms;
   }
 }
+/* Киноафиша ТВ. Единица em масштабирует весь экран по меньшей стороне кадра 16:9. */
+.tv-cinema {
+  --tv-rule: 1px solid rgb(var(--neo-glass) / 14%);
+  --tv-muted: rgb(var(--neo-glass) / 75%);
+  --tv-accent: rgb(var(--neo-law));
+  --tv-title: 700 1.36em/1.12 var(--neo-font-display);
+  display: grid;
+  height: 100dvh;
+  width: 100%;
+  padding: max(4vh, env(safe-area-inset-top)) 5vw max(4vh, env(safe-area-inset-bottom));
+  overflow: hidden;
+  color: white;
+  font: 600 min(1.48vw, 2.63vh)/1.25 var(--neo-font-sans);
+  background: radial-gradient(ellipse at 50% 40%, rgb(var(--neo-law) / 10%), transparent 50%), var(--neo-tv-atmosphere);
+  user-select: none;
+}
+.tv-cinema button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: .55em;
+  min-height: max(44px, 2.6em);
+  padding: 0 .8em;
+  color: var(--tv-muted);
+  font-weight: 600;
+  cursor: pointer;
+}
+.tv-cinema button:enabled:hover { background-color: rgb(var(--neo-glass) / 6%); }
+.tv-cinema button:focus {
+  outline: .14em solid white;
+  outline-offset: .12em;
+  color: white;
+  z-index: 4;
+}
+.tv-cinema .tv-cinema-action {
+  min-height: 2.72em;
+  min-width: 13.7em;
+  border-radius: var(--neo-radius-control);
+  font: 700 1.58em/1.1 var(--neo-font-display);
+  letter-spacing: .025em;
+  text-transform: uppercase;
+  color: white;
+  background: linear-gradient(110deg, rgb(var(--neo-threat) / 82%), rgb(var(--neo-threat)));
+  box-shadow: var(--neo-status-depth), 0 .45em 1.5em rgb(var(--neo-threat) / 20%);
+}
+.tv-cinema .tv-cinema-action:disabled {
+  background: rgb(var(--neo-glass) / 10%);
+  color: var(--tv-muted);
+  cursor: default;
+  box-shadow: none;
+}
+.tv-poster {
+  grid-template-rows: 15fr 54fr 17fr 14fr;
+  justify-items: center;
+  align-items: center;
+}
+.tv-poster h1 {
+  font: 700 4.15em/1.1 var(--neo-font-display);
+  letter-spacing: -.03em;
+  text-transform: uppercase;
+}
+.tv-poster button:not(.tv-cinema-action) { text-transform: uppercase; }
+.tv-fan { position: relative; width: 100%; height: 100%; }
+.tv-portrait {
+  position: absolute;
+  top: 45%;
+  left: 50%;
+  width: 8.86em;
+  aspect-ratio: 3 / 4;
+  overflow: hidden;
+  border: 2px solid rgb(var(--neo-glass) / 28%);
+  border-radius: var(--neo-radius-card);
+  background: rgb(var(--neo-background-main));
+  box-shadow: 0 1em 2em rgb(var(--neo-scrim) / 70%);
+  transform: translate(-50%, -50%) translate(var(--shift), var(--drop)) rotate(var(--angle)) scale(var(--scale));
+}
+.tv-portrait:nth-child(1), .tv-portrait:nth-child(5) { --drop: 2.5em; --scale: .91; }
+.tv-portrait:nth-child(2), .tv-portrait:nth-child(4) { --drop: 1.25em; --scale: 1; z-index: 1; }
+.tv-portrait:nth-child(1) { --shift: -15.6em; --angle: -18deg; }
+.tv-portrait:nth-child(2) { --shift: -7.8em; --angle: -9deg; }
+.tv-portrait:nth-child(3) {
+  transform: translate(-50%, -50%) scale(1.1);
+  border-color: rgb(var(--neo-threat) / 75%);
+  z-index: 2;
+}
+.tv-portrait:nth-child(4) { --shift: 7.8em; --angle: 9deg; }
+.tv-portrait:nth-child(5) { --shift: 15.6em; --angle: 18deg; }
+.tv-portrait:nth-child(-n+3) .font-mono { left: 5%; }
+.tv-portrait:nth-child(n+4) .font-mono { right: 5%; }
+.tv-portrait .neo-stamp-band {
+  top: 79%;
+  padding-right: 20%;
+  font: var(--tv-title);
+  background: var(--tv-accent);
+}
+.tv-cinema-lobby { grid-template-rows: 11% 72% 17%; }
+.tv-cinema-lobby header { border-bottom: var(--tv-rule); }
+.tv-cinema-lobby footer { border-top: var(--tv-rule); }
+.tv-cinema-lobby h1 { font: 700 2.1em/1 var(--neo-font-display); }
+.tv-cinema-lobby h2, .tv-mode strong { font: var(--tv-title); }
+.tv-cinema-columns {
+  display: grid;
+  grid-template-columns: 32% 32% 32%;
+  gap: 2%;
+  align-items: center;
+}
+.tv-cinema-columns p { font-size: .94em; color: var(--tv-muted); margin-top: .55em; }
+.tv-formats { display: flex; margin: .55em 0 1.5em; }
+.tv-formats button { font: 600 1.07em var(--neo-font-display); flex: 1; padding: 0; }
+.tv-formats button[aria-pressed=true], .tv-cinema .tv-mode[aria-pressed=true] {
+  background: linear-gradient(90deg, rgb(var(--neo-law) / 28%), transparent);
+  box-shadow: inset .23em 0 var(--tv-accent);
+  color: white;
+}
+.tv-cinema .tv-mode {
+  position: relative;
+  width: 100%;
+  min-height: 4.8em;
+  border-top: var(--tv-rule);
+  justify-content: space-between;
+  text-align: left;
+  padding: .5em .7em;
+}
+.tv-mode:first-of-type { margin-top: .6em; }
+.tv-mode img {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 65%;
+  height: 100%;
+  opacity: .43;
+  mask-image: linear-gradient(90deg, transparent, black);
+}
+.tv-mode strong { font-size: 1.25em; }
+.tv-mode .block { font-size: .88em; margin-top: .3em; }
+.tv-join {
+  border-inline: var(--tv-rule);
+  text-align: center;
+  display: grid;
+  justify-items: center;
+  gap: .42em;
+  padding: 0 .65em;
+}
+.tv-join h2 { font-size: 1.18em; }
+.tv-join svg { width: 10.7em; height: 10.7em; border-radius: var(--neo-radius-badge); }
+.tv-room-code { font: 700 1.85em/1.1 var(--neo-font-mono); overflow-wrap: anywhere; min-width: 0; }
+.tv-signals { display: flex; gap: .4em; }
+.tv-signals span { height: .8em; border-radius: var(--neo-radius-pill); background: white; }
+.tv-slots { margin-top: 1em; max-height: 18em; overflow-y: auto; }
+.tv-slots > div {
+  display: flex;
+  align-items: center;
+  gap: .5em;
+  border-top: var(--tv-rule);
+  min-height: 4.45em;
+}
+.tv-slots img, .tv-slots .font-mono {
+  width: 2.8em;
+  height: 3.2em;
+  border-radius: var(--neo-radius-badge);
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  background: rgb(var(--neo-glass) / 5%);
+}
+.tv-slots strong { font: 600 1.18em/1.1 var(--neo-font-display); }
+.tv-slots [data-player-ready=true] > span { color: rgb(191 219 254); }

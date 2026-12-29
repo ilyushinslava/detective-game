@@ -5,6 +5,10 @@
 > Дата обновления: **2026-12-28**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## BiometricSlider в лобби и стандарт экранов (`feat/lobby-biometric-and-style-doc`)
+
+В `DesktopLobbyView.tsx` и мобильном `ModeShowcase.tsx` возвращён `BiometricSlider` с отпечатком пальца и ставкой `250` в качестве главного рубинового CTA `БЫСТРАЯ ИГРА` (поддерживает клик мышью, клавиатуру и свайп; обновлён визуальный стиль слайдера под новый рубиновый hero-акцент без возврата к старым коробкам `ModeCard`). В `docs/ui-neo-noir.md` зафиксирован новый стандарт экранов Under Inquiry и список экранов для поэтапного приведения к нему. Проверены Vitest (`screensInteraction.test.tsx`, `componentsUI.test.tsx`, `BiometricSlider.test.tsx` — 17/17), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build`. Следующий шаг — ревью и публикация ветки `feat/lobby-biometric-and-style-doc`.
+
 ## Десктопная и мобильная раскладка главного меню / лобби (`feat/desktop-lobby-layout`)
 
 Создан отдельный десктопный компонент `src/components/lobby/DesktopLobbyView.tsx` (подключён в `LobbyHomeView.tsx` для `lg+`) и пересобран мобильный `ModeShowcase.tsx` (`< lg`) в едином современном стиле Neo-Noir (ТВ-версия не затронута):

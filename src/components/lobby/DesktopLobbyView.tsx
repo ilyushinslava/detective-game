@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from "react";
 import type { UserProfile } from "../../types/profile";
 import { Icons } from "../ui/Icons";
+import { BiometricSlider } from "../BiometricSlider";
 import { getCharacterPortraitPath } from "../../constants/characterImages";
 import { DEFAULT_BET } from "../../constants/gameRules";
 import { useAuthSafe } from "../../contexts/AuthContext";
@@ -298,44 +299,15 @@ export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
               </button>
             )}
 
-            {/* Главная мощная рубиновая кнопка БЫСТРАЯ ИГРА (без свайп-слайдера) */}
-            <div className="mt-6 xl:mt-7 w-full max-w-[400px] flex items-center gap-2">
-              <button
-                type="button"
+            {/* Главный рубиновый CTA БЫСТРАЯ ИГРА с биометрическим отпечатком (клик и свайп) */}
+            <div className="mt-6 xl:mt-7 w-full max-w-[400px]">
+              <BiometricSlider
+                onTrigger={onQuickPlay}
+                onCancel={onCancelQuickPlay}
                 disabled={isCreating}
-                onClick={onQuickPlay}
-                className="flex-1 min-h-[58px] xl:min-h-[62px] px-6 rounded-neo-control bg-gradient-to-b from-rose-500 to-rose-700 hover:from-rose-400 hover:to-rose-600 border border-rose-400/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_14px_34px_rgba(225,29,72,0.38)] hover:shadow-[inset_0_1px_0_rgba(255,255,255,0.35),0_18px_42px_rgba(225,29,72,0.52)] active:scale-[0.99] disabled:opacity-80 disabled:cursor-wait transition-[transform,box-shadow,background-color] cursor-pointer flex items-center justify-between gap-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background-main"
-              >
-                <span className="flex items-center gap-3">
-                  {isCreating ? (
-                    <svg className="animate-spin motion-reduce:animate-none w-5 h-5 text-white shrink-0" viewBox="0 0 24 24" fill="none">
-                      <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                      <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                    </svg>
-                  ) : (
-                    <Icons.Play className="w-5 h-5 text-white shrink-0" />
-                  )}
-                  <span className="font-display font-black text-lg xl:text-xl uppercase tracking-wider text-white">
-                    {isCreating ? m.searching : m.quickPlay}
-                  </span>
-                </span>
-
-                <span className="flex items-center gap-1.5 px-2.5 py-1 rounded-neo-pill bg-black/30 border border-amber-400/30 font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
-                  <Icons.Coin aria-hidden="true" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-                  {DEFAULT_BET}
-                </span>
-              </button>
-
-              {isCreating && onCancelQuickPlay && (
-                <button
-                  type="button"
-                  onClick={onCancelQuickPlay}
-                  aria-label={g.cancelSearch}
-                  className="min-h-[58px] xl:min-h-[62px] min-w-[54px] rounded-neo-control bg-zinc-900/90 hover:bg-zinc-800 border border-white/15 text-zinc-200 hover:text-white font-mono text-sm font-bold cursor-pointer transition-colors"
-                >
-                  ✕
-                </button>
-              )}
+                text={isCreating ? m.searching : m.quickPlay}
+                price={DEFAULT_BET}
+              />
             </div>
 
             {/* Аккуратная группа вторичных режимов без громоздких рамок */}

@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from "react";
 import { Icons } from "../ui/Icons";
+import { BiometricSlider } from "../BiometricSlider";
 import { useTranslation } from "../../i18n/context";
 import { ru } from "../../i18n/ru";
 import { DEFAULT_BET } from "../../constants/gameRules";
@@ -193,44 +194,15 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
           </button>
         )}
 
-        {/* Главная мощная рубиновая кнопка БЫСТРАЯ ИГРА */}
-        <div className="lobby-mobile-quickplay w-full flex items-center gap-2">
-          <button
-            type="button"
+        {/* Главный рубиновый CTA БЫСТРАЯ ИГРА с биометрическим отпечатком */}
+        <div className="lobby-mobile-quickplay w-full">
+          <BiometricSlider
+            onTrigger={onQuickPlay}
+            onCancel={onCancelQuickPlay}
             disabled={isCreating}
-            onClick={onQuickPlay}
-            className="flex-1 min-h-[52px] sm:min-h-[56px] px-5 rounded-neo-control bg-gradient-to-b from-rose-500 to-rose-700 active:scale-[0.99] border border-rose-400/55 shadow-[inset_0_1px_0_rgba(255,255,255,0.28),0_10px_28px_rgba(225,29,72,0.38)] disabled:opacity-80 transition-[transform,background-color] cursor-pointer touch-manipulation flex items-center justify-between gap-3 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400"
-          >
-            <span className="flex items-center gap-2.5 min-w-0">
-              {isCreating ? (
-                <svg className="animate-spin motion-reduce:animate-none w-4 h-4 text-white shrink-0" viewBox="0 0 24 24" fill="none">
-                  <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" />
-                  <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8v8H4z" />
-                </svg>
-              ) : (
-                <Icons.Play className="w-4 h-4 text-white shrink-0" />
-              )}
-              <span className="font-display font-black text-base sm:text-lg uppercase tracking-wider text-white whitespace-normal leading-tight">
-                {isCreating ? m.searching : m.quickPlay}
-              </span>
-            </span>
-
-            <span className="flex items-center gap-1 px-2.5 py-1 rounded-neo-pill bg-black/30 border border-amber-400/30 font-mono text-xs font-bold text-amber-300 tabular-nums shrink-0">
-              <Icons.Coin aria-hidden="true" className="w-3.5 h-3.5 text-amber-400 shrink-0" />
-              {DEFAULT_BET}
-            </span>
-          </button>
-
-          {isCreating && onCancelQuickPlay && (
-            <button
-              type="button"
-              onClick={onCancelQuickPlay}
-              aria-label={g.cancelSearch}
-              className="min-h-[52px] sm:min-h-[56px] min-w-[48px] rounded-neo-control bg-zinc-900/90 border border-white/15 text-zinc-200 font-mono text-sm font-bold cursor-pointer touch-manipulation active:scale-95"
-            >
-              ✕
-            </button>
-          )}
+            text={isCreating ? m.searching : m.quickPlay}
+            price={DEFAULT_BET}
+          />
         </div>
 
         {/* Режимы: чистый список с разделителями, как на ПК */}

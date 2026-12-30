@@ -97,8 +97,17 @@ class SoundController {
       this.addUnlockListeners();
       document.addEventListener('visibilitychange', this.recoverContext);
       window.addEventListener('pageshow', this.recoverContext);
+      window.addEventListener('pagehide', this.handlePageHide);
     }
   }
+
+  private handlePageHide = (): void => {
+    this.stopMorseTone();
+    this.stopJingles();
+    if (this.ctx && this.ctx.state === 'running' && typeof this.ctx.suspend === 'function') {
+      void this.ctx.suspend().catch(() => {});
+    }
+  };
 
   private recoverContext = (): void => {
     if (typeof document !== 'undefined' && document.hidden) {
@@ -586,7 +595,7 @@ class SoundController {
       gain.gain?.linearRampToValueAtTime?.(0.18, now + 0.008);
 
       osc.connect(gain);
-      gain.connect(ctx.destination);
+      gain.connect(this.getMasterOutput(ctx));
       osc.onended = () => {
         osc.onended = null;
         try { osc.disconnect(); } catch {}

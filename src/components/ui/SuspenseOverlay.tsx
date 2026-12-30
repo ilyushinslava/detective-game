@@ -56,6 +56,11 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
   const outcome =
     climax?.outcome ??
     (climax?.tone === 'law' ? 'alibi' : 'caught');
+  const isTvLite =
+    typeof document !== 'undefined' &&
+    (document.documentElement.classList.contains('tv-lite') ||
+      document.documentElement.getAttribute('data-tv-perf') === 'lite');
+  const disableContinuousMotion = reducedMotion || isTvLite;
   const isAlibiMiss = outcome === 'alibi';
   const isKilled = outcome === 'killed';
   const isExposed = outcome === 'exposed';
@@ -163,9 +168,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 )}
                 <motion.div
                   aria-hidden="true"
-                  initial={{ scale: 0.88, opacity: 0.35 }}
-                  animate={{ scale: isKilled ? [1.1, 0.94, 1.02] : [0.92, 1.08, 0.96], opacity: [0.4, 0.88, 0.4] }}
-                  transition={{ duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+                  initial={disableContinuousMotion ? false : { scale: 0.88, opacity: 0.35 }}
+                  animate={
+                    disableContinuousMotion
+                      ? { scale: 1, opacity: 0.7 }
+                      : { scale: isKilled ? [1.1, 0.94, 1.02] : [0.92, 1.08, 0.96], opacity: [0.4, 0.88, 0.4] }
+                  }
+                  transition={
+                    disableContinuousMotion
+                      ? { duration: 0 }
+                      : { duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }
+                  }
                   className={`absolute inset-0 rounded-full border-2 ${
                     isKilled
                       ? 'border-rose-500/75 shadow-[0_0_30px_rgba(225,29,72,0.5)]'
@@ -178,9 +191,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 />
                 <motion.div
                   aria-hidden="true"
-                  initial={{ scale: 1.04, opacity: 0.35 }}
-                  animate={{ scale: [1.04, 0.9, 1.04], opacity: [0.35, 0.8, 0.35] }}
-                  transition={{ duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
+                  initial={disableContinuousMotion ? false : { scale: 1.04, opacity: 0.35 }}
+                  animate={
+                    disableContinuousMotion
+                      ? { scale: 1, opacity: 0.6 }
+                      : { scale: [1.04, 0.9, 1.04], opacity: [0.35, 0.8, 0.35] }
+                  }
+                  transition={
+                    disableContinuousMotion
+                      ? { duration: 0 }
+                      : { duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }
+                  }
                   className={`absolute inset-3 rounded-full border ${
                     isKilled
                       ? 'border-rose-400/65'

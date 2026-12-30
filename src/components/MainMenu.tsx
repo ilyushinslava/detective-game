@@ -1,6 +1,6 @@
 import { supportsNativeDialog, useModalAccessibility } from "../hooks/useModalAccessibility";
 import { LegalModal } from "./legal/LegalModal";
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, lazy, Suspense } from "react";
+import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
@@ -205,14 +205,15 @@ export const MainMenu = ({
   const dragControls = useDragControls();
   const screenContainerRef = useRef<HTMLDivElement>(null);
 
-  const handleStartGameWithReset: MainMenuProps["onStartGame"] = (...args) => {
+  const handleStartGameWithReset = useCallback<MainMenuProps["onStartGame"]>((...args) => {
     setNavDirection("none");
     setScreen("HOME");
     onStartGame(...args);
-  };
+  }, [onStartGame]);
 
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
   const network = useLobbyNetwork({ profile, screen, onStartGame: handleStartGameWithReset, allowRoomResume });
+  const waitingRoomMeta = network as typeof network & { isHost?: boolean; isPrivate?: boolean };
 
   const consumedInviteRoomRef = useRef<string | null>(null);
   useEffect(() => {
@@ -600,10 +601,10 @@ export const MainMenu = ({
 
       <LobbyWaitingModal
         isOpen={network.isWaitingForOpponent}
-        isPrivate={network.createRoomIsPrivate}
+        isPrivate={waitingRoomMeta.isPrivate ?? network.createRoomIsPrivate}
         roomCode={network.partyRoomCode || ""}
         morseCode={network.morseCode}
-        isHost={true}
+        isHost={waitingRoomMeta.isHost ?? true}
         onCancel={network.handleCancelWaiting}
       />
 

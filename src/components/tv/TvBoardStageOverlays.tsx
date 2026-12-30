@@ -27,7 +27,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
   return (
   <>
     {/* 10-foot Режиссёрский событийный баннер над полем */}
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {currentBanner && (
         <motion.div
           key={currentBanner.id}
@@ -91,7 +91,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
       )}
     </AnimatePresence>
 
-    <AnimatePresence>
+    <AnimatePresence mode="wait">
       {showRejectNotice && (
         <motion.div
           key="tv-reject-banner"

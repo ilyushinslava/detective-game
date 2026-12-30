@@ -3,6 +3,7 @@ import { ru } from "../i18n/ru";
 import { Component, type ErrorInfo, type ReactNode } from "react";
 import { supabase, isSupabaseConfigured } from "../lib/supabase";
 import { GAME_CONFIG } from "../config/gameConfig";
+import { buildBugReportText, copyTextToClipboard, sanitizeSecretText } from "../utils/bugReport";
 
 interface TvErrorBoundaryProps {
   children: ReactNode;
@@ -16,7 +17,9 @@ interface TvErrorBoundaryState {
   hasError: boolean;
   error: Error | null;
   countdown: number;
+  autoReloadPaused?: boolean;
   report?: "sending" | "sent" | "failed";
+  copyState?: "copied" | "failed";
 }
 
 export class TvErrorBoundary extends Component<
@@ -49,12 +52,57 @@ export class TvErrorBoundary extends Component<
     this.startCountdown();
   }
 
+  private pauseAutoReload = (): void => {
+    this.stopCountdown();
+    if (!this.state.autoReloadPaused) {
+      this.setState({ autoReloadPaused: true });
+    }
+  };
+
+  private getSanitizedErrorDetails(): { kind: string; message: string; topStack: string } {
+    const error = this.state.error;
+    const kind =
+      error instanceof TypeError
+        ? "TypeError"
+        : error instanceof RangeError
+          ? "RangeError"
+          : error?.name
+            ? sanitizeSecretText(error.name)
+            : "Error";
+    const message = error?.message ? sanitizeSecretText(error.message) : "";
+    const rawStackLines =
+      typeof error?.stack === "string"
+        ? error.stack
+            .split(/\r?\n/)
+            .map((line) => line.trim())
+            .filter(Boolean)
+        : [];
+    const topStack = rawStackLines
+      .slice(0, 4)
+      .map((line) => sanitizeSecretText(line))
+      .join(" | ");
+    return { kind, message, topStack };
+  }
+
+  private copyReport = async (): Promise<void> => {
+    this.pauseAutoReload();
+    const { kind, message, topStack } = this.getSanitizedErrorDetails();
+    const baseReport = buildBugReportText({ screen: "TvErrorBoundary", phase: "crash" });
+    const extraLines = [
+      `BoundaryError: ${kind}${message ? `: ${message}` : ""}`,
+      ...(topStack ? [`TopStack: ${topStack}`] : []),
+    ];
+    const ok = await copyTextToClipboard(`${baseReport}\n${extraLines.join("\n")}`);
+    this.setState({ copyState: ok ? "copied" : "failed" });
+  };
+
   private sendReport = async () => {
+    this.pauseAutoReload();
     if (!isSupabaseConfigured || this.state.report === "sending" || this.state.report === "sent") return;
     this.setState({ report: "sending" });
     try {
       const { data } = await supabase.auth.getSession();
-      // Exception messages, URLs and stacks may contain private data.
+      // Exception messages, URLs and stacks may contain private data; remote telemetry sends only the error kind.
       const error = this.state.error;
       const kind = error instanceof TypeError ? "TypeError" : error instanceof RangeError ? "RangeError" : "Error";
       const result = await supabase.from("feedback").insert({
@@ -152,26 +200,41 @@ export class TvErrorBoundary extends Component<
           </p>
 
           {/* Таймер автоматической перезагрузки */}
-          <div className="flex flex-col items-center space-y-2 pt-1">
-            <div className="font-mono text-xs sm:text-sm text-rose-400/90 tracking-widest uppercase flex items-center gap-2">
-              <span>{g.automaticReloadIn}</span>
-              <span className="inline-block min-w-[1.5rem] font-black text-rose-300 text-base tabular-nums">
-                {this.state.countdown}
-              </span>
-              <span>{g.secCaps}</span>
-            </div>
+          {!this.state.autoReloadPaused && (
+            <div className="flex flex-col items-center space-y-2 pt-1">
+              <div className="font-mono text-xs sm:text-sm text-rose-400/90 tracking-widest uppercase flex items-center gap-2">
+                <span>{g.automaticReloadIn}</span>
+                <span className="inline-block min-w-[1.5rem] font-black text-rose-300 text-base tabular-nums">
+                  {this.state.countdown}
+                </span>
+                <span>{g.secCaps}</span>
+              </div>
 
-            {/* Полоса прогресса отсчета */}
-            <div className="w-64 sm:w-80 h-1.5 bg-background-main/90 rounded-full overflow-hidden border border-white/10">
-              <div
-                className="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-[width] duration-1000 ease-linear"
-                style={{ width: `${progressPercent}%` }}
-              />
+              {/* Полоса прогресса отсчета */}
+              <div className="w-64 sm:w-80 h-1.5 bg-background-main/90 rounded-full overflow-hidden border border-white/10">
+                <div
+                  className="h-full bg-gradient-to-r from-rose-700 to-rose-500 transition-[width] duration-1000 ease-linear"
+                  style={{ width: `${progressPercent}%` }}
+                />
+              </div>
             </div>
-          </div>
+          )}
 
-          {/* Кнопка немедленной ручной перезагрузки */}
+          {/* Кнопки отчёта и немедленной ручной перезагрузки */}
           <div className="neo-dossier-perforation w-full pt-5 flex flex-wrap gap-2 justify-center">
+            <button
+              type="button"
+              onClick={this.copyReport}
+              className="min-h-[44px] px-4 rounded-neo-control border border-white/30 hover:border-white/50 text-xs font-mono uppercase tracking-wider text-zinc-200 focus:outline-none focus:ring-2 focus:ring-white cursor-pointer"
+            >
+              {this.state.copyState === "copied"
+                ? (this.context?.t.settings?.reportBugCopied ?? ru.settings.reportBugCopied)
+                : this.state.copyState === "failed"
+                  ? (this.context?.t.feedback?.copyFailed ?? ru.feedback.copyFailed)
+                  : this.context?.lang === "en"
+                    ? "Copy bug report"
+                    : "Скопировать баг-репорт"}
+            </button>
             {isSupabaseConfigured && (
               <button
                 type="button"

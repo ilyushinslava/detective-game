@@ -138,20 +138,32 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
     gameState.disguisedNotification?.newSecretId,
   ]);
 
+  const boardRef = React.useRef(gameState.board);
+  boardRef.current = gameState.board;
+
   React.useEffect(() => {
     if (gameState.winner) {
       if (isReducedMotionPreferred()) {
         setShowGameOverModal(true);
         return;
       }
+      const board = boardRef.current;
       const hasAccusationFinish =
         gameState.winReason === "ACCUSATION" ||
-        gameState.board.some((row) =>
+        board.some((row) =>
           row.some((c) => c.isArrested || c.unmaskedSpyIndex !== undefined)
+        );
+      const hasKillFinish =
+        !hasAccusationFinish &&
+        gameState.winner === "KILLER" &&
+        board.some((row) =>
+          row.some((c) => !c.isAlive && c.unmaskedSpyIndex === undefined)
         );
       const delayMs = hasAccusationFinish
         ? TV_SUSPENSE_CLIMAX_MS
-        : TIMINGS.GAME_OVER_DELAY_MS;
+        : hasKillFinish
+          ? KILL_SUSPENSE_CLIMAX_MS
+          : TIMINGS.GAME_OVER_DELAY_MS;
       const timer = setTimeout(() => {
         setShowGameOverModal(true);
       }, delayMs);
@@ -159,7 +171,7 @@ export const GameLifecycleModals: React.FC<GameLifecycleModalsProps> = memo(({
     } else {
       setShowGameOverModal(false);
     }
-  }, [gameState.winner, gameState.winReason, gameState.board]);
+  }, [gameState.winner, gameState.winReason]);
 
   return (
     <>

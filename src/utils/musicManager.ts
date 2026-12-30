@@ -111,6 +111,7 @@ export class MusicManager {
       if (typeof document !== "undefined") {
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
       }
+      window.addEventListener("pagehide", this.handlePageHide);
     }
   }
 
@@ -352,6 +353,9 @@ export class MusicManager {
     this.clearStingers();
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
+    }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pagehide", this.handlePageHide);
     }
     this.listeners.clear();
   }
@@ -666,24 +670,33 @@ export class MusicManager {
     }
   }
 
+  private pauseForBackground(): void {
+    if (this.activeDeck && !this.activeDeck.audio.paused) {
+      try {
+        this.activeDeck.audio.pause();
+      } catch {
+        // ignore
+      }
+    }
+    for (const deck of this.fadingOutDecks) {
+      this.disposeDeck(deck);
+    }
+    this.fadingOutDecks = [];
+    this.stopAnimationLoop();
+  }
+
+  private handlePageHide = (): void => {
+    this.isPageHidden = true;
+    this.pauseForBackground();
+  };
+
   private handleVisibilityChange = (): void => {
     if (typeof document === "undefined") return;
     const hidden = Boolean(document.hidden);
     this.isPageHidden = hidden;
 
     if (hidden) {
-      if (this.activeDeck && !this.activeDeck.audio.paused) {
-        try {
-          this.activeDeck.audio.pause();
-        } catch {
-          // ignore
-        }
-      }
-      for (const deck of this.fadingOutDecks) {
-        this.disposeDeck(deck);
-      }
-      this.fadingOutDecks = [];
-      this.stopAnimationLoop();
+      this.pauseForBackground();
       return;
     }
 
@@ -691,6 +704,7 @@ export class MusicManager {
 
     if (this.activeDeck && this.activeDeck.scene === this.scene) {
       this.activeDeck.gain = 0;
+      this.applyDeckVolume(this.activeDeck);
       this.startFade(this.activeDeck, 1, MUSIC_TIMINGS.FADE_IN_MS, false);
       this.attemptPlay(this.activeDeck);
     } else {

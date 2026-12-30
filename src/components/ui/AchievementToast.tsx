@@ -26,21 +26,27 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
   const lastPlayedAchievementKeyRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (achievement) {
-      const achievementKey = String((achievement as { id?: string }).id || achievement.title);
-      if (lastPlayedAchievementKeyRef.current !== achievementKey) {
-        lastPlayedAchievementKeyRef.current = achievementKey;
-        soundManager.play("win");
-        triggerHaptic("success");
-      }
+    if (!achievement || obscured) return;
 
-      const timer = setTimeout(() => {
-        onClose();
-      }, autoDismissMs);
-
-      return () => clearTimeout(timer);
+    const achievementKey = String((achievement as { id?: string }).id || achievement.title);
+    if (lastPlayedAchievementKeyRef.current !== achievementKey) {
+      lastPlayedAchievementKeyRef.current = achievementKey;
+      soundManager.play("win");
+      triggerHaptic("success");
     }
-    lastPlayedAchievementKeyRef.current = null;
+  }, [achievement, obscured]);
+
+  useEffect(() => {
+    if (!achievement) {
+      lastPlayedAchievementKeyRef.current = null;
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      onClose();
+    }, autoDismissMs);
+
+    return () => clearTimeout(timer);
   }, [achievement, onClose, autoDismissMs]);
 
   return (
@@ -51,7 +57,7 @@ export const AchievementToast: React.FC<AchievementToastProps> = ({
           animate={{ opacity: 1, y: 0, scale: 1 }}
           exit={{ opacity: 0, y: -30, scale: 0.95 }}
           transition={{ duration: 0.25, ease: "easeOut" }}
-          className="fixed inset-x-0 mx-auto top-[max(1rem,env(safe-area-inset-top))] sm:top-6 md:top-auto md:bottom-6 md:left-auto md:right-6 md:mx-0 z-toast w-[92%] max-w-md pointer-events-auto select-none"
+          className="fixed inset-x-0 mx-auto top-[calc(max(0.75rem,env(safe-area-inset-top))+7.25rem)] sm:top-[calc(max(1rem,env(safe-area-inset-top))+7.25rem)] md:top-auto md:bottom-6 md:left-auto md:right-6 md:mx-0 z-toast w-[92%] max-w-md pointer-events-auto select-none"
           role="alert"
           aria-live="polite"
           style={{ visibility: obscured ? "hidden" : undefined }}

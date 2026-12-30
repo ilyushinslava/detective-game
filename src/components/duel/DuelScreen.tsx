@@ -1,9 +1,13 @@
 import { useTranslation } from "../../i18n/context";
 import { ExcludedCharacters } from "../character/CharacterStamps";
-import { useEffect, useMemo, useState, useSyncExternalStore } from "react";
+import { useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 import { DUEL_MATCH_LIMIT_SECONDS, TURN_TIME_LIMIT_SECONDS } from "../../constants/gameRules";
 import { getRoleName } from "../../constants/gameMeta";
 import { gameTimerService, useGameTimerDisplay } from "../../hooks/useGameTimer";
+import { useSuspenseClimax } from "../../hooks/useSuspenseClimax";
+import { isReducedMotionPreferred, TV_SUSPENSE_CLIMAX_MS } from "../../utils/tvDramaturgy";
+import { hapticSelection, hapticConfirm, hapticError } from "../../utils/haptics";
+import { SuspenseOverlay } from "../ui/SuspenseOverlay";
 import type { TurnClock } from "../../utils/useMultiplayer";
 import type { GameAction } from "../../types/multiplayer";
 import type { DuelCharacter } from "../../types/duel";
@@ -137,6 +141,29 @@ export const DuelScreen = ({
     return () => onPauseChange?.(false);
   }, [isPauseOpen, isOnline, onPauseChange]);
   const [accuseTarget, setAccuseTarget] = useState<DuelCharacter | null>(null);
+  const { suspenseClimax } = useSuspenseClimax({
+    gameState,
+    isPaused: isPauseOpen,
+  });
+  const [showWinnerModal, setShowWinnerModal] = useState(() => Boolean(gameState.winner));
+  const prevWinnerRef = useRef(gameState.winner);
+  useEffect(() => {
+    const hadWinner = Boolean(prevWinnerRef.current);
+    prevWinnerRef.current = gameState.winner;
+    if (!gameState.winner) {
+      setShowWinnerModal(false);
+      return;
+    }
+    if (hadWinner || isReducedMotionPreferred() || gameState.winReason !== "ACCUSATION") {
+      setShowWinnerModal(true);
+      return;
+    }
+    setShowWinnerModal(false);
+    const timer = setTimeout(() => {
+      setShowWinnerModal(true);
+    }, TV_SUSPENSE_CLIMAX_MS);
+    return () => clearTimeout(timer);
+  }, [gameState.winner, gameState.winReason]);
   const isPrivacyCurtainActive =
     gameState.opponent === "PVP" && Boolean(gameState.isPrivacyScreenActive) && !gameState.winner;
 
@@ -224,7 +251,10 @@ export const DuelScreen = ({
 
   if (isPrivacyCurtainActive) {
     return <BlindfoldCurtain isOpen gameState={gameState} nextRole={gameState.currentTurn}
-      onDismiss={() => onDispatchAction({ type: "CONFIRM_TURN_READY" })} />;
+      onDismiss={() => {
+        hapticConfirm();
+        onDispatchAction({ type: "CONFIRM_TURN_READY" });
+      }} />;
   }
 
 
@@ -405,9 +435,15 @@ export const DuelScreen = ({
             board={gameState.board}
             selectedCharacterId={accuseTarget?.id || null}
             onSelectCharacter={(id) => {
-              if (!canAct) return;
+              if (!canAct) {
+                hapticError();
+                return;
+              }
               const found = state.board.find((c) => c.id === id);
-              if (found) setAccuseTarget(found);
+              if (found) {
+                hapticSelection();
+                setAccuseTarget(found);
+              }
             }}
             myCharacterId={mySecretId}
             myRoleColor={playerRole === "KILLER" ? "red" : "blue"}
@@ -438,6 +474,7 @@ export const DuelScreen = ({
         <Button
           variant="law"
           onClick={() => {
+            hapticSelection();
             if (lineUpTip.isVisible) lineUpTip.dismiss();
             setIsCatalogOpen(true);
           }}
@@ -458,7 +495,10 @@ export const DuelScreen = ({
 
         <Button
           variant="secondary"
-          onClick={() => setIsCandidatesOpen(true)}
+          onClick={() => {
+            hapticSelection();
+            setIsCandidatesOpen(true);
+          }}
           className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider gap-1.5"
         >
           <Icons.Folder />
@@ -467,7 +507,10 @@ export const DuelScreen = ({
 
         <Button
           variant="secondary"
-          onClick={() => onDispatchAction({ type: "DUEL_TIMEOUT_PASS" })}
+          onClick={() => {
+            hapticConfirm();
+            onDispatchAction({ type: "DUEL_TIMEOUT_PASS" });
+          }}
           disabled={!canAct || isOnline}
           title={passDisabledReason}
           className="flex-1 min-w-0 !h-auto min-h-[48px] py-1.5 !px-2 sm:!px-3 text-zinc-300 hover:text-white font-bold text-xs lg:min-h-[56px] lg:text-base uppercase tracking-wider"
@@ -485,7 +528,7 @@ export const DuelScreen = ({
 
       {/* Winner Overlay Banner */}
       <Modal
-        isOpen={Boolean(state.winner)}
+        isOpen={Boolean(state.winner) && showWinnerModal && !suspenseClimax}
         variant={state.winner === "KILLER" ? "danger" : "center"}
         ariaLabel={g.roundResults}
         maxWidth="max-w-sm"
@@ -537,7 +580,10 @@ export const DuelScreen = ({
               <Button
                 variant={state.winner === "KILLER" ? "danger" : "law"}
                 fullWidth
-                onClick={onRematch}
+                onClick={() => {
+                  hapticConfirm();
+                  onRematch();
+                }}
                 disabled={readOnly || Boolean(gameState.restartRequestedBy)}
                 title={readOnly ? g.viewOnly : gameState.restartRequestedBy ? g.waitingForOpponentSReply : undefined}
                 className="!h-auto min-h-[44px] py-2 font-black text-xs uppercase tracking-widest flex-col"
@@ -567,7 +613,12 @@ export const DuelScreen = ({
         isOpen={isCatalogOpen}
         onClose={() => setIsCatalogOpen(false)}
         onSelectQuestion={(questionId) => {
-          if (canAct) onDispatchAction({ type: "DUEL_ASK_QUESTION", payload: { questionId } });
+          if (canAct) {
+            hapticConfirm();
+            onDispatchAction({ type: "DUEL_ASK_QUESTION", payload: { questionId } });
+          } else {
+            hapticError();
+          }
         }}
       />
 
@@ -581,7 +632,10 @@ export const DuelScreen = ({
         playerRole={playerRole}
         onSelectCandidate={!canAct ? undefined : (charId) => {
           const found = state.board.find((c) => c.id === charId);
-          if (found) setAccuseTarget(found);
+          if (found) {
+            hapticSelection();
+            setAccuseTarget(found);
+          }
         }}
       />
 
@@ -594,8 +648,11 @@ export const DuelScreen = ({
         onClose={() => setAccuseTarget(null)}
         onConfirmAccusation={() => {
           if (canAct && accuseTarget && !isAlreadyAccused && remainingAttempts > 0) {
+            hapticConfirm();
             onDispatchAction({ type: "DUEL_ACCUSE", payload: { targetId: accuseTarget.id } });
             setAccuseTarget(null);
+          } else {
+            hapticError();
           }
         }}
       />
@@ -606,6 +663,12 @@ export const DuelScreen = ({
         onResume={() => setIsPauseOpen(false)}
         onRemindRole={() => setIsCandidatesOpen(true)}
         onLeaveGame={onBackToMenu}
+      />
+
+      <SuspenseOverlay
+        climax={suspenseClimax}
+        reducedMotion={isReducedMotionPreferred()}
+        testId="duel-suspense-overlay"
       />
     </div>
   );

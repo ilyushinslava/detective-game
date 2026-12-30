@@ -65,8 +65,11 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
     testId = "stamp-band",
     zIndexClass = ""
   ) => (
-    <div
+    <motion.div
       key={key}
+      initial={shouldReduceMotion ? false : { opacity: 0 }}
+      animate={{ opacity: 1 }}
+      exit={shouldReduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.18 } }}
       className={`neo-arrest-gate ${shouldReduceMotion ? "" : "neo-arrest-gate--animate"} ${zIndexClass}`.trim()}
     >
       <div className="neo-arrest-bars" aria-hidden="true" />
@@ -78,7 +81,7 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
       >
         <span className="neo-stamp-band-text">{label}</span>
       </div>
-    </div>
+    </motion.div>
   );
 
   const renderBand = (
@@ -144,7 +147,13 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
     })();
 
     return (
-      <React.Fragment key={key}>
+      <motion.div
+        key={key}
+        initial={{ opacity: 1 }}
+        animate={{ opacity: 1 }}
+        exit={shouldReduceMotion ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, transition: { duration: 0.18 } }}
+        className="pointer-events-none absolute inset-0"
+      >
         {!shouldReduceMotion && variant === "alibi" && (
           <div className={`neo-fx-alibi-scan ${zIndexClass ? "z-20" : ""}`.trim()} aria-hidden="true" />
         )}
@@ -182,74 +191,77 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
             )}
           </motion.div>
         </div>
-      </React.Fragment>
+      </motion.div>
     );
   };
 
   const resolvedDeadTestId = deadStampTestId ?? "stamp-band";
   const resolvedDeadLabel = deadLabel ?? g.killed;
 
-  return (
-    <AnimatePresence>
-      {overrideStamp
-        ? renderBand(
-            overrideStamp.key,
-            overrideStamp.variant,
-            overrideStamp.label,
-            undefined,
-            overrideStamp.testId ?? "stamp-band",
-            overrideStamp.zIndexClass ?? "z-30"
-          )
-        : (
-          <>
-            {isDead &&
-              (spyMeta
-                ? renderBand(
-                    `dead_stamp_${characterId}`,
-                    "exposed",
-                    showSpyName ? (
-                      <>
-                        <span
-                          className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
-                        />
-                        <span>
-                          {g.exposed}
-                          {spyMeta.name && (
-                            <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>
-                          )}
-                        </span>
-                      </>
-                    ) : (
-                      <>
-                        <span
-                          className={`w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
-                        />
-                        <span>{g.exposed}</span>
-                        <span className="sr-only">{spyMeta.name.toUpperCase()}</span>
-                      </>
-                    ),
-                    undefined,
-                    resolvedDeadTestId
-                  )
-                : isSecretService || unmaskedSpyIndex !== undefined
-                  ? renderBand(`dead_stamp_${characterId}`, "exposed", g.exposed, undefined, resolvedDeadTestId)
-                  : isArrested
-                    ? renderBand(`dead_stamp_${characterId}`, "arrested", g.arrested, undefined, resolvedDeadTestId)
-                    : renderBand(`dead_stamp_${characterId}`, "dead", resolvedDeadLabel, undefined, resolvedDeadTestId))}
+  const stampNodes: React.ReactNode[] = [];
 
-            {excluded && !isDead && !isArrested && renderBand(`excluded_${characterId}`, "alibi", g.ruledOut)}
-            {!excluded && isExonerated &&
-              !isDead &&
-              !isArrested &&
-              renderBand(`alibi_stamp_${characterId}`, "alibi", g.alibi, g.confirmed)}
+  if (overrideStamp) {
+    stampNodes.push(
+      renderBand(
+        overrideStamp.key,
+        overrideStamp.variant,
+        overrideStamp.label,
+        undefined,
+        overrideStamp.testId ?? "stamp-band",
+        overrideStamp.zIndexClass ?? "z-30"
+      )
+    );
+  } else {
+    if (isDead) {
+      stampNodes.push(
+        spyMeta
+          ? renderBand(
+              `dead_stamp_${characterId}`,
+              "exposed",
+              showSpyName ? (
+                <>
+                  <span
+                    className={`hidden sm:inline-block w-2 h-2 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
+                  />
+                  <span>
+                    {g.exposed}
+                    {spyMeta.name && (
+                      <span className="hidden sm:inline">: {spyMeta.name.toUpperCase()}</span>
+                    )}
+                  </span>
+                </>
+              ) : (
+                <>
+                  <span
+                    className={`w-1 h-1 sm:w-1.5 sm:h-1.5 rounded-full shrink-0 ${spyMeta.bg || "bg-[#b85d4b]"}`}
+                  />
+                  <span>{g.exposed}</span>
+                  <span className="sr-only">{spyMeta.name.toUpperCase()}</span>
+                </>
+              ),
+              undefined,
+              resolvedDeadTestId
+            )
+          : isSecretService || unmaskedSpyIndex !== undefined
+            ? renderBand(`dead_stamp_${characterId}`, "exposed", g.exposed, undefined, resolvedDeadTestId)
+            : isArrested
+              ? renderBand(`dead_stamp_${characterId}`, "arrested", g.arrested, undefined, resolvedDeadTestId)
+              : renderBand(`dead_stamp_${characterId}`, "dead", resolvedDeadLabel, undefined, resolvedDeadTestId)
+      );
+    }
 
-            {isArrested &&
-              !isDead &&
-              renderBand(`arrest_stamp_${characterId}`, "arrested", g.arrested)}
-          </>
-        )}
-    </AnimatePresence>
-  );
+    if (excluded && !isDead && !isArrested) {
+      stampNodes.push(renderBand(`excluded_${characterId}`, "alibi", g.ruledOut));
+    }
+    if (!excluded && isExonerated && !isDead && !isArrested) {
+      stampNodes.push(renderBand(`alibi_stamp_${characterId}`, "alibi", g.alibi, g.confirmed));
+    }
+    if (isArrested && !isDead) {
+      stampNodes.push(renderBand(`arrest_stamp_${characterId}`, "arrested", g.arrested));
+    }
+  }
+
+  return <AnimatePresence>{stampNodes}</AnimatePresence>;
 };
 
 interface CoinIndicatorProps {

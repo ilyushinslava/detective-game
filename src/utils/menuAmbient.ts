@@ -74,6 +74,7 @@ interface ActiveGraph {
   mixBus: GainNode;
   fadeGain: GainNode;
   volumeGain: GainNode;
+  compressor: DynamicsCompressorNode | null;
   droneOsc1: OscillatorNode;
   droneOsc2: OscillatorNode;
   droneLfo: OscillatorNode;
@@ -194,6 +195,7 @@ export class MenuAmbient {
 
     if (typeof window !== "undefined") {
       this.addGestureListeners();
+      window.addEventListener("pagehide", this.handlePageHide);
       if (typeof document !== "undefined") {
         this.isPageHidden = document.visibilityState === "hidden";
         document.addEventListener("visibilitychange", this.handleVisibilityChange);
@@ -261,6 +263,9 @@ export class MenuAmbient {
     if (typeof document !== "undefined") {
       document.removeEventListener("visibilitychange", this.handleVisibilityChange);
     }
+    if (typeof window !== "undefined") {
+      window.removeEventListener("pagehide", this.handlePageHide);
+    }
 
     if (this.ctx) {
       const ctx = this.ctx;
@@ -315,6 +320,19 @@ export class MenuAmbient {
     }
     if (enabledChanged) {
       this.syncPlaybackState();
+    }
+  };
+
+  private handlePageHide = (): void => {
+    this.isPageHidden = true;
+    this.clearTimers();
+    this.teardownGraph();
+    if (this.ctx && this.ctx.state === "running" && typeof this.ctx.suspend === "function") {
+      try {
+        void this.ctx.suspend().catch(() => {});
+      } catch {
+        // ignore
+      }
     }
   };
 
@@ -530,7 +548,25 @@ export class MenuAmbient {
 
     mixBus.connect(fadeGain);
     fadeGain.connect(volumeGain);
-    volumeGain.connect(ctx.destination);
+
+    let compressor: DynamicsCompressorNode | null = null;
+    if (typeof ctx.createDynamicsCompressor === "function") {
+      try {
+        compressor = ctx.createDynamicsCompressor();
+        compressor.threshold?.setValueAtTime?.(-12, now);
+        compressor.knee?.setValueAtTime?.(18, now);
+        compressor.ratio?.setValueAtTime?.(4, now);
+        compressor.attack?.setValueAtTime?.(0.01, now);
+        compressor.release?.setValueAtTime?.(0.2, now);
+        volumeGain.connect(compressor);
+        compressor.connect(ctx.destination);
+      } catch {
+        compressor = null;
+        volumeGain.connect(ctx.destination);
+      }
+    } else {
+      volumeGain.connect(ctx.destination);
+    }
 
     // --- Слой 1: Низкий тёплый дрон (D2, два слегка расстроенных осциллятора + lowpass + медленный LFO) ---
     const droneFilter = ctx.createBiquadFilter();
@@ -633,6 +669,7 @@ export class MenuAmbient {
       mixBus,
       fadeGain,
       volumeGain,
+      compressor,
       droneOsc1,
       droneOsc2,
       droneLfo,
@@ -812,6 +849,9 @@ export class MenuAmbient {
     disconnectSafely(g.mixBus);
     disconnectSafely(g.fadeGain);
     disconnectSafely(g.volumeGain);
+    if (g.compressor) {
+      disconnectSafely(g.compressor);
+    }
   }
 
   private clearPluckTimer(): void {

@@ -108,7 +108,9 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
         skipWaiting: false,
-        // В precache попадает только критический shell; тяжёлые lazy-чанки, портреты (.webp),
+        // Для запуска нужны MainMenu, GameLifecycleModals и статический импорт ai-logic из useAiTurn.
+        // TvScreensaver монтируется и в меню. Для ТВ сохраняем также старт и лобби.
+        // Остальные тяжёлые чанки, портреты (.webp),
         // шрифты (.woff2) и аудио кэшируются по требованию через runtimeCaching.
         globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
         globIgnores: [
@@ -125,13 +127,7 @@ export default defineConfig(({ mode }) => {
           "**/ControllerConnectView-*.js",
           "**/ControllerLobbyView-*.js",
           "**/TvBoardView-*.js",
-          "**/TvLobbyView-*.js",
-          "**/TvHomeView-*.js",
-          "**/TvScreensaver-*.js",
-          "**/ai-logic-*.js",
-          "**/MainMenu-*.js",
           "**/GameScreen-*.js",
-          "**/GameLifecycleModals-*.js",
         ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией

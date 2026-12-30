@@ -103,6 +103,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const [isSearching, setIsSearching] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
+  const attempt = useRef(0);
+  React.useLayoutEffect(() => {
+    setIsSearching(false);
+    return () => { attempt.current++; };
+  }, [targetId, targetExpectedMorse, activeTab, morseBuffer]);
+
   const isKeyDownRef = useRef<boolean>(false);
   const pressStartRef = useRef<number>(0);
   const animFrameRef = useRef<number | null>(null);
@@ -230,6 +236,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       return;
     }
 
+    const id = ++attempt.current;
     setIsSearching(true);
     setErrorMessage(null);
     if (noticeMessage && onClearNotice) onClearNotice();
@@ -239,6 +246,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         const verifyRes = targetPrivateJoinId
           ? await partyService.verifyRoomMorse(targetId, cleanMorse, "privateJoinId")
           : await partyService.verifyRoomMorse(targetId, cleanMorse);
+        if (id !== attempt.current) return;
         let verifiedRoomCode = verifyRes?.ok
           ? (targetPrivateJoinId ? verifyRes.roomCode : targetRoomCode)
           : undefined;
@@ -259,11 +267,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         soundManager.play('error');
         hapticError();
       } catch (_err) {
+        if (id !== attempt.current) return;
         setErrorMessage(g.networkErrorCheckingTheCode);
         soundManager.play('error');
         hapticError();
       } finally {
-        setIsSearching(false);
+        if (id === attempt.current) setIsSearching(false);
       }
       return;
     }
@@ -271,6 +280,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
     try {
       const res = await partyService.resolveRoom({ morse: cleanMorse, clientType: "CONTROLLER" });
 
+      if (id !== attempt.current) return;
       if (res?.ok && res.roomCode) {
         soundManager.play('impact');
         hapticSuccess();
@@ -286,11 +296,12 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       soundManager.play('error');
       hapticError();
     } catch (_err) {
+      if (id !== attempt.current) return;
       setErrorMessage(g.networkErrorFindingTheRoom);
       soundManager.play('error');
       hapticError();
     } finally {
-      setIsSearching(false);
+      if (id === attempt.current) setIsSearching(false);
     }
   };
 
@@ -322,6 +333,8 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           variant="ghost"
           onClick={() => {
             hapticImpactLight();
+            attempt.current++;
+            setIsSearching(false);
             onBackToMenu();
           }}
           className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-[rgb(var(--neo-recess))]/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}

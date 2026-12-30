@@ -1,5 +1,9 @@
 import { useEffect, useRef, type RefObject } from "react";
 
+export function supportsNativeDialog() {
+  return typeof HTMLDialogElement !== "undefined" && typeof HTMLDialogElement.prototype.showModal === "function";
+}
+
 export const MODAL_FOCUSABLE_SELECTOR = [
   "button:not([disabled])",
   "[href]",
@@ -9,13 +13,33 @@ export const MODAL_FOCUSABLE_SELECTOR = [
   '[tabindex]:not([tabindex="-1"])',
 ].join(", ");
 
+function available(el: HTMLElement): boolean {
+  if (!el.isConnected || el.matches(":disabled") || el.closest('[hidden], [inert], [aria-hidden="true"]')) return false;
+  for (let node: HTMLElement | null = el; node; node = node.parentElement) {
+    const style = window.getComputedStyle(node);
+    if (style.display === "none" || style.visibility === "hidden" || style.visibility === "collapse") return false;
+  }
+  return true;
+}
+
 export const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
   Array.from(container.querySelectorAll<HTMLElement>(MODAL_FOCUSABLE_SELECTOR)).filter(
-    (el) =>
-      !el.hasAttribute("hidden") &&
-      el.getAttribute("aria-hidden") !== "true" &&
-      el.getAttribute("tabindex") !== "-1"
+    el => el.tabIndex >= 0 && available(el)
   );
+
+function restoreModalFocus(previous: HTMLElement | null, closing: HTMLElement | null) {
+  if (previous && previous !== document.body && available(previous)) {
+    previous.focus({ preventScroll: true });
+    if (document.activeElement === previous) return;
+  }
+  // AnimatePresence может ещё держать закрывающееся окно в DOM.
+  const outside = (el: HTMLElement) => !closing?.contains(el);
+  const parent = Array.from(document.querySelectorAll<HTMLElement>('[role="dialog"], dialog[open]'))
+    .reverse().find(el => outside(el) && available(el));
+  const candidates = (parent ?? document.body).querySelectorAll<HTMLElement>(MODAL_FOCUSABLE_SELECTOR);
+  const target = Array.from(candidates).find(el => outside(el) && el.tabIndex >= 0 && available(el));
+  (target ?? parent)?.focus({ preventScroll: true });
+}
 
 export interface UseModalAccessibilityOptions {
   /** Whether modal keyboard handling and focus management are active. */
@@ -70,14 +94,14 @@ export const useModalAccessibility = ({
   // Save and restore focus when modal opens/closes
   useEffect(() => {
     if (!isOpen || !restoreFocus) return;
+    const closing = dialogRef?.current ?? null;
     previousFocusRef.current =
       document.activeElement instanceof HTMLElement ? document.activeElement : null;
     return () => {
-      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
-        previousFocusRef.current.focus();
-      }
+      restoreModalFocus(previousFocusRef.current, closing);
+      previousFocusRef.current = null;
     };
-  }, [isOpen, restoreFocus]);
+  }, [isOpen, restoreFocus, dialogRef]);
 
   // Move initial focus inside dialog container
   useEffect(() => {

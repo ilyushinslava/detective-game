@@ -6,6 +6,26 @@ import { safeLocalStorage } from "../../utils/storage";
 import * as gateways from "../../config/gatewaySession";
 import { claimGuestMatch, recoverPendingMatches } from "../../utils/matchRecovery";
 
+it("повторяет открытие IndexedDB после блокировки и ошибок", async () => {
+  const close = vi.fn();
+  const request = { onblocked: null as (() => void) | null, onsuccess: null as (() => void) | null, result: { close } };
+  const open = vi.fn().mockImplementationOnce(() => {
+    queueMicrotask(() => request.onblocked?.());
+    return request;
+  }).mockImplementation(() => { throw new Error("offline"); });
+  vi.stubGlobal("indexedDB", { open });
+  try {
+    await expect(recoverPendingMatches()).rejects.toThrow("blocked");
+    request.onsuccess?.();
+    expect(close).toHaveBeenCalledOnce();
+    await expect(recoverPendingMatches()).rejects.toThrow("offline");
+    await expect(recoverPendingMatches()).rejects.toThrow("offline");
+    expect(open).toHaveBeenCalledTimes(3);
+  } finally {
+    vi.unstubAllGlobals();
+  }
+});
+
 it("очищает очередь Amvera, сохраняет историю и опрашивает только выбранный шлюз", async () => {
   const fly = "https://detective-game.fly.dev";
   const backup = "https://detective-game-server.ilyushinslava.workers.dev";

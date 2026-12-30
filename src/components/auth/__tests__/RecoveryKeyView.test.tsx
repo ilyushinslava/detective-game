@@ -54,6 +54,24 @@ describe("RecoveryKeyView", () => {
     });
   });
 
+  it.each(["clipboard", "execCommand"])("предлагает ручное копирование при отказе %s", async method => {
+    const original = navigator.clipboard;
+    const exec = document.execCommand;
+    try {
+      Object.assign(navigator, { clipboard: method === "clipboard"
+        ? { writeText: vi.fn().mockRejectedValue(new Error("denied")) } : undefined });
+      document.execCommand = vi.fn(() => false);
+      render(<RecoveryKeyView recoveryKey="test" onComplete={mockOnComplete} />);
+      fireEvent.click(screen.getByText("СКОПИРОВАТЬ КЛЮЧ"));
+      expect((await screen.findByRole("alert")).textContent).toContain("вручную");
+      expect(screen.queryByText("КЛЮЧ СКОПИРОВАН В БУФЕР")).toBeNull();
+      expect(document.querySelector("textarea")).toBeNull();
+    } finally {
+      Object.assign(navigator, { clipboard: original });
+      document.execCommand = exec;
+    }
+  });
+
   it("вызывает onComplete при нажатии кнопки завершения", () => {
     render(
       <RecoveryKeyView

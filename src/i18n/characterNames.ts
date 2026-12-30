@@ -56,7 +56,7 @@ const englishNames: Readonly<Record<string, string>> = {
 };
 
 export function getCharacterName(char: { id: string; name: string }, lang: Language): string {
-  return lang === "en" && Object.hasOwn(englishNames, char.id) ? englishNames[char.id] : char.name;
+  return lang === "en" && Object.prototype.hasOwnProperty.call(englishNames, char.id) ? englishNames[char.id] : char.name;
 }
 
 // Saved events and interrogations carry full names without IDs.

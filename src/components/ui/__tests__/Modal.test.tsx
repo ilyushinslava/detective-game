@@ -9,6 +9,24 @@ describe("Modal stack (Escape handling)", () => {
     cleanup();
   });
 
+  it("при удалении кнопки открытия возвращает фокус на доступное действие", async () => {
+    function Page({ open, removed }: { open: boolean; removed?: boolean }) {
+      return <>
+        {!removed && <button>Открыть</button>}
+        <div style={{ display: "none" }}><button>Скрытая</button></div>
+        <div {...{ inert: "" }}><button>Недоступная</button></div>
+        <button>Вернуться</button>
+        <Modal isOpen={open} title="Диалог"><button>Далее</button></Modal>
+      </>;
+    }
+    const page = render(<Page open={false} />);
+    screen.getByText("Открыть").focus();
+    page.rerender(<Page open />);
+    await waitFor(() => expect(document.activeElement).toBe(screen.getByText("Далее")));
+    page.rerender(<Page open={false} removed />);
+    expect(document.activeElement).toBe(screen.getByText("Вернуться"));
+  });
+
   it("закрывает по Escape только верхнюю модалку в стеке (LIFO)", async () => {
     const onCloseFirst = vi.fn();
     const onCloseSecond = vi.fn();

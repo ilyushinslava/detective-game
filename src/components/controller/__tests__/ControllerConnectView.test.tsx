@@ -8,6 +8,7 @@ import {
   roomToMorseRegistry,
   publicRoomsRegistry,
 } from "../../../server/index";
+import { partyService } from "../../../utils/partyPeer";
 import { soundManager } from "../../../utils/audio";
 
 vi.mock("html5-qrcode", () => {
@@ -154,6 +155,28 @@ describe("ControllerConnectView Component (TASK-NET-002 & Phase 8 Tabs)", () => 
     });
 
     expect(connectSpy).toHaveBeenCalledWith("room-alpha-99", ".......");
+  });
+
+  it("игнорирует позднюю проверку кода после возврата к списку", async () => {
+    let finish!: (result: { ok: boolean }) => void;
+    const verify = vi.spyOn(partyService, "verifyRoomMorse").mockImplementationOnce(
+      () => new Promise(resolve => { finish = resolve; }),
+    );
+    const connect = vi.fn();
+    try {
+      render(<ControllerConnectView onConnect={connect} onBackToMenu={vi.fn()} targetRoomCode="old" />);
+      const key = screen.getByRole("button", { name: "Ключ телеграфа" });
+      for (let i = 0; i < 7; i++) {
+        fireEvent.pointerDown(key);
+        fireEvent.pointerUp(key);
+      }
+      fireEvent.click(screen.getByRole("button", { name: /ПОДТВЕРДИТЬ/i }));
+      fireEvent.click(screen.getByRole("button", { name: /к списку комнат/i }));
+      await act(async () => finish({ ok: true }));
+      expect(connect).not.toHaveBeenCalled();
+    } finally {
+      verify.mockRestore();
+    }
   });
 
   it("отклоняет неверный пароль Морзе для целевой комнаты targetRoomCode", async () => {

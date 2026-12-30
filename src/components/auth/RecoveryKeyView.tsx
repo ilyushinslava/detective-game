@@ -19,7 +19,19 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
   const isEn = lang === "en";
   const [copied, setCopied] = useState(false);
 
+  const [copyFailed, setCopyFailed] = useState(false);
+  const resetTimer = React.useRef<number>();
+  const attempt = React.useRef(0);
+  React.useEffect(() => () => {
+    attempt.current++;
+    window.clearTimeout(resetTimer.current);
+  }, [recoveryKey]);
+
   const handleCopy = async () => {
+    const id = ++attempt.current;
+    window.clearTimeout(resetTimer.current);
+    setCopied(false);
+    setCopyFailed(false);
     try {
       if (navigator.clipboard?.writeText) {
         await navigator.clipboard.writeText(recoveryKey);
@@ -29,20 +41,23 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         textarea.style.position = "fixed";
         textarea.style.opacity = "0";
         document.body.appendChild(textarea);
-        textarea.focus();
-        textarea.select();
-        document.execCommand("copy");
-        document.body.removeChild(textarea);
+        try {
+          textarea.focus();
+          textarea.select();
+          if (!document.execCommand("copy")) throw new Error("Copy refused");
+        } finally {
+          textarea.remove();
+        }
       }
-      setCopied(true);
-      soundManager.play("confirm");
-      triggerHaptic("success");
-      setTimeout(() => setCopied(false), 2500);
-    } catch (e) {
-      console.warn("Failed to copy recovery key:", e);
-      setCopied(true);
-      setTimeout(() => setCopied(false), 2500);
+    } catch {
+      if (id === attempt.current) setCopyFailed(true);
+      return;
     }
+    if (id !== attempt.current) return;
+    setCopied(true);
+    resetTimer.current = window.setTimeout(() => setCopied(false), 2500);
+    soundManager.play("confirm");
+    triggerHaptic("success");
   };
 
   return (
@@ -97,7 +112,12 @@ export const RecoveryKeyView: React.FC<RecoveryKeyViewProps> = ({
         )}
       </p>
 
-      {/* Кнопки действий */}
+      {copyFailed && (
+        <p role="alert" className="text-sm text-zinc-100">
+          {isEn ? "Copy failed. Select the key above and copy it manually."
+            : "Не удалось скопировать ключ. Выделите его выше и скопируйте вручную."}
+        </p>
+      )}
       <div className="flex flex-col gap-2 mt-1">
         <Button
           variant="secondary"

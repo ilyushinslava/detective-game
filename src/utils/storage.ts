@@ -230,6 +230,7 @@ class StorageService {
 }
 
 class SafeStorageWrapper {
+  private readonly memoryOnly = new Set<string>();
   private mem = new Map<string, string>();
   private type: "localStorage" | "sessionStorage";
 
@@ -247,6 +248,7 @@ class SafeStorageWrapper {
   }
 
   getItem(key: string): string | null {
+    if (this.memoryOnly.has(key)) return this.mem.get(key) ?? null;
     const native = this.getNative();
     if (native) {
       try {
@@ -259,12 +261,14 @@ class SafeStorageWrapper {
 
   setItem(key: string, value: string): void {
     const native = this.getNative();
+    this.mem.set(key, value);
+    this.memoryOnly.add(key);
     if (native) {
       try {
         native.setItem(key, value);
-      } catch {}
+        this.memoryOnly.delete(key);
+      } catch { /* Сохраняем приоритет новой копии в памяти. */ }
     }
-    this.mem.set(key, value);
   }
 
   removeItem(key: string): void {
@@ -275,6 +279,7 @@ class SafeStorageWrapper {
       } catch {}
     }
     this.mem.delete(key);
+    this.memoryOnly.delete(key);
   }
 
   clear(): void {
@@ -285,6 +290,7 @@ class SafeStorageWrapper {
       } catch {}
     }
     this.mem.clear();
+    this.memoryOnly.clear();
   }
 
   getJSON<T>(key: string, fallback: T): T {

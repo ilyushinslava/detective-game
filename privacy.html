@@ -52,22 +52,21 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
       margin-bottom: 24px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
       text-decoration: none;
       color: var(--text-main);
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       font-size: 14px;
+      margin: 4px 12px 4px 0;
     }
 
     .brand-dot {
@@ -76,12 +75,14 @@
       border-radius: 50%;
       background: var(--accent-law);
       box-shadow: 0 0 12px rgba(37, 99, 235, 0.85);
+      margin-right: 10px;
+      flex-shrink: 0;
     }
 
     .nav-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      margin: -4px;
     }
 
     .pill {
@@ -90,6 +91,7 @@
       justify-content: center;
       min-height: 44px;
       min-width: 44px;
+      margin: 4px;
       padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
@@ -165,9 +167,6 @@
       text-transform: uppercase;
       color: #93C5FD;
       margin-bottom: 14px;
-      display: flex;
-      align-items: center;
-      gap: 8px;
     }
 
     .card {
@@ -191,7 +190,6 @@
       margin-bottom: 8px;
       display: flex;
       align-items: center;
-      gap: 8px;
     }
 
     .dot {
@@ -200,6 +198,7 @@
       border-radius: 50%;
       background: var(--accent-law);
       flex-shrink: 0;
+      margin-right: 8px;
     }
 
     .dot--danger {
@@ -214,6 +213,16 @@
 
     p:last-child {
       margin-bottom: 0;
+    }
+
+    ul.data-list {
+      margin: 8px 0 8px 18px;
+      color: #E4E4E7;
+      font-size: 14px;
+    }
+
+    ul.data-list li {
+      margin-bottom: 4px;
     }
 
     code {
@@ -250,9 +259,25 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 12px;
       font-size: 12px;
       color: var(--text-muted);
+    }
+
+    footer > span {
+      margin: 4px 8px 4px 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
@@ -266,17 +291,18 @@
       <nav class="nav-links" aria-label="Navigation / Навигация">
         <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
         <a id="pill-en" class="pill" href="#en">English</a>
+        <a id="nav-terms" class="pill" href="./terms.html">Условия</a>
         <a id="nav-delete" class="pill" href="./delete-account.html">Удаление аккаунта</a>
         <a id="nav-play" class="pill" href="./">В игру</a>
       </nav>
     </header>
 
     <section class="hero">
-      <div class="hero-tag">LEGAL DOSSIER // 16+ // PRIVACY POLICY</div>
+      <div class="hero-tag">LEGAL DOSSIER // 12+ // PRIVACY POLICY</div>
       <h1 id="hero-title">Политика конфиденциальности / Privacy Policy</h1>
       <p id="hero-sub" class="hero-sub">
-        Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party.
-        Без скрытой телеметрии и автоматической отправки сбоев.
+        Актуальная редакция для веб-версии (PWA), мобильных сборок и режима TV Party.
+        Без рекламы, трекеров, скрытой телеметрии и передачи данных третьим лицам.
       </p>
     </section>
 
@@ -285,53 +311,54 @@
         <div class="lang-heading">RU — ПОЛИТИКА КОНФИДЕНЦИАЛЬНОСТИ</div>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>1. Минимизация данных</h2>
+          <h2><span class="dot" aria-hidden="true"></span>1. Какие данные хранит игра</h2>
           <p>
-            Мы не собираем реальные адреса электронной почты, номера телефонов, геолокацию или платёжные реквизиты.
-            При создании профиля логин преобразуется во внутренний технический идентификатор.
+            Мы собираем только минимальный набор технических данных, необходимый для работы профиля и сетевых матчей.
+            Реальные адреса электронной почты, номера телефонов, геолокация и платёжные реквизиты не запрашиваются.
+          </p>
+          <ul class="data-list">
+            <li><strong>Профиль на сервере:</strong> выбранный позывной (3–20 символов), криптографический хэш пароля (<code>scrypt</code>), хэш резервного ключа восстановления (<code>INQR-...</code>) и игровая статистика (матчи, победы, рейтинг, история партий).</li>
+            <li><strong>Локальные настройки (<code>localStorage</code> / <code>sessionStorage</code>):</strong> язык интерфейса, настройки звука и музыки, тактильной отдачи, режим облегчённой графики (<code>.tv-lite</code>), технический токен сессии и параметры подключения.</li>
+            <li><strong>Локальное хранилище браузера:</strong> <code>IndexedDB</code> для прогресса (<code>requiem_game_db</code>) и восстановления матчей (<code>crime_city_match_recovery</code>), а также кэш PWA (Cache Storage) для файлов игры и аудио.</li>
+          </ul>
+          <p>
+            Сам пароль и резервный ключ в открытом виде на сервере не хранятся; резервный ключ показывается один раз при создании аккаунта и не сохраняется игрой на устройстве.
           </p>
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>2. Серверы, шлюзы и хранение данных</h2>
+          <h2><span class="dot" aria-hidden="true"></span>2. Без рекламы, трекеров и передачи третьим лицам</h2>
           <p>
-            Сетевые матчи проходят через игровые серверы. В облачном режиме Supabase хранит аккаунты, статистику,
-            результаты матчей и отзывы. Автономный сервер хранит профили, сессии, результаты и очередь синхронизации в SQLite.
+            В игре нет рекламных SDK, маркетинговых трекеров, аналитических счётчиков и профилирования пользователей.
+            Мы не продаём и не передаём ваши данные третьим лицам. Сетевые матчи и профили обрабатываются только игровыми серверами проекта (автономный SQLite-сервер или облачный Supabase в зависимости от сборки).
           </p>
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>3. Данные на устройстве</h2>
+          <h2><span class="dot" aria-hidden="true"></span>3. Возрастная рекомендация (12+)</h2>
           <p>
-            В <code>localStorage</code> и <code>sessionStorage</code> хранятся настройки, данные профиля, сессии и подключения.
-          </p>
-          <p>
-            <code>IndexedDB</code> хранит прогресс (<code>requiem_game_db</code>) и данные восстановления матчей
-            (<code>crime_city_match_recovery</code>). Кэш PWA (Cache Storage, Workbox) хранит файлы игры и звуки.
-          </p>
-          <p>
-            Сброс в настройках удаляет эти данные и перезапускает игру. Резервный ключ показывается один раз и не сохраняется игрой на устройстве.
+            <strong>12+</strong> — детективная логическая стратегия без графического насилия, крови и неприемлемого контента.
+            Персонажи, расследования и внутриигровая валюта полностью вымышлены.
           </p>
         </article>
 
         <article class="card">
           <h2><span class="dot" aria-hidden="true"></span>4. Отзывы и ручные отчёты о сбоях</h2>
           <p>
-            В форме отзыва текст, категория, идентификатор пользователя при наличии (<code>user_id</code>), версия приложения
-            (<code>app_version</code>), строка браузера (<code>userAgent</code>) и разрешение экрана передаются на сервер
+            В форме обратной связи текст, категория, идентификатор пользователя при наличии (<code>user_id</code>), версия приложения
+            (<code>app_version</code>), строка браузера (<code>userAgent</code>) и разрешение экрана отправляются на сервер
             <strong>только при добровольной отправке отзыва</strong>.
           </p>
           <p>
-            Ошибки записываются в консоль локально без автоматической отправки. Кнопка «Отправить отчёт» передаёт тип и источник сбоя,
-            версию игры и идентификатор пользователя при наличии только по вашему явному действию.
+            Ошибки записываются локально без автоматической отправки. Копирование диагностики («Сообщить о баге») или ручная отправка отчёта выполняются только по вашему явному действию.
           </p>
         </article>
 
         <article class="card card--danger">
           <h2><span class="dot dot--danger" aria-hidden="true"></span>5. Удаление аккаунта и данных</h2>
           <p>
-            Удаление аккаунта в профиле удаляет связанные с ним отзывы в Supabase. На автономном сервере удаляются привязки профиля
-            к результатам и задания доставки этих матчей. Результаты других участников сохраняются. Сброс на устройстве не удаляет серверный аккаунт.
+            Вы можете удалить аккаунт в настройках профиля или запросить удаление по электронной почте ниже.
+            Сброс локальных данных в настройках очищает <code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code> и кэш на устройстве, но не удаляет серверный аккаунт.
           </p>
           <p>
             Подробная инструкция: <a class="inline-link" href="./delete-account.html">Удаление аккаунта и данных (/delete-account)</a>.
@@ -339,8 +366,8 @@
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>6. Оператор и сроки хранения</h2>
-          <div class="operator-info">Оператор и разработчик — ilyush_in. По вопросам персональных данных и удаления аккаунта пишите на sambody003@mail.ru.</div>
+          <h2><span class="dot" aria-hidden="true"></span>6. Контакты и сроки хранения</h2>
+          <div class="operator-info">Оператор и разработчик — ilyush_in. По вопросам конфиденциальности и удаления аккаунта пишите на sambody003@mail.ru.</div>
           <div class="operator-info">Профиль и игровая статистика — до удаления аккаунта пользователем; технические логи сервера — до 30 дней; резервные копии — до 14 дней.</div>
         </article>
       </section>
@@ -349,32 +376,34 @@
         <div class="lang-heading">EN — PRIVACY POLICY</div>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>1. Data Minimization</h2>
+          <h2><span class="dot" aria-hidden="true"></span>1. Data Stored by the Game</h2>
           <p>
+            We store only the minimal technical data required for player profiles and online matches.
             We do not collect real email addresses, phone numbers, geolocation, or payment details.
-            When creating a profile, your login is converted into an internal technical identifier.
+          </p>
+          <ul class="data-list">
+            <li><strong>Server profile:</strong> chosen callsign (3–20 characters), cryptographic password hash (<code>scrypt</code>), recovery key hash (<code>INQR-...</code>), and game statistics (matches, wins, rating, match history).</li>
+            <li><strong>Local preferences (<code>localStorage</code> / <code>sessionStorage</code>):</strong> interface language, sound and music settings, haptics, lightweight graphics mode (<code>.tv-lite</code>), technical session token, and connection state.</li>
+            <li><strong>Browser storage:</strong> <code>IndexedDB</code> for progress (<code>requiem_game_db</code>) and match recovery (<code>crime_city_match_recovery</code>), plus PWA Cache Storage for game assets and audio.</li>
+          </ul>
+          <p>
+            Plaintext passwords and recovery keys are never stored on the server. The recovery key is shown once during account setup and is not saved on your device by the game.
           </p>
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>2. Servers, Gateways, and Data Storage</h2>
+          <h2><span class="dot" aria-hidden="true"></span>2. No Ads, Trackers, or Third-Party Sharing</h2>
           <p>
-            Online games use game servers. In cloud mode, Supabase stores accounts, statistics, match results, and feedback.
-            The standalone server uses SQLite for profiles, sessions, results, and the sync queue.
+            The game contains no advertising SDKs, marketing trackers, analytics beacons, or user profiling.
+            We never sell or share your data with third parties. Online matches and profiles are processed solely by the project’s game servers (standalone SQLite server or cloud Supabase depending on the build).
           </p>
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>3. On-Device Data</h2>
+          <h2><span class="dot" aria-hidden="true"></span>3. Age Rating (12+)</h2>
           <p>
-            <code>localStorage</code> and <code>sessionStorage</code> hold settings, profile, session, and connection data.
-          </p>
-          <p>
-            <code>IndexedDB</code> holds progress (<code>requiem_game_db</code>) and match recovery data
-            (<code>crime_city_match_recovery</code>). The PWA cache (Cache Storage, Workbox) holds game files and sounds.
-          </p>
-          <p>
-            Reset in Settings removes this data and restarts the game. The game displays a recovery key once and does not save it on your device.
+            <strong>12+</strong> — a detective deduction strategy game with no graphic violence, gore, or explicit content.
+            All characters, cases, and in-game currency are entirely fictional.
           </p>
         </article>
 
@@ -386,16 +415,15 @@
             <strong>only when you voluntarily submit feedback</strong>.
           </p>
           <p>
-            Errors are logged locally and never sent automatically. Selecting “Send report” sends the error type and source,
-            game version, and user ID if available only upon your explicit action.
+            Errors are logged locally and never sent automatically. Copying diagnostics (“Report a bug”) or sending a crash report happens only upon your explicit action.
           </p>
         </article>
 
         <article class="card card--danger">
           <h2><span class="dot dot--danger" aria-hidden="true"></span>5. Deleting Account and Data</h2>
           <p>
-            Deleting your account from Profile deletes linked feedback in Supabase. On the standalone server, profile links to match
-            results and related delivery jobs are removed. Other players’ results remain. A device reset does not delete a server account.
+            You can delete your account from your profile or request deletion via email below.
+            Resetting local data in Settings clears <code>localStorage</code>, <code>sessionStorage</code>, <code>IndexedDB</code>, and device cache, without deleting your server account.
           </p>
           <p>
             Step-by-step instructions: <a class="inline-link" href="./delete-account.html#en">Account &amp; Data Deletion Guide (/delete-account)</a>.
@@ -403,16 +431,20 @@
         </article>
 
         <article class="card">
-          <h2><span class="dot" aria-hidden="true"></span>6. Operator and Retention Periods</h2>
-          <div class="operator-info">The operator and developer is ilyush_in. For personal data and account deletion requests, email sambody003@mail.ru.</div>
+          <h2><span class="dot" aria-hidden="true"></span>6. Contact and Retention Periods</h2>
+          <div class="operator-info">Operator and developer: ilyush_in. For privacy questions or account deletion requests, email sambody003@mail.ru.</div>
           <div class="operator-info">Profile and game stats — until account deletion by the user; server technical logs — up to 30 days; backups — up to 14 days.</div>
         </article>
       </section>
     </main>
 
     <footer>
-      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 16+</span>
-      <span><a id="footer-delete" class="inline-link" href="./delete-account.html">Delete Account</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
+      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 12+</span>
+      <span>
+        <a id="footer-terms" class="inline-link" href="./terms.html">Условия</a> ·
+        <a id="footer-delete" class="inline-link" href="./delete-account.html">Удаление аккаунта</a> ·
+        <a id="footer-play" class="inline-link" href="./">В игру</a>
+      </span>
     </footer>
   </div>
   <script>
@@ -427,30 +459,37 @@
           pillEn.classList.toggle('pill--accent', isEn);
         }
         var brand = document.getElementById('brand-name');
+        var navTerms = document.getElementById('nav-terms');
         var navDelete = document.getElementById('nav-delete');
         var navPlay = document.getElementById('nav-play');
         var heroTitle = document.getElementById('hero-title');
         var heroSub = document.getElementById('hero-sub');
         var footerBrand = document.getElementById('footer-brand');
+        var footerTerms = document.getElementById('footer-terms');
         var footerDelete = document.getElementById('footer-delete');
         var footerPlay = document.getElementById('footer-play');
         if (isEn) {
           if (brand) brand.textContent = 'Under Inquiry';
+          if (navTerms) { navTerms.textContent = 'Terms'; navTerms.href = './terms.html#en'; }
           if (navDelete) { navDelete.textContent = 'Delete Account'; navDelete.href = './delete-account.html#en'; }
           if (navPlay) navPlay.textContent = 'Play Game';
           if (heroTitle) heroTitle.textContent = 'Privacy Policy';
-          if (heroSub) heroSub.textContent = 'Current edition for the web app (PWA), mobile builds, and TV Party mode. No hidden telemetry or automatic crash reporting.';
-          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 16+';
-          if (footerDelete) footerDelete.href = './delete-account.html#en';
+          if (heroSub) heroSub.textContent = 'Current edition for the web app (PWA), mobile builds, and TV Party mode. No ads, trackers, hidden telemetry, or third-party data sharing.';
+          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 12+';
+          if (footerTerms) { footerTerms.textContent = 'Terms of Use'; footerTerms.href = './terms.html#en'; }
+          if (footerDelete) { footerDelete.textContent = 'Delete Account'; footerDelete.href = './delete-account.html#en'; }
           if (footerPlay) footerPlay.textContent = 'Play Game';
         } else {
           if (brand) brand.textContent = 'Под подозрением / Under Inquiry';
+          if (navTerms) { navTerms.textContent = 'Условия'; navTerms.href = './terms.html#ru'; }
           if (navDelete) { navDelete.textContent = 'Удаление аккаунта'; navDelete.href = './delete-account.html#ru'; }
           if (navPlay) navPlay.textContent = 'В игру';
           if (heroTitle) heroTitle.textContent = 'Политика конфиденциальности / Privacy Policy';
-          if (heroSub) heroSub.textContent = 'Актуальная редакция для веб-версии (PWA), мобильных приложений и режима TV Party. Без скрытой телеметрии и автоматической отправки сбоев.';
-          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 16+';
-          if (footerDelete) footerDelete.href = './delete-account.html#ru';
+          if (heroSub) heroSub.textContent = 'Актуальная редакция для веб-версии (PWA), мобильных сборок и режима TV Party. Без рекламы, трекеров, скрытой телеметрии и передачи данных третьим лицам.';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 12+';
+          if (footerTerms) { footerTerms.textContent = 'Условия'; footerTerms.href = './terms.html#ru'; }
+          if (footerDelete) { footerDelete.textContent = 'Удаление аккаунта'; footerDelete.href = './delete-account.html#ru'; }
+          if (footerPlay) footerPlay.textContent = 'В игру';
         }
       }
       window.addEventListener('hashchange', applyLang);

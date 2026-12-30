@@ -1,0 +1,483 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#07080B" />
+  <title>Условия использования / Terms of Use — Под подозрением (Under Inquiry)</title>
+  <style>
+    :root {
+      --bg-main: #07080B;
+      --bg-surface: #0E1117;
+      --bg-panel: #151922;
+      --accent-law: #2563EB;
+      --accent-law-soft: rgba(37, 99, 235, 0.16);
+      --accent-law-border: rgba(37, 99, 235, 0.45);
+      --accent-threat: #E11D48;
+      --accent-threat-soft: rgba(225, 29, 72, 0.14);
+      --accent-threat-border: rgba(225, 29, 72, 0.45);
+      --text-main: #F4F4F5;
+      --text-muted: #A1A1AA;
+      --border-subtle: rgba(255, 255, 255, 0.1);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
+
+    html {
+      background-color: var(--bg-main);
+      color: var(--text-main);
+      font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.6;
+      scroll-behavior: smooth;
+    }
+
+    body {
+      min-height: 100vh;
+      background-color: var(--bg-main);
+      background-image: radial-gradient(circle at 50% 0%, rgba(37, 99, 235, 0.14) 0%, rgba(7, 8, 11, 0) 55%);
+      padding: max(24px, env(safe-area-inset-top)) 16px max(48px, env(safe-area-inset-bottom));
+    }
+
+    .container {
+      max-width: 780px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      margin-bottom: 24px;
+      padding-bottom: 16px;
+      border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      text-decoration: none;
+      color: var(--text-main);
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      font-size: 14px;
+      margin: 4px 12px 4px 0;
+    }
+
+    .brand-dot {
+      width: 10px;
+      height: 10px;
+      border-radius: 50%;
+      background: var(--accent-law);
+      box-shadow: 0 0 12px rgba(37, 99, 235, 0.85);
+      margin-right: 10px;
+      flex-shrink: 0;
+    }
+
+    .nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      margin: -4px;
+    }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 44px;
+      min-width: 44px;
+      margin: 4px;
+      padding: 8px 14px;
+      border-radius: 10px;
+      border: 1px solid var(--border-subtle);
+      background: var(--bg-surface);
+      color: var(--text-main);
+      text-decoration: none;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .pill:hover {
+      border-color: var(--accent-law-border);
+      background: var(--bg-panel);
+    }
+
+    .pill:focus-visible,
+    .brand:focus-visible,
+    a.inline-link:focus-visible {
+      outline: 2px solid #3B82F6;
+      outline-offset: 2px;
+    }
+
+    .pill--accent {
+      border-color: var(--accent-law-border);
+      background: var(--accent-law-soft);
+      color: #BFDBFE;
+    }
+
+    .hero {
+      background: var(--bg-panel);
+      border: 1px solid var(--border-subtle);
+      border-top: 3px solid var(--accent-law);
+      border-radius: 16px;
+      padding: 24px;
+      margin-bottom: 24px;
+      box-shadow: 0 18px 40px rgba(0, 0, 0, 0.55);
+    }
+
+    .hero-tag {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: #93C5FD;
+      margin-bottom: 8px;
+    }
+
+    h1 {
+      font-size: clamp(24px, 4vw, 34px);
+      font-weight: 900;
+      letter-spacing: 0.04em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      margin-bottom: 10px;
+    }
+
+    .hero-sub {
+      color: var(--text-muted);
+      font-size: 14px;
+    }
+
+    .lang-section {
+      margin-bottom: 36px;
+    }
+
+    .lang-heading {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      font-weight: 700;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: #93C5FD;
+      margin-bottom: 14px;
+    }
+
+    .card {
+      background: var(--bg-surface);
+      border: 1px solid var(--border-subtle);
+      border-radius: 14px;
+      padding: 18px 20px;
+      margin-bottom: 14px;
+    }
+
+    .card--danger {
+      border-color: var(--accent-threat-border);
+      background: linear-gradient(180deg, var(--accent-threat-soft) 0%, var(--bg-surface) 100%);
+    }
+
+    h2 {
+      font-size: 15px;
+      font-weight: 800;
+      letter-spacing: 0.05em;
+      text-transform: uppercase;
+      margin-bottom: 8px;
+      display: flex;
+      align-items: center;
+    }
+
+    .dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--accent-law);
+      flex-shrink: 0;
+      margin-right: 8px;
+    }
+
+    .dot--danger {
+      background: var(--accent-threat);
+    }
+
+    p {
+      font-size: 14px;
+      color: #E4E4E7;
+      margin-bottom: 8px;
+    }
+
+    p:last-child {
+      margin-bottom: 0;
+    }
+
+    ul.terms-list {
+      margin: 8px 0 8px 18px;
+      color: #E4E4E7;
+      font-size: 14px;
+    }
+
+    ul.terms-list li {
+      margin-bottom: 4px;
+    }
+
+    code {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 12px;
+      background: rgba(255, 255, 255, 0.06);
+      border: 1px solid rgba(255, 255, 255, 0.1);
+      border-radius: 6px;
+      padding: 1px 6px;
+      color: #BFDBFE;
+    }
+
+    a.inline-link {
+      color: #93C5FD;
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+
+    .operator-info {
+      font-family: "IBM Plex Mono", ui-monospace, SFMono-Regular, Menlo, monospace;
+      font-size: 13px;
+      color: #FDE68A;
+      background: rgba(245, 158, 11, 0.1);
+      border: 1px dashed rgba(245, 158, 11, 0.45);
+      border-radius: 10px;
+      padding: 10px 12px;
+      margin-top: 8px;
+    }
+
+    footer {
+      margin-top: 32px;
+      padding-top: 18px;
+      border-top: 1px solid var(--border-subtle);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      font-size: 12px;
+      color: var(--text-muted);
+    }
+
+    footer > span {
+      margin: 4px 8px 4px 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <header class="topbar">
+      <a class="brand" href="./">
+        <span class="brand-dot" aria-hidden="true"></span>
+        <span id="brand-name">Под подозрением / Under Inquiry</span>
+      </a>
+      <nav class="nav-links" aria-label="Navigation / Навигация">
+        <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
+        <a id="pill-en" class="pill" href="#en">English</a>
+        <a id="nav-privacy" class="pill" href="./privacy.html">Конфиденциальность</a>
+        <a id="nav-play" class="pill" href="./">В игру</a>
+      </nav>
+    </header>
+
+    <section class="hero">
+      <div class="hero-tag">LEGAL DOSSIER // 12+ // TERMS OF USE</div>
+      <h1 id="hero-title">Условия использования / Terms of Use</h1>
+      <p id="hero-sub" class="hero-sub">
+        Правила использования игры «Под подозрением» (Under Inquiry), лицензионные условия и отказ от гарантий.
+      </p>
+    </section>
+
+    <main>
+      <section id="ru" class="lang-section" lang="ru">
+        <div class="lang-heading">RU — УСЛОВИЯ ИСПОЛЬЗОВАНИЯ</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Правила использования</h2>
+          <p>
+            Игра «Под подозрением» (Under Inquiry) предоставляется для личного некоммерческого развлечения.
+            Запуская веб-версию, мобильную сборку или режим TV Party, вы соглашаетесь соблюдать правила честной игры:
+          </p>
+          <ul class="terms-list">
+            <li>не использовать оскорбительные позывные и не мешать другим игрокам;</li>
+            <li>не применять читы, ботов, перехват скрытого состояния матча и не пытаться обойти проверки игрового сервера;</li>
+            <li>не создавать искусственную нагрузку на серверы и не нарушать работу сетевых комнат.</li>
+          </ul>
+          <p>
+            Все персонажи, события и внутриигровая валюта полностью вымышлены; игровые очки и награды не имеют реальной денежной стоимости.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>2. Возрастная рекомендация (12+)</h2>
+          <p>
+            Рекомендуемый возраст — <strong>12+</strong>. Это детективная логическая игра без графического насилия и сцен жестокости.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>3. Авторские права и лицензия (All Rights Reserved)</h2>
+          <p>
+            Исходный код, оформление Neo-Noir, тексты, игровая логика и сопутствующие материалы защищены авторским правом
+            (© 2026 Slava Ilyushin, <strong>All Rights Reserved</strong>).
+          </p>
+          <p>
+            Копирование, модификация, распространение, публикация или коммерческое использование любой части проекта без предварительного письменного разрешения правообладателя запрещены.
+            Полный текст лицензии: <a class="inline-link" href="https://github.com/ilyushinslava/detective-game/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE (All Rights Reserved)</a>.
+          </p>
+        </article>
+
+        <article class="card card--danger">
+          <h2><span class="dot dot--danger" aria-hidden="true"></span>4. Отказ от гарантий</h2>
+          <p>
+            Игра предоставляется на условиях <strong>«как есть» (AS IS)</strong> и <strong>«по мере доступности»</strong>, без каких-либо явных или подразумеваемых гарантий,
+            включая гарантии бесперебойной работы, отсутствия ошибок или сохранности локальных/сетевых данных при сбоях устройства или сети.
+          </p>
+          <p>
+            Правообладатель не несёт ответственности за любые прямые или косвенные убытки, возникшие в результате использования или невозможности использования игры.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>5. Контакты и приватность</h2>
+          <p>
+            Обработка данных описана в <a class="inline-link" href="./privacy.html">Политике конфиденциальности</a>.
+            Инструкция по удалению профиля: <a class="inline-link" href="./delete-account.html">Удаление аккаунта и данных</a>.
+          </p>
+          <div class="operator-info">Правообладатель и разработчик — Slava Ilyushin (ilyush_in). Контакт для вопросов: sambody003@mail.ru.</div>
+        </article>
+      </section>
+
+      <section id="en" class="lang-section" lang="en">
+        <div class="lang-heading">EN — TERMS OF USE</div>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>1. Acceptable Use</h2>
+          <p>
+            Under Inquiry («Под подозрением») is provided for personal, non-commercial entertainment.
+            By using the web app, mobile builds, or TV Party mode, you agree to play fairly:
+          </p>
+          <ul class="terms-list">
+            <li>do not choose abusive callsigns or disrupt other players;</li>
+            <li>do not use cheats, bots, hidden-state inspection, or attempts to bypass server validation;</li>
+            <li>do not overload game servers or interfere with online rooms.</li>
+          </ul>
+          <p>
+            All characters, cases, and in-game currency are completely fictional; in-game points and rewards have no real-world monetary value.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>2. Age Rating (12+)</h2>
+          <p>
+            Recommended age: <strong>12+</strong>. Under Inquiry is a detective deduction strategy game with no graphic violence.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>3. Copyright &amp; License (All Rights Reserved)</h2>
+          <p>
+            The software, Neo-Noir design, texts, game logic, and associated assets are proprietary
+            (© 2026 Slava Ilyushin, <strong>All Rights Reserved</strong>).
+          </p>
+          <p>
+            No part of the software may be copied, modified, published, distributed, sublicensed, or used commercially without prior express written permission of the copyright holder.
+            Full license text: <a class="inline-link" href="https://github.com/ilyushinslava/detective-game/blob/main/LICENSE" target="_blank" rel="noopener noreferrer">LICENSE (All Rights Reserved)</a>.
+          </p>
+        </article>
+
+        <article class="card card--danger">
+          <h2><span class="dot dot--danger" aria-hidden="true"></span>4. Disclaimer of Warranties</h2>
+          <p>
+            The game is provided <strong>“AS IS”</strong> and <strong>“AS AVAILABLE”</strong>, without warranties of any kind, express or implied,
+            including uninterrupted availability, error-free operation, or preservation of local/online data during network or device failures.
+          </p>
+          <p>
+            The copyright holder is not liable for any direct or indirect damages arising from the use or inability to use the game.
+          </p>
+        </article>
+
+        <article class="card">
+          <h2><span class="dot" aria-hidden="true"></span>5. Contact &amp; Privacy</h2>
+          <p>
+            Data handling is described in our <a class="inline-link" href="./privacy.html#en">Privacy Policy</a>.
+            Account removal guide: <a class="inline-link" href="./delete-account.html#en">Delete Account &amp; Data</a>.
+          </p>
+          <div class="operator-info">Copyright holder &amp; developer: Slava Ilyushin (ilyush_in). Contact: sambody003@mail.ru.</div>
+        </article>
+      </section>
+    </main>
+
+    <footer>
+      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 12+</span>
+      <span>
+        <a id="footer-privacy" class="inline-link" href="./privacy.html">Конфиденциальность</a> ·
+        <a id="footer-delete" class="inline-link" href="./delete-account.html">Удаление аккаунта</a> ·
+        <a id="footer-play" class="inline-link" href="./">В игру</a>
+      </span>
+    </footer>
+  </div>
+  <script>
+    (function () {
+      function applyLang() {
+        var isEn = location.hash === '#en' || new URLSearchParams(location.search).get('lang') === 'en';
+        document.documentElement.lang = isEn ? 'en' : 'ru';
+        var pillRu = document.getElementById('pill-ru');
+        var pillEn = document.getElementById('pill-en');
+        if (pillRu && pillEn) {
+          pillRu.classList.toggle('pill--accent', !isEn);
+          pillEn.classList.toggle('pill--accent', isEn);
+        }
+        var brand = document.getElementById('brand-name');
+        var navPrivacy = document.getElementById('nav-privacy');
+        var navPlay = document.getElementById('nav-play');
+        var heroTitle = document.getElementById('hero-title');
+        var heroSub = document.getElementById('hero-sub');
+        var footerBrand = document.getElementById('footer-brand');
+        var footerPrivacy = document.getElementById('footer-privacy');
+        var footerDelete = document.getElementById('footer-delete');
+        var footerPlay = document.getElementById('footer-play');
+        if (isEn) {
+          if (brand) brand.textContent = 'Under Inquiry';
+          if (navPrivacy) { navPrivacy.textContent = 'Privacy'; navPrivacy.href = './privacy.html#en'; }
+          if (navPlay) navPlay.textContent = 'Play Game';
+          if (heroTitle) heroTitle.textContent = 'Terms of Use';
+          if (heroSub) heroSub.textContent = 'Rules of use for Under Inquiry, All Rights Reserved license terms, and disclaimer of warranties.';
+          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 12+';
+          if (footerPrivacy) { footerPrivacy.textContent = 'Privacy Policy'; footerPrivacy.href = './privacy.html#en'; }
+          if (footerDelete) { footerDelete.textContent = 'Delete Account'; footerDelete.href = './delete-account.html#en'; }
+          if (footerPlay) footerPlay.textContent = 'Play Game';
+        } else {
+          if (brand) brand.textContent = 'Под подозрением / Under Inquiry';
+          if (navPrivacy) { navPrivacy.textContent = 'Конфиденциальность'; navPrivacy.href = './privacy.html#ru'; }
+          if (navPlay) navPlay.textContent = 'В игру';
+          if (heroTitle) heroTitle.textContent = 'Условия использования / Terms of Use';
+          if (heroSub) heroSub.textContent = 'Правила использования игры «Под подозрением» (Under Inquiry), лицензионные условия и отказ от гарантий.';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 12+';
+          if (footerPrivacy) { footerPrivacy.textContent = 'Конфиденциальность'; footerPrivacy.href = './privacy.html#ru'; }
+          if (footerDelete) { footerDelete.textContent = 'Удаление аккаунта'; footerDelete.href = './delete-account.html#ru'; }
+          if (footerPlay) footerPlay.textContent = 'В игру';
+        }
+      }
+      window.addEventListener('hashchange', applyLang);
+      applyLang();
+    })();
+  </script>
+</body>
+</html>

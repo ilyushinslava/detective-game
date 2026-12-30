@@ -1286,7 +1286,8 @@ export default class GameRoomServer implements RoomContext {
 
       if (action.type === "CLEAR_DISGUISE_NOTIFICATION") {
         const notification = this.state.gameState.disguisedNotification;
-        if (!notification || player?.role !== (notification.targetRole ?? "KILLER")) {
+        const role = this.state.isPassAndPlay ? this.state.gameState.currentTurn : player?.role;
+        if (!notification || role !== (notification.targetRole ?? "KILLER")) {
           sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_YOUR_TURN" }));
           return;
         }

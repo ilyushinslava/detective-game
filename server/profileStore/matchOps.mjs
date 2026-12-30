@@ -1,7 +1,9 @@
 const KNOWN_ROLES = new Set(['DETECTIVE', 'KILLER', 'SPY', 'THIEF']);
 
 function eligibleForRewards(reason, durationSeconds, turnCount) {
-  return reason !== 'PLAYER_LEFT_EXPLICIT' || durationSeconds >= 11 || turnCount >= 2;
+  return reason !== 'PLAYER_LEFT_EXPLICIT' ||
+    (Number.isFinite(durationSeconds) && durationSeconds >= 11) ||
+    (Number.isSafeInteger(turnCount) && turnCount >= 2);
 }
 
 export function createMatchOps({

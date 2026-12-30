@@ -9,6 +9,7 @@ export interface MatchResult {
   mode: string;
   finishedAt: string;
   durationSeconds: number;
+  turnCount?: number;
   reason: string;
   winnerRole: string | null;
   matchPot?: number;

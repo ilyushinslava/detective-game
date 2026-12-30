@@ -399,7 +399,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     });
   });
 
-  it.each([[10, 1, 0], [11, 0, 25], [5, 2, 25]])(
+  it.each([[10, 1, 0], [11, 0, 25], [5, 2, 25], [Infinity, 2.5, 0]])(
     "учитывает порог выхода при %i с и %i ходах", (durationSeconds, turnCount, delta) => {
       const owner = store.initOrLoadProfile({ playerId: "exit_test", agentName: "Агент Первый" });
       const [result] = store.recordFinalizedServerMatch({

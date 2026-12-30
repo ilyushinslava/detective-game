@@ -74,15 +74,16 @@ export function openStorage() {
 }
 
 function getNodeClientIp(req) {
-  const forwarded = req.headers?.['x-forwarded-for'];
-  if (typeof forwarded === 'string' && forwarded.trim()) {
-    const first = forwarded.split(',')[0]?.trim();
-    if (first) return first;
+  if (process.env.TRUST_PROXY === '1') {
+    const forwarded = req.headers?.['x-forwarded-for'];
+    if (typeof forwarded === 'string' && forwarded.trim()) {
+      const parts = forwarded.split(',').map((s) => s.trim()).filter(Boolean);
+      const rightMost = parts[parts.length - 1];
+      if (rightMost) return rightMost;
+    }
+    const realIp = req.headers?.['x-real-ip'];
+    if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
   }
-  const cfIp = req.headers?.['cf-connecting-ip'];
-  if (typeof cfIp === 'string' && cfIp.trim()) return cfIp.trim();
-  const realIp = req.headers?.['x-real-ip'];
-  if (typeof realIp === 'string' && realIp.trim()) return realIp.trim();
   return req.socket?.remoteAddress || 'anonymous';
 }
 
@@ -93,12 +94,17 @@ export function createProfileHandler({
   readJsonBody,
   SlidingWindowRateLimiter,
 }) {
+  const profileInitRateLimiter = new SlidingWindowRateLimiter(15, 60_000);
   const authRegisterRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
   const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
 
   return async function handleProfile(req, res, { apiPath, reqUrl, sessionToken, corsHeaders, storageMode }) {
     if (req.method === 'POST' && apiPath === '/api/profile/init') {
+      if (!profileInitRateLimiter.allow(getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много запросов инициализации профиля. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const result = profileStore.initOrLoadProfile({
         playerId: body.playerId,
@@ -151,7 +157,7 @@ export function createProfileHandler({
         return;
       }
       const body = await readJsonBody(req);
-      const result = profileStore.registerAccount({
+      const result = await profileStore.registerAccount({
         playerId: body.playerId,
         sessionToken,
         login: body.login,
@@ -169,7 +175,7 @@ export function createProfileHandler({
         return;
       }
       const body = await readJsonBody(req);
-      const result = profileStore.loginAccount({
+      const result = await profileStore.loginAccount({
         login: body.login,
         password: body.password,
       });
@@ -184,7 +190,7 @@ export function createProfileHandler({
         return;
       }
       const body = await readJsonBody(req);
-      const result = profileStore.recoverAccount({
+      const result = await profileStore.recoverAccount({
         identifier: body.identifier ?? body.login ?? body.agentName ?? body.playerId,
         recoveryKey: body.recoveryKey,
         newPassword: body.newPassword,

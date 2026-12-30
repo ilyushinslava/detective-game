@@ -265,7 +265,11 @@ export class PartyService extends PartySession {
             this.isSessionSuperseded = true;
             this.emit("sessionSuperseded", { reason: event.reason });
           }
-          if (this.clientType === "TV_DISPLAY" && event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") {
+          if (
+            this.clientType === "TV_DISPLAY" &&
+            ((event?.code === 4001 && event.reason === "SESSION_SUPERSEDED") ||
+              event?.reason === "TV_SESSION_REPLACED")
+          ) {
             this.isSessionSuperseded = true;
             this.onAction?.({ type: "ERROR", message: "SESSION_SUPERSEDED" });
           }

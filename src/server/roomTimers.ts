@@ -233,6 +233,7 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
           message: "Соперник не вернулся в игру по истечении 60 секунд. Зафиксировано техническое поражение.",
         }));
         ctx.broadcastStatus();
+        ctx.broadcastState();
       }, playerWhoLeft);
       return;
     } else {

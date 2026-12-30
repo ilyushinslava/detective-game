@@ -1,25 +1,40 @@
 import { BRAND } from "../../src/config/brand.ts";
-import { createHash, randomBytes, scryptSync, timingSafeEqual } from 'node:crypto';
+import { createHash, randomBytes, scrypt, timingSafeEqual } from 'node:crypto';
 
 const SESSION_TTL_MS = 30 * 24 * 60 * 60 * 1000;
+export const MAX_SECRET_LENGTH = 128;
+
+function scryptAsync(secret, salt, keylen) {
+  return new Promise((resolve, reject) => {
+    scrypt(String(secret), salt, keylen, (err, derivedKey) => {
+      if (err) reject(err);
+      else resolve(derivedKey);
+    });
+  });
+}
 
 function sha256Hex(value) {
   return createHash('sha256').update(String(value)).digest('hex');
 }
 
-export function hashSecret(secret) {
+export async function hashSecret(secret) {
+  const raw = String(secret);
+  if (raw.length > MAX_SECRET_LENGTH) {
+    throw new Error('SECRET_TOO_LONG');
+  }
   const salt = randomBytes(16).toString('hex');
-  const derived = scryptSync(String(secret), salt, 32).toString('hex');
+  const derived = (await scryptAsync(raw, salt, 32)).toString('hex');
   return `${salt}:${derived}`;
 }
 
-function verifySecret(secret, storedHash) {
-  if (!secret || typeof storedHash !== 'string' || !storedHash.includes(':')) {
+async function verifySecret(secret, storedHash) {
+  if (!secret || typeof secret !== 'string' || secret.length > MAX_SECRET_LENGTH ||
+      typeof storedHash !== 'string' || !storedHash.includes(':')) {
     return false;
   }
   const [salt, expectedHex] = storedHash.split(':');
   if (!salt || !expectedHex || expectedHex.length !== 64) return false;
-  const actual = scryptSync(String(secret), salt, 32);
+  const actual = await scryptAsync(secret, salt, 32);
   const expected = Buffer.from(expectedHex, 'hex');
   if (actual.length !== expected.length) return false;
   return timingSafeEqual(actual, expected);
@@ -98,59 +113,85 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
   }
 
   const sessionOps = {
-    loginAccount({ login, password } = {}) {
+    async loginAccount({ login, password } = {}) {
       const trimmedLogin = String(login || '').trim().toLowerCase();
       if (!trimmedLogin || typeof password !== 'string') {
         return { ok: false, status: 400, error: 'Введите логин и пароль' };
       }
+      if (password.length > MAX_SECRET_LENGTH) {
+        return { ok: false, status: 400, error: `Пароль не должен превышать ${MAX_SECRET_LENGTH} символов` };
+      }
+
+      const row = stmts.findProfileByLogin.get(trimmedLogin);
+      if (!row || row.is_anonymous || !(await verifySecret(password, row.password_hash))) {
+        return { ok: false, status: 401, error: 'Неверный логин или пароль' };
+      }
 
       return transaction(() => {
-        const row = stmts.findProfileByLogin.get(trimmedLogin);
-        if (!row || row.is_anonymous || !verifySecret(password, row.password_hash)) {
+        const freshRow = stmts.findProfileById.get(row.id);
+        if (!freshRow || freshRow.is_anonymous) {
           return { ok: false, status: 401, error: 'Неверный логин или пароль' };
         }
-
-        const session = issueSession(row.id, false);
+        const session = issueSession(freshRow.id, false);
         return {
           ok: true,
           status: 200,
           sessionToken: session.token,
           isAnonymous: false,
-          user: buildAuthUser(row),
-          profile: rowToUserProfile(row),
+          user: buildAuthUser(freshRow),
+          profile: rowToUserProfile(freshRow),
         };
       });
     },
 
-    recoverAccount({ identifier, recoveryKey, newPassword } = {}) {
+    async recoverAccount({ identifier, recoveryKey, newPassword } = {}) {
       const cleanId = String(identifier || '').trim();
       const cleanKey = normalizeRecoveryKey(recoveryKey);
       if (!cleanId || !cleanKey) {
         return { ok: false, status: 400, error: 'Укажите логин (или позывной / ID) и резервный ключ доступа' };
       }
-      if (newPassword !== undefined && newPassword !== '' && String(newPassword).length < 6) {
-        return { ok: false, status: 400, error: 'Новый пароль должен содержать не менее 6 символов' };
+      if (cleanKey.length > MAX_SECRET_LENGTH) {
+        return { ok: false, status: 400, error: 'Некорректный формат резервного ключа доступа' };
+      }
+      if (newPassword !== undefined && newPassword !== '') {
+        if (typeof newPassword !== 'string' || newPassword.length < 6) {
+          return { ok: false, status: 400, error: 'Новый пароль должен содержать не менее 6 символов' };
+        }
+        if (newPassword.length > MAX_SECRET_LENGTH) {
+          return { ok: false, status: 400, error: `Новый пароль не должен превышать ${MAX_SECRET_LENGTH} символов` };
+        }
+      }
+
+      const row = stmts.findProfileByIdentifier.get(cleanId, cleanId, cleanId);
+      if (!row || row.is_anonymous || !(await verifySecret(cleanKey, row.recovery_key_hash))) {
+        return { ok: false, status: 401, error: 'Неверный идентификатор агента или резервный ключ доступа' };
+      }
+
+      let replacementKey;
+      let nextPasswordHash;
+      let nextRecoveryKeyHash;
+      if (typeof newPassword === 'string' && newPassword.length >= 6) {
+        replacementKey = generateServerRecoveryKey();
+        nextPasswordHash = await hashSecret(newPassword);
+        nextRecoveryKeyHash = await hashSecret(normalizeRecoveryKey(replacementKey));
       }
 
       return transaction(() => {
-        const row = stmts.findProfileByIdentifier.get(cleanId, cleanId, cleanId);
-        if (!row || row.is_anonymous || !verifySecret(cleanKey, row.recovery_key_hash)) {
+        const current = stmts.findProfileById.get(row.id);
+        if (!current || current.is_anonymous) {
           return { ok: false, status: 401, error: 'Неверный идентификатор агента или резервный ключ доступа' };
         }
-
-        let replacementKey;
-        if (typeof newPassword === 'string' && newPassword.length >= 6) {
-          replacementKey = generateServerRecoveryKey();
+        if (nextPasswordHash && nextRecoveryKeyHash) {
           stmts.updatePasswordHash.run(
-            hashSecret(newPassword), hashSecret(normalizeRecoveryKey(replacementKey)),
-            new Date().toISOString(), row.id,
+            nextPasswordHash, nextRecoveryKeyHash,
+            new Date().toISOString(), current.id,
           );
         }
 
         // Инвалидируем все предыдущие сессии аккаунта при восстановлении доступа
-        stmts.deleteSessionsByProfile.run(row.id);
+        stmts.deleteSessionsByProfile.run(current.id);
 
-        const refreshed = stmts.findProfileById.get(row.id);
+        const refreshed = stmts.findProfileById.get(current.id);
         const session = issueSession(refreshed.id, false);
         return {
           ok: true,

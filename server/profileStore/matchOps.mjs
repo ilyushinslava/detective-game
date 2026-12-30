@@ -170,6 +170,7 @@ export function createMatchOps({
         params.resultSource !== 'server' &&
         (params.durationSeconds === undefined ||
           params.durationSeconds === null ||
+          !Number.isFinite(Number(params.durationSeconds)) ||
           Number(params.durationSeconds) <= 10)
       ) {
         return {

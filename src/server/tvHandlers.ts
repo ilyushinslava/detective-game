@@ -54,7 +54,7 @@ export function handleTvDisplayConnect(
 ): void {
   const { clientId, roomCode, incomingAuthToken, mode, nickname, incomingBet, generateAuthToken, defer } = params;
   const existingTvIds = Object.keys(ctx.state.tvDisplays);
-  const isExistingTv = Boolean(ctx.state.tvDisplays[clientId]);
+  const isExistingTv = Object.hasOwn(ctx.state.tvDisplays, clientId);
   const isTokenMatchedTvReplacement = Boolean(
     ctx.tvSessionToken &&
       incomingAuthToken &&
@@ -88,7 +88,7 @@ export function handleTvDisplayConnect(
       if (oldConnId && oldConnId !== conn.id) {
         for (const previous of connections) {
           if (previous.id === oldConnId) {
-            try { previous.close(1000, "TV_SESSION_REPLACED"); } catch (_) {}
+            try { previous.close(4001, "SESSION_SUPERSEDED"); } catch (_) {}
             break;
           }
         }
@@ -107,7 +107,9 @@ export function handleTvDisplayConnect(
   }
   clearTimeout(ctx.tvLobbyDisconnectTimer);
   ctx.tvLobbyDisconnectTimer = undefined;
-  const previousTvConnectionId = ctx.state.tvDisplays[clientId]?.connectionId;
+  const previousTvConnectionId = Object.hasOwn(ctx.state.tvDisplays, clientId)
+    ? ctx.state.tvDisplays[clientId]?.connectionId
+    : undefined;
   ctx.state.tvDisplays[clientId] = { clientId, connectionId: conn.id };
   if (ctx.isTvParty && previousTvConnectionId && previousTvConnectionId !== conn.id) {
     const connections = getRoomConnections(ctx.room);
@@ -184,6 +186,12 @@ export function handleTvControlAction(
     if (!player?.isHost && !isTvSender) {
       try {
         sender?.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_HOST" }));
+      } catch (_) {}
+      return true;
+    }
+    if (ctx.state.status !== "PLAYING") {
+      try {
+        sender?.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "INVALID_PHASE" }));
       } catch (_) {}
       return true;
     }

@@ -109,7 +109,12 @@ export default class MatchmakerServer {
   }
 
   onMessage(messageStr: string, senderConn: QueueConnection): void {
-    if (!this.connections.has(senderConn.id) || !this.wsRateLimiter.allow(senderConn.id)) {
+    if (
+      typeof messageStr !== "string" ||
+      messageStr.length > 16_384 ||
+      !this.connections.has(senderConn.id) ||
+      !this.wsRateLimiter.allow(senderConn.id)
+    ) {
       return;
     }
     try {
@@ -162,9 +167,9 @@ export default class MatchmakerServer {
       createdAt: Date.now(),
     };
 
-    // Удаляем предыдущие билеты этого клиента
+    // Удаляем предыдущие билеты этого соединения (не позволяем выбивать чужой clientId)
     for (const [id, t] of this.queue.entries()) {
-      if (t.connectionId === conn.id || t.clientId === ticket.clientId) {
+      if (t.connectionId === conn.id) {
         this.queue.delete(id);
       }
     }
@@ -247,6 +252,7 @@ export default class MatchmakerServer {
           if (matchedIndices.has(j)) continue;
           const t2 = pool[j];
           if (t1.clientId === t2.clientId) continue;
+          if (t1.bet !== t2.bet) continue;
 
           const waitSec2 = (now - t2.createdAt) / 1000;
           const maxWait = Math.max(waitSec1, waitSec2);
@@ -279,10 +285,19 @@ export default class MatchmakerServer {
     this.stopTickLoopIfEmpty();
   }
 
+  private generateRoomCode(prefix: string): string {
+    const token =
+      typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+        ? crypto.randomUUID().replace(/-/g, "").slice(0, 16)
+        : `${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 10)}`;
+    return `${prefix}_${token}`;
+  }
+
   private triggerHumanMatch(t1: MatchmakingTicket, t2: MatchmakingTicket): void {
-    const roomCode = `mm_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
+    const roomCode = this.generateRoomCode("mm");
     const conn1 = this.connections.get(t1.connectionId);
     const conn2 = this.connections.get(t2.connectionId);
+    const agreedBet = Math.min(t1.bet, t2.bet);
 
     // Случайное распределение ролей: KILLER / DETECTIVE
     const isP1Killer = Math.random() < 0.5;
@@ -303,7 +318,7 @@ export default class MatchmakerServer {
               isAiMatch: false,
               opponentName: t2.nickname,
               opponentRank: t2.rank,
-              bet: Math.max(t1.bet, t2.bet),
+              bet: agreedBet,
             },
           })
         );
@@ -324,7 +339,7 @@ export default class MatchmakerServer {
               isAiMatch: false,
               opponentName: t1.nickname,
               opponentRank: t1.rank,
-              bet: Math.max(t1.bet, t2.bet),
+              bet: agreedBet,
             },
           })
         );
@@ -340,7 +355,7 @@ export default class MatchmakerServer {
       BOT_CALLSIGNS[Math.floor(Math.random() * BOT_CALLSIGNS.length)];
     const botName = `Агент «${randomCallsign}»`;
     const role: Role = Math.random() < 0.5 ? "KILLER" : "DETECTIVE";
-    const roomCode = `ai_${Date.now().toString(36)}_${Math.random().toString(36).substring(2, 7)}`;
+    const roomCode = this.generateRoomCode("ai");
 
     try {
       conn.send(

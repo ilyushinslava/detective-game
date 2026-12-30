@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { buildAuthUser, generateServerRecoveryKey, hashSecret, normalizeRecoveryKey } from './authHelpers.mjs';
+import { buildAuthUser, generateServerRecoveryKey, hashSecret, MAX_SECRET_LENGTH, normalizeRecoveryKey } from './authHelpers.mjs';
 
 const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 const FORBIDDEN_UPDATE_FIELDS = new Set([
@@ -179,7 +179,7 @@ export function createProfileOps({
       });
     },
 
-    registerAccount({ playerId, sessionToken, login, password, agentName } = {}) {
+    async registerAccount({ playerId, sessionToken, login, password, agentName } = {}) {
       const trimmedLogin = String(login || '').trim();
       if (!trimmedLogin || !LOGIN_REGEX.test(trimmedLogin)) {
         return {
@@ -191,6 +191,13 @@ export function createProfileOps({
       if (typeof password !== 'string' || password.length < 6) {
         return { ok: false, status: 400, error: 'Пароль должен содержать не менее 6 символов' };
       }
+      if (password.length > MAX_SECRET_LENGTH) {
+        return { ok: false, status: 400, error: `Пароль не должен превышать ${MAX_SECRET_LENGTH} символов` };
+      }
+
+      const recoveryKey = generateServerRecoveryKey();
+      const passwordHash = await hashSecret(password);
+      const recoveryKeyHash = await hashSecret(normalizeRecoveryKey(recoveryKey));
 
       return transaction(() => {
         const normalizedLogin = trimmedLogin.toLowerCase();
@@ -206,9 +213,6 @@ export function createProfileOps({
           return { ok: false, status: 409, error: 'Этот логин уже занят другим агентом' };
         }
 
-        const recoveryKey = generateServerRecoveryKey();
-        const passwordHash = hashSecret(password);
-        const recoveryKeyHash = hashSecret(normalizeRecoveryKey(recoveryKey));
         const nowIso = new Date().toISOString();
 
         let targetId;

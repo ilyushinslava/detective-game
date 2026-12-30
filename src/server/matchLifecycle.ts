@@ -427,10 +427,20 @@ export function handlePlayerLeftExplicit(
       ctx.broadcastState();
       return;
     }
-    ctx.finishMatch(ctx.state.gameState, "PLAYER_LEFT_EXPLICIT", () => {
+    const survivor = remainingPlayers.find(p => !p.isDisconnected) ?? remainingPlayers[0];
+    const winnerRole = ctx.state.mode === "SECRET_SERVICE"
+      ? survivor?.role ?? null
+      : leaving.role === "KILLER" ? "DETECTIVE" : "KILLER";
+    const nextState: GameState | null = ctx.state.gameState && {
+      ...ctx.state.gameState,
+      winner: winnerRole,
+      gameEndReason: "PLAYER_LEFT_EXPLICIT",
+    };
+    ctx.finishMatch(nextState, "PLAYER_LEFT_EXPLICIT", () => {
       ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
       ctx.broadcastStatus();
-    });
+      ctx.broadcastState();
+    }, leaving);
     return;
   }
 

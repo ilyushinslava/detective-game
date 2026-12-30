@@ -86,7 +86,7 @@ export function maskStateForPlayer(
     copy.victimList = [copy.victimList[0], ...copy.victimList.slice(1).map(() => "UNKNOWN")];
   }
 
-  if (isPassAndPlay) {
+  if (isPassAndPlay && Boolean(role && role !== "SPECTATOR")) {
     if (state.mode === "SECRET_SERVICE" && copy.spies && Array.isArray(copy.spies)) {
       const activeIdx = state.activeSpyIndex ?? 0;
       copy.spies = copy.spies.map((spy: any, idx: number) => {

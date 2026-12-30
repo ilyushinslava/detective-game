@@ -531,7 +531,7 @@ describe("TV Party: запуск и жизнь лобби", () => {
       authToken: tvToken,
     });
 
-    expect(tv.close).toHaveBeenCalledWith(1000, "TV_SESSION_REPLACED");
+    expect(tv.close).toHaveBeenCalledWith(4001, "SESSION_SUPERSEDED");
     expect(message(tvNew, "ERROR")).toBeUndefined();
     expect(message(tvNew, "AUTH_TOKEN")?.clientId).toBe("tv-new");
     expect(Object.keys(server.state.tvDisplays)).toEqual(["tv-new"]);

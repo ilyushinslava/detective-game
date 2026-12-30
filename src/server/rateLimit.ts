@@ -83,14 +83,21 @@ export class SlidingWindowRateLimiter {
 
 /** Извлекает идентификатор клиента (IP) из HTTP-запроса для rate-limit. */
 export function getClientIpFromRequest(req: Request): string {
-  const forwarded = req.headers.get("x-forwarded-for");
-  if (forwarded) {
-    const firstIp = forwarded.split(",")[0]?.trim();
-    if (firstIp) return firstIp;
-  }
   const cfIp = req.headers.get("cf-connecting-ip")?.trim();
   if (cfIp) return cfIp;
-  const realIp = req.headers.get("x-real-ip")?.trim();
-  if (realIp) return realIp;
+
+  const trustProxy =
+    typeof process !== "undefined" && process.env?.TRUST_PROXY === "1";
+  if (trustProxy) {
+    const forwarded = req.headers.get("x-forwarded-for");
+    if (forwarded) {
+      const parts = forwarded.split(",").map((s) => s.trim()).filter(Boolean);
+      const rightMost = parts[parts.length - 1];
+      if (rightMost) return rightMost;
+    }
+    const realIp = req.headers.get("x-real-ip")?.trim();
+    if (realIp) return realIp;
+  }
+
   return "anonymous";
 }

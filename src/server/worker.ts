@@ -93,7 +93,8 @@ export class Main extends Server<Env> {
     const id = this.seats.get(conn.id);
     if (!id) return;
     this.seats.delete(conn.id);
-    const table = this.tables.get(id)!;
+    const table = this.tables.get(id);
+    if (!table) return;
     table.sockets.delete(conn.id);
     table.game.onClose(conn);
     if (!table.sockets.size) {

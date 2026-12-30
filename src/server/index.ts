@@ -100,6 +100,13 @@ export { normalizeMorse };
 export { EMPTY_ROOM_MS, DISCONNECT_GRACE_PERIOD_MS };
 export { pickRandomSpyIdentity };
 
+const CLIENT_ID_PATTERN = /^[A-Za-z0-9_-]{1,128}$/;
+const FORBIDDEN_CLIENT_IDS = new Set(["__proto__", "constructor", "prototype"]);
+
+function isValidClientId(value: unknown): value is string {
+  return typeof value === "string" && CLIENT_ID_PATTERN.test(value) && !FORBIDDEN_CLIENT_IDS.has(value);
+}
+
 const TV_ALLOWED_ACTIONS = [
   "START_MATCH",
   "CHANGE_SETTINGS",
@@ -237,6 +244,7 @@ export default class GameRoomServer implements RoomContext {
   commitTimer?: ReturnType<typeof setTimeout>;
   private wsRateLimiter = new SlidingWindowRateLimiter(30, 1000);
   private resolveRateLimiter = new SlidingWindowRateLimiter(10, 10_000);
+  private matchRecoveryRateLimiter = new SlidingWindowRateLimiter(30, 10_000);
   turnTimerState: TurnTimerState = {
     role: null,
     remainingMs: 0,
@@ -357,12 +365,13 @@ export default class GameRoomServer implements RoomContext {
   }
 
   playerIndex(clientId: string): number {
-    return this.state.players[clientId]?.matchIndex ?? this.seats.get(this.state.players[clientId])?.seatNo ?? Object.keys(this.state.players).indexOf(clientId);
+    const player = Object.hasOwn(this.state.players, clientId) ? this.state.players[clientId] : undefined;
+    return player?.matchIndex ?? (player ? this.seats.get(player)?.seatNo : undefined) ?? Object.keys(this.state.players).indexOf(clientId);
   }
 
   ownsTurn(clientId: string): boolean {
     const game = this.state.gameState;
-    if (!game || !this.state.players[clientId]) return false;
+    if (!game || !Object.hasOwn(this.state.players, clientId)) return false;
     if (this.isTvParty && this.state.isPassAndPlay) return true;
     return game.mode === "SECRET_SERVICE"
       ? this.playerIndex(clientId) === (game.activeSpyIndex ?? 0)
@@ -383,8 +392,18 @@ export default class GameRoomServer implements RoomContext {
 
     const corsHeaders = buildCorsHeaders(req.headers.get("origin"), allowedOrigins);
     const url = new URL(req.url);
-    if (url.pathname === "/parties/main/match-result") return recoverMatchImpl(this, req, url, corsHeaders);
-    if (url.pathname === "/parties/main/match-result/claim") return claimMatchImpl(this, req, url, corsHeaders);
+    if (url.pathname === "/parties/main/match-result" || url.pathname === "/parties/main/match-result/claim") {
+      const clientIp = getClientIpFromRequest(req);
+      if (!this.matchRecoveryRateLimiter.allow(clientIp)) {
+        return new Response(JSON.stringify({ ok: false, error: "RATE_LIMITED" }), {
+          status: 429,
+          headers: { "Content-Type": "application/json", ...corsHeaders },
+        });
+      }
+      return url.pathname === "/parties/main/match-result"
+        ? recoverMatchImpl(this, req, url, corsHeaders)
+        : claimMatchImpl(this, req, url, corsHeaders);
+    }
 
     if (url.searchParams.get("action") === "verify_morse") {
       const clientIp = getClientIpFromRequest(req);
@@ -531,7 +550,15 @@ export default class GameRoomServer implements RoomContext {
     try {
       const url = new URL(ctx.request?.url || "", "http://localhost");
       if (url.searchParams.get("stateFormat") === "single") this.singleStateConnections.add(conn.id);
-      const clientId = url.searchParams.get("clientId") || conn.id;
+      const rawClientId = url.searchParams.get("clientId") || conn.id;
+      if (!isValidClientId(rawClientId)) {
+        try {
+          conn.send(JSON.stringify({ type: "ERROR", message: "INVALID_CLIENT_ID" }));
+          conn.close(1008, "INVALID_CLIENT_ID");
+        } catch (_err) {}
+        return;
+      }
+      const clientId = rawClientId;
       const incomingNickname = url.searchParams.get("nickname") || "Игрок";
       const isHost = url.searchParams.get("isHost") === "true";
       const isPrivate = url.searchParams.get("isPrivate") === "true";
@@ -546,7 +573,7 @@ export default class GameRoomServer implements RoomContext {
 
       let incomingAuthToken = url.searchParams.get("authToken");
       if (url.searchParams.get("restoreOnly") === "true" &&
-          (!this.state.players[clientId] || !incomingAuthToken || this.state.status === "FINISHED")) {
+          (!Object.hasOwn(this.state.players, clientId) || !incomingAuthToken || this.state.status === "FINISHED")) {
         conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_NOT_FOUND" }));
         conn.close();
         return;
@@ -608,7 +635,7 @@ export default class GameRoomServer implements RoomContext {
 
       // Повторное подключение игрока: поиск по clientId или по authToken
       let existingPlayerId: string | null = null;
-      if (this.state.players[clientId]) {
+      if (Object.hasOwn(this.state.players, clientId)) {
         existingPlayerId = clientId;
       } else if (incomingAuthToken) {
         const matchByToken = Object.values(this.state.players).find((p) =>
@@ -636,7 +663,7 @@ export default class GameRoomServer implements RoomContext {
         }
       }
 
-      if (incomingAuthToken && this.state.players[clientId]) {
+      if (incomingAuthToken && Object.hasOwn(this.state.players, clientId)) {
         const tokenOwner = Object.values(this.state.players).find((p) =>
           this.isValidAuthToken(p, incomingAuthToken)
         );
@@ -672,17 +699,14 @@ export default class GameRoomServer implements RoomContext {
       }
 
       if (this.state.status === "PLAYING") {
-        const incomingHostToken = url.searchParams.get("hostToken") || "";
-        if (!this.isValidHostToken(incomingHostToken)) {
-          try {
-            conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_IN_PROGRESS" }));
-            conn.close();
-          } catch (_err) {}
-          console.warn(
-            `[GameRoomServer] Connection rejected during PLAYING: no valid auth/host token for room ${roomCode}.`
-          );
-          return;
-        }
+        try {
+          conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_IN_PROGRESS" }));
+          conn.close();
+        } catch (_err) {}
+        console.warn(
+          `[GameRoomServer] Connection rejected during PLAYING: no active player session for room ${roomCode}.`
+        );
+        return;
       }
 
       const activePlayersCount = Object.keys(this.state.players).length;
@@ -832,10 +856,12 @@ export default class GameRoomServer implements RoomContext {
     incomingAuthToken: string | null,
     incomingHostTokenParam: string
   ): void {
-    const existingPlayer = this.state.players[existingPlayerId];
-    const expectedToken = existingPlayer.authToken;
+    const existingPlayer = Object.hasOwn(this.state.players, existingPlayerId)
+      ? this.state.players[existingPlayerId]
+      : undefined;
+    const expectedToken = existingPlayer?.authToken;
 
-    if (expectedToken && !this.isValidAuthToken(existingPlayer, incomingAuthToken)) {
+    if (!existingPlayer || !expectedToken || !this.isValidAuthToken(existingPlayer, incomingAuthToken)) {
       try {
         conn.send(JSON.stringify({ type: "ERROR", message: "UNAUTHORIZED_SESSION" }));
         conn.close();
@@ -922,7 +948,7 @@ export default class GameRoomServer implements RoomContext {
           previousConn.send?.(JSON.stringify({ type: "SESSION_SUPERSEDED", reason: "NEW_SESSION" }));
         } catch (_err) {}
         try {
-          previousConn.close?.();
+          previousConn.close?.(4001, "SESSION_SUPERSEDED");
         } catch (_err) {}
       }
     }
@@ -1029,7 +1055,7 @@ export default class GameRoomServer implements RoomContext {
     }
 
     const clientId = this.getClientIdByConnId(conn.id);
-    if (!clientId || this.state.players[clientId]?.isDisconnected) return;
+    if (!clientId || !Object.hasOwn(this.state.players, clientId) || this.state.players[clientId]?.isDisconnected) return;
     if (this.state.players[clientId]?.connectionId !== conn.id) return;
 
     const existingTimer = this.disconnectTimers.get(clientId);
@@ -1135,7 +1161,7 @@ export default class GameRoomServer implements RoomContext {
 
       if (action.type === "CLIENT_BACKGROUNDED") {
         const senderClientId = this.getClientIdByConnId(sender?.id);
-        if (senderClientId && this.state.players[senderClientId]) {
+        if (senderClientId && Object.hasOwn(this.state.players, senderClientId)) {
           this.state.players[senderClientId].isBackground = Boolean(action.payload?.isBackground);
         }
         return;
@@ -1165,7 +1191,7 @@ export default class GameRoomServer implements RoomContext {
       }
 
       const senderClientId = this.getClientIdByConnId(sender?.id);
-      if (!senderClientId || !this.state.players[senderClientId]) {
+      if (!senderClientId || !Object.hasOwn(this.state.players, senderClientId)) {
         const isTestPreview =
           typeof process !== "undefined" &&
           (process.env?.VITEST || process.env?.NODE_ENV === "test") &&
@@ -1173,7 +1199,9 @@ export default class GameRoomServer implements RoomContext {
         if (!isTestPreview && !isTvSender) return;
       }
 
-      const player = senderClientId ? this.state.players[senderClientId] : null;
+      const player = senderClientId && Object.hasOwn(this.state.players, senderClientId)
+        ? this.state.players[senderClientId]
+        : null;
       if (player?.isDisconnected) return;
 
       if (this.isTvParty && !isTvSender && (

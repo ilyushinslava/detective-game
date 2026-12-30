@@ -332,7 +332,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(tut2.profile.cash).toBe(2000);
 
     // Регистрируем аккаунт поверх гостевого профиля
-    const reg = store.registerAccount({
+    const reg = await store.registerAccount({
       playerId: "guest_upgrade_01",
       sessionToken: guest.sessionToken,
       login: "Agent_Morrow",
@@ -346,7 +346,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(reg.profile.cash).toBe(2000);
 
     // Повторная регистрация того же логина другим игроком отклоняется (409)
-    const conflict = store.registerAccount({
+    const conflict = await store.registerAccount({
       playerId: "another_guest_02",
       login: "agent_morrow",
       password: "anotherPassword123",
@@ -355,16 +355,16 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(conflict.status).toBe(409);
 
     // Вход с неверным паролем отклоняется (401)
-    expect(store.loginAccount({ login: "agent_morrow", password: "wrongPassword" }).status).toBe(401);
+    expect((await store.loginAccount({ login: "agent_morrow", password: "wrongPassword" })).status).toBe(401);
 
     // Вход с верным паролем загружает сохранённый профиль
-    const loggedIn = store.loginAccount({ login: "agent_morrow", password: "secretPassword99" });
+    const loggedIn = await store.loginAccount({ login: "agent_morrow", password: "secretPassword99" });
     expect(loggedIn.ok).toBe(true);
     expect(loggedIn.profile.cash).toBe(2000);
     expect(loggedIn.profile.agentName).toBe("Детектив Морроу");
 
     // Восстановление по позывному + резервному ключу со сменой пароля
-    const recovered = store.recoverAccount({
+    const recovered = await store.recoverAccount({
       identifier: "Детектив Морроу",
       recoveryKey: reg.recoveryKey,
       newPassword: "newStrongPassword77",
@@ -372,11 +372,11 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(recovered.ok).toBe(true);
     expect(recovered.profile.id).toBe("guest_upgrade_01");
     expect(recovered.recoveryKey).toMatch(/^INQR-/);
-    expect(store.recoverAccount({ identifier: "agent_morrow", recoveryKey: reg.recoveryKey }).ok).toBe(false);
+    expect((await store.recoverAccount({ identifier: "agent_morrow", recoveryKey: reg.recoveryKey })).ok).toBe(false);
 
     // Новый пароль работает, старый — больше нет
-    expect(store.loginAccount({ login: "agent_morrow", password: "secretPassword99" }).ok).toBe(false);
-    expect(store.loginAccount({ login: "agent_morrow", password: "newStrongPassword77" }).ok).toBe(true);
+    expect((await store.loginAccount({ login: "agent_morrow", password: "secretPassword99" })).ok).toBe(false);
+    expect((await store.loginAccount({ login: "agent_morrow", password: "newStrongPassword77" })).ok).toBe(true);
 
     // Локальный верификатор токена подтверждает сессию для GameRoomServer
     const verifier = store.createIdentityVerifier();
@@ -517,38 +517,38 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(offlineMatch.newCash).toBe(1500);
   });
 
-  it("принимает старый ключ NOIR и заменяет его на INQR при смене пароля", () => {
+  it("принимает старый ключ NOIR и заменяет его на INQR при смене пароля", async () => {
     const guest = store.initOrLoadProfile({ playerId: "legacy_key_001", agentName: "Север" });
     const login = "legacy_agent";
-    const reg = store.registerAccount({ sessionToken: guest.sessionToken, login, password: "OldPassword123" });
+    const reg = await store.registerAccount({ sessionToken: guest.sessionToken, login, password: "OldPassword123" });
     expect(reg.ok).toBe(true);
     const legacy = "NOIR-ABCD-EFGH-JKMN-PQRS";
     store.close();
     store = null;
     const { db } = openDatabase(dbPath);
     try {
-      db.prepare("UPDATE local_profiles SET recovery_key_hash = ? WHERE login = ?").run(hashSecret(legacy), login);
+      db.prepare("UPDATE local_profiles SET recovery_key_hash = ? WHERE login = ?").run(await hashSecret(legacy), login);
     } finally {
       db.close();
     }
     store = openProfileStore(dbPath);
     expect(store.getProfile({ sessionToken: reg.sessionToken }).user.email).toBe("legacy_agent@underinquiry.local");
-    const result = store.recoverAccount({ identifier: login, recoveryKey: legacy, newPassword: "NewPassword123" });
+    const result = await store.recoverAccount({ identifier: login, recoveryKey: legacy, newPassword: "NewPassword123" });
     expect(result.ok).toBe(true);
     expect(result.profile.id).toBe(reg.profile.id);
     expect(result.recoveryKey).toMatch(/^INQR-(?:[A-Z2-9]{4}-){3}[A-Z2-9]{4}$/);
-    expect(store.recoverAccount({ identifier: login, recoveryKey: legacy }).ok).toBe(false);
-    expect(store.recoverAccount({ identifier: login, recoveryKey: result.recoveryKey }).ok).toBe(true);
+    expect((await store.recoverAccount({ identifier: login, recoveryKey: legacy })).ok).toBe(false);
+    expect((await store.recoverAccount({ identifier: login, recoveryKey: result.recoveryKey })).ok).toBe(true);
   });
 
-  it("отзывает токен при logoutAccount и инвалидирует все старые сессии при recoverAccount", () => {
+  it("отзывает токен при logoutAccount и инвалидирует все старые сессии при recoverAccount", async () => {
     const guest = store.initOrLoadProfile({ playerId: "session_rev_01", agentName: "Агент Сессия" });
-    const reg = store.registerAccount({
+    const reg = await store.registerAccount({
       sessionToken: guest.sessionToken,
       login: "session_agent",
       password: "Password123",
     });
-    const login2 = store.loginAccount({ login: "session_agent", password: "Password123" });
+    const login2 = await store.loginAccount({ login: "session_agent", password: "Password123" });
     expect(login2.ok).toBe(true);
 
     // Выход отзывает конкретную сессию
@@ -559,7 +559,7 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(store.getProfile({ sessionToken: reg.sessionToken }).ok).toBe(true);
 
     // recoverAccount инвалидирует все старые сессии и выдаёт новую
-    const recovered = store.recoverAccount({
+    const recovered = await store.recoverAccount({
       identifier: "session_agent",
       recoveryKey: reg.recoveryKey,
       newPassword: "NewPassword456",
@@ -599,15 +599,15 @@ describe("Клиентский адаптер localProfileApi + HTTP API + fallb
       const token = req.headers.authorization?.replace(/^Bearer\s+/i, "");
       const chunks = [];
       req.on("data", (c) => chunks.push(c));
-      req.on("end", () => {
+      req.on("end", async () => {
         const body = chunks.length ? JSON.parse(Buffer.concat(chunks).toString("utf-8")) : {};
         let out = { ok: false, status: 404 };
         if (req.method === "POST" && url.pathname === "/api/profile/init") {
           out = store.initOrLoadProfile({ ...body, sessionToken: token });
         } else if (req.method === "POST" && url.pathname === "/api/profile/register") {
-          out = store.registerAccount({ ...body, sessionToken: token });
+          out = await store.registerAccount({ ...body, sessionToken: token });
         } else if (req.method === "POST" && url.pathname === "/api/profile/recover") {
-          out = store.recoverAccount(body);
+          out = await store.recoverAccount(body);
         } else if (req.method === "POST" && url.pathname === "/api/match-result") {
           out = store.recordMatchResult({ ...body, sessionToken: token, resultSource: "server" });
         } else if (req.method === "GET" && url.pathname === "/api/profile") {

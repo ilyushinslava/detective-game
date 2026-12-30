@@ -84,7 +84,14 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   const [networkTab, setNetworkTab] = useState<NetworkTab>('TABLES');
   const [lobbyTab, setLobbyTab] = useState<'PUBLIC' | 'PRIVATE'>('PUBLIC');
   const [selectedPrivateRoom, setSelectedPrivateRoom] = useState<any | null>(null);
-  const [isMorseOpen, setIsMorseOpen] = useState(false);
+  const morseSession = React.useRef(0);
+  const [morseId, setMorseId] = useState<number | null>(null);
+  React.useLayoutEffect(() => () => { morseSession.current++; }, []);
+  const closeMorse = () => {
+    morseSession.current++;
+    setMorseId(null);
+    setSelectedPrivateRoom(null);
+  };
   const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
   const [joiningRoomMode, setJoiningRoomMode] = useState<any>(undefined);
   const [joinTimeoutTarget, setJoinTimeoutTarget] = useState<{ code: string; mode?: any } | null>(null);
@@ -248,7 +255,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                     isJoining={joiningRoomCode === room.roomCode}
                     onSelectPrivateRoom={(r) => {
                       setSelectedPrivateRoom(r);
-                      setIsMorseOpen(true);
+                      setMorseId(++morseSession.current);
                     }}
                     onJoinRoom={(code, mode) => handleJoinRoomSafe(code, mode)}
                   />
@@ -274,7 +281,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
                 fullWidth
                 onClick={() => {
                   setSelectedPrivateRoom(null);
-                  setIsMorseOpen(true);
+                  setMorseId(++morseSession.current);
                 }}
                 className="min-h-[44px] text-xs font-bold uppercase tracking-wider rounded-neo-control cursor-pointer"
               >
@@ -382,7 +389,7 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
       />
 
       {/* Оверлей ввода 7-значного кода Морзе (пароль к выбранной приватной комнате) */}
-      {isMorseOpen && (
+      {morseId !== null && (
         <div className="fixed inset-0 z-50 bg-background-main flex flex-col">
           <Suspense fallback={
             <div className="flex-1 flex items-center justify-center px-4">
@@ -394,19 +401,19 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
             </div>
           }>
             <ControllerConnectView
+              key={morseId}
               initialTab="MORSE"
               targetRoomCode={selectedPrivateRoom?.roomCode}
               targetPrivateJoinId={selectedPrivateRoom?.privateJoinId}
               targetHostName={selectedPrivateRoom?.hostName}
               onConnect={(roomCode, morseCode) => {
-                setIsMorseOpen(false);
+                if (morseSession.current !== morseId) return;
                 const roomMode = selectedPrivateRoom?.mode;
-                setSelectedPrivateRoom(null);
+                closeMorse();
                 handleJoinRoom(roomCode, roomMode, morseCode);
               }}
               onBackToMenu={() => {
-                setIsMorseOpen(false);
-                setSelectedPrivateRoom(null);
+                if (morseSession.current === morseId) closeMorse();
               }}
             />
           </Suspense>

@@ -11,7 +11,7 @@ export function utcDate(now = new Date()) {
 }
 
 export function dailySeed(date: string): number {
-  return Number(date.replaceAll("-", ""));
+  return Number(date.replace(/-/g, ""));
 }
 
 export function mulberry32(seed: number) {

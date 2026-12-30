@@ -1,3 +1,4 @@
+import { supportsNativeDialog, useModalAccessibility } from "../hooks/useModalAccessibility";
 import { LegalModal } from "./legal/LegalModal";
 import { useState, useEffect, useLayoutEffect, useMemo, useRef, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
@@ -53,17 +54,23 @@ function AcademyDialog({
 }) {
   const dialogRef = useRef<HTMLDialogElement>(null);
 
+  const nativeDialog = supportsNativeDialog();
+  useModalAccessibility({ isOpen: !nativeDialog, dialogRef, onClose: onExit, trapFocus: false });
   useLayoutEffect(() => {
+    if (!nativeDialog) return;
     const dialog = dialogRef.current!;
     dialog.showModal();
     return () => dialog.close();
-  }, []);
+  }, [nativeDialog]);
 
   return (
     <dialog
       ref={dialogRef}
+      open={nativeDialog ? undefined : true}
+      tabIndex={-1}
+      style={nativeDialog ? undefined : { display: "block" }}
       aria-label={ariaLabel}
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-background-main p-0"
+      className="fixed inset-0 z-modal m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-background-main p-0"
       onCancel={(event) => {
         event.preventDefault();
         onExit();
@@ -78,7 +85,7 @@ function AcademyDialog({
           control.getClientRects().length > 0 && getComputedStyle(control).visibility === "visible"
         );
         const first = controls[0];
-        const last = controls.at(-1);
+        const last = controls[controls.length - 1];
         const active = document.activeElement;
         if (!first || active === dialog || active === (event.shiftKey ? first : last)) {
           event.preventDefault();
@@ -286,7 +293,7 @@ export const MainMenu = ({
   // Фоновая предзагрузка Академии
   useEffect(() => {
     const prefetchTimer = setTimeout(() => {
-      import("./TutorialScreen");
+      void import("./TutorialScreen").catch(() => undefined);
     }, 1200);
     return () => clearTimeout(prefetchTimer);
   }, []);

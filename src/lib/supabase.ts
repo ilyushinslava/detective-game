@@ -247,7 +247,10 @@ function createLazySupabaseClient(): SupabaseClient<Database> {
             detectSessionInUrl: true,
           },
         }),
-      );
+      ).catch(error => {
+        clientPromise = null;
+        throw error;
+      });
     }
     return clientPromise;
   };
@@ -268,12 +271,19 @@ function createLazySupabaseClient(): SupabaseClient<Database> {
     onAuthStateChange: (callback: Parameters<SupabaseClient<Database>["auth"]["onAuthStateChange"]>[0]) => {
       let unsubscribed = false;
       let realUnsubscribe: (() => void) | null = null;
-      void getClient().then((c) => {
-        if (unsubscribed) return;
-        const { data } = c.auth.onAuthStateChange(callback);
-        realUnsubscribe = () => data.subscription.unsubscribe();
-        if (unsubscribed) realUnsubscribe();
-      });
+      const subscribe = () => {
+        void getClient().then((c) => {
+          if (unsubscribed) return;
+          const { data } = c.auth.onAuthStateChange(callback);
+          realUnsubscribe = () => data.subscription.unsubscribe();
+          if (unsubscribed) realUnsubscribe();
+        }).catch(error => {
+          if (unsubscribed) return;
+          console.warn("[Auth] Не удалось подписаться на изменения сессии", error);
+          window.addEventListener("online", subscribe, { once: true });
+        });
+      };
+      subscribe();
       return {
         data: {
           subscription: {
@@ -281,6 +291,7 @@ function createLazySupabaseClient(): SupabaseClient<Database> {
             callback,
             unsubscribe: () => {
               unsubscribed = true;
+              window.removeEventListener("online", subscribe);
               realUnsubscribe?.();
             },
           },

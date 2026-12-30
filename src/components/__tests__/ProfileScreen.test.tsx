@@ -191,6 +191,14 @@ describe("ProfileScreen", () => {
     expect(screen.getByText("+25")).toBeDefined();
   });
 
+  it("Escape закрывает позывной и оставляет профиль на экране", () => {
+    const back = vi.fn();
+    render(<ProfileScreen profile={defaultProfile} onUpdateProfile={vi.fn()} onBack={back} />);
+    fireEvent.click(screen.getByText("Agent Smith"));
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(back).not.toHaveBeenCalled();
+  });
+
   it("на десктопе отображает кнопку 'Назад' и возвращается назад по клику или Escape", () => {
     const mockOnBack = vi.fn();
     render(<ProfileScreen profile={defaultProfile} onUpdateProfile={vi.fn()} onBack={mockOnBack} />);

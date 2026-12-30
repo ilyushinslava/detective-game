@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, beforeEach, vi } from "vitest";
-import { storage } from "../storage";
+import { safeLocalStorage, storage } from "../storage";
 
 describe("StorageService (IndexedDB + LocalStorage Hybrid)", () => {
   beforeEach(() => {
@@ -9,6 +9,16 @@ describe("StorageService (IndexedDB + LocalStorage Hybrid)", () => {
   });
 
   describe("Синхронный слой (LocalStorage Fallback)", () => {
+    it("сохраняет новое значение при отказе записи до следующей успешной записи", () => {
+      localStorage.setItem("quota", "old");
+      vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });
+      safeLocalStorage.setItem("quota", "new");
+      expect(safeLocalStorage.getItem("quota")).toBe("new");
+      safeLocalStorage.setItem("quota", "saved");
+      localStorage.setItem("quota", "other tab");
+      expect(safeLocalStorage.getItem("quota")).toBe("other tab");
+    });
+
     it("getSyncItem возвращает fallbackValue при отсутствии ключа", () => {
       const res = storage.getSyncItem("non_existing_key", { count: 42 });
       expect(res).toEqual({ count: 42 });

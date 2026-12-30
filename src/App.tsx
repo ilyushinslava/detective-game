@@ -58,6 +58,10 @@ const TV_SCREEN_TRANSITION = {
 const TV_LITE_TRANSITION = { duration: 0 } as const;
 
 export default function App() {
+  useEffect(() => {
+    window.dispatchEvent(new Event("game-mounted"));
+  }, []);
+
   const { t: { gameplay: g }, lang } = useTranslation();
   const isAndroidTv = useMemo(
     () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),

@@ -1,6 +1,7 @@
 import React, { useLayoutEffect, useRef } from "react";
 import type { GameModeType } from "../../types/game";
 import { GAME_MODES_META } from "../../constants/gameMeta";
+import { supportsNativeDialog } from "../../hooks/useModalAccessibility";
 import { Modal } from "../ui/Modal";
 import { Button } from "../ui/Button";
 import { useTranslation } from "../../i18n/context";
@@ -28,11 +29,12 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
 }) => {
   const { t, lang } = useTranslation();
   const cm = t.tables.createModal;
+  const nativeDialog = supportsNativeDialog();
   const dialogRef = useRef<HTMLDialogElement>(null);
 
   useLayoutEffect(() => {
     const dialog = dialogRef.current;
-    if (!isOpen || !dialog) return;
+    if (!isOpen || !dialog || !nativeDialog) return;
     const opener = document.activeElement;
     dialog.showModal();
     return () => {
@@ -43,7 +45,7 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
         }
       });
     };
-  }, [isOpen]);
+  }, [isOpen, nativeDialog]);
 
   if (!isOpen) return null;
   const close = () => {
@@ -53,13 +55,15 @@ export const CreateRoomModal: React.FC<CreateRoomModalProps> = ({
   return (
     <dialog
       ref={dialogRef}
+      open={nativeDialog ? undefined : true}
       aria-label={cm.title}
-      className="fixed inset-0 m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
+      className="fixed inset-0 z-modal m-0 h-full max-h-none w-full max-w-none overflow-hidden bg-transparent p-0 backdrop:bg-transparent"
       onCancel={(event) => {
         event.preventDefault();
         close();
       }}
       onKeyDown={(event) => {
+        if (!nativeDialog) return;
         event.stopPropagation();
         if (event.key !== "Tab" || event.defaultPrevented) return;
         const controls = event.currentTarget.querySelectorAll<HTMLElement>("button:not(:disabled), select, input");

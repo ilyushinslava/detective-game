@@ -19,20 +19,41 @@ let database: Promise<IDBDatabase> | undefined;
 let channel: BroadcastChannel | undefined;
 
 function openDatabase() {
-  database ??= new Promise<IDBDatabase>((resolve, reject) => {
+  if (database) return database;
+  const opening = new Promise<IDBDatabase>((resolve, reject) => {
     const request = indexedDB.open("crime_city_match_recovery", 1);
     request.onupgradeneeded = () => request.result.createObjectStore("seats");
+    request.onblocked = () => reject(new Error("Match recovery database blocked"));
+    request.onerror = () => reject(request.error);
     request.onsuccess = () => {
       const db = request.result;
+      if (database !== opening) {
+        db.close();
+        return;
+      }
       db.onversionchange = () => {
         db.close();
-        database = undefined;
+        if (database === opening) database = undefined;
       };
       resolve(db);
     };
-    request.onerror = () => reject(request.error);
   });
-  return database;
+  database = opening;
+  return opening;
+}
+
+// Не сбрасываем новое соединение, если завершилась старая транзакция.
+async function withDatabase<T>(run: (db: IDBDatabase) => Promise<T>): Promise<T> {
+  const opening = openDatabase();
+  let db: IDBDatabase | undefined;
+  try {
+    db = await opening;
+    return await run(db);
+  } catch (error) {
+    if (database === opening) database = undefined;
+    db?.close();
+    throw error;
+  }
 }
 
 function seatId(seat: Pick<Seat, "matchId" | "seatNo">) {
@@ -40,8 +61,7 @@ function seatId(seat: Pick<Seat, "matchId" | "seatNo">) {
 }
 
 async function writeSeat(seat: Seat) {
-  const db = await openDatabase();
-  await new Promise<void>((resolve, reject) => {
+  return withDatabase(db => new Promise<void>((resolve, reject) => {
     const transaction = db.transaction("seats", "readwrite");
     const store = transaction.objectStore("seats");
     const read = store.get(seatId(seat));
@@ -54,7 +74,7 @@ async function writeSeat(seat: Seat) {
     };
     transaction.oncomplete = () => resolve();
     transaction.onabort = () => reject(transaction.error);
-  });
+  }));
 }
 
 function seatOrigin(endpoint: string) {
@@ -68,8 +88,7 @@ function seatOrigin(endpoint: string) {
 }
 
 async function readSeats(cleanPending = false): Promise<Seat[]> {
-  const db = await openDatabase();
-  return new Promise((resolve, reject) => {
+  return withDatabase(db => new Promise<Seat[]>((resolve, reject) => {
     const tx = db.transaction("seats", cleanPending ? "readwrite" : "readonly");
     const store = tx.objectStore("seats");
     const request = store.getAll();
@@ -83,7 +102,7 @@ async function readSeats(cleanPending = false): Promise<Seat[]> {
     };
     tx.oncomplete = () => resolve(request.result);
     tx.onabort = () => reject(tx.error);
-  });
+  }));
 }
 
 function notify() {
@@ -93,8 +112,13 @@ function notify() {
 
 export function subscribeToRecoveredMatches(listener: () => void) {
   if (!channel && typeof BroadcastChannel !== "undefined" && typeof indexedDB !== "undefined") {
-    channel = new BroadcastChannel("crime_city_recovered_matches");
-    channel.onmessage = () => change.dispatchEvent(new Event("change"));
+    try {
+      channel = new BroadcastChannel("crime_city_recovered_matches");
+      channel.onmessage = () => change.dispatchEvent(new Event("change"));
+    } catch {
+      // В приватном режиме остаются события текущей вкладки.
+      channel = undefined;
+    }
   }
   change.addEventListener("change", listener);
   return () => change.removeEventListener("change", listener);
@@ -113,18 +137,30 @@ function resultUrl(seat: Seat, claim = false) {
   return url;
 }
 
+async function withDeadline<T>(run: (signal: AbortSignal) => Promise<T>) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), 8000);
+  try {
+    return await run(controller.signal);
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function recover(seat: Seat) {
   const url = resultUrl(seat);
   if (!url) return false;
-  const response = await fetch(url, {
-    headers: { Authorization: `Bearer ${seat.key}` },
-    cache: "no-store",
-    credentials: "omit",
-    redirect: "error",
-    signal: AbortSignal.timeout(8000),
+  const result = await withDeadline(async signal => {
+    const response = await fetch(url, {
+      headers: { Authorization: `Bearer ${seat.key}` },
+      cache: "no-store",
+      credentials: "omit",
+      redirect: "error",
+      signal,
+    });
+    if (!response.ok || response.status === 204) return null;
+    return await response.json() as RecoveredMatch;
   });
-  if (!response.ok || response.status === 204) return false;
-  const result: RecoveredMatch = await response.json();
   if (result?.matchId !== seat.matchId || result.seat?.seatNo !== seat.seatNo ||
       !["MANIAC_VS_OPERATIVE", "THIEF_HUNT", "SECRET_SERVICE", "LINE_UP"].includes(result.mode) ||
       !["KILLER", "DETECTIVE", "SPY"].includes(result.seat.role) ||
@@ -196,14 +232,14 @@ export async function claimGuestMatch(matchId: string, seatNo: number, token: st
   await writeSeat(pending);
   const url = resultUrl(seat, true);
   if (!url) return false;
-  const response = await fetch(url, {
+  const response = await withDeadline(signal => fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "X-Match-Recovery-Key": seat.key },
     cache: "no-store",
     credentials: "omit",
     redirect: "error",
-    signal: AbortSignal.timeout(8000),
-  });
+    signal,
+  }));
   if (!response.ok) return false;
   return recover(pending);
 }

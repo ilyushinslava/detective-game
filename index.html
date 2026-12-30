@@ -21,30 +21,24 @@
           overlay.textContent = status + firstError + latestError;
         }
 
-        function report(type, error, event) {
-          var stack = error && error.stack ? String(error.stack).split("\n").slice(0, 5).join("\n") : "";
-          show(type + ": " + (event.message || (error && error.message) || String(error)) +
-            "\n" + (event.filename || location.href) + ":" + (event.lineno || "?") +
-            ":" + (event.colno || "?") + "\n" + stack);
-        }
-
-        window.addEventListener("error", function (event) {
+        function handleError(event) {
           var target = event.target;
-          if (target && target.tagName) {
-            var url = target.src || target.href || target.currentSrc || location.href;
-            if (target.tagName === "SCRIPT" || target.rel === "modulepreload" || target.as === "script") {
-              bundleError = bundleError || url;
-            }
-            show("Ошибка загрузки " + target.tagName + "\n" + url);
-          } else {
-            report("Ошибка JS", event.error, event);
+          if (target && target !== window) {
+            if (target.tagName !== "SCRIPT" || target.type !== "module") return;
+            bundleError = target.src;
+            show("Ошибка загрузки приложения\n" + bundleError);
+            return;
           }
-        }, true);
-        window.addEventListener("unhandledrejection", function (event) {
-          report("Ошибка Promise", event.reason, event);
-        });
+          show("Ошибка JS: " + event.message + "\n" + (event.filename || location.href) + ":" + event.lineno);
+        }
+        window.addEventListener("error", handleError, true);
+        window.addEventListener("game-mounted", function () {
+          clearTimeout(timer);
+          window.removeEventListener("error", handleError, true);
+          if (overlay) overlay.remove();
+        }, { once: true });
 
-        setTimeout(function () {
+        var timer = setTimeout(function () {
           var root = document.getElementById("root");
           if (root && root.innerHTML.trim()) return;
           status = "Нет запуска через 8 с\nuserAgent: " + navigator.userAgent +

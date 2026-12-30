@@ -251,6 +251,8 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     const handleKeyDown = (e: KeyboardEvent) => {
       if (
         e.key === 'Escape' &&
+        !isDeleteConfirmOpen &&
+        !isCallsignOpen &&
         !isAvatarPickerOpen &&
         !isLoginModalOpen &&
         !isMatchHistoryOpen &&
@@ -263,7 +265,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
     };
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [onBack, isAvatarPickerOpen, isLoginModalOpen, isMatchHistoryOpen, isEditing]);
+  }, [onBack, isDeleteConfirmOpen, isCallsignOpen, isAvatarPickerOpen, isLoginModalOpen, isMatchHistoryOpen, isEditing]);
 
   return (
     <div className="h-full w-full max-h-[100dvh] bg-transparent text-zinc-100 flex flex-col font-sans select-none overflow-hidden relative">

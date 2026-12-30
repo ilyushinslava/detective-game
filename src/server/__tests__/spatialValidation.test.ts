@@ -1,6 +1,7 @@
 // @vitest-environment node
 // Спринт 2.3: серверная проверка соседства 3x3 и явный ACTION_REJECTED.
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
+import { createMockConn, createMockRoom, findMessage } from "./helpers/mockRoom";
 import GameRoomServer, {
   publicRoomsRegistry,
   roomToMorseRegistry,
@@ -8,39 +9,6 @@ import GameRoomServer, {
   morseToRoomsRegistry,
 } from "../index";
 import { areAdjacent, getAdjacentCharacters } from "../../utils/gameLogic";
-
-function createMockConn(id: string) {
-  const sent: string[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      sent.push(msg);
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-  };
-}
-
-function parseSent(conn: { sent: string[] }): any[] {
-  return conn.sent.map((s) => {
-    try {
-      return JSON.parse(s);
-    } catch (_) {
-      return s;
-    }
-  });
-}
-
-function findMessage(conn: { sent: string[] }, type: string): any | undefined {
-  return parseSent(conn).find((m) => m && m.type === type);
-}
 
 function startPlayingRoom(mode: string) {
   const connections: any[] = [];

@@ -5,13 +5,6 @@ import { TablesScreen } from "../TablesScreen";
 // Проверяем переход к ключу телеграфа без ожидания холодной загрузки модуля.
 import "../controller/ControllerConnectView";
 
-vi.mock("../../contexts/AuthContext", () => ({
-  useAuthSafe: () => ({
-    user: { id: "test_agent_id_777" },
-    isAnonymous: false,
-  }),
-}));
-
 describe("TablesScreen", () => {
   const mockSetRoomFilter = vi.fn();
   const mockSetJoinCode = vi.fn();

@@ -1,34 +1,10 @@
 import React from "react";
-import type { UserProfile } from "../../types/profile";
 import { LobbyHeader } from "./LobbyHeader";
 import { ModeShowcase } from "./ModeShowcase";
-import { DesktopLobbyView } from "./DesktopLobbyView";
+import { DesktopLobbyView, type LobbyViewProps } from "./DesktopLobbyView";
 import lobbyBg from "../../assets/lobby_background.webp";
 
-interface LobbyHomeViewProps {
-  title: string;
-  profile: UserProfile;
-  onOpenProfile: () => void;
-  onOpenDevPanel?: () => void;
-  onOpenSettings: () => void;
-  onOpenLogin: () => void;
-  hasActiveGame?: boolean;
-  onResumeGame?: () => void;
-  isCreating: boolean;
-  onQuickPlay: () => void;
-  onCancelQuickPlay?: () => void;
-  onDailyCase?: () => void;
-  onSelectSolo: () => void;
-  onSelectLocalDuel: () => void;
-  onOpenTvParty: () => void;
-  onOpenOnline: () => void;
-  onlineRoomsCount: number;
-  onOpenRules?: () => void;
-  onOpenTutorial: () => void;
-  t: any;
-}
-
-export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
+export const LobbyHomeView: React.FC<LobbyViewProps> = ({
   title,
   profile,
   onOpenProfile,

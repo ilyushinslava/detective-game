@@ -1,45 +1,13 @@
 // @vitest-environment node
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { describe, it, expect, beforeEach, afterEach } from "vitest";
 import { getAdjacentCharacters } from "../../utils/gameLogic";
+import { createMockConn, createMockRoom, messagesOfType } from "./helpers/mockRoom";
 import GameRoomServer, {
   publicRoomsRegistry,
   roomToMorseRegistry,
   morseToRoomRegistry,
   morseToRoomsRegistry,
 } from "../index";
-
-function createMockConn(id: string) {
-  const sent: string[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      sent.push(msg);
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-  };
-}
-
-function parseSent(conn: { sent: string[] }): any[] {
-  return conn.sent.map((s) => {
-    try {
-      return JSON.parse(s);
-    } catch (_) {
-      return s;
-    }
-  });
-}
-
-function messagesOfType(conn: { sent: string[] }, type: string): any[] {
-  return parseSent(conn).filter((m) => m && m.type === type);
-}
 
 interface ConnectOptions {
   id: string;

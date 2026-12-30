@@ -59,53 +59,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
   const { t, lang } = useTranslation();
 
-  const a = t?.auth || {
-    signInTitle: "ВХОД В АККАУНТ",
-    signInDesc: "Введите логин и пароль, чтобы загрузить профиль и рейтинг.",
-    login: "Логин",
-    password: "Пароль",
-    signInBtn: "Войти",
-    checking: "Проверка...",
-    cancel: "Отмена",
-    createProfileTitle: "СОЗДАНИЕ ПРОФИЛЯ",
-    recoveryFormTitle: "СЕКРЕТНЫЙ ФОРМУЛЯР",
-    createProfileTab: "Создать профиль",
-    signInTab: "Вход",
-    createProfileDescAnon: "Привяжите логин и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь.",
-    createProfileDescAuth: "Задайте логин и пароль для доступа к профилю на любых устройствах.",
-    callsignLabel: "ПОЗЫВНОЙ / ИМЯ",
-    currentIdentity: "Текущая личность",
-    recoveryLoginLabel: "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID",
-    recoveryKeyLabel: "РЕЗЕРВНЫЙ КЛЮЧ ДОСТУПА",
-    newPasswordOptional: "НОВЫЙ ПАРОЛЬ (НЕОБЯЗАТЕЛЬНО)",
-    hidePassword: "Скрыть пароль",
-    showPassword: "Показать пароль",
-    backToPasswordLogin: "← Войти по паролю",
-    recoverByKey: "Восстановить по резервному ключу",
-    consentPrefix: "Я согласен с",
-    termsOfUse: "Пользовательским соглашением",
-    and: "и",
-    privacyPolicy: "Политикой конфиденциальности",
-    saveAndActivate: "СОХРАНИТЬ И АКТИВИРОВАТЬ",
-    restoreAccess: "ВОССТАНОВИТЬ ДОСТУП",
-    defaultAgent: "Агент",
-    errors: {
-      enterLogin: "Введите логин",
-      cyrillic: "Логин не должен содержать кириллицу (только латиница и цифры)",
-      spaces: "Логин не должен содержать пробелы",
-      invalidChars: "Логин может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)",
-      enterPassword: "Введите пароль",
-      passwordLength: "Пароль должен содержать не менее 6 символов",
-      invalidCredentials: "Неверный логин или пароль",
-      networkError: "Ошибка подключения",
-      enterRecoveryIdentifier: "Укажите логин, позывной или ID агента",
-      enterRecoveryKey: `Введите резервный ключ доступа (${RECOVERY_KEY_EXAMPLE})`,
-      recoveryUnavailable: "Функция восстановления недоступна",
-      invalidRecoveryKey: "Неверный идентификатор или резервный ключ доступа",
-      acceptConsent: "Примите Пользовательское соглашение и Политику конфиденциальности",
-      linkAccountError: "Ошибка привязки аккаунта",
-    },
-  };
+  const a = t.auth;
 
   const [tab, setTab] = useState<"CREATE_PROFILE" | "SIGN_IN">(initialTab);
   const [login, setLogin] = useState("");

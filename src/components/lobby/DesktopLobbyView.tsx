@@ -12,7 +12,7 @@ import { localizeGuestCallsign } from "../../utils/guestManager";
 import { localizeRank } from "../../utils/matchRewards";
 import { DAILY_BONUS, readDailyResult, utcDate } from "../../utils/dailyCase";
 
-export interface DesktopLobbyViewProps {
+export interface LobbyViewProps {
   title: string;
   profile: UserProfile;
   onOpenProfile: () => void;
@@ -90,7 +90,7 @@ function todayDailyResult() {
   return readDailyResult(utcDate());
 }
 
-export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
+export const DesktopLobbyView: React.FC<LobbyViewProps> = ({
   title,
   profile,
   onOpenProfile,

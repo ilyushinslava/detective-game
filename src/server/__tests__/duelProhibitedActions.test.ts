@@ -6,45 +6,13 @@
 //   2) validateActionLogic возвращает код PROHIBITED_ACTION для этих действий.
 // Продовый код не изменяется — только тесты.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createMockConn, createMockRoom, findMessage } from "./helpers/mockRoom";
 import GameRoomServer, {
   publicRoomsRegistry,
   roomToMorseRegistry,
   morseToRoomRegistry,
   morseToRoomsRegistry,
 } from "../index";
-
-function createMockConn(id: string) {
-  const sent: string[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      sent.push(msg);
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-  };
-}
-
-function parseSent(conn: { sent: string[] }): any[] {
-  return conn.sent.map((s) => {
-    try {
-      return JSON.parse(s);
-    } catch (_) {
-      return s;
-    }
-  });
-}
-
-function findMessage(conn: { sent: string[] }, type: string): any | undefined {
-  return parseSent(conn).find((m) => m && m.type === type);
-}
 
 /**
  * Поднимает комнату с хостом и гостем и переводит её в PLAYING

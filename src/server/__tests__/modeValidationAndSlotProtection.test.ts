@@ -1,6 +1,7 @@
 // @vitest-environment node
 // P0-2 / P0-3: Защита слота игрока в ТВ-комнате и режимная валидация действий.
-import { describe, it, expect, vi, beforeEach } from "vitest";
+import { describe, it, expect, beforeEach } from "vitest";
+import { createMockConn, createMockRoom, findMessage } from "./helpers/mockRoom";
 import GameRoomServer, {
   isActionAllowedForMode,
   publicRoomsRegistry,
@@ -9,39 +10,6 @@ import GameRoomServer, {
   morseToRoomsRegistry,
 } from "../index";
 import { getAdjacentCharacters } from "../../utils/gameLogic";
-
-function createMockConn(id: string) {
-  const sent: string[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      sent.push(msg);
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-  };
-}
-
-function parseSent(conn: { sent: string[] }): any[] {
-  return conn.sent.map((s) => {
-    try {
-      return JSON.parse(s);
-    } catch (_) {
-      return s;
-    }
-  });
-}
-
-function findMessage(conn: { sent: string[] }, type: string): any | undefined {
-  return parseSent(conn).find((m) => m && m.type === type);
-}
 
 /**
  * Поднимает комнату с хостом и гостем, переводит её в PLAYING.

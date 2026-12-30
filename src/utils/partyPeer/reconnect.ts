@@ -3,6 +3,7 @@ import { pingGateway } from "../../config/gateway";
 import { activeGateway, bindRoomGateway, gatewayPings } from "../../config/gatewaySession";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { recoverPendingMatches } from "../matchRecovery";
+import { recordWsCloseEvent } from "../bugReport";
 import { parseServerEvent } from "../serverEvents";
 import { CONNECT_TIMEOUT_MS } from "./gateway";
 import { dispatchRoomPacket, isValidRoomCode, parseAndValidatePacket, CommandQueue } from "./protocol";
@@ -233,6 +234,7 @@ export class PartyService extends PartySession {
 
       ws.onclose = (event) => {
         if (this.socket === ws) {
+          recordWsCloseEvent(event?.code, event?.reason);
           this.stopConnectTimer?.();
           if (!timedOut) this.reportTvFailure(event?.code ? "WS close " + event.code : "WS closed");
           if (!opened && this.reconnectAttempts === 0) return this.failGateway();

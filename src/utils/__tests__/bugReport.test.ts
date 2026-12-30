@@ -4,8 +4,11 @@ import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import {
   MAX_ERROR_BUFFER_SIZE,
+  MAX_WS_CLOSE_BUFFER_SIZE,
   initBugReportBuffer,
   getRecentBugReportErrors,
+  recordWsCloseEvent,
+  getRecentWsCloseEvents,
   buildBugReportText,
   sanitizeUrlForReport,
   sanitizeSecretText,
@@ -114,9 +117,30 @@ describe("bugReport utility", () => {
     );
     expect(cleanUrl).toBe("https://game.example/detective-game/?mode=LINE_UP");
 
-    const cleanText = sanitizeSecretText("key INQR-9999-AAAA-BBBB token=secret_val");
+    const cleanText = sanitizeSecretText("key INQR-9999-AAAA-BBBB token=secret_val bare local_tok_AbCdEf_12345-xyz");
     expect(cleanText).not.toContain("INQR-9999-AAAA-BBBB");
     expect(cleanText).not.toContain("secret_val");
+    expect(cleanText).not.toContain("local_tok_AbCdEf_12345-xyz");
+    expect(cleanText).toContain("[REDACTED_TOKEN]");
+  });
+
+  it("включает в отчёт последние коды закрытия WS и gatewayPings без утечки токенов", () => {
+    for (let i = 0; i < MAX_WS_CLOSE_BUFFER_SIZE + 2; i++) {
+      recordWsCloseEvent(4000 + i, `close_${i} local_tok_secretValue_${i}`);
+    }
+
+    const closes = getRecentWsCloseEvents();
+    expect(closes).toHaveLength(MAX_WS_CLOSE_BUFFER_SIZE);
+    expect(closes[0].code).toBe(4002);
+    expect(closes[MAX_WS_CLOSE_BUFFER_SIZE - 1].code).toBe(4006);
+    expect(closes[0].reason).not.toContain("local_tok_secretValue");
+    expect(closes[0].reason).toContain("[REDACTED_TOKEN]");
+
+    const report = buildBugReportText();
+    expect(report).toContain("GatewayPings:");
+    expect(report).toContain("WS Closes:");
+    expect(report).toContain("4006");
+    expect(report).not.toContain("local_tok_secretValue");
   });
 
   it("копирует текст через navigator.clipboard или fallback document.execCommand", async () => {

@@ -52,22 +52,21 @@
       flex-wrap: wrap;
       align-items: center;
       justify-content: space-between;
-      gap: 12px;
       margin-bottom: 24px;
       padding-bottom: 16px;
       border-bottom: 1px solid var(--border-subtle);
     }
 
     .brand {
-      display: flex;
+      display: inline-flex;
       align-items: center;
-      gap: 10px;
       text-decoration: none;
       color: var(--text-main);
       font-weight: 800;
       letter-spacing: 0.08em;
       text-transform: uppercase;
       font-size: 14px;
+      margin: 4px 12px 4px 0;
     }
 
     .brand-dot {
@@ -76,12 +75,14 @@
       border-radius: 50%;
       background: var(--accent-threat);
       box-shadow: 0 0 12px rgba(225, 29, 72, 0.85);
+      margin-right: 10px;
+      flex-shrink: 0;
     }
 
     .nav-links {
       display: flex;
       flex-wrap: wrap;
-      gap: 8px;
+      margin: -4px;
     }
 
     .pill {
@@ -90,6 +91,7 @@
       justify-content: center;
       min-height: 44px;
       min-width: 44px;
+      margin: 4px;
       padding: 8px 14px;
       border-radius: 10px;
       border: 1px solid var(--border-subtle);
@@ -183,7 +185,6 @@
       margin-bottom: 10px;
       display: flex;
       align-items: center;
-      gap: 8px;
     }
 
     .dot {
@@ -191,6 +192,7 @@
       height: 7px;
       border-radius: 50%;
       background: var(--accent-threat);
+      margin-right: 8px;
       flex-shrink: 0;
     }
 
@@ -252,9 +254,25 @@
       display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 12px;
       font-size: 12px;
       color: var(--text-muted);
+    }
+
+    footer > span {
+      margin: 4px 8px 4px 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html {
+        scroll-behavior: auto;
+      }
+
+      *,
+      *::before,
+      *::after {
+        animation: none !important;
+        transition: none !important;
+      }
     }
   </style>
 </head>
@@ -269,6 +287,7 @@
         <a id="pill-ru" class="pill pill--accent" href="#ru">Русский</a>
         <a id="pill-en" class="pill" href="#en">English</a>
         <a id="nav-privacy" class="pill" href="./privacy.html">Приватность</a>
+        <a id="nav-terms" class="pill" href="./terms.html">Условия</a>
         <a id="nav-play" class="pill" href="./">В игру</a>
       </nav>
     </header>
@@ -362,8 +381,8 @@
     </main>
 
     <footer>
-      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 16+</span>
-      <span><a id="footer-privacy" class="inline-link" href="./privacy.html">Privacy Policy</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
+      <span id="footer-brand">«Под подозрением» (Under Inquiry) • Detective Strategy • 12+</span>
+      <span><a id="footer-privacy" class="inline-link" href="./privacy.html">Privacy Policy</a> · <a id="footer-terms" class="inline-link" href="./terms.html">Terms</a> · <a id="footer-play" class="inline-link" href="./">Play Game</a></span>
     </footer>
   </div>
   <script>
@@ -379,29 +398,36 @@
         }
         var brand = document.getElementById('brand-name');
         var navPrivacy = document.getElementById('nav-privacy');
+        var navTerms = document.getElementById('nav-terms');
         var navPlay = document.getElementById('nav-play');
         var heroTitle = document.getElementById('hero-title');
         var heroSub = document.getElementById('hero-sub');
         var footerBrand = document.getElementById('footer-brand');
         var footerPrivacy = document.getElementById('footer-privacy');
+        var footerTerms = document.getElementById('footer-terms');
         var footerPlay = document.getElementById('footer-play');
         if (isEn) {
           if (brand) brand.textContent = 'Under Inquiry';
           if (navPrivacy) { navPrivacy.textContent = 'Privacy Policy'; navPrivacy.href = './privacy.html#en'; }
+          if (navTerms) { navTerms.textContent = 'Terms'; navTerms.href = './terms.html#en'; }
           if (navPlay) navPlay.textContent = 'Play Game';
           if (heroTitle) heroTitle.textContent = 'Delete Account & Data';
           if (heroSub) heroSub.textContent = 'How to delete your server account, linked feedback, and local data for Under Inquiry.';
-          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 16+';
-          if (footerPrivacy) footerPrivacy.href = './privacy.html#en';
+          if (footerBrand) footerBrand.textContent = 'Under Inquiry • Detective Strategy • 12+';
+          if (footerPrivacy) { footerPrivacy.textContent = 'Privacy Policy'; footerPrivacy.href = './privacy.html#en'; }
+          if (footerTerms) { footerTerms.textContent = 'Terms'; footerTerms.href = './terms.html#en'; }
           if (footerPlay) footerPlay.textContent = 'Play Game';
         } else {
           if (brand) brand.textContent = 'Под подозрением / Under Inquiry';
           if (navPrivacy) { navPrivacy.textContent = 'Приватность'; navPrivacy.href = './privacy.html#ru'; }
+          if (navTerms) { navTerms.textContent = 'Условия'; navTerms.href = './terms.html#ru'; }
           if (navPlay) navPlay.textContent = 'В игру';
           if (heroTitle) heroTitle.textContent = 'Удаление аккаунта и данных / Delete Account';
           if (heroSub) heroSub.textContent = 'Как удалить серверный аккаунт, связанные отзывы и локальные данные игры «Под подозрением» (Under Inquiry).';
-          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 16+';
-          if (footerPrivacy) footerPrivacy.href = './privacy.html#ru';
+          if (footerBrand) footerBrand.textContent = '«Под подозрением» (Under Inquiry) • Detective Strategy • 12+';
+          if (footerPrivacy) { footerPrivacy.textContent = 'Приватность'; footerPrivacy.href = './privacy.html#ru'; }
+          if (footerTerms) { footerTerms.textContent = 'Условия'; footerTerms.href = './terms.html#ru'; }
+          if (footerPlay) footerPlay.textContent = 'В игру';
         }
       }
       window.addEventListener('hashchange', applyLang);

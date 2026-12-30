@@ -1,6 +1,7 @@
 import { logFailure } from './lifecycle.mjs';
 import { createMatchResultSender, startMatchResultDelivery } from '../../server-match-delivery.mjs';
 import { extractValidRoomId, sendHandlerResponse, sendJson } from './httpHelpers.mjs';
+import { getNodeClientIp } from './profileRoutes.mjs';
 
 export function createRooms({
   GameRoomServer,
@@ -149,8 +150,17 @@ export function joinRoom(reqUrl, connId, connProxy, getOrCreateRoom) {
 }
 
 export async function handleMatchResult(req, res, {
-  readJsonBody, matchResults, profileStore, sessionToken, corsHeaders, storageMode,
+  readJsonBody, matchResults, profileStore, sessionToken, corsHeaders, storageMode, rateLimiter,
 }) {
+  if (rateLimiter && !rateLimiter.allow(getNodeClientIp(req))) {
+    sendJson(
+      res,
+      429,
+      { ok: false, error: 'Слишком много запросов сохранения результата матча. Повторите позже.', storageMode },
+      corsHeaders
+    );
+    return;
+  }
   const body = await readJsonBody(req);
   const headerRecoveryKey = req.headers['x-match-recovery-key'];
   const recoveryKey = typeof headerRecoveryKey === 'string' ? headerRecoveryKey.trim() : undefined;

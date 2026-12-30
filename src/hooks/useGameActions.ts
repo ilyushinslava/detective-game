@@ -122,6 +122,8 @@ export interface UseGameActionsParams {
   ) => void;
 }
 
+const ONLINE_ACTION_DEBOUNCE_MS = 300;
+
 export function useGameActions({
   gameState,
   setGameState,
@@ -143,6 +145,7 @@ export function useGameActions({
 }: UseGameActionsParams) {
   const { t: { gameplay: g } } = useTranslation();
   const lastKillSoundTimeRef = useRef(0);
+  const lastOnlineActionAtRef = useRef(0);
   // MEM-RES-03: единый таймер сброса подсветки ошибочного выбора.
   // Храним id, чтобы очищать его при повторном отказе и при размонтировании.
   const errorCardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -168,7 +171,18 @@ export function useGameActions({
     }, 500);
   }, [setErrorCardId]);
 
+  const tryAcquireOnlineActionLock = useCallback((): boolean => {
+    if (gameState.opponent !== "ONLINE") return true;
+    const now = Date.now();
+    if (now - lastOnlineActionAtRef.current < ONLINE_ACTION_DEBOUNCE_MS) {
+      return false;
+    }
+    lastOnlineActionAtRef.current = now;
+    return true;
+  }, [gameState.opponent]);
+
   const handleSelectDuelQuestion = useCallback((questionId: string) => {
+    if (!tryAcquireOnlineActionLock()) return;
     soundManager.play("radar");
     triggerHaptic("light");
     dispatchAction({
@@ -177,10 +191,11 @@ export function useGameActions({
       senderId: "local",
       timestamp: Date.now(),
     });
-  }, [dispatchAction]);
+  }, [dispatchAction, tryAcquireOnlineActionLock]);
 
   const handleConfirmDuelAccusation = useCallback(() => {
     if (!selectedId) return;
+    if (!tryAcquireOnlineActionLock()) return;
     dispatchAction({
       type: "DUEL_ACCUSE",
       payload: { targetId: selectedId },
@@ -189,7 +204,7 @@ export function useGameActions({
     });
     setIsAccuseModalOpen(false);
     setSelectedId(null);
-  }, [dispatchAction, selectedId, setSelectedId, setIsAccuseModalOpen]);
+  }, [dispatchAction, selectedId, setSelectedId, setIsAccuseModalOpen, tryAcquireOnlineActionLock]);
 
   const handleShift = useCallback((
     type: "ROW" | "COL",
@@ -202,6 +217,7 @@ export function useGameActions({
       triggerHaptic("error");
       return;
     }
+    if (!tryAcquireOnlineActionLock()) return;
     soundManager.play("slide");
     if (gameState.opponent === "ONLINE") {
       soundManager.suppressNextEcho?.("slide");
@@ -217,7 +233,7 @@ export function useGameActions({
       timestamp: Date.now(),
     });
     setSelectedId(null);
-  }, [dispatchAction, isHumanTurn, setSelectedId, setGameState, isFirstTurnKiller, gameState.winner, gameState.opponent]);
+  }, [dispatchAction, isHumanTurn, setSelectedId, setGameState, isFirstTurnKiller, gameState.winner, gameState.opponent, tryAcquireOnlineActionLock]);
 
   const canKill = Boolean(selectedId && !gameState.winner && isHumanTurn && gameState.currentTurn === "KILLER" &&
     selectedId !== gameState.killerSecretId && killerAdjacentIds.includes(selectedId) &&

@@ -460,4 +460,48 @@ describe("useGameActions Hook", () => {
       expect(escapeBtn?.disabled).toBe(false);
     });
   });
+
+  describe("ONLINE debounce против двойного клика (~300 мс)", () => {
+    beforeEach(() => {
+      vi.useFakeTimers();
+      vi.setSystemTime(new Date("2026-12-30T12:00:00.000Z"));
+    });
+
+    afterEach(() => {
+      vi.useRealTimers();
+    });
+
+    it("блокирует повторные вызовы handleShift, handleSelectDuelQuestion и handleConfirmDuelAccusation в течение 300 мс в ONLINE", () => {
+      const onlineState = createInitialState("LINE_UP", "ONLINE", "KILLER");
+      const dispatchAction = vi.fn();
+      const { result } = renderHook(() =>
+        useGameActions({
+          ...mockParams,
+          gameState: onlineState,
+          dispatchAction,
+          selectedId: "c2",
+        })
+      );
+
+      act(() => {
+        result.current.handleShift("ROW", 1, "FORWARD");
+        result.current.handleShift("ROW", 1, "FORWARD");
+      });
+      expect(dispatchAction).toHaveBeenCalledTimes(1);
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+        result.current.handleSelectDuelQuestion("q1");
+        result.current.handleSelectDuelQuestion("q1");
+      });
+      expect(dispatchAction).toHaveBeenCalledTimes(2);
+
+      act(() => {
+        vi.advanceTimersByTime(300);
+        result.current.handleConfirmDuelAccusation();
+        result.current.handleConfirmDuelAccusation();
+      });
+      expect(dispatchAction).toHaveBeenCalledTimes(3);
+    });
+  });
 });

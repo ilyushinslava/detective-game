@@ -150,6 +150,8 @@ export default defineConfig(({ mode }) => {
     __AVAILABLE_AUDIO_FILES__: JSON.stringify(availableAudioFiles),
   },
   build: {
+    // Запас для старых Chromium WebView на ТВ, включая синтаксис до ?. и ??.
+    target: ["es2020", "chrome79", "edge88", "firefox78", "safari14"],
     modulePreload: {
       resolveDependencies: (_filename, deps) => {
         return deps.filter(

@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Процедурный нео-нуар фон главного меню (`feature/menu-procedural-ambient`)
+
+От `main`. Добавлен изолированный Web Audio API модуль `src/utils/menuAmbient.ts` (совместим с Chrome 79+, без внешних аудиофайлов и без изменения `soundManager`/`musicManager`): низкий тёплый дрон в ре миноре (два расстроенных `triangle`/`sine` осциллятора через `lowpass` с медленной LFO-модуляцией), редкие мягкие щипки/аккорды (`D, F, G, A, C`, ~68 BPM) с тёмным `delay/feedback`-хвостом и случайными паузами 4–9 с, а также отфильтрованный бесшовный розовый шум дождя/ленты. Подключён в `src/hooks/useMusicScene.ts` для сцены `menu` при отсутствии внешних треков: плавные fade-in (2.5 с) и fade-out (1.5 с), мгновенная синхронизация с громкостью и тумблером музыки `musicManager`, уважение политики autoplay (старт после первого клика/тапа) и подавление в режиме `CONTROLLER`. Игровая логика и сервер не затронуты.
+
+Прошли профильные Vitest 17/17 (`menuAmbient.test.ts`, `musicManager.test.ts`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — прослушать в браузере, при необходимости подстроить баланс слоёв и согласовать слияние.
+
 ## Синхронизация документации с актуальным кодом (`docs/sync-with-current-code`)
 
 От `main` (`af406fd`). Проведена полная сверка документации (`README.md`, `INVARIANTS.md`, `docs/*`, `.agents/rules/*`) с фактическим кодом, конфигами и инфраструктурой без изменения кода приложения. Удалены ссылки на удалённые файлы (`src/hooks/useHaptics.ts`, `src/hooks/useAchievements.ts`, `OfflineFallback.tsx`, `src/utils/__tests__/duelLogic.test.ts`), исправлены битые относительные ссылки в `docs/DECISIONS.md` и `.agents/rules/code-quality.md`. Актуализированы разделы по единой авторизации (позывной 3–20 символов `[a-zA-Z0-9_]`, пароль + резервный ключ `INQR-...`, асинхронный `scrypt`, поведение `storage.ts`), инфраструктуре (`gh-pages` + Render `https://detective-game-server.onrender.com`, сняты упоминания Amvera как активного прода), флагам (`TRUST_PROXY`, `VITE_LOCAL_API_URL`), PWA precache / `runtimeCaching` и совместимости с Chrome 79, `SECRET_SERVICE` до 9 агентов (`20261229_secret_service_9p.sql`), а также добавлен раздел о лицензии (`LICENSE`, All Rights Reserved) в `README.md`.

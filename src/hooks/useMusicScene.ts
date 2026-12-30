@@ -3,6 +3,7 @@ import { useEffect } from "react";
 import type { MusicScene } from "../config/musicConfig";
 import type { TvPartyState } from "./useTvPartySession";
 import { musicManager } from "../utils/musicManager";
+import { menuAmbient } from "../utils/menuAmbient";
 
 export interface ResolveMusicSceneParams {
   showSplash: boolean;
@@ -35,6 +36,7 @@ export function useMusicScene(params: ResolveMusicSceneParams): void {
 
   useEffect(() => {
     musicManager.setAutoplaySuppressed(isControllerMode);
+    menuAmbient.setSuppressed(isControllerMode);
   }, [isControllerMode]);
 
   useEffect(() => {
@@ -46,5 +48,17 @@ export function useMusicScene(params: ResolveMusicSceneParams): void {
       isControllerMode,
     });
     musicManager.setScene(nextScene);
+
+    if (nextScene === "menu" && !musicManager.hasTracksForScene("menu")) {
+      menuAmbient.start();
+    } else {
+      menuAmbient.stop();
+    }
   }, [showSplash, isLobbyOpen, tvPartyState, hasWinner, isControllerMode]);
+
+  useEffect(() => {
+    return () => {
+      menuAmbient.stop();
+    };
+  }, []);
 }

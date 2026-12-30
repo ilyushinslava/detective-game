@@ -1,6 +1,5 @@
-import { isLocalOrLanHostname, parseGateway, RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../../config/gateway";
-import { activeGateway } from "../../config/gatewaySession";
-import { GAME_CONFIG } from "../../config/gameConfig";
+import { RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../../config/gateway";
+import { resolveGatewayEndpoints } from "../../config/gatewaySession";
 import { DEFAULT_BET } from "../../constants/gameRules";
 import { PartyEvents } from "./events";
 import { isValidPacketType, type ResolveRoomResponse } from "./protocol";
@@ -60,31 +59,7 @@ export class PartyGateway extends PartyEvents {
   }
 
   resolveEndpoints(): { wsProtocol: string; httpProtocol: string; host: string } {
-    const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0];
-    const rawHost = activeGateway() || (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
-    const page = typeof window !== "undefined" ? window.location : undefined;
-    const sameOrigin = rawHost && /^(same-origin|self)$/i.test(rawHost);
-    const gateway = rawHost && !sameOrigin ? parseGateway(rawHost) : null;
-    const fallback = { wsProtocol: "wss:", httpProtocol: "https:", host: fallbackHost };
-
-    if (sameOrigin && page?.hostname.endsWith(".github.io")) return fallback;
-    if (page && (sameOrigin || isLocalOrLanHostname(page.hostname))) {
-      const dev = ["5173", "4173"].includes(page.port) || !page.host;
-      const webView = page.hostname === "localhost" && !page.port && page.protocol !== "http:";
-      // Локальная раздача production не требует внешнего шлюза.
-      // Явный LAN-бэкенд на другом порту и WebView сохраняют свой адрес.
-      if (!gateway || (!gateway.local && !webView && page.host)) {
-        const secure = page.protocol === "https:";
-        return {
-          wsProtocol: secure ? "wss:" : "ws:",
-          httpProtocol: secure ? "https:" : "http:",
-          host: dev && !sameOrigin ? `${page.hostname}:${GAME_CONFIG.NETWORK.DEFAULT_DEV_PORT}` : page.host,
-        };
-      }
-    }
-    if (!gateway) return fallback;
-    const { wsProtocol, httpProtocol, host } = gateway;
-    return { wsProtocol, httpProtocol, host };
+    return resolveGatewayEndpoints();
   }
 
   async resolveRoom(query: { morse?: string; pin?: string; clientType?: "CONTROLLER" }): Promise<ResolveRoomResponse> {

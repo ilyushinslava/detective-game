@@ -1,3 +1,4 @@
+import { GAME_CONFIG } from "./gameConfig";
 import { cloudGateways, DEFAULT_GATEWAY, firstLiveGateway, isLocalOrLanHostname, parseGateway } from "./gateway";
 import { safeLocalStorage, safeSessionStorage } from "../utils/storage";
 
@@ -87,4 +88,32 @@ export async function initializeGateway() {
   if (id !== initialization) return;
   active = selected || origins[0];
   notify();
+}
+
+export function resolveGatewayEndpoints() {
+  const fallbackHost = GAME_CONFIG.NETWORK.FALLBACK_GATEWAYS[0];
+  const rawHost = activeGateway() || (import.meta.env?.VITE_WS_GATEWAY || import.meta.env?.VITE_PARTYKIT_HOST)?.trim();
+  const page = typeof window !== "undefined" ? window.location : undefined;
+  const sameOrigin = rawHost && /^(same-origin|self)$/i.test(rawHost);
+  const gateway = rawHost && !sameOrigin ? parseGateway(rawHost) : null;
+  const fallback = { wsProtocol: "wss:", httpProtocol: "https:", host: fallbackHost };
+
+  if (sameOrigin && page?.hostname.endsWith(".github.io")) return fallback;
+  if (page && (sameOrigin || isLocalOrLanHostname(page.hostname))) {
+    const dev = ["5173", "4173"].includes(page.port) || !page.host;
+    const webView = page.hostname === "localhost" && !page.port && page.protocol !== "http:";
+    // Локальная раздача production не требует внешнего шлюза.
+    // Явный LAN-бэкенд на другом порту и WebView сохраняют свой адрес.
+    if (!gateway || (!gateway.local && !webView && page.host)) {
+      const secure = page.protocol === "https:";
+      return {
+        wsProtocol: secure ? "wss:" : "ws:",
+        httpProtocol: secure ? "https:" : "http:",
+        host: dev && !sameOrigin ? `${page.hostname}:${GAME_CONFIG.NETWORK.DEFAULT_DEV_PORT}` : page.host,
+      };
+    }
+  }
+  if (!gateway) return fallback;
+  const { wsProtocol, httpProtocol, host } = gateway;
+  return { wsProtocol, httpProtocol, host };
 }

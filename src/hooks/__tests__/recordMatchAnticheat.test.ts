@@ -3,6 +3,63 @@ import { act, renderHook, waitFor } from "@testing-library/react";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { useProfile } from "../useProfile";
 import { safeLocalStorage } from "../../utils/storage";
+import * as gateways from "../../config/gatewaySession";
+import { claimGuestMatch, recoverPendingMatches } from "../../utils/matchRecovery";
+
+it("очищает очередь Amvera, сохраняет историю и опрашивает только выбранный шлюз", async () => {
+  const fly = "https://detective-game.fly.dev";
+  const backup = "https://detective-game-server.ilyushinslava.workers.dev";
+  const old = "https://detective-ilyushinslava.mia0.amvera.tech";
+  const seat = { seatNo: 0, guest: true, key: "secret" };
+  const rows = new Map([old, "broken", fly, backup, window.location.origin, fly + ":444"].map(endpoint =>
+    [endpoint + ":0", { ...seat, endpoint, matchId: endpoint }] as const));
+  const history = { ...seat, endpoint: old, matchId: "done", result: { seat: {} }, claimPending: true };
+  rows.set("done:0", history);
+  const db = {
+    transaction() {
+      const request = { result: [...rows.values()], onsuccess: null as (() => void) | null };
+      const tx = {
+        objectStore: () => ({
+          getAll: () => request,
+          delete: (key: string) => rows.delete(key),
+          put: (row: typeof history, key: string) => rows.set(key, row),
+        }),
+        oncomplete: null as (() => void) | null,
+      };
+      queueMicrotask(() => { request.onsuccess?.(); tx.oncomplete?.(); });
+      return tx;
+    },
+  };
+  const open = { result: db, onsuccess: null as (() => void) | null };
+  vi.stubGlobal("indexedDB", { open: () => {
+    queueMicrotask(() => open.onsuccess?.());
+    return open;
+  } });
+  const fetchMock = vi.fn().mockResolvedValue({ ok: true, status: 204 });
+  vi.stubGlobal("fetch", fetchMock);
+  const endpoints = vi.spyOn(gateways, "resolveGatewayEndpoints");
+  try {
+    for (const origin of [fly, backup, window.location.origin]) {
+      const { protocol, host } = new URL(origin);
+      endpoints.mockReturnValue({ httpProtocol: protocol, wsProtocol: "wss:", host });
+      await recoverPendingMatches();
+      expect(fetchMock).toHaveBeenCalledTimes(1);
+      const url = fetchMock.mock.calls[0][0] as URL;
+      expect(url.origin).toBe(origin);
+      expect(url.searchParams.get("matchId")).toBe(origin);
+      expect(url.searchParams.get("poll")).toBe("1");
+      fetchMock.mockClear();
+    }
+    expect(rows.has(old + ":0")).toBe(false);
+    expect(rows.has("broken:0")).toBe(false);
+    expect(rows.get("done:0")).toEqual({ ...history, claimPending: false });
+    expect(await claimGuestMatch("done", 0, "token")).toBe(false);
+    expect(fetchMock).not.toHaveBeenCalled();
+  } finally {
+    endpoints.mockRestore();
+    vi.unstubAllGlobals();
+  }
+});
 
 const mocks = vi.hoisted(() => ({
   owner: "account-a",

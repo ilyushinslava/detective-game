@@ -2,6 +2,7 @@ import type { MatchHistoryEntry, UserProfile } from "../types/profile";
 import type { RecoveredMatch } from "../types/profile";
 import { calculateMatchCashReward, calculateMmrDelta, getLocalMatchRank } from "./matchRewards";
 import { evaluateAchievements } from "./achievementEngine";
+import { activeGateway, gatewayOptions, resolveGatewayEndpoints } from "../config/gatewaySession";
 
 type Seat = {
   endpoint: string;
@@ -56,12 +57,32 @@ async function writeSeat(seat: Seat) {
   });
 }
 
-async function readSeats(): Promise<Seat[]> {
+function seatOrigin(endpoint: string) {
+  try {
+    const url = new URL(endpoint);
+    if (!["http:", "https:"].includes(url.protocol) || /(^|\.)amvera\.tech\.?$/i.test(url.hostname)) return null;
+    return url.origin;
+  } catch {
+    return null;
+  }
+}
+
+async function readSeats(cleanPending = false): Promise<Seat[]> {
   const db = await openDatabase();
   return new Promise((resolve, reject) => {
-    const request = db.transaction("seats").objectStore("seats").getAll();
-    request.onsuccess = () => resolve(request.result);
-    request.onerror = () => reject(request.error);
+    const tx = db.transaction("seats", cleanPending ? "readwrite" : "readonly");
+    const store = tx.objectStore("seats");
+    const request = store.getAll();
+    if (cleanPending) request.onsuccess = () => {
+      // Не удаляем историю и места временно неактивного резервного шлюза.
+      for (const seat of request.result as Seat[]) {
+        if (seatOrigin(seat.endpoint)) continue;
+        if (!seat.result) store.delete(seatId(seat));
+        else if (seat.claimPending) store.put({ ...seat, claimPending: false }, seatId(seat));
+      }
+    };
+    tx.oncomplete = () => resolve(request.result);
+    tx.onabort = () => reject(tx.error);
   });
 }
 
@@ -80,7 +101,11 @@ export function subscribeToRecoveredMatches(listener: () => void) {
 }
 
 function resultUrl(seat: Seat, claim = false) {
-  const url = new URL(claim ? "/parties/main/match-result/claim" : "/parties/main/match-result", seat.endpoint);
+  // При запуске выбор облачного шлюза ещё может идти.
+  if (!activeGateway() && gatewayOptions().length) return null;
+  const { httpProtocol, host } = resolveGatewayEndpoints();
+  const url = new URL(claim ? "/parties/main/match-result/claim" : "/parties/main/match-result", `${httpProtocol}//${host}`);
+  if (seatOrigin(seat.endpoint) !== url.origin) return null;
   url.searchParams.set("matchId", seat.matchId);
   url.searchParams.set("seatNo", String(seat.seatNo));
   // При F5 место уже записано, хотя партия ещё может идти.
@@ -89,7 +114,9 @@ function resultUrl(seat: Seat, claim = false) {
 }
 
 async function recover(seat: Seat) {
-  const response = await fetch(resultUrl(seat), {
+  const url = resultUrl(seat);
+  if (!url) return false;
+  const response = await fetch(url, {
     headers: { Authorization: `Bearer ${seat.key}` },
     cache: "no-store",
     credentials: "omit",
@@ -128,7 +155,7 @@ export async function rememberMatchSeat(seat: Seat) {
 
 export async function recoverPendingMatches() {
   if (typeof indexedDB === "undefined") return;
-  const seats = await readSeats();
+  const seats = await readSeats(true);
   const pending = seats.filter(seat => !seat.result || seat.claimPending);
   for (let i = 0; i < pending.length; i += 4) {
     await Promise.all(pending.slice(i, i + 4).map(tryRecover));
@@ -164,9 +191,12 @@ export async function listRecoveredSeatsForLocalSync(
 export async function claimGuestMatch(matchId: string, seatNo: number, token: string) {
   const seat = (await readSeats()).find(entry => entry.matchId === matchId && entry.seatNo === seatNo);
   if (!seat?.guest || !seat.result || seat.result.seat.outcome === "annulled") return false;
+  if (!resultUrl(seat, true)) return false;
   const pending = { ...seat, claimPending: true };
   await writeSeat(pending);
-  const response = await fetch(resultUrl(seat, true), {
+  const url = resultUrl(seat, true);
+  if (!url) return false;
+  const response = await fetch(url, {
     method: "POST",
     headers: { Authorization: `Bearer ${token}`, "X-Match-Recovery-Key": seat.key },
     cache: "no-store",

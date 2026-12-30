@@ -82,6 +82,8 @@ export const en: TranslationSchema = {
     reportBugDesc: "Copy diagnostics",
     reportBugCopied: "Copied",
     reportBugFailed: "Copy unavailable — select text below",
+    privacyLink: "Privacy",
+    termsLink: "Terms",
     close: "Close",
   },
   profile: {

@@ -80,6 +80,8 @@ export const ru = {
     reportBugDesc: "Скопировать диагностику",
     reportBugCopied: "Скопировано",
     reportBugFailed: "Копирование недоступно — выделите текст ниже",
+    privacyLink: "Конфиденциальность",
+    termsLink: "Условия",
     close: "Закрыть",
   },
   profile: {

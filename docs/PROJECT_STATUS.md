@@ -6,6 +6,7 @@
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## Выравнивание prod URL и очистка (`chore/align-prod-url-and-cleanup`)
 
 От `main`. В `.env.production` адреса `VITE_LOCAL_API_URL`, `VITE_WS_GATEWAY` и первый элемент `VITE_WS_GATEWAYS` переведены с `https://detective-game.fly.dev` на актуальный Render-сервер `https://detective-game-server.onrender.com` (резервный Cloudflare Worker сохранён). Удалён неиспользуемый корневой `amvera.yml`, в `src/server/cors.ts` обновлён комментарий для `PUBLIC_CLIENT_ORIGIN` на Render/Standalone, а в `README.md` и `docs/ARCHITECTURE.md` сняты устаревшие пометки о временном Fly.io в `.env.production`.
@@ -19,6 +20,13 @@
 Прошли профильные Vitest (`telegram.test.ts` 9/9, `cspPolicy.test.ts` 14/14, `useProfile.test.ts` 11/11), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — опубликовать ветку, настроить бота в `@BotFather` по `docs/TELEGRAM_MINI_APP.md` и проверить запуск в Telegram.
 >>>>>>> feat/telegram-mini-app
 
+=======
+## Юридическая гигиена и базовая доступность (`feat/legal-and-accessibility`)
+
+От `main`. Обновлена статичная страница `public/privacy.html` и создана `public/terms.html` в стиле Neo-Noir с поддержкой RU/EN, `prefers-reduced-motion` и совместимостью с Chrome 79 (без flex-`gap` зависимостей): честно описаны хранимые данные (позывной, хэш пароля `scrypt`, хэш резервного ключа, статистика, локальные настройки `localStorage` включая язык/звук/`.tv-lite`, `IndexedDB`, PWA-кэш), отсутствие рекламы/трекеров/передачи третьим лицам, возрастная рекомендация 12+, контакты для удаления аккаунта, правила использования, ссылка на `LICENSE` (All Rights Reserved) и отказ от гарантий. В `SettingsModal.tsx` (рядом с «Сообщить о баге») добавлены компактные ссылки «Конфиденциальность» и «Условия» (`target="_blank" rel="noopener noreferrer"`, ключи в `ru.ts`/`en.ts`). В `RulesModal.tsx` добавлен `aria-label` на кнопку закрытия; в `src/index.css` и `src/styles/neo-noir.css` усилена поддержка `prefers-reduced-motion: reduce` (отключение вспышек, трясок, зацикленных анимаций и обнуление токенов длительности без поломки вёрстки).
+
+Прошли профильные Vitest 11/11 (`SettingsModal.test.tsx`, `LegalModal.test.tsx`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` (`dist/privacy.html`, `dist/terms.html` в сборке). Публикации не было. Следующий шаг — ревью ветки и публикация `git push origin feat/legal-and-accessibility`.
+>>>>>>> feat/legal-and-accessibility
 ## Процедурный нео-нуар фон главного меню (`feature/menu-procedural-ambient`)
 
 От `main`. Добавлен изолированный Web Audio API модуль `src/utils/menuAmbient.ts` (совместим с Chrome 79+, без внешних аудиофайлов и без изменения `soundManager`/`musicManager`): низкий тёплый дрон в ре миноре (два расстроенных `triangle`/`sine` осциллятора через `lowpass` с медленной LFO-модуляцией), редкие мягкие щипки/аккорды (`D, F, G, A, C`, ~68 BPM) с тёмным `delay/feedback`-хвостом и случайными паузами 4–9 с, а также отфильтрованный бесшовный розовый шум дождя/ленты. Подключён в `src/hooks/useMusicScene.ts` для сцены `menu` при отсутствии внешних треков: плавные fade-in (2.5 с) и fade-out (1.5 с), мгновенная синхронизация с громкостью и тумблером музыки `musicManager`, уважение политики autoplay (старт после первого клика/тапа) и подавление в режиме `CONTROLLER`. Игровая логика и сервер не затронуты.

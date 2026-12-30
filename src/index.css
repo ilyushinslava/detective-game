@@ -604,6 +604,10 @@ a,
 }
 
 @media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto !important;
+  }
+
   .neo-card,
   .neo-panel,
   .neo-card-interactive,
@@ -614,7 +618,10 @@ a,
   }
 
   .animate-pulse,
-  .animate-liquid {
+  .animate-liquid,
+  .animate-ping,
+  .animate-bounce,
+  .animate-scanLaser {
     animation: none !important;
   }
 }
@@ -1366,6 +1373,12 @@ html:has(.tv-root) {
   .neo-fx-killed-shadow,
   .neo-fx-killed-glint {
     animation: none !important;
+  }
+
+  .neo-arrest-gate--animate .neo-arrest-flash,
+  .neo-fx-alibi-scan,
+  .neo-fx-killed-glint {
+    opacity: 0 !important;
   }
 }
 }

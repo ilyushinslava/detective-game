@@ -891,6 +891,57 @@ it("ограничивает регистрацию до пяти попыток
   expect(registerAccount).toHaveBeenCalledTimes(6);
 });
 
+it("ограничивает мутирующие маршруты профиля и /api/match-result по IP (429)", async () => {
+  const { handleMatchResult } = await import("../../../server/standalone/matchRoutes.mjs");
+  const handler = createProfileHandler({
+    profileStore: {
+      updateProfile: vi.fn(() => ({ ok: true })),
+      applyEconomyAction: vi.fn(() => ({ ok: true })),
+      deleteAccount: vi.fn(() => ({ ok: true })),
+    },
+    SlidingWindowRateLimiter,
+    readJsonBody: async () => ({ action: "DAILY_BONUS" }),
+  });
+
+  const callProfile = async (method, apiPath, remoteAddress = "10.0.0.1") => {
+    const res = { writeHead(status) { this.status = status; }, end() {} };
+    await handler({ method, socket: { remoteAddress }, headers: {} }, res, {
+      apiPath,
+      reqUrl: new URL(`http://localhost:1999${apiPath}`),
+    });
+    return res.status;
+  };
+
+  for (let i = 0; i < 30; i++) expect(await callProfile("PATCH", "/api/profile")).toBe(200);
+  expect(await callProfile("PATCH", "/api/profile")).toBe(429);
+
+  for (let i = 0; i < 30; i++) expect(await callProfile("POST", "/api/profile/economy")).toBe(200);
+  expect(await callProfile("POST", "/api/profile/economy")).toBe(429);
+
+  for (let i = 0; i < 5; i++) expect(await callProfile("DELETE", "/api/profile")).toBe(200);
+  expect(await callProfile("DELETE", "/api/profile")).toBe(429);
+
+  const matchLimiter = new SlidingWindowRateLimiter(2, 60_000);
+  const callMatchResult = async (remoteAddress = "10.0.0.1") => {
+    const res = { writeHead(status) { this.status = status; }, end() {} };
+    await handleMatchResult(
+      { method: "POST", socket: { remoteAddress }, headers: {} },
+      res,
+      {
+        readJsonBody: async () => ({ isOnline: false }),
+        profileStore: { recordMatchResult: vi.fn(() => ({ ok: true })) },
+        rateLimiter: matchLimiter,
+      }
+    );
+    return res.status;
+  };
+
+  expect(await callMatchResult()).toBe(200);
+  expect(await callMatchResult()).toBe(200);
+  expect(await callMatchResult()).toBe(429);
+  expect(await callMatchResult("10.0.0.2")).toBe(200);
+});
+
 it("HTTP ограничивает размер в байтах, отклоняет битый JSON и чужой Origin", async () => {
   const { readJsonBody, buildApiCorsHeaders } = createHttpHelpers({
     safeJsonParse: JSON.parse, resolveAllowedOrigins: () => [], isOriginAllowed: () => false,

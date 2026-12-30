@@ -60,12 +60,18 @@ const matchmakerContext = new StandaloneRoomContext('matchmaker');
 const matchmakerServer = new MatchmakerServer(matchmakerContext);
 
 const { buildApiCorsHeaders, readJsonBody } = createHttpHelpers({ isOriginAllowed, resolveAllowedOrigins, safeJsonParse });
+const matchResultRateLimiter = new SlidingWindowRateLimiter(30, 60_000);
 const handleLocalApiRequest = createLocalApiHandler({
   buildApiCorsHeaders,
   isCloudSupabaseEnabled,
   sendStorageStatus,
   handleProfile: createProfileHandler({ ...stores, readJsonBody, SlidingWindowRateLimiter, resolveStakeSeat }),
-  handleMatchResult: (req, res, context) => handleMatchResult(req, res, { ...stores, readJsonBody, ...context }),
+  handleMatchResult: (req, res, context) => handleMatchResult(req, res, {
+    ...stores,
+    readJsonBody,
+    rateLimiter: matchResultRateLimiter,
+    ...context,
+  }),
 });
 
 const server = http.createServer(async (req, res) => {

@@ -1,12 +1,19 @@
 import { GAME_CONFIG } from "../config/gameConfig";
-import { activeGateway, resolveGatewayEndpoints } from "../config/gatewaySession";
+import { activeGateway, gatewayPings, resolveGatewayEndpoints } from "../config/gatewaySession";
 
 export const MAX_ERROR_BUFFER_SIZE = 10;
+export const MAX_WS_CLOSE_BUFFER_SIZE = 5;
 
 export interface BugReportErrorEntry {
   timestamp: string;
   source: "console.error" | "onerror" | "unhandledrejection";
   message: string;
+}
+
+export interface BugReportWsCloseEntry {
+  timestamp: string;
+  code: number | null;
+  reason: string;
 }
 
 export interface BugReportExtra {
@@ -45,6 +52,7 @@ const SENSITIVE_QUERY_KEYS: Record<string, true> = {
 const MAX_MESSAGE_LENGTH = 240;
 
 let errorBuffer: BugReportErrorEntry[] = [];
+let wsCloseBuffer: BugReportWsCloseEntry[] = [];
 let isInitialized = false;
 let originalConsoleError: ((...args: unknown[]) => void) | null = null;
 let originalOnError: OnErrorEventHandler | null = null;
@@ -62,6 +70,9 @@ export function sanitizeSecretText(input: string): string {
 
   // Recovery keys (e.g. INQR-XXXX-XXXX-XXXX)
   out = out.replace(/\bINQR-[A-Z0-9-]{4,}\b/gi, "[REDACTED_KEY]");
+
+  // Bare local session tokens (e.g. local_tok_...)
+  out = out.replace(/local_tok_[A-Za-z0-9_-]+/g, "[REDACTED_TOKEN]");
 
   // Key=value or "key":"value" secret pairs
   out = out.replace(
@@ -190,12 +201,30 @@ export function initBugReportBuffer(): void {
   }
 }
 
+export function recordWsCloseEvent(code?: number | null, reason?: string): void {
+  const normalizedCode = typeof code === "number" && Number.isFinite(code) ? code : null;
+  const sanitizedReason = reason ? sanitizeSecretText(reason) : "";
+  if (wsCloseBuffer.length >= MAX_WS_CLOSE_BUFFER_SIZE) {
+    wsCloseBuffer.shift();
+  }
+  wsCloseBuffer.push({
+    timestamp: new Date().toISOString(),
+    code: normalizedCode,
+    reason: sanitizedReason,
+  });
+}
+
+export function getRecentWsCloseEvents(): BugReportWsCloseEntry[] {
+  return wsCloseBuffer.slice();
+}
+
 export function getRecentBugReportErrors(): BugReportErrorEntry[] {
   return errorBuffer.slice();
 }
 
 export function resetBugReportBufferForTests(): void {
   errorBuffer = [];
+  wsCloseBuffer = [];
   if (!isInitialized) return;
   isInitialized = false;
 
@@ -234,6 +263,32 @@ function getGatewayLabel(): string {
   }
 }
 
+function getGatewayPingsSummary(): string {
+  try {
+    const pings = gatewayPings();
+    if (!pings || typeof pings !== "object") return "none";
+    const entries = Object.keys(pings).map((origin) => {
+      const ms = pings[origin];
+      const label = sanitizeUrlForReport(origin);
+      return `${label}=${typeof ms === "number" ? `${ms}ms` : "fail"}`;
+    });
+    return entries.length > 0 ? entries.join(", ") : "none";
+  } catch {
+    return "unknown";
+  }
+}
+
+function formatRecentWsCloses(): string {
+  if (wsCloseBuffer.length === 0) return "none";
+  return wsCloseBuffer
+    .map((item) => {
+      const timePart = item.timestamp.length >= 19 ? item.timestamp.slice(11, 19) : item.timestamp;
+      const codePart = item.code !== null ? String(item.code) : "unknown";
+      return `[${timePart}] ${codePart}${item.reason ? ` (${item.reason})` : ""}`;
+    })
+    .join("; ");
+}
+
 export function buildBugReportText(extra?: BugReportExtra): string {
   const mode = (import.meta.env && import.meta.env.MODE) || "production";
   const url = typeof window !== "undefined" && window.location ? sanitizeUrlForReport(window.location.href) : "n/a";
@@ -246,6 +301,8 @@ export function buildBugReportText(extra?: BugReportExtra): string {
     : "n/a";
   const tvLite = isTvLiteActive() ? "on" : "off";
   const gateway = getGatewayLabel();
+  const pingsSummary = getGatewayPingsSummary();
+  const wsClosesSummary = formatRecentWsCloses();
 
   const lines: string[] = [
     "=== Under Inquiry Bug Report ===",
@@ -253,6 +310,8 @@ export function buildBugReportText(extra?: BugReportExtra): string {
     `Time: ${new Date().toISOString()}`,
     `URL: ${url}`,
     `Gateway: ${gateway}`,
+    `GatewayPings: ${pingsSummary}`,
+    `WS Closes: ${wsClosesSummary}`,
     `TV-Lite: ${tvLite}`,
     `Online: ${online}`,
     `Viewport: ${viewport}`,

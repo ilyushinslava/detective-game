@@ -26,7 +26,7 @@ export function buildPwaManifest(rawBasePath?: string): Partial<ManifestOptions>
     id: resolvedBase,
     name: `${BRAND.title.ru} (${BRAND.title.en})`,
     short_name: BRAND.title.ru,
-    description: "Тактическая детективная пошаговая стратегия (16+)",
+    description: "Тактическая детективная пошаговая стратегия (12+)",
     lang: "ru",
     categories: ["games", "strategy"],
     start_url: resolvedBase,

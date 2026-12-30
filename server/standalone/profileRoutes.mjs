@@ -74,7 +74,7 @@ export function openStorage() {
 }
 
 // При TRUST_PROXY=1 (Render и др. reverse-proxy) берём крайний правый IP из X-Forwarded-For для rate-limit.
-function getNodeClientIp(req) {
+export function getNodeClientIp(req) {
   if (process.env.TRUST_PROXY === '1') {
     const forwarded = req.headers?.['x-forwarded-for'];
     if (typeof forwarded === 'string' && forwarded.trim()) {
@@ -96,9 +96,14 @@ export function createProfileHandler({
   SlidingWindowRateLimiter,
 }) {
   const profileInitRateLimiter = new SlidingWindowRateLimiter(15, 60_000);
+  const profileUpdateRateLimiter = new SlidingWindowRateLimiter(30, 60_000);
+  const profileEconomyRateLimiter = new SlidingWindowRateLimiter(30, 60_000);
+  const profileDeleteRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authRegisterRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
   const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
+  const allowRequest = (limiter, key) =>
+    typeof limiter?.allow === 'function' ? limiter.allow(key) : true;
 
   return async function handleProfile(req, res, { apiPath, reqUrl, sessionToken, corsHeaders, storageMode }) {
     if (req.method === 'POST' && apiPath === '/api/profile/init') {
@@ -141,6 +146,10 @@ export function createProfileHandler({
       (req.method === 'PATCH' && apiPath === '/api/profile') ||
       (req.method === 'POST' && apiPath === '/api/profile/update')
     ) {
+      if (!allowRequest(profileUpdateRateLimiter, getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много запросов обновления профиля. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const { playerId, updates, ...rest } = body || {};
       const result = profileStore.updateProfile({
@@ -206,6 +215,10 @@ export function createProfileHandler({
     }
 
     if (req.method === 'POST' && apiPath === '/api/profile/economy') {
+      if (!allowRequest(profileEconomyRateLimiter, getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много экономических операций. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       let verifiedServerReceipt = false;
       let resolvedAmount = body.amount;
@@ -294,6 +307,10 @@ export function createProfileHandler({
     }
 
     if (req.method === 'DELETE' && apiPath === '/api/profile') {
+      if (!allowRequest(profileDeleteRateLimiter, getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много запросов удаления профиля. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const body = await readJsonBody(req);
       const playerId = body?.playerId || reqUrl.searchParams.get('playerId') || undefined;
       const result = profileStore.deleteAccount({

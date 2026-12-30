@@ -73,7 +73,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
   const showSpyStandings = isSecretService && spies.length > 0;
   const isTwoColumnStandings = spies.length >= 7;
   return (
-  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col gap-2 sm:gap-2.5 [@media(max-height:760px)]:gap-1.5 min-w-0 min-h-0 overflow-hidden">
+  <div className="w-full flex-1 sm:flex-initial sm:w-[34%] lg:w-[32%] sm:h-full flex flex-col space-y-2 sm:space-y-2.5 [@media(max-height:760px)]:space-y-1.5 min-w-0 min-h-0 overflow-hidden">
     {/* Индикатор раздумий AI-бота */}
     <div className="h-8 [@media(max-height:760px)]:h-2 shrink-0">
       {activeAIThinking && <ThinkingBanner label={g.analyzing} className="shrink-0" />}
@@ -90,7 +90,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
       }`}
     >
       <div className="neo-clearance-spine" aria-hidden="true" />
-      <div className="relative z-10 flex items-center gap-3 p-2.5 sm:p-3 [@media(max-height:760px)]:py-1.5 min-w-0 flex-1">
+      <div className="relative z-10 flex items-center space-x-3 p-2.5 sm:p-3 [@media(max-height:760px)]:py-1.5 min-w-0 flex-1">
         <div
           aria-hidden="true"
           className={`w-10 h-10 sm:w-11 sm:h-11 rounded-neo-control flex items-center justify-center shrink-0 border ${
@@ -120,18 +120,18 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
       } flex-1 min-h-20 sm:min-h-0`}
     >
       <div className="neo-dossier-folder-spine" aria-hidden="true" />
-      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 [@media(max-height:760px)]:py-0.5 flex flex-col gap-1.5 [@media(max-height:760px)]:gap-1 overflow-hidden">
+      <div className="relative z-10 flex-1 min-w-0 px-2.5 py-2 sm:px-3 2xl:py-2.5 [@media(max-height:760px)]:py-0.5 flex flex-col space-y-1.5 [@media(max-height:760px)]:space-y-1 overflow-hidden">
         {/* Блок «Выбранная линия» */}
         <div className="min-h-14 xl:min-h-10 [@media(max-height:760px)]:min-h-9 shrink-0">
           {selectedLine && (
             <div className="neo-clearance-tag neo-clearance-tag--law shrink-0">
               <div className="neo-clearance-spine" aria-hidden="true" />
-              <div className="relative z-10 flex-1 px-2.5 py-1.5 flex items-center justify-between gap-2">
-                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center gap-1.5 font-bold">
+              <div className="relative z-10 flex-1 px-2.5 py-1.5 flex items-center justify-between space-x-2">
+                <div className="text-xs font-display uppercase tracking-widest text-blue-300 flex items-center space-x-1.5 font-bold">
                   <span className="h-1.5 w-1.5 rounded-full bg-blue-400" />
-                  {g.selectedLine}
+                  <span>{g.selectedLine}</span>
                 </div>
-                <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between gap-2 font-display">
+                <div className="text-sm sm:text-base font-black text-white tracking-wide flex items-center justify-between space-x-2 font-display">
                   <span>{selectedLineType === 'ROW' ? g.rowNumber(selectedLineIdx) : g.columnNumber(selectedLineIdx)}</span>
                   {selectedLineDir && (
                     <span className="text-xs font-display uppercase text-blue-100 font-black px-2 py-0.5 rounded-neo-card-compact bg-blue-950/90 border border-blue-400/60">
@@ -148,9 +148,9 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
 
         {/* Заголовок блока действий или таблицы трофеев */}
         <div className="flex items-center justify-between text-xs font-display font-bold uppercase tracking-widest text-zinc-300 shrink-0">
-          <span className="flex items-center gap-1.5 whitespace-normal break-words leading-tight">
+          <span className="flex items-center space-x-1.5 whitespace-normal break-words leading-tight">
             <span className={`h-2 w-2 rounded-full shrink-0 ${isKillerTurn ? 'bg-rose-600' : 'bg-blue-600'}`} />
-            {showSpyStandings ? g.spies : g.availableActions}
+            <span>{showSpyStandings ? g.spies : g.availableActions}</span>
           </span>
           {showSpyStandings && (
             <span className="font-mono text-xs text-zinc-400 tabular-nums">
@@ -160,7 +160,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
         </div>
 
         {showSpyStandings ? (
-          <div className="flex-1 min-h-0 flex flex-col justify-between gap-1.5 overflow-hidden">
+          <div className="flex-1 min-h-0 flex flex-col justify-between space-y-1.5 overflow-hidden">
             {/* Таблица трофеев всех агентов (до 9 игроков, при 7–9 — в 2 компактные колонки) */}
             <div
               data-testid="tv-spy-standings"
@@ -179,7 +179,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
                     key={spy.id || idx}
                     data-testid={`tv-spy-row-${idx}`}
                     data-active-spy={isActive ? 'true' : undefined}
-                    className={`flex items-center gap-2 min-w-0 ${
+                    className={`flex items-center space-x-2 min-w-0 ${
                       isTwoColumnStandings
                         ? 'py-1 [@media(max-height:760px)]:py-0.5 border-t border-white/10'
                         : 'py-1.5 [@media(max-height:760px)]:py-1'
@@ -221,10 +221,10 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
             </div>
 
             {/* Компактная строка доступных действий режима */}
-            <div className="neo-dossier-perforation pt-1.5 flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-[11px] xl:text-xs font-display uppercase tracking-wider text-zinc-400 shrink-0">
-              <span>{g.boardManeuver}</span>
+            <div className="neo-dossier-perforation pt-1.5 flex flex-wrap items-center -mr-2.5 -mb-0.5 text-[11px] xl:text-xs font-display uppercase tracking-wider text-zinc-400 shrink-0">
+              <span className="mr-2.5 mb-0.5">{g.boardManeuver}</span>
               {roleSpecificActions.map((act, i) => (
-                <span key={i} className="inline-flex items-center gap-1 text-zinc-300">
+                <span key={i} className="inline-flex items-center space-x-1 mr-2.5 mb-0.5 text-zinc-300">
                   <span aria-hidden="true" className="text-zinc-600">·</span>
                   <span>{act.name}</span>
                 </span>
@@ -235,10 +235,10 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
         /* Список действий со скроллом */
         <div className="flex-1 overflow-y-auto min-h-0 px-1.5 custom-scrollbar">
           {/* Маневр поля */}
-          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2 transition-colors rounded-lg ${
+          <div className={`py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between space-x-2 transition-colors rounded-lg ${
             selectedLine ? 'bg-blue-950/35' : ''
           }`}>
-            <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
+            <div className="flex items-stretch space-x-2.5 flex-1 min-w-0">
               <span aria-hidden="true" className="w-1 rounded-full bg-blue-600 shrink-0" />
               <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-blue-600/20 border border-blue-400/50 flex items-center justify-center text-blue-300 shrink-0 self-center">
                 <ActionIcons.Shift className="w-3.5 h-3.5" />
@@ -272,8 +272,8 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
                     : 'bg-blue-600';
 
             return (
-              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between gap-2">
-                <div className="flex items-stretch gap-2.5 flex-1 min-w-0">
+              <div key={i} className="neo-dossier-perforation py-1.5 2xl:py-2 [@media(max-height:760px)]:py-0.5 px-2 flex items-center justify-between space-x-2">
+                <div className="flex items-stretch space-x-2.5 flex-1 min-w-0">
                   <span aria-hidden="true" className={`w-1 rounded-full shrink-0 ${markerColor}`} />
                   <span className="w-6 h-6 sm:w-7 sm:h-7 rounded-neo-card-compact bg-background-main/80 border border-white/10 flex items-center justify-center shrink-0 self-center">
                     {act.icon}
@@ -300,7 +300,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
       </div>
     </div>
 
-    <div className="grid grid-cols-2 items-stretch gap-2 shrink-0 sm:contents">
+    <div className="grid grid-cols-2 items-stretch gap-2 shrink-0 sm:flex sm:flex-col sm:space-y-2.5 sm:[@media(max-height:760px)]:space-y-1.5">
       <TvRoundEvidence
         mode={mode}
         roundNumber={roundNumber}
@@ -312,9 +312,9 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
         <div className="neo-dossier-folder-spine" aria-hidden="true" />
         <div className="relative z-10 flex-1 min-w-0 p-2 sm:p-2.5 [@media(max-height:760px)]:py-1.5 [@media(max-height:760px)]:px-2 flex flex-col min-h-0 overflow-hidden">
           <div className="flex items-center text-xs sm:text-sm lg:text-base [@media(max-height:760px)]:text-xs font-display uppercase sm:tracking-widest text-zinc-300 mb-1 [@media(max-height:760px)]:mb-0.5 font-bold shrink-0">
-            <span className="flex items-center gap-1.5 [overflow-wrap:anywhere]">
+            <span className="flex items-center space-x-1.5 [overflow-wrap:anywhere]">
               <Icons.Terminal />
-              {g.caseTimelineCaps}
+              <span>{g.caseTimelineCaps}</span>
             </span>
           </div>
 
@@ -325,7 +325,7 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
                 return (
                   <div
                     key={idx}
-                    className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 [@media(max-height:760px)]:py-0.5 px-1 text-zinc-200 flex items-stretch gap-2 font-sans leading-snug`}
+                    className={`${idx > 0 ? 'neo-dossier-perforation' : ''} py-1.5 [@media(max-height:760px)]:py-0.5 px-1 text-zinc-200 flex items-stretch space-x-2 font-sans leading-snug`}
                   >
                     <span
                       aria-hidden="true"

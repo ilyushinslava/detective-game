@@ -423,6 +423,35 @@ describe("PartyService Network Client", () => {
         expect(event).toHaveBeenCalledWith(expect.objectContaining({ type: "ERROR" }));
         expect(partyService.isGatewayWaking).toBe(false);
       });
+
+      it("не отсекает *.onrender.com 2,5-секундным pre-ping после холодного старта", async () => {
+        const renderOrigin = "https://game.onrender.com";
+        vi.stubEnv("VITE_WS_GATEWAY", renderOrigin);
+        vi.stubEnv("VITE_WS_GATEWAYS", renderOrigin);
+        vi.stubGlobal("location", new URL("https://play.example/"));
+        const fetchMock = vi.fn().mockRejectedValue(new TypeError("cold start"));
+        vi.stubGlobal("fetch", fetchMock);
+        try {
+          await initializeGateway();
+          expect(activeGateway()).toBe(renderOrigin);
+          fetchMock.mockClear();
+
+          partyService.connect("RENDER_COLD", "Агент", true, "MANIAC_VS_OPERATIVE");
+          expect(fetchMock).not.toHaveBeenCalled();
+          expect(MockWebSocket.instances).toHaveLength(1);
+
+          vi.advanceTimersByTime(30_000);
+          expect(partyService.isGatewayWaking).toBe(true);
+          MockWebSocket.instances[0].simulateOpen();
+          expect(partyService.isGatewayWaking).toBe(false);
+        } finally {
+          sessionStorage.removeItem("ws_gateway");
+          sessionStorage.removeItem("ws_room_gateway");
+          vi.stubGlobal("location", new URL("http://localhost:1999"));
+          await initializeGateway();
+          vi.unstubAllEnvs();
+        }
+      });
     });
 
     it("завершает попытку создания комнаты при исчерпании кодов Морзе", () => {

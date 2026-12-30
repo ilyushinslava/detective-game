@@ -1392,6 +1392,13 @@ export const en: TranslationSchema = {
     sentDesc: "Thank you for your feedback! It helps us improve the game.",
     sentButton: "Great",
     techNotice: "Profile ID, game version, browser, and screen size are sent with your feedback.",
+    directNotice: "Direct in-app submission is currently unavailable. Copy your message and send it to",
+    copyMessage: "Copy message",
+    copied: "Copied",
+    copyFailed: "Copy unavailable — please select the text manually.",
+    reportBug: "Report a bug",
+    reportBugCopied: "Diagnostics copied",
+    directTechNotice: "Copied text includes profile ID, game version, browser, and screen size.",
   },
   tables: {
     close: "Close",

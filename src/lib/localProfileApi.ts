@@ -6,7 +6,7 @@ import type { UserProfile } from "../types/profile";
 import type { Achievement } from "../data/achievements";
 import { isSupabaseConfigured } from "./supabase";
 import { safeLocalStorage } from "../utils/storage";
-import { isLocalOrLanHostname } from "../config/gateway";
+import { isLocalOrLanHostname, isRenderHost } from "../config/gateway";
 import { partyService } from "../utils/partyPeer";
 import { Capacitor } from "@capacitor/core";
 import { isAndroidTvDevice } from "../utils/isAndroidTvDevice";
@@ -195,6 +195,9 @@ function isAccountRequest(path: string) {
   return ["/api/profile/register", "/api/profile/login", "/api/profile/recover"].includes(path);
 }
 
+const DEFAULT_LOCAL_API_TIMEOUT_MS = 12_000;
+const RENDER_LOCAL_API_TIMEOUT_MS = 45_000;
+
 async function requestLocalApi<T extends LocalProfileResponse>(
   path: string,
   options: {
@@ -242,8 +245,9 @@ async function requestLocalApi<T extends LocalProfileResponse>(
     headers["Content-Type"] = "application/json";
   }
 
+  const defaultTimeoutMs = isRenderHost(baseUrl) ? RENDER_LOCAL_API_TIMEOUT_MS : DEFAULT_LOCAL_API_TIMEOUT_MS;
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs ?? 12000) : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs ?? defaultTimeoutMs) : null;
 
   try {
     const response = await fetchFn(`${baseUrl}${path}`, {

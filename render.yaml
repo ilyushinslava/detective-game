@@ -12,3 +12,5 @@ services:
         value: 0.0.0.0
       - key: MATCH_DATA_DIR
         value: /home/node/app/.match-data
+      - key: TRUST_PROXY
+        value: "1"

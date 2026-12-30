@@ -5,11 +5,14 @@ import { Textarea } from "../ui/Input";
 import { Icons } from "../ui/Icons";
 import { soundManager } from "../../utils/audio";
 import { triggerHaptic } from "../../utils/haptics";
-import { supabase } from "../../lib/supabase";
+import { isSupabaseConfigured, supabase } from "../../lib/supabase";
 import { useAuthSafe } from "../../contexts/AuthContext";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { useTranslation } from "../../i18n/context";
 import { ru } from "../../i18n/ru";
+import { buildBugReportText, copyTextToClipboard } from "../../utils/bugReport";
+
+const DIRECT_CONTACT_EMAIL = "sambody003@mail.ru";
 
 export type FeedbackCategory = "bug" | "idea" | "other";
 
@@ -38,6 +41,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSubmitted, setIsSubmitted] = useState(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [copyState, setCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [bugCopyState, setBugCopyState] = useState<"idle" | "copied" | "failed">("idle");
 
   const resetForm = () => {
     setMessage("");
@@ -45,6 +50,8 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     setIsSubmitted(false);
     setErrorMessage(null);
     setIsSubmitting(false);
+    setCopyState("idle");
+    setBugCopyState("idle");
   };
 
   const handleClose = () => {
@@ -59,10 +66,58 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
     setCategory(cat);
   };
 
+  const buildFormattedMessage = (trimmed: string) => {
+    const screenSize =
+      typeof window !== "undefined" ? `${window.innerWidth}x${window.innerHeight}` : "unknown";
+    const ua = typeof navigator !== "undefined" ? navigator.userAgent : "unknown";
+    return [
+      `[${fb.categories[category]}]`,
+      trimmed,
+      "",
+      `Version: ${GAME_CONFIG.VERSION}`,
+      `Profile ID: ${user?.id ?? "guest"}`,
+      `Screen: ${screenSize}`,
+      `UA: ${ua}`,
+    ].join("\n");
+  };
+
+  const handleCopyMessage = async () => {
+    const trimmed = message.trim();
+    if (trimmed.length < 3) return;
+    setErrorMessage(null);
+    const copied = await copyTextToClipboard(buildFormattedMessage(trimmed));
+    if (copied) {
+      soundManager.play("confirm");
+      triggerHaptic("success");
+      setCopyState("copied");
+    } else {
+      setCopyState("failed");
+      setErrorMessage(fb.copyFailed);
+    }
+  };
+
+  const handleCopyBugReport = async () => {
+    soundManager.play("tapMenu");
+    setErrorMessage(null);
+    const copied = await copyTextToClipboard(buildBugReportText({ screen: "FEEDBACK" }));
+    if (copied) {
+      triggerHaptic("success");
+      setBugCopyState("copied");
+    } else {
+      setBugCopyState("failed");
+      setErrorMessage(fb.copyFailed);
+    }
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     const trimmed = message.trim();
     if (trimmed.length < 3 || isSubmitting) return;
+
+    if (!isSupabaseConfigured) {
+      await handleCopyMessage();
+      return;
+    }
 
     setIsSubmitting(true);
     setErrorMessage(null);
@@ -195,6 +250,18 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
             />
           </div>
 
+          {!isSupabaseConfigured && (
+            <div className="p-3 rounded-neo-control bg-blue-500/10 border border-blue-500/30 text-xs font-mono text-zinc-200 leading-relaxed whitespace-normal break-words">
+              {fb.directNotice}{" "}
+              <a
+                href={`mailto:${DIRECT_CONTACT_EMAIL}`}
+                className="text-blue-400 underline underline-offset-2 hover:text-blue-300"
+              >
+                {DIRECT_CONTACT_EMAIL}
+              </a>
+            </div>
+          )}
+
           {/* Ошибка валидации или отправки (без truncate) */}
           {errorMessage && (
             <div className="p-2.5 rounded-neo-control bg-rose-500/10 border border-rose-500/20 text-rose-400 text-xs font-mono leading-relaxed whitespace-normal break-words">
@@ -203,27 +270,58 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
           )}
 
           {/* Кнопки */}
-          <div className="flex gap-2 pt-1">
-            <Button
-              variant="secondary"
-              type="button"
-              onClick={handleClose}
-              className="flex-1"
-            >
-              {fb.cancel}
-            </Button>
-            <Button
-              variant="primary"
-              type="submit"
-              disabled={!isFormValid || isSubmitting}
-              className="flex-1"
-            >
-              {isSubmitting ? fb.submitting : fb.submit}
-            </Button>
-          </div>
+          {isSupabaseConfigured ? (
+            <div className="flex gap-2 pt-1">
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={handleClose}
+                className="flex-1"
+              >
+                {fb.cancel}
+              </Button>
+              <Button
+                variant="primary"
+                type="submit"
+                disabled={!isFormValid || isSubmitting}
+                className="flex-1"
+              >
+                {isSubmitting ? fb.submitting : fb.submit}
+              </Button>
+            </div>
+          ) : (
+            <div className="space-y-2 pt-1">
+              <div className="flex gap-2">
+                <Button
+                  variant="secondary"
+                  type="button"
+                  onClick={handleClose}
+                  className="flex-1"
+                >
+                  {fb.cancel}
+                </Button>
+                <Button
+                  variant="primary"
+                  type="submit"
+                  disabled={!isFormValid}
+                  className="flex-1"
+                >
+                  {copyState === "copied" ? fb.copied : fb.copyMessage}
+                </Button>
+              </div>
+              <Button
+                variant="secondary"
+                type="button"
+                onClick={handleCopyBugReport}
+                className="w-full"
+              >
+                {bugCopyState === "copied" ? fb.reportBugCopied : fb.reportBug}
+              </Button>
+            </div>
+          )}
 
           <p className="text-[11px] font-mono text-zinc-500 text-center leading-relaxed">
-            {fb.techNotice}
+            {isSupabaseConfigured ? fb.techNotice : fb.directTechNotice}
           </p>
         </form>
       )}

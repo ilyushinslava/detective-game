@@ -73,6 +73,7 @@ export function openStorage() {
   return { supabaseConfig, profileStore, matchResults, isCloudSupabaseEnabled, verifyIdentity };
 }
 
+// При TRUST_PROXY=1 (Render и др. reverse-proxy) берём крайний правый IP из X-Forwarded-For для rate-limit.
 function getNodeClientIp(req) {
   if (process.env.TRUST_PROXY === '1') {
     const forwarded = req.headers?.['x-forwarded-for'];

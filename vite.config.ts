@@ -106,8 +106,31 @@ export default defineConfig(({ mode }) => {
         clientsClaim: true,
         // Активацией управляет PwaUpdateToast, чтобы не перезагрузить матч.
         skipWaiting: false,
-        globPatterns: ["**/*.{js,css,html,ico,png,webp,svg,wav,woff2}"],
-        globIgnores: ["**/og-image.png", "**/design-preview.html"],
+        // В precache попадает только критический shell; тяжёлые lazy-чанки, портреты (.webp),
+        // шрифты (.woff2) и аудио кэшируются по требованию через runtimeCaching.
+        globPatterns: ["**/*.{js,css,html,ico,png,svg}"],
+        globIgnores: [
+          "**/og-image.png",
+          "**/design-preview.html",
+          "**/vendor-qr-scanner-*.js",
+          "**/QrCameraScanner-*.js",
+          "**/vendor-supabase-*.js",
+          "**/TutorialScreen-*.js",
+          "**/ProfileScreen-*.js",
+          "**/RulesModal-*.js",
+          "**/DuelScreen-*.js",
+          "**/MobileControllerView-*.js",
+          "**/ControllerConnectView-*.js",
+          "**/ControllerLobbyView-*.js",
+          "**/TvBoardView-*.js",
+          "**/TvLobbyView-*.js",
+          "**/TvHomeView-*.js",
+          "**/TvScreensaver-*.js",
+          "**/ai-logic-*.js",
+          "**/MainMenu-*.js",
+          "**/GameScreen-*.js",
+          "**/GameLifecycleModals-*.js",
+        ],
         maximumFileSizeToCacheInBytes: 6 * 1024 * 1024,
         // Исключаем серверные HTTP/WebSocket маршруты из перехвата SPA-навигацией
         navigateFallbackDenylist: [
@@ -123,6 +146,48 @@ export default defineConfig(({ mode }) => {
           {
             urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:api|parties|party|ws|health|rooms)(?:\/|$|\?)/,
             handler: "NetworkOnly",
+          },
+          {
+            urlPattern: /\/assets\/[^/]+\.js(?:\?.*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "lazy-chunks-cache",
+              expiration: {
+                maxEntries: 64,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /\.(?:webp|png|jpg|jpeg|svg)(?:\?.*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "images-cache",
+              expiration: {
+                maxEntries: 120,
+                maxAgeSeconds: 30 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
+          },
+          {
+            urlPattern: /\.(?:woff2|woff)(?:\?.*)?$/i,
+            handler: "CacheFirst",
+            options: {
+              cacheName: "fonts-cache",
+              expiration: {
+                maxEntries: 32,
+                maxAgeSeconds: 365 * 24 * 60 * 60,
+              },
+              cacheableResponse: {
+                statuses: [0, 200],
+              },
+            },
           },
           {
             urlPattern: /\.(?:mp3|ogg)(?:\?.*)?$/i,
@@ -157,9 +222,21 @@ export default defineConfig(({ mode }) => {
         return deps.filter(
           (dep) =>
             !dep.includes('vendor-qr-scanner') &&
+            !dep.includes('vendor-supabase') &&
+            !dep.includes('QrCameraScanner') &&
             !dep.includes('RulesModal') &&
             !dep.includes('TutorialScreen') &&
-            !dep.includes('DuelScreen')
+            !dep.includes('ProfileScreen') &&
+            !dep.includes('DuelScreen') &&
+            !dep.includes('MobileControllerView') &&
+            !dep.includes('ControllerConnectView') &&
+            !dep.includes('ControllerLobbyView') &&
+            !dep.includes('TvBoardView') &&
+            !dep.includes('TvLobbyView') &&
+            !dep.includes('TvHomeView') &&
+            !dep.includes('GameScreen') &&
+            !dep.includes('GameLifecycleModals') &&
+            !dep.includes('ai-logic')
         );
       },
     },
@@ -185,9 +262,23 @@ export default defineConfig(({ mode }) => {
           if (id.includes('node_modules/html5-qrcode')) {
             return 'vendor-qr-scanner';
           }
-          // Keep the lazy TV and controller entries independent. Rollup extracts shared modules.
-          // TV-only helpers follow their lazy entry instead of loading with every board.
-          if (id.endsWith('/src/utils/tvControllerJoinUrl.ts')) return undefined;
+          if (id.includes('node_modules/qrcode.react')) {
+            return 'vendor-qr-render';
+          }
+          if (id.includes('src/utils/aiLogic')) {
+            return 'ai-logic';
+          }
+          // Keep mode/platform-specific helpers inside their own lazy chunks.
+          if (
+            id.endsWith('/src/utils/tvControllerJoinUrl.ts') ||
+            id.includes('src/utils/tvDramaturgy') ||
+            id.includes('src/utils/tvDisconnectState') ||
+            id.includes('src/utils/duelLogic') ||
+            id.includes('src/constants/duelCharacters') ||
+            id.includes('src/constants/duelQuestions')
+          ) {
+            return undefined;
+          }
           if (id.includes('src/components/ui/Icons') || id.includes('src/components/ui/ActionIcons')) {
             return 'icons';
           }

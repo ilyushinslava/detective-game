@@ -20,6 +20,9 @@ import {
 export type { ShiftDirection, ShiftIndicatorState };
 export { getShiftIndicator };
 
+const EMPTY_IDS: string[] = [];
+const NOOP = () => {};
+
 interface GameBoardProps {
   mode?: GameModeType;
   board: Character[][];
@@ -94,13 +97,13 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
 
   const { t: { gameplay: g } } = useTranslation();
   const selectedCharacterId = props.selectedCharacterId ?? props.selectedId ?? null;
-  const onSelectCharacter = props.onSelectCharacter ?? props.onCardClick ?? (() => {});
-  const killerAdjacentIds = props.killerAdjacentIds ?? props.adjacentIds ?? [];
-  const detectiveAdjacentIds = props.detectiveAdjacentIds ?? [];
-  const alibiIds = props.alibiIds ?? [];
+  const onSelectCharacter = props.onSelectCharacter ?? props.onCardClick ?? NOOP;
+  const killerAdjacentIds = props.killerAdjacentIds ?? props.adjacentIds ?? EMPTY_IDS;
+  const detectiveAdjacentIds = props.detectiveAdjacentIds ?? EMPTY_IDS;
+  const alibiIds = props.alibiIds ?? EMPTY_IDS;
   const showKillerHints = props.showKillerHints ?? Boolean(props.adjacentIds);
   const showDetectiveHints = props.showDetectiveHints ?? false;
-  const radarCellIds = props.radarCellIds ?? props.radarPingIds ?? [];
+  const radarCellIds = props.radarCellIds ?? props.radarPingIds ?? EMPTY_IDS;
   const killerSecretId = props.killerSecretId ?? null;
   const detectiveSecretId = props.detectiveSecretId ?? null;
   const isLineUp = mode === "LINE_UP";
@@ -144,7 +147,7 @@ export const GameBoard: React.FC<GameBoardProps> = React.memo((props) => {
   const radarSet = useMemo(() => new Set(radarCellIds), [radarCellIds]);
   const killerAdjacentSet = useMemo(() => new Set(dynamicKillerAdjacentIds), [dynamicKillerAdjacentIds]);
   const detectiveAdjacentSet = useMemo(() => new Set(dynamicDetectiveAdjacentIds), [dynamicDetectiveAdjacentIds]);
-  const uniformedOfficerSet = useMemo(() => new Set(uniformedOfficerIds || []), [uniformedOfficerIds]);
+  const uniformedOfficerSet = useMemo(() => new Set(uniformedOfficerIds ?? EMPTY_IDS), [uniformedOfficerIds]);
 
   // Анимация перемещения/вызова патруля в режиме «Оцепление» (THIEF_HUNT)
   const prevOfficersRef = useRef<Set<string> | null>(null);

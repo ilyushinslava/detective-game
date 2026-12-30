@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { QRCodeSVG } from 'qrcode.react';
 
 import type { GameModeType } from '../../types/game';
@@ -43,11 +43,12 @@ const getModeBannerSrc = (mode: GameModeType): string => {
 
 const DEFAULT_VISIBLE_SLOTS = 4;
 const MAX_VISIBLE_SLOTS = 9;
+const EMPTY_PLAYERS: Record<string, { nickname: string; isHost?: boolean; isDisconnected?: boolean }> = {};
 
-export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
+export const TvLobbyView: React.FC<TvLobbyViewProps> = React.memo(({
   roomCode,
   morseCode,
-  players = {},
+  players = EMPTY_PLAYERS,
   connectedPlayers,
   readyClients,
   selectedMode: propSelectedMode,
@@ -94,7 +95,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
     };
   }, []);
 
-  const joinUrl = getTvControllerJoinUrl(roomCode, detectedLanHost);
+  const joinUrl = useMemo(
+    () => getTvControllerJoinUrl(roomCode, detectedLanHost),
+    [roomCode, detectedLanHost],
+  );
 
   const [selectedMode, setSelectedMode] = useState<GameModeType>();
   const [isPassAndPlay, setIsPassAndPlay] = useState<boolean>(false);
@@ -107,7 +111,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
   const displayMorse = morseCode?.trim() ?? '';
   const hasMorseCode = /^[.-]{7}$/.test(displayMorse);
 
-  const GAME_MODES_LIST: Array<{ id: GameModeType; label: string; badge: string; desc: string }> = [
+  const GAME_MODES_LIST = useMemo<Array<{ id: GameModeType; label: string; badge: string; desc: string }>>(() => [
     {
       id: GAME_MODES.MANIAC_VS_OPERATIVE,
       label: GAME_MODES_META.MANIAC_VS_OPERATIVE.title[lang],
@@ -126,10 +130,13 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       badge: g.spies,
       desc: g.briefcaseDuel,
     },
-  ];
+  ], [lang, g]);
 
-  const playerEntries = Object.entries(connectedPlayers ?? players)
-    .filter(([, player]) => !player.isDisconnected);
+  const activePlayersMap = connectedPlayers ?? players;
+  const playerEntries = useMemo(
+    () => Object.entries(activePlayersMap).filter(([, player]) => !player.isDisconnected),
+    [activePlayersMap],
+  );
   const readyCount = playerEntries.filter(([id]) => readyClients?.has(id)).length;
   const minimumPlayers = isPassAndPlay ? 1 : 2;
   const allReady = playerEntries.length > 0 && playerEntries.every(([id]) => readyClients?.has(id));
@@ -159,7 +166,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
     };
   }, []);
 
-  const handleStartGame = () => {
+  const handleStartGame = useCallback(() => {
     if (!canStart || isStarting) return;
     setIsStarting(true);
     soundManager.play('confirm');
@@ -174,7 +181,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       setIsStarting(false);
       startTimeoutRef.current = null;
     }, 3000);
-  };
+  }, [canStart, isStarting, onStartGame, activeMode, isPassAndPlay]);
 
   useEffect(() => {
     soundManager.startTvAmbient();
@@ -223,7 +230,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
                 setSelectedMode(m.id);
                 onSelectMode?.(m.id);
               }}>
-              <img src={getModeBannerSrc(m.id)} alt="" className="object-cover object-top" />
+              <img src={getModeBannerSrc(m.id)} alt="" loading="lazy" decoding="async" className="object-cover object-top" />
               <span className="relative">
                 <strong>{m.label}</strong>
                 <span className="block text-white/80">{m.desc} · {m.badge}</span>
@@ -274,7 +281,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
               const portrait = ALL_CHARACTERS[idx % ALL_CHARACTERS.length];
               return (
                 <div key={id} data-player-ready={isReady}>
-                  <img src={getCharacterPortraitPath(portrait.id)} alt="" className="object-cover object-top" />
+                  <img src={getCharacterPortraitPath(portrait.id)} alt="" loading="lazy" decoding="async" className="object-cover object-top" />
                   {player.isHost && <Icons.Crown className="size-[1em] shrink-0 text-white" />}
                   <strong className="min-w-0 [overflow-wrap:anywhere]">{player.nickname}</strong>
                   <span className="ml-auto flex shrink-0 items-center gap-[.35em]">
@@ -320,4 +327,4 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = ({
       </footer>
     </div>
   );
-};
+});

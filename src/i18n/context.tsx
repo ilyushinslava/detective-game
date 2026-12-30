@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect } from 'react';
+import React, { createContext, useContext, useState, useEffect, useCallback, useMemo } from 'react';
 import type { Language, I18nContextType } from './types';
 import { ru } from './ru';
 import { en } from './en';
@@ -20,15 +20,19 @@ export const I18nProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   }, [lang]);
 
-  const setLang = (newLang: Language) => {
+  const setLang = useCallback((newLang: Language) => {
     setLangState(newLang);
     safeLocalStorage.setItem('crime_city_lang', newLang);
-  };
+  }, []);
 
-  const t = translations[lang];
+  const contextValue = useMemo<I18nContextType>(() => ({
+    lang,
+    setLang,
+    t: translations[lang],
+  }), [lang, setLang]);
 
   return (
-    <I18nContext.Provider value={{ lang, setLang, t }}>
+    <I18nContext.Provider value={contextValue}>
       {children}
     </I18nContext.Provider>
   );

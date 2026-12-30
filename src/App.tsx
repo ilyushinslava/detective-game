@@ -8,7 +8,8 @@ import { isAndroidTvDevice } from "./utils/isAndroidTvDevice";
 import { AppUpdateModal } from "./components/AppUpdateModal";
 import { SplashScreen } from './components/SplashScreen';
 import { type GameModeType } from "./types/game";
-import { MainMenu } from "./components/MainMenu";
+// MainMenu загружается лениво, чтобы TV_DISPLAY и CONTROLLER не тянули код обычного меню.
+const MainMenu = lazy(() => import("./components/MainMenu").then((m) => ({ default: m.MainMenu })));
 import { useProfile } from "./hooks/useProfile";
 import { partyService, readRoomSession } from "./utils/partyPeer";
 import { useMultiplayer } from "./utils/useMultiplayer";
@@ -54,6 +55,7 @@ const TV_SCREEN_TRANSITION = {
   duration: IS_TEST_ENV ? 0 : 0.32,
   ease: SCREEN_TRANSITION_EASE,
 };
+const TV_LITE_TRANSITION = { duration: 0 } as const;
 
 export default function App() {
   const { t: { gameplay: g }, lang } = useTranslation();
@@ -667,7 +669,50 @@ export default function App() {
     exitHintMessage: g.pressBackAgainToExit,
   });
 
-  const tvScreenTransition = isTvDisplay ? { duration: 0 } : TV_SCREEN_TRANSITION;
+  const tvScreenTransition = isTvDisplay ? TV_LITE_TRANSITION : TV_SCREEN_TRANSITION;
+
+  const tutorialRewardValue = useMemo(
+    () => ({ profileId: profile.id, claim: claimTutorialReward }),
+    [profile.id, claimTutorialReward],
+  );
+
+  const handleOpenDefaultRules = useCallback(() => {
+    openRules();
+  }, [openRules]);
+
+  const handleOpenDevPanel = useCallback(() => {
+    setIsDevPanelOpen(true);
+  }, []);
+
+  const handleStartTvPartyFromMenu = useCallback((role: "TV_DISPLAY" | "CONTROLLER" = "TV_DISPLAY") => {
+    if (role === "CONTROLLER") {
+      setTvPartyState("CONTROLLER");
+      setIsLobbyOpen(false);
+      return;
+    }
+    const code = Math.floor(10000 + Math.random() * 90000).toString();
+    try {
+      safeSessionStorage.setItem("tv_party_room", code);
+      safeLocalStorage.setItem("tv_session_room_code", code);
+      safeLocalStorage.setItem("tv_session_party_state", "TV_LOBBY");
+    } catch {}
+    partyService.disconnect();
+    setClientTypeParam("TV_DISPLAY");
+    setRoomParam(code);
+    setTvRoomCode(code);
+    setTvMorseCode("");
+    setTvPlayers({});
+    setTvPartyState("TV_LOBBY");
+    setIsLobbyOpen(false);
+    if (typeof window !== "undefined") {
+      try {
+        const newUrl = new URL(window.location.href);
+        newUrl.searchParams.set("room", code);
+        newUrl.searchParams.set("clientType", "TV_DISPLAY");
+        window.history.replaceState({}, "", newUrl.toString());
+      } catch {}
+    }
+  }, [setTvPartyState, setTvRoomCode, setTvMorseCode, setTvPlayers]);
 
   return (
     <MotionConfig reducedMotion={isTvDisplay ? "always" : "user"}>
@@ -710,39 +755,12 @@ export default function App() {
           key="main-menu"
           className="absolute inset-0 w-full h-full flex flex-col min-h-0 overflow-hidden neo-screen-stage"
         >
-            <TutorialRewardContext.Provider value={{ profileId: profile.id, claim: claimTutorialReward }}>
+            <TutorialRewardContext.Provider value={tutorialRewardValue}>
+            <Suspense fallback={<ScreenFallback />}>
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
               onActivityChange={setIsMenuBusy}
-              onStartTvParty={(role = "TV_DISPLAY") => {
-                if (role === "CONTROLLER") {
-                  setTvPartyState("CONTROLLER");
-                  setIsLobbyOpen(false);
-                  return;
-                }
-                const code = Math.floor(10000 + Math.random() * 90000).toString();
-                try {
-                  safeSessionStorage.setItem("tv_party_room", code);
-                  safeLocalStorage.setItem("tv_session_room_code", code);
-                  safeLocalStorage.setItem("tv_session_party_state", "TV_LOBBY");
-                } catch {}
-                partyService.disconnect();
-                setClientTypeParam("TV_DISPLAY");
-                setRoomParam(code);
-                setTvRoomCode(code);
-                setTvMorseCode("");
-                setTvPlayers({});
-                setTvPartyState("TV_LOBBY");
-                setIsLobbyOpen(false);
-                if (typeof window !== "undefined") {
-                  try {
-                    const newUrl = new URL(window.location.href);
-                    newUrl.searchParams.set("room", code);
-                    newUrl.searchParams.set("clientType", "TV_DISPLAY");
-                    window.history.replaceState({}, "", newUrl.toString());
-                  } catch {}
-                }
-              }}
+              onStartTvParty={handleStartTvPartyFromMenu}
               profile={profile}
               onUpdateProfile={updateProfile}
               activeTab={activeTab}
@@ -751,10 +769,11 @@ export default function App() {
               onDailyCase={handleStartDailyCase}
               hasActiveGame={Boolean(!gameState.winner && hasStartedEver && gameState.board?.length >= 5 && gameState.log?.length > 2)}
               onResumeGame={handleResumeGame}
-              onOpenRules={() => openRules()}
-              onOpenDevPanel={import.meta.env.DEV ? () => setIsDevPanelOpen(true) : undefined}
+              onOpenRules={handleOpenDefaultRules}
+              onOpenDevPanel={import.meta.env.DEV ? handleOpenDevPanel : undefined}
               onRegisterBackHandler={registerMenuBackHandler}
             />
+            </Suspense>
             </TutorialRewardContext.Provider>
         </div>
       ) : (

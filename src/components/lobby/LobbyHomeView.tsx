@@ -58,6 +58,7 @@ export const LobbyHomeView: React.FC<LobbyHomeViewProps> = ({
           alt=""
           aria-hidden="true"
           decoding="async"
+          {...({ fetchpriority: "high" } as Record<string, string>)}
           className="w-full h-full object-cover object-center opacity-50 scale-100 transition-opacity duration-700"
         />
         <div className="absolute -top-24 -left-24 w-96 h-96 rounded-full bg-blue-600/15 hidden sm:block blur-3xl" />

@@ -19,7 +19,7 @@ interface TvBoardHeaderProps {
   onOpenPause: () => void;
 }
 
-export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
+export const TvBoardHeader: React.FC<TvBoardHeaderProps> = React.memo(({
   mode,
   isSecretService,
   spies,
@@ -122,4 +122,4 @@ export const TvBoardHeader: React.FC<TvBoardHeaderProps> = ({
       </div>
     </div>
   );
-};
+});

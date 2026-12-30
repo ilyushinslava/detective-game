@@ -1,7 +1,7 @@
 // src/lib/supabase.ts
 // Клиент Supabase с поддержкой Graceful Degradation (Offline-First)
 
-import { createClient, SupabaseClient } from "@supabase/supabase-js";
+import type { SupabaseClient } from "@supabase/supabase-js";
 import type { Database } from "../types/database";
 import {
   calculateMatchCashReward,
@@ -219,19 +219,118 @@ function createMockSupabaseClient(): SupabaseClient<Database> {
   } as unknown as SupabaseClient<Database>;
 }
 
-export const supabase: SupabaseClient<Database> = isSupabaseConfigured
-  ? createClient<Database>(supabaseUrl as string, supabaseAnonKey as string, {
-      global: {
-        fetch: (input, init) => {
-          const deadline = AbortSignal.timeout(8000);
-          const signal = init?.signal ? AbortSignal.any([init.signal, deadline]) : deadline;
-          return fetch(input, { ...init, signal });
+// Ленивый прокси-клиент Supabase: загружает @supabase/supabase-js (vendor-supabase)
+// динамически только при первом фактическом обращении, не попадая в критический путь первого экрана и TV_DISPLAY.
+function createLazySupabaseClient(): SupabaseClient<Database> {
+  let clientPromise: Promise<SupabaseClient<Database>> | null = null;
+
+  const getClient = (): Promise<SupabaseClient<Database>> => {
+    if (!clientPromise) {
+      clientPromise = import("@supabase/supabase-js").then(({ createClient }) =>
+        createClient<Database>(supabaseUrl as string, supabaseAnonKey as string, {
+          global: {
+            fetch: (input, init) => {
+              const deadline =
+                typeof AbortSignal !== "undefined" && typeof AbortSignal.timeout === "function"
+                  ? AbortSignal.timeout(8000)
+                  : undefined;
+              const signal =
+                deadline && init?.signal && typeof AbortSignal.any === "function"
+                  ? AbortSignal.any([init.signal, deadline])
+                  : init?.signal ?? deadline;
+              return fetch(input, { ...init, signal });
+            },
+          },
+          auth: {
+            persistSession: true,
+            autoRefreshToken: true,
+            detectSessionInUrl: true,
+          },
+        }),
+      );
+    }
+    return clientPromise;
+  };
+
+  const lazyAuth = {
+    getSession: () => getClient().then((c) => c.auth.getSession()),
+    getUser: (jwt?: string) => getClient().then((c) => c.auth.getUser(jwt)),
+    signInAnonymously: (credentials?: Parameters<SupabaseClient<Database>["auth"]["signInAnonymously"]>[0]) =>
+      getClient().then((c) => c.auth.signInAnonymously(credentials)),
+    signInWithPassword: (credentials: Parameters<SupabaseClient<Database>["auth"]["signInWithPassword"]>[0]) =>
+      getClient().then((c) => c.auth.signInWithPassword(credentials)),
+    updateUser: (
+      attributes: Parameters<SupabaseClient<Database>["auth"]["updateUser"]>[0],
+      options?: Parameters<SupabaseClient<Database>["auth"]["updateUser"]>[1],
+    ) => getClient().then((c) => c.auth.updateUser(attributes, options)),
+    signOut: (options?: Parameters<SupabaseClient<Database>["auth"]["signOut"]>[0]) =>
+      getClient().then((c) => c.auth.signOut(options)),
+    onAuthStateChange: (callback: Parameters<SupabaseClient<Database>["auth"]["onAuthStateChange"]>[0]) => {
+      let unsubscribed = false;
+      let realUnsubscribe: (() => void) | null = null;
+      void getClient().then((c) => {
+        if (unsubscribed) return;
+        const { data } = c.auth.onAuthStateChange(callback);
+        realUnsubscribe = () => data.subscription.unsubscribe();
+        if (unsubscribed) realUnsubscribe();
+      });
+      return {
+        data: {
+          subscription: {
+            id: "lazy-auth-sub",
+            callback,
+            unsubscribe: () => {
+              unsubscribed = true;
+              realUnsubscribe?.();
+            },
+          },
+        },
+      };
+    },
+  };
+
+  const createLazyQueryBuilder = (table: string) => {
+    const ops: Array<{ method: string; args: unknown[] }> = [];
+    const execute = () =>
+      getClient().then((c) => {
+        let query: any = (c as any).from(table);
+        for (const op of ops) {
+          query = query[op.method](...op.args);
+        }
+        return query;
+      });
+
+    const proxy: any = new Proxy(
+      {},
+      {
+        get(_target, prop: string | symbol) {
+          if (prop === "then") {
+            return (onFulfilled?: any, onRejected?: any) => execute().then(onFulfilled, onRejected);
+          }
+          if (prop === "catch") {
+            return (onRejected?: any) => execute().catch(onRejected);
+          }
+          if (prop === "finally") {
+            return (onFinally?: any) => execute().finally(onFinally);
+          }
+          return (...args: unknown[]) => {
+            ops.push({ method: String(prop), args });
+            return proxy;
+          };
         },
       },
-      auth: {
-        persistSession: true,
-        autoRefreshToken: true,
-        detectSessionInUrl: true,
-      },
-    })
+    );
+    return proxy;
+  };
+
+  return {
+    auth: lazyAuth as any,
+    from: (table: string) => createLazyQueryBuilder(table),
+    rpc: (fn: string, params?: any, options?: any) =>
+      getClient().then((c) => (c as any).rpc(fn, params, options)),
+  } as unknown as SupabaseClient<Database>;
+}
+
+export const supabase: SupabaseClient<Database> = isSupabaseConfigured
+  ? createLazySupabaseClient()
   : createMockSupabaseClient();

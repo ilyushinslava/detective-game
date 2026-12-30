@@ -162,7 +162,6 @@ export function createProfileHandler({
         sessionToken,
         login: body.login,
         password: body.password,
-        agentName: body.agentName ?? body.nickname,
       });
       sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
       return;

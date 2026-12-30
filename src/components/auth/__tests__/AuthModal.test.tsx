@@ -41,22 +41,21 @@ describe("AuthModal", () => {
     expect(screen.getByPlaceholderText("••••••••")).toBeDefined();
   });
 
-  it("на вкладке CREATE_PROFILE отображает предзаполненное readOnly поле с позывным игрока", () => {
+  it("на вкладке CREATE_PROFILE отображает единственное редактируемое поле с позывным игрока", () => {
     render(
       <AuthModal
         isOpen={true}
         initialTab="CREATE_PROFILE"
-        currentCallsign="Агент Спектр"
+        currentCallsign="Agent_42"
         onClose={mockOnClose}
         onSuccess={mockOnSuccess}
       />
     );
 
-    expect(screen.getByText(/ПОЗЫВНОЙ \/ ИМЯ/i)).toBeDefined();
-    const callsignInput = screen.getByLabelText(/ПОЗЫВНОЙ \/ ИМЯ/i) as HTMLInputElement;
-    expect(callsignInput.value).toBe("Агент Спектр");
-    expect(callsignInput.readOnly).toBe(true);
-    expect(callsignInput.disabled).toBe(true);
+    const callsignInput = screen.getByLabelText(/^Позывной$/i) as HTMLInputElement;
+    expect(screen.getAllByRole("textbox")).toHaveLength(1);
+    expect(callsignInput.value).toBe("Agent_42");
+    expect(callsignInput.readOnly).toBe(false);
   });
 
   it("переключает видимость пароля при нажатии на иконку глаза", () => {

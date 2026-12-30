@@ -1,6 +1,6 @@
 // src/contexts/AuthContext.tsx
 // Провайдер аутентификации Supabase с поддержкой анонимного входа,
-// привязки аккаунта по Логину/Паролю и входа без сбора Email-адресов.
+// привязки аккаунта по позывному и паролю и входа без сбора Email-адресов.
 
 import React, { createContext, useContext, useEffect, useState, useMemo } from "react";
 import type { User, Session } from "@supabase/supabase-js";
@@ -9,7 +9,7 @@ import {
   localProfileApi,
   getLocalArchiveStatus,
   getStoredLocalSessionToken,
-  setStoredLocalSessionToken,
+  type LocalProfileResponse,
   subscribeLocalArchiveStatus,
   type LocalArchiveStatus,
 } from "../lib/localProfileApi";
@@ -19,12 +19,13 @@ import { ru } from "../i18n/ru";
 import { en } from "../i18n/en";
 import type { Language } from "../i18n/types";
 import { partyService } from "../utils/partyPeer";
+import { validatePlayerName } from "../utils/nameFilter";
 import type { UserProfile } from "../types/profile";
 
 const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
 /**
- * Преобразование пользовательского логина в виртуальный email noir.local.
+ * Преобразование пользовательского позывного в виртуальный email noir.local.
  * Позволяет использовать Supabase Auth без сбора персональных данных (email).
  */
 export function loginToEmail(login: string): string {
@@ -32,26 +33,26 @@ export function loginToEmail(login: string): string {
 }
 
 /**
- * Валидация логина (латиница, цифры, знак подчеркивания, 3-20 символов).
+ * Валидация позывного (латиница, цифры, знак подчеркивания, 3-20 символов).
  */
 export function validateLogin(login: string, lang: Language = getCurrentLanguage()): string | null {
   const isEn = lang === "en";
   const trimmed = login.trim();
   if (!trimmed) {
-    return isEn ? "Enter login" : "Введите логин";
+    return isEn ? "Enter login" : "Введите позывной";
   }
   if (/[а-яА-ЯёЁ]/.test(trimmed)) {
     return isEn
       ? "Login must not contain Cyrillic (Latin letters and digits only)"
-      : "Логин не должен содержать кириллицу (только латиница и цифры)";
+      : "Позывной не должен содержать кириллицу (только латиница и цифры)";
   }
   if (/\s/.test(trimmed)) {
-    return isEn ? "Login must not contain spaces" : "Логин не должен содержать пробелы";
+    return isEn ? "Login must not contain spaces" : "Позывной не должен содержать пробелы";
   }
   if (!LOGIN_REGEX.test(trimmed)) {
     return isEn
       ? "Login may only contain Latin letters, numbers, and underscores (3 to 20 characters)"
-      : "Логин может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)";
+      : "Позывной может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)";
   }
   return null;
 }
@@ -67,6 +68,9 @@ export function validatePassword(password: string, lang: Language = getCurrentLa
   if (password.length < 6) {
     return isEn ? "Password must be at least 6 characters" : "Пароль должен содержать не менее 6 символов";
   }
+  if (password.length > 128) {
+    return isEn ? "Password cannot exceed 128 characters" : "Пароль не должен превышать 128 символов";
+  }
   return null;
 }
 
@@ -81,11 +85,11 @@ function localizeAuthError(
   if (!msg) return isEn ? fallbackEn : fallbackRu;
 
   const lower = msg.toLowerCase();
-  if (lower === "invalid login credentials" || lower.includes("неверный логин или пароль")) {
-    return isEn ? "Invalid login or password" : "Неверный логин или пароль";
+  if (lower === "invalid login credentials" || lower.includes("неверный позывной или пароль")) {
+    return isEn ? "Invalid login or password" : "Неверный позывной или пароль";
   }
-  if (lower.includes("логин уже занят") || lower.includes("already registered") || lower.includes("already exists")) {
-    return isEn ? "Login is already taken" : "Логин уже занят";
+  if (lower.includes("уже занят") || lower.includes("already registered") || lower.includes("already exists")) {
+    return isEn ? "Callsign is already taken" : "Этот позывной уже занят";
   }
   if (lower.includes("слишком много попыток") || lower.includes("too many requests") || lower.includes("rate limit")) {
     return isEn ? "Too many attempts. Please try again later." : "Слишком много попыток. Повторите позже.";
@@ -99,7 +103,7 @@ function localizeAuthError(
   if (isEn && /[а-яА-ЯёЁ]/.test(msg)) {
     return fallbackEn;
   }
-  return msg;
+  return !isEn && !/[а-яё]/i.test(msg) ? fallbackRu : msg;
 }
 
 export function removeLegacyRecoveryKeys(): void {
@@ -228,9 +232,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     async function initAuth() {
       try {
-        const { data, error } = await supabase.auth.getSession();
+        const { data, error } = isSupabaseConfigured
+          ? await supabase.auth.getSession()
+          : { data: { session: null }, error: null };
         if (error) {
           console.warn("[Auth] Ошибка получения сессии:", error.message);
+          return;
         }
 
         if (data?.session) {
@@ -248,7 +255,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const savedCallsign = safeLocalStorage.getItem("crime_city_callsign") || undefined;
           const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
           const initRes = await localProfileApi.initProfile({
-            playerId: user?.id || savedGuest?.id,
+            playerId: savedGuest?.id,
             agentName: savedCallsign || savedGuest?.agentName || savedGuest?.nickname,
             avatarId: savedGuest?.avatarId || savedGuest?.avatar,
           });
@@ -288,21 +295,29 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     initAuth();
 
-    const { data: authListener } = supabase.auth.onAuthStateChange((_event, currentSession) => {
+    const authListener = isSupabaseConfigured && supabase.auth.onAuthStateChange((event, currentSession) => {
+      if (!currentSession && event !== "SIGNED_OUT") return;
       if (isMounted) {
         setSession(currentSession);
         const currentUser = currentSession?.user ?? null;
         setUser(currentUser);
         if (currentUser) {
           safeLocalStorage.setJSON("crime_city_auth_user", currentUser);
+        } else {
+          safeLocalStorage.removeItem("crime_city_auth_user");
         }
         setIsLoading(false);
       }
-    });
+    }).data;
 
+    const retry = () => {
+      if (!isSupabaseConfigured) void initAuth();
+    };
+    window.addEventListener("online", retry);
     return () => {
       isMounted = false;
-      authListener?.subscription.unsubscribe();
+      window.removeEventListener("online", retry);
+      if (authListener) authListener.subscription.unsubscribe();
     };
   }, []);
 
@@ -323,10 +338,18 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
-  /**
-   * Привязка логина и пароля к текущему анонимному аккаунту.
-   * Сохраняет профиль и прогресс без сбора почты.
-   */
+  function acceptLocalAccount(data: LocalProfileResponse, lang: Language): AuthResult {
+    if (!data.user?.id || !data.sessionToken || data.user.is_anonymous || data.profile?.id !== data.user.id) {
+      return connectionFailure(lang);
+    }
+    const account = data.user as unknown as User;
+    setSession({ access_token: data.sessionToken, user: account } as Session);
+    setUser(account);
+    safeLocalStorage.setJSON("crime_city_auth_user", account);
+    persistSyncedLocalProfile(account.id, data.profile);
+    return { success: true, recoveryKey: data.recoveryKey };
+  }
+
   const linkAccount = async (login: string, password: string): Promise<AuthResult> => {
     const lang = getCurrentLanguage();
     const loginErr = validateLogin(login, lang);
@@ -335,21 +358,17 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const passErr = validatePassword(password, lang);
     if (passErr) return { success: false, error: passErr };
 
+    const check = validatePlayerName(login.trim(), lang);
+    if (!check.isValid) return { success: false, error: check.error };
     const email = loginToEmail(login);
 
     if (!isSupabaseConfigured) {
       // Автономный режим: локальный SQLite сервер server-standalone.mjs
       const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
-      const currentCallsign =
-        safeLocalStorage.getItem("crime_city_callsign") ||
-        savedGuest?.agentName ||
-        savedGuest?.nickname ||
-        undefined;
       const { data } = await localProfileApi.registerAccount({
         playerId: user?.id || savedGuest?.id,
         login: login.trim(),
         password,
-        agentName: currentCallsign,
       });
 
       if (data.status === 503) return connectionFailure(lang);
@@ -360,30 +379,20 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      const updatedUser: any = data.user || {
-        id: user?.id || `local_${Date.now()}`,
-        is_anonymous: false,
-        email,
-        user_metadata: { login: login.trim() },
-      };
-      setUser(updatedUser);
-      safeLocalStorage.setJSON("crime_city_auth_user", updatedUser);
-      if (data.sessionToken) {
-        setSession({ access_token: data.sessionToken, user: updatedUser } as unknown as Session);
-      }
-      if (data.profile) {
-        persistSyncedLocalProfile(updatedUser.id, data.profile);
-      } else if (savedGuest) {
-        persistSyncedLocalProfile(updatedUser.id, { ...savedGuest, id: updatedUser.id });
-      }
-      return { success: true, recoveryKey: data.recoveryKey };
+      return acceptLocalAccount(data, lang);
     }
 
     try {
+      if (!session) {
+        const guest = await supabase.auth.signInAnonymously();
+        if (guest.error || !guest.data.session) return connectionFailure(lang);
+      } else if (!session.user.is_anonymous) {
+        return { success: false, error: lang === "en" ? "Sign out first" : "Сначала выйдите из текущего аккаунта" };
+      }
       const { data, error } = await supabase.auth.updateUser({
         email,
         password,
-        data: { login: login.trim() },
+        data: { login: login.trim(), agent_name: login.trim() },
       });
 
       if (error) {
@@ -393,16 +402,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         };
       }
 
-      if (data?.user) {
-        // Успешная привязка — пользователь перестает быть анонимным
-        const updatedUser = {
-          ...data.user,
-          is_anonymous: false,
-        };
-        setUser(updatedUser as any);
-        safeLocalStorage.setJSON("crime_city_auth_user", updatedUser);
+      if (!data.user || data.user.is_anonymous || data.user.email?.toLowerCase() !== email) {
+        return { success: false, error: lang === "en" ? "Account was not confirmed" : "Сервер не подтвердил регистрацию" };
       }
-
+      setUser(data.user);
+      setSession(previous => previous && { ...previous, user: data.user });
+      safeLocalStorage.setJSON("crime_city_auth_user", data.user);
       return { success: true };
     } catch (err: any) {
       return {
@@ -413,7 +418,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   /**
-   * Вход по логину и паролю на новом устройстве или после переустановки.
+   * Вход по позывному и паролю на новом устройстве или после переустановки.
    */
   const signIn = async (login: string, password: string): Promise<AuthResult> => {
     const lang = getCurrentLanguage();
@@ -435,24 +440,10 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (!data.ok) {
         return {
           success: false,
-          error: localizeAuthError(data.error, "Неверный логин или пароль", "Invalid login or password", lang),
+          error: localizeAuthError(data.error, "Неверный позывной или пароль", "Invalid login or password", lang),
         };
       }
-      const localUser: any = data.user || {
-        id: `user_${login.trim().toLowerCase()}`,
-        is_anonymous: false,
-        email,
-        user_metadata: { login: login.trim() },
-      };
-      setUser(localUser);
-      safeLocalStorage.setJSON("crime_city_auth_user", localUser);
-      if (data.sessionToken) {
-        setSession({ access_token: data.sessionToken, user: localUser } as unknown as Session);
-      }
-      if (data.profile) {
-        persistSyncedLocalProfile(localUser.id, data.profile);
-      }
-      return { success: true };
+      return acceptLocalAccount(data, lang);
     }
 
     try {
@@ -464,15 +455,14 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       if (error) {
         return {
           success: false,
-          error: localizeAuthError(error.message, "Неверный логин или пароль", "Invalid login or password", lang),
+          error: localizeAuthError(error.message, "Неверный позывной или пароль", "Invalid login or password", lang),
         };
       }
 
-      if (data?.session) {
-        setSession(data.session);
-        setUser(data.session.user);
-        safeLocalStorage.setJSON("crime_city_auth_user", data.session.user);
-      }
+      if (!data?.session) return connectionFailure(lang);
+      setSession(data.session);
+      setUser(data.session.user);
+      safeLocalStorage.setJSON("crime_city_auth_user", data.session.user);
 
       return { success: true };
     } catch (err: any) {
@@ -495,7 +485,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (!cleanId) {
       return {
         success: false,
-        error: isEn ? "Enter login, callsign, or agent ID" : "Укажите логин, позывной или ID агента",
+        error: isEn ? "Enter callsign or agent ID" : "Укажите позывной или ID агента",
       };
     }
     if (!cleanKey) {
@@ -541,24 +531,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       };
     }
 
-    const recoveredUser = data.user as unknown as User;
-    setUser(recoveredUser);
-    safeLocalStorage.setJSON("crime_city_auth_user", recoveredUser);
-    if (data.sessionToken) {
-      setSession({ access_token: data.sessionToken, user: recoveredUser } as unknown as Session);
-    }
-    if (data.profile) {
-      persistSyncedLocalProfile(recoveredUser.id, data.profile);
-    }
-    return { success: true, recoveryKey: data.recoveryKey };
+    return acceptLocalAccount(data, lang);
   };
 
   const signOut = async () => {
     setIsLoading(true);
     try {
-      await supabase.auth.signOut();
-      if (!isSupabaseConfigured) {
-        setStoredLocalSessionToken(null);
+      if (isSupabaseConfigured) {
+        await supabase.auth.signOut({ scope: "local" });
+      } else {
+        void localProfileApi.logoutAccount();
       }
       setSession(null);
       setUser(null);

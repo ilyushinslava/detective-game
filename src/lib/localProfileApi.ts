@@ -189,6 +189,12 @@ export function setStoredLocalPlayerId(playerId: string | null): void {
   }
 }
 
+let authRevision = 0;
+
+function isAccountRequest(path: string) {
+  return ["/api/profile/register", "/api/profile/login", "/api/profile/recover"].includes(path);
+}
+
 async function requestLocalApi<T extends LocalProfileResponse>(
   path: string,
   options: {
@@ -227,6 +233,7 @@ async function requestLocalApi<T extends LocalProfileResponse>(
     Accept: "application/json",
     ...(options.headers || {}),
   };
+  const revision = isAccountRequest(path) || path === "/api/profile/logout" ? ++authRevision : authRevision;
   const token = getStoredLocalSessionToken();
   if (token) {
     headers.Authorization = `Bearer ${token}`;
@@ -236,7 +243,7 @@ async function requestLocalApi<T extends LocalProfileResponse>(
   }
 
   const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs ?? 3500) : null;
+  const timeoutId = controller ? setTimeout(() => controller.abort(), options.timeoutMs ?? 12000) : null;
 
   try {
     const response = await fetchFn(`${baseUrl}${path}`, {
@@ -246,8 +253,6 @@ async function requestLocalApi<T extends LocalProfileResponse>(
       cache: "no-store",
       signal: controller?.signal,
     });
-    if (timeoutId) clearTimeout(timeoutId);
-
     let parsed: T | null = null;
     try {
       parsed = (await response.json()) as T;
@@ -255,7 +260,13 @@ async function requestLocalApi<T extends LocalProfileResponse>(
       parsed = null;
     }
 
-    if (!parsed) {
+    // Запоздалый ответ не должен вернуть прежнего владельца после выхода или входа.
+    if (revision !== authRevision || token !== getStoredLocalSessionToken()) {
+      return { reachable: false, data: null };
+    }
+    if (!parsed || (isAccountRequest(path) && parsed.ok &&
+      (!response.ok || !parsed.sessionToken || !parsed.user?.id || parsed.user.is_anonymous ||
+        parsed.profile?.id !== parsed.user.id))) {
       setArchiveStatus("fallback");
       return { reachable: false, data: null };
     }
@@ -264,10 +275,10 @@ async function requestLocalApi<T extends LocalProfileResponse>(
     if (options.method === "DELETE") {
       return { reachable: true, data: { ...parsed, ok: response.ok && parsed.ok === true, status: response.status } };
     }
-    if (parsed.sessionToken) {
+    if (response.ok && parsed.ok && parsed.sessionToken) {
       setStoredLocalSessionToken(parsed.sessionToken);
     }
-    if (parsed.profile?.id) {
+    if (response.ok && parsed.ok && parsed.profile?.id) {
       setStoredLocalPlayerId(parsed.profile.id);
     }
 
@@ -279,9 +290,10 @@ async function requestLocalApi<T extends LocalProfileResponse>(
       },
     };
   } catch {
-    if (timeoutId) clearTimeout(timeoutId);
     setArchiveStatus("fallback");
     return { reachable: false, data: null };
+  } finally {
+    if (timeoutId) clearTimeout(timeoutId);
   }
 }
 
@@ -301,6 +313,8 @@ function offlineAccountIds(): string[] {
   return ids;
 }
 
+let pendingInit: { token: string | null; request: ReturnType<typeof requestLocalApi<LocalProfileResponse>> } | undefined;
+
 export const localProfileApi = {
   async initProfile(params: { playerId?: string; agentName?: string; avatarId?: string } = {}) {
     // Общий путь AuthProvider и useProfile. Экран лобби не занимает место игрока.
@@ -314,7 +328,9 @@ export const localProfileApi = {
     }
     offlineAccountIds();
     const playerId = getOrCreateLocalPlayerId(params.playerId);
-    return requestLocalApi<LocalProfileResponse>("/api/profile/init", {
+    const token = getStoredLocalSessionToken();
+    if (pendingInit?.token === token) return pendingInit.request;
+    const request = requestLocalApi<LocalProfileResponse>("/api/profile/init", {
       method: "POST",
       body: {
         playerId,
@@ -322,6 +338,12 @@ export const localProfileApi = {
         avatarId: params.avatarId,
       },
     });
+    pendingInit = { token, request };
+    try {
+      return await request;
+    } finally {
+      if (pendingInit?.request === request) pendingInit = undefined;
+    }
   },
 
   async fetchProfile(playerId?: string) {
@@ -358,7 +380,6 @@ export const localProfileApi = {
         playerId,
         login: params.login,
         password: params.password,
-        agentName: params.agentName,
       },
     });
     return requireServer(res);
@@ -395,10 +416,11 @@ export const localProfileApi = {
   },
 
   async logoutAccount() {
-    const res = await requestLocalApi<LocalProfileResponse>("/api/profile/logout", {
-      method: "POST",
+    const res = requestLocalApi<LocalProfileResponse>("/api/profile/logout", {
+      method: "POST", timeoutMs: 3500,
     });
     setStoredLocalSessionToken(null);
+    setStoredLocalPlayerId(null);
     return res;
   },
 

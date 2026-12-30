@@ -54,7 +54,7 @@ export function openDatabase(dbPath) {
 
         CREATE INDEX IF NOT EXISTS idx_local_profiles_mmr ON local_profiles(mmr DESC);
         CREATE INDEX IF NOT EXISTS idx_local_profiles_login ON local_profiles(login);
-        CREATE INDEX IF NOT EXISTS idx_local_profiles_login_lower ON local_profiles(lower(login));
+        CREATE UNIQUE INDEX IF NOT EXISTS uq_local_profiles_login_lower ON local_profiles(lower(login));
         CREATE INDEX IF NOT EXISTS idx_local_profiles_agent_name ON local_profiles(agent_name);
         CREATE INDEX IF NOT EXISTS idx_local_profiles_agent_lower ON local_profiles(lower(agent_name));
 
@@ -143,7 +143,6 @@ export function openDatabase(dbPath) {
       SELECT * FROM local_profiles
       WHERE lower(login) = lower(?)
          OR id = ?
-         OR lower(agent_name) = lower(?)
       ORDER BY is_anonymous ASC, updated_at DESC
       LIMIT 1
     `),

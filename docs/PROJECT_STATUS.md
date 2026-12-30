@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Единая авторизация, профиль и LICENSE (`fix/unified-auth-and-profile`)
+
+В `.env.production` задан `VITE_LOCAL_API_URL=https://detective-game.fly.dev` для GitHub Pages. В `server/profileStore/*` и `server/standalone/profileRoutes.mjs` закреплены атомарная регистрация/привязка единого позывного (3–20 символов, латиница/цифры/`_`) и повторная проверка учётных данных после асинхронного `scrypt`. Обновлены `AuthModal.tsx`, `AuthContext.tsx`, `ProfileScreen.tsx`, `useProfile.ts`, `localProfileApi.ts`, словари локализации и исправлен `src/utils/storage.ts` (удалённый в браузере токен больше не возвращается из памяти). Добавлен корневой `LICENSE` (All Rights Reserved, 2026 Slava Ilyushin) и выполнен аудит отслеживаемых файлов на секреты — утечек нет.
+
+Прошли профильные Vitest (8 файлов, 109/109: `AuthContext`, `localProfileStore`, `serverSecurityAuditFixes`, `ProfileScreen`, `AuthModal`, `RecoveryKeyView`, `useProfile`, `storage`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json`, `npm run build` и `npm run build:standalone`. Публикации не было. Следующий шаг — `git push origin fix/unified-auth-and-profile` и проверка авторизации на GitHub Pages + Fly.io.
+
 ## Плавность анимаций статусов и портрет прицела (`fix/status-animations-and-reticle-portrait`)
 
 От `main` (`d28c9a36`). Увеличены длительности и смягчены кривые (`cubic-bezier(0.22, 1, 0.36, 1)`) анимаций статусных штампов (`АРЕСТОВАН`, `АЛИБИ`, `РАСКРЫТ`, `УБИТ`), вспышек, затемнения поля ТВ и прицела/наведения (`neo-noir.css`, `index.css`, `CharacterStamps.tsx`, `SuspenseOverlay.tsx`, `ControllerOverlays.tsx`, `TvBoardStageOverlays.tsx`, `TvCell.tsx`, `CharacterCard.tsx`, `tvDramaturgy.ts`); в `.tv-lite` отключены тяжёлые анимации статусных эффектов и переходы ячеек. В `getCharacterPortraitPath` убран сырой `new URL(...)`-фолбэк, генерировавший битые URL для синтетических `targetId` (`false-accusation`, `spy-miss-*`); в `SuspenseOverlay` и `ControllerOverlays` добавлены `onError`-фолбэк силуэта и рендер `<img>` без `loading="lazy"`.

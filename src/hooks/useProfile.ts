@@ -101,10 +101,11 @@ export function useProfile() {
   } catch (_) {
     // Безопасный fallback при рендере вне AuthProvider (например, в изолированных тестах)
   }
-  const sessionUser = authContext?.session?.user ?? (isSupabaseConfigured ? null : authContext?.user);
+  const sessionUser = authContext?.session?.user ?? authContext?.user;
   const user = sessionUser && !sessionUser.is_anonymous ? sessionUser : null;
   const isCloudConnected = authContext?.isCloudConnected ?? isSupabaseConfigured;
   const owner = user?.id ?? null;
+  const accountName = user?.user_metadata?.agent_name || user?.user_metadata?.login;
   const profileKey = "crime_city_owned_profile:" + (owner ?? "guest");
   const currentKey = useRef(profileKey);
   currentKey.current = profileKey;
@@ -475,6 +476,10 @@ export function useProfile() {
       await claimTutorialReward();
       return;
     }
+    if (accountName) {
+      delete profilePatch.nickname;
+      delete profilePatch.agentName;
+    }
     const rawName = profilePatch.agentName || profilePatch.nickname;
     const sanitizedName = rawName ? sanitizePlayerName(rawName, guestRegistry.generateCallsign()) : undefined;
     const safeUpdates: Partial<UserProfile> = {
@@ -521,7 +526,7 @@ export function useProfile() {
 
       if (queueProfile(user.id, dbUpdates)) void syncWithCloud(user.id);
     }
-  }, [user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud, claimTutorialReward]);
+  }, [accountName, user?.id, owner, profile.id, isCloudConnected, setProfile, syncWithCloud, claimTutorialReward]);
 
   // Офлайн-матчи обновляют только локальный профиль.
   const processedMatchesRef = useRef<
@@ -689,8 +694,8 @@ export function useProfile() {
   const bonus = daily.owner === creditOwner ? daily.coins : 0;
   const displayProfile = useMemo(() => buildDisplayProfile({
     profile, defaults: DEFAULT_LOCAL_PROFILE, cloudProfile, confirmedHistory, recoveredMatches,
-    bonus, owner, pendingName: pending?.agent_name, pendingAvatar: pending?.avatar_id,
-  }), [profile, cloudProfile, confirmedHistory, recoveredMatches, bonus, owner, pending?.agent_name, pending?.avatar_id]);
+    bonus, owner, pendingName: accountName || pending?.agent_name, pendingAvatar: pending?.avatar_id,
+  }), [profile, cloudProfile, confirmedHistory, recoveredMatches, bonus, owner, accountName, pending?.agent_name, pending?.avatar_id]);
   return {
     profile: displayProfile,
     isLoading,

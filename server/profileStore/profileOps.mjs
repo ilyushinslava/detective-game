@@ -159,7 +159,7 @@ export function createProfileOps({
 
         const rawName = updates.agentName ?? updates.agent_name ?? updates.nickname;
         const nextName =
-          rawName !== undefined
+          resolved.row.is_anonymous && rawName !== undefined
             ? sanitizeCallsign(rawName, resolved.row.agent_name)
             : resolved.row.agent_name;
         const rawAvatar = updates.avatarId ?? updates.avatar_id ?? updates.avatar;
@@ -179,15 +179,17 @@ export function createProfileOps({
       });
     },
 
-    async registerAccount({ playerId, sessionToken, login, password, agentName } = {}) {
+    async registerAccount({ playerId, sessionToken, login, password } = {}) {
       const trimmedLogin = String(login || '').trim();
       if (!trimmedLogin || !LOGIN_REGEX.test(trimmedLogin)) {
         return {
           ok: false,
           status: 400,
-          error: 'Логин может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)',
+          error: 'Позывной может содержать только латинские буквы, цифры и знак подчеркивания (от 3 до 20 символов)',
         };
       }
+      const check = validatePlayerName(trimmedLogin);
+      if (!check.isValid) return { ok: false, status: 400, error: check.error };
       if (typeof password !== 'string' || password.length < 6) {
         return { ok: false, status: 400, error: 'Пароль должен содержать не менее 6 символов' };
       }
@@ -209,37 +211,36 @@ export function createProfileOps({
           allowAnonymousPlayerId: false,
         });
 
-        if (existingByLogin && (!resolved.row || existingByLogin.id !== resolved.row.id)) {
-          return { ok: false, status: 409, error: 'Этот логин уже занят другим агентом' };
+        if (existingByLogin) {
+          return { ok: false, status: 409, error: 'Этот позывной уже занят' };
         }
 
+        if (resolved.row && !resolved.row.is_anonymous) {
+          return { ok: false, status: 409, error: 'Сначала выйдите из текущего аккаунта' };
+        }
         const nowIso = new Date().toISOString();
 
         let targetId;
         if (resolved.row && resolved.row.is_anonymous) {
           targetId = resolved.row.id;
-          const nextName = agentName
-            ? sanitizeCallsign(agentName, resolved.row.agent_name)
-            : resolved.row.agent_name;
           stmts.upgradeProfileAccount.run(
             normalizedLogin,
             passwordHash,
             recoveryKeyHash,
-            nextName,
+            trimmedLogin,
             nowIso,
             targetId
           );
           stmts.upgradeProfileSessions.run(targetId);
         } else {
           targetId = randomUUID();
-          const callsign = sanitizeCallsign(agentName || trimmedLogin, generateDefaultCallsign());
           stmts.insertProfile.run(
             targetId,
             normalizedLogin,
             passwordHash,
             recoveryKeyHash,
             0,
-            callsign,
+            trimmedLogin,
             'c1',
             JSON.stringify(createDefaultDetailedStats()),
             nowIso,

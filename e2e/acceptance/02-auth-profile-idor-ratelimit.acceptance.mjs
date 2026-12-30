@@ -61,17 +61,18 @@ test("2. Авторизация, профиль, F5-персистентност
   await expect(continueBtn).toBeVisible({ timeout: 3000 });
   await continueBtn.click();
 
-  // 2) Обновляем имя профиля через API с токеном и проверяем F5-персистентность в UI
+  // 2) Попытка сменить имя не меняет позывной, в том числе после F5
   const patchRes = await request.patch(`${origin}/api/profile`, {
     headers: { Authorization: `Bearer ${sessionToken}`, "Content-Type": "application/json" },
     data: { agentName: customNickname },
   });
   expect(patchRes.status()).toBe(200);
+  expect((await patchRes.json()).profile.agentName).toBe(login);
 
   await page.reload({ waitUntil: "domcontentloaded" });
   await enterLobby(page);
   await assertNoStuckLoaders(page, "after-f5");
-  const profileName = page.getByRole("button", { name: customNickname }).getByText(customNickname, { exact: true });
+  const profileName = page.getByRole("button", { name: login }).getByText(login, { exact: true });
   await expect(profileName).toBeVisible({ timeout: 10_000 });
 
   // 3) Закрытие IDOR: запрос GET /api/profile без токена (только playerId) -> 401
@@ -84,7 +85,7 @@ test("2. Авторизация, профиль, F5-персистентност
   });
   expect(validProfileRes.status()).toBe(200);
   const validProfileJson = await validProfileRes.json();
-  expect(validProfileJson.profile?.agentName).toBe(customNickname);
+  expect(validProfileJson.profile?.agentName).toBe(login);
 
   // 4) POST /api/profile/logout -> 200, затем старый токен -> 401
   const logoutRes = await request.post(`${origin}/api/profile/logout`, {
@@ -147,6 +148,12 @@ test("2. Авторизация, профиль, F5-персистентност
   expect(uiRecoverJson.sessionToken).toBeTruthy();
   if (uiRecoverJson.recoveryKey) await continueBtn.click();
   await expect(profileName).toBeVisible({ timeout: 10_000 });
+
+  const signIn = await request.post(`${origin}/api/profile/login`, {
+    data: { login: login.toUpperCase(), password: newPassword },
+  });
+  expect(signIn.status()).toBe(200);
+  expect((await signIn.json()).profile).toMatchObject({ id: playerId, agentName: login, nickname: login });
 
   // 6) Rate-limit на POST /api/profile/login -> 429 после 10 попыток за минуту
   let got429 = false;

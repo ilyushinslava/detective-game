@@ -192,6 +192,18 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     expect(tampered.code).toBe("42501");
   });
 
+  it("закрепляет один позывной при параллельной регистрации", async () => {
+    const results = await Promise.all(["Fox_77", "fox_77"].map(login =>
+      store.registerAccount({ login, agentName: "Other", password: "example" })));
+    expect(results.map(r => r.status).sort()).toEqual([200, 409]);
+    expect(results.find(r => !r.ok).error).toBe("Этот позывной уже занят");
+    const { sessionToken, profile } = results.find(r => r.ok);
+    expect(profile.agentName.toLowerCase()).toBe("fox_77");
+    const updated = store.updateProfile({ sessionToken, updates: { nickname: "Other", avatarId: "c2" } });
+    expect(updated.profile).toMatchObject({ nickname: profile.agentName, agentName: profile.agentName, avatarId: "c2" });
+    expect((await store.registerAccount({ sessionToken, login: "FOX_77", password: "example" })).status).toBe(409);
+  });
+
   it("DATA-01: переносит старые офлайн-матчи вместе с участниками ровно один раз", () => {
     const { sessionToken } = store.initOrLoadProfile({ playerId: "agent_legacy", agentName: "Спектр" });
     const params = { sessionToken, matchId: "legacy", mode: "THIEF_HUNT", role: "DETECTIVE",
@@ -361,11 +373,11 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     const loggedIn = await store.loginAccount({ login: "agent_morrow", password: "secretPassword99" });
     expect(loggedIn.ok).toBe(true);
     expect(loggedIn.profile.cash).toBe(2000);
-    expect(loggedIn.profile.agentName).toBe("Детектив Морроу");
+    expect(loggedIn.profile.agentName).toBe("Agent_Morrow");
 
     // Восстановление по позывному + резервному ключу со сменой пароля
     const recovered = await store.recoverAccount({
-      identifier: "Детектив Морроу",
+      identifier: "agent_MORROW",
       recoveryKey: reg.recoveryKey,
       newPassword: "newStrongPassword77",
     });

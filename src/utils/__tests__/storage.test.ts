@@ -9,6 +9,12 @@ describe("StorageService (IndexedDB + LocalStorage Hybrid)", () => {
   });
 
   describe("Синхронный слой (LocalStorage Fallback)", () => {
+    it("не возвращает удалённый в другой вкладке токен из памяти", () => {
+      safeLocalStorage.setItem("token", "session");
+      localStorage.removeItem("token");
+      expect(safeLocalStorage.getItem("token")).toBeNull();
+    });
+
     it("сохраняет новое значение при отказе записи до следующей успешной записи", () => {
       localStorage.setItem("quota", "old");
       vi.spyOn(Storage.prototype, "setItem").mockImplementationOnce(() => { throw new Error("quota"); });

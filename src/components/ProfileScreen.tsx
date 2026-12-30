@@ -347,7 +347,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
             {/* Позывной и ранг */}
             <div className="flex flex-col items-start gap-1 sm:gap-1.5 min-w-0 flex-1 text-left">
 
-              {isEditing ? (
+              {isAnonymous && isEditing ? (
                 <div className="flex flex-col gap-1 w-full max-w-xs items-start">
                   <div className="flex items-center gap-1.5 w-full">
                     <input
@@ -387,7 +387,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                       {callsign}
                     </button>
                   </h2>
-                  <button
+                  {isAnonymous && <button
                     type="button"
                     onClick={() => {
                       soundManager.play('click');
@@ -399,7 +399,7 @@ export const ProfileScreen: React.FC<ProfileScreenProps> = ({
                     aria-label={p.editCallsign}
                   >
                     <ProfileIcons.Edit className="w-3.5 h-3.5" />
-                  </button>
+                  </button>}
                 </div>
               )}
 

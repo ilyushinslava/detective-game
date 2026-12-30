@@ -252,8 +252,10 @@ class SafeStorageWrapper {
     const native = this.getNative();
     if (native) {
       try {
+        // Удаление в другой вкладке должно отменять и сохранённую копию.
         const val = native.getItem(key);
-        if (val !== null) return val;
+        if (val === null) this.mem.delete(key);
+        return val;
       } catch {}
     }
     return this.mem.get(key) ?? null;

@@ -124,7 +124,9 @@ describe("AuthContext - Классическая система Логин/Па�
     vi.stubEnv("VITE_LOCAL_API_URL", "");
     const endpoint = vi.spyOn(partyService, "resolveEndpoints")
       .mockReturnValue({ host, httpProtocol: "https:", wsProtocol: "wss:" });
-    const fetchImpl = vi.fn(async () => Response.json({ ok: true }));
+    const fetchImpl = vi.fn(async () => Response.json({
+      ok: true, sessionToken: "token", user: { id: "agent77", is_anonymous: false }, profile: { id: "agent77" },
+    }));
     configureLocalProfileApi({ enabled: true, fetchImpl });
     expect(resolveLocalApiBaseUrl()).toBe(`https://${host}`);
     const result = await localProfileApi.registerAccount({ login: "agent77", password: "example" });
@@ -134,6 +136,39 @@ describe("AuthContext - Классическая система Логин/Па�
     expect(resolveLocalApiBaseUrl()).toBeNull();
     vi.stubEnv("VITE_LOCAL_API_URL", "https://profiles.example.org/");
     expect(resolveLocalApiBaseUrl()).toBe("https://profiles.example.org");
+  });
+
+  it("при перезапуске офлайн сохраняет аккаунт, выход очищает только авторизацию", async () => {
+    localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: "agent77", is_anonymous: false }));
+    localStorage.setItem("crime_city_lang", "en");
+    setStoredLocalSessionToken("saved");
+    const fetchImpl = vi.fn(async () => { throw new TypeError("offline"); });
+    configureLocalProfileApi({ enabled: true, baseUrl: "https://detective-game.fly.dev", fetchImpl });
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    await act(async () => {});
+    expect(result.current.session?.access_token).toBe("saved");
+    expect(result.current.isAnonymous).toBe(false);
+    await act(async () => result.current.signOut());
+    expect(fetchImpl).toHaveBeenCalledWith("https://detective-game.fly.dev/api/profile/logout",
+      expect.objectContaining({ headers: expect.objectContaining({ Authorization: "Bearer saved" }) }));
+    expect(getStoredLocalSessionToken()).toBeNull();
+    expect(localStorage.getItem("crime_city_auth_user")).toBeNull();
+    expect(localStorage.getItem("crime_city_lang")).toBe("en");
+    unmount();
+  });
+
+  it("поздняя инициализация гостя не перезаписывает вход", async () => {
+    let finish!: (response: Response) => void;
+    const init = new Promise<Response>(resolve => { finish = resolve; });
+    configureLocalProfileApi({ enabled: true, baseUrl: "http://127.0.0.1:1999",
+      fetchImpl: async url => String(url).endsWith("/init") ? init : Response.json({
+        ok: true, user: { id: "agent77", is_anonymous: false }, profile: { id: "agent77" }, sessionToken: "new",
+      }) });
+    const pending = localProfileApi.initProfile();
+    await localProfileApi.loginAccount({ login: "agent77", password: "example" });
+    finish(Response.json({ ok: true, sessionToken: "guest" }));
+    expect((await pending).data).toBeNull();
+    expect(getStoredLocalSessionToken()).toBe("new");
   });
 
   it("при HTTP 503 оставляет гостя на устройстве и объясняет сбой на английском", async () => {
@@ -207,7 +242,7 @@ describe("AuthContext - Классическая система Логин/Па�
       expect(validateLogin("agent@77")).toContain("только латинские буквы");
       expect(validateLogin("ag")).toContain("от 3 до 20");
       expect(validateLogin("a".repeat(21))).toContain("от 3 до 20");
-      expect(validateLogin("")).toContain("Введите логин");
+      expect(validateLogin("")).toContain("Введите позывной");
     });
 
     it("validateLogin: разрешает валидные логины", () => {

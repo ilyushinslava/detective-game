@@ -56,7 +56,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
   currentCallsign,
   zIndexClass = "z-[70]",
 }) => {
-  const { user, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
+  const { user, storageMode, isAnonymous, signIn, linkAccount, recoverAccount } = useAuthSafe();
   const { t, lang } = useTranslation();
 
   const a = t.auth;
@@ -89,11 +89,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
     return a.defaultAgent || "Агент";
   }, [currentCallsign, user, a.defaultAgent]);
 
+  const suggested = validateLogin(callsign, lang) ? "" : callsign.trim();
   useEffect(() => {
     setGeneratedKey("");
     setRecoveryKeyInput("");
     if (isOpen) {
       setTab(initialTab);
+      setPassword("");
+      setLogin(initialTab === "CREATE_PROFILE" ? suggested : "");
       setError(null);
       setStep("AUTH");
       setIsRecoveryMode(false);
@@ -107,13 +110,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
   const handleSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
+    if (isLoading) return;
     setError(null);
 
     if (tab === "SIGN_IN" && isRecoveryMode) {
       if (!login.trim()) {
         setError({
           field: "login",
-          message: a.errors.enterRecoveryIdentifier || "Укажите логин, позывной или ID агента",
+          message: a.errors.enterRecoveryIdentifier || "Укажите позывной или ID агента",
         });
         soundManager.play("error");
         triggerHaptic("error");
@@ -171,14 +175,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     const loginErr = validateLogin(login, lang);
     if (loginErr) {
-      const msg = !login.trim()
-        ? a.errors.enterLogin
-        : /[а-яА-ЯёЁ]/.test(login)
-        ? a.errors.cyrillic
-        : /\s/.test(login)
-        ? a.errors.spaces
-        : a.errors.invalidChars;
-      setError({ field: "login", message: msg });
+      setError({ field: "login", message: loginErr });
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -186,8 +183,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
 
     const passErr = validatePassword(password, lang);
     if (passErr) {
-      const msg = !password ? a.errors.enterPassword : a.errors.passwordLength;
-      setError({ field: "password", message: msg });
+      setError({ field: "password", message: passErr });
       soundManager.play("error");
       triggerHaptic("error");
       return;
@@ -300,12 +296,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
           onComplete={handleRecoveryKeyComplete}
         />
       ) : (
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3.5 mb-1 mt-1">
+        <form onSubmit={handleSubmit} aria-busy={isLoading} className="flex flex-col gap-3.5 mb-1 mt-1">
+          <fieldset disabled={isLoading} className="contents">
           {/* Статичный и элегантный переключатель режима (без мерцаний и пульсаций) */}
           <div className="flex p-1 rounded-neo-control bg-background-surface/85 sm:bg-background-surface/50 border border-white/5 sm:backdrop-blur-md gap-1 shrink-0">
             <button
               type="button"
               onClick={() => {
+                if (tab !== "CREATE_PROFILE") setLogin(suggested);
                 setTab("CREATE_PROFILE");
                 setIsRecoveryMode(false);
                 setError(null);
@@ -324,6 +322,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
             <button
               type="button"
               onClick={() => {
+                if (tab !== "SIGN_IN") setLogin("");
                 setTab("SIGN_IN");
                 setError(null);
                 soundManager.play("click");
@@ -346,38 +345,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               <p className="text-[11px] font-sans text-zinc-400 leading-relaxed">
                 {tab === "CREATE_PROFILE"
                   ? isAnonymous
-                    ? (a.createProfileDescAnon || "Привяжите логин и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь.")
-                    : (a.createProfileDescAuth || "Задайте логин и пароль для доступа к профилю на любых устройствах.")
+                    ? (a.createProfileDescAnon || "Привяжите позывной и пароль к текущему досье: весь рейтинг, монеты и аватар перенесутся без потерь.")
+                    : (a.createProfileDescAuth || "Задайте позывной и пароль для доступа к профилю на любых устройствах.")
                   : a.signInDesc}
               </p>
 
-              {/* На вкладке «Создать профиль»: предзаполненное поле текущей личности игрока */}
-              {tab === "CREATE_PROFILE" && (
-                <div>
-                  <div className="flex items-center justify-between mb-1">
-                    <label htmlFor="auth-callsign" className="text-[11px] font-sans font-bold uppercase text-zinc-400">
-                      {a.callsignLabel || "ПОЗЫВНОЙ / ИМЯ"}
-                    </label>
-                    <span className="text-[11px] font-sans text-blue-400 uppercase tracking-wider">
-                      {a.currentIdentity || "Текущая личность"}
-                    </span>
-                  </div>
-                  <Input
-                    id="auth-callsign"
-                    type="text"
-                    value={callsign}
-                    readOnly
-                    disabled
-                    aria-label={a.callsignLabel || "ПОЗЫВНОЙ / ИМЯ"}
-                    className="bg-black/40 border-white/5 text-base font-mono text-zinc-300 opacity-70 cursor-not-allowed select-none"
-                  />
-                </div>
-              )}
-
-              {/* Стеклянное поле ввода Логина с резервированием места под ошибку */}
               <div className="auth-field relative pb-9">
                 <label htmlFor="auth-login" className="text-[11px] font-sans font-bold uppercase text-zinc-400 block mb-1">
-                  {tab === "SIGN_IN" && isRecoveryMode ? (a.recoveryLoginLabel || "ЛОГИН, ПОЗЫВНОЙ ИЛИ ID") : a.login}
+                  {tab === "SIGN_IN" && isRecoveryMode ? (a.recoveryLoginLabel || "ПОЗЫВНОЙ ИЛИ ID") : a.login}
                 </label>
                 <Input
                   id="auth-login"
@@ -390,7 +365,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                   placeholder="agent_77"
                   autoCapitalize="none"
                   autoCorrect="off"
-                  maxLength={64}
+                  autoComplete="username"
+                  maxLength={isRecoveryMode ? 64 : 20}
                   hasError={isLoginError}
                   className={`bg-black/30 ${loginBorderClass} text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200`}
                   autoFocus
@@ -438,6 +414,8 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 <div className="relative">
                   <Input
                     id="auth-password"
+                    autoComplete={tab === "SIGN_IN" && !isRecoveryMode ? "current-password" : "new-password"}
+                    maxLength={128}
                     type={showPassword ? "text" : "password"}
                     value={password}
                     onChange={(e) => {
@@ -445,7 +423,6 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                       setError(null);
                     }}
                     placeholder="••••••••"
-                    maxLength={32}
                     hasError={isPasswordError}
                     className={`bg-black/30 ${passwordBorderClass} pr-12 text-base font-mono text-white placeholder:text-zinc-500 transition-colors duration-200`}
                   />
@@ -473,13 +450,14 @@ export const AuthModal: React.FC<AuthModalProps> = ({
                 </p>
               )}
 
-              {tab === "SIGN_IN" && (
+              {tab === "SIGN_IN" && storageMode !== "supabase" && (
                 <div className="flex justify-end -mt-2">
                   <button
                     type="button"
                     onClick={(e) => {
                       soundManager.play("click");
                       const scroller = e.currentTarget.closest(".modal-content-scrollable");
+                      setPassword("");
                       setIsRecoveryMode((prev) => !prev);
                       setError(null);
                       scroller?.scrollTo?.({ top: 0 });
@@ -561,6 +539,7 @@ export const AuthModal: React.FC<AuthModalProps> = ({
               </Button>
             </div>
           </div>
+          </fieldset>
         </form>
       )}
 

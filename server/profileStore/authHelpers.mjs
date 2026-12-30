@@ -116,7 +116,7 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
     async loginAccount({ login, password } = {}) {
       const trimmedLogin = String(login || '').trim().toLowerCase();
       if (!trimmedLogin || typeof password !== 'string') {
-        return { ok: false, status: 400, error: 'Введите логин и пароль' };
+        return { ok: false, status: 400, error: 'Введите позывной и пароль' };
       }
       if (password.length > MAX_SECRET_LENGTH) {
         return { ok: false, status: 400, error: `Пароль не должен превышать ${MAX_SECRET_LENGTH} символов` };
@@ -124,13 +124,13 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
 
       const row = stmts.findProfileByLogin.get(trimmedLogin);
       if (!row || row.is_anonymous || !(await verifySecret(password, row.password_hash))) {
-        return { ok: false, status: 401, error: 'Неверный логин или пароль' };
+        return { ok: false, status: 401, error: 'Неверный позывной или пароль' };
       }
 
       return transaction(() => {
         const freshRow = stmts.findProfileById.get(row.id);
-        if (!freshRow || freshRow.is_anonymous) {
-          return { ok: false, status: 401, error: 'Неверный логин или пароль' };
+        if (!freshRow || freshRow.is_anonymous || freshRow.password_hash !== row.password_hash) {
+          return { ok: false, status: 401, error: 'Неверный позывной или пароль' };
         }
         const session = issueSession(freshRow.id, false);
         return {
@@ -148,7 +148,7 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
       const cleanId = String(identifier || '').trim();
       const cleanKey = normalizeRecoveryKey(recoveryKey);
       if (!cleanId || !cleanKey) {
-        return { ok: false, status: 400, error: 'Укажите логин (или позывной / ID) и резервный ключ доступа' };
+        return { ok: false, status: 400, error: 'Укажите позывной или ID и резервный ключ доступа' };
       }
       if (cleanKey.length > MAX_SECRET_LENGTH) {
         return { ok: false, status: 400, error: 'Некорректный формат резервного ключа доступа' };
@@ -162,7 +162,7 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
         }
       }
 
-      const row = stmts.findProfileByIdentifier.get(cleanId, cleanId, cleanId);
+      const row = stmts.findProfileByIdentifier.get(cleanId, cleanId);
       if (!row || row.is_anonymous || !(await verifySecret(cleanKey, row.recovery_key_hash))) {
         return { ok: false, status: 401, error: 'Неверный идентификатор агента или резервный ключ доступа' };
       }
@@ -178,7 +178,7 @@ export function createAuthHelpers({ stmts, transaction, rowToUserProfile }) {
 
       return transaction(() => {
         const current = stmts.findProfileById.get(row.id);
-        if (!current || current.is_anonymous) {
+        if (!current || current.is_anonymous || current.recovery_key_hash !== row.recovery_key_hash) {
           return { ok: false, status: 401, error: 'Неверный идентификатор агента или резервный ключ доступа' };
         }
         if (nextPasswordHash && nextRecoveryKeyHash) {

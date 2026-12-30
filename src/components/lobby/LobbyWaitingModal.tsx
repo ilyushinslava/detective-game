@@ -121,6 +121,7 @@ export const LobbyWaitingModal: React.FC<LobbyWaitingModalProps> = ({
     <>
       <Modal
         isOpen={isOpen}
+        onClose={onCancel}
         maxWidth="max-w-sm"
         scrollable={true}
         zIndexClass="z-popover"

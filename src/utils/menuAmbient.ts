@@ -324,13 +324,44 @@ export class MenuAmbient {
 
     if (this.isPageHidden) {
       this.clearTimers();
-      this.teardownGraph();
-      if (this.ctx && this.ctx.state === "running" && typeof this.ctx.suspend === "function") {
+      const ctx = this.ctx;
+      const graph = this.graph;
+      const suspendCtx = () => {
+        if (this.ctx && this.ctx.state === "running" && typeof this.ctx.suspend === "function") {
+          try {
+            void this.ctx.suspend().catch(() => {});
+          } catch {
+            // ignore
+          }
+        }
+      };
+
+      if (graph && ctx && ctx.state === "running") {
+        const now = ctx.currentTime;
+        const fadeParam = graph.fadeGain.gain;
+        const currentFade = this.getEstimatedFadeValue(ctx, fadeParam);
+        const softFadeSec = 0.018;
         try {
-          void this.ctx.suspend().catch(() => {});
+          fadeParam.cancelScheduledValues(now);
+          fadeParam.setValueAtTime(currentFade, now);
+          fadeParam.linearRampToValueAtTime(0, now + softFadeSec);
         } catch {
           // ignore
         }
+        this.fadeStartVal = currentFade;
+        this.fadeTargetVal = 0;
+        this.fadeStartTime = now;
+        this.fadeDurationSec = softFadeSec;
+        this.isFadingOut = true;
+        this.stopTimerId = setTimeout(() => {
+          this.stopTimerId = null;
+          if (!this.isPageHidden) return;
+          this.teardownGraph();
+          suspendCtx();
+        }, 20);
+      } else {
+        this.teardownGraph();
+        suspendCtx();
       }
       return;
     }
@@ -350,7 +381,7 @@ export class MenuAmbient {
     const ctx = this.ensureAudioContext();
     if (!ctx) return;
 
-    if (ctx.state === "suspended" && typeof ctx.resume === "function") {
+    if (ctx.state !== "running" && ctx.state !== "closed" && typeof ctx.resume === "function") {
       try {
         const res = ctx.resume();
         if (res && typeof res.then === "function") {
@@ -375,7 +406,9 @@ export class MenuAmbient {
       }
     }
 
-    if (ctx.state === "suspended") {
+    if (ctx.state === "closed") return;
+
+    if (ctx.state !== "running") {
       this.hasUserGesture = false;
       this.addGestureListeners();
       return;

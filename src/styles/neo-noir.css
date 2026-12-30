@@ -275,6 +275,7 @@
   --tv-accent: rgb(var(--neo-law));
   --tv-title: 700 1.36em/1.12 var(--neo-font-display);
   display: grid;
+  height: 100vh;
   height: 100dvh;
   width: 100%;
   padding: max(4vh, env(safe-area-inset-top)) 5vw max(4vh, env(safe-area-inset-bottom));
@@ -336,6 +337,7 @@
   top: 45%;
   left: 50%;
   width: 8.86em;
+  height: 11.81em;
   aspect-ratio: 3 / 4;
   overflow: hidden;
   border: 2px solid rgb(var(--neo-glass) / 28%);
@@ -391,10 +393,23 @@
   text-align: left;
   padding: .5em .7em;
 }
+.tv-board-frame {
+  width: min(100%, 84vh);
+  height: 100%;
+  aspect-ratio: 1 / 1;
+}
+@supports (aspect-ratio: 1 / 1) {
+  .tv-board-frame {
+    width: auto;
+  }
+}
 .tv-mode:first-of-type { margin-top: .6em; }
 .tv-mode img {
   position: absolute;
-  inset: 0 0 0 auto;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: auto;
   width: 65%;
   height: 100%;
   opacity: .43;

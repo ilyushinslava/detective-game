@@ -141,7 +141,10 @@ export interface MainMenuProps {
   onOpenRules?: () => void;
   onOpenDevPanel?: () => void;
   onActivityChange?: (isBusy: boolean) => void;
+  onBackTargetChange?: (hasBackTarget: boolean) => void;
   onRegisterBackHandler?: (handler: (() => boolean) | null) => void;
+  inviteRoomCode?: string | null;
+  onInviteRoomConsumed?: () => void;
 }
 
 export const MainMenu = ({
@@ -158,7 +161,10 @@ export const MainMenu = ({
   onOpenRules,
   onOpenDevPanel,
   onActivityChange,
+  onBackTargetChange,
   onRegisterBackHandler,
+  inviteRoomCode,
+  onInviteRoomConsumed,
 }: MainMenuProps) => {
   const { t, lang } = useTranslation();
   const menuText = { ...ru.menu, ...t?.menu };
@@ -208,6 +214,14 @@ export const MainMenu = ({
   // Сетевой хук лобби (матчмейкинг, создание и поиск комнат)
   const network = useLobbyNetwork({ profile, screen, onStartGame: handleStartGameWithReset, allowRoomResume });
 
+  const consumedInviteRoomRef = useRef<string | null>(null);
+  useEffect(() => {
+    if (!inviteRoomCode || consumedInviteRoomRef.current === inviteRoomCode) return;
+    consumedInviteRoomRef.current = inviteRoomCode;
+    onInviteRoomConsumed?.();
+    network.handleJoinRoom(inviteRoomCode);
+  }, [inviteRoomCode, onInviteRoomConsumed]);
+
   const isMenuBusy = Boolean(
     network.isWaitingForOpponent ||
     network.isCreating ||
@@ -219,15 +233,31 @@ export const MainMenu = ({
     isLegalModalOpen
   );
 
+  const hasBackTarget = Boolean(
+    screen !== "HOME" ||
+    isTutorialOpen ||
+    network.isCreateRoomOpen ||
+    network.isWaitingForOpponent ||
+    isTvPartyModalOpen ||
+    isSettingsOpen ||
+    isLoginModalOpen ||
+    isLegalModalOpen
+  );
+
   useEffect(() => {
     onActivityChange?.(isMenuBusy);
   }, [isMenuBusy, onActivityChange]);
 
   useEffect(() => {
+    onBackTargetChange?.(hasBackTarget);
+  }, [hasBackTarget, onBackTargetChange]);
+
+  useEffect(() => {
     return () => {
       onActivityChange?.(false);
+      onBackTargetChange?.(false);
     };
-  }, [onActivityChange]);
+  }, [onActivityChange, onBackTargetChange]);
 
   const navigateTo = (nextScreen: ScreenType) => {
     soundManager.play("tapMenu");

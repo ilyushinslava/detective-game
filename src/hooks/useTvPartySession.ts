@@ -16,6 +16,35 @@ import { useIdleTimer } from "./useIdleTimer";
 
 export type TvPartyState = "NONE" | "TV_HOME" | "TV_LOBBY" | "TV_BOARD" | "CONTROLLER";
 
+const TV_SESSION_TTL_MS = 10 * 60 * 1000;
+const TV_SESSION_SAVED_AT_KEY = "tv_session_saved_at";
+
+export function clearStoredTvPartySession(): void {
+  try {
+    safeLocalStorage.removeItem("tv_session_party_state");
+    safeLocalStorage.removeItem("tv_session_room_code");
+    safeLocalStorage.removeItem(TV_SESSION_SAVED_AT_KEY);
+  } catch {}
+}
+
+export function readStoredTvPartySession(): { state: TvPartyState; roomCode: string } | null {
+  if (typeof window === "undefined") return null;
+  try {
+    const savedState = safeLocalStorage.getItem("tv_session_party_state") as TvPartyState | null;
+    const savedRoom = safeLocalStorage.getItem("tv_session_room_code");
+    if (!savedState || !savedRoom) return null;
+    const savedAtRaw = safeLocalStorage.getItem(TV_SESSION_SAVED_AT_KEY);
+    const savedAt = savedAtRaw ? Number(savedAtRaw) : NaN;
+    if (!Number.isFinite(savedAt) || Date.now() - savedAt > TV_SESSION_TTL_MS) {
+      clearStoredTvPartySession();
+      return null;
+    }
+    return { state: savedState, roomCode: savedRoom };
+  } catch {
+    return null;
+  }
+}
+
 interface UseTvPartySessionParams {
   isAndroidTv: boolean;
   clientTypeParam: string | undefined;
@@ -62,15 +91,13 @@ export function useTvPartySession({
     setActiveTargetRoomParam(targetRoomParam);
   }, [targetRoomParam]);
   const [tvRoomCode, setTvRoomCode] = useState<string>(() => {
-    if (roomParam || targetRoomParam) return roomParam || targetRoomParam || "";
-    if (typeof window !== "undefined") {
-      try {
-        const savedRoom = safeLocalStorage.getItem("tv_session_room_code");
-        const savedState = safeLocalStorage.getItem("tv_session_party_state");
-        if (savedRoom && (isAndroidTv || savedState === "CONTROLLER" || clientTypeParam === "TV_DISPLAY")) {
-          return savedRoom;
-        }
-      } catch {}
+    if (targetRoomParam) return targetRoomParam;
+    if (roomParam && (clientTypeParam === "CONTROLLER" || clientTypeParam === "TV_DISPLAY")) {
+      return roomParam;
+    }
+    const stored = readStoredTvPartySession();
+    if (stored && (isAndroidTv || stored.state === "CONTROLLER" || clientTypeParam === "TV_DISPLAY")) {
+      return stored.roomCode;
     }
     return "";
   });
@@ -79,17 +106,12 @@ export function useTvPartySession({
   const [tvPartyState, setTvPartyState] = useState<TvPartyState>(() => {
     if (clientTypeParam === "CONTROLLER" || targetRoomParam) return "CONTROLLER";
     if (clientTypeParam === "TV_DISPLAY") return "TV_LOBBY";
-    if (typeof window !== "undefined") {
-      try {
-        const savedState = safeLocalStorage.getItem("tv_session_party_state") as any;
-        const savedRoom = safeLocalStorage.getItem("tv_session_room_code") || roomParam || targetRoomParam;
-        if (savedState && savedRoom) {
-          if (savedState === "CONTROLLER") return "CONTROLLER";
-          if (["TV_LOBBY", "TV_BOARD"].includes(savedState) && (isAndroidTv || clientTypeParam === "TV_DISPLAY")) {
-            return "TV_LOBBY";
-          }
-        }
-      } catch {}
+    const stored = readStoredTvPartySession();
+    if (stored) {
+      if (stored.state === "CONTROLLER") return "CONTROLLER";
+      if ((stored.state === "TV_LOBBY" || stored.state === "TV_BOARD") && (isAndroidTv || clientTypeParam === "TV_DISPLAY")) {
+        return "TV_LOBBY";
+      }
     }
     if (isAndroidTv) return "TV_HOME";
     return "NONE";
@@ -138,9 +160,8 @@ export function useTvPartySession({
     if (tvPartyState === "CONTROLLER") return true;
     if (tvPartyState === "TV_HOME" || tvPartyState === "TV_LOBBY" || tvPartyState === "TV_BOARD") return false;
     if (activeClientType === "CONTROLLER" || Boolean(activeTargetRoomParam)) return true;
-    if (Boolean(activeRoomParam) && activeClientType !== "TV_DISPLAY") return true;
     return false;
-  }, [tvPartyState, activeClientType, activeTargetRoomParam, activeRoomParam]);
+  }, [tvPartyState, activeClientType, activeTargetRoomParam]);
 
   const clearClientUrlState = () => {
     setActiveClientType(undefined);
@@ -187,8 +208,7 @@ export function useTvPartySession({
       }
     } catch {}
     try {
-      safeLocalStorage.removeItem("tv_session_party_state");
-      safeLocalStorage.removeItem("tv_session_room_code");
+      clearStoredTvPartySession();
       safeLocalStorage.removeItem("tv_controller_client_id");
     } catch {}
     try {
@@ -227,11 +247,11 @@ export function useTvPartySession({
     if (typeof window === "undefined") return;
     try {
       if (tvPartyState === "NONE" || !tvRoomCode) {
-        safeLocalStorage.removeItem("tv_session_party_state");
-        safeLocalStorage.removeItem("tv_session_room_code");
+        clearStoredTvPartySession();
       } else {
         safeLocalStorage.setItem("tv_session_party_state", tvPartyState);
         safeLocalStorage.setItem("tv_session_room_code", tvRoomCode);
+        safeLocalStorage.setItem(TV_SESSION_SAVED_AT_KEY, String(Date.now()));
       }
     } catch {}
   }, [tvPartyState, tvRoomCode]);
@@ -300,7 +320,11 @@ export function useTvPartySession({
             UNAUTHORIZED_SESSION: g.sessionExpiredRejoinUsingTheTvInvitation,
             SESSION_CONFLICT: g.rejoinUsingTheTvInvitation,
           };
-          const notice = notices[action.message ?? action.error];
+          const errorCode = action.message ?? action.error;
+          if (errorCode === "ROOM_NOT_FOUND") {
+            clearStoredTvPartySession();
+          }
+          const notice = notices[errorCode];
           if (typeof notice === "string") handleLeaveControllerLobby(notice, { invalidateRoom: true });
         }
       });
@@ -513,6 +537,9 @@ export function useTvPartySession({
 
     const unsubAction = partyService.subscribe("action", (action: any) => {
       if (action?.type === "ERROR") {
+        if ((action.message ?? action.error) === "ROOM_NOT_FOUND") {
+          clearStoredTvPartySession();
+        }
         fail(g.couldnTOpenTvSessionReturnTo);
       } else if (action?.type === "TURN_TIMER_PAUSED" || action?.type === "TURN_TIMER_RESUMED") {
         setTvTurnDeadline(action.type === "TURN_TIMER_PAUSED" ? null : Date.now() + action.remainingMs);
@@ -632,8 +659,7 @@ export function useTvPartySession({
       safeSessionStorage.removeItem("tv_controller_room");
       safeSessionStorage.removeItem("tv_controller_role");
       safeSessionStorage.removeItem("tv_controller_client_id");
-      safeLocalStorage.removeItem("tv_session_party_state");
-      safeLocalStorage.removeItem("tv_session_room_code");
+      clearStoredTvPartySession();
       safeLocalStorage.removeItem("tv_controller_client_id");
     } catch {}
     setTvRoomCode("");

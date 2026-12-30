@@ -43,13 +43,11 @@ export function useTvBoardControls({
   );
   const activeDisconnected = disconnectedPlayer ?? internalDisconnected;
   const isDisconnected = Boolean(activeDisconnected);
-  const [tvGraceLeft, setTvGraceLeft] = useState(TURN_GRACE_PERIOD_SECONDS);
 
   // Слушатель событий дисконнекта игроков
   useEffect(() => {
     const handleDisc = (info: { nickname?: string; clientId?: string; graceTimeoutSec: number }) => {
       setInternalDisconnectedPlayers((prev) => addDisconnectedPlayer(prev, info));
-      setTvGraceLeft(info.graceTimeoutSec || TURN_GRACE_PERIOD_SECONDS);
     };
     const handleRec = (info?: { clientId?: string; nickname?: string }) => {
       setInternalDisconnectedPlayers((prev) => removeReconnectedPlayer(prev, info));
@@ -70,15 +68,6 @@ export function useTvBoardControls({
       unsubStatus();
     };
   }, []);
-
-  // Таймер грейс-периода связи
-  useEffect(() => {
-    if (!activeDisconnected) return;
-    const interval = setInterval(() => {
-      setTvGraceLeft((prev) => (prev > 0 ? prev - 1 : 0));
-    }, 1000);
-    return () => clearInterval(interval);
-  }, [activeDisconnected]);
 
   // Обработчик клавиатуры и ТВ-пульта: изоляция паузы и навигации
   // (Аппаратная кнопка Back на Android TV централизованно перехватывается useHardwareBackButton в App.tsx)
@@ -198,6 +187,5 @@ export function useTvBoardControls({
     isPauseOpen,
     activeDisconnected,
     isDisconnected,
-    tvGraceLeft,
   };
 }

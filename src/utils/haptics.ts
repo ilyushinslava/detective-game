@@ -1,4 +1,5 @@
 import { Capacitor } from '@capacitor/core';
+import { getTelegramWebApp } from './telegram';
 import { Haptics, ImpactStyle, NotificationType } from '@capacitor/haptics';
 import { safeLocalStorage } from './storage';
 
@@ -167,31 +168,24 @@ export const triggerHaptic = (type: HapticFeedbackType) => {
   if (capacitorHandled) return;
 
   // 2. Telegram WebApp Haptic
-  const tg = (window as unknown as {
-    Telegram?: {
-      WebApp?: {
-        HapticFeedback?: {
-          impactOccurred: (s: string) => void;
-          notificationOccurred: (s: string) => void;
-          selectionChanged?: () => void;
-        };
-      };
-    };
-  }).Telegram?.WebApp?.HapticFeedback;
+  const tg = getTelegramWebApp()?.HapticFeedback;
   if (tg) {
     try {
       if (type === 'selection' && typeof tg.selectionChanged === 'function') {
         tg.selectionChanged();
-      } else if (type === 'success' || type === 'error') {
+        return;
+      } else if ((type === 'success' || type === 'error') && typeof tg.notificationOccurred === 'function') {
         tg.notificationOccurred(type);
-      } else if (type === 'turn') {
+        return;
+      } else if (type === 'turn' && typeof tg.notificationOccurred === 'function') {
         tg.notificationOccurred('warning');
-      } else {
+        return;
+      } else if (typeof tg.impactOccurred === 'function') {
         tg.impactOccurred(
           type === 'heavy' ? 'heavy' : type === 'medium' || type === 'confirm' ? 'medium' : 'light'
         );
+        return;
       }
-      return;
     } catch {}
   }
 

@@ -64,11 +64,13 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
     }
   }, [focusedControl, isDisconnected, isOpen]);
 
-  const initialSeconds = typeof propTvGraceLeft === 'number'
+  const initialSeconds: number = typeof propTvGraceLeft === 'number'
     ? propTvGraceLeft
-    : (gracePeriodSeconds ?? TURN_GRACE_PERIOD_SECONDS);
+    : (typeof effectiveDisconnected?.graceTimeoutSec === 'number'
+        ? effectiveDisconnected.graceTimeoutSec
+        : (gracePeriodSeconds ?? TURN_GRACE_PERIOD_SECONDS));
 
-  const [timeLeft, setTimeLeft] = useState(initialSeconds);
+  const [timeLeft, setTimeLeft] = useState<number>(initialSeconds);
 
   useEffect(() => {
     if (typeof propTvGraceLeft === 'number') {
@@ -77,7 +79,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
   }, [propTvGraceLeft]);
 
   useEffect(() => {
-    if (!isOpen) {
+    if (!isOpen && !isDisconnected) {
       setTimeLeft(initialSeconds);
       return;
     }
@@ -99,7 +101,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
 
       return () => clearInterval(interval);
     }
-  }, [isOpen, isDisconnected, initialSeconds, propTvGraceLeft]);
+  }, [isOpen, isDisconnected, initialSeconds, propTvGraceLeft, effectiveDisconnected]);
 
   const handleResume = () => {
     if (onResume) onResume();

@@ -2,8 +2,14 @@
 
 > Проект: **«Под подозрением» (Under Inquiry)**
 > Целевая ветка: **`main`**
-> Дата обновления: **2026-12-29**
+> Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
+
+## Основной шлюз Fly.io (`fix/fly-primary-gateway`)
+
+От `main`. В `.env.production` первым шлюзом прописан `https://detective-game.fly.dev`, резервным в `VITE_WS_GATEWAYS` оставлен `https://detective-game-server.ilyushinslava.workers.dev` (без пересборки APK).
+
+Проверены Vitest (`partyPeer.test.ts`, 80/80), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — слить ветку в `main`, запушить и выполнить `npm run deploy`, затем очистить кэш приложения на Яндекс ТВ Станции и проверить пинг основного узла.
 
 ## Пульт и повторное подключение ТВ (`fix/tv-disconnect-focus-and-retry`)
 

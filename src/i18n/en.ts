@@ -53,6 +53,8 @@ export const en: TranslationSchema = {
     wakingServer: "Connecting…",
     tagline: "Spot your rival in the crowd before they outsmart you.",
     tvMobileDesc: "TV board & phone controllers",
+    quickCreateRoom: "Create room",
+    quickJoinByCode: "Join by code",
   },
   settings: {
     title: "Settings",

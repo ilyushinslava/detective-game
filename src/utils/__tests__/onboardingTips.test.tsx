@@ -78,4 +78,23 @@ describe("onboardingTips", () => {
     expect(window.localStorage.getItem(ONBOARDING_TIP_KEYS.line_up_categories)).toBe("1");
     expect(hasSeenOnboardingTip("role_hold_peek")).toBe(false);
   });
+
+  it("dismisses on Escape and does not steal focus from the active control (TV remote safe)", () => {
+    const { container } = render(
+      <div>
+        <button type="button" data-testid="tv-focus-anchor">Start</button>
+        <TestTipHost tipId="role_hold_peek" enabled={true} />
+      </div>
+    );
+
+    const anchor = screen.getByTestId("tv-focus-anchor");
+    anchor.focus();
+    expect(document.activeElement).toBe(anchor);
+    expect(screen.getByTestId("tip-role_hold_peek")).toBeTruthy();
+
+    fireEvent.keyDown(window, { key: "Escape" });
+    expect(screen.queryByTestId("tip-role_hold_peek")).toBeNull();
+    expect(document.activeElement).toBe(anchor);
+    expect(container).toBeTruthy();
+  });
 });

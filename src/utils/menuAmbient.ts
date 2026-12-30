@@ -165,6 +165,12 @@ export class MenuAmbient {
   private isPageHidden = false;
   private hasUserGesture = false;
 
+  // Точное отслеживание текущей амплитуды fadeGain (в Chrome 79 AudioParam.value во время рампы может не интерполироваться)
+  private fadeStartVal = 0;
+  private fadeTargetVal = 0;
+  private fadeStartTime = 0;
+  private fadeDurationSec = 0;
+
   private pluckTimerId: ReturnType<typeof setTimeout> | null = null;
   private stopTimerId: ReturnType<typeof setTimeout> | null = null;
   private lastMotifIndex = -1;
@@ -379,20 +385,40 @@ export class MenuAmbient {
     this.startGraphWithFadeIn(ctx);
   }
 
+  private getEstimatedFadeValue(ctx: AudioContext, fadeParam: AudioParam): number {
+    if (this.fadeDurationSec > 0) {
+      const elapsed = ctx.currentTime - this.fadeStartTime;
+      const progress = clamp01(elapsed / this.fadeDurationSec);
+      return clamp01(this.fadeStartVal + (this.fadeTargetVal - this.fadeStartVal) * progress);
+    }
+    return clamp01(Number.isFinite(fadeParam.value) ? fadeParam.value : this.fadeTargetVal);
+  }
+
   private startGraphWithFadeIn(ctx: AudioContext): void {
     this.clearStopTimer();
     this.isFadingOut = false;
 
-    if (!this.graph) {
+    const isFreshGraph = !this.graph;
+    if (isFreshGraph) {
       this.graph = this.buildGraph(ctx);
+      this.fadeStartVal = 0;
+      this.fadeTargetVal = 0;
+      this.fadeStartTime = ctx.currentTime;
+      this.fadeDurationSec = 0;
     }
 
     const now = ctx.currentTime;
-    const fadeParam = this.graph.fadeGain.gain;
-    const currentFade = Math.max(0, Math.min(1, fadeParam.value));
+    const fadeParam = this.graph!.fadeGain.gain;
+    const currentFade = isFreshGraph ? 0 : this.getEstimatedFadeValue(ctx, fadeParam);
+
     fadeParam.cancelScheduledValues(now);
     fadeParam.setValueAtTime(currentFade, now);
     fadeParam.linearRampToValueAtTime(1, now + MENU_AMBIENT_FADE_IN_SEC);
+
+    this.fadeStartVal = currentFade;
+    this.fadeTargetVal = 1;
+    this.fadeStartTime = now;
+    this.fadeDurationSec = MENU_AMBIENT_FADE_IN_SEC;
 
     this.applyVolumeGain();
 
@@ -411,16 +437,27 @@ export class MenuAmbient {
     const ctx = this.ctx;
     const now = ctx.currentTime;
     const fadeParam = this.graph.fadeGain.gain;
-    const currentFade = Math.max(0, Math.min(1, fadeParam.value));
+    const currentFade = this.getEstimatedFadeValue(ctx, fadeParam);
 
     fadeParam.cancelScheduledValues(now);
     fadeParam.setValueAtTime(currentFade, now);
     fadeParam.linearRampToValueAtTime(0, now + MENU_AMBIENT_FADE_OUT_SEC);
 
+    this.fadeStartVal = currentFade;
+    this.fadeTargetVal = 0;
+    this.fadeStartTime = now;
+    this.fadeDurationSec = MENU_AMBIENT_FADE_OUT_SEC;
+
     this.clearStopTimer();
     this.stopTimerId = setTimeout(() => {
       this.stopTimerId = null;
       if (!this.isFadingOut) return;
+      if (this.graph && this.ctx) {
+        const stopNow = this.ctx.currentTime;
+        const param = this.graph.fadeGain.gain;
+        param.cancelScheduledValues(stopNow);
+        param.setValueAtTime(0, stopNow);
+      }
       this.teardownGraph();
       if (this.ctx && this.ctx.state === "running" && typeof this.ctx.suspend === "function") {
         try {
@@ -685,9 +722,22 @@ export class MenuAmbient {
 
   private teardownGraph(): void {
     this.isFadingOut = false;
+    this.fadeStartVal = 0;
+    this.fadeTargetVal = 0;
+    this.fadeDurationSec = 0;
     const g = this.graph;
     this.graph = null;
     if (!g) return;
+
+    if (this.ctx) {
+      try {
+        const now = this.ctx.currentTime;
+        g.fadeGain.gain.cancelScheduledValues(now);
+        g.fadeGain.gain.setValueAtTime(0, now);
+      } catch {
+        // ignore
+      }
+    }
 
     const stopSafely = (node: { stop: () => void }) => {
       try {

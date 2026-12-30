@@ -51,6 +51,8 @@ export const ru = {
     wakingServer: "Подключаемся к сети…",
     tagline: "Вычисли соперника в толпе, пока он не опередил тебя.",
     tvMobileDesc: "Экран ТВ и пульты в смартфонах",
+    quickCreateRoom: "Создать комнату",
+    quickJoinByCode: "Войти по коду",
   },
   settings: {
     title: "Настройки",

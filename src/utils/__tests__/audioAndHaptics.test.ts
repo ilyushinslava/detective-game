@@ -363,6 +363,129 @@ describe("Звуковая система и тактильный отклик (
         manager.ctx = previous;
       }
     });
+
+    it("применяет cooldown 110 мс для игровых SFX и ограничивает одновременное проигрывание одного эффекта", () => {
+      const manager = soundManager as any;
+      soundManager.stopAll();
+      manager.lastPlayTime.clear();
+
+      const makeGain = () => ({
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        gain: {
+          value: 0.75,
+          cancelScheduledValues: vi.fn(),
+          setValueAtTime: vi.fn(),
+          linearRampToValueAtTime: vi.fn(),
+        },
+      });
+      const makeSource = () => ({
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+        onended: null as null | (() => void),
+      });
+
+      const sources = [makeSource(), makeSource()];
+      const gains = [makeGain(), makeGain()];
+      let idx = 0;
+
+      const previous = manager.ctx;
+      const now = vi.spyOn(Date, "now").mockReturnValue(2000);
+      const cache = vi.spyOn(manager.bufferCache, "get").mockReturnValue({});
+      manager.ctx = {
+        state: "running",
+        currentTime: 5,
+        destination: {},
+        createBufferSource: () => sources[idx],
+        createGain: () => gains[idx++],
+      };
+
+      try {
+        soundManager.play("kill");
+        expect(idx).toBe(1);
+
+        // Внутри cooldown 110 мс повторный kill отфильтровывается
+        now.mockReturnValue(2109);
+        soundManager.play("kill");
+        expect(idx).toBe(1);
+
+        // После 110 мс запускается новый kill, а предыдущий плавно затухает и останавливается
+        now.mockReturnValue(2110);
+        soundManager.play("kill");
+        expect(idx).toBe(2);
+        expect(gains[0].gain.linearRampToValueAtTime).toHaveBeenCalledWith(0.0001, expect.closeTo(5.018, 3));
+        expect(sources[0].stop).toHaveBeenCalledWith(expect.closeTo(5.022, 3));
+        expect(sources[1].start).toHaveBeenCalledOnce();
+      } finally {
+        soundManager.stopAll();
+        manager.ctx = previous;
+        cache.mockRestore();
+        now.mockRestore();
+      }
+    });
+
+    it("маршрутизирует SFX через мастер-шину с DynamicsCompressorNode для защиты от клиппинга", () => {
+      const manager = soundManager as any;
+      soundManager.stopAll();
+      manager.lastPlayTime.clear();
+
+      const compressor = {
+        threshold: { setValueAtTime: vi.fn() },
+        knee: { setValueAtTime: vi.fn() },
+        ratio: { setValueAtTime: vi.fn() },
+        attack: { setValueAtTime: vi.fn() },
+        release: { setValueAtTime: vi.fn() },
+        connect: vi.fn(),
+      };
+      const masterGain = {
+        gain: { value: 1, setValueAtTime: vi.fn() },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      const sfxGain = {
+        gain: { value: 0 },
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+      };
+      const source = {
+        connect: vi.fn(),
+        disconnect: vi.fn(),
+        start: vi.fn(),
+        stop: vi.fn(),
+        onended: null as null | (() => void),
+      };
+
+      const previous = manager.ctx;
+      const prevBusCtx = manager.masterBusCtx;
+      const prevBusInput = manager.masterBusInput;
+      const cache = vi.spyOn(manager.bufferCache, "get").mockReturnValue({});
+      let gainCalls = 0;
+
+      const destination = { id: "dest" };
+      manager.ctx = {
+        state: "running",
+        currentTime: 1,
+        destination,
+        createDynamicsCompressor: vi.fn(() => compressor),
+        createGain: vi.fn(() => (gainCalls++ === 0 ? sfxGain : masterGain)),
+        createBufferSource: vi.fn(() => source),
+      };
+
+      try {
+        soundManager.play("arrest");
+        expect(masterGain.connect).toHaveBeenCalledWith(compressor);
+        expect(compressor.connect).toHaveBeenCalledWith(destination);
+        expect(sfxGain.connect).toHaveBeenCalledWith(masterGain);
+      } finally {
+        soundManager.stopAll();
+        manager.ctx = previous;
+        manager.masterBusCtx = prevBusCtx;
+        manager.masterBusInput = prevBusInput;
+        cache.mockRestore();
+      }
+    });
   });
 
   describe("triggerHaptic", () => {

@@ -21,6 +21,8 @@ export const LobbyHomeView: React.FC<LobbyViewProps> = ({
   onSelectLocalDuel,
   onOpenTvParty,
   onOpenOnline,
+  onCreateRoom,
+  onJoinByCode,
   onlineRoomsCount,
   onOpenRules,
   onOpenTutorial,
@@ -62,6 +64,8 @@ export const LobbyHomeView: React.FC<LobbyViewProps> = ({
         onSelectLocalDuel={onSelectLocalDuel}
         onOpenTvParty={onOpenTvParty}
         onOpenOnline={onOpenOnline}
+        onCreateRoom={onCreateRoom}
+        onJoinByCode={onJoinByCode}
         onlineRoomsCount={onlineRoomsCount}
         onOpenRules={onOpenRules}
         onOpenTutorial={onOpenTutorial}

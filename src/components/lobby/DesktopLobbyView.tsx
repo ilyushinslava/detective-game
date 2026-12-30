@@ -29,6 +29,8 @@ export interface LobbyViewProps {
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
   onOpenOnline: () => void;
+  onCreateRoom?: () => void;
+  onJoinByCode?: () => void;
   onlineRoomsCount: number;
   onOpenRules?: () => void;
   onOpenTutorial: () => void;
@@ -107,6 +109,8 @@ export const DesktopLobbyView: React.FC<LobbyViewProps> = ({
   onSelectLocalDuel,
   onOpenTvParty,
   onOpenOnline,
+  onCreateRoom,
+  onJoinByCode,
   onlineRoomsCount,
   onOpenRules,
   onOpenTutorial,
@@ -300,7 +304,7 @@ export const DesktopLobbyView: React.FC<LobbyViewProps> = ({
             )}
 
             {/* Главный рубиновый CTA БЫСТРАЯ ИГРА с биометрическим отпечатком (клик и свайп) */}
-            <div className="mt-6 xl:mt-7 w-full max-w-[400px]">
+            <div className="mt-5 xl:mt-6 w-full max-w-[400px]">
               <BiometricSlider
                 onTrigger={onQuickPlay}
                 onCancel={onCancelQuickPlay}
@@ -310,8 +314,41 @@ export const DesktopLobbyView: React.FC<LobbyViewProps> = ({
               />
             </div>
 
+            {/* Быстрые сетевые действия: Создать комнату / Войти по коду */}
+            {(onCreateRoom || onJoinByCode) && (
+              <div className="mt-3 w-full max-w-[400px] grid grid-cols-2 gap-2.5">
+                {onCreateRoom && (
+                  <button
+                    type="button"
+                    disabled={isCreating}
+                    onClick={onCreateRoom}
+                    data-testid="lobby-quick-create-room"
+                    className="min-h-[44px] px-3 py-2 rounded-neo-control bg-white/[0.04] hover:bg-white/[0.08] border border-white/12 hover:border-blue-400/50 text-zinc-100 text-xs font-display font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+                  >
+                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-blue-400 shrink-0" aria-hidden="true">
+                      <line x1="12" y1="5" x2="12" y2="19" />
+                      <line x1="5" y1="12" x2="19" y2="12" />
+                    </svg>
+                    <span className="whitespace-normal leading-tight">{m.quickCreateRoom}</span>
+                  </button>
+                )}
+                {onJoinByCode && (
+                  <button
+                    type="button"
+                    disabled={isCreating}
+                    onClick={onJoinByCode}
+                    data-testid="lobby-quick-join-code"
+                    className="min-h-[44px] px-3 py-2 rounded-neo-control bg-white/[0.04] hover:bg-white/[0.08] border border-white/12 hover:border-blue-400/50 text-zinc-100 text-xs font-display font-bold uppercase tracking-wider transition-colors cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+                  >
+                    <Icons.Key aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                    <span className="whitespace-normal leading-tight">{m.quickJoinByCode}</span>
+                  </button>
+                )}
+              </div>
+            )}
+
             {/* Аккуратная группа вторичных режимов без громоздких рамок */}
-            <div className="mt-6 xl:mt-7 w-full max-w-[400px] flex flex-col divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
+            <div className="mt-4 xl:mt-5 w-full max-w-[400px] flex flex-col divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">
               <button
                 type="button"
                 onClick={onSelectSolo}

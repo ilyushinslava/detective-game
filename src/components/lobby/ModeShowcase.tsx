@@ -19,6 +19,8 @@ export interface ModeShowcaseProps {
   onSelectLocalDuel: () => void;
   onOpenTvParty: () => void;
   onOpenOnline?: () => void;
+  onCreateRoom?: () => void;
+  onJoinByCode?: () => void;
   onlineRoomsCount?: number;
   onOpenRules?: () => void;
   onOpenTutorial: () => void;
@@ -41,6 +43,8 @@ export interface ModeShowcaseProps {
       rulebookDesc?: string;
       tutorial?: string;
       tutorialDesc?: string;
+      quickCreateRoom?: string;
+      quickJoinByCode?: string;
     };
   };
 }
@@ -88,6 +92,8 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
   onSelectLocalDuel,
   onOpenTvParty,
   onOpenOnline,
+  onCreateRoom,
+  onJoinByCode,
   onlineRoomsCount = 0,
   onOpenRules,
   onOpenTutorial,
@@ -204,6 +210,43 @@ export const ModeShowcase: React.FC<ModeShowcaseProps> = ({
             price={DEFAULT_BET}
           />
         </div>
+
+        {/* Быстрые сетевые действия: Создать комнату / Войти по коду */}
+        {(onCreateRoom || onJoinByCode) && (
+          <div className="w-full grid grid-cols-2 gap-2">
+            {onCreateRoom && (
+              <button
+                type="button"
+                disabled={isCreating}
+                onClick={onCreateRoom}
+                data-testid="lobby-quick-create-room-mobile"
+                className="min-h-[44px] px-2.5 py-1.5 rounded-neo-control bg-white/[0.04] border border-white/12 active:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer touch-manipulation disabled:opacity-50 flex items-center justify-center gap-1.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+              >
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round" className="w-3.5 h-3.5 text-blue-400 shrink-0" aria-hidden="true">
+                  <line x1="12" y1="5" x2="12" y2="19" />
+                  <line x1="5" y1="12" x2="19" y2="12" />
+                </svg>
+                <span className="text-[11px] sm:text-xs font-display font-bold uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                  {m.quickCreateRoom}
+                </span>
+              </button>
+            )}
+            {onJoinByCode && (
+              <button
+                type="button"
+                disabled={isCreating}
+                onClick={onJoinByCode}
+                data-testid="lobby-quick-join-code-mobile"
+                className="min-h-[44px] px-2.5 py-1.5 rounded-neo-control bg-white/[0.04] border border-white/12 active:bg-white/[0.08] active:scale-[0.98] transition cursor-pointer touch-manipulation disabled:opacity-50 flex items-center justify-center gap-1.5 text-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+              >
+                <Icons.Key aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                <span className="text-[11px] sm:text-xs font-display font-bold uppercase tracking-wide text-zinc-100 leading-tight whitespace-normal">
+                  {m.quickJoinByCode}
+                </span>
+              </button>
+            )}
+          </div>
+        )}
 
         {/* Режимы: чистый список с разделителями, как на ПК */}
         <div className="lobby-mobile-modes w-full flex flex-col divide-y divide-white/[0.08] border-t border-b border-white/[0.08]">

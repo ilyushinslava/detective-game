@@ -130,7 +130,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
         aria-modal="true"
         aria-label={g.waitingForPlayerToReturnLabel}
         data-testid="tv-player-disconnected-banner"
-        className="fixed inset-0 h-[100dvh] z-popover flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 p-6 select-none font-sans"
+        className="fixed top-0 right-0 bottom-0 left-0 h-screen h-[100dvh] z-popover flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 p-6 select-none font-sans"
       >
         <div className={`neo-modal-dossier ${isTimeExpired ? 'neo-modal-dossier--danger' : ''} w-full max-w-4xl rounded-neo-panel p-8 relative transition-colors duration-300`}>
           <div className="neo-modal-spine" aria-hidden="true" />
@@ -331,7 +331,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
       aria-modal={isOpen ? true : undefined}
       aria-label={isOpen ? g.matchPaused : undefined}
       aria-hidden={!isOpen}
-      className={`fixed inset-0 h-[100dvh] z-50 flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 p-6 select-none transition-opacity duration-[var(--neo-screen-duration)] ease-[var(--neo-screen-ease)] ${
+      className={`fixed top-0 right-0 bottom-0 left-0 h-screen h-[100dvh] z-50 flex items-center justify-center bg-neo-scrim/90 sm:bg-neo-scrim/85 p-6 select-none transition-opacity duration-[var(--neo-screen-duration)] ease-[var(--neo-screen-ease)] ${
         isOpen ? 'opacity-100 pointer-events-auto' : 'invisible opacity-0 pointer-events-none'
       }`}
     >

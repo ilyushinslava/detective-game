@@ -1,12 +1,13 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
+import { mockLocalProfileInit, routeLocalOnly } from "./acceptance/_helpers.mjs";
 
 test.use({ viewport: { width: 1280, height: 720 }, serviceWorkers: "block" });
 
 test("Последнее событие и одинаковые итоги на ТВ и пульте", async ({ page: tv, context }, info) => {
   const room = "chronicle-" + randomUUID().slice(0, 8);
-  await context.route("**/*", route => new URL(route.request().url()).hostname === "127.0.0.1"
-    ? route.continue() : route.abort());
+  await routeLocalOnly(context);
+  await mockLocalProfileInit(context);
   const phone = await context.newPage();
   await phone.setViewportSize({ width: 360, height: 640 });
   await tv.goto("./?clientType=TV_DISPLAY&room=" + room);
@@ -43,8 +44,21 @@ test("Последнее событие и одинаковые итоги на 
     if (page === tv) {
       const players = tv.getByText("ИГРОК:", { exact: true });
       await expect(players).toHaveCount(2);
-      const bottom = await players.evaluateAll(els => Math.max(...els.map(el => el.getBoundingClientRect().bottom)));
-      expect(bottom).toBeLessThan((await toggle.boundingBox()).y);
+      const toggleBox = await toggle.boundingBox();
+      const outcomePlayerBottom = await tv
+        .getByTestId("tv-victory-outcome-card")
+        .getByText("ИГРОК:", { exact: true })
+        .evaluate((el) => el.getBoundingClientRect().bottom);
+      expect(outcomePlayerBottom).toBeLessThan(toggleBox.y);
+      const overlaps = await players.evaluateAll(
+        (els, box) =>
+          els.some((el) => {
+            const r = el.getBoundingClientRect();
+            return r.left < box.x + box.width && r.right > box.x && r.top < box.y + box.height && r.bottom > box.y;
+          }),
+        toggleBox
+      );
+      expect(overlaps).toBe(false);
     }
     await toggle.click();
     await expect(page.getByText("Ходов 8")).toBeInViewport({ ratio: 1 });

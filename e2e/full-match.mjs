@@ -2,6 +2,7 @@ import { devices, expect, test } from "@playwright/test";
 import {
   assertNoStuckLoaders,
   attachRedFlagGuards,
+  mockLocalProfileInit,
   routeLocalOnly,
 } from "./acceptance/_helpers.mjs";
 
@@ -9,6 +10,7 @@ const button = (page, name) => page.getByRole("button", { name, exact: true });
 
 async function createDevice(context, name, errors, nickname) {
   await routeLocalOnly(context);
+  await mockLocalProfileInit(context);
   if (nickname) {
     await context.addInitScript((nick) => {
       localStorage.setItem("crime_city_callsign", nick);
@@ -173,7 +175,7 @@ async function runSpies(tv, players) {
   await startMatch(tv, players, "SECRET_SERVICE");
   const count = players.length;
   const last = count - 1;
-  const goal = count === 3 ? 4 : 3;
+  const goal = count >= 6 ? 5 : count >= 3 ? 4 : 3;
   const agents = players.map((p) => p.connection.state.spies.findIndex((s) => s.secretId));
   expect(agents).toEqual(players.map((_, i) => i));
   expect(tv.connection.state.spyTargetTrophies).toBe(goal);

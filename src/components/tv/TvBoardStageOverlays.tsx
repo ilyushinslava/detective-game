@@ -165,7 +165,7 @@ export const TvBoardGridOverlays: React.FC<TvBoardGridOverlaysProps> = ({
         key={`shift_preview_${selectedLine.type}_${selectedLine.index}`}
         data-testid="tv-shift-preview-arrows"
         aria-hidden="true"
-        className="absolute inset-0 z-40 pointer-events-none"
+        className="absolute top-0 right-0 bottom-0 left-0 z-40 pointer-events-none"
       >
         {selectedLine.type === 'ROW' ? (
           <>

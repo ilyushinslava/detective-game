@@ -110,7 +110,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
           animate={{ opacity: 1 }}
           exit={{ opacity: 0, pointerEvents: "none" }}
           transition={{ duration: NEO_MODAL_DURATION, ease: NEO_MODAL_EASE }}
-          className="fixed inset-0 h-[100dvh] z-critical bg-neo-scrim/95 flex flex-col items-center justify-center p-6 sm:p-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] select-none"
+          className="fixed top-0 right-0 bottom-0 left-0 h-screen h-[100dvh] z-critical bg-neo-scrim/95 flex flex-col items-center justify-center p-6 sm:p-8 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(2rem,env(safe-area-inset-bottom))] select-none"
         >
           <div className="neo-modal-dossier neo-modal-dossier--danger w-full max-w-xl max-h-full overflow-y-auto custom-scrollbar rounded-neo-panel p-6 sm:p-8 flex flex-col items-center text-center">
             <div className="neo-modal-spine" aria-hidden="true" />

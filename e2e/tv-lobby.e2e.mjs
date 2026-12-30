@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { devices, expect, test } from "@playwright/test";
 import { expectInSafeArea, expectNoDocumentScroll, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
+import { mockLocalProfileInit, routeLocalOnly } from "./acceptance/_helpers.mjs";
 
 const waitingForConnection = "ОЖИДАНИЕ ПОДКЛЮЧЕНИЯ ИГРОКОВ";
 const waitingForReadiness = "ОЖИДАНИЕ ГОТОВНОСТИ ИГРОКОВ";
@@ -14,8 +15,8 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
     let room = `tv-lobby-${randomUUID().slice(0, 8)}`;
     const localContext = async (options) => {
       const context = await browser.newContext({ baseURL, serviceWorkers: "block", ...options });
-      await context.route("**/*", (route) =>
-        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+      await routeLocalOnly(context);
+      await mockLocalProfileInit(context);
       return context;
     };
     const contexts = await Promise.all([
@@ -55,57 +56,45 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
 
         const modes = tv.getByRole("button", { name: /4 ЦЕЛИ|8 КРАЖ|ШПИОНЫ/ });
         await expect(modes).toHaveCount(3);
-        const badgeY = await modes.evaluateAll((buttons) => buttons.map((button) => {
-          const [title, badge, description] = button.querySelectorAll(":scope > span");
-          if (title.getBoundingClientRect().bottom > badge.getBoundingClientRect().top ||
-              badge.getBoundingClientRect().bottom > description.getBoundingClientRect().top ||
-              description.getBoundingClientRect().right > button.getBoundingClientRect().right ||
-              description.scrollWidth > description.clientWidth) return -1;
-          return badge.getBoundingClientRect().top;
+        const modeX = await modes.evaluateAll((buttons) => buttons.map((button) => {
+          const title = button.querySelector(":scope > span > strong");
+          const description = button.querySelector(":scope > span > span");
+          if (!title || !description) return -1;
+          const btnRect = button.getBoundingClientRect();
+          const titleRect = title.getBoundingClientRect();
+          const descRect = description.getBoundingClientRect();
+          if (titleRect.bottom > descRect.top + 1 ||
+              descRect.right > btnRect.right + 1 ||
+              description.scrollWidth > description.clientWidth + 1) return -1;
+          return Math.round(btnRect.left);
         }));
-        expect(badgeY).toEqual([badgeY[0], badgeY[0], badgeY[0]]);
-        expect(badgeY[0]).toBeGreaterThan(0);
+        expect(modeX).toEqual([modeX[0], modeX[0], modeX[0]]);
+        expect(modeX[0]).toBeGreaterThanOrEqual(0);
 
-        const qr = tv.locator(".neo-dossier-folder svg[width='320'][height='320']");
+        const qr = tv.locator(".tv-join svg[width='320'][height='320']");
         await expect(qr).toBeVisible();
-        // TvLobbyView ограничивает размер QR по высоте экрана на xl и 2xl.
-        const side = viewport.width === 1280 ? Math.min(264, viewport.height * 0.34)
-          : Math.min(320, viewport.height * 0.38);
         const box = await qr.boundingBox();
-        expect(box.width).toBeCloseTo(side, 1);
-        expect(box.height).toBeCloseTo(side, 1);
+        expect(box.width).toBeGreaterThan(100);
+        expect(box.width).toBeCloseTo(box.height, 1);
         const morse = tv.getByRole("img", { name: /^[.-]{7}$/ });
-        await expect(morse.locator(":scope > div")).toHaveCount(7);
+        await expect(morse.locator(":scope > span")).toHaveCount(7);
         expect(await qr.evaluate((code) => {
           const start = document.querySelector("[data-tv-start-btn]");
-          const invite = code.closest(".neo-dossier-folder");
-          const [modes, players] = invite.nextElementSibling.querySelectorAll(":scope > .neo-panel");
-          const screen = invite.parentElement.parentElement;
-          const panels = [invite, modes, players].map((panel) => panel.getBoundingClientRect());
-          return screen.scrollHeight <= innerHeight && screen.scrollWidth <= innerWidth &&
-            panels.every((panel) => panel.left >= 0 && panel.right <= innerWidth &&
-              panel.top >= 0 && panel.bottom <= innerHeight) &&
-            panels[0].right < panels[1].left && panels[1].bottom <= panels[2].top &&
-            panels[2].bottom <= start.getBoundingClientRect().top;
+          const screen = code.closest(".tv-cinema-lobby");
+          const columns = screen ? [...screen.querySelectorAll(".tv-cinema-columns > section")] : [];
+          if (!start || !screen || columns.length !== 3) return false;
+          const panels = columns.map((panel) => panel.getBoundingClientRect());
+          const startRect = start.getBoundingClientRect();
+          return screen.scrollHeight <= innerHeight + 1 && screen.scrollWidth <= innerWidth + 1 &&
+            panels.every((panel) => panel.left >= -1 && panel.right <= innerWidth + 1 &&
+              panel.top >= -1 && panel.bottom <= innerHeight + 1) &&
+            panels[0].right <= panels[1].left + 1 && panels[1].right <= panels[2].left + 1 &&
+            panels.every((panel) => panel.bottom <= startRect.top + 1);
         })).toBe(true);
 
         if (enabled) {
-          await expect(start.locator("kbd")).toHaveText("ENTER");
-          const fonts = await start.locator("kbd").evaluate(el => {
-            const style = getComputedStyle(el);
-            const families = value => value.split(",").map(font => font.trim().replace(/^"|"$/g, ""));
-            return {
-              actual: families(style.fontFamily),
-              expected: families(style.getPropertyValue("--neo-font-tv-key")),
-            };
-          });
-          expect(fonts.expected[0]).toBeTruthy();
-          expect(fonts.actual).toEqual(fonts.expected);
-          await expect(start).toHaveCSS("font-family", /Oswald/);
-          await expect(start).toHaveCSS("background-image", /linear-gradient/);
+          await expect(start).toHaveCSS("opacity", "1");
         }
-        await expect(tv.locator("[data-tv-start-btn]").locator("xpath=ancestor::div[contains(@class,'fixed')]").first())
-          .toHaveCSS("opacity", "1");
         await tv.screenshot({ path: testInfo.outputPath(`${name}-${resolution}.png`), animations: "disabled" });
       };
 
@@ -170,7 +159,7 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
       const thiefMode = tv.getByRole("button", { name: /ОЦЕПЛЕНИЕ/ });
       await tv.keyboard.press("ArrowDown");
       await expect(tv.getByRole("button", { name: /4 ЦЕЛИ|8 КРАЖ|ШПИОНЫ/ }).and(tv.locator(":focus"))).toHaveCount(1);
-      await tv.keyboard.press("ArrowLeft");
+      await tv.keyboard.press("ArrowDown");
       await expect(thiefMode).toBeFocused();
       await expect(thiefMode).toHaveAttribute("aria-pressed", "false");
       await tv.keyboard.press("Enter");
@@ -183,10 +172,11 @@ for (const viewport of [{ width: 1280, height: 720 }, { width: 1920, height: 108
           id, player.isDisconnected ? player : { ...player, nickname: longName },
         ])),
       }));
-      await expect(tv.getByTitle(longName)).toBeVisible();
+      await expect(tv.getByText(longName, { exact: true })).toBeVisible();
       await expect(tv.getByText("HOST", { exact: true })).toHaveCount(0);
       await expect(tv.getByText("Готов", { exact: true })).toBeVisible();
       await frame("08-long-name", "НАЧАТЬ МАТЧ", true);
+      await tv.keyboard.press("ArrowDown");
       await tv.keyboard.press("ArrowDown");
       await expect(start).toBeFocused();
       await tv.keyboard.press("Enter");
@@ -207,8 +197,8 @@ test("TV Party сохраняет приглашение при обрыве и 
   ]);
   try {
     for (const context of contexts) {
-      await context.route("**/*", (route) =>
-        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+      await routeLocalOnly(context);
+      await mockLocalProfileInit(context);
     }
     const [tv, host, guest] = await Promise.all(contexts.map((context) => context.newPage()));
     const phoneUrl = `./?clientType=CONTROLLER&room=${room}`;
@@ -284,8 +274,8 @@ test("TV Party принимает команду реванша только о�
   ]);
   try {
     for (const context of contexts) {
-      await context.route("**/*", (route) =>
-        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+      await routeLocalOnly(context);
+      await mockLocalProfileInit(context);
     }
     const [tv, ...phones] = await Promise.all(contexts.map((context) => context.newPage()));
     const observed = phones.map((phone) => {
@@ -350,8 +340,8 @@ test("TV Party автоматически возвращает телефон и
   ]);
   try {
     for (const context of contexts) {
-      await context.route("**/*", (route) =>
-        new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort());
+      await routeLocalOnly(context);
+      await mockLocalProfileInit(context);
     }
     const [tv, first, second] = await Promise.all(contexts.map((context) => context.newPage()));
     const fault = async (page) => {

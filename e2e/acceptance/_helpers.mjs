@@ -11,6 +11,51 @@ export async function routeLocalOnly(target) {
     /^https?:\/\/gc\.kis\.v2\.scr\.kaspersky-labs\.com\/[^/]+\/main\.js(?:\?.*)?$/,
     (route) => route.fulfill({ contentType: "application/javascript", body: "" })
   );
+  await target.route(
+    /^https?:\/\/telegram\.org\/js\/telegram-web-app\.js(?:\?.*)?$/,
+    (route) => route.fulfill({ contentType: "application/javascript", body: "" })
+  );
+}
+
+export async function mockLocalProfileInit(target) {
+  await target.route("**/api/profile/init", (route) => {
+    if (route.request().method() !== "POST") return route.continue();
+    let body = {};
+    try {
+      body = route.request().postDataJSON() || {};
+    } catch {
+      body = {};
+    }
+    const playerId = body.playerId || `e2e_${Math.random().toString(36).slice(2, 10)}`;
+    const agentName = body.agentName || body.nickname || "Агент";
+    const avatarId = body.avatarId || body.avatar || "detective_1";
+    return route.fulfill({
+      status: 200,
+      contentType: "application/json",
+      body: JSON.stringify({
+        ok: true,
+        storageMode: "local_sqlite",
+        isAnonymous: true,
+        sessionToken: `e2e_tok_${playerId}`,
+        user: {
+          id: playerId,
+          is_anonymous: true,
+          user_metadata: {
+            agent_name: agentName,
+          },
+        },
+        profile: {
+          id: playerId,
+          playerId,
+          agentName,
+          avatarId,
+          coins: 0,
+          unlockedSkins: [],
+          stats: { wins: 0, losses: 0, matches: 0 },
+        },
+      }),
+    });
+  });
 }
 
 export async function installSocketHook(contextOrPage) {

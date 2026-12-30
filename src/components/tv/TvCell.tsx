@@ -159,13 +159,13 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           <div
             aria-hidden="true"
             data-testid="tv-spotlight-beam"
-            className="absolute inset-0 pointer-events-none z-20"
+            className="absolute top-0 right-0 bottom-0 left-0 pointer-events-none z-20"
             style={{ background: getTvSuspenseBeamBackground(resolvedSuspenseOutcome) }}
           />
         )}
 
         {/* Фоновое изображение персонажа или силуэт */}
-        <div className="absolute inset-0 pointer-events-none z-0">
+        <div className="absolute top-0 right-0 bottom-0 left-0 pointer-events-none z-0">
           {!imgError && portraitUrl ? (
             <img
               src={portraitUrl}
@@ -182,7 +182,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             </div>
           )}
           {isDead && !isArrested && (
-            <div aria-hidden="true" className="absolute inset-0 bg-rose-950/35" />
+            <div aria-hidden="true" className="absolute top-0 right-0 bottom-0 left-0 bg-rose-950/35" />
           )}
         </div>
 
@@ -230,7 +230,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
           size={isCompactGrid ? "compact" : "large"}
           deadLabel={isManiacMode(mode) ? g.victim : g.out}
           showSpyName={true}
-          zoneClassName="inset-0"
+          zoneClassName="top-0 right-0 bottom-0 left-0"
           deadStampTestId="tv-eliminated-stamp"
           overrideStamp={suspenseOverrideStamp}
         />

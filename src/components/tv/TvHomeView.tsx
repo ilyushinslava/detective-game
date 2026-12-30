@@ -34,7 +34,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
   };
 
   return (
-    <div ref={homeRef} className="tv-root tv-cinema tv-poster fixed inset-0 z-50">
+    <div ref={homeRef} className="tv-root tv-cinema tv-poster fixed top-0 right-0 bottom-0 left-0 z-50">
       <h1>{GAME_TITLE[lang]}</h1>
       <div className="tv-fan" aria-hidden="true">
         {poster.map(({ id }, index) => (

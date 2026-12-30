@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import fs from "node:fs";
 import path from "node:path";
 import { expect, test } from "@playwright/test";
+import { mockLocalProfileInit, routeLocalOnly } from "./acceptance/_helpers.mjs";
 
 const OUT_DIR = path.resolve("test-results", "secret-service-9p");
 fs.mkdirSync(OUT_DIR, { recursive: true });
@@ -32,12 +33,8 @@ async function createLocalContext(browser, baseURL, viewport) {
     serviceWorkers: "block",
     reducedMotion: "reduce",
   });
-  await context.route("**/*", (route) => {
-    const url = new URL(route.request().url());
-    return url.hostname === "127.0.0.1" || url.hostname === "localhost"
-      ? route.continue()
-      : route.abort();
-  });
+  await routeLocalOnly(context);
+  await mockLocalProfileInit(context);
   return context;
 }
 

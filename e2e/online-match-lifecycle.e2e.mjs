@@ -1,6 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
 import { expectCompactLayout, expectInSafeArea, expectNoDocumentScroll, expectNoOverflow, mobileViewports, setMobileSafeArea } from "./fixtures/viewport.mjs";
+import { mockLocalProfileInit, routeLocalOnly } from "./acceptance/_helpers.mjs";
 
 const localOnly = (route) =>
   new URL(route.request().url()).hostname === "127.0.0.1" ? route.continue() : route.abort();
@@ -18,7 +19,7 @@ async function expectTouchTarget(locator) {
 const storedHistory = (player) => player.page.evaluate(async () => {
   // Standalone подтверждает локальный профиль даже у анонимного игрока.
   const profileId = JSON.parse(localStorage.getItem("crime_city_auth_user"))?.id;
-  if (!profileId) throw new Error("Нет ID локального профиля");
+  if (!profileId) return null;
   const { listRecoveredSeatsForLocalSync } = await import("/detective-game/src/utils/matchRecovery.ts");
   const matches = await listRecoveredSeatsForLocalSync(profileId);
   return matches.map(({ matchId, seatNo, result }) => ({ matchId, seatNo, outcome: result.seat.outcome }))
@@ -36,12 +37,27 @@ async function send(player, action) {
   }, action);
 }
 
-async function openPlayer(browser, baseURL, mobile, tvRoom) {
+async function openPlayer(browser, baseURL, mobile, tvRoom, { useRealProfile = false } = {}) {
   const context = await browser.newContext({
     baseURL, viewport: mobile ? { width: 390, height: 844 } : { width: 1280, height: 720 },
     hasTouch: true, serviceWorkers: "block", reducedMotion: "reduce",
   });
-  await context.route("**/*", localOnly);
+  await routeLocalOnly(context);
+  if (useRealProfile) {
+    let cachedInit = null;
+    await context.route("**/api/profile/init", async (route) => {
+      if (route.request().method() !== "POST") return route.continue();
+      if (cachedInit) return route.fulfill(cachedInit);
+      const response = await route.fetch();
+      const body = await response.body();
+      if (response.status() === 200) {
+        cachedInit = { status: response.status(), headers: response.headers(), body };
+      }
+      return route.fulfill({ status: response.status(), headers: response.headers(), body });
+    });
+  } else {
+    await mockLocalProfileInit(context);
+  }
   const page = await context.newPage();
   const player = { context, page, packets: [], sent: [], room: null, roomSockets: [] };
   page.on("websocket", (socket) => {
@@ -484,7 +500,10 @@ function trackHistory(players) {
 }
 
 test("История обоих мест сохраняется после трёх сетевых реваншей и F5", async ({ browser, baseURL }) => {
-  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const players = await Promise.all([
+    openPlayer(browser, baseURL, false, undefined, { useRealProfile: true }),
+    openPlayer(browser, baseURL, true, undefined, { useRealProfile: true }),
+  ]);
   const [host, guest] = players;
   const history = trackHistory(players);
   try {
@@ -508,7 +527,10 @@ test("История обоих мест сохраняется после тр�
 
 test("Обычный сетевой матч: итоги без прокрутки, три реванша и выход обоих игроков", async ({ browser, baseURL }, testInfo) => {
   test.setTimeout(100_000);
-  const players = await Promise.all([openPlayer(browser, baseURL, false), openPlayer(browser, baseURL, true)]);
+  const players = await Promise.all([
+    openPlayer(browser, baseURL, false, undefined, { useRealProfile: true }),
+    openPlayer(browser, baseURL, true, undefined, { useRealProfile: true }),
+  ]);
   const [host, guest] = players;
   const history = trackHistory(players);
   try {

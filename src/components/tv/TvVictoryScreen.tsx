@@ -211,17 +211,17 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
   const loserStampLabel = localizeEvent(getDefeatLabel(loserChar), g);
 
   return (
-    <div className="tv-root relative h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between px-[3vw] py-[2.5vh] box-border">
+    <div className="tv-root relative h-screen h-[100dvh] w-full bg-background-main text-white select-none overflow-hidden font-sans flex flex-col justify-between px-[3vw] py-[2.5vh] box-border">
       {/* Драматический нео-нуар градиент победы на угольной базе #07080B */}
       <div
-        className={`absolute inset-0 pointer-events-none ${
+        className={`absolute top-0 right-0 bottom-0 left-0 pointer-events-none ${
           isKillerWinner
             ? 'bg-[image:var(--neo-tv-victory-threat-bg)]'
             : 'bg-[image:var(--neo-tv-victory-law-bg)]'
         }`}
       />
       <div
-        className={`absolute inset-0 bg-[radial-gradient(circle_at_bottom_left,${
+        className={`absolute top-0 right-0 bottom-0 left-0 bg-[radial-gradient(circle_at_bottom_left,${
           isKillerWinner ? 'rgba(225,29,72,0.12)' : 'rgba(37,99,235,0.12)'
         },transparent_60%)] pointer-events-none`}
       />
@@ -257,12 +257,12 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               <img
                 src={winnerPortraitUrl}
                 alt={winnerChar?.name || winnerFallbackName}
-                className="absolute inset-0 w-full h-full object-cover object-top contrast-105"
+                className="absolute top-0 right-0 bottom-0 left-0 w-full h-full object-cover object-top contrast-105"
               />
               <div className="absolute inset-x-0 bottom-0 h-2/5 bg-gradient-to-t from-background-main via-background-main/80 to-transparent pointer-events-none" />
             </>
           ) : (
-            <div className="absolute inset-0 flex items-center justify-center text-zinc-400 font-sans text-sm">
+            <div className="absolute top-0 right-0 bottom-0 left-0 flex items-center justify-center text-zinc-400 font-sans text-sm">
               {isKillerWinner ? g.noPhotoCaps : g.detectiveCaps}
             </div>
           )}

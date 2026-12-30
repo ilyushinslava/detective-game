@@ -65,7 +65,7 @@ async function openPlayer(browser, baseURL, mobile, tvRoom) {
 
 async function openTables(player, mobile) {
   const button = mobile ? player.page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-    : player.page.getByRole("button", { name: /^Открыть$/i });
+    : player.page.getByRole("button", { name: /^Сетевые столы/i });
   await button.click();
 }
 
@@ -211,7 +211,7 @@ test("Приватный стол отклоняет неверный Морзе
     expect(await accepted.json()).toEqual({ ok: true, roomCode: host.room });
     await expect.poll(() => guest.room).toBe(host.room);
 
-    const role = guest.page.getByText("Ваша персона", { exact: true }).filter({ visible: true });
+    const role = guest.page.getByRole("dialog", { name: "Раскрытие роли" }).getByRole("button", { name: /^Открыть портрет:/ });
     const readyButton = guest.page.getByRole("button", { name: "ГОТОВ", exact: true });
     for (const viewport of mobileViewports) {
       await guest.page.setViewportSize(viewport);
@@ -398,9 +398,9 @@ test("Список столов показывает сетевой сбой и 
     for (const viewport of mobileViewports) {
       await guest.page.setViewportSize(viewport);
       for (const control of [
-        guest.page.getByTitle("Настройки", { exact: true }),
-        guest.page.getByTitle("Войти", { exact: true }),
-        guest.page.getByTitle("Профиль игрока", { exact: true }),
+        guest.page.getByTitle("Настройки", { exact: true }).filter({ visible: true }),
+        guest.page.getByTitle("Войти", { exact: true }).filter({ visible: true }),
+        guest.page.getByTitle("Профиль игрока", { exact: true }).filter({ visible: true }),
         guest.page.getByRole("navigation").getByRole("button", { name: "Сеть" }),
       ]) await expectInSafeArea(control);
       const menu = guest.page.getByRole("main");
@@ -412,8 +412,8 @@ test("Список столов показывает сетевой сбой и 
       await expectNoDocumentScroll(guest.page);
     }
     await guest.page.setViewportSize(mobileViewports[1]);
-    await expectTouchTarget(guest.page.getByTitle("Настройки", { exact: true }));
-    await expectTouchTarget(guest.page.getByTitle("Войти", { exact: true }));
+    await expectTouchTarget(guest.page.getByTitle("Настройки", { exact: true }).filter({ visible: true }));
+    await expectTouchTarget(guest.page.getByTitle("Войти", { exact: true }).filter({ visible: true }));
     await expect(guest.page.getByRole("navigation").getByRole("button", { name: "Сеть" })).toBeInViewport({ ratio: 1 });
     await guest.page.screenshot({ path: testInfo.outputPath("menu-touch-targets.png"), animations: "disabled" });
     await openTables(guest, true);
@@ -477,7 +477,8 @@ function trackHistory(players) {
     await expect.poll(read).toEqual(history);
   }
   async function check() {
-    expect(await read()).toEqual(history);
+    // После F5 загрузка документа может завершиться раньше восстановления локального профиля.
+    await expect.poll(read).toEqual(history);
   }
   return { record, check };
 }
@@ -548,6 +549,7 @@ test("Обычный сетевой матч: итоги без прокрутк
         await expectInSafeArea(panel);
         await expectNoDocumentScroll(page);
         await expectNoOverflow(panel);
+        await expectNoOverflow(panel.locator(".modal-content-scrollable"));
         const cards = panel.locator(".game-over-participant");
         await expect(cards).toHaveCount(2);
         for (const block of [
@@ -973,7 +975,7 @@ test("F5 после выхода из лобби открывает главно
     expect(await saved()).toBe(false);
     await host.page.reload();
     await host.page.getByText("Нажмите в любом месте", { exact: true }).click();
-    await expect(host.page.getByRole("button", { name: "ОТКРЫТЬ", exact: true })).toBeVisible();
+    await expect(host.page.getByRole("button", { name: /^Сетевые столы/i })).toBeVisible();
     expect(host.roomSockets).toHaveLength(1);
   } finally {
     await host.context.close();

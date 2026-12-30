@@ -71,7 +71,8 @@ test("2. Авторизация, профиль, F5-персистентност
   await page.reload({ waitUntil: "domcontentloaded" });
   await enterLobby(page);
   await assertNoStuckLoaders(page, "after-f5");
-  await expect(page.getByText(customNickname)).toBeVisible({ timeout: 10_000 });
+  const profileName = page.getByRole("button", { name: customNickname }).getByText(customNickname, { exact: true });
+  await expect(profileName).toBeVisible({ timeout: 10_000 });
 
   // 3) Закрытие IDOR: запрос GET /api/profile без токена (только playerId) -> 401
   const idorRes = await request.get(`${origin}/api/profile?playerId=${encodeURIComponent(playerId)}`);
@@ -144,7 +145,8 @@ test("2. Авторизация, профиль, F5-персистентност
   const uiRecoverJson = await uiRecoverRes.json();
   expect(uiRecoverJson.ok).toBe(true);
   expect(uiRecoverJson.sessionToken).toBeTruthy();
-  await expect(page.getByText(customNickname)).toBeVisible({ timeout: 10_000 });
+  if (uiRecoverJson.recoveryKey) await continueBtn.click();
+  await expect(profileName).toBeVisible({ timeout: 10_000 });
 
   // 6) Rate-limit на POST /api/profile/login -> 429 после 10 попыток за минуту
   let got429 = false;

@@ -85,11 +85,9 @@ test("9. Модалки, портал фото персонажа (100dvh, бе�
   await page.getByRole("button", { name: /Почерк убийцы/i }).first().click();
   await page.getByRole("button", { name: /НАЧАТЬ ИГРУ/i }).click();
 
-  // Открываем портал фото персонажа прямо из RoleRevealModal (клик по карточке-портрету с «Открыть портрет»)
-  await expect(page.getByText("Открыть портрет", { exact: true })).toBeVisible({ timeout: 5_000 });
-  const portraitImg = page.locator("img.object-cover.grayscale").first();
-  await expect(portraitImg).toBeVisible();
-  await portraitImg.click();
+  const portrait = page.getByRole("button", { name: /^Открыть портрет: .+/ });
+  await expect(portrait.getByRole("img")).toBeVisible();
+  await portrait.click();
 
   const photoDialog = page.locator("body > [role='dialog'][aria-modal='true']").last();
   await expect(photoDialog).toBeVisible({ timeout: 5_000 });

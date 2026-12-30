@@ -10,27 +10,25 @@ const LONG_NICKNAMES = [
 ];
 
 async function checkLobby(page, players) {
-  // Проверяем длинные позывные (16-20 символов) на ТВ: line-clamp-2 + overflow-wrap, без truncate и горизонтального переполнения
-  const tvNameIssues = await page.evaluate((expectedNames) => {
-    const issues = [];
-    if (document.documentElement.scrollWidth > window.innerWidth + 1) {
-      issues.push(`horizontal-overflow:${document.documentElement.scrollWidth}>${window.innerWidth}`);
-    }
-    for (const nick of expectedNames) {
-      const el = [...document.querySelectorAll("div, span")].find(
-        (node) => node.children.length === 0 && node.textContent?.trim() === nick
-      );
-      if (!el) {
-        issues.push(`missing:${nick}`);
-        continue;
-      }
-      const cls = el.className || "";
-      if (cls.includes("truncate")) issues.push(`truncate:${nick}`);
-      if (!cls.includes("line-clamp-2")) issues.push(`no-line-clamp-2:${nick}`);
-    }
-    return issues;
-  }, players.map((p) => p.nickname));
-  expect(tvNameIssues, "Длинные позывные на ТВ").toEqual([]);
+  const slots = page.locator(".tv-slots");
+  for (const { nickname } of players) {
+    const name = slots.getByText(nickname, { exact: true });
+    await expect(name).toBeVisible();
+    await expect(name).toBeInViewport({ ratio: 1 });
+    // У шрифта выносные элементы могут выходить за line-height. Проверяем строки в пределах слота.
+    const overflow = await name.evaluate((el) => {
+      const range = document.createRange();
+      range.selectNodeContents(el);
+      const box = el.getBoundingClientRect();
+      const row = el.parentElement.getBoundingClientRect();
+      return [...range.getClientRects()].filter(line =>
+        line.left < box.left - 1 || line.right > box.right + 1 ||
+        line.top < row.top - 1 || line.bottom > row.bottom + 1
+      ).map(line => ({ line, box, row }));
+    });
+    expect(overflow, nickname).toEqual([]);
+  }
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - innerWidth)).toBeLessThanOrEqual(1);
 }
 
 for (const playerCount of [3, 4]) {

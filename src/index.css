@@ -253,6 +253,54 @@ a,
   .game-over-screen .game-over-exit { @apply mt-0.5 py-1 min-h-[44px] h-11; }
 }
 
+/* На узких телефонах оставляем место под подписи всех трёх действий. */
+@media (max-width: 359px) {
+  .lobby-mobile-controls > div:last-child > button { @apply px-1 gap-1 min-w-0; }
+  .lobby-mobile-controls > div:last-child > button > svg { @apply hidden; }
+}
+@media (max-height: 700px) and (orientation: portrait) {
+  .lobby-mobile-showcase .lobby-mobile-modes > button { @apply min-h-11 py-1; }
+}
+
+/* На телефоне победитель остаётся доступен для открытия фото, как и соперник. */
+@media (max-width: 767px) {
+  .game-over-screen.neo-modal-dossier {
+    max-height: 100%;
+  }
+  .game-over-screen [data-testid="game-over-outcome-card"] { @apply p-3 gap-3; }
+  .game-over-screen .game-over-heading { @apply mt-2; }
+  .game-over-screen .game-over-details { @apply my-1 py-2 gap-2; }
+  .game-over-screen .game-over-actions > div:last-child { @apply grid grid-cols-2 gap-1 pt-0; }
+  .game-over-screen .game-over-actions button { @apply px-1 min-h-11 whitespace-normal leading-tight; }
+  .game-over-screen .game-over-actions > div:last-child button { @apply w-full mt-0; }
+  .game-over-screen .game-over-participant:not(.game-over-winner) { @apply py-1 gap-1; }
+}
+
+@media (max-width: 767px) and (max-height: 860px) {
+  .game-over-screen .game-over-winner {
+    @apply flex-row items-center justify-start min-h-0 gap-3 px-3 py-1;
+  }
+  .game-over-screen .game-over-winner > img,
+  .game-over-screen .game-over-winner > div[aria-hidden] {
+    @apply static w-14 h-16 shrink-0 rounded-neo-card;
+  }
+  .game-over-winner > img + div { display: none; }
+  .game-over-screen .game-over-winner .game-over-participant-name { @apply flex-1 p-0 text-left; }
+  .game-over-screen .game-over-heading { @apply text-xl; }
+}
+
+@media (max-width: 767px) and (max-height: 700px) {
+  .game-over-screen [data-testid="game-over-outcome-card"] { @apply px-2 py-1 gap-1; }
+  .game-over-screen .game-over-outcome { @apply mb-0; }
+  .game-over-screen .game-over-outcome + span { @apply text-[11px]; }
+  .game-over-screen [data-testid="game-over-outcome-card"] > div:first-child > div:first-child { @apply pb-1; }
+  .game-over-screen .game-over-heading { @apply my-1 text-lg; }
+  .game-over-screen .game-over-details { @apply my-0 py-1 gap-y-1; }
+  .game-over-screen [data-testid="game-over-match-title"] { @apply p-0; }
+  .game-over-screen .game-over-actions { @apply pt-0 gap-1; }
+  .game-over-screen .game-over-actions button { @apply py-1; }
+}
+
 .tv-root .neo-card,
 .tv-root .neo-panel,
 .tv-root .neo-card-interactive,

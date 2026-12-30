@@ -17,7 +17,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1024, height: 768
 
       const tables = viewport.width < 1024
         ? page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-        : page.getByRole("button", { name: "ОТКРЫТЬ", exact: true });
+        : page.getByRole("button", { name: /^Сетевые столы/i });
       await expect(tables).toBeInViewport({ ratio: 1 });
       await expectNoDocumentScroll(page);
       await tables.tap();
@@ -60,7 +60,7 @@ for (const viewport of [{ width: 768, height: 1024 }, { width: 1366, height: 768
     await page.getByText(viewport.width < 1024 ? "Коснитесь, чтобы войти" : "Нажмите в любом месте", { exact: true }).click();
     const tables = viewport.width < 1024
       ? page.getByRole("navigation").getByRole("button", { name: "Сеть" })
-      : page.getByRole("button", { name: "ОТКРЫТЬ", exact: true });
+      : page.getByRole("button", { name: /^Сетевые столы/i });
     await tables.click();
     const opener = page.getByRole("button", { name: /Создать партию/ });
     await opener.press("Enter");

@@ -60,7 +60,7 @@ export const GameOverRoleCard: React.FC<GameOverRoleCardProps> = ({
               }
             : undefined
         }
-        className={`game-over-participant group relative w-full h-full min-h-[220px] md:min-h-[420px] overflow-hidden bg-background-surface flex flex-col justify-end select-none ${
+        className={`game-over-participant game-over-winner group relative w-full h-full min-h-[220px] md:min-h-[420px] overflow-hidden bg-background-surface flex flex-col justify-end select-none ${
           isClickable ? 'cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80' : ''
         }`}
       >

@@ -177,7 +177,7 @@ test("Общий ТВ и личные клиенты получают разны
 
     await desktop.goto("./", { waitUntil: "domcontentloaded" });
     await desktop.getByText("Нажмите в любом месте").click();
-    await desktop.getByRole("button", { name: "ОТКРЫТЬ", exact: true }).click();
+    await desktop.getByRole("button", { name: /^Сетевые столы/i }).click();
     await desktop.getByRole("button", { name: "+ Создать партию" }).click();
     await desktop.getByRole("button", { name: "Создать", exact: true }).click();
     await expect(desktop.getByText("Ждём соперника...")).toBeVisible();
@@ -302,8 +302,10 @@ test("Общий ТВ и личные клиенты получают разны
     await expect(phoneTrail.first()).toHaveAttribute("data-shift-axis", "COL");
     await expect(phoneTrail.first()).toHaveAttribute("data-shift-index", String(phoneColumn));
 
-    // The CSS wave is still running after the main card movement has finished.
-    await expect.poll(() => tvTrail.first().evaluate(
+    // На ТВ в режиме lite след статичен, на ПК волна продолжается после перемещения карт.
+    await expect(tvTrail.first()).toBeVisible();
+    await expect(tvTrail.first()).toHaveCSS("animation-name", "none");
+    await expect.poll(() => desktopTrail.first().evaluate(
       (element) => element.getAnimations().find((animation) => animation.animationName === "shift-trail-wave")?.currentTime ?? 0
     )).toBeGreaterThan(700);
     await sendAction(mobile, invalidShift);

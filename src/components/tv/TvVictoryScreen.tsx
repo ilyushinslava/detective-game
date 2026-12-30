@@ -244,7 +244,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       </div>
 
       {/* Центральный кинематографичный сплит (Вариант A, 16:9 без скролла и без «коробки в коробке») */}
-      <div className={`flex-1 min-h-0 grid grid-cols-1 ${standings ? 'lg:grid-cols-[2fr_3fr]' : 'lg:grid-cols-[40%_60%]'} gap-6 lg:gap-10 py-4 relative z-10 w-full max-w-7xl mx-auto items-stretch`}>
+      <div className="flex-1 min-h-0 grid grid-cols-1 lg:grid-cols-[2fr_3fr] gap-6 lg:gap-10 py-4 relative z-10 w-full max-w-7xl mx-auto items-stretch">
         {/* Левая колонка: чистый портрет победителя (object-cover object-top) */}
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.985 }}

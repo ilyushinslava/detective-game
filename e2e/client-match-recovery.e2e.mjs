@@ -20,7 +20,6 @@ test("восстанавливает оба места после выхода C
   browser,
   browserName,
   playwright,
-  baseURL,
   channel,
 }, testInfo) => {
   test.setTimeout(120_000);
@@ -75,14 +74,13 @@ test("восстанавливает оба места после выхода C
     );
     return context;
   };
-  const prepare = async (page, port, index) => {
+  const prepare = async (page, baseURL, index) => {
     await page.goto(new URL("e2e/fixtures/match-recovery.html", baseURL).href);
-    await page.evaluate(async ({ port, index }) => {
+    await page.evaluate(async (index) => {
       const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
       partyService.setMatchIdentityToken(null);
-      partyService.resolveEndpoints = () => ({ wsProtocol: "ws:", httpProtocol: "http:", host: "127.0.0.1:" + port });
       partyService.connect("recovery-browser", "Agent" + index, index === 0, "MANIAC_VS_OPERATIVE", undefined, "PLAYER");
-    }, { port, index });
+    }, index);
     await expect.poll(() => page.evaluate(() =>
       sessionStorage.getItem("crime_city_auth_recovery-browser") !== null
     )).toBe(true);
@@ -114,8 +112,24 @@ test("восстанавливает оба места после выхода C
     return listRecoveredMatches(null);
   });
 
+  let frontend;
   try {
     const running = await start();
+    // WebSocket и восстановление после перезапуска должны использовать один доверенный шлюз.
+    const { createServer: createViteServer } = await import("vite");
+    frontend = await createViteServer({
+      configFile: "e2e/vite.config.mjs",
+      base: "/detective-game/",
+      cacheDir: testInfo.outputPath("vite-cache"),
+      server: { host: "127.0.0.1", port: 0 },
+      define: {
+        "import.meta.env.VITE_WS_GATEWAY": JSON.stringify("http://127.0.0.1:" + running.port),
+        "import.meta.env.VITE_SUPABASE_URL": '""',
+        "import.meta.env.VITE_SUPABASE_ANON_KEY": '""',
+      },
+    });
+    await frontend.listen();
+    const baseURL = frontend.resolvedUrls.local[0];
     const hostContext = await openPersistent();
     const guestContext = await browser.newContext();
     contexts.push(guestContext);
@@ -124,8 +138,8 @@ test("восстанавливает оба места после выхода C
     );
     const host = hostContext.pages()[0];
     const guest = await guestContext.newPage();
-    await prepare(host, running.port, 0);
-    await prepare(guest, running.port, 1);
+    await prepare(host, baseURL, 0);
+    await prepare(guest, baseURL, 1);
     await Promise.all([host, guest].map(page => page.evaluate(async () => {
       const { partyService } = await import("/detective-game/src/utils/partyPeer.ts");
       partyService.sendAction({ type: "PLAYER_READY" });
@@ -176,6 +190,7 @@ test("восстанавливает оба места после выхода C
     expect(claimed.owner[0]).toMatchObject({ seat: { profileId, seatNo: 0 } });
   } finally {
     await Promise.allSettled(contexts.map(context => context.close()));
+    await frontend?.close();
     for (const child of workers) {
       if (child.exitCode === null && child.signalCode === null) child.kill();
     }
@@ -200,12 +215,15 @@ test("поднимает все ожидающие итоги при возвр�
   });
 
   await page.goto(baseURL);
-  await page.evaluate(async ({ matchIds, endpoint }) => {
+  await page.evaluate(async (matchIds) => {
+    const { resolveGatewayEndpoints } = await import("/detective-game/src/config/gatewaySession.ts");
+    const { httpProtocol, host } = resolveGatewayEndpoints();
+    const endpoint = httpProtocol + "//" + host;
     const { rememberMatchSeat } = await import("/detective-game/src/utils/matchRecovery.ts");
     await Promise.allSettled(matchIds.map(matchId => rememberMatchSeat({
       endpoint, matchId, seatNo: 0, key: "a".repeat(43), guest: true,
     })));
-  }, { matchIds, endpoint: new URL(baseURL).origin });
+  }, matchIds);
 
   const list = () => page.evaluate(async () => {
     const { listRecoveredMatches } = await import("/detective-game/src/utils/matchRecovery.ts");

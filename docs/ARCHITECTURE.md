@@ -111,7 +111,7 @@
    # эквивалент: npm run party:dev
    ```
 2. **Облачный и автономный сервер (Render / Cloudflare Workers / Standalone):**
-   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP (с модулями в `server/standalone/` и `server/profileStore/`), использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. Фронтенд публикуется на GitHub Pages (`gh-pages`, `/detective-game/`). Контур бэкенда описан в `render.yaml` (`https://detective-game-server.onrender.com`, см. [DEPLOY_RENDER.md](DEPLOY_RENDER.md)); резервный шлюз — Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`). В текущем `.env.production` временно указан `https://detective-game.fly.dev` (адреса переопределяются в `.env.production.local`).
+   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP (с модулями в `server/standalone/` и `server/profileStore/`), использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. Фронтенд публикуется на GitHub Pages (`gh-pages`, `/detective-game/`). Контур бэкенда описан в `render.yaml` (`https://detective-game-server.onrender.com`, см. [DEPLOY_RENDER.md](DEPLOY_RENDER.md)); резервный шлюз — Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`). Основной адрес задан в `.env.production` (адреса переопределяются в `.env.production.local`).
 
 ### Жизненный цикл комнаты (`ServerRoomState`):
 - `EMPTY` — комната создана, ожидает хоста.

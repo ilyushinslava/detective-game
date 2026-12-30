@@ -37,7 +37,7 @@
 | Среда | Сервер и адрес | Особенности |
 | --- | --- | --- |
 | Фронтенд (Production) | GitHub Pages (`https://ilyushinslava.github.io/detective-game/`, ветка `gh-pages`) | Статический клиент PWA, собирается через `npm run build` (`VITE_BASE_PATH=/detective-game/`). |
-| Бэкенд (Render / Standalone) | Render (`https://detective-game-server.onrender.com`, конфиг `render.yaml`) | Node.js, HTTP API профилей и WebSocket через `server-standalone.mjs`. В текущем `.env.production` временно указан `https://detective-game.fly.dev` (переопределяется в `.env.production.local`). |
+| Бэкенд (Render / Standalone) | Render (`https://detective-game-server.onrender.com`, конфиг `render.yaml`) | Node.js, HTTP API профилей и WebSocket через `server-standalone.mjs`. Основной адрес задан в `.env.production` (переопределяется в `.env.production.local`). |
 | Резервный шлюз | Cloudflare Workers (`https://detective-game-server.ilyushinslava.workers.dev`) | PartyServer и Durable Objects (без локального REST API профилей). |
 | База и рейтинги (опц.) | Supabase | Доверенная запись результатов матчей, профили и миграции. |
 | Домашняя сеть | `START_GAME.bat` → `start-game.ps1` → `server-standalone.mjs` | Порт `1999`, клиент и сервер на одном адресе. Облачные шлюзы не нужны. |

@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="ru" style="background-color:#07080B;color-scheme:dark">
   <head>
-    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-8hbbzXyVRheqElapiYJh4Eu1Ns+JbXqJvSm3mnj5eSU='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://detective-game-server.ilyushinslava.workers.dev wss://detective-game-server.ilyushinslava.workers.dev http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:* https://ilyushinslava.github.io/detective-game/downloads/version.json https://detective-game.fly.dev wss://detective-game.fly.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-5WGNsJrz200LONyo9q1vKmYCttg3WXza4nucprUElLA='; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' data: blob: mediastream:; connect-src 'self' https://*.supabase.co wss://*.supabase.co https://detective-game-server.ilyushinslava.workers.dev wss://detective-game-server.ilyushinslava.workers.dev http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:* https://ilyushinslava.github.io/detective-game/downloads/version.json https://detective-game.fly.dev wss://detective-game.fly.dev; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self';" />
     <meta charset="UTF-8" />
     <script id="tv-diagnostics">
       (function () {
@@ -22,30 +22,24 @@
           overlay.textContent = status + firstError + latestError;
         }
 
-        function report(type, error, event) {
-          var stack = error && error.stack ? String(error.stack).split("\n").slice(0, 5).join("\n") : "";
-          show(type + ": " + (event.message || (error && error.message) || String(error)) +
-            "\n" + (event.filename || location.href) + ":" + (event.lineno || "?") +
-            ":" + (event.colno || "?") + "\n" + stack);
-        }
-
-        window.addEventListener("error", function (event) {
+        function handleError(event) {
           var target = event.target;
-          if (target && target.tagName) {
-            var url = target.src || target.href || target.currentSrc || location.href;
-            if (target.tagName === "SCRIPT" || target.rel === "modulepreload" || target.as === "script") {
-              bundleError = bundleError || url;
-            }
-            show("Ошибка загрузки " + target.tagName + "\n" + url);
-          } else {
-            report("Ошибка JS", event.error, event);
+          if (target && target !== window) {
+            if (target.tagName !== "SCRIPT" || target.type !== "module") return;
+            bundleError = target.src;
+            show("Ошибка загрузки приложения\n" + bundleError);
+            return;
           }
-        }, true);
-        window.addEventListener("unhandledrejection", function (event) {
-          report("Ошибка Promise", event.reason, event);
-        });
+          show("Ошибка JS: " + event.message + "\n" + (event.filename || location.href) + ":" + event.lineno);
+        }
+        window.addEventListener("error", handleError, true);
+        window.addEventListener("game-mounted", function () {
+          clearTimeout(timer);
+          window.removeEventListener("error", handleError, true);
+          if (overlay) overlay.remove();
+        }, { once: true });
 
-        setTimeout(function () {
+        var timer = setTimeout(function () {
           var root = document.getElementById("root");
           if (root && root.innerHTML.trim()) return;
           status = "Нет запуска через 8 с\nuserAgent: " + navigator.userAgent +
@@ -121,11 +115,11 @@
     />
 
     <title>Под подозрением | Under Inquiry</title>
-    <script type="module" crossorigin src="/detective-game/assets/index-DEfVb7IP.js"></script>
+    <script type="module" crossorigin src="/detective-game/assets/index-5B0slwFF.js"></script>
     <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-react-BYga9N7v.js">
     <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-network-BoQ1zzim.js">
     <link rel="modulepreload" crossorigin href="/detective-game/assets/vendor-ui-Ca14gwo8.js">
-    <link rel="modulepreload" crossorigin href="/detective-game/assets/game-core-BpmOb3Kv.js">
+    <link rel="modulepreload" crossorigin href="/detective-game/assets/game-core-CMEGxgM5.js">
     <link rel="modulepreload" crossorigin href="/detective-game/assets/icons-CV4kattO.js">
     <link rel="stylesheet" crossorigin href="/detective-game/assets/index-CUD3Ro8E.css">
   <link rel="manifest" href="/detective-game/manifest.webmanifest"></head>

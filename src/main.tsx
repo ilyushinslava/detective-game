@@ -5,7 +5,9 @@ import App from './App.tsx'
 import { I18nProvider } from './i18n/context'
 import { AuthProvider, removeLegacyRecoveryKeys } from './contexts/AuthContext'
 import { TvErrorBoundary } from './components/TvErrorBoundary'
+import { initBugReportBuffer } from './utils/bugReport'
 
+initBugReportBuffer()
 removeLegacyRecoveryKeys()
 
 createRoot(document.getElementById('root')!).render(

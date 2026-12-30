@@ -44,6 +44,16 @@ const TvLobbyView = lazy(() => import("./components/tv/TvLobbyView").then((m) =>
 const MobileControllerView = lazy(() => import("./components/controller/MobileControllerView").then((m) => ({ default: m.MobileControllerView })));
 const ControllerConnectView = lazy(() => import("./components/controller/ControllerConnectView").then((m) => ({ default: m.ControllerConnectView })));
 const ControllerLobbyView = lazy(() => import("./components/controller/ControllerLobbyView").then((m) => ({ default: m.ControllerLobbyView })));
+const DebugOverlay = lazy(() => import("./components/ui/DebugOverlay").then((m) => ({ default: m.DebugOverlay })));
+
+function hasDebugOverlayQueryFlag(): boolean {
+  if (typeof window === "undefined" || !window.location) return false;
+  try {
+    return new URLSearchParams(window.location.search).get("debug") === "1";
+  } catch {
+    return false;
+  }
+}
 
 const SCREEN_TRANSITION_EASE = [0.22, 1, 0.36, 1] as const;
 const IS_TEST_ENV = import.meta.env.MODE === "test";
@@ -67,6 +77,7 @@ export default function App() {
     () => isAndroidTvDevice(Capacitor.getPlatform(), navigator.userAgent),
     [],
   );
+  const isDebugOverlayActive = useMemo(() => hasDebugOverlayQueryFlag(), []);
   const [clientTypeParam, setClientTypeParam] = useState<string | undefined>(() => {
     if (typeof window === "undefined") return undefined;
     const params = new URLSearchParams(window.location.search);
@@ -1233,6 +1244,35 @@ export default function App() {
         hasStartedEver={hasStartedEver}
         isMenuBusy={isMenuBusy}
       />
+      {isDebugOverlayActive && (
+        <Suspense fallback={null}>
+          <DebugOverlay
+            screen={
+              showSplash
+                ? "SPLASH"
+                : tvPartyState !== "NONE"
+                  ? tvPartyState
+                  : isLobbyOpen
+                    ? activeTab
+                    : isIntroPhase
+                      ? "INTRO"
+                      : gameState.mode
+            }
+            phase={
+              gameState.winner
+                ? "FINISHED"
+                : isIntroPhase
+                  ? "INTRO"
+                  : !isLobbyOpen && hasStartedEver
+                    ? String(gameState.currentTurn || "PLAYING")
+                    : tvPartyState === "CONTROLLER"
+                      ? controllerRoomStatus || "LOBBY"
+                      : undefined
+            }
+            roomId={tvRoomCode || roomParam || targetRoomParam || undefined}
+          />
+        </Suspense>
+      )}
     </div>
   </BannerViewerProvider>
   </MotionConfig>

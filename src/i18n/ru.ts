@@ -76,6 +76,10 @@ export const ru = {
     feedbackDesc: "Баги и идеи",
     info: "Инфо",
     infoDesc: "Права и лицензии",
+    reportBug: "Сообщить о баге",
+    reportBugDesc: "Скопировать диагностику",
+    reportBugCopied: "Скопировано",
+    reportBugFailed: "Копирование недоступно — выделите текст ниже",
     close: "Закрыть",
   },
   profile: {

@@ -37,7 +37,7 @@
 | Среда | Сервер и адрес | Особенности |
 | --- | --- | --- |
 | Фронтенд (Production) | GitHub Pages (`/detective-game/`) | Статический клиент PWA, собирается через `npm run build`. |
-| Основной шлюз | Amvera, `detective-ilyushinslava.mia0.amvera.tech` | Node.js, HTTP и WebSocket через `server-standalone.mjs`. |
+| Основной шлюз | Fly.io, `detective-game.fly.dev` | Node.js, HTTP и WebSocket через `server-standalone.mjs`. |
 | Резервный шлюз | Cloudflare Workers, `detective-game-server.ilyushinslava.workers.dev` | PartyServer и Durable Objects. |
 | База и рейтинги (опц.) | Supabase | Доверенная запись результатов матчей, профили и миграции. |
 | Домашняя сеть | `START_GAME.bat` → `start-game.ps1` → `server-standalone.mjs` | Порт `1999`, клиент и сервер на одном адресе. Облачные шлюзы не нужны. |
@@ -50,7 +50,7 @@
 
 Standalone хранит результаты и очередь в SQLite (`.match-data/results.sqlite`). Путь можно изменить через `MATCH_RESULTS_DB_PATH`. Для облачной доставки результатов используется Supabase. Серверные ключи хранятся вне клиентской сборки. При перезапуске процесса активные комнаты могут быть потеряны.
 
-Для Amvera используется корневой Dockerfile, порт 7860 и постоянный том `/data`. Каждую БД сервер ищет сначала в `/data`, затем в `/data/.match-data`. Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
+Для Render см. [инструкцию](docs/DEPLOY_RENDER.md). Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
 
 ## PWA и iPhone
 

@@ -11,7 +11,6 @@ import { validatePlayerName } from '../utils/nameFilter';
 import { localizeGuestCallsign } from '../utils/guestManager';
 import { localizeRank } from '../utils/matchRewards';
 import { useAuthSafe } from '../contexts/AuthContext';
-import { isSupabaseConfigured } from '../lib/supabase';
 import { AuthModal } from './auth';
 import { Modal } from './ui/Modal';
 import { Toast } from './Toast';

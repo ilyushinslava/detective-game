@@ -20,10 +20,6 @@ export function isManiacMode(mode?: GameModeType | string | null): boolean {
   return mode === GAME_MODES.MANIAC_VS_OPERATIVE;
 }
 
-export function isLineUpMode(mode?: GameModeType | string | null): boolean {
-  return mode === GAME_MODES.LINE_UP;
-}
-
 export function isActiveCharacter(char: Character): boolean {
   return char.isAlive && !char.isArrested && char.unmaskedSpyIndex === undefined;
 }

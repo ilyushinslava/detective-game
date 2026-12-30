@@ -75,8 +75,6 @@ export class PartyGateway extends PartyEvents {
           resolveRoomsByMorse,
           resolveRoomByPin,
           roomToMorseRegistry,
-          morseToRoomRegistry,
-          morseToRoomsRegistry,
           publicRoomsRegistry,
         } = await import("../../server/index");
         if (query.morse) {

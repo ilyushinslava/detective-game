@@ -306,9 +306,5 @@ class SafeStorageWrapper {
 
 export const safeLocalStorage = new SafeStorageWrapper("localStorage");
 export const safeSessionStorage = new SafeStorageWrapper("sessionStorage");
-export const safeStorage = {
-  local: safeLocalStorage,
-  session: safeSessionStorage,
-};
 
 export const storage = new StorageService();

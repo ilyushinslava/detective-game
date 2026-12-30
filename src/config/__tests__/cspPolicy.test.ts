@@ -29,7 +29,7 @@ describe("SEC-ENV-01: CSP policy", () => {
 
   it("содержит обязательные директивы", () => {
     expect(getDirective(policy, "default-src")).toBe("'self'");
-    expect(getDirective(policy, "script-src")).toBe("'self'");
+    expect(getDirective(policy, "script-src")).toBe("'self' https://telegram.org/js/telegram-web-app.js");
     expect(getDirective(policy, "img-src")).toContain("data:");
     expect(getDirective(policy, "img-src")).toContain("blob:");
     expect(getDirective(policy, "font-src")).toContain("data:");
@@ -91,7 +91,7 @@ describe("SEC-ENV-01: Vite CSP plugin", () => {
     const result = createCspPlugin().transformIndexHtml(html + "<script>other()</script>");
     const script = result.split('<script id="tv-diagnostics">')[1].split("</script>")[0];
     const hash = createHash("sha256").update(script.replace(/\r\n/g, "\n")).digest("base64");
-    expect(getDirective(result, "script-src")).toBe(`'self' 'sha256-${hash}'`);
+    expect(getDirective(result, "script-src")).toBe(`'self' 'sha256-${hash}' https://telegram.org/js/telegram-web-app.js`);
     expect(result.indexOf(CSP_META_HTTP_EQUIV)).toBeLessThan(result.indexOf("<script"));
   });
 

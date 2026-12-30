@@ -14,6 +14,7 @@ import { storage, safeLocalStorage } from "../utils/storage";
 import { getCurrentLanguage } from "../i18n/context";
 import { guestRegistry } from "../utils/guestManager";
 import { sanitizePlayerName, validatePlayerName } from "../utils/nameFilter";
+import { getTelegramCallsignHint } from "../utils/telegram";
 import { applyLocalMatchReward, buildDisplayProfile } from "./profileHelpers";
 import { migrateProfileStats } from "../utils/achievementEngine";
 import {
@@ -43,6 +44,10 @@ function getInitialCallsign(): string {
     const saved = safeLocalStorage.getItem("crime_city_callsign");
     if (saved && validatePlayerName(saved).isValid) {
       return saved;
+    }
+    const telegramHint = getTelegramCallsignHint();
+    if (telegramHint && validatePlayerName(telegramHint).isValid) {
+      return telegramHint;
     }
   }
   return guestRegistry.generateCallsign();

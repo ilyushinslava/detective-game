@@ -30,6 +30,12 @@ import { AppGlobalOverlays } from "./components/app/AppGlobalOverlays";
 import { BannerViewerProvider } from "./contexts/BannerViewerContext";
 import { useRulesModal } from "./hooks/useRulesModal";
 import { useHardwareBackButton } from "./hooks/useHardwareBackButton";
+import { closeTopModal } from "./components/ui/Modal";
+import {
+  bindTelegramBackButton,
+  initTelegramWebApp,
+  setTelegramClosingConfirmation,
+} from "./utils/telegram";
 import { characterImages } from "./constants/characterImages";
 import { safeLocalStorage, safeSessionStorage } from "./utils/storage";
 import { ScreenFallback } from "./components/ui/ScreenFallback";
@@ -70,6 +76,7 @@ const TV_LITE_TRANSITION = { duration: 0 } as const;
 export default function App() {
   useEffect(() => {
     window.dispatchEvent(new Event("game-mounted"));
+    initTelegramWebApp();
   }, []);
 
   const { t: { gameplay: g }, lang } = useTranslation();
@@ -554,135 +561,184 @@ export default function App() {
     menuBackHandlerRef.current = handler;
   }, []);
 
-  useHardwareBackButton({
-    closeOverlay: () => {
-      if (isTvDisconnected) {
-        if (!showSplash) handleEmergencyDisconnectCancel();
-        return true;
-      }
-      if (fullscreenImage) {
-        setFullscreenImage(null);
-        return true;
-      }
-      if (isRulesOpen) {
-        closeRules();
-        return true;
-      }
-      if (isPauseOpen) {
-        setIsPauseOpen(false);
-        return true;
-      }
-      if (isDevPanelOpen) {
-        setIsDevPanelOpen(false);
-        return true;
-      }
-      if (isAccuseModalOpen) {
-        setIsAccuseModalOpen(false);
-        return true;
-      }
-      if (isCandidatesSheetOpen) {
-        setIsCandidatesSheetOpen(false);
-        return true;
-      }
-      if (isQuestionCatalogOpen) {
-        setIsQuestionCatalogOpen(false);
-        return true;
-      }
-      if (isNotebookOpen) {
-        setIsNotebookOpen(false);
-        return true;
-      }
-      if (isLogOpen) {
-        setIsLogOpen(false);
-        return true;
-      }
-      if (isHandSheetOpen) {
-        setIsHandSheetOpen(false);
-        return true;
-      }
-      return false;
-    },
-    handleActiveMatchBack: () => {
-      if (tvPartyState === "TV_BOARD") {
-        if (gameState.winner !== null) {
-          soundManager.stopJingles?.();
-          partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
-          return true;
-        }
-        window.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "Escape",
-            code: "Escape",
-            keyCode: 27,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
-        return true;
-      }
+  const closeOverlayForBack = () => {
+    if (isTvDisconnected) {
+      if (!showSplash) handleEmergencyDisconnectCancel();
+      return true;
+    }
+    if (fullscreenImage) {
+      setFullscreenImage(null);
+      return true;
+    }
+    if (isRulesOpen) {
+      closeRules();
+      return true;
+    }
+    if (isPauseOpen) {
+      setIsPauseOpen(false);
+      return true;
+    }
+    if (isDevPanelOpen) {
+      setIsDevPanelOpen(false);
+      return true;
+    }
+    if (isAccuseModalOpen) {
+      setIsAccuseModalOpen(false);
+      return true;
+    }
+    if (isCandidatesSheetOpen) {
+      setIsCandidatesSheetOpen(false);
+      return true;
+    }
+    if (isQuestionCatalogOpen) {
+      setIsQuestionCatalogOpen(false);
+      return true;
+    }
+    if (isNotebookOpen) {
+      setIsNotebookOpen(false);
+      return true;
+    }
+    if (isLogOpen) {
+      setIsLogOpen(false);
+      return true;
+    }
+    if (isHandSheetOpen) {
+      setIsHandSheetOpen(false);
+      return true;
+    }
+    return false;
+  };
 
-      if (tvPartyState === "NONE" && !isLobbyOpen && !isIntroPhase && hasStartedEver) {
-        if (gameState.winner !== null) {
-          handleExitToMenu();
-          return true;
-        }
-        soundManager.play("tapMenu");
-        setIsPauseOpen(true);
+  const handleActiveMatchBack = () => {
+    if (tvPartyState === "TV_BOARD") {
+      if (gameState.winner !== null) {
+        soundManager.stopJingles?.();
+        partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
         return true;
       }
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      return true;
+    }
 
-      if (
-        tvPartyState === "CONTROLLER" &&
-        Boolean(tvRoomCode) &&
-        (controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED")
-      ) {
-        if (controllerRoomStatus === "FINISHED") {
-          handleLeaveControllerLobby();
-          return true;
-        }
-        window.dispatchEvent(
-          new KeyboardEvent("keydown", {
-            key: "Escape",
-            code: "Escape",
-            keyCode: 27,
-            bubbles: true,
-            cancelable: true,
-          })
-        );
+    if (tvPartyState === "NONE" && !isLobbyOpen && !isIntroPhase && hasStartedEver) {
+      if (gameState.winner !== null) {
+        handleExitToMenu();
         return true;
       }
+      soundManager.play("tapMenu");
+      setIsPauseOpen(true);
+      return true;
+    }
 
-      return false;
-    },
-    handleSubscreenBack: () => {
-      if (tvPartyState === "TV_LOBBY") {
-        handleExitTvParty();
-        return true;
-      }
-      if (tvPartyState === "CONTROLLER") {
-        if (!tvRoomCode) {
-          handleLeaveControllerLobby();
-          setTvPartyState("NONE");
-          setIsLobbyOpen(true);
-          return true;
-        }
+    if (
+      tvPartyState === "CONTROLLER" &&
+      Boolean(tvRoomCode) &&
+      (controllerRoomStatus === "PLAYING" || controllerRoomStatus === "FINISHED")
+    ) {
+      if (controllerRoomStatus === "FINISHED") {
         handleLeaveControllerLobby();
         return true;
       }
-      if (isLobbyOpen && !isTvLocked) {
-        if (menuBackHandlerRef.current?.()) {
-          return true;
-        }
-        if (activeTab !== "LOBBY") {
-          setActiveTab("LOBBY");
-          return true;
-        }
+      window.dispatchEvent(
+        new KeyboardEvent("keydown", {
+          key: "Escape",
+          code: "Escape",
+          keyCode: 27,
+          bubbles: true,
+          cancelable: true,
+        })
+      );
+      return true;
+    }
+
+    return false;
+  };
+
+  const handleSubscreenBack = () => {
+    if (tvPartyState === "TV_LOBBY") {
+      handleExitTvParty();
+      return true;
+    }
+    if (tvPartyState === "CONTROLLER") {
+      if (!tvRoomCode) {
+        handleLeaveControllerLobby();
+        setTvPartyState("NONE");
+        setIsLobbyOpen(true);
+        return true;
       }
-      return false;
-    },
+      handleLeaveControllerLobby();
+      return true;
+    }
+    if (isLobbyOpen && !isTvLocked) {
+      if (menuBackHandlerRef.current?.()) {
+        return true;
+      }
+      if (activeTab !== "LOBBY") {
+        setActiveTab("LOBBY");
+        return true;
+      }
+    }
+    return false;
+  };
+
+  useHardwareBackButton({
+    closeOverlay: closeOverlayForBack,
+    handleActiveMatchBack,
+    handleSubscreenBack,
     onExitHint: setToastMessage,
     exitHintMessage: g.pressBackAgainToExit,
   });
+
+  const isActiveMatchForTelegram =
+    (tvPartyState === "NONE" && !isLobbyOpen && !isIntroPhase && hasStartedEver && gameState.winner === null) ||
+    (tvPartyState === "CONTROLLER" && Boolean(tvRoomCode) && controllerRoomStatus === "PLAYING") ||
+    (tvPartyState === "TV_BOARD" && gameState.winner === null);
+
+  useEffect(() => {
+    setTelegramClosingConfirmation(isActiveMatchForTelegram);
+    return () => {
+      setTelegramClosingConfirmation(false);
+    };
+  }, [isActiveMatchForTelegram]);
+
+  const telegramBackHandlerRef = useRef<() => void>(() => {});
+  telegramBackHandlerRef.current = () => {
+    if (closeTopModal()) return;
+    if (closeOverlayForBack()) return;
+    if (handleActiveMatchBack()) return;
+    handleSubscreenBack();
+  };
+
+  const shouldShowTelegramBackButton = Boolean(
+    isTvDisconnected ||
+    fullscreenImage ||
+    isRulesOpen ||
+    isPauseOpen ||
+    isDevPanelOpen ||
+    isAccuseModalOpen ||
+    isCandidatesSheetOpen ||
+    isQuestionCatalogOpen ||
+    isNotebookOpen ||
+    isLogOpen ||
+    isHandSheetOpen ||
+    tvPartyState !== "NONE" ||
+    !isLobbyOpen ||
+    activeTab !== "LOBBY",
+  );
+
+  useEffect(() => {
+    return bindTelegramBackButton(shouldShowTelegramBackButton, () => {
+      telegramBackHandlerRef.current();
+    });
+  }, [shouldShowTelegramBackButton]);
 
   const tvScreenTransition = isTvDisplay ? TV_LITE_TRANSITION : TV_SCREEN_TRANSITION;
 

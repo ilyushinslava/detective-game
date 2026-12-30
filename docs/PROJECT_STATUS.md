@@ -5,11 +5,19 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+<<<<<<< HEAD
 ## Выравнивание prod URL и очистка (`chore/align-prod-url-and-cleanup`)
 
 От `main`. В `.env.production` адреса `VITE_LOCAL_API_URL`, `VITE_WS_GATEWAY` и первый элемент `VITE_WS_GATEWAYS` переведены с `https://detective-game.fly.dev` на актуальный Render-сервер `https://detective-game-server.onrender.com` (резервный Cloudflare Worker сохранён). Удалён неиспользуемый корневой `amvera.yml`, в `src/server/cors.ts` обновлён комментарий для `PUBLIC_CLIENT_ORIGIN` на Render/Standalone, а в `README.md` и `docs/ARCHITECTURE.md` сняты устаревшие пометки о временном Fly.io в `.env.production`.
 
 Проверены отсутствие мёртвых ссылок в рабочих конфигах и коде (`git grep`, остались только намеренный фильтр очистки очереди `amvera.tech` в `matchRecovery.ts`, поддержка хоста в `localProfileApi.ts` и профильные unit-тесты), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — `git push origin chore/align-prod-url-and-cleanup` и ревью/слияние ветки.
+=======
+## Поддержка Telegram Mini App (eat/telegram-mini-app)
+
+От `main`. Добавлен изолированный адаптер `src/utils/telegram.ts` с безопасной проверкой окружения `window.Telegram?.WebApp` (включая отсечение заглушки `platform: "unknown"` / пустого `initData` в обычном браузере и на ТВ — полный no-op вне TMA). При старте в TMA вызываются `ready()`, `expand()`, окрашиваются шапка и фон в `#07080B` (Neo-Noir); `enableClosingConfirmation()` включается только во время активного матча и снимается после выхода/завершения; кнопка «Назад» Telegram (`BackButton`) подключена в `src/App.tsx` без конфликта с `useHardwareBackButton`; добавлены хелперы `triggerTelegramHaptic()` и `getTelegramUser()` / `getTelegramCallsignHint()` (только как клиентская подсказка гостевого позывного в `src/hooks/useProfile.ts`, без изменения серверной авторизации `scrypt` и без доверия `initData` на сервере). В `index.html` подключён `https://telegram.org/js/telegram-web-app.js` с `defer`, в production CSP (`src/config/cspPolicy.ts`) разрешён точный URL этого скрипта, добавлена инструкция `docs/TELEGRAM_MINI_APP.md`.
+
+Прошли профильные Vitest (`telegram.test.ts` 9/9, `cspPolicy.test.ts` 14/14, `useProfile.test.ts` 11/11), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — опубликовать ветку, настроить бота в `@BotFather` по `docs/TELEGRAM_MINI_APP.md` и проверить запуск в Telegram.
+>>>>>>> feat/telegram-mini-app
 
 ## Процедурный нео-нуар фон главного меню (`feature/menu-procedural-ambient`)
 

@@ -5,6 +5,8 @@
 //      RESOLVE_DUEL_TIE_BREAK до обработки (состояние и рассылки не меняются);
 //   2) validateActionLogic возвращает код PROHIBITED_ACTION для этих действий.
 // Продовый код не изменяется — только тесты.
+import { askDuelQuestion, createInitialDuelState } from "../../utils/duelLogic";
+import { DUEL_QUESTIONS } from "../../constants/duelQuestions";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { createMockConn, createMockRoom, findMessage } from "./helpers/mockRoom";
 import GameRoomServer, {
@@ -220,4 +222,12 @@ describe("SEC-NET-04-T: блокировка дуэльных эксплойто
       expect(res.reason).toBe("PROHIBITED_ACTION");
     }
   });
+});
+
+it("allows each opponent to ask the same question once", () => {
+  const id = DUEL_QUESTIONS[0].id;
+  const first = askDuelQuestion(createInitialDuelState(), id);
+  const second = askDuelQuestion(first, id);
+  expect(second.history).toHaveLength(2);
+  expect(askDuelQuestion(second, id)).toBe(second);
 });

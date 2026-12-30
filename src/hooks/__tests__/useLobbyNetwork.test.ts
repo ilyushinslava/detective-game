@@ -4,7 +4,7 @@ import { renderHook, act } from "@testing-library/react";
 import { useLobbyNetwork } from "../useLobbyNetwork";
 import { partyService } from "../../utils/partyPeer";
 import type { UserProfile } from "../../types/profile";
-import { TIMINGS } from "../../constants/gameRules";
+import { spyGoal, TIMINGS } from "../../constants/gameRules";
 
 vi.mock("../../utils/audio", () => ({
   soundManager: {
@@ -33,6 +33,39 @@ const mockProfile: UserProfile = {
 };
 
 describe("useLobbyNetwork Hook", () => {
+  it("uses monotone trophy goals", () => {
+    expect([2,3,4,5,6,7,8,9].map(spyGoal)).toEqual([3,4,4,4,5,5,5,5]);
+  });
+
+  it("keeps unchanged rooms and pauses polling while joining once", async () => {
+    vi.useFakeTimers();
+    const fetch = vi.spyOn(partyService, "fetchPublicRooms").mockImplementation(async () => [
+      { roomCode: "abc", mode: "MANIAC_VS_OPERATIVE", hostName: "A", status: "WAITING", playersCount: 1, maxPlayers: 2 }
+    ]);
+    const connect = vi.spyOn(partyService, "connect").mockImplementation(() => {});
+    try {
+      const { result, unmount } = renderHook(() => useLobbyNetwork({ profile: mockProfile, screen: "HOME", onStartGame: vi.fn() }));
+      await act(async () => {});
+      const rooms = result.current.filteredRooms;
+      await act(async () => { await vi.advanceTimersByTimeAsync(TIMINGS.LOBBY_POLL_INTERVAL_MS); });
+      expect(result.current.filteredRooms).toBe(rooms);
+      act(() => {
+        result.current.handleJoinRoom("abc", undefined, "123");
+        result.current.handleConfirmCreateRoom();
+        void result.current.handleQuickPlay();
+      });
+      expect(connect).toHaveBeenCalledTimes(1);
+      expect(result.current).toMatchObject({ isHost: false, isPrivate: true });
+      await act(async () => { await vi.advanceTimersByTimeAsync(TIMINGS.LOBBY_POLL_INTERVAL_MS * 2); });
+      expect(fetch).toHaveBeenCalledTimes(2);
+      unmount();
+    } finally {
+      connect.mockRestore();
+      fetch.mockRestore();
+      vi.useRealTimers();
+    }
+  });
+
   beforeEach(() => {
     vi.clearAllMocks();
     sessionStorage.clear();

@@ -1,3 +1,4 @@
+import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import path from "node:path";
 import { BRAND } from "./src/config/brand";
@@ -70,6 +71,14 @@ export function scanPublicAudioFiles(publicAudioDir = path.resolve(process.cwd()
       .sort();
   } catch {
     return [];
+  }
+}
+
+function commitSha() {
+  try {
+    return execFileSync("git", ["rev-parse", "--short=7", "HEAD"], { encoding: "utf8", stdio: "pipe" }).trim();
+  } catch {
+    return process.env.GITHUB_SHA?.slice(0, 7) || "unknown";
   }
 }
 
@@ -208,6 +217,7 @@ export default defineConfig(({ mode }) => {
   ],
   base: basePath,
   define: {
+    __APP_COMMIT_SHA__: JSON.stringify(commitSha()),
     __BUILD_TIMESTAMP__: JSON.stringify(
       new Date().toLocaleString("ru-RU", { timeZone: "Europe/Moscow" })
     ),

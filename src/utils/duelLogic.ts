@@ -74,6 +74,7 @@ export function filterCandidates(
 
 export function askDuelQuestion(state: DuelState, questionId: string): DuelState {
   if (state.winner) return state;
+  if (state.history.some(entry => entry.askerRole === state.currentTurn && entry.questionId === questionId)) return state;
   const question = DUEL_QUESTIONS.find((q) => q.id === questionId);
   if (!question) return state;
 

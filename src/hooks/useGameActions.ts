@@ -127,7 +127,7 @@ const ONLINE_ACTION_DEBOUNCE_MS = 300;
 export function useGameActions({
   gameState,
   setGameState,
-  dispatchAction,
+  dispatchAction: sendAction,
   isHumanTurn,
   selectedId,
   setSelectedId,
@@ -145,7 +145,7 @@ export function useGameActions({
 }: UseGameActionsParams) {
   const { t: { gameplay: g } } = useTranslation();
   const lastKillSoundTimeRef = useRef(0);
-  const lastOnlineActionAtRef = useRef(0);
+  const lastOnlineActionAtRef = useRef(-Infinity);
   // MEM-RES-03: единый таймер сброса подсветки ошибочного выбора.
   // Храним id, чтобы очищать его при повторном отказе и при размонтировании.
   const errorCardTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -172,7 +172,11 @@ export function useGameActions({
   }, [setErrorCardId]);
 
   const tryAcquireOnlineActionLock = useCallback((): boolean => {
-    if (gameState.opponent !== "ONLINE") return true;
+    // CONTROLLER is a device type, independent of the match opponent.
+    const params = new URLSearchParams(typeof window === "undefined" ? "" : window.location.search);
+    const controller = (params.get("clientType") || params.get("role"))?.toUpperCase() === "CONTROLLER" ||
+      partyService.socket?.url?.includes("clientType=CONTROLLER");
+    if (gameState.opponent !== "ONLINE" && !controller) return true;
     const now = Date.now();
     if (now - lastOnlineActionAtRef.current < ONLINE_ACTION_DEBOUNCE_MS) {
       return false;
@@ -181,30 +185,34 @@ export function useGameActions({
     return true;
   }, [gameState.opponent]);
 
+  const dispatchAction = useCallback((action: GameAction) => {
+    if (!tryAcquireOnlineActionLock()) return false;
+    sendAction(action);
+    return true;
+  }, [sendAction, tryAcquireOnlineActionLock]);
+
   const handleSelectDuelQuestion = useCallback((questionId: string) => {
-    if (!tryAcquireOnlineActionLock()) return;
-    soundManager.play("radar");
-    triggerHaptic("light");
-    dispatchAction({
+    if (!dispatchAction({
       type: "DUEL_ASK_QUESTION",
       payload: { questionId },
       senderId: "local",
       timestamp: Date.now(),
-    });
-  }, [dispatchAction, tryAcquireOnlineActionLock]);
+    })) return;
+    soundManager.play("radar");
+    triggerHaptic("light");
+  }, [dispatchAction]);
 
   const handleConfirmDuelAccusation = useCallback(() => {
     if (!selectedId) return;
-    if (!tryAcquireOnlineActionLock()) return;
-    dispatchAction({
+    if (!dispatchAction({
       type: "DUEL_ACCUSE",
       payload: { targetId: selectedId },
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
     setIsAccuseModalOpen(false);
     setSelectedId(null);
-  }, [dispatchAction, selectedId, setSelectedId, setIsAccuseModalOpen, tryAcquireOnlineActionLock]);
+  }, [dispatchAction, selectedId, setSelectedId, setIsAccuseModalOpen]);
 
   const handleShift = useCallback((
     type: "ROW" | "COL",
@@ -217,7 +225,12 @@ export function useGameActions({
       triggerHaptic("error");
       return;
     }
-    if (!tryAcquireOnlineActionLock()) return;
+    if (!dispatchAction({
+      type: "SHIFT_BOARD",
+      payload: { shiftType: type, index, direction },
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     soundManager.play("slide");
     if (gameState.opponent === "ONLINE") {
       soundManager.suppressNextEcho?.("slide");
@@ -226,14 +239,8 @@ export function useGameActions({
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
     );
-    dispatchAction({
-      type: "SHIFT_BOARD",
-      payload: { shiftType: type, index, direction },
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
-  }, [dispatchAction, isHumanTurn, setSelectedId, setGameState, isFirstTurnKiller, gameState.winner, gameState.opponent, tryAcquireOnlineActionLock]);
+  }, [dispatchAction, isHumanTurn, setSelectedId, setGameState, isFirstTurnKiller, gameState.winner, gameState.opponent]);
 
   const canKill = Boolean(selectedId && !gameState.winner && isHumanTurn && gameState.currentTurn === "KILLER" &&
     selectedId !== gameState.killerSecretId && killerAdjacentIds.includes(selectedId) &&
@@ -242,6 +249,12 @@ export function useGameActions({
   const handleKill = useCallback(() => {
     if (!selectedId || !canKill)
       return;
+    if (!dispatchAction({
+      type: "KILL_CHARACTER",
+      payload: { targetId: selectedId },
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     if (gameState.opponent !== "ONLINE" && Date.now() - lastKillSoundTimeRef.current > 300) {
       soundManager.play("kill");
       lastKillSoundTimeRef.current = Date.now();
@@ -250,57 +263,51 @@ export function useGameActions({
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
     );
-    dispatchAction({
-      type: "KILL_CHARACTER",
-      payload: { targetId: selectedId },
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
   }, [dispatchAction, selectedId, setSelectedId, setGameState, canKill, gameState.opponent]);
 
   const handleRob = useCallback(() => {
     if (!selectedId || gameState.currentTurn !== "KILLER" || !isHumanTurn)
       return;
+    if (!dispatchAction({
+      type: "ROB_NEIGHBOR",
+      payload: { targetId: selectedId },
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     soundManager.play("steal");
     if (gameState.opponent === "ONLINE") {
       soundManager.suppressNextEcho?.("steal");
     }
     triggerHaptic("medium");
-    dispatchAction({
-      type: "ROB_NEIGHBOR",
-      payload: { targetId: selectedId },
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
   }, [dispatchAction, selectedId, isHumanTurn, setSelectedId, gameState.currentTurn, gameState.opponent]);
 
   const handleEscapeManiac = useCallback(() => {
     if (gameState.currentTurn !== "KILLER" || !isHumanTurn) return;
+    if (!dispatchAction({
+      type: "ESCAPE_MANIAC",
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     soundManager.play("disguise");
     triggerHaptic("medium");
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
     );
-    dispatchAction({
-      type: "ESCAPE_MANIAC",
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
   }, [dispatchAction, isHumanTurn, setSelectedId, setGameState, gameState.currentTurn]);
 
   const handleFastDisguise = useCallback((id: string) => {
     if (gameState.currentTurn !== "KILLER" || !isHumanTurn) return;
-    soundManager.play("disguise");
-    triggerHaptic("medium");
-    dispatchAction({
+    if (!dispatchAction({
       type: "FAST_DISGUISE",
       payload: { targetId: id },
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("disguise");
+    triggerHaptic("medium");
     setSelectedId(null);
   }, [dispatchAction, isHumanTurn, setSelectedId, gameState.currentTurn]);
 
@@ -312,6 +319,12 @@ export function useGameActions({
 
     const isOnline = gameState.opponent === "ONLINE";
     const isMiss = !isOnline && selectedId !== gameState.killerSecretId;
+    if (!dispatchAction({
+      type: "ACCUSE",
+      payload: { targetId: selectedId, isMiss, errorCardId: isMiss ? selectedId : null },
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     if (isOnline) {
       soundManager.play("arrest");
       triggerHaptic("medium");
@@ -327,50 +340,44 @@ export function useGameActions({
     setGameState((prev) =>
       prev.interrogationRadar ? { ...prev, interrogationRadar: null } : prev
     );
-    dispatchAction({
-      type: "ACCUSE",
-      payload: { targetId: selectedId, isMiss, errorCardId: isMiss ? selectedId : null },
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
   }, [dispatchAction, selectedId, isHumanTurn, setSelectedId, setGameState, flashErrorCard, gameState.currentTurn, gameState.board, gameState.opponent, gameState.killerSecretId]);
 
   const handleDisguise = useCallback(() => {
     if (gameState.currentTurn !== "KILLER" || isFirstTurnKiller || !isHumanTurn)
       return;
-    soundManager.play("disguise");
-    triggerHaptic("medium");
-    dispatchAction({
+    if (!dispatchAction({
       type: "DISGUISE",
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("disguise");
+    triggerHaptic("medium");
     setSelectedId(null);
   }, [dispatchAction, isHumanTurn, setSelectedId, isFirstTurnKiller, gameState.currentTurn]);
 
   const handleExonerateFromHand = useCallback((id: string) => {
     if (gameState.currentTurn !== "DETECTIVE" || !isHumanTurn) return;
-    soundManager.play("radar");
-    triggerHaptic("medium");
-    dispatchAction({
+    if (!dispatchAction({
       type: "EXONERATE",
       payload: { targetId: id },
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("radar");
+    triggerHaptic("medium");
     setSelectedId(null);
   }, [dispatchAction, isHumanTurn, setSelectedId, gameState.currentTurn]);
 
   const handleCleanup = useCallback(() => {
     if (!canCleanup(gameState) || !isCleanupAvailable || isFirstTurnKiller || !isHumanTurn) return;
-    soundManager.play("slide");
-    triggerHaptic("medium");
-    dispatchAction({
+    if (!dispatchAction({
       type: "CLEANUP",
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("slide");
+    triggerHaptic("medium");
     setSelectedId(null);
   }, [dispatchAction, isHumanTurn, setSelectedId, isFirstTurnKiller, isCleanupAvailable, gameState]);
 
@@ -382,14 +389,14 @@ export function useGameActions({
     }
     const targetOfficerId = selectedId;
 
-    soundManager.play("patrol");
-    triggerHaptic("medium");
-    dispatchAction({
+    if (!dispatchAction({
       type: "SWEAR_IN_OFFICER",
       payload: { targetId: targetOfficerId },
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("patrol");
+    triggerHaptic("medium");
     setSelectedId(null);
   }, [dispatchAction, selectedId, isHumanTurn, setSelectedId, gameState.currentTurn, gameState.uniformedOfficers]);
 
@@ -397,6 +404,12 @@ export function useGameActions({
     if (!selectedId || gameState.mode !== "SECRET_SERVICE" || !isHumanTurn)
       return;
 
+    if (!dispatchAction({
+      type: "CAPTURE_SPY",
+      payload: { targetId: selectedId },
+      senderId: "local",
+      timestamp: Date.now(),
+    })) return;
     if (gameState.opponent !== "ONLINE") {
       const hit = gameState.spies?.some((spy, index) =>
         index !== gameState.activeSpyIndex && spy.secretId === selectedId);
@@ -404,26 +417,20 @@ export function useGameActions({
       triggerHaptic(hit ? "medium" : "error");
       if (!hit) flashErrorCard(selectedId);
     }
-    dispatchAction({
-      type: "CAPTURE_SPY",
-      payload: { targetId: selectedId },
-      senderId: "local",
-      timestamp: Date.now(),
-    });
     setSelectedId(null);
   }, [dispatchAction, selectedId, isHumanTurn, setSelectedId, flashErrorCard, gameState.mode, gameState.opponent, gameState.spies, gameState.activeSpyIndex]);
 
   const handleInterrogateSpy = useCallback(() => {
     if (!selectedId || gameState.mode !== "SECRET_SERVICE" || !isHumanTurn)
       return;
-    soundManager.play("radar");
-    triggerHaptic("light");
-    dispatchAction({
+    if (!dispatchAction({
       type: "INTERROGATE",
       payload: { targetId: selectedId },
       senderId: "local",
       timestamp: Date.now(),
-    });
+    })) return;
+    soundManager.play("radar");
+    triggerHaptic("light");
     setSelectedId(null);
   }, [dispatchAction, selectedId, isHumanTurn, setSelectedId, gameState.mode]);
 

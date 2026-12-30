@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { activeGateway, resolveGatewayEndpoints, subscribeGateway } from "../../config/gatewaySession";
-import { sanitizeUrlForReport } from "../../utils/bugReport";
+import { partyService } from "../../utils/partyPeer";
+import { buildBugReportText, copyTextToClipboard, getRecentBugReportErrors, getRecentWsCloseEvents, sanitizeUrlForReport } from "../../utils/bugReport";
 
 export interface DebugOverlayProps {
   screen?: string;
@@ -39,7 +40,21 @@ function readGatewayText(): string {
   }
 }
 
+function readDiagnostics() {
+  const events = getRecentWsCloseEvents();
+  const code = events[events.length - 1]?.code ?? "—";
+  const socket = partyService.socket;
+  const status = socket ? ["connecting", "open", "closing", "closed"][socket.readyState] : "idle";
+  return `WS ${status} · close ${code} · errors ${getRecentBugReportErrors().length}`;
+}
+
 export const DebugOverlay: React.FC<DebugOverlayProps> = ({ screen, phase, roomId }) => {
+  const [diagnostics, setDiagnostics] = useState(readDiagnostics);
+  const [copyLabel, setCopyLabel] = useState("Copy");
+  const copyReport = async () => {
+    const ok = await copyTextToClipboard(buildBugReportText({ screen, phase, roomId }));
+    setCopyLabel(ok ? "Copied" : "Retry");
+  };
   const [collapsed, setCollapsed] = useState(false);
   const [fps, setFps] = useState<number>(0);
   const [isOnline, setIsOnline] = useState<boolean>(() =>
@@ -69,6 +84,7 @@ export const DebugOverlay: React.FC<DebugOverlayProps> = ({ screen, phase, roomI
       const elapsed = now - lastSampleRef.current;
 
       if (elapsed >= 500) {
+        setDiagnostics(readDiagnostics());
         const measuredFps = Math.round((frameCountRef.current * 1000) / elapsed);
         frameCountRef.current = 0;
         lastSampleRef.current = now;
@@ -143,6 +159,14 @@ export const DebugOverlay: React.FC<DebugOverlayProps> = ({ screen, phase, roomI
           <span className="font-bold text-zinc-100 tracking-wider">DEBUG</span>
           <button
             type="button"
+            onClick={copyReport}
+            aria-label="Copy"
+            className="pointer-events-auto rounded bg-white/10 px-2 py-1 text-zinc-100 hover:bg-white/20 focus-visible:ring-2 focus-visible:ring-blue-500/70"
+          >
+            {copyLabel}
+          </button>
+          <button
+            type="button"
             onClick={() => setCollapsed(true)}
             aria-label="Свернуть дебаг-панель"
             className="pointer-events-auto px-1.5 py-0.5 rounded bg-white/10 hover:bg-white/20 text-zinc-200 text-[11px] leading-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
@@ -152,6 +176,7 @@ export const DebugOverlay: React.FC<DebugOverlayProps> = ({ screen, phase, roomI
         </div>
 
         <div className="space-y-0.5">
+          <div className="text-zinc-200">{diagnostics}</div>
           <div className="flex items-center justify-between gap-2">
             <span className="text-zinc-400">FPS</span>
             <span className="tabular-nums text-zinc-100">{fps}</span>

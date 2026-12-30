@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { getAvailableActionDescriptors, useGameActions, type UseGameActionsParams } from "../useGameActions";
+import { partyService } from "../../utils/partyPeer";
 import { soundManager } from "../../utils/audio";
 import { canCleanup, createInitialState, getAdjacentCharacters } from "../../utils/gameLogic";
 
@@ -154,6 +155,13 @@ describe("useGameActions Hook", () => {
       expect(mockParams.dispatchAction).toHaveBeenCalledOnce();
       state.mode = "SECRET_SERVICE";
       act(() => result.current.handleCaptureSpy());
+      expect(mockParams.dispatchAction).toHaveBeenCalledOnce();
+      const clock = vi.spyOn(Date, "now").mockReturnValue(Date.now() + 300);
+      try {
+        act(() => result.current.handleCaptureSpy());
+      } finally {
+        clock.mockRestore();
+      }
       expect(mockParams.dispatchAction).toHaveBeenLastCalledWith(expect.objectContaining({
         type: "CAPTURE_SPY", payload: { targetId: id },
       }));
@@ -469,6 +477,30 @@ describe("useGameActions Hook", () => {
 
     afterEach(() => {
       vi.useRealTimers();
+    });
+
+    it.each(["ONLINE", "CONTROLLER"] as const)("locks different actions together for %s", device => {
+      const gameState = createInitialState("MANIAC_VS_OPERATIVE", device === "ONLINE" ? "ONLINE" : "PVP", "KILLER");
+      gameState.currentTurn = "KILLER";
+      const previous = partyService.socket;
+      if (device === "CONTROLLER") partyService.socket = { url: "ws://localhost/?clientType=CONTROLLER" } as WebSocket;
+      try {
+        const { result } = renderHook(() => useGameActions({ ...mockParams, gameState, selectedId: "c2" }));
+        act(() => {
+          result.current.handleRob();
+          result.current.handleEscapeManiac();
+          vi.advanceTimersByTime(299);
+          result.current.handleRob();
+        });
+        expect(mockParams.dispatchAction).toHaveBeenCalledTimes(1);
+        act(() => {
+          vi.advanceTimersByTime(1);
+          result.current.handleEscapeManiac();
+        });
+        expect(mockParams.dispatchAction).toHaveBeenCalledTimes(2);
+      } finally {
+        partyService.socket = previous;
+      }
     });
 
     it("блокирует повторные вызовы handleShift, handleSelectDuelQuestion и handleConfirmDuelAccusation в течение 300 мс в ONLINE", () => {

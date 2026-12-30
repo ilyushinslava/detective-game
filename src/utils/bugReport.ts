@@ -1,6 +1,8 @@
 import { GAME_CONFIG } from "../config/gameConfig";
 import { activeGateway, gatewayPings, resolveGatewayEndpoints } from "../config/gatewaySession";
 
+declare const __APP_COMMIT_SHA__: string;
+
 export const MAX_ERROR_BUFFER_SIZE = 10;
 export const MAX_WS_CLOSE_BUFFER_SIZE = 5;
 
@@ -8,6 +10,7 @@ export interface BugReportErrorEntry {
   timestamp: string;
   source: "console.error" | "onerror" | "unhandledrejection";
   message: string;
+  frames?: string[];
 }
 
 export interface BugReportWsCloseEntry {
@@ -130,7 +133,7 @@ function formatArg(arg: unknown): string {
   return String(arg);
 }
 
-function pushErrorEntry(source: BugReportErrorEntry["source"], rawMessage: string): void {
+function pushErrorEntry(source: BugReportErrorEntry["source"], rawMessage: string, error?: unknown): void {
   const message = sanitizeSecretText(rawMessage);
   if (!message) return;
 
@@ -140,6 +143,14 @@ function pushErrorEntry(source: BugReportErrorEntry["source"], rawMessage: strin
     message,
   };
 
+  if (error instanceof Error && typeof error.stack === "string") {
+    entry.frames = error.stack.split(/\r?\n/)
+      .filter(line => /^\s*at\s+|@(?:https?|file):/.test(line))
+      .slice(0, 3)
+      .map(line => sanitizeSecretText(line
+        .replace(/(https?:\/\/)[^/\s]+@/gi, "$1")
+        .replace(/[?#][^\s)]*?(?=:\d+:\d+\)?$|[\s)]|$)/g, "")));
+  }
   if (errorBuffer.length >= MAX_ERROR_BUFFER_SIZE) {
     errorBuffer.shift();
   }
@@ -155,7 +166,7 @@ export function initBugReportBuffer(): void {
     console.error = function (...args: unknown[]) {
       try {
         const joined = args.map(formatArg).join(" ");
-        pushErrorEntry("console.error", joined);
+        pushErrorEntry("console.error", joined, args.find(arg => arg instanceof Error));
       } catch {
         // Never break console.error
       }
@@ -175,7 +186,7 @@ export function initBugReportBuffer(): void {
         const locationSuffix = source
           ? ` (${sanitizeUrlForReport(String(source))}${lineno ? `:${lineno}` : ""}${colno ? `:${colno}` : ""})`
           : "";
-        pushErrorEntry("onerror", baseMsg + locationSuffix);
+        pushErrorEntry("onerror", baseMsg + locationSuffix, error);
       } catch {
         // Never throw from error handler
       }
@@ -189,7 +200,7 @@ export function initBugReportBuffer(): void {
     window.onunhandledrejection = function (event: PromiseRejectionEvent) {
       try {
         const reason = event && "reason" in event ? event.reason : "Unhandled promise rejection";
-        pushErrorEntry("unhandledrejection", formatArg(reason));
+        pushErrorEntry("unhandledrejection", formatArg(reason), reason);
       } catch {
         // Never throw from rejection handler
       }
@@ -307,6 +318,7 @@ export function buildBugReportText(extra?: BugReportExtra): string {
   const lines: string[] = [
     "=== Under Inquiry Bug Report ===",
     `Version: ${GAME_CONFIG.VERSION} (${mode})`,
+    `Commit: ${typeof __APP_COMMIT_SHA__ === "string" ? __APP_COMMIT_SHA__ : "unknown"}`,
     `Time: ${new Date().toISOString()}`,
     `URL: ${url}`,
     `Gateway: ${gateway}`,
@@ -336,6 +348,7 @@ export function buildBugReportText(extra?: BugReportExtra): string {
       const item = errorBuffer[i];
       const timePart = item.timestamp.length >= 19 ? item.timestamp.slice(11, 19) : item.timestamp;
       lines.push(`  [${timePart}] [${item.source}] ${item.message}`);
+      item.frames?.forEach(frame => lines.push(`    ${frame}`));
     }
   }
 

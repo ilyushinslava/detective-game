@@ -21,6 +21,14 @@ describe("useProfile Hook (Supabase & Offline-First)", () => {
     sessionStorage.clear();
   });
 
+  it("migrates partial saves and restores missing defaults", () => {
+    safeLocalStorage.setJSON("crime_city_owned_profile:guest", { winsManiac: 3, recentMatches: null });
+    const { result } = renderHook(() => useProfile());
+    expect(result.current.profile.mmr).toBe(1000);
+    expect(result.current.profile.recentMatches).toEqual([]);
+    expect(result.current.profile.detailedStats?.roles.KILLER.wins).toBe(3);
+  });
+
   it("сохраняет правки после сбоя, отсекает статистику и объединяет параллельные записи", async () => {
     expect(queueProfile("a", { agent_name: "Иван", cash: 500 } as never)).toBe(false);
     expect(queueProfile("a", { agent_name: "Иван" })).toBe(true);

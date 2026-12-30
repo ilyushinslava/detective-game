@@ -72,7 +72,8 @@ export const WIN_CONDITIONS = {
 export const GAME_RULES = WIN_CONDITIONS;
 
 export const TROPHIES_REQUIRED = WIN_CONDITIONS.THIEF_HUNT.TROPHIES_REQUIRED;
-export const spyGoal = (count = 2) => count === 3 ? 4 : WIN_CONDITIONS.SECRET_SERVICE.DEFAULT_TROPHIES_REQUIRED;
+export const spyGoal = (count = 2) =>
+  count >= 6 ? 5 : count >= 3 ? 4 : WIN_CONDITIONS.SECRET_SERVICE.DEFAULT_TROPHIES_REQUIRED;
 
 const MODE_RESTRICTED_ACTIONS: Readonly<Record<string, readonly GameModeType[]>> = {
   CAPTURE_SPY: ["SECRET_SERVICE"],

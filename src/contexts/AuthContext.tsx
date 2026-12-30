@@ -13,7 +13,7 @@ import {
   subscribeLocalArchiveStatus,
   type LocalArchiveStatus,
 } from "../lib/localProfileApi";
-import { storage, safeLocalStorage } from "../utils/storage";
+import { storage, safeLocalStorage, safeSessionStorage } from "../utils/storage";
 import { getCurrentLanguage } from "../i18n/context";
 import { ru } from "../i18n/ru";
 import { en } from "../i18n/en";
@@ -109,7 +109,7 @@ function localizeAuthError(
 export function removeLegacyRecoveryKeys(): void {
   try {
     for (const key of Object.keys(window.localStorage)) {
-      if (/^noir_recovery_key(?:_|$)/.test(key)) window.localStorage.removeItem(key);
+      if (/^noir_recovery_key(?:_|$)/.test(key)) safeLocalStorage.removeItem(key);
     }
   } catch {
     // Storage may be disabled.
@@ -119,10 +119,21 @@ export function removeLegacyRecoveryKeys(): void {
 async function clearWebStorage() {
   const url = import.meta.env.VITE_SUPABASE_URL;
   const authKey = isSupabaseConfigured && url ? "sb-" + new URL(url).hostname.split(".")[0] + "-auth-token" : null;
-  for (const key of Object.keys(window.localStorage)) {
+  const keys = new Set(["crime_city_auth_user", "noir_local_session_token", "noir_recovery_key"]);
+  if (authKey) {
+    keys.add(authKey);
+    keys.add(authKey + "-code-verifier");
+    keys.add(authKey + "-user");
+  }
+  try {
+    Object.keys(window.localStorage).forEach(key => keys.add(key));
+  } catch {
+    // Known credentials may still exist in the memory fallback.
+  }
+  for (const key of keys) {
     if (key === "controller_sfx_enabled" || /^(crime_city|noir|requiem|prime_suspect|tv|ws)_/.test(key) ||
         (authKey && (key === authKey || key.startsWith(authKey + "-")))) {
-      window.localStorage.removeItem(key);
+      safeLocalStorage.removeItem(key);
     }
   }
 }
@@ -149,7 +160,7 @@ async function clearAppCaches() {
 export async function clearLocalAppData(): Promise<boolean> {
   const results = await Promise.allSettled([
     clearWebStorage(),
-    Promise.resolve().then(() => window.sessionStorage.clear()),
+    Promise.resolve().then(() => safeSessionStorage.clear()),
     deleteDatabase("requiem_game_db"),
     deleteDatabase("crime_city_match_recovery"),
     clearAppCaches(),
@@ -199,19 +210,32 @@ function persistSyncedLocalProfile(ownerId: string | null, profile?: UserProfile
 
 const AuthContext = createContext<AuthContextType | undefined>(undefined);
 
+// initProfile writes an array of IDs, but the legacy API reads an object.
+function prepareOfflineAccountIds() {
+  const key = "noir_local_offline_accounts";
+  const records = safeLocalStorage.getJSON<unknown>(key, null);
+  if (!Array.isArray(records)) return;
+  const ids = records.filter(record => typeof record?.id === "string" && record.id)
+    .map(record => ({ id: record.id }));
+  safeLocalStorage.setJSON(key, { ...ids });
+}
+
+function readSavedUser(): User | null {
+  const savedUser = safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null);
+  return typeof savedUser?.id === "string" && savedUser.id.length > 0 ? savedUser : null;
+}
+
 export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
   const [session, setSession] = useState<Session | null>(() => {
     if (isSupabaseConfigured) return null;
-    const savedUser = safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null);
+    const savedUser = readSavedUser();
     const savedToken = getStoredLocalSessionToken();
     if (savedUser && savedToken) {
       return { access_token: savedToken, user: savedUser } as unknown as Session;
     }
     return null;
   });
-  const [user, setUser] = useState<User | null>(() =>
-    safeLocalStorage.getJSON<User | null>("crime_city_auth_user", null)
-  );
+  const [user, setUser] = useState<User | null>(readSavedUser);
   const [isLoading, setIsLoading] = useState(true);
   const [localArchiveStatus, setLocalArchiveStatus] = useState<LocalArchiveStatus>(() => getLocalArchiveStatus());
 
@@ -230,11 +254,24 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   useEffect(() => {
     let isMounted = true;
 
+    let revision = 0;
+    const onStorage = (event: StorageEvent) => {
+      if (event.newValue !== null || (event.key !== null && event.key !== "crime_city_auth_user" &&
+          event.key !== "noir_local_session_token")) return;
+      if (event.storageArea && event.storageArea !== window.localStorage) return;
+      revision++;
+      setSession(null);
+      setUser(null);
+      setIsLoading(false);
+    };
+
     async function initAuth() {
+      const current = ++revision;
       try {
         const { data, error } = isSupabaseConfigured
           ? await supabase.auth.getSession()
           : { data: { session: null }, error: null };
+        if (!isMounted || current !== revision) return;
         if (error) {
           console.warn("[Auth] Ошибка получения сессии:", error.message);
           return;
@@ -254,12 +291,13 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (!isSupabaseConfigured) {
           const savedCallsign = safeLocalStorage.getItem("crime_city_callsign") || undefined;
           const savedGuest = safeLocalStorage.getJSON<UserProfile | null>("crime_city_owned_profile:guest", null);
+          prepareOfflineAccountIds();
           const initRes = await localProfileApi.initProfile({
             playerId: savedGuest?.id,
             agentName: savedCallsign || savedGuest?.agentName || savedGuest?.nickname,
             avatarId: savedGuest?.avatarId || savedGuest?.avatar,
           });
-          if (initRes.reachable && initRes.data?.ok && initRes.data.user && isMounted) {
+          if (initRes.reachable && initRes.data?.ok && initRes.data.user && isMounted && current === revision) {
             const localUser = initRes.data.user as unknown as User;
             const token = initRes.data.sessionToken || getStoredLocalSessionToken();
             setUser(localUser);
@@ -278,7 +316,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
           const { data: anonData, error: anonError } = await supabase.auth.signInAnonymously();
           if (anonError) {
             console.warn("[Auth] Ошибка анонимной авторизации:", anonError.message);
-          } else if (anonData?.session && isMounted) {
+          } else if (anonData?.session && isMounted && current === revision) {
             setSession(anonData.session);
             setUser(anonData.session.user);
             safeLocalStorage.setJSON("crime_city_auth_user", anonData.session.user);
@@ -287,7 +325,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       } catch (err) {
         console.warn("[Auth] Ошибка инициализации аутентификации:", err);
       } finally {
-        if (isMounted) {
+        if (isMounted && current === revision) {
           setIsLoading(false);
         }
       }
@@ -313,9 +351,11 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const retry = () => {
       if (!isSupabaseConfigured) void initAuth();
     };
+    window.addEventListener("storage", onStorage);
     window.addEventListener("online", retry);
     return () => {
       isMounted = false;
+      window.removeEventListener("storage", onStorage);
       window.removeEventListener("online", retry);
       if (authListener) authListener.subscription.unsubscribe();
     };
@@ -564,6 +604,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         if (error) throw error;
         await supabase.auth.signOut();
       } else {
+        prepareOfflineAccountIds();
         const { reachable, data } = await localProfileApi.deleteAccount(user?.id);
         if (data?.ok !== true || (!reachable && !data.localOnly)) {
           return {

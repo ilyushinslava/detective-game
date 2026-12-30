@@ -99,6 +99,19 @@ const DEFAULT_LOCAL_PROFILE: UserProfile = migrateProfileStats({
   recentMatches: [],
 });
 
+function readProfile(key: string): UserProfile | null {
+  const parsed = storage.getSyncItem<Partial<UserProfile> | null>(key, null);
+  if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return null;
+  return migrateProfileStats({
+    ...DEFAULT_LOCAL_PROFILE,
+    ...parsed,
+    stats: { ...DEFAULT_LOCAL_PROFILE.stats, ...parsed.stats },
+    recentMatches: Array.isArray(parsed.recentMatches) ? parsed.recentMatches : [],
+    // Let migration reconstruct legacy counters instead of inheriting empty stats.
+    detailedStats: parsed.detailedStats?.modes && parsed.detailedStats.roles ? parsed.detailedStats : undefined,
+  });
+}
+
 export function useProfile() {
   let authContext: ReturnType<typeof useAuth> | null = null;
   try {
@@ -117,14 +130,14 @@ export function useProfile() {
   const [stored, setStored] = useState<{ key: string; profile: UserProfile }>();
   const profile = useMemo(() => stored?.key === profileKey
     ? stored.profile
-    : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE), [stored, profileKey]);
+    : readProfile(profileKey) ?? DEFAULT_LOCAL_PROFILE, [stored, profileKey]);
 
   const setProfile = useCallback((update: (previous: UserProfile) => UserProfile) => {
     setStored(previous => {
       if (currentKey.current !== profileKey) return previous;
       const base = previous?.key === profileKey
         ? previous.profile
-        : storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+        : readProfile(profileKey) ?? DEFAULT_LOCAL_PROFILE;
       return { key: profileKey, profile: update(base) };
     });
   }, [profileKey]);
@@ -183,7 +196,7 @@ export function useProfile() {
   const [cloud, setCloud] = useState<{ key: string; profile: UserProfile }>();
   const cloudProfile = useMemo(() => cloud?.key === cloudKey
     ? cloud.profile
-    : storage.getSyncItem<UserProfile | null>(cloudKey, null), [cloud, cloudKey]);
+    : readProfile(cloudKey), [cloud, cloudKey]);
   const cloudHistoryKey = profileKey + ":history";
   const [cloudHistory, setCloudHistory] = useState<{ key: string; entries: MatchHistoryEntry[] }>();
   const confirmedHistory = useMemo(() => cloudHistory?.key === cloudHistoryKey
@@ -350,7 +363,7 @@ export function useProfile() {
     const isCurrent = () => currentKey.current === profileKey && syncGeneration.current === generation;
 
     try {
-      const base = storage.getSyncItem(profileKey, DEFAULT_LOCAL_PROFILE);
+      const base = readProfile(profileKey) ?? DEFAULT_LOCAL_PROFILE;
       const targetPlayerId = owner ?? base.id;
       const initRes = await localProfileApi.initProfile({
         playerId: targetPlayerId,

@@ -2,6 +2,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import React from "react";
+import { safeLocalStorage, safeSessionStorage } from "../../utils/storage";
 import { partyService } from "../../utils/partyPeer";
 
 const mockSupabaseState = vi.hoisted(() => ({
@@ -56,6 +57,20 @@ describe("Локальная приватность", () => {
     sessionStorage.clear();
   });
 
+  it("clears fallback credentials when browser storage is disabled", async () => {
+    vi.stubGlobal("localStorage", undefined);
+    vi.stubGlobal("sessionStorage", undefined);
+    try {
+      safeLocalStorage.setItem("noir_local_session_token", "local_tok_test");
+      safeSessionStorage.setItem("mp_session", "secret");
+      await clearLocalAppData();
+      expect(getStoredLocalSessionToken()).toBeNull();
+      expect(safeSessionStorage.getItem("mp_session")).toBeNull();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   it("удаляет старые ключи без сброса сессии", () => {
     localStorage.setItem("noir_recovery_key", "secret");
     localStorage.setItem("noir_recovery_key_login", "secret");
@@ -105,6 +120,25 @@ describe("AuthContext - Классическая система Логин/Па�
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
     configureLocalProfileApi({ enabled: null, baseUrl: null, fetchImpl: null });
+  });
+
+  it("ignores invalid ids and resets a restored session on external logout", async () => {
+    configureLocalProfileApi({ enabled: false });
+    localStorage.setItem("noir_local_session_token", "local_tok_test");
+    localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: 123 }));
+    const invalid = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    expect(invalid.result.current.user).toBeNull();
+    expect(invalid.result.current.session).toBeNull();
+    invalid.unmount();
+    localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: "agent" }));
+    const { result, unmount } = renderHook(() => useAuth(), { wrapper: AuthProvider });
+    expect(result.current.session?.user.id).toBe("agent");
+    await act(async () => {
+      window.dispatchEvent(new StorageEvent("storage", { key: "crime_city_auth_user", newValue: null }));
+    });
+    expect(result.current.user).toBeNull();
+    expect(result.current.session).toBeNull();
+    unmount();
   });
 
   it.each(["clientType=TV_DISPLAY", "role=tv_display"])("пропускает профиль экрана %s", async query => {
@@ -186,6 +220,7 @@ describe("AuthContext - Классическая система Логин/Па�
   });
 
   it("удаляет автономный аккаунт без API и очищает старые секреты", async () => {
+    configureLocalProfileApi({ enabled: false });
     localStorage.setItem("crime_city_auth_user", JSON.stringify({ id: "local1", is_anonymous: false }));
     localStorage.setItem("noir_local_offline_accounts", JSON.stringify({
       agent: { id: "local1", password: "sha256:old", recoveryKey: "NOIR-OLD" },
@@ -195,7 +230,8 @@ describe("AuthContext - Классическая система Логин/Па�
     await act(async () => {});
     expect(localStorage.getItem("noir_local_offline_accounts")).toBe('[{"id":"local1"}]');
     await act(async () => {
-      expect((await result.current.deleteAccount()).success).toBe(true);
+      const response = await result.current.deleteAccount();
+      expect(response.success, response.error).toBe(true);
     });
     expect(result.current.user).toBeNull();
     for (const key of ["crime_city_auth_user", "noir_local_offline_accounts", "crime_city_owned_profile:local1"]) {

@@ -4,6 +4,8 @@ import { gameTimerService } from "../../hooks/useGameTimer";
 import { renderHook, act } from "@testing-library/react";
 import { useMultiplayer } from "../useMultiplayer";
 import { partyService } from "../partyPeer";
+import { triggerHaptic } from "../haptics";
+vi.mock("../haptics", () => ({ triggerHaptic: vi.fn() }));
 import { soundManager } from "../audio";
 import { createInitialState } from "../gameLogic";
 
@@ -239,6 +241,8 @@ describe("useMultiplayer Hook", () => {
         partyService.onAction?.({ type: "TURN_TIMEOUT" });
         partyService.onAction?.({ type: "TURN_TIMEOUT" });
       });
+      expect(triggerHaptic).toHaveBeenCalledWith("error");
+      expect(soundManager.play).toHaveBeenCalledWith("deny");
 
       expect(mockParams.setGameState).not.toHaveBeenCalled();
       expect(mockParams.dispatchAction).not.toHaveBeenCalled();
@@ -364,6 +368,7 @@ describe("useMultiplayer Hook", () => {
         partyService.onAction?.({ type: "TURN_TIMER_RESUMED", remainingMs: 30000 });
         partyService.onAction?.({ type: "ACTION_REJECTED", reason: "NOT_HOST" });
       });
+      expect(triggerHaptic).toHaveBeenCalledWith("error");
       act(() => {
         if (reason === "exit") result.current.handleExitToMenu();
         else partyService.onRoomStatus?.({ status: "EMPTY" });

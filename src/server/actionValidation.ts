@@ -120,6 +120,7 @@ function validateTargetExists(game: GameState, action: IncomingAction, targetId:
   if (
     action.type === "KILL_CHARACTER" ||
     action.type === "TARGET_KILL" ||
+    action.type === "INTERROGATE" ||
     action.type === "EXONERATE" ||
     action.type === "ACCUSE" ||
     action.type === "ARREST" ||
@@ -238,6 +239,22 @@ export function validateAction(
 
   if (action.type === "CLEANUP" && !canCleanup(game)) {
     return { valid: false, reason: "CLEANUP_UNAVAILABLE" };
+  }
+
+  if (action.type === "INTERROGATE" && (typeof action.payload?.targetId !== "string" || !action.payload.targetId)) {
+    return { valid: false, reason: "TARGET_NOT_FOUND" };
+  }
+  if (action.type === "SET_INSPECTOR_ROLE") {
+    const chosenId = action.payload?.chosenId;
+    return typeof chosenId === "string" && game.inspectorChoices?.includes(chosenId)
+      ? { valid: true }
+      : { valid: false, reason: "INVALID_INSPECTOR_CHOICE" };
+  }
+  if (action.type === "EXONERATE") {
+    const id = action.payload?.targetId;
+    if (typeof id !== "string" || !game.detectiveHand?.includes(id)) {
+      return { valid: false, reason: "TARGET_NOT_IN_HAND" };
+    }
   }
 
   const targetId = action.payload?.targetId || action.payload?.targetCardId;

@@ -35,6 +35,11 @@ jobs:
           npx tsc --noEmit -p tsconfig.app.json
           npm run check:worker
 
+      - name: Validate Worker bundle without credentials
+        env:
+          WRANGLER_SEND_METRICS: "false"
+        run: npx wrangler deploy --dry-run
+
       - name: Run Vitest Suite
         run: npx vitest run
 

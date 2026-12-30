@@ -34,6 +34,19 @@ describe("bugReport utility", () => {
     vi.restoreAllMocks();
   });
 
+  it("keeps only three sanitized frames and the build identifier", () => {
+    initBugReportBuffer();
+    const error = new Error("broken");
+    error.stack = "Error: broken\n at first (https://host/app.js?code=private:1:2)\n at local_tok_sensitive\n at third\n at fourth";
+    window.onerror?.("broken", "", 0, 0, error);
+    const report = buildBugReportText();
+    expect(report).toContain("Commit:");
+    expect(report).toContain("first");
+    expect(report).toContain("third");
+    expect(report).not.toMatch(/fourth|private|sensitive/);
+    expect(getRecentBugReportErrors()[0].frames).toHaveLength(3);
+  });
+
   it("ограничивает кольцевой буфер 10 записями и сохраняет последние ошибки", () => {
     const baseConsoleError = vi.spyOn(console, "error").mockImplementation(() => {});
     initBugReportBuffer();
@@ -190,10 +203,28 @@ describe("DebugOverlay", () => {
     expect(isDebugOverlayEnabled()).toBe(false);
   });
 
+  it("copies a sanitized report with the current screen", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    const original = Object.getOwnPropertyDescriptor(navigator, "clipboard");
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } });
+    try {
+      render(React.createElement(DebugOverlay, { screen: "LOBBY", roomId: "local_tok_hidden" }));
+      fireEvent.click(screen.getByRole("button", { name: "Copy" }));
+      await screen.findByText("Copied");
+      expect(writeText.mock.calls[0][0]).toContain("Screen: LOBBY");
+      expect(writeText.mock.calls[0][0]).not.toContain("local_tok_hidden");
+    } finally {
+      if (original) Object.defineProperty(navigator, "clipboard", original);
+      else Reflect.deleteProperty(navigator, "clipboard");
+    }
+  });
+
   it("рендерит статус и сворачивается/разворачивается по кнопке", () => {
     render(React.createElement(DebugOverlay, { screen: "LOBBY", phase: "IDLE", roomId: "77777" }));
 
     expect(screen.getByTestId("debug-overlay")).toBeDefined();
+    expect(screen.getByText(/WS .*close .*errors/)).toBeDefined();
+    expect(screen.getByRole("button", { name: "Copy" })).toBeDefined();
     expect(screen.getByText("LOBBY")).toBeDefined();
     expect(screen.getByText("77777")).toBeDefined();
 

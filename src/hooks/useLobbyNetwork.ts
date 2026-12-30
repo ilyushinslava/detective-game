@@ -1,7 +1,7 @@
 import { useTranslation } from "../i18n/context";
 import { localizeRank } from "../utils/matchRewards";
 import { activeGateway, subscribeGateway } from "../config/gatewaySession";
-import { useSyncExternalStore, useState, useEffect, useRef } from "react";
+import { useMemo, useSyncExternalStore, useState, useEffect, useRef } from "react";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
 import { gatewayErrorMessage, partyService, readRoomSession } from "../utils/partyPeer";
@@ -19,6 +19,16 @@ export interface PublicRoomInfo {
   playersCount: number;
   maxPlayers: number;
   bet?: number;
+}
+
+function sameRooms(previous: PublicRoomInfo[], next: PublicRoomInfo[]) {
+  return previous.length === next.length && previous.every((room, i) => {
+    const other = next[i];
+    return room.roomCode === other.roomCode && room.mode === other.mode &&
+      room.hostName === other.hostName && room.status === other.status &&
+      room.playersCount === other.playersCount && room.maxPlayers === other.maxPlayers &&
+      room.bet === other.bet;
+  });
 }
 
 export type RoomListStatus = "loading" | "ready" | "error";
@@ -82,7 +92,14 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
   const resumeStarted = useRef(false);
   const [createRoomIsPrivate, setCreateRoomIsPrivate] = useState(resume?.isPrivate ?? false);
   const [isCreating, setIsCreating] = useState(false);
-  const [isWaitingForOpponent, setIsWaitingForOpponent] = useState(Boolean(resume));
+  const isConnectingRef = useRef(Boolean(resume));
+  const [isWaitingForOpponent, setWaiting] = useState(Boolean(resume));
+  const [activeRoomIsHost, setActiveRoomIsHost] = useState(resume?.isHost ?? false);
+  const [activeRoomIsPrivate, setActiveRoomIsPrivate] = useState(resume?.isPrivate ?? false);
+  const setIsWaitingForOpponent = (waiting: boolean) => {
+    isConnectingRef.current = waiting;
+    setWaiting(waiting);
+  };
   const [partyRoomCode, setPartyRoomCode] = useState(resume?.roomCode ?? "");
   const [morseCode, setMorseCode] = useState<string | null>(null);
   const [activeRoomMode, setActiveRoomMode] = useState<GameModeType>(resume?.mode ?? "MANIAC_VS_OPERATIVE");
@@ -96,12 +113,12 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
 
   const clearNetworkError = () => setNetworkError(null);
   const gateway = useSyncExternalStore(subscribeGateway, activeGateway);
-  const shouldPollRooms = screen === "TABLES" || screen === "HOME";
+  const shouldPollRooms = !isWaitingForOpponent && (screen === "TABLES" || screen === "HOME");
 
   // Поллинг публичных комнат при нахождении на вкладке TABLES или HOME (для ПК-сайдбара)
   useEffect(() => {
     if (!shouldPollRooms) return;
-    setPublicRooms([]);
+    setPublicRooms(previous => previous.length ? [] : previous);
     if (import.meta.env.DEV && useMockRooms) {
       setPublicRooms(MOCK_NETWORK_ROOMS);
       setRoomListStatus("ready");
@@ -120,7 +137,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       try {
         const rooms = await partyService.fetchPublicRooms();
         if (isSubscribed) {
-          setPublicRooms(rooms);
+          setPublicRooms(previous => sameRooms(previous, rooms) ? previous : rooms);
           setRoomListStatus("ready");
         }
       } catch {
@@ -242,6 +259,9 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
 
     const cleanCode = String(code).trim();
     setPartyRoomCode(cleanCode);
+    setActiveRoomIsHost(isHost);
+    setActiveRoomIsPrivate(isPrivate);
+    setMorseCode(morseCode ?? null);
     setActiveRoomMode(mode);
     setActiveRoomBet(_bet);
     setIsCreating(false);
@@ -252,8 +272,16 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     partyService.connect(cleanCode, profile.nickname || defaultNickname, isHost, mode, undefined, undefined, isPrivate, morseCode, _bet);
   };
 
+  const beginConnection = () => {
+    if (isCreating || matchmakingCancel || isConnectingRef.current) return false;
+    isConnectingRef.current = true;
+    return true;
+  };
+
   const handleQuickPlay = async () => {
+    if (!beginConnection()) return;
     if (typeof navigator !== "undefined" && navigator.onLine === false) {
+      isConnectingRef.current = false;
       setIsCreating(false);
       soundManager.play("error");
       triggerHaptic("error");
@@ -264,6 +292,7 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     clearNetworkError();
     setIsCreating(true);
 
+    let finished = false;
     const cancelFn = partyService.startMatchmaking(
       {
         mode: "MANIAC_VS_OPERATIVE",
@@ -272,6 +301,11 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
         bet: DEFAULT_BET,
       },
       (event) => {
+        if (finished) return;
+        if (event.type === "MATCH_FOUND" || event.type === "ERROR" || event.type === "QUEUE_LEFT") {
+          finished = true;
+          isConnectingRef.current = false;
+        }
         if (event.type === "MATCH_FOUND") {
           setIsCreating(false);
           setMatchmakingCancel(null);
@@ -298,10 +332,15 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
       }
     );
 
-    setMatchmakingCancel(() => cancelFn);
+    if (!finished) setMatchmakingCancel(() => () => {
+      if (finished) return;
+      finished = true;
+      cancelFn();
+    });
   };
 
   const handleConfirmCreateRoom = () => {
+    if (!beginConnection()) return;
     triggerHaptic("medium");
     setIsCreating(true);
     setIsCreateRoomOpen(false);
@@ -311,13 +350,14 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
 
   const handleJoinRoom = (code: string, mode?: GameModeType, morseCode?: string) => {
     const cleanCode = String(code).trim();
-    if (!cleanCode) return;
+    if (!cleanCode || !beginConnection()) return;
     triggerHaptic("light");
     setIsCreating(true);
-    connectToPartyRoom(cleanCode, mode || "MANIAC_VS_OPERATIVE", false, 0, false, morseCode);
+    connectToPartyRoom(cleanCode, mode || "MANIAC_VS_OPERATIVE", false, 0, Boolean(morseCode), morseCode);
   };
 
   const cancelQuickPlay = () => {
+    isConnectingRef.current = false;
     if (matchmakingCancel) {
       matchmakingCancel();
       setMatchmakingCancel(null);
@@ -332,7 +372,10 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     setMorseCode(null);
   };
 
-  const filteredRooms = publicRooms.filter((r) => roomFilter === "ALL" || r.mode === roomFilter);
+  const filteredRooms = useMemo(
+    () => roomFilter === "ALL" ? publicRooms : publicRooms.filter(r => r.mode === roomFilter),
+    [publicRooms, roomFilter]
+  );
 
   return {
     publicRooms,
@@ -352,6 +395,10 @@ export function useLobbyNetwork({ profile, screen, onStartGame, allowRoomResume 
     setIsCreating,
     isWaitingForOpponent,
     setIsWaitingForOpponent,
+    activeRoomIsHost,
+    activeRoomIsPrivate,
+    isHost: activeRoomIsHost,
+    isPrivate: activeRoomIsPrivate,
     partyRoomCode,
     morseCode,
     handleQuickPlay,

@@ -22,6 +22,7 @@ function isValidSyncedGameState(candidate: unknown): candidate is GameState {
   return true;
 }
 import { createInitialState } from "./gameLogic";
+import { triggerHaptic } from "./haptics";
 import { soundManager } from "./audio";
 import {
   getMatchAnnulledMessage,
@@ -413,6 +414,7 @@ export function useMultiplayer({
         return;
       }
       if (action.type === "ACTION_REJECTED") {
+        triggerHaptic("error");
         const reason = typeof action.reason === "string" ? action.reason : undefined;
         if (rejectTimerRef.current !== null) {
           clearTimeout(rejectTimerRef.current);
@@ -461,6 +463,8 @@ export function useMultiplayer({
         return;
       }
       if (action.type === "TURN_TIMEOUT") {
+        triggerHaptic("error");
+        soundManager.play("deny");
         setToastMessage(g.timeSUpTurnPassedToOpponent);
         // Состояние после пропуска приходит отдельным серверным снимком.
         return;

@@ -45,6 +45,16 @@ function startPlayingRoom(mode: string) {
 let activeServers: GameRoomServer[] = [];
 
 describe("Полномочия игровых ролей", () => {
+  it("rejects interrogation of a dead agent", () => {
+    const { server } = startPlayingRoom("SECRET_SERVICE");
+    const game = server.state.gameState!;
+    const target = game.board[0][0];
+    target.isAlive = false;
+    const player = Object.values(server.state.players)[game.activeSpyIndex ?? 0];
+    expect(server.validateActionLogic({ type: "INTERROGATE", payload: { targetId: target.id } }, player))
+      .toEqual({ valid: false, reason: "TARGET_ALREADY_DEAD" });
+  });
+
   const actions = [
     ["MANIAC_VS_OPERATIVE", "KILL_CHARACTER", "KILLER"],
     ["MANIAC_VS_OPERATIVE", "TARGET_KILL", "KILLER"],
@@ -75,7 +85,18 @@ describe("Полномочия игровых ролей", () => {
       });
       server.state.gameState!.board[0][0].isAlive = false;
     }
-    expect(server.validateActionLogic({ type }, host)).toEqual({ valid: true });
+    const game = server.state.gameState!;
+    const id = game.board[0][0].id;
+    let payload;
+    if (type === "EXONERATE" || type === "SET_INSPECTOR_ROLE") {
+      game.detectiveHand = [id];
+      game.inspectorChoices = [id];
+      payload = type === "EXONERATE" ? { targetId: id } : { chosenId: id };
+      expect(server.validateActionLogic({ type }, host).valid).toBe(false);
+      const other = game.board[0][1].id;
+      expect(server.validateActionLogic({ type, payload: { targetId: other, chosenId: other } }, host).valid).toBe(false);
+    }
+    expect(server.validateActionLogic({ type, payload }, host)).toEqual({ valid: true });
     server.state.gameState!.currentTurn = guest.role;
     expect(server.validateActionLogic({ type }, guest)).toEqual({
       valid: false, reason: "INVALID_ACTION_FOR_ROLE",
@@ -93,7 +114,8 @@ describe("Полномочия игровых ролей", () => {
     }
     players.forEach((active, index) => {
       server.state.gameState!.activeSpyIndex = index;
-      expect(server.validateActionLogic({ type }, active)).toEqual({ valid: true });
+      const payload = type === "INTERROGATE" ? { targetId: server.state.gameState!.spies![index].secretId } : undefined;
+      expect(server.validateActionLogic({ type, payload }, active)).toEqual({ valid: true });
       expect(server.validateActionLogic({ type }, players[1 - index])).toEqual({
         valid: false, reason: "NOT_YOUR_TURN",
       });

@@ -2,7 +2,7 @@ import { getCharacterName } from "../i18n/characterNames";
 import { useTranslation } from "../i18n/context";
 import { isActiveCharacter } from "../constants/gameMeta";
 import { useMemo } from "react";
-import type { Character, GameState, Role, OpponentType } from "../types/game";
+import type { GameState } from "../types/game";
 import { SPY_COLORS } from "../types/game";
 import { CHARACTERS_DATA, canCleanup, getAdjacentCharacters, getPoliceReachableNeighborIds } from "../utils/gameLogic";
 import { partyService } from "../utils/partyPeer";

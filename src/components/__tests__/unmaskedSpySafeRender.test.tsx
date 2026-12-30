@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
-import React from "react";
 import { CharacterStamps } from "../character/CharacterStamps";
 import { CharacterCard } from "../CharacterCard";
 import { GameStatusBar } from "../game/GameStatusBar";

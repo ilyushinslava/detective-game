@@ -50,6 +50,7 @@ coverage/
 playwright-report/
 playwright-report-acceptance/
 test-results/
+/test-results-*-ci/
 screenshots/
 tmp-*/
 .match-data/

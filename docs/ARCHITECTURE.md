@@ -38,7 +38,7 @@
                    │ WebSocket Protocol (JSON)
                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│         СЕРВЕРНЫЙ СЛОЙ (Amvera / Cloudflare Workers / Standalone)        │
+│         СЕРВЕРНЫЙ СЛОЙ (Fly.io / Cloudflare Workers / Standalone)        │
 ├────────────────────────────────────────────────────────────────────────┤
 │ GameRoomServer (src/server/index.ts):                                  │
 │ - Управление комнатами и реестр лобби (/rooms, /lobby)                 │
@@ -112,8 +112,8 @@
    npm run dev:worker
    # эквивалент: npm run party:dev
    ```
-2. **Облачный и автономный сервер (Amvera / Cloudflare Workers):**
-   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP, использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. Основной шлюз развёрнут на Amvera (`detective-ilyushinslava.mia0.amvera.tech`), резервный — на Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`).
+2. **Облачный и автономный сервер (Fly.io / Cloudflare Workers):**
+   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP, использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. В .env.production основным шлюзом указан Fly.io (`detective-game.fly.dev`), резервный — на Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`).
 
 ### Жизненный цикл комнаты (`ServerRoomState`):
 - `EMPTY` — комната создана, ожидает хоста.

@@ -1,7 +1,6 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
 import { render, screen, act, cleanup } from '@testing-library/react';
-import React from 'react';
 import { SuspenseOverlay } from '../SuspenseOverlay';
 import { useSuspenseClimax } from '../../../hooks/useSuspenseClimax';
 import { createInitialState } from '../../../utils/gameLogic';

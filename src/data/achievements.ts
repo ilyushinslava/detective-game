@@ -242,7 +242,3 @@ export function getLocalizedAchievement(
     ? { title: ach.titleEn, description: ach.descriptionEn }
     : { title: ach.title, description: ach.description };
 }
-
-export const ACHIEVEMENTS_MAP = new Map<string, Achievement>(
-  ACHIEVEMENTS.map((a) => [a.id, a])
-);

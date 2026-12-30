@@ -255,6 +255,3 @@ export const createTutorialGameState = (module: TutorialModule): GameState => {
     evidenceDeck: ["c20", "c8", "c21"],
   });
 };
-
-export const getInitialBoard = (module: TutorialModule): Character[][] =>
-  createTutorialGameState(module).board;

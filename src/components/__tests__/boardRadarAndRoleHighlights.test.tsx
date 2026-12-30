@@ -1,5 +1,4 @@
 // @vitest-environment jsdom
-import React from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, cleanup } from "@testing-library/react";
 import { GameBoard } from "../GameBoard";
@@ -115,7 +114,7 @@ describe("Защита от регрессий: Радар, подсветка �
     expect(newCoords.r).toBe(initialCoords.r);
     expect(newCoords.c).toBe(expectedC);
 
-    const { rerender } = render(
+    render(
       <GameBoard
         mode="MANIAC_VS_OPERATIVE"
         board={shiftedBoard}

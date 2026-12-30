@@ -399,6 +399,21 @@ describe("SQLite Profile Store (server-profile-store.mjs)", () => {
     });
   });
 
+  it.each([[10, 1, 0], [11, 0, 25], [5, 2, 25]])(
+    "учитывает порог выхода при %i с и %i ходах", (durationSeconds, turnCount, delta) => {
+      const owner = store.initOrLoadProfile({ playerId: "exit_test", agentName: "Агент Первый" });
+      const [result] = store.recordFinalizedServerMatch({
+        matchId: "33333333-3333-4333-8333-333333333338", mode: "MANIAC_VS_OPERATIVE",
+        finishedAt: new Date().toISOString(), reason: "PLAYER_LEFT_EXPLICIT", durationSeconds, turnCount,
+        winnerRole: "DETECTIVE", seats: [
+          { seatNo: 0, profileId: owner.profile.id, role: "DETECTIVE", outcome: "win" },
+          { seatNo: 1, role: "KILLER", outcome: "loss" },
+        ],
+      });
+      expect(result.mmrDelta).toBe(delta);
+      if (!delta) expect(result.profile.cash).toBe(owner.profile.cash);
+    });
+
   it("автоматически обновляет профили всех участников завершённого ТВ/онлайн-матча (recordFinalizedServerMatch)", () => {
     const p1 = store.initOrLoadProfile({ playerId: "tv_phone_1", agentName: "Агент Первый" });
     const p2 = store.initOrLoadProfile({ playerId: "tv_phone_2", agentName: "Агент Второй" });

@@ -9,6 +9,19 @@ import type { MatchIdentity, MatchResult, MatchResultStore } from "./matchResult
 import { getRoomConnections, type RoomContext } from "./roomBroadcast";
 import type { PlayerInfo } from "./index";
 
+export function logFailure(event: string, meta: {
+  error?: unknown; roomId?: string; matchId?: string; actionType?: string;
+}) {
+  const error = meta.error instanceof Error ? meta.error : undefined;
+  const code = error && "code" in error ? error.code : undefined;
+  const safe = (value: unknown) => typeof value === "string" && /^[A-Za-z0-9_-]{1,64}$/.test(value)
+    && !/^local_tok_/i.test(value) ? value : undefined;
+  console.error(JSON.stringify({
+    event, ts: new Date().toISOString(), errName: safe(error?.name), errCode: safe(code),
+    roomId: safe(meta.roomId)?.replace(/^.+(?=.{2}$)/, "***"), matchId: safe(meta.matchId), actionType: safe(meta.actionType),
+  }));
+}
+
 // Общий таймер на процесс. После записи в журнал доставкой занимается хранилище.
 const pendingResults = new Map<string, { store: MatchResultStore; result: MatchResult; attempt: number; due: number }>();
 const retryDelays = [30_000, 60_000, 120_000, 240_000];
@@ -37,7 +50,7 @@ async function drainResults(): Promise<void> {
             job.due = Date.now() + delay;
             continue;
           }
-          console.error(JSON.stringify({ event: "RESULT_RETRIES_EXHAUSTED" }));
+          logFailure("RESULT_RETRIES_EXHAUSTED", { error, matchId: id });
         }
       }
       pendingResults.delete(id);
@@ -51,7 +64,7 @@ async function drainResults(): Promise<void> {
 function deferResult(store: MatchResultStore, result: MatchResult): void {
   if (pendingResults.has(result.matchId)) return;
   if (pendingResults.size >= maxPendingResults) {
-    console.error(JSON.stringify({ event: "RESULT_QUEUE_FULL" }));
+    logFailure("RESULT_QUEUE_FULL", { matchId: result.matchId });
     return;
   }
   pendingResults.set(result.matchId, { store, result, attempt: 0, due: Date.now() + retryDelays[0] });
@@ -186,6 +199,7 @@ export function finishMatch(
     finishedAt: finishedAt.toISOString(),
     durationSeconds: Math.max(0, Math.floor((finishedAt.getTime() - (ctx.matchStartedAt ?? finishedAt.getTime())) / 1000)),
     reason,
+    ...(reason === "PLAYER_LEFT_EXPLICIT" && { turnCount: nextState?.turnCount ?? 0 }),
     winnerRole,
     // Только адаптер с подтверждёнными списаниями может указать ненулевой банк в квитанции.
     matchPot: 0,
@@ -219,7 +233,7 @@ export function finishMatch(
   let failures = 0;
   const retry = (error: unknown) => {
     if (ctx.disposed) return;
-    console.error(JSON.stringify({ event: "RESULT_WRITE_FAILED", attempt: failures + 1 }));
+    logFailure("RESULT_WRITE_FAILED", { error, roomId: ctx.getRoomCode(), matchId: ctx.matchId, actionType: reason });
     const delay = ctx.resultRetryDelays[failures++];
     if (delay !== undefined) {
       ctx.commitTimer = setTimeout(commit, delay);
@@ -445,8 +459,10 @@ export function handlePlayerLeftExplicit(
   }
 
   ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
-  ctx.state.status = "WAITING";
-  restoreWaitingListing(ctx);
+  if (ctx.state.status !== "FINISHED") {
+    ctx.state.status = "WAITING";
+    restoreWaitingListing(ctx);
+  }
   ctx.broadcastStatus();
 }
 
@@ -583,6 +599,10 @@ export function handleChangeSettings(
   const distributionChanged = distribution !== undefined && distribution !== ctx.state.roleDistribution;
   const modeChanged = action.payload?.mode && action.payload.mode !== ctx.state.mode;
   if (modeChanged) {
+    if (Object.keys(ctx.state.players).length > ctx.getMaxPlayersForMode(action.payload.mode)) {
+      sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "TOO_MANY_PLAYERS" }));
+      return;
+    }
     ctx.state.mode = action.payload.mode;
     const listing = publicRoomsRegistry.get(ctx.getRoomCode());
     if (listing) {

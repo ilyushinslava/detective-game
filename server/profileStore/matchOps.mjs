@@ -1,5 +1,9 @@
 const KNOWN_ROLES = new Set(['DETECTIVE', 'KILLER', 'SPY', 'THIEF']);
 
+function eligibleForRewards(reason, durationSeconds, turnCount) {
+  return reason !== 'PLAYER_LEFT_EXPLICIT' || durationSeconds >= 11 || turnCount >= 2;
+}
+
 export function createMatchOps({
   stmts, transaction, resolveAuthenticatedRow, rowToUserProfile, applyMatchToProfileRow, rewards,
 }) {
@@ -210,7 +214,9 @@ export function createMatchOps({
           }
         }
 
-        const applied = applyMatchToProfileRow(targetRow, params);
+        const applied = applyMatchToProfileRow(targetRow,
+          eligibleForRewards(params.finishReason, params.durationSeconds, params.turnCount)
+            ? params : { ...params, competitive: false });
         return { ...applied, status: applied.status || 200 };
       });
     },
@@ -222,7 +228,8 @@ export function createMatchOps({
 
       return transaction(() => {
         const { matchId } = matchResult;
-        const pot = getReservedPot(matchResult);
+        const eligible = eligibleForRewards(matchResult.reason, matchResult.durationSeconds, matchResult.turnCount);
+        const pot = eligible ? getReservedPot(matchResult) : 0;
         // При ничьей, отмене или неполном банке возвращаем только реальные списания.
         if (!pot && !stmts.findLedgerTx.get(`pot_${matchId}`)) {
           for (const seat of matchResult.seats) {
@@ -241,7 +248,7 @@ export function createMatchOps({
           .map((s) => s.profileId)
           .filter(Boolean);
         const uniqueProfiles = new Set(boundProfileIds);
-        const isSelfPlay = boundProfileIds.length >= 2 && uniqueProfiles.size === 1;
+        const isSelfPlay = uniqueProfiles.size < boundProfileIds.length;
 
         const outcomes = [];
         for (const seat of matchResult.seats) {
@@ -265,7 +272,7 @@ export function createMatchOps({
             isFlawless: Boolean(seat.isFlawless),
             shiftsCount: seat.shiftsCount,
             resultSource: 'server',
-            competitive: !isSelfPlay,
+            competitive: eligible && !isSelfPlay,
           }, pot);
           if (!applied.ok) throw new Error(applied.error);
           outcomes.push({ seatNo: seat.seatNo, profileId: seat.profileId, ...applied });

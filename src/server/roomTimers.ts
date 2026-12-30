@@ -44,9 +44,15 @@ export function startTurnTimer(
   ctx.turnTimerState.totalDurationMs = durationMs;
   ctx.turnTimerState.remainingMs = Math.min(durationMs, duelRemainingMs(ctx));
   ctx.turnTimerState.startedAt = Date.now();
+  const wasPaused = ctx.turnTimerState.isPaused;
+  const ownerOffline = Object.values(ctx.state.players).some(p => p.isDisconnected && ctx.ownsTurn(p.clientId));
+  if (wasPaused && !ownerOffline && ctx.turnTimerState.remainingMs > 0) {
+    ctx.resumeTurnTimer();
+    return;
+  }
   ctx.turnTimerState.isPaused = false;
   scheduleTurnTimeout(ctx, ctx.turnTimerState.remainingMs);
-  if (Object.values(ctx.state.players).some((p) => p.isDisconnected && ctx.ownsTurn(p.clientId))) {
+  if (ownerOffline) {
     ctx.pauseTurnTimer();
   }
 }
@@ -238,8 +244,10 @@ export function handleIndividualGraceTimeout(ctx: RoomContext, clientId: string)
       return;
     } else {
       ctx.broadcastRaw(JSON.stringify({ type: "OPPONENT_LEFT" }));
-      ctx.state.status = "WAITING";
-      restoreWaitingListing(ctx);
+      if (ctx.state.status !== "FINISHED") {
+        ctx.state.status = "WAITING";
+        restoreWaitingListing(ctx);
+      }
     }
     ctx.broadcastStatus();
   }

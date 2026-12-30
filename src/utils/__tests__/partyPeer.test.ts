@@ -1119,6 +1119,11 @@ describe("PartyService Network Client", () => {
 
         const ensureSpy = vi.spyOn(partyService, "ensureConnection");
         listeners.online?.forEach((fn) => fn());
+        const ws2 = MockWebSocket.instances[MockWebSocket.instances.length - 1];
+        expect(ws2).not.toBe(ws1);
+        expect((partyService as any).reconnectAttempts).toBe(1);
+        ws2.simulateOpen();
+        ws2.simulateMessage({ type: "ROOM_STATUS", status: "WAITING", roomCode: "OFF01" });
         expect((partyService as any).reconnectAttempts).toBe(0);
         expect(ensureSpy).toHaveBeenCalledTimes(1);
 

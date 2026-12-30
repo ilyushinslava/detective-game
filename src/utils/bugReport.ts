@@ -76,7 +76,7 @@ export function sanitizeSecretText(input: string): string {
 
   // Key=value or "key":"value" secret pairs
   out = out.replace(
-    /(\b(?:authToken|auth_token|access_token|refresh_token|id_token|recoveryKey|recovery_key|password|passwd|secret|apiKey|api_key|token)\b\s*["']?\s*[:=]\s*["']?)([^\s"',;}\])&]+)/gi,
+    /(\b(?:authToken|auth_token|hostToken|host_token|sessionToken|x-match-recovery-key|recovery-key|access_token|refresh_token|id_token|recoveryKey|recovery_key|password|passwd|secret|apiKey|api_key|token)\b\s*["']?\s*[:=]\s*["']?)([^\s"',;}\])&]+)/gi,
     "$1[REDACTED]"
   );
 

@@ -71,14 +71,21 @@ describe("Server security & reconnect audit fixes", () => {
     server.close();
   });
 
-  it("ignores spoofed X-Forwarded-For unless TRUST_PROXY=1 and prefers cf-connecting-ip", () => {
+  it("trusts forwarded and Cloudflare headers only with their respective flags", () => {
     const reqWithCf = new Request("http://localhost/parties/main/main", {
       headers: {
         "x-forwarded-for": "1.2.3.4",
         "cf-connecting-ip": "9.8.7.6",
       },
     });
-    expect(getClientIpFromRequest(reqWithCf)).toBe("9.8.7.6");
+    vi.stubEnv("TRUST_CLOUDFLARE", "0");
+    try {
+      expect(getClientIpFromRequest(reqWithCf)).toBe("anonymous");
+      vi.stubEnv("TRUST_CLOUDFLARE", "1");
+      expect(getClientIpFromRequest(reqWithCf)).toBe("9.8.7.6");
+    } finally {
+      vi.unstubAllEnvs();
+    }
 
     const reqSpoofed = new Request("http://localhost/parties/main/main", {
       headers: { "x-forwarded-for": "1.2.3.4, 5.6.7.8" },
@@ -161,6 +168,11 @@ describe("Server security & reconnect audit fixes", () => {
     expect(server.state.status).toBe("FINISHED");
     expect(server.state.gameState?.winner).toBe(hostRole);
     expect(server.state.gameState?.gameEndReason).toBe("PLAYER_LEFT_EXPLICIT");
+    const newcomer = createMockConn("new");
+    server.onConnect(newcomer, {
+      request: new Request("http://localhost/party/sec-explicit-leave?clientId=new"),
+    });
+    expect(newcomer.sent).toContainEqual({ type: "ERROR", message: "ROOM_IN_PROGRESS" });
     expect(host.sent.some((m) => m.type === "STATE_UPDATE" && m.state?.winner === hostRole)).toBe(true);
     server.close();
   });

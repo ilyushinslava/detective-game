@@ -3,7 +3,7 @@ import GameRoomServer, { EMPTY_ROOM_MS } from "./index";
 import { createPartykitSupabaseAdapters } from "./partykitSupabase";
 import LobbyServer, { listNetworkRooms } from "./lobby";
 import MatchmakerServer from "./matchmaker";
-import { buildCorsHeaders, isOriginAllowed, resolveAllowedOrigins } from "./cors";
+import { buildCorsHeaders, buildPreflightResponse, isOriginAllowed, resolveAllowedOrigins } from "./cors";
 
 type Env = {
   Main: DurableObjectNamespace<Main>;
@@ -139,6 +139,9 @@ export default {
   async fetch(request: Request, env: Env) {
     const url = new URL(request.url);
     const path = url.pathname;
+    if (path === "/health" && request.method === "OPTIONS") {
+      return buildPreflightResponse(request, resolveAllowedOrigins(env))!;
+    }
     if (path === "/health" && (request.method === "GET" || request.method === "HEAD")) {
       let ok = false;
       try {

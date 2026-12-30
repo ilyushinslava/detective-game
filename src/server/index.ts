@@ -26,6 +26,7 @@ import {
   beginMatch as beginMatchImpl,
   claimMatch as claimMatchImpl,
   finishMatch as finishMatchImpl,
+  logFailure,
   handleChangeSettings,
   handleInitRoom,
   handlePlayerLeftExplicit,
@@ -190,8 +191,8 @@ export interface ServerRoomState {
 const defer = (fn: () => void) => {
   try {
     fn();
-  } catch {
-    console.error("[GameRoomServer] Deferred task failed");
+  } catch (error) {
+    logFailure("DEFERRED_TASK_FAILED", { error });
   }
 };
 
@@ -382,7 +383,7 @@ export default class GameRoomServer implements RoomContext {
     finishMatchImpl(this, nextState, reason, publish, abandoned);
   }
 
-  async onRequest(req: Request): Promise<Response> {
+  async onRequest(req: Request, nodeClientIp?: string): Promise<Response> {
     // SEC-ENV-02: cross-origin разрешён только доверенным origins (ALLOWED_ORIGINS).
     const allowedOrigins = resolveAllowedOrigins(
       ((this as any).env ?? this.room?.env ?? null) as Record<string, unknown> | null
@@ -393,7 +394,7 @@ export default class GameRoomServer implements RoomContext {
     const corsHeaders = buildCorsHeaders(req.headers.get("origin"), allowedOrigins);
     const url = new URL(req.url);
     if (url.pathname === "/parties/main/match-result" || url.pathname === "/parties/main/match-result/claim") {
-      const clientIp = getClientIpFromRequest(req);
+      const clientIp = getClientIpFromRequest(req, nodeClientIp);
       if (!this.matchRecoveryRateLimiter.allow(clientIp)) {
         return new Response(JSON.stringify({ ok: false, error: "RATE_LIMITED" }), {
           status: 429,
@@ -568,7 +569,7 @@ export default class GameRoomServer implements RoomContext {
       const clientType = (url.searchParams.get("clientType") as ClientDeviceType) || "PLAYER";
       // Настройка стола задаёт цену места. Выплата рассчитывается отдельно по журналу списаний.
       const rawBet = Number(url.searchParams.get("bet"));
-      const incomingBet = Number.isSafeInteger(rawBet) && rawBet > 0 && rawBet <= 10_000 ? rawBet : DEFAULT_BET;
+      const incomingBet = Number.isSafeInteger(rawBet) && rawBet > 0 && rawBet <= Math.floor(10_000 / this.getMaxPlayersForMode(mode)) ? rawBet : DEFAULT_BET;
       const roomCode = this.getRoomCode();
 
       let incomingAuthToken = url.searchParams.get("authToken");
@@ -698,13 +699,13 @@ export default class GameRoomServer implements RoomContext {
         return;
       }
 
-      if (this.state.status === "PLAYING") {
+      if (this.state.status === "PLAYING" || this.state.status === "FINISHED") {
         try {
           conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_IN_PROGRESS" }));
           conn.close();
         } catch (_err) {}
         console.warn(
-          `[GameRoomServer] Connection rejected during PLAYING: no active player session for room ${roomCode}.`
+          `[GameRoomServer] Connection rejected during ${this.state.status}: no active player session for room ${roomCode}.`
         );
         return;
       }
@@ -841,8 +842,8 @@ export default class GameRoomServer implements RoomContext {
           this.broadcastState();
         });
       }
-    } catch {
-      console.error("[GameRoomServer] onConnect failed safely");
+    } catch (error) {
+      logFailure("CONNECT_FAILED", { error, roomId: this.getRoomCode(), matchId: this.matchId });
       conn.close(1011, "CONNECT_FAILED");
     }
   }
@@ -871,7 +872,7 @@ export default class GameRoomServer implements RoomContext {
 
     if (!this.isTvParty && this.state.status === "WAITING") {
       const players = Object.values(this.state.players);
-      if (players.length === 2 && players.every((p) => p === existingPlayer || !p.isDisconnected)) {
+      if (players.length >= 2 && players.every((p) => p === existingPlayer || !p.isDisconnected)) {
         this.state.status = "READY_TO_START";
       }
       if (existingPlayer.isHost && !publicRoomsRegistry.has(roomCode)) {
@@ -1120,6 +1121,7 @@ export default class GameRoomServer implements RoomContext {
   onMessage(message: string, sender: any): void {
     if (this.disposed) return;
     if (sender?.id && !this.wsRateLimiter.allow(sender.id)) return;
+    let actionType: string | undefined;
     try {
       if (typeof message !== "string" || message.length > 512 * 1024) return;
       let action = safeJsonParse(message);
@@ -1142,6 +1144,7 @@ export default class GameRoomServer implements RoomContext {
         }
       }
       if (typeof action.type !== "string" || !/^[A-Z0-9_]{3,50}$/.test(action.type)) return;
+      actionType = action.type;
       if (sender?.id && this.heartbeats.has(sender.id)) {
         touchHeartbeat(this, sender);
       }
@@ -1281,6 +1284,17 @@ export default class GameRoomServer implements RoomContext {
 
       if (!this.state.gameState || this.state.status !== "PLAYING") return;
 
+      if (action.type === "CLEAR_DISGUISE_NOTIFICATION") {
+        const notification = this.state.gameState.disguisedNotification;
+        if (!notification || player?.role !== (notification.targetRole ?? "KILLER")) {
+          sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: "NOT_YOUR_TURN" }));
+          return;
+        }
+        this.state.gameState = gameReducer(this.state.gameState, action);
+        this.broadcastState();
+        return;
+      }
+
       const target = action.payload?.targetId || action.payload?.targetCardId;
       const missingTarget = ["CAPTURE_SPY", "INTERROGATE", "DUEL_ACCUSE"].includes(action.type) &&
         (typeof target !== "string" || !target);
@@ -1293,15 +1307,6 @@ export default class GameRoomServer implements RoomContext {
           sender.send(JSON.stringify({ type: "ACTION_REJECTED", reason: validation.reason }));
         } catch (_err) {}
         if (!isTvSender) notifyTvDisplaysOfRejectionImpl(this);
-        return;
-      }
-
-      if (action.type === "CLEAR_DISGUISE_NOTIFICATION") {
-        const nextState = gameReducer(this.state.gameState, action);
-        if (nextState !== this.state.gameState) {
-          this.state.gameState = nextState;
-          this.broadcastState();
-        }
         return;
       }
 
@@ -1333,8 +1338,8 @@ export default class GameRoomServer implements RoomContext {
         } catch (_err) {}
         if (!isTvSender) notifyTvDisplaysOfRejectionImpl(this);
       }
-    } catch {
-      console.error("Failed to handle message in GameRoomServer");
+    } catch (error) {
+      logFailure("MESSAGE_FAILED", { error, roomId: this.getRoomCode(), matchId: this.matchId, actionType });
     }
   }
 

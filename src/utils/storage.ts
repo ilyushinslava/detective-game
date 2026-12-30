@@ -299,7 +299,10 @@ class SafeStorageWrapper {
     const raw = this.getItem(key);
     if (raw === null) return fallback;
     try {
-      return JSON.parse(raw) as T;
+      const value = JSON.parse(raw);
+      if (value === null || (fallback != null &&
+          (typeof value !== typeof fallback || Array.isArray(value) !== Array.isArray(fallback)))) return fallback;
+      return value as T;
     } catch {
       return fallback;
     }

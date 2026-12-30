@@ -387,6 +387,8 @@ export class PartyService extends PartySession {
     if (!this.roomCode || this.isExplicitDisconnect || this.isSessionSuperseded) return;
     this.stopConnectTimer?.();
     this.stopHeartbeat();
+    this.connectionGeneration++;
+    this.closeSocket();
     if (this.reconnectTimeout) {
       clearTimeout(this.reconnectTimeout);
       this.reconnectTimeout = null;

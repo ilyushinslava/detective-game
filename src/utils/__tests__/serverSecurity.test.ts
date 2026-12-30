@@ -583,7 +583,7 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       expect(rejected?.reason).toBe("PASS_AND_PLAY_FORBIDDEN");
     });
 
-    it("проверяет CLEAR_DISGUISE_NOTIFICATION через validateAction и валидирует LINE_PREVIEW/PREVIEW_SHIFT", () => {
+    it("проверяет адресата CLEAR_DISGUISE_NOTIFICATION и валидирует LINE_PREVIEW/PREVIEW_SHIFT", () => {
       const hostConn = createMockConn("conn_host_val");
       connections.push(hostConn);
       server.onConnect(hostConn, {
@@ -600,7 +600,17 @@ describe("GameRoomServer Security (SEC-01 & SEC-02)", () => {
       const wrongConn = server.state.players["host_val"].role === currentTurn ? guestConn : hostConn;
       const activeConn = wrongConn === guestConn ? hostConn : guestConn;
 
-      // Игрок не в свой ход не может сбросить уведомление о маскировке
+      // Уведомление адресовано только игроку, даже если его ход уже закончился.
+      const recipient = wrongConn === hostConn ? "host_val" : "guest_val";
+      server.state.gameState!.disguisedNotification = {
+        roleName: "Агент", newSecretId: "secret", targetRole: server.state.players[recipient].role,
+      };
+      server.onMessage(JSON.stringify({ type: "CLEAR_DISGUISE_NOTIFICATION" }), activeConn);
+      expect(server.state.gameState!.disguisedNotification).toBeTruthy();
+      server.onMessage(JSON.stringify({ type: "CLEAR_DISGUISE_NOTIFICATION" }), wrongConn);
+      expect(server.state.gameState!.disguisedNotification).toBeNull();
+
+      // Повторный сброс без уведомления отклоняется.
       wrongConn.sent.length = 0;
       server.onMessage(JSON.stringify({ type: "CLEAR_DISGUISE_NOTIFICATION" }), wrongConn);
       const rejectDisguise = wrongConn.sent

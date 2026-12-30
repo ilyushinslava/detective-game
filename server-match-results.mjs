@@ -171,14 +171,14 @@ function createMatchResultStore(db) {
     });
     freeze.run(JSON.stringify(payload), Date.now(), result.matchId);
   }
-  function recoverSeat(matchId, seatNo, key) {
+  function recoverSeat(matchId, seatNo, key, includeFormat = false) {
     const row = select.get(matchId);
     if (!row) return null;
     const { seats, startedAt, format, ...result } = JSON.parse(row.result);
     const seat = seats.find((entry) => entry.seatNo === seatNo);
     if (!seat || !timingSafeEqual(Buffer.from(seat.keyHash), Buffer.from(hash(key)))) return null;
     const { keyHash, ...publicSeat } = seat;
-    return { ...result, seatCount: seats.length, seat: publicSeat };
+    return { ...result, ...(includeFormat && { format }), seatCount: seats.length, seat: publicSeat };
   }
   return {
     removeProfile(profileId) {
@@ -226,8 +226,8 @@ function createMatchResultStore(db) {
         }
       });
     },
-    recover(matchId, seatNo, key) {
-      const result = recoverSeat(matchId, seatNo, key);
+    recover(matchId, seatNo, key, { includeFormat = false } = {}) {
+      const result = recoverSeat(matchId, seatNo, key, includeFormat);
       if (!result) return null;
       const owner = selectOwner.get(matchId, seatNo);
       if (owner) result.seat.profileId = owner.profile_id;

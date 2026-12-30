@@ -12,8 +12,10 @@ type Seat = {
   guest: boolean;
   result?: RecoveredMatch;
   claimPending?: boolean;
+  savedAt?: number;
 };
 
+const RECOVERY_TTL_MS = 7 * 24 * 60 * 60 * 1000;
 const change = new EventTarget();
 let database: Promise<IDBDatabase> | undefined;
 let channel: BroadcastChannel | undefined;
@@ -69,7 +71,7 @@ async function writeSeat(seat: Seat) {
       const previous: Seat | undefined = read.result;
       if (previous?.key !== undefined && previous.key !== seat.key) return;
       if (!previous || !previous.result || (seat.result && !previous.result.seat.profileId)) {
-        store.put({ ...previous, ...seat, guest: previous?.guest ?? seat.guest }, seatId(seat));
+        store.put({ ...previous, ...seat, savedAt: previous?.savedAt ?? Date.now(), guest: previous?.guest ?? seat.guest }, seatId(seat));
       }
     };
     transaction.oncomplete = () => resolve();
@@ -95,12 +97,20 @@ async function readSeats(cleanPending = false): Promise<Seat[]> {
     if (cleanPending) request.onsuccess = () => {
       // Не удаляем историю и места временно неактивного резервного шлюза.
       for (const seat of request.result as Seat[]) {
-        if (seatOrigin(seat.endpoint)) continue;
+        if (seatOrigin(seat.endpoint)) {
+          if (seat.savedAt == null) {
+            store.put({ ...seat, savedAt: Date.now() }, seatId(seat));
+            continue;
+          }
+          if (Date.now() - seat.savedAt < RECOVERY_TTL_MS) continue;
+        }
         if (!seat.result) store.delete(seatId(seat));
         else if (seat.claimPending) store.put({ ...seat, claimPending: false }, seatId(seat));
       }
     };
-    tx.oncomplete = () => resolve(request.result);
+    tx.oncomplete = () => resolve(cleanPending ? request.result.filter((seat: Seat) =>
+      seatOrigin(seat.endpoint) && (seat.savedAt == null || Date.now() - seat.savedAt < RECOVERY_TTL_MS)
+    ) : request.result);
     tx.onabort = () => reject(tx.error);
   }));
 }
@@ -158,6 +168,9 @@ async function recover(seat: Seat) {
       redirect: "error",
       signal,
     });
+    if (seat.claimPending && [404, 409, 410].includes(response.status)) {
+      await writeSeat({ ...seat, claimPending: false });
+    }
     if (!response.ok || response.status === 204) return null;
     return await response.json() as RecoveredMatch;
   });
@@ -184,6 +197,7 @@ function tryRecover(seat: Seat) {
 }
 
 export async function rememberMatchSeat(seat: Seat) {
+  if (typeof indexedDB === "undefined") return;
   await writeSeat(seat);
   const existing = (await readSeats()).find(entry => seatId(entry) === seatId(seat));
   if (existing && !existing.result) await tryRecover(existing);
@@ -225,6 +239,7 @@ export async function listRecoveredSeatsForLocalSync(
 }
 
 export async function claimGuestMatch(matchId: string, seatNo: number, token: string) {
+  if (typeof indexedDB === "undefined") return false;
   const seat = (await readSeats()).find(entry => entry.matchId === matchId && entry.seatNo === seatNo);
   if (!seat?.guest || !seat.result || seat.result.seat.outcome === "annulled") return false;
   if (!resultUrl(seat, true)) return false;
@@ -240,7 +255,10 @@ export async function claimGuestMatch(matchId: string, seatNo: number, token: st
     redirect: "error",
     signal,
   }));
-  if (!response.ok) return false;
+  if (!response.ok) {
+    if ([404, 409, 410].includes(response.status)) await writeSeat({ ...seat, claimPending: false });
+    return false;
+  }
   return recover(pending);
 }
 

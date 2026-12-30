@@ -35,6 +35,8 @@ it("очищает очередь Amvera, сохраняет историю и �
     [endpoint + ":0", { ...seat, endpoint, matchId: endpoint }] as const));
   const history = { ...seat, endpoint: old, matchId: "done", result: { seat: {} }, claimPending: true };
   rows.set("done:0", history);
+  const expired = { ...seat, endpoint: fly, matchId: "expired", savedAt: Date.now() - 7 * 86400000 };
+  rows.set("expired:0", expired);
   const db = {
     transaction() {
       const request = { result: [...rows.values()], onsuccess: null as (() => void) | null };
@@ -70,6 +72,7 @@ it("очищает очередь Amvera, сохраняет историю и �
       expect(url.searchParams.get("poll")).toBe("1");
       fetchMock.mockClear();
     }
+    expect(rows.has("expired:0")).toBe(false);
     expect(rows.has(old + ":0")).toBe(false);
     expect(rows.has("broken:0")).toBe(false);
     expect(rows.get("done:0")).toEqual({ ...history, claimPending: false });

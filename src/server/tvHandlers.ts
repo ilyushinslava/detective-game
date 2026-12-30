@@ -245,7 +245,11 @@ export function handleTvControlAction(
       return true;
     }
     const roleAction = action.payload?.roleAction || "SAME";
-    if (playerIds.length === 2 && roleAction === "SWAP") {
+    if (playerIds.length === 2 && roleAction === "RANDOM") {
+      const firstIsKiller = Math.random() < 0.5;
+      ctx.state.players[playerIds[0]].role = firstIsKiller ? "KILLER" : "DETECTIVE";
+      ctx.state.players[playerIds[1]].role = firstIsKiller ? "DETECTIVE" : "KILLER";
+    } else if (playerIds.length === 2 && roleAction === "SWAP") {
       const prevRole0 = ctx.state.players[playerIds[0]].role;
       ctx.state.players[playerIds[0]].role = prevRole0 === "KILLER" ? "DETECTIVE" : "KILLER";
       ctx.state.players[playerIds[1]].role = prevRole0 === "KILLER" ? "KILLER" : "DETECTIVE";

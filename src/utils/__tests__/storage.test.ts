@@ -3,6 +3,13 @@ import { describe, it, expect, beforeEach, vi } from "vitest";
 import { safeLocalStorage, storage } from "../storage";
 
 describe("StorageService (IndexedDB + LocalStorage Hybrid)", () => {
+  it("возвращает запасное значение для null и несовместимых типов JSON", () => {
+    for (const raw of ["null", "false", "{}", "42"]) {
+      safeLocalStorage.setItem("items", raw);
+      expect(safeLocalStorage.getJSON("items", ["fallback"])).toEqual(["fallback"]);
+    }
+  });
+
   beforeEach(() => {
     window.localStorage.clear();
     vi.restoreAllMocks();

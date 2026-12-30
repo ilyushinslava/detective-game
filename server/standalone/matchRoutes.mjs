@@ -47,15 +47,15 @@ export function createRooms({
     let pending;
     try {
       pending = matchResults.pendingProfileIds();
-    } catch {
-      logFailure('PROFILE_QUEUE_UNAVAILABLE');
+    } catch (error) {
+      logFailure('PROFILE_QUEUE_UNAVAILABLE', { error });
       return;
     }
     for (const id of pending) {
       try {
         syncProfiles(id);
-      } catch {
-        logFailure('PROFILE_SYNC_PENDING');
+      } catch (error) {
+        logFailure('PROFILE_SYNC_PENDING', { error, matchId: id });
       }
     }
   }
@@ -94,8 +94,8 @@ export function createRooms({
       try {
         entry.server.dispose();
         rooms.delete(roomId);
-      } catch {
-        logFailure('ROOM_CLEANUP_FAILED');
+      } catch (error) {
+        logFailure('ROOM_CLEANUP_FAILED', { error, roomId });
         scheduleRoomCleanup(roomId, entry);
       }
     }, EMPTY_ROOM_CLEANUP_DELAY_MS);
@@ -107,7 +107,8 @@ export function createRooms({
       if (server.matchId !== matchId || server.state.status !== 'PLAYING' || server.hasPendingResult) continue;
       const seats = [...server.seats.values()];
       const amount = server.state.gameState?.matchBet;
-      if (!Number.isSafeInteger(amount) || amount <= 0 || amount * seats.length > 10_000 ||
+      if (!Number.isSafeInteger(amount) || amount <= 0 || amount > Math.floor(10_000 / server.getMaxPlayersForMode(server.state.mode)) ||
+          amount * seats.length > 10_000 ||
           seats.length < 2 || seats.some(s => !s.profileId) ||
           new Set(seats.map(s => s.profileId)).size !== seats.length) return null;
       const seat = seats.find(s => s.seatNo === seatNo && s.key === key);
@@ -176,7 +177,7 @@ export async function handleMatchResult(req, res, {
       sendJson(res, 403, { ok: false, error: 'Некорректная серверная квитанция матча', storageMode }, corsHeaders);
       return;
     }
-    const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey);
+    const recovered = matchResults.recover(body.matchId, body.seatNo, recoveryKey, { includeFormat: true });
     if (!recovered || recovered.matchId !== body.matchId || recovered.seat?.seatNo !== body.seatNo) {
       sendJson(res, 404, { ok: false, error: 'Результат серверного матча не найден', storageMode }, corsHeaders);
       return;
@@ -208,8 +209,9 @@ export async function handleMatchResult(req, res, {
       matchPot: recovered.matchPot || 0,
       isFlawless: Boolean(recovered.seat.isFlawless),
       shiftsCount: recovered.seat.shiftsCount,
-      isOnline: !body.isTvParty,
-      isTvParty: Boolean(body.isTvParty),
+      isOnline: Boolean(recovered.format),
+      isTvParty: !recovered.format,
+      turnCount: recovered.turnCount,
       resultSource: 'server',
       competitive: true,
     });
@@ -252,7 +254,7 @@ export async function handleMatchRecovery(req, res, recoveryUrl, getOrCreateRoom
   const response = await getOrCreateRoom('main').server.onRequest(new Request(recoveryUrl, {
     method: req.method,
     headers: req.headers,
-  }));
+  }), getNodeClientIp(req));
   await sendHandlerResponse(res, response);
 }
 

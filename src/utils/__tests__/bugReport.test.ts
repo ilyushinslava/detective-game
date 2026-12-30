@@ -18,6 +18,9 @@ import {
 import { DebugOverlay, isDebugOverlayEnabled } from "../../components/ui/DebugOverlay";
 
 describe("bugReport utility", () => {
+  it.each(["hostToken", "host_token", "sessionToken", "X-Match-Recovery-Key", "recovery-key"])(
+    "redacts %s", key => expect(sanitizeSecretText(key + ": privateValue")).not.toContain("privateValue")
+  );
   beforeEach(() => {
     resetBugReportBufferForTests();
     document.documentElement.classList.remove("tv-lite");

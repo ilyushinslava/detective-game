@@ -82,9 +82,12 @@ export class SlidingWindowRateLimiter {
 }
 
 /** Извлекает идентификатор клиента (IP) из HTTP-запроса для rate-limit. */
-export function getClientIpFromRequest(req: Request): string {
+export function getClientIpFromRequest(req: Request, nodeClientIp?: string): string {
   const cfIp = req.headers.get("cf-connecting-ip")?.trim();
-  if (cfIp) return cfIp;
+  const trustCloudflare = typeof navigator !== "undefined" && navigator.userAgent === "Cloudflare-Workers" ||
+    typeof process !== "undefined" && process.env?.TRUST_CLOUDFLARE === "1";
+  if (trustCloudflare && cfIp) return cfIp;
+  if (nodeClientIp) return nodeClientIp;
 
   const trustProxy =
     typeof process !== "undefined" && process.env?.TRUST_PROXY === "1";

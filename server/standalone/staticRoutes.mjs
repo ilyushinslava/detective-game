@@ -291,6 +291,11 @@ export function sendHealth(req, res, server, PORT, { isCloudSupabaseEnabled, mat
     res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: false, status: 'unavailable' }));
     return;
   }
+  if (process.env.NODE_ENV === 'production') {
+    res.writeHead(200, { ...headers, 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(req.method === 'HEAD' ? undefined : JSON.stringify({ ok: true, status: 'ok' }));
+    return;
+  }
   const activePort = Number(server.address()?.port || PORT);
   const lanHosts = getPreferredLanHosts(activePort, process.env.STANDALONE_HOST);
   const storageMode = isCloudSupabaseEnabled ? 'supabase' : 'local_sqlite';

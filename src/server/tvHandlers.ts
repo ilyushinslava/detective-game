@@ -54,7 +54,7 @@ export function handleTvDisplayConnect(
 ): void {
   const { clientId, roomCode, incomingAuthToken, mode, nickname, incomingBet, generateAuthToken, defer } = params;
   const existingTvIds = Object.keys(ctx.state.tvDisplays);
-  const isExistingTv = Object.hasOwn(ctx.state.tvDisplays, clientId);
+  const isExistingTv = Object.prototype.hasOwnProperty.call(ctx.state.tvDisplays, clientId);
   const isTokenMatchedTvReplacement = Boolean(
     ctx.tvSessionToken &&
       incomingAuthToken &&
@@ -107,7 +107,7 @@ export function handleTvDisplayConnect(
   }
   clearTimeout(ctx.tvLobbyDisconnectTimer);
   ctx.tvLobbyDisconnectTimer = undefined;
-  const previousTvConnectionId = Object.hasOwn(ctx.state.tvDisplays, clientId)
+  const previousTvConnectionId = Object.prototype.hasOwnProperty.call(ctx.state.tvDisplays, clientId)
     ? ctx.state.tvDisplays[clientId]?.connectionId
     : undefined;
   ctx.state.tvDisplays[clientId] = { clientId, connectionId: conn.id };

@@ -366,13 +366,13 @@ export default class GameRoomServer implements RoomContext {
   }
 
   playerIndex(clientId: string): number {
-    const player = Object.hasOwn(this.state.players, clientId) ? this.state.players[clientId] : undefined;
+    const player = Object.prototype.hasOwnProperty.call(this.state.players, clientId) ? this.state.players[clientId] : undefined;
     return player?.matchIndex ?? (player ? this.seats.get(player)?.seatNo : undefined) ?? Object.keys(this.state.players).indexOf(clientId);
   }
 
   ownsTurn(clientId: string): boolean {
     const game = this.state.gameState;
-    if (!game || !Object.hasOwn(this.state.players, clientId)) return false;
+    if (!game || !Object.prototype.hasOwnProperty.call(this.state.players, clientId)) return false;
     if (this.isTvParty && this.state.isPassAndPlay) return true;
     return game.mode === "SECRET_SERVICE"
       ? this.playerIndex(clientId) === (game.activeSpyIndex ?? 0)
@@ -574,7 +574,7 @@ export default class GameRoomServer implements RoomContext {
 
       let incomingAuthToken = url.searchParams.get("authToken");
       if (url.searchParams.get("restoreOnly") === "true" &&
-          (!Object.hasOwn(this.state.players, clientId) || !incomingAuthToken || this.state.status === "FINISHED")) {
+          (!Object.prototype.hasOwnProperty.call(this.state.players, clientId) || !incomingAuthToken || this.state.status === "FINISHED")) {
         conn.send(JSON.stringify({ type: "ERROR", message: "ROOM_NOT_FOUND" }));
         conn.close();
         return;
@@ -636,7 +636,7 @@ export default class GameRoomServer implements RoomContext {
 
       // Повторное подключение игрока: поиск по clientId или по authToken
       let existingPlayerId: string | null = null;
-      if (Object.hasOwn(this.state.players, clientId)) {
+      if (Object.prototype.hasOwnProperty.call(this.state.players, clientId)) {
         existingPlayerId = clientId;
       } else if (incomingAuthToken) {
         const matchByToken = Object.values(this.state.players).find((p) =>
@@ -664,7 +664,7 @@ export default class GameRoomServer implements RoomContext {
         }
       }
 
-      if (incomingAuthToken && Object.hasOwn(this.state.players, clientId)) {
+      if (incomingAuthToken && Object.prototype.hasOwnProperty.call(this.state.players, clientId)) {
         const tokenOwner = Object.values(this.state.players).find((p) =>
           this.isValidAuthToken(p, incomingAuthToken)
         );
@@ -857,7 +857,7 @@ export default class GameRoomServer implements RoomContext {
     incomingAuthToken: string | null,
     incomingHostTokenParam: string
   ): void {
-    const existingPlayer = Object.hasOwn(this.state.players, existingPlayerId)
+    const existingPlayer = Object.prototype.hasOwnProperty.call(this.state.players, existingPlayerId)
       ? this.state.players[existingPlayerId]
       : undefined;
     const expectedToken = existingPlayer?.authToken;
@@ -1056,7 +1056,7 @@ export default class GameRoomServer implements RoomContext {
     }
 
     const clientId = this.getClientIdByConnId(conn.id);
-    if (!clientId || !Object.hasOwn(this.state.players, clientId) || this.state.players[clientId]?.isDisconnected) return;
+    if (!clientId || !Object.prototype.hasOwnProperty.call(this.state.players, clientId) || this.state.players[clientId]?.isDisconnected) return;
     if (this.state.players[clientId]?.connectionId !== conn.id) return;
 
     const existingTimer = this.disconnectTimers.get(clientId);
@@ -1164,7 +1164,7 @@ export default class GameRoomServer implements RoomContext {
 
       if (action.type === "CLIENT_BACKGROUNDED") {
         const senderClientId = this.getClientIdByConnId(sender?.id);
-        if (senderClientId && Object.hasOwn(this.state.players, senderClientId)) {
+        if (senderClientId && Object.prototype.hasOwnProperty.call(this.state.players, senderClientId)) {
           this.state.players[senderClientId].isBackground = Boolean(action.payload?.isBackground);
         }
         return;
@@ -1194,7 +1194,7 @@ export default class GameRoomServer implements RoomContext {
       }
 
       const senderClientId = this.getClientIdByConnId(sender?.id);
-      if (!senderClientId || !Object.hasOwn(this.state.players, senderClientId)) {
+      if (!senderClientId || !Object.prototype.hasOwnProperty.call(this.state.players, senderClientId)) {
         const isTestPreview =
           typeof process !== "undefined" &&
           (process.env?.VITEST || process.env?.NODE_ENV === "test") &&
@@ -1202,7 +1202,7 @@ export default class GameRoomServer implements RoomContext {
         if (!isTestPreview && !isTvSender) return;
       }
 
-      const player = senderClientId && Object.hasOwn(this.state.players, senderClientId)
+      const player = senderClientId && Object.prototype.hasOwnProperty.call(this.state.players, senderClientId)
         ? this.state.players[senderClientId]
         : null;
       if (player?.isDisconnected) return;

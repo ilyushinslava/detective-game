@@ -197,8 +197,8 @@ export class PartyGateway extends PartyEvents {
       const rooms: unknown = await this.gatewayJson(`${httpProtocol}//${host}/parties/lobby/main?action=list`, true);
       if (!Array.isArray(rooms)) throw new Error("Invalid room list response");
       return rooms;
-    } catch (cause) {
-      throw new Error("Room list unavailable", { cause });
+    } catch {
+      throw new Error("Room list unavailable");
     }
   }
 

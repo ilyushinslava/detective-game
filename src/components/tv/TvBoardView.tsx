@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { motion } from 'framer-motion';
 import { summarizeCase } from '../CaseChronicle';
 import { TvVictoryScreen, type TvRematchRoleAction } from './TvVictoryScreen';
@@ -64,7 +64,7 @@ export interface TvBoardViewProps {
   players?: Record<string, { nickname: string; role?: string; isHost?: boolean }>;
 }
 
-export const TvBoardView: React.FC<TvBoardViewProps> = ({
+export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
   gameState,
   selectedLine = null,
   onExit,
@@ -88,13 +88,13 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const lastAccusationActionRef = useRef<RecentAccusationAction | null>(null);
   const prevWinnerRef = useRef<GameState['winner']>(gameState?.winner ?? null);
 
-  const clearSuspenseClimax = () => {
+  const clearSuspenseClimax = useCallback(() => {
     if (suspenseTimerRef.current !== null) {
       clearTimeout(suspenseTimerRef.current);
       suspenseTimerRef.current = null;
     }
     setSuspenseClimax(null);
-  };
+  }, []);
 
   const incomingClimax =
     !prevWinnerRef.current && gameState?.winner && !suspenseClimax && !isReducedMotionPreferred()
@@ -112,6 +112,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
   const boardRef = useRef<HTMLDivElement>(null);
   const [errorCardId, setErrorCardId] = useState<string | null>(null);
   const excludedIds = useMemo(() => getExcludedCharacterIds(gameState), [gameState?.mode, gameState?.duelAccusations, gameState?.accusedTargets]);
+  const uniformedOfficerSet = useMemo(
+    () => new Set(gameState?.uniformedOfficers ?? []),
+    [gameState?.uniformedOfficers],
+  );
 
   const {
     focusedControl,
@@ -552,6 +556,10 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
     activeSuspenseClimax,
   });
 
+  const handleOpenPause = useCallback(() => {
+    setFocusedControl('CONTINUE');
+  }, [setFocusedControl]);
+
   if (isVictoryScreenVisible) {
     const showStandings = isSecretService && spies.length >= 6;
     const { winningSpy, opponentSpy } = showStandings
@@ -622,7 +630,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
         killerTarget={killerTarget}
         detectiveScore={detectiveScore}
         detectiveTarget={detectiveTarget}
-        onOpenPause={() => setFocusedControl('CONTINUE')}
+        onOpenPause={handleOpenPause}
       />
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
@@ -779,7 +787,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
                           inRadarCenter={inRadarCenter}
                           inRadarArea={inRadarArea}
                           isTargetVictim={isCharacterTargetVictim(char.id, gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE, gameState?.victimList)}
-                          isUniformedOfficer={Boolean(gameState?.uniformedOfficers?.includes(char.id))}
+                          isUniformedOfficer={uniformedOfficerSet.has(char.id)}
                           mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
                           boardSize={boardSize}
                           row={row}
@@ -845,4 +853,4 @@ export const TvBoardView: React.FC<TvBoardViewProps> = ({
       />
     </div>
   );
-};
+});

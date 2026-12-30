@@ -52,7 +52,7 @@ export function isThreatLogEntry(entry: string): boolean {
   return /убит|ликвид|краж|украл|арест|задерж|разоблач|выбыл|угроз|жертв|промах|ошибк|устранил|уничтож|ложная проверка|\b(?:kill(?:ed)?|eliminat(?:ed|ion)|stole|theft|arrest|exposed|miss|wrong|mistake|failed|victim|threat|false lead|investigation error)\b/i.test(entry);
 }
 
-export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
+export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = React.memo(({
   activeAIThinking,
   activeTurnName,
   isKillerTurn,
@@ -348,4 +348,4 @@ export const TvBoardSidebar: React.FC<TvBoardSidebarProps> = ({
     </div>
   </div>
 );
-};
+});

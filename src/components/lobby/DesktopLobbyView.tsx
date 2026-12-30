@@ -232,7 +232,7 @@ export const DesktopLobbyView: React.FC<DesktopLobbyViewProps> = ({
           >
             <div className="w-6 h-6 rounded-neo-pill bg-zinc-950/80 border border-white/15 overflow-hidden shrink-0">
               {avatarUrl && (
-                <img src={avatarUrl} alt={h.profileTitle} className="w-full h-full object-cover object-top" />
+                <img src={avatarUrl} alt={h.profileTitle} decoding="async" className="w-full h-full object-cover object-top" />
               )}
             </div>
             <div className="flex flex-col leading-none text-left">

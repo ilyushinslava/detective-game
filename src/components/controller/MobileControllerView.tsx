@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, lazy, Suspense } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import type { GameState, Role } from '../../types/game';
 import { canCleanup, getWinningSpy } from '../../utils/gameLogic';
@@ -18,7 +18,9 @@ import { useWakeLock } from '../../hooks/useWakeLock';
 import { type ActionDescriptor } from '../../hooks/useGameActions';
 import { useDetectiveNotebook } from '../../hooks/useDetectiveNotebook';
 import { DetectiveNotebookModal } from './DetectiveNotebookModal';
-import { RulesModal } from '../RulesModal';
+const RulesModal = lazy(() =>
+  import('../RulesModal').then((m) => ({ default: m.RulesModal }))
+);
 import { ControllerWaitingView } from './ControllerWaitingView';
 import { ControllerMatchResult } from './ControllerMatchResult';
 import { ControllerShiftPanel, type ShiftWizardStep } from './ControllerShiftPanel';
@@ -796,22 +798,24 @@ export const MobileControllerView: React.FC<MobileControllerViewProps> = ({
 
       {/* Памятка правил и ролей */}
       {isRulesOpen && (
-        <RulesModal
-          isOpen={isRulesOpen}
-          onClose={() => {
-            hapticImpactLight();
-            setIsRulesOpen(false);
-          }}
-          initialTab={
-            gameState?.mode === 'THIEF_HUNT'
-              ? 'THIEF'
-              : gameState?.mode === 'SECRET_SERVICE'
-              ? 'SECRET_SERVICE'
-              : gameState?.mode === 'MANIAC_VS_OPERATIVE'
-              ? 'MANIAC'
-              : 'BASE'
-          }
-        />
+        <Suspense fallback={null}>
+          <RulesModal
+            isOpen={isRulesOpen}
+            onClose={() => {
+              hapticImpactLight();
+              setIsRulesOpen(false);
+            }}
+            initialTab={
+              gameState?.mode === 'THIEF_HUNT'
+                ? 'THIEF'
+                : gameState?.mode === 'SECRET_SERVICE'
+                ? 'SECRET_SERVICE'
+                : gameState?.mode === 'MANIAC_VS_OPERATIVE'
+                ? 'MANIAC'
+                : 'BASE'
+            }
+          />
+        </Suspense>
       )}
 
       {/* Дистанционный ТВ Пульт Хоста */}

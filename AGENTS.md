@@ -40,6 +40,7 @@
 | Мультиплеер и приватность | [Безопасность](.agents/rules/security-multiplayer.md) — авторитет сервера, доступ, маскирование секретов и античит |
 | Правила и архитектура | [Правила](docs/GAME_RULES.md), [режимы](docs/GAME_MODES.md), [архитектура](docs/ARCHITECTURE.md), [решения](docs/DECISIONS.md) |
 | Тесты, сборка, аудио | [Качество](.agents/rules/code-quality.md), [запуск и E2E](README.md) |
+| Разбор багов и регрессий | [Журнал багов](docs/BUGS_LOG.md) — известные грабли и причины регрессий (читать перед фиксами) |
 | Git, PR и выпуск | [Git](.agents/rules/git-workflow.md) |
 | Аудит и техдолг | [Сводка аудита](docs/archive/audit/SUMMARY.md) |
 

@@ -3,6 +3,7 @@ import { describe, it, expect, vi, afterEach } from "vitest";
 import { act, renderHook, render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { DuelScreen } from "../../duel/DuelScreen";
 import { gameReducer } from "../../../utils/gameReducer";
+import { TV_SUSPENSE_CLIMAX_MS } from "../../../utils/tvDramaturgy";
 import { useState, useRef } from "react";
 import { useAiTurn } from "../../../hooks/useAiTurn";
 import { gameTimerService } from "../../../hooks/useGameTimer";
@@ -159,6 +160,7 @@ describe("LINE_UP — граница экрана и матча", () => {
   });
 
   it("победа с экрана записывается в профиль один раз при ререндерах", () => {
+    vi.useFakeTimers();
     const state = createInitialState("LINE_UP", "AI", "DETECTIVE");
     const target = state.board.flat().find(c => c.id === state.killerSecretId)!;
     const recordMatchResult = vi.fn();
@@ -166,6 +168,7 @@ describe("LINE_UP — граница экрана и матча", () => {
     expect(recordMatchResult).not.toHaveBeenCalled();
     fireEvent.click(screen.getByRole("button", { name: target.name }));
     fireEvent.click(screen.getByText("Выдвинуть обвинение"));
+    act(() => vi.advanceTimersByTime(TV_SUSPENSE_CLIMAX_MS));
     expect(screen.getByText("Победа Следователя!")).toBeDefined();
     view.rerender(<OfflineDuel initial={state} record={() => recordMatchResult()} />);
     expect(recordMatchResult).toHaveBeenCalledTimes(1);

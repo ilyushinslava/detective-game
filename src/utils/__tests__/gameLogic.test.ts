@@ -280,7 +280,7 @@ describe("Цели и тайные личности", () => {
     } finally { random.mockRestore(); }
   });
 
-  it.each([[2, 3], [3, 4], [4, 3]])("цель для %i агентов равна %i", (count, goal) => {
+  it.each([[2, 3], [3, 4], [4, 4]])("цель для %i агентов равна %i", (count, goal) => {
     expect(createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", count).spyTargetTrophies).toBe(goal);
   });
 

@@ -9,8 +9,8 @@ import {
 
 describe("Режим: ДИРЕКТИВА «НОЛЬ» (SECRET_SERVICE)", () => {
   it.each([
-    [2, 5, 3], [3, 5, 4], [4, 5, 3], [5, 6, 3],
-    [6, 6, 3], [7, 7, 3], [8, 7, 3], [9, 7, 3],
+    [2, 5, 3], [3, 5, 4], [4, 5, 4], [5, 6, 4],
+    [6, 6, 5], [7, 7, 5], [8, 7, 5], [9, 7, 5],
   ])("раздаёт %i агентам уникальные персоны на поле со стороной %i и целью %i", (count, size, goal) => {
     const state = createInitialState("SECRET_SERVICE", "AI", "KILLER", count);
     expect(state.boardSize).toBe(size);
@@ -64,7 +64,7 @@ describe("Режим: ДИРЕКТИВА «НОЛЬ» (SECRET_SERVICE)", () => {
   it("сохраняет индекс девятого агента при победе и переходе очереди к первому", () => {
     const state = createInitialState("SECRET_SERVICE", "ONLINE", "KILLER", 9);
     state.activeSpyIndex = 8;
-    state.spies![8].trophies = 2;
+    state.spies![8].trophies = state.spyTargetTrophies! - 1;
     const target = getAdjacentCharacters(state.board, state.spies![8].secretId)[0];
     state.spies![0].secretId = target.id;
     expect(spyCatch(state, target.id)).toMatchObject({

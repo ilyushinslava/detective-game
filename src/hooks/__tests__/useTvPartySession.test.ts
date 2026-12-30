@@ -103,6 +103,7 @@ describe("useTvPartySession", () => {
 
   it("восстанавливает tv_session_room_code и tv_session_party_state из localStorage для CONTROLLER", () => {
     localStorage.setItem("tv_session_room_code", "ROOM42");
+    localStorage.setItem("tv_session_saved_at", String(Date.now()));
     localStorage.setItem("tv_session_party_state", "CONTROLLER");
 
     const { result } = renderHook(() => useTvPartySession(createBaseParams()));
@@ -121,6 +122,7 @@ describe("useTvPartySession", () => {
 
   it("восстанавливает сессию для TV_DISPLAY / Android TV из localStorage", () => {
     localStorage.setItem("tv_session_room_code", "TV99");
+    localStorage.setItem("tv_session_saved_at", String(Date.now()));
     localStorage.setItem("tv_session_party_state", "TV_BOARD");
 
     const { result } = renderHook(() =>

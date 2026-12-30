@@ -101,6 +101,7 @@ export function createProfileHandler({
   const profileDeleteRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authRegisterRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const authLoginRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
+  const authLogoutRateLimiter = new SlidingWindowRateLimiter(10, 60_000);
   const authRecoverRateLimiter = new SlidingWindowRateLimiter(5, 60_000);
   const allowRequest = (limiter, key) =>
     typeof limiter?.allow === 'function' ? limiter.allow(key) : true;
@@ -209,6 +210,10 @@ export function createProfileHandler({
     }
 
     if (req.method === 'POST' && apiPath === '/api/profile/logout') {
+      if (!authLogoutRateLimiter.allow(getNodeClientIp(req))) {
+        sendJson(res, 429, { ok: false, error: 'Слишком много запросов на выход. Повторите позже.', storageMode }, corsHeaders);
+        return;
+      }
       const result = profileStore.logoutAccount({ sessionToken });
       sendJson(res, result.status || 200, { ...result, storageMode }, corsHeaders);
       return;

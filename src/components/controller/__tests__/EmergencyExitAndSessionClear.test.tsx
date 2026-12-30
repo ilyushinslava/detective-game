@@ -57,6 +57,7 @@ class FakeWebSocket {
 describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
   beforeEach(() => {
     localStorage.clear();
+    localStorage.setItem("tv_session_saved_at", String(Date.now()));
     sessionStorage.clear();
     vi.restoreAllMocks();
     vi.stubGlobal("WebSocket", FakeWebSocket);
@@ -95,6 +96,7 @@ describe("Emergency Exit & Dead Room Protection (TASK-NET-003)", () => {
     fireEvent.click(exitBtn);
 
     // Verify localStorage teardown
+    expect(localStorage.getItem("tv_session_saved_at")).toBeNull();
     expect(localStorage.getItem("tv_session_party_state")).toBeNull();
     expect(localStorage.getItem("tv_session_room_code")).toBeNull();
     expect(localStorage.getItem("tv_controller_client_id")).toBeNull();

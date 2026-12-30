@@ -250,6 +250,11 @@
     --neo-panel-blur: 0px;
     --neo-panel-fill: linear-gradient(180deg, rgba(21, 25, 34, 0.94) 0%, rgba(14, 17, 23, 0.96) 55%, rgba(7, 8, 11, 0.99) 100%);
     --neo-panel-fill-hover: linear-gradient(180deg, rgba(29, 34, 46, 0.96) 0%, rgba(18, 22, 30, 0.97) 55%, rgba(7, 8, 11, 0.99) 100%);
+    --neo-motion-ui: 0ms;
+    --neo-motion-surface: 0ms;
+    --neo-motion-dropdown: 0ms;
+    --neo-control-duration: 0ms;
+    --neo-control-press: 1;
     --neo-screen-duration: 0ms;
     --neo-screen-duration-tv: 0ms;
     --neo-screen-scale-from: 1;

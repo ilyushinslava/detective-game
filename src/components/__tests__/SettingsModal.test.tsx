@@ -185,6 +185,15 @@ describe("SettingsModal (MainMenu)", () => {
     expect(screen.getByText("Инфо")).toBeDefined();
     expect(screen.getByText(/v1\.0\.1/i)).toBeDefined();
 
+    const privacyLink = screen.getByTestId("settings-privacy-link") as HTMLAnchorElement;
+    const termsLink = screen.getByTestId("settings-terms-link") as HTMLAnchorElement;
+    expect(privacyLink.getAttribute("href")).toMatch(/privacy\.html$/);
+    expect(termsLink.getAttribute("href")).toMatch(/terms\.html$/);
+    expect(privacyLink.getAttribute("target")).toBe("_blank");
+    expect(termsLink.getAttribute("target")).toBe("_blank");
+    expect(privacyLink.getAttribute("rel")).toContain("noopener");
+    expect(termsLink.getAttribute("rel")).toContain("noopener");
+
     // Открытие модалки правовой информации
     fireEvent.click(screen.getByText("Инфо"));
     expect(screen.getByRole("heading", { name: "Правовая информация" })).toBeDefined();

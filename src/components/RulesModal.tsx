@@ -154,10 +154,11 @@ export const RulesModal = ({ isOpen, onClose, initialTab }: RulesModalProps) => 
             <Button
               variant="ghost"
               onClick={onClose}
+              aria-label={r.close}
               className="!min-h-[44px] !min-w-[44px] !p-0 text-zinc-400 hover:text-white flex items-center justify-center cursor-pointer touch-manipulation"
               title={r.close}
             >
-              ✕
+              <span aria-hidden="true">✕</span>
             </Button>
           </div>
         </div>

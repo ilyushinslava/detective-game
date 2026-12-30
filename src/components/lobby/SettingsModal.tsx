@@ -78,6 +78,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, b
     }
   };
   const [versionLabel, setVersionLabel] = useState<string>(GAME_CONFIG.VERSION);
+  const legalBaseUrl = (import.meta.env.BASE_URL || "/detective-game/").replace(/\/?$/, "/");
+  const legalLangHash = lang === "en" ? "#en" : "";
 
   useEffect(() => {
     if (!isOpen || !Capacitor.isNativePlatform() || Capacitor.getPlatform() !== "android") return;
@@ -410,6 +412,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, b
                 className="w-full rounded-neo-control bg-background-main border border-white/15 p-2.5 font-mono text-[11px] text-zinc-300 leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500/70"
               />
             )}
+
+            <div className="grid grid-cols-2 gap-2">
+              <a
+                href={`${legalBaseUrl}privacy.html${legalLangHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="settings-privacy-link"
+                className="min-h-[44px] px-3 py-2 rounded-neo-control bg-background-surface/65 border border-white/[0.08] hover:border-blue-500/40 text-[11px] font-bold uppercase tracking-wider text-zinc-300 hover:text-white flex items-center justify-center text-center transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+              >
+                {s.privacyLink}
+              </a>
+              <a
+                href={`${legalBaseUrl}terms.html${legalLangHash}`}
+                target="_blank"
+                rel="noopener noreferrer"
+                data-testid="settings-terms-link"
+                className="min-h-[44px] px-3 py-2 rounded-neo-control bg-background-surface/65 border border-white/[0.08] hover:border-blue-500/40 text-[11px] font-bold uppercase tracking-wider text-zinc-300 hover:text-white flex items-center justify-center text-center transition-colors touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+              >
+                {s.termsLink}
+              </a>
+            </div>
 
             <div className="text-center pt-1">
               <span className="text-[11px] font-mono text-zinc-400 tracking-wider">

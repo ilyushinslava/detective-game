@@ -16,13 +16,15 @@ import { FeedbackModal } from "../feedback/FeedbackModal";
 import { LegalModal } from "../legal/LegalModal";
 import { Icons } from "../ui/Icons";
 import { GAME_CONFIG } from "../../config/gameConfig";
+import { buildBugReportText, copyTextToClipboard, type BugReportExtra } from "../../utils/bugReport";
 
 export interface SettingsModalProps {
   isOpen: boolean;
   onClose: () => void;
+  bugReportContext?: BugReportExtra;
 }
 
-export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose }) => {
+export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, bugReportContext }) => {
   const { t, lang, setLang } = useTranslation();
   const s = t.settings;
   const a = t.auth;
@@ -32,6 +34,8 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
   const [isResetConfirmOpen, setIsResetConfirmOpen] = useState(false);
   const [resetState, setResetState] = useState<"idle" | "busy" | "done" | "failed">("idle");
+  const [bugCopyState, setBugCopyState] = useState<"idle" | "copied" | "failed">("idle");
+  const [bugFallbackText, setBugFallbackText] = useState<string | null>(null);
   const [isSfxEnabled, setIsSfxEnabled] = useState(soundManager.getSfxEnabled());
   const [isMusicEnabled, setIsMusicEnabled] = useState(musicManager.getEnabled());
   const [musicVolume, setMusicVolume] = useState(musicManager.getVolume());
@@ -40,7 +44,11 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   });
 
   useEffect(() => {
-    if (!isOpen) return;
+    if (!isOpen) {
+      setBugCopyState("idle");
+      setBugFallbackText(null);
+      return;
+    }
     const sync = () => {
       setIsMusicEnabled(musicManager.getEnabled());
       setMusicVolume(musicManager.getVolume());
@@ -48,6 +56,27 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
     sync();
     return musicManager.subscribe(sync);
   }, [isOpen]);
+
+  useEffect(() => {
+    if (bugCopyState !== "copied") return;
+    const timer = window.setTimeout(() => {
+      setBugCopyState("idle");
+    }, 2500);
+    return () => window.clearTimeout(timer);
+  }, [bugCopyState]);
+
+  const handleCopyBugReport = async () => {
+    soundManager.play("tapMenu");
+    const reportText = buildBugReportText(bugReportContext || { screen: "SETTINGS" });
+    const copied = await copyTextToClipboard(reportText);
+    if (copied) {
+      setBugCopyState("copied");
+      setBugFallbackText(null);
+    } else {
+      setBugCopyState("failed");
+      setBugFallbackText(reportText);
+    }
+  };
   const [versionLabel, setVersionLabel] = useState<string>(GAME_CONFIG.VERSION);
 
   useEffect(() => {
@@ -337,6 +366,50 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
                 </span>
               </button>
             </div>
+
+            <button
+              type="button"
+              onClick={() => {
+                void handleCopyBugReport();
+              }}
+              className="w-full rounded-neo-card bg-background-surface/65 border border-white/[0.08] flex items-center justify-between gap-3 text-left min-h-[44px] px-3.5 py-2.5 cursor-pointer active:scale-[0.99] transition-colors touch-manipulation group hover:border-blue-500/40 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            >
+              <div className="flex items-center gap-2 min-w-0">
+                {bugCopyState === "copied" ? (
+                  <Icons.Check aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                ) : (
+                  <Icons.Clipboard aria-hidden="true" className="w-3.5 h-3.5 text-blue-400 shrink-0" />
+                )}
+                <div className="flex flex-col items-start min-w-0">
+                  <span className="text-xs font-bold uppercase tracking-wider text-zinc-200 group-hover:text-white">
+                    {s.reportBug}
+                  </span>
+                  <span className="text-[11px] text-zinc-400 leading-snug">
+                    {bugCopyState === "copied"
+                      ? s.reportBugCopied
+                      : bugCopyState === "failed"
+                        ? s.reportBugFailed
+                        : s.reportBugDesc}
+                  </span>
+                </div>
+              </div>
+              {bugCopyState === "copied" && (
+                <span className="text-[11px] font-bold uppercase tracking-wider text-blue-400 shrink-0">
+                  {s.reportBugCopied}
+                </span>
+              )}
+            </button>
+
+            {bugFallbackText && (
+              <textarea
+                readOnly
+                aria-label={s.reportBug}
+                value={bugFallbackText}
+                onFocus={(e) => e.currentTarget.select()}
+                rows={4}
+                className="w-full rounded-neo-control bg-background-main border border-white/15 p-2.5 font-mono text-[11px] text-zinc-300 leading-snug focus:outline-none focus:ring-2 focus:ring-blue-500/70"
+              />
+            )}
 
             <div className="text-center pt-1">
               <span className="text-[11px] font-mono text-zinc-400 tracking-wider">

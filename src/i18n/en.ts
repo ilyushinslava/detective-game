@@ -78,6 +78,10 @@ export const en: TranslationSchema = {
     feedbackDesc: "Bugs & ideas",
     info: "Info",
     infoDesc: "Legal & licenses",
+    reportBug: "Report a bug",
+    reportBugDesc: "Copy diagnostics",
+    reportBugCopied: "Copied",
+    reportBugFailed: "Copy unavailable — select text below",
     close: "Close",
   },
   profile: {

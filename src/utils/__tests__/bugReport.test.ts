@@ -1,0 +1,179 @@
+// @vitest-environment jsdom
+import React from "react";
+import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { render, screen, fireEvent, cleanup } from "@testing-library/react";
+import {
+  MAX_ERROR_BUFFER_SIZE,
+  initBugReportBuffer,
+  getRecentBugReportErrors,
+  buildBugReportText,
+  sanitizeUrlForReport,
+  sanitizeSecretText,
+  copyTextToClipboard,
+  resetBugReportBufferForTests,
+} from "../bugReport";
+import { DebugOverlay, isDebugOverlayEnabled } from "../../components/ui/DebugOverlay";
+
+describe("bugReport utility", () => {
+  beforeEach(() => {
+    resetBugReportBufferForTests();
+    document.documentElement.classList.remove("tv-lite");
+    window.history.replaceState({}, "", "/detective-game/");
+    localStorage.clear();
+  });
+
+  afterEach(() => {
+    resetBugReportBufferForTests();
+    cleanup();
+    vi.restoreAllMocks();
+  });
+
+  it("ограничивает кольцевой буфер 10 записями и сохраняет последние ошибки", () => {
+    const baseConsoleError = vi.spyOn(console, "error").mockImplementation(() => {});
+    initBugReportBuffer();
+    // Повторная инициализация не должна дублировать перехват
+    initBugReportBuffer();
+
+    for (let i = 1; i <= 14; i++) {
+      console.error(`Error #${i}`);
+    }
+
+    const errors = getRecentBugReportErrors();
+    expect(errors).toHaveLength(MAX_ERROR_BUFFER_SIZE);
+    expect(errors[0].message).toBe("Error #5");
+    expect(errors[9].message).toBe("Error #14");
+    expect(baseConsoleError).toHaveBeenCalledTimes(14);
+  });
+
+  it("перехватывает window.onerror и window.onunhandledrejection", () => {
+    initBugReportBuffer();
+
+    if (typeof window.onerror === "function") {
+      window.onerror("Script failure", "https://example.com/app.js?token=secret123", 42, 7, new Error("Boom"));
+    }
+    if (typeof window.onunhandledrejection === "function") {
+      const fakeEvent = { reason: new Error("Async rejection") } as PromiseRejectionEvent;
+      window.onunhandledrejection.call(window, fakeEvent);
+    }
+
+    const errors = getRecentBugReportErrors();
+    expect(errors).toHaveLength(2);
+    expect(errors[0].source).toBe("onerror");
+    expect(errors[0].message).toContain("Error: Boom");
+    expect(errors[0].message).not.toContain("secret123");
+    expect(errors[1].source).toBe("unhandledrejection");
+    expect(errors[1].message).toContain("Error: Async rejection");
+  });
+
+  it("не включает секреты, токены, пароли, резервные ключи и localStorage в отчёт", () => {
+    localStorage.setItem("authToken", "SUPER_SECRET_LOCAL_TOKEN_999");
+    localStorage.setItem("recovery_key", "INQR-ABCD-EFGH-IJKL");
+    window.history.replaceState(
+      {},
+      "",
+      "/detective-game/?room=12345&authToken=SECRET_QS_TOKEN&token=TOK123&password=MYPASS&debug=1#access_token=HASH_SECRET"
+    );
+
+    vi.spyOn(console, "error").mockImplementation(() => {});
+    initBugReportBuffer();
+
+    console.error(
+      "Auth failed: Bearer my.secret.bearer.token jwt=eyJhbGciOiJIUzI1NiJ9.eyJzdWIiOiIxMjM0NTY3OCJ9.abcdefghijklmno recoveryKey=INQR-1111-2222-3333 password=topsecret authToken=xyz987"
+    );
+
+    document.documentElement.classList.add("tv-lite");
+    const report = buildBugReportText({
+      screen: "TV_LOBBY",
+      phase: "LOBBY",
+      roomId: "12345",
+    });
+
+    expect(report).toContain("TV-Lite: on");
+    expect(report).toContain("Screen: TV_LOBBY");
+    expect(report).toContain("Phase: LOBBY");
+    expect(report).toContain("RoomId: 12345");
+    expect(report).toContain("room=12345");
+    expect(report).toContain("debug=1");
+
+    expect(report).not.toContain("SUPER_SECRET_LOCAL_TOKEN_999");
+    expect(report).not.toContain("INQR-ABCD-EFGH-IJKL");
+    expect(report).not.toContain("SECRET_QS_TOKEN");
+    expect(report).not.toContain("TOK123");
+    expect(report).not.toContain("MYPASS");
+    expect(report).not.toContain("HASH_SECRET");
+    expect(report).not.toContain("my.secret.bearer.token");
+    expect(report).not.toContain("eyJhbGciOiJIUzI1NiJ9");
+    expect(report).not.toContain("INQR-1111-2222-3333");
+    expect(report).not.toContain("topsecret");
+    expect(report).not.toContain("xyz987");
+  });
+
+  it("санитизирует URL и строки с чувствительными данными", () => {
+    const cleanUrl = sanitizeUrlForReport(
+      "https://game.example/detective-game/?mode=LINE_UP&access_token=abc&api_key=def#refresh_token=ghi"
+    );
+    expect(cleanUrl).toBe("https://game.example/detective-game/?mode=LINE_UP");
+
+    const cleanText = sanitizeSecretText("key INQR-9999-AAAA-BBBB token=secret_val");
+    expect(cleanText).not.toContain("INQR-9999-AAAA-BBBB");
+    expect(cleanText).not.toContain("secret_val");
+  });
+
+  it("копирует текст через navigator.clipboard или fallback document.execCommand", async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined);
+    Object.defineProperty(navigator, "clipboard", {
+      value: { writeText },
+      configurable: true,
+    });
+
+    await expect(copyTextToClipboard("hello")).resolves.toBe(true);
+    expect(writeText).toHaveBeenCalledWith("hello");
+
+    // Fallback на execCommand при ошибке clipboard API
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    const execSpy = vi.fn().mockReturnValue(true);
+    (document as unknown as { execCommand: (cmd: string) => boolean }).execCommand = execSpy;
+
+    await expect(copyTextToClipboard("fallback text")).resolves.toBe(true);
+    expect(execSpy).toHaveBeenCalledWith("copy");
+
+    // Если оба недоступны — возвращает false
+    writeText.mockRejectedValueOnce(new Error("denied"));
+    execSpy.mockReturnValueOnce(false);
+    await expect(copyTextToClipboard("fail text")).resolves.toBe(false);
+  });
+});
+
+describe("DebugOverlay", () => {
+  beforeEach(() => {
+    window.history.replaceState({}, "", "/detective-game/");
+  });
+
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("активируется только при ?debug=1", () => {
+    expect(isDebugOverlayEnabled()).toBe(false);
+
+    window.history.replaceState({}, "", "/detective-game/?debug=1");
+    expect(isDebugOverlayEnabled()).toBe(true);
+
+    window.history.replaceState({}, "", "/detective-game/?debug=0");
+    expect(isDebugOverlayEnabled()).toBe(false);
+  });
+
+  it("рендерит статус и сворачивается/разворачивается по кнопке", () => {
+    render(React.createElement(DebugOverlay, { screen: "LOBBY", phase: "IDLE", roomId: "77777" }));
+
+    expect(screen.getByTestId("debug-overlay")).toBeDefined();
+    expect(screen.getByText("LOBBY")).toBeDefined();
+    expect(screen.getByText("77777")).toBeDefined();
+
+    fireEvent.click(screen.getByRole("button", { name: "Свернуть дебаг-панель" }));
+    expect(screen.queryByText("77777")).toBeNull();
+
+    fireEvent.click(screen.getByRole("button", { name: "Развернуть дебаг-панель" }));
+    expect(screen.getByText("77777")).toBeDefined();
+  });
+});

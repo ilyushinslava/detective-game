@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Подготовка фоновой музыки и QA ТВ-режима (`feat/audio-tracks-setup-and-tv-qa`)
+
+От `main`. Дополнена инструкция [public/audio/README.md](../public/audio/README.md) (точные имена автодетектируемых треков `menu-noir-1/2`, `match-tension-1/2`, рекомендуемый для Android TV/YaOS битрейт 96–128 kbps MP3, чек-лист проверки отсутствия 404 и кэша SW). В `musicManager.ts` исключён холостой `requestAnimationFrame` при ducking/stinger без активных треков и добавлено освобождение `src`/`load()` при `disposeDeck` (защита декодеров Android WebView); в `SettingsModal.tsx` подписка на `musicManager` активна только при открытой модалке; в `TvHomeView.tsx` кнопка отключения звука ТВ синхронизирована с `musicManager`. В `src/index.css` под `.tv-lite` дополнительно отключены `box-shadow` на `.neo-stamp-band`, `will-change`/анимации `.neo-enter-dossier`/`.neo-screen-enter` и `transition` на `.tv-cinema button`. В `SplashScreen.tsx` добавлена поддержка `DPAD_CENTER` (`keyCode 23`/`66`), очистка таймера при размонтировании и короткий fade на ТВ; в `useSpatialNavigation.ts` исправлено восстановление фокуса на `initialFocusSelector` после закрытия `[data-tv-network-active]` и при потере фокуса на `document.body`.
+
+Проверены Vitest (профильные наборы аудио/музыки и ТВ, 76/76 в `src/`), `tsc --noEmit`, `tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — положить треки в `public/audio/`, проверить на Яндекс ТВ Станции 43 и согласовать слияние.
+
 ## Основной шлюз Fly.io (`fix/fly-primary-gateway`)
 
 От `main`. В `.env.production` первым шлюзом прописан `https://detective-game.fly.dev`, резервным в `VITE_WS_GATEWAYS` оставлен `https://detective-game-server.ilyushinslava.workers.dev` (без пересборки APK).

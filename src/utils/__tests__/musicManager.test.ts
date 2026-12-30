@@ -15,6 +15,8 @@ interface MockAudioInstance {
   currentTime: number;
   play: ReturnType<typeof vi.fn>;
   pause: ReturnType<typeof vi.fn>;
+  load: ReturnType<typeof vi.fn>;
+  removeAttribute: ReturnType<typeof vi.fn>;
   addEventListener: (event: string, cb: () => void) => void;
   removeEventListener: (event: string, cb: () => void) => void;
   emit: (event: string) => void;
@@ -40,6 +42,12 @@ function installAudioMock(playImpl?: (inst: MockAudioInstance) => Promise<void>)
 
     pause = vi.fn(() => {
       this.paused = true;
+    });
+
+    load = vi.fn();
+
+    removeAttribute = vi.fn((attr: string) => {
+      if (attr === "src") this.src = "";
     });
 
     constructor(src = "") {
@@ -380,5 +388,50 @@ describe("musicManager (Background Music Architecture)", () => {
         isControllerMode: false,
       })
     ).toBe("stinger");
+  });
+
+  it("не запускает requestAnimationFrame при stinger/ducking, если активных треков нет, и освобождает src при остановке", () => {
+    const rafSpy = vi.fn(() => 1);
+    vi.stubGlobal("requestAnimationFrame", rafSpy);
+    const created = installAudioMock();
+
+    const emptyMgr = new MusicManager({ availableFiles: [] });
+    emptyMgr.setScene("stinger");
+    const token = emptyMgr.beginStinger();
+    emptyMgr.endStinger(token);
+    emptyMgr.setScene("menu");
+    expect(rafSpy).not.toHaveBeenCalled();
+    expect(emptyMgr.getDuckFactor()).toBe(1);
+    emptyMgr.dispose();
+
+    const activeMgr = new MusicManager({ availableFiles: ["menu-noir-1.mp3"] });
+    activeMgr.setScene("menu");
+    expect(created).toHaveLength(1);
+    activeMgr.stop();
+    expect(created[0].removeAttribute).toHaveBeenCalledWith("src");
+    expect(created[0].load).toHaveBeenCalledOnce();
+    activeMgr.dispose();
+  });
+
+  it("не блокирует Enter и Escape/Back на пульте при ожидании жеста автозапуска", async () => {
+    const created = installAudioMock(() =>
+      Promise.reject(new DOMException("Autoplay blocked", "NotAllowedError"))
+    );
+    const mgr = new MusicManager({ availableFiles: ["menu-noir-1.mp3"] });
+    mgr.setScene("menu");
+
+    await vi.waitFor(() => {
+      expect(mgr.isAwaitingGesture()).toBe(true);
+    });
+
+    const enterEvent = new KeyboardEvent("keydown", { key: "Enter", cancelable: true });
+    const backEvent = new KeyboardEvent("keydown", { key: "Escape", cancelable: true });
+    window.dispatchEvent(enterEvent);
+    window.dispatchEvent(backEvent);
+
+    expect(enterEvent.defaultPrevented).toBe(false);
+    expect(backEvent.defaultPrevented).toBe(false);
+    expect(created).toHaveLength(1);
+    mgr.dispose();
   });
 });

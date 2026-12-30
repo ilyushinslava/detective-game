@@ -40,6 +40,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose })
   });
 
   useEffect(() => {
+    if (!isOpen) return;
     const sync = () => {
       setIsMusicEnabled(musicManager.getEnabled());
       setMusicVolume(musicManager.getVolume());

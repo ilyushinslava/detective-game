@@ -67,6 +67,7 @@ export interface RoomContext {
     playerIndex?: number
   ): GameState;
   startTurnTimer(role: Role, durationMs?: number): void;
+  startDualDisconnect(): void;
   pauseTurnTimer(): void;
   resumeTurnTimer(): void;
   clearTurnTimer(): void;

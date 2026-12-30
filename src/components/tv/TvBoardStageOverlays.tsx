@@ -46,7 +46,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
             }`}
           >
             <div className="neo-clearance-spine" aria-hidden="true" />
-            <div className="relative z-10 flex items-center gap-3 px-4 py-2">
+            <div className="relative z-10 flex items-center space-x-3 px-4 py-2">
               {currentBanner.shiftDir ? (
                 <div className="p-1 rounded-neo-control bg-white/10 text-blue-300 shrink-0">
                   {currentBanner.shiftDir === 'LEFT' && <Icons.ArrowLeft />}
@@ -106,7 +106,7 @@ export const TvBoardStageBanners: React.FC<TvBoardStageBannersProps> = ({
         >
           <div className="neo-clearance-tag neo-clearance-tag--threat text-rose-100 shadow-[0_0_32px_rgba(225,29,72,0.4)]">
             <div className="neo-clearance-spine" aria-hidden="true" />
-            <div className="relative z-10 flex items-center gap-3 px-5 py-3">
+            <div className="relative z-10 flex items-center space-x-3 px-5 py-3">
               <span className="shrink-0 text-rose-300" aria-hidden="true">
                 <Icons.AlertCircle />
               </span>

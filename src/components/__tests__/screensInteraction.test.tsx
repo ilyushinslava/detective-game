@@ -2,6 +2,8 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
 import { MainMenu } from "../MainMenu";
+import { BugReportContext } from "../BugReportContext";
+import * as diagnostics from "../../utils/bugReport";
 import { PauseModal } from "../PauseModal";
 import { I18nProvider } from "../../i18n/context";
 
@@ -151,6 +153,23 @@ describe("Интерактивное взаимодействие с экран�
   });
 
   describe("PauseModal", () => {
+    it("копирует экран, фазу и комнату матча", async () => {
+      const copy = vi.spyOn(diagnostics, "copyTextToClipboard").mockResolvedValue(true);
+      try {
+        render(
+          <BugReportContext.Provider value={{ screen: "SECRET_SERVICE", phase: "KILLER", roomId: "1234" }}>
+            <PauseModal isOpen onClose={vi.fn()} onResume={vi.fn()} onLeaveGame={vi.fn()} />
+          </BugReportContext.Provider>
+        );
+        fireEvent.click(screen.getByText("Скопировать баг-репорт"));
+        await screen.findByText("Скопировано");
+        expect(copy).toHaveBeenCalledWith(expect.stringContaining("Screen: SECRET_SERVICE\nPhase: KILLER\nRoomId: 1234"));
+      } finally {
+        copy.mockRestore();
+      }
+    });
+
+
     it("Корректно обрабатывает кнопки возобновления, правил, DEV и выхода", () => {
       const onClose = vi.fn();
       const onResume = vi.fn();

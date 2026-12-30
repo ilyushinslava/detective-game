@@ -79,6 +79,8 @@ export const ru = {
     info: "Инфо",
     infoDesc: "Права и лицензии",
     reportBug: "Сообщить о баге",
+    copyBugReport: "Скопировать баг-репорт",
+    copyBugFailed: "Не удалось скопировать",
     reportBugDesc: "Скопировать диагностику",
     reportBugCopied: "Скопировано",
     reportBugFailed: "Копирование недоступно — выделите текст ниже",

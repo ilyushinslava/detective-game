@@ -8,7 +8,7 @@ export const MAX_WS_CLOSE_BUFFER_SIZE = 5;
 
 export interface BugReportErrorEntry {
   timestamp: string;
-  source: "console.error" | "onerror" | "unhandledrejection";
+  source: "protocol" | "console.error" | "onerror" | "unhandledrejection";
   message: string;
   frames?: string[];
 }
@@ -210,6 +210,10 @@ export function initBugReportBuffer(): void {
       return undefined;
     };
   }
+}
+
+export function recordProtocolError(type: "ACTION_REJECTED" | "SYNC_ERROR", reason?: string): void {
+  pushErrorEntry("protocol", reason ? type + ": " + reason : type);
 }
 
 export function recordWsCloseEvent(code?: number | null, reason?: string): void {

@@ -109,7 +109,8 @@ describe("FeedbackModal Component", () => {
   it("без Supabase не показывает фейковое 'Отправлено', показывает контакт и копирует сообщение и диагностику", async () => {
     supabaseMock.isSupabaseConfigured = false;
 
-    render(<FeedbackModal isOpen={true} onClose={vi.fn()} />);
+    const context = { screen: "HOME", phase: "LOBBY", roomId: "1234" };
+    render(<FeedbackModal isOpen={true} onClose={vi.fn()} bugReportContext={context} />);
 
     expect(screen.getByText("sambody003@mail.ru")).toBeDefined();
     const copyBtn = screen.getByRole("button", { name: "Скопировать сообщение" }) as HTMLButtonElement;
@@ -135,6 +136,7 @@ describe("FeedbackModal Component", () => {
     await waitFor(() => {
       expect(screen.getByRole("button", { name: "Диагностика скопирована" })).toBeDefined();
     });
+    expect(bugReportMock.buildBugReportText).toHaveBeenCalledWith(context);
     expect(bugReportMock.copyTextToClipboard).toHaveBeenCalledWith("BUG_DIAGNOSTICS_TEXT");
   });
 

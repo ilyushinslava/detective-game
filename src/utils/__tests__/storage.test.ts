@@ -15,6 +15,27 @@ describe("StorageService (IndexedDB + LocalStorage Hybrid)", () => {
     vi.restoreAllMocks();
   });
 
+  it("повторяет открытие после блокировки и обновляет локальную копию при сбое транзакции", async () => {
+    const request = { result: { close: vi.fn(), transaction: vi.fn(() => { throw new Error("closed"); }) } };
+    const open = vi.fn(() => ({ ...request } as unknown as IDBOpenDBRequest));
+    vi.stubGlobal("indexedDB", { open });
+    try {
+      safeLocalStorage.setJSON("counter", 3);
+      const first = storage.updateItem("counter", 0, n => n + 1);
+      open.mock.results[0].value.onblocked();
+      await expect(first).resolves.toBe(4);
+      open.mock.results[0].value.onsuccess();
+      expect(request.result.close).toHaveBeenCalledOnce();
+      const second = storage.updateItem("counter", 0, n => n + 1);
+      open.mock.results[1].value.onsuccess();
+      await expect(second).resolves.toBe(5);
+      expect(storage.getSyncItem("counter", 0)).toBe(5);
+      open.mock.results[1].value.result.onversionchange();
+    } finally {
+      vi.unstubAllGlobals();
+    }
+  });
+
   describe("Синхронный слой (LocalStorage Fallback)", () => {
     it("не возвращает удалённый в другой вкладке токен из памяти", () => {
       safeLocalStorage.setItem("token", "session");

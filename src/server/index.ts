@@ -67,6 +67,7 @@ import {
   pauseTurnTimer as pauseTurnTimerImpl,
   resumeTurnTimer as resumeTurnTimerImpl,
   scheduleDisconnectGrace,
+  startDualDisconnect,
   startTurnTimer as startTurnTimerImpl,
   touchHeartbeat,
 } from "./roomTimers";
@@ -1010,6 +1011,10 @@ export default class GameRoomServer implements RoomContext {
       this.broadcastStatus();
       this.broadcastState();
     });
+  }
+
+  startDualDisconnect(): void {
+    startDualDisconnect(this);
   }
 
   private handleDualDisconnectTimeout(): void {

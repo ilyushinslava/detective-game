@@ -10,13 +10,14 @@ import { useAuthSafe } from "../../contexts/AuthContext";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { useTranslation } from "../../i18n/context";
 import { ru } from "../../i18n/ru";
-import { buildBugReportText, copyTextToClipboard } from "../../utils/bugReport";
+import { buildBugReportText, copyTextToClipboard, type BugReportExtra } from "../../utils/bugReport";
 
 const DIRECT_CONTACT_EMAIL = "sambody003@mail.ru";
 
 export type FeedbackCategory = "bug" | "idea" | "other";
 
 interface FeedbackModalProps {
+  bugReportContext?: BugReportExtra;
   isOpen: boolean;
   onClose: () => void;
   zIndexClass?: string;
@@ -31,6 +32,7 @@ const CATEGORIES: { id: FeedbackCategory; icon: React.FC<{ className?: string }>
 export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   isOpen,
   onClose,
+  bugReportContext,
   zIndexClass = "z-[70]",
 }) => {
   const { t } = useTranslation();
@@ -99,7 +101,7 @@ export const FeedbackModal: React.FC<FeedbackModalProps> = ({
   const handleCopyBugReport = async () => {
     soundManager.play("tapMenu");
     setErrorMessage(null);
-    const copied = await copyTextToClipboard(buildBugReportText({ screen: "FEEDBACK" }));
+    const copied = await copyTextToClipboard(buildBugReportText(bugReportContext || { screen: "FEEDBACK" }));
     if (copied) {
       triggerHaptic("success");
       setBugCopyState("copied");

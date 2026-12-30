@@ -246,7 +246,7 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = React.memo(({
           <QRCodeSVG value={joinUrl} size={320} level="L" marginSize={4}
             title={g.scanWithYourPhoneCameraToJoin} />
           {cleanRoomCode && (
-            <div className="flex items-center justify-center gap-[.75em]">
+            <div className="flex items-center justify-center space-x-[.75em]">
               <span>{g.roomCode}</span>
               <strong className="tv-room-code" data-testid="tv-lobby-room-code">{cleanRoomCode}</strong>
             </div>
@@ -284,10 +284,10 @@ export const TvLobbyView: React.FC<TvLobbyViewProps> = React.memo(({
                   <img src={getCharacterPortraitPath(portrait.id)} alt="" loading="lazy" decoding="async" className="object-cover object-top" />
                   {player.isHost && <Icons.Crown className="size-[1em] shrink-0 text-white" />}
                   <strong className="min-w-0 [overflow-wrap:anywhere]">{player.nickname}</strong>
-                  <span className="ml-auto flex shrink-0 items-center gap-[.35em]">
+                  <span className="ml-auto flex shrink-0 items-center space-x-[.35em]">
                     {isReady ? <Icons.Check className="size-[1.2em] rounded-full bg-blue-600 text-white" />
                       : <Icons.Clock className="size-[1.2em]" />}
-                    {isReady ? g.readyLabel : g.notReadyLabel}
+                    <span>{isReady ? g.readyLabel : g.notReadyLabel}</span>
                   </span>
                 </div>
               );

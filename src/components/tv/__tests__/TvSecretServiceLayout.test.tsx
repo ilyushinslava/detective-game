@@ -147,7 +147,7 @@ describe("TV SECRET_SERVICE (6–9 агентов): TvBoardHeader и 2-коло�
     render(<TvBoardView gameState={state} />);
 
     expect(screen.getByTestId("tv-board-header").textContent).toContain(`9 ${ru.gameplay.spies.toLowerCase()}`);
-    expect(screen.getByTestId("tv-header-trophy-goal").textContent?.trim()).toBe("3");
+    expect(screen.getByTestId("tv-header-trophy-goal").textContent?.trim()).toBe(String(state.spyTargetTrophies));
 
     const standings = screen.getByTestId("tv-spy-standings");
     expect(standings.getAttribute("data-columns")).toBe("2");

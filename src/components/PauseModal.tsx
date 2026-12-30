@@ -1,3 +1,5 @@
+import { BugReportContext } from "./BugReportContext";
+import { buildBugReportText, copyTextToClipboard } from "../utils/bugReport";
 import { useTranslation } from "../i18n/context";
 import React from "react";
 import { Modal } from "./ui/Modal";
@@ -36,7 +38,18 @@ export const PauseModal: React.FC<PauseModalProps> = ({
   onToggleMusic,
   onToggleHaptics,
 }) => {
-  const { t: { gameplay: g } } = useTranslation();
+  const { t: { gameplay: g, settings } } = useTranslation();
+  const report = React.useContext(BugReportContext);
+  const [copied, setCopied] = React.useState<boolean | null>(null);
+  React.useEffect(() => {
+    if (copied === null) return;
+    if (!isOpen) {
+      setCopied(null);
+      return;
+    }
+    const timer = window.setTimeout(() => setCopied(null), 2500);
+    return () => window.clearTimeout(timer);
+  }, [copied, isOpen]);
   return (
     <Modal
       isOpen={isOpen}
@@ -102,6 +115,15 @@ export const PauseModal: React.FC<PauseModalProps> = ({
         >
           {g.leaveGame}
         </Button>
+
+        <button
+          type="button"
+          className="neo-control min-h-[44px] shrink-0 text-xs font-semibold text-zinc-300 hover:text-white"
+          aria-live="polite"
+          onClick={async () => setCopied(await copyTextToClipboard(buildBugReportText(report)))}
+        >
+          {copied === null ? settings.copyBugReport : copied ? settings.reportBugCopied : settings.copyBugFailed}
+        </button>
 
         {(onToggleSfx || onToggleMusic || onToggleHaptics) && (
           <div className="neo-dossier-perforation shrink-0 w-full pt-3 mt-1 flex flex-col gap-2.5">

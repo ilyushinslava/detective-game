@@ -142,7 +142,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
             )}
 
             {/* Переподключение и аварийный выход */}
-            <div className="relative z-10 neo-dossier-perforation pt-5 w-full flex flex-wrap items-center justify-center gap-3">
+            <div className="relative z-10 neo-dossier-perforation pt-5 w-full grid sm:grid-flow-col items-center justify-center gap-3">
               {onReconnect && (
                 <button
                   type="button"
@@ -152,7 +152,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                   aria-busy={retrying}
                   aria-disabled={retrying}
                   onClick={() => !retrying && onReconnect()}
-                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-blue-500/60 hover:border-blue-400 bg-blue-600/25 hover:bg-blue-600/40 text-blue-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(37,99,235,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 flex items-center gap-2"
+                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-blue-500/60 hover:border-blue-400 bg-blue-600/25 hover:bg-blue-600/40 text-blue-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(37,99,235,0.3)] active:scale-95 focus:ring-2 focus:ring-blue-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400 flex items-center space-x-2"
                 >
                   <span>{retrying ? g.connectingToGateway : g.reconnectCaps}</span>
                 </button>
@@ -165,7 +165,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                     data-emergency-exit="true"
                     data-testid="connection-loss-tv-home-btn"
                     onClick={() => onReturnToTvHome()}
-                    className="min-h-[44px] px-6 py-3.5 rounded-xl border border-white/25 hover:border-white/50 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color] duration-200 cursor-pointer active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white flex items-center gap-2"
+                    className="min-h-[44px] px-6 py-3.5 rounded-xl border border-white/25 hover:border-white/50 bg-zinc-900 hover:bg-zinc-800 text-zinc-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color] duration-200 cursor-pointer active:scale-95 focus:ring-2 focus:ring-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white flex items-center space-x-2"
                   >
                     <span>{g.newRoomCaps}</span>
                   </button>
@@ -181,7 +181,7 @@ export const TvNetworkDisconnectModal: React.FC<TvNetworkDisconnectModalProps> =
                       onCancel();
                     }
                   }}
-                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-amber-400 flex items-center gap-2"
+                  className="min-h-[44px] px-6 py-3.5 rounded-xl border border-rose-500/50 hover:border-rose-400 bg-rose-950/60 hover:bg-rose-900/70 text-rose-100 hover:text-white font-display text-xs sm:text-sm font-bold uppercase tracking-widest transition-[transform,background-color,border-color,color,box-shadow] duration-200 cursor-pointer shadow-[0_0_20px_rgba(225,29,72,0.3)] active:scale-95 focus:ring-2 focus:ring-rose-400 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-400 flex items-center space-x-2"
                 >
                   <Icons.Close className="w-4 h-4 text-rose-300" />
                   <span>{isController ? g.connectCaps : g.mainMenuCancel}</span>

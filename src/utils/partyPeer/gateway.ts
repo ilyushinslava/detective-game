@@ -1,3 +1,4 @@
+import { recordWsCloseEvent } from "../bugReport";
 import { RENDER_CONNECT_TIMEOUT_MS, RENDER_WAKE_DELAY_MS } from "../../config/gateway";
 import { resolveGatewayEndpoints } from "../../config/gatewaySession";
 import { DEFAULT_BET } from "../../constants/gameRules";
@@ -222,7 +223,8 @@ export class PartyGateway extends PartyEvents {
       this.stopTicketTimer?.();
       try {
         const previous = this.matchmakingSocket;
-        this.matchmakingSocket = null;
+        this.matchmakingTicketId = null;
+        previous.onopen = previous.onmessage = previous.onerror = previous.onclose = null;
         previous.close();
       } catch (_) {}
       this.matchmakingSocket = null;
@@ -245,6 +247,7 @@ export class PartyGateway extends PartyEvents {
       stopTimer();
       if (this.matchmakingSocket !== ws) return false;
       this.matchmakingSocket = null;
+      ws.onopen = ws.onmessage = ws.onerror = ws.onclose = null;
       this.matchmakingTicketId = null;
       return true;
     };
@@ -306,8 +309,15 @@ export class PartyGateway extends PartyEvents {
       }
     };
 
-    ws.onerror = fail;
-    ws.onclose = fail;
+    ws.onerror = () => {
+      // После finish() событие close уже не попадёт в обработчик.
+      recordWsCloseEvent(null, "matchmaker: error");
+      fail();
+    };
+    ws.onclose = event => {
+      recordWsCloseEvent(event?.code, "matchmaker: " + (event?.reason || "closed"));
+      fail();
+    };
 
     return () => {
       const ticketId = this.matchmakingTicketId;

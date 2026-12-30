@@ -289,13 +289,14 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: .55em;
   min-height: max(44px, 2.6em);
   padding: 0 .8em;
   color: var(--tv-muted);
   font-weight: 600;
   cursor: pointer;
 }
+.tv-cinema button > :not(:last-child),
+.tv-cinema button > svg:first-child { margin-right: .55em; }
 .tv-cinema button:enabled:hover { background-color: rgb(var(--neo-glass) / 6%); }
 .tv-cinema button:focus {
   outline: .14em solid white;
@@ -428,16 +429,18 @@
 .tv-join h2 { font-size: 1.18em; }
 .tv-join svg { width: 10.7em; height: 10.7em; border-radius: var(--neo-radius-badge); }
 .tv-room-code { font: 700 1.85em/1.1 var(--neo-font-mono); overflow-wrap: anywhere; min-width: 0; }
-.tv-signals { display: flex; gap: .4em; }
+.tv-signals { display: flex; }
+.tv-signals > * + * { margin-left: .4em; }
 .tv-signals span { height: .8em; border-radius: var(--neo-radius-pill); background: white; }
 .tv-slots { margin-top: 1em; }
 .tv-slots > div {
   display: flex;
   align-items: center;
-  gap: .5em;
+  --tv-slot-spacing: .5em;
   border-top: var(--tv-rule);
   min-height: 4.45em;
 }
+.tv-slots > div > :not(:last-child) { margin-right: var(--tv-slot-spacing); }
 .tv-slots img, .tv-slots .font-mono {
   width: 2.8em;
   height: 3.2em;
@@ -457,7 +460,7 @@
 }
 .tv-slots[data-compact-grid="true"] > div {
   min-height: 3.1em;
-  gap: .4em;
+  --tv-slot-spacing: .4em;
   padding-block: .2em;
   min-width: 0;
 }

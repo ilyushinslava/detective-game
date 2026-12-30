@@ -460,6 +460,7 @@ export const SettingsModal: React.FC<SettingsModalProps> = ({ isOpen, onClose, b
 
       {/* Модальное окно обратной связи */}
       <FeedbackModal
+        bugReportContext={bugReportContext}
         isOpen={isFeedbackModalOpen}
         onClose={() => setIsFeedbackModalOpen(false)}
         zIndexClass="z-[70]"

@@ -1,6 +1,7 @@
+import { BugReportContext } from "./BugReportContext";
 import { supportsNativeDialog, useModalAccessibility } from "../hooks/useModalAccessibility";
 import { LegalModal } from "./legal/LegalModal";
-import { useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
+import { useContext, useState, useEffect, useLayoutEffect, useMemo, useRef, useCallback, lazy, Suspense } from "react";
 import { motion, AnimatePresence, useDragControls } from "framer-motion";
 import type { GameModeType, OpponentType, Role } from "../types/game";
 import type { UserProfile } from "../types/profile";
@@ -187,6 +188,7 @@ export const MainMenu = ({
   );
 
   // Навигационные и UI состояния
+  const report = useContext(BugReportContext);
   const [screen, setScreen] = useState<ScreenType>("HOME");
   const [navDirection, setNavDirection] = useState<"forward" | "backward" | "none">("none");
   const [selectedMode, setSelectedMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
@@ -623,7 +625,11 @@ export const MainMenu = ({
         onStartTvParty={onStartTvParty}
       />
 
-      <SettingsModal isOpen={isSettingsOpen} onClose={() => setIsSettingsOpen(false)} />
+      <SettingsModal
+        isOpen={isSettingsOpen}
+        onClose={() => setIsSettingsOpen(false)}
+        bugReportContext={{ screen, phase: report.phase || "LOBBY", roomId: network.partyRoomCode || report.roomId }}
+      />
 
       <LoginModal isOpen={isLoginModalOpen} onClose={() => setIsLoginModalOpen(false)} />
 

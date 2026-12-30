@@ -69,12 +69,12 @@ export function TvRoundEvidence({
         soundManager.play('click');
         setIsOpen((open) => !open);
       }}
-      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-[filter,border-color] hover:brightness-105 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
+      className={`neo-card w-full text-left rounded-neo-panel p-2.5 sm:p-3 shrink-0 cursor-pointer transition-[filter,border-color] hover:brightness-105 focus:ring-2 focus:ring-blue-400/90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/90 focus-visible:ring-offset-1 focus-visible:ring-offset-background-main ${
         isOpen ? 'envelope-open' : ''
       }`}
     >
-      <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
-        <span className="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-zinc-100">
+      <div className="grid grid-cols-[minmax(0,1fr)_auto] items-center gap-2">
+        <span className="inline-flex items-center space-x-1.5 text-xs font-bold uppercase tracking-wider text-zinc-100">
           <span className="font-display">{g.roundClue}</span>
           <span className="font-mono text-zinc-300">#{roundNumber}</span>
         </span>

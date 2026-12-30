@@ -1,3 +1,4 @@
+import { spyGoal } from "../../constants/gameRules";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { guestRegistry } from "../../utils/guestManager";
 import GameRoomServer, { DISCONNECT_GRACE_PERIOD_MS } from "../index";
@@ -107,6 +108,27 @@ describe("TV Party: запуск и жизнь лобби", () => {
     }
   });
 
+  it.each([1, 2, 8])("аннулирует матч после выхода последнего онлайн-агента, офлайн осталось %i", (offline) => {
+    const tv = connect("tv", "TV_DISPLAY");
+    action(tv, "CHANGE_SETTINGS", { mode: "SECRET_SERVICE" });
+    const players = Array.from({ length: Math.max(3, offline + 1) }, (_, i) => connect("agent" + i, "CONTROLLER"));
+    players.forEach(player => action(player, "PLAYER_READY"));
+    action(tv, "START_MATCH", { mode: "SECRET_SERVICE" });
+    if (offline === 1) action(players.pop()!, "PLAYER_LEFT_EXPLICIT");
+    players.slice(1).forEach(disconnect);
+    vi.advanceTimersByTime(1000);
+    action(players[0], "PLAYER_LEFT_EXPLICIT");
+    expect(server.disconnectTimers.size).toBe(0);
+    if (offline > 1) {
+      expect(message(tv, "DUAL_DISCONNECT_PAUSE")).toBeDefined();
+      vi.advanceTimersByTime(DISCONNECT_GRACE_PERIOD_MS - 1);
+      expect(server.state.status).toBe("PLAYING");
+      vi.advanceTimersByTime(1);
+    }
+    expect(message(tv, "MATCH_ANNULLED").reason).toBe("DRAW_DISCONNECT");
+    expect(server.state.gameState.winner).toBeNull();
+  });
+
   it.each([3, 4, 9])("сбрасывает состояние ТВ-матча с числом участников %i при реванше", (count) => {
     const tv = connect("tv", "TV_DISPLAY");
     action(tv, "CHANGE_SETTINGS", { mode: "SECRET_SERVICE" });
@@ -115,7 +137,7 @@ describe("TV Party: запуск и жизнь лобби", () => {
     action(tv, "START_MATCH", { mode: "SECRET_SERVICE" });
     const initial = server.state.gameState;
     expect(initial.spies).toHaveLength(count);
-    expect(initial.spyTargetTrophies).toBe(count === 3 ? 4 : 3);
+    expect(initial.spyTargetTrophies).toBe(spyGoal(count));
     initial.spies![0].trophies = initial.spyTargetTrophies!;
     initial.winner = "KILLER";
     initial.activeSpyIndex = count - 1;
@@ -132,7 +154,7 @@ describe("TV Party: запуск и жизнь лобби", () => {
     expect(server.state.gameState).toBe(next);
     expect(next.spies?.map((spy) => spy.trophies)).toEqual(Array(count).fill(0));
     expect(next).toMatchObject({
-      winner: null, activeSpyIndex: 0, spyTargetTrophies: count === 3 ? 4 : 3, lastShift: null, matchPot: initial.matchPot,
+      winner: null, activeSpyIndex: 0, spyTargetTrophies: spyGoal(count), lastShift: null, matchPot: initial.matchPot,
     });
     expect(next.log[0]).toContain(`${count} ${count < 5 ? "игрока" : "игроков"}`);
     players.forEach((player, index) => {

@@ -3,7 +3,7 @@ import { isRenderHost, pingGateway } from "../../config/gateway";
 import { activeGateway, bindRoomGateway, gatewayPings } from "../../config/gatewaySession";
 import { GAME_CONFIG } from "../../config/gameConfig";
 import { recoverPendingMatches } from "../matchRecovery";
-import { recordWsCloseEvent } from "../bugReport";
+import { recordProtocolError, recordWsCloseEvent } from "../bugReport";
 import { parseServerEvent } from "../serverEvents";
 import { CONNECT_TIMEOUT_MS } from "./gateway";
 import { dispatchRoomPacket, isValidRoomCode, parseAndValidatePacket, CommandQueue } from "./protocol";
@@ -182,6 +182,9 @@ export class PartyService extends PartySession {
           // пробрасываются отдельным каналом, не ломая общий поток синхронизации состояния.
           const serverEvent = parseServerEvent(data);
           if (serverEvent) {
+            if (serverEvent.type === "ACTION_REJECTED" || serverEvent.type === "SYNC_ERROR") {
+              recordProtocolError(serverEvent.type, serverEvent.reason);
+            }
             this.lastServerEvent = serverEvent;
             this.emit("serverEvent", serverEvent);
 

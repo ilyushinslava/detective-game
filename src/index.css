@@ -1838,6 +1838,13 @@ button.neo-card-interactive:active:not(:disabled) {
     transform 120ms var(--neo-control-ease);
 }
 
+/* Chrome 79 не знает :focus-visible, а tv-lite отключает тени колец. */
+.tv-root :focus,
+.tv-lite button:focus {
+  outline: 3px solid var(--neo-control-focus);
+  outline-offset: 3px;
+}
+
 .neo-control:focus-visible {
   outline: 2px solid var(--neo-control-focus);
   outline-offset: 2px;

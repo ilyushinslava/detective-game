@@ -200,7 +200,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             #{char.id.replace("c", "").padStart(2, "0")}
           </span>
 
-          <div className="flex items-center gap-0.5">
+          <div className="flex items-center space-x-0.5">
             {visual.isTargetVictim && (
               <span className="p-0.5 rounded bg-rose-950/90 border border-rose-500/70 text-rose-400">
                 <Icons.Crosshair />

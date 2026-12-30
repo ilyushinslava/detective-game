@@ -81,6 +81,8 @@ export const en: TranslationSchema = {
     info: "Info",
     infoDesc: "Legal & licenses",
     reportBug: "Report a bug",
+    copyBugReport: "Copy bug report",
+    copyBugFailed: "Could not copy",
     reportBugDesc: "Copy diagnostics",
     reportBugCopied: "Copied",
     reportBugFailed: "Copy unavailable — select text below",

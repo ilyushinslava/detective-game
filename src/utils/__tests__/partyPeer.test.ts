@@ -1,3 +1,4 @@
+import { getRecentBugReportErrors, getRecentWsCloseEvents } from "../bugReport";
 // @vitest-environment jsdom
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { GAME_CONFIG } from "../../config/gameConfig";
@@ -504,6 +505,13 @@ describe("PartyService Network Client", () => {
       expect(MockWebSocket.instances).toHaveLength(1);
     });
 
+    it("запоминает код закрытия матчмейкера", () => {
+      vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
+      partyService.startMatchmaking({ mode: "THIEF_HUNT", nickname: "Агент" }, vi.fn());
+      (MockWebSocket.instances[0].onclose as Function)({ code: 1011, reason: "reset" });
+      expect(getRecentWsCloseEvents().slice(-1)[0]).toMatchObject({ code: 1011, reason: "matchmaker: reset" });
+    });
+
     it("ограничивает ожидание билета и отменяет таймер после ответа", () => {
       vi.stubGlobal("window", { location: new URL("http://127.0.0.1:1999/") });
       const listener = vi.fn();
@@ -519,6 +527,7 @@ describe("PartyService Network Client", () => {
       ws.simulateMessage({ type: "QUEUE_TICKET", payload: { ticketId: "1" } });
       vi.advanceTimersByTime(10000);
       cancel();
+      expect([ws.onopen, ws.onmessage, ws.onerror, ws.onclose]).toEqual([null, null, null, null]);
       expect(listener).toHaveBeenCalledTimes(1);
       expect(listener).toHaveBeenCalledWith(expect.objectContaining({ type: "QUEUE_TICKET" }));
     });
@@ -939,6 +948,7 @@ describe("PartyService Network Client", () => {
 
       ws.simulateMessage({ type: "DUAL_DISCONNECT_PAUSE", gracePeriodMs: 20000 });
       ws.simulateMessage({ type: "ACTION_REJECTED", reason: "NOT_YOUR_TURN" });
+      expect(getRecentBugReportErrors().slice(-1)[0].message).toContain("ACTION_REJECTED: NOT_YOUR_TURN");
 
       expect(serverEventSpy).toHaveBeenCalledTimes(2);
       expect(actionSpy).toHaveBeenCalledTimes(2);
@@ -946,6 +956,9 @@ describe("PartyService Network Client", () => {
         type: "ACTION_REJECTED",
         reason: "NOT_YOUR_TURN",
       });
+
+      ws.simulateMessage({ type: "SYNC_ERROR", reason: "STALE_STATE", payload: { token: "secret" } });
+      expect(getRecentBugReportErrors().slice(-1)[0].message).toBe("SYNC_ERROR: STALE_STATE");
     });
 
     it("передаёт ТВ уведомление об отказе без дополнительных полей", () => {

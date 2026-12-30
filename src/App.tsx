@@ -1,3 +1,4 @@
+import { BugReportContext } from "./components/BugReportContext";
 import { displayGameState, localizeCharacterNames } from "./i18n/characterNames";
 import { useTranslation } from "./i18n/context";
 import { TutorialRewardContext } from "./components/tutorial/tutorialProgress";
@@ -851,8 +852,18 @@ export default function App() {
     }
   }, [setTvPartyState, setTvRoomCode, setTvMorseCode, setTvPlayers]);
 
+  const bugReportContext = {
+    screen: showSplash ? "SPLASH" : tvPartyState !== "NONE" ? tvPartyState
+      : isLobbyOpen ? activeTab : isIntroPhase ? "INTRO" : gameState.mode,
+    phase: gameState.winner ? "FINISHED" : isIntroPhase ? "INTRO"
+      : !isLobbyOpen && hasStartedEver ? String(gameState.currentTurn || "PLAYING")
+      : tvPartyState === "CONTROLLER" ? controllerRoomStatus || "LOBBY" : undefined,
+    roomId: tvRoomCode || partyService.roomCode || roomParam || targetRoomParam || undefined,
+  };
+
   return (
     <MotionConfig reducedMotion={isTvDisplay ? "always" : "user"}>
+    <BugReportContext.Provider value={bugReportContext}>
     <BannerViewerProvider>
       <div
         data-tv-perf={isTvDisplay ? "lite" : undefined}
@@ -1361,35 +1372,12 @@ export default function App() {
       />
       {isDebugOverlayActive && (
         <Suspense fallback={null}>
-          <DebugOverlay
-            screen={
-              showSplash
-                ? "SPLASH"
-                : tvPartyState !== "NONE"
-                  ? tvPartyState
-                  : isLobbyOpen
-                    ? activeTab
-                    : isIntroPhase
-                      ? "INTRO"
-                      : gameState.mode
-            }
-            phase={
-              gameState.winner
-                ? "FINISHED"
-                : isIntroPhase
-                  ? "INTRO"
-                  : !isLobbyOpen && hasStartedEver
-                    ? String(gameState.currentTurn || "PLAYING")
-                    : tvPartyState === "CONTROLLER"
-                      ? controllerRoomStatus || "LOBBY"
-                      : undefined
-            }
-            roomId={tvRoomCode || roomParam || targetRoomParam || undefined}
-          />
+          <DebugOverlay {...bugReportContext} />
         </Suspense>
       )}
     </div>
   </BannerViewerProvider>
+  </BugReportContext.Provider>
   </MotionConfig>
   );
 }

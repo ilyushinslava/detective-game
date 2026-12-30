@@ -227,8 +227,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
       />
 
       {/* Верхняя строка статуса */}
-      <div className="flex items-center justify-between gap-3 border-b border-white/[0.08] pb-3 relative z-10 shrink-0">
-        <div className="flex items-center gap-3 min-w-0">
+      <div className="flex items-center justify-between space-x-3 border-b border-white/[0.08] pb-3 relative z-10 shrink-0">
+        <div className="flex items-center space-x-3 min-w-0">
           <span
             className={`h-2.5 w-2.5 rounded-full shrink-0 ${
               isKillerWinner ? 'bg-rose-500' : 'bg-blue-500'
@@ -267,8 +267,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
             </div>
           )}
 
-          <div className="relative z-10 p-5 lg:p-7 flex flex-col gap-1.5 min-w-0">
-            <div className="flex flex-wrap items-center gap-2">
+          <div className="relative z-10 p-5 lg:p-7 flex flex-col space-y-1.5 min-w-0">
+            <div className="flex flex-wrap items-center space-x-2">
               <span
                 className={`px-2.5 py-0.5 rounded-neo-badge font-display text-xs font-black uppercase tracking-wider text-white ${
                   isKillerWinner ? 'bg-rose-600' : 'bg-blue-600'
@@ -293,7 +293,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               {winnerChar?.name || winnerFallbackName}
             </div>
 
-            <div className="pt-1.5 border-t border-white/15 flex flex-wrap items-baseline gap-x-2 text-xs lg:text-sm text-zinc-300 min-w-0">
+            <div className="pt-1.5 border-t border-white/15 flex flex-wrap items-baseline space-x-2 text-xs lg:text-sm text-zinc-300 min-w-0">
               <span className="font-sans font-bold uppercase text-zinc-400 shrink-0">{g.playerCaps}</span>
               <span
                 title={winnerNickname}
@@ -311,9 +311,9 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
           animate={{ opacity: 1, y: 0 }}
           transition={{ duration: shouldReduceMotion ? 0 : 0.26, ease: tvCascadeEase }}
-          className={`flex flex-col justify-between min-h-0 min-w-0 py-1 ${standings ? 'gap-2' : 'gap-4'}`}
+          className={`flex flex-col justify-between min-h-0 min-w-0 py-1 ${standings ? 'space-y-2' : 'space-y-4'}`}
         >
-          <div className={`flex flex-col min-w-0 ${standings ? 'gap-2' : 'gap-4'}`}>
+          <div className={`flex flex-col min-w-0 ${standings ? 'space-y-2' : 'space-y-4'}`}>
             {/* Заголовок исхода */}
             <div className="min-w-0">
               {!standings && <div
@@ -366,11 +366,11 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 {(split ? [standings.slice(0, split), standings.slice(split)] : [standings]).map((column, index) => (
                   <ul key={index} className="min-w-0 divide-y divide-white/10">
                     {column.map(agent => (
-                      <li key={agent.id} className="flex items-center justify-between gap-3 py-2 text-lg leading-tight">
+                      <li key={agent.id} className="flex items-center justify-between space-x-3 py-2 text-lg leading-tight">
                         <span className="min-w-0 font-semibold [overflow-wrap:anywhere]">{agent.name}</span>
-                        <span className="flex shrink-0 items-center gap-2 font-mono tabular-nums">
+                        <span className="flex shrink-0 items-center space-x-2 font-mono tabular-nums">
                           <Icons.Trophy className="w-5 h-5 text-zinc-400" />
-                          {agent.trophies}
+                          <span>{agent.trophies}</span>
                         </span>
                       </li>
                     ))}
@@ -378,8 +378,8 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                 ))}
               </div>
             ) : (
-            <div className="flex items-center justify-between gap-4 pb-4 border-b border-white/[0.08] min-w-0">
-              <div className="flex items-center gap-4 min-w-0 flex-1">
+            <div className="flex items-center justify-between space-x-4 pb-4 border-b border-white/[0.08] min-w-0">
+              <div className="flex items-center space-x-4 min-w-0 flex-1">
                 <div className="relative aspect-[3/4] h-20 lg:h-24 rounded-neo-card overflow-hidden border border-white/15 bg-background-surface shrink-0">
                   {loserPortraitUrl ? (
                     <img
@@ -394,7 +394,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   )}
                 </div>
 
-                <div className="min-w-0 flex-1 flex flex-col gap-0.5">
+                <div className="min-w-0 flex-1 flex flex-col space-y-0.5">
                   <span
                     title={loserRoleName}
                     className="text-xs font-mono font-bold uppercase tracking-wider text-zinc-400 whitespace-normal break-words leading-tight"
@@ -407,7 +407,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                   >
                     {loserChar?.name || loserFallbackName}
                   </div>
-                  <div className="flex flex-wrap items-baseline gap-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
+                  <div className="flex flex-wrap items-baseline space-x-2 text-xs lg:text-sm text-zinc-400 min-w-0">
                     <span className="font-sans font-bold uppercase shrink-0">{g.playerCaps}</span>
                     <span
                       title={loserNickname}
@@ -434,7 +434,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
           </div>
 
           {/* Нижняя зона управления (D-Pad TV навигация) */}
-          <div className="w-full shrink-0 flex flex-col items-stretch gap-3 mt-auto">
+          <div className="w-full shrink-0 flex flex-col items-stretch space-y-3">
             {chronicle && (
               <div className="flex justify-start">
                 <CaseChronicle summary={chronicle} buttonRef={chronicleRef} />
@@ -443,7 +443,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
 
             <div
               ref={radioGroupRef}
-              className="inline-flex flex-wrap items-center gap-2"
+              className="inline-flex flex-wrap items-center space-x-2"
               role="radiogroup"
               aria-label={g.rematchRoles}
             >
@@ -464,7 +464,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                       soundManager.play('click');
                       setRematchRoleAction(opt.id);
                     }}
-                    className={`min-h-[44px] px-3.5 py-1.5 rounded-neo-control border text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer transition-colors motion-reduce:transition-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
+                    className={`min-h-[44px] px-3.5 py-1.5 rounded-neo-control border text-xs lg:text-sm font-display font-bold uppercase tracking-wider cursor-pointer transition-colors motion-reduce:transition-none focus:ring-2 focus:ring-blue-400/80 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-400/80 ${
                       isSelected
                         ? 'bg-white/10 border-white/30 text-white'
                         : 'bg-transparent border-white/10 text-zinc-400 hover:text-white hover:border-white/20'
@@ -476,7 +476,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
               })}
             </div>
 
-            <div className="flex items-center gap-3 w-full">
+            <div className="flex items-center space-x-3 w-full">
               <Button
                 ref={restartRef}
                 variant={focusedControl === 'RESTART' ? 'primary-danger' : 'secondary'}
@@ -493,7 +493,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     : 'neo-btn-secondary text-zinc-300 hover:text-white'
                 }`}
               >
-                <div className="flex items-center justify-center gap-2.5">
+                <div className="flex items-center justify-center space-x-2.5">
                   <Icons.Undo className="w-4 h-4" />
                   <span>{g.playAgainRematch}</span>
                 </div>
@@ -515,7 +515,7 @@ export const TvVictoryScreen: React.FC<TvVictoryScreenProps> = ({
                     : 'neo-btn-secondary text-zinc-300 hover:text-white'
                 }`}
               >
-                <div className="flex items-center justify-center gap-2.5">
+                <div className="flex items-center justify-center space-x-2.5">
                   <Icons.Home className="w-4 h-4" />
                   <span>{g.tvLobby}</span>
                 </div>

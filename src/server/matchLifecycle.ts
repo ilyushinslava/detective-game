@@ -422,6 +422,12 @@ export function handlePlayerLeftExplicit(
       leaving.isDisconnected = true;
       const spies = game.spies.map((spy, i) => i === index ? { ...spy, departed: true, secretId: "" } : spy);
       // У остальных отключённых игроков ещё есть время вернуться.
+      const allOffline = remainingPlayers.every(player => player.isDisconnected);
+      if (remainingPlayers.length === 1 && allOffline) {
+        ctx.state.gameState = { ...game, spies };
+        ctx.startDualDisconnect();
+        return;
+      }
       if (remainingPlayers.length === 1) {
         const survivor = ctx.playerIndex(remainingPlayers[0].clientId);
         const winner = survivor === 0 ? "KILLER" : "DETECTIVE";
@@ -437,7 +443,8 @@ export function handlePlayerLeftExplicit(
         ctx.startTurnTimer(game.currentTurn, ctx.turnTimerState.totalDurationMs || TURN_TIME_LIMIT_MS);
         if (ctx.pausedByTv) ctx.pauseTurnTimer();
       }
-      ctx.broadcastStatus();
+      if (allOffline) ctx.startDualDisconnect();
+      else ctx.broadcastStatus();
       ctx.broadcastState();
       return;
     }

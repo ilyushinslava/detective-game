@@ -36,6 +36,12 @@ class StorageService {
       try {
         const req = window.indexedDB.open(DB_NAME, DB_VERSION);
 
+        let blocked = false;
+        req.onblocked = () => {
+          blocked = true;
+          this.dbPromise = null;
+          resolve(null);
+        };
         req.onupgradeneeded = () => {
           const db = req.result;
           if (!db.objectStoreNames.contains(STORE_NAME)) {
@@ -45,6 +51,10 @@ class StorageService {
 
         req.onsuccess = () => {
           const db = req.result;
+          if (blocked) {
+            db.close();
+            return;
+          }
           db.onversionchange = () => {
             db.close();
             this.dbPromise = null;
@@ -137,21 +147,38 @@ class StorageService {
   }
 
   async updateItem<T>(key: string, fallback: T, update: (previous: T) => T): Promise<T> {
-    const db = await this.getDB();
+    const db = await this.getDB().catch(() => null);
     let value: T;
     if (db) {
-      value = await new Promise<T>((resolve, reject) => {
-        const transaction = db.transaction(STORE_NAME, "readwrite");
-        const store = transaction.objectStore(STORE_NAME);
-        const request = store.get(key);
-        let next: T;
-        request.onsuccess = () => {
-          next = update(request.result ?? this.getSyncItem(key, fallback));
-          store.put(next, key);
-        };
-        transaction.oncomplete = () => resolve(next);
-        transaction.onabort = () => reject(transaction.error);
-      });
+      let updaterFailed = false;
+      try {
+        value = await new Promise<T>((resolve, reject) => {
+          const transaction = db.transaction(STORE_NAME, "readwrite");
+          const store = transaction.objectStore(STORE_NAME);
+          const request = store.get(key);
+          let next: T;
+          request.onsuccess = () => {
+            try {
+              next = update(request.result ?? this.getSyncItem(key, fallback));
+            } catch (error) {
+              updaterFailed = true;
+              reject(error);
+              return;
+            }
+            try {
+              store.put(next, key);
+            } catch (error) {
+              reject(error);
+            }
+          };
+          transaction.oncomplete = () => resolve(next);
+          transaction.onerror = transaction.onabort = () => reject(transaction.error);
+        });
+      } catch (error) {
+        // Ошибку самого преобразования нельзя скрывать повторным вызовом.
+        if (updaterFailed) throw error;
+        value = update(this.getSyncItem(key, fallback));
+      }
     } else {
       value = update(this.getSyncItem(key, fallback));
     }

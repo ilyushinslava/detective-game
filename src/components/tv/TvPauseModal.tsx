@@ -134,8 +134,8 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
       >
         <div className={`neo-modal-dossier ${isTimeExpired ? 'neo-modal-dossier--danger' : ''} w-full max-w-4xl rounded-neo-panel p-8 relative transition-colors duration-300`}>
           <div className="neo-modal-spine" aria-hidden="true" />
-          <div className="relative z-10 flex items-center justify-between pb-6 border-b border-white/10 gap-4">
-            <div className="flex flex-col gap-2">
+          <div className="relative z-10 flex items-center justify-between pb-6 border-b border-white/10 space-x-4">
+            <div className="flex flex-col space-y-2">
               <div
                 className={`neo-clearance-tag ${
                   isTimeExpired ? 'neo-clearance-tag--threat' : 'neo-clearance-tag--law'
@@ -167,7 +167,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                     <div className="text-xs uppercase tracking-wider text-zinc-400 font-display font-semibold mb-1">
                       {g.disconnectedPlayer}
                     </div>
-                    <div className="text-lg font-bold text-zinc-100 flex items-center gap-2 font-display">
+                    <div className="text-lg font-bold text-zinc-100 flex items-center space-x-2 font-display">
                       <span className="text-rose-400">{playerName}</span>
                     </div>
                   </div>
@@ -293,7 +293,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
                     <div className="text-xs font-display font-bold uppercase tracking-[0.2em] text-zinc-300">
                       {g.backupEntryMorseCode}
                     </div>
-                    <div className="flex flex-nowrap items-center justify-center gap-2.5 py-1.5 w-full">
+                    <div className="flex flex-nowrap items-center justify-center space-x-2.5 py-1.5 w-full">
                       {effectiveMorse.replace(/\s+/g, '').split('').map((sym, idx) => (
                         <div
                           key={idx}
@@ -338,7 +338,7 @@ export const TvPauseModal: React.FC<TvPauseModalProps> = ({
       <div className="neo-modal-dossier w-full max-w-md p-6 sm:p-8 rounded-neo-panel space-y-5 text-center">
         <div className="neo-modal-spine" aria-hidden="true" />
         <div className="relative z-10 flex items-center justify-between border-b border-white/10 pb-3">
-          <div className="flex items-center gap-3">
+          <div className="flex items-center space-x-3">
             <span className="text-blue-400 text-xl font-mono">❚❚</span>
             <span className="text-xl sm:text-2xl font-display font-black uppercase text-white tracking-wider">
               {g.matchPausedCaps}

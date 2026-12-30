@@ -1,3 +1,4 @@
+import { spyGoal } from "../../constants/gameRules";
 // @vitest-environment node
 // SEC-NET-06: регрессионные тесты защиты от гонки сессий при реконнекте по authToken.
 // Инвариант: один authToken = ровно один активный сокет; stale-close замещённого
@@ -193,7 +194,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
       count === 2 ? ["DETECTIVE", "KILLER"] : ["KILLER", ...Array(count - 1).fill("DETECTIVE")],
     );
     expect(next).toMatchObject({
-      activeSpyIndex: 0, winner: null, spyTargetTrophies: count === 3 ? 4 : 3, matchPot: count * 400,
+      activeSpyIndex: 0, winner: null, spyTargetTrophies: spyGoal(count), matchPot: count * 400,
     });
     expect(next.spies?.map(spy => spy.trophies)).toEqual(Array(count).fill(0));
     expect(new Set(next.spies?.map(spy => spy.secretId)).size).toBe(count);

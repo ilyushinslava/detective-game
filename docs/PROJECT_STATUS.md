@@ -5,6 +5,13 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Аудит завершён в три волны
+
+- Волны 1 и 2 вошли в `main` (`8b54950`, `9525f55`). Исправлены интерфейс ТВ и совместимость с Chrome 79, TMA и PWA, улучшены звук, отклик интерфейса и производительность.
+- Волна 3 закрыта локально в `fix/audit-wave3-tail` от `9525f55`. В «Секретной службе» при выходе последнего онлайн-агента двое и более отключённых получают общий срок возврата, один оставшийся офлайн означает сразу `DRAW_DISCONNECT`. Исправлены резервная запись при сбоях IndexedDB, очистка WebSocket, фокус пульта и отступы ТВ. В диагностике видны отказы протокола, закрытия матчмейкера и контекст игры. Отчёт можно скопировать из паузы.
+- Прошли 245 тестов Vitest в 16 файлах, обе проверки TypeScript и production-сборка. В локальном Chromium проверены фокус и кнопки в `.tv-lite` при 1280×720 и пауза при 360×640. Физический Яндекс ТВ с Chrome 79 не проверялся.
+- Следующий шаг — ревью волны 3 и проверка на устройстве. Слияния и публикации волны 3 не было.
+
 ## Закрытие важных пунктов аудита (`fix/audit-important-polish`)
 
 От `main`. Выровнен возрастной рейтинг на `12+` в `public/delete-account.html` и `buildPwaManifest()` (`vite.config.ts`); в `public/delete-account.html` убраны flex-`gap` (Chrome 79), добавлен блок `@media (prefers-reduced-motion: reduce)` и ссылки на `./terms.html` с переключением RU/EN. В `src/utils/bugReport.ts` добавлена маскировка «голых» токенов `local_tok_[A-Za-z0-9_-]+`, буфер последних кодов закрытия WS (`recordWsCloseEvent`, подключён в `src/utils/partyPeer/reconnect.ts`) и вывод `GatewayPings` / `WS Closes` в отчёт. В `src/components/tv/TvBoardHeader.tsx` и `src/components/tv/TvBoardSidebar.tsx` все `flex gap-*` заменены на `space-x-*` / `space-y-*` (с сохранением `grid gap-*` там, где используется CSS Grid) для корректных отступов в Chrome 79. В `server/standalone/profileRoutes.mjs`, `server/standalone/matchRoutes.mjs` и `server-standalone.mjs` добавлен `SlidingWindowRateLimiter` на мутирующие маршруты (`PATCH /api/profile`, `POST /api/profile/economy`, `DELETE /api/profile`, `POST /api/match-result`). В `src/hooks/useGameActions.ts` добавлен debounce 300 мс на `handleShift`, `handleSelectDuelQuestion` и `handleConfirmDuelAccusation` в `ONLINE`-режиме против случайного двойного клика.

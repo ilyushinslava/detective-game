@@ -170,7 +170,7 @@ export function handleDualDisconnectTimeout(ctx: RoomContext): void {
       ctx.broadcastRaw(JSON.stringify({
         type: "MATCH_ANNULLED",
         reason: "DRAW_DISCONNECT",
-        message: "Матч аннулирован: оба игрока не вернулись в игру.",
+        message: "Матч аннулирован: никто из игроков не вернулся в игру.",
       }));
       ctx.broadcastStatus();
       ctx.broadcastState();
@@ -261,27 +261,27 @@ export function scheduleDisconnectGrace(ctx: RoomContext, clientId: string): voi
 
   ctx.disconnectTimers.set(clientId, timer);
 
-  // Проверка Dual Disconnect (все зарегистрированные участники отключены во время PLAYING)
   const players = Object.values(ctx.state.players);
   if (ctx.state.status === "PLAYING" && players.length >= 2 && players.every(p => p.isDisconnected)) {
-    for (const t of ctx.disconnectTimers.values()) {
-      clearTimeout(t);
-    }
-    ctx.disconnectTimers.clear();
-
-    ctx.dualDisconnectStartedAt = Date.now();
-    ctx.dualDisconnectTimer = setTimeout(() => {
-      handleDualDisconnectTimeout(ctx);
-    }, DISCONNECT_GRACE_PERIOD_MS);
-
-    ctx.broadcastRaw(
-      JSON.stringify({
-        type: "DUAL_DISCONNECT_PAUSE",
-        gracePeriodMs: DISCONNECT_GRACE_PERIOD_MS,
-      })
-    );
-    ctx.broadcastStatus();
+    startDualDisconnect(ctx);
   }
+}
+
+export function startDualDisconnect(ctx: RoomContext): void {
+  if (ctx.disposed || ctx.dualDisconnectTimer) return;
+  for (const timer of ctx.disconnectTimers.values()) clearTimeout(timer);
+  ctx.disconnectTimers.clear();
+  if (Object.keys(ctx.state.players).length === 1) {
+    handleDualDisconnectTimeout(ctx);
+    return;
+  }
+  ctx.dualDisconnectStartedAt = Date.now();
+  ctx.dualDisconnectTimer = setTimeout(() => handleDualDisconnectTimeout(ctx), DISCONNECT_GRACE_PERIOD_MS);
+  ctx.broadcastRaw(JSON.stringify({
+    type: "DUAL_DISCONNECT_PAUSE",
+    gracePeriodMs: DISCONNECT_GRACE_PERIOD_MS,
+  }));
+  ctx.broadcastStatus();
 }
 
 export function closeRoomResources(ctx: RoomContext): void {

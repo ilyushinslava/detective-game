@@ -619,7 +619,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
   return (
     <div
       ref={boardRef}
-      className="tv-root flex h-screen h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden px-[3vw] py-[3vh] gap-2 sm:gap-2.5 font-sans relative box-border"
+      className="tv-root flex h-screen h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden px-[3vw] py-[3vh] font-sans relative box-border"
     >
       {/* Кинематографичный радиальный градиент Neo-Noir */}
       <div aria-hidden="true" className="absolute top-0 right-0 bottom-0 left-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
@@ -640,7 +640,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
       />
 
       {/* Основная рабочая зона экрана ТВ: строго 2 зоны (~68% Игровое поле | ~32% Инфо-панель) */}
-      <div className="flex-1 flex flex-col sm:flex-row gap-2 sm:gap-4 lg:gap-5 min-h-0 overflow-hidden z-10">
+      <div className="flex-1 flex flex-col sm:flex-row mt-2 sm:mt-2.5 space-y-2 sm:space-y-0 sm:space-x-4 lg:space-x-5 min-h-0 overflow-hidden z-10">
         {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Масштабируемое поле 5×5 / 6×6 / 7×7) */}
         <div className="w-full flex-1 min-h-0 sm:w-[66%] lg:w-[68%] sm:h-full flex items-center justify-center min-w-0">
           <div

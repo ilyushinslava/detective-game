@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Сервер Render Free (`feat/render-backend-config`)
+
+Подготовлены `render.yaml` и [инструкция](DEPLOY_RENDER.md). Fly.io останавливается через 5 минут на пробном тарифе, резервный Worker недоступен на Яндекс ТВ. До получения URL настройки клиента оставлены прежними. Render Free теряет SQLite при засыпании, рестарте и деплое.
+
+Локально без dist и ключей проверены PORT=10000, /health 200, local_sqlite и CORS GitHub Pages. Vitest в src 130/130, обе проверки TypeScript и сборка прошли. Docker недоступен. Следующий шаг — опубликовать ветку, создать Blueprint, проверить /health, обновить .env.production и после согласования публикации проверить игру на ТВ и телефоне дольше пяти минут.
+
 ## Основной шлюз Fly.io (`fix/fly-primary-gateway`)
 
 От `main`. В `.env.production` первым шлюзом прописан `https://detective-game.fly.dev`, резервным в `VITE_WS_GATEWAYS` оставлен `https://detective-game-server.ilyushinslava.workers.dev` (без пересборки APK).

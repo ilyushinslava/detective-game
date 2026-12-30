@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: detective-game-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: STANDALONE_HOST
+        value: 0.0.0.0
+      - key: MATCH_DATA_DIR
+        value: /home/node/app/.match-data

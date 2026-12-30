@@ -338,4 +338,37 @@ describe("menuAmbient (Procedural Neo-Noir Web Audio Ambient)", () => {
 
     ambient.dispose();
   });
+
+  it("плавно переходит в fade-out без скачка при прерывании fade-in на полпути (защита от щелчков Chrome 79)", () => {
+    const fake = createFakeAudioContext("running");
+    const ambient = new MenuAmbient({
+      getEnabled: () => true,
+      getVolume: () => 0.5,
+      subscribe: () => () => {},
+      createAudioContext: () => fake.ctx,
+    });
+
+    ambient.start();
+    window.dispatchEvent(new Event("pointerdown"));
+
+    // Имитируем, что прошло ровно полпути fade-in, но в Chrome 79 fadeParam.value остался 1
+    fake.raw.currentTime += MENU_AMBIENT_FADE_IN_SEC / 2;
+    const fadeGain = fake.gains[1];
+    fadeGain.gain.setValueAtTime.mockClear();
+    fadeGain.gain.linearRampToValueAtTime.mockClear();
+
+    ambient.stop();
+
+    // Должен стартовать fade-out с интерполированного 0.5, а не со скачка к 1 или 0
+    expect(fadeGain.gain.setValueAtTime).toHaveBeenCalledWith(
+      expect.closeTo(0.5, 2),
+      fake.raw.currentTime
+    );
+    expect(fadeGain.gain.linearRampToValueAtTime).toHaveBeenCalledWith(
+      0,
+      fake.raw.currentTime + MENU_AMBIENT_FADE_OUT_SEC
+    );
+
+    ambient.dispose();
+  });
 });

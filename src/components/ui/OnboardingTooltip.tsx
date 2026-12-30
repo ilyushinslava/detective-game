@@ -1,5 +1,5 @@
 import { useTranslation } from "../../i18n/context";
-import React from "react";
+import React, { useEffect } from "react";
 
 export interface OnboardingTooltipProps {
   message: string;
@@ -19,6 +19,17 @@ export const OnboardingTooltip: React.FC<OnboardingTooltipProps> = ({
   className = "",
 }) => {
   const { t: { gameplay: g } } = useTranslation();
+
+  // Лёгкий пропуск подсказки по Escape без захвата или сброса фокуса (в т.ч. пульта ТВ)
+  useEffect(() => {
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") {
+        onDismiss();
+      }
+    };
+    window.addEventListener("keydown", handleKeyDown);
+    return () => window.removeEventListener("keydown", handleKeyDown);
+  }, [onDismiss]);
   const isThreat = tone === "threat";
   const borderClass = isThreat
     ? "border-rose-500/55 border-l-2 border-l-rose-500 border-t-rose-300/60 shadow-neo-notice"

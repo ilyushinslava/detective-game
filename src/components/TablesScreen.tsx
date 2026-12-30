@@ -32,6 +32,8 @@ interface TablesScreenProps {
   onRetryRooms?: () => void;
   useMockRooms?: boolean;
   toggleMockRooms?: () => void;
+  initialOpenJoinByCode?: boolean;
+  onConsumeOpenJoinByCode?: () => void;
 }
 
 export function NetworkAlert({ networkError, clearNetworkError }: Pick<TablesScreenProps, "networkError" | "clearNetworkError">) {
@@ -78,6 +80,8 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
   onRetryRooms,
   useMockRooms,
   toggleMockRooms,
+  initialOpenJoinByCode = false,
+  onConsumeOpenJoinByCode,
 }) => {
   const { t } = useTranslation();
   const tb = t.tables;
@@ -92,6 +96,14 @@ export const TablesScreen: React.FC<TablesScreenProps> = ({
     setMorseId(null);
     setSelectedPrivateRoom(null);
   };
+
+  useEffect(() => {
+    if (!initialOpenJoinByCode) return;
+    setNetworkTab('TABLES');
+    setSelectedPrivateRoom(null);
+    setMorseId(++morseSession.current);
+    onConsumeOpenJoinByCode?.();
+  }, [initialOpenJoinByCode, onConsumeOpenJoinByCode]);
   const [joiningRoomCode, setJoiningRoomCode] = useState<string | null>(null);
   const [joiningRoomMode, setJoiningRoomMode] = useState<any>(undefined);
   const [joinTimeoutTarget, setJoinTimeoutTarget] = useState<{ code: string; mode?: any } | null>(null);

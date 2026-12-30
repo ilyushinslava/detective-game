@@ -192,6 +192,7 @@ export const MainMenu = ({
   const [isTutorialOpen, setIsTutorialOpen] = useState(false);
   const [isLoginModalOpen, setIsLoginModalOpen] = useState(false);
   const [isLegalModalOpen, setIsLegalModalOpen] = useState(false);
+  const [openJoinByCodeOnTables, setOpenJoinByCodeOnTables] = useState(false);
 
   // Свайп-жесты возврата назад
   const [isEdgeDragging, setIsEdgeDragging] = useState(false);
@@ -366,6 +367,18 @@ export const MainMenu = ({
             onSelectLocalDuel={() => { setSelectedOpponent("PVP"); navigateTo("MODES"); }}
             onOpenTvParty={() => { network.cancelQuickPlay(); setIsTvPartyModalOpen(true); }}
             onOpenOnline={() => { navigateTo("TABLES"); onTabChange("TABLES"); }}
+            onCreateRoom={() => {
+              soundManager.play("tapMenu");
+              network.cancelQuickPlay();
+              network.setIsCreateRoomOpen(true);
+            }}
+            onJoinByCode={() => {
+              soundManager.play("tapMenu");
+              network.cancelQuickPlay();
+              setOpenJoinByCodeOnTables(true);
+              navigateTo("TABLES");
+              onTabChange("TABLES");
+            }}
             onlineRoomsCount={network.filteredRooms.length}
             onOpenRules={onOpenRules}
             onOpenTutorial={() => setIsTutorialOpen(true)}
@@ -427,6 +440,8 @@ export const MainMenu = ({
             onRetryRooms={network.retryRooms}
             useMockRooms={network.useMockRooms}
             toggleMockRooms={network.toggleMockRooms}
+            initialOpenJoinByCode={openJoinByCodeOnTables}
+            onConsumeOpenJoinByCode={() => setOpenJoinByCodeOnTables(false)}
             onBack={() => { setNavDirection("none"); setScreen("HOME"); onTabChange("LOBBY"); }}
           />
         );

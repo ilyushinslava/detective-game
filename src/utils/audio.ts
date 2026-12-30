@@ -44,7 +44,22 @@ const SOUND_LIBRARY: Record<SoundType, string[]> = {
 
 const JINGLE_SOUNDS: readonly SoundType[] = ['win', 'lose', 'splash'];
 const DEBOUNCE_MS = 85;
+const ACTION_COOLDOWN_MS = 110;
+const JINGLE_COOLDOWN_MS = 120;
+const MAX_TOTAL_CONCURRENT_SFX = 6;
+const VOICE_STEAL_FADE_SEC = 0.018;
+const MASTER_SFX_HEADROOM = 0.92;
 const UI_SOUNDS: readonly SoundType[] = ['click', 'confirm', 'tapMenu', 'error', 'deny'];
+const FAST_UI_SOUNDS: readonly SoundType[] = ['click', 'confirm', 'tapMenu'];
+
+type VoiceKey = SoundType | 'tensionTick' | 'warmup';
+
+interface ActiveVoice {
+  key: VoiceKey;
+  jingle: boolean;
+  stopImmediate: () => void;
+  stopSoft: () => void;
+}
 
 class SoundController {
   private isSfxEnabled: boolean = true;
@@ -52,10 +67,13 @@ class SoundController {
   private lastActionSoundTime = -Infinity;
   private echoSuppressionUntil = new Map<SoundType, number>();
   private active = new Map<() => void, boolean>(); // остановка -> джингл
+  private activeVoices: ActiveVoice[] = [];
   private pending = new Map<SoundType, Promise<AudioBuffer | null>>();
 
   // Web Audio API
   private ctx: AudioContext | null = null;
+  private masterBusCtx: AudioContext | null = null;
+  private masterBusInput: GainNode | null = null;
   private resumePending = false;
   private warmedUp = false;
   private unlockHandler: (() => void) | null = null;
@@ -214,29 +232,165 @@ class SoundController {
     }
   }
 
+  private getMasterOutput(ctx: AudioContext): AudioNode {
+    if (
+      this.masterBusCtx === ctx &&
+      this.masterBusInput
+    ) {
+      return this.masterBusInput;
+    }
+
+    if (
+      typeof ctx.createGain === 'function' &&
+      typeof ctx.createDynamicsCompressor === 'function' &&
+      ctx.destination
+    ) {
+      try {
+        const masterGain = ctx.createGain();
+        const compressor = ctx.createDynamicsCompressor();
+        const t = typeof ctx.currentTime === 'number' ? ctx.currentTime : 0;
+
+        masterGain.gain?.setValueAtTime?.(MASTER_SFX_HEADROOM, t);
+        if (!masterGain.gain?.setValueAtTime && masterGain.gain) {
+          masterGain.gain.value = MASTER_SFX_HEADROOM;
+        }
+
+        // Мягкий лимитер-компрессор: предотвращает цифровой клиппинг при наложении нескольких SFX
+        compressor.threshold?.setValueAtTime?.(-6, t);
+        compressor.knee?.setValueAtTime?.(12, t);
+        compressor.ratio?.setValueAtTime?.(8, t);
+        compressor.attack?.setValueAtTime?.(0.003, t);
+        compressor.release?.setValueAtTime?.(0.12, t);
+
+        masterGain.connect(compressor);
+        compressor.connect(ctx.destination);
+
+        this.masterBusCtx = ctx;
+        this.masterBusInput = masterGain;
+        return masterGain;
+      } catch {
+        // Фолбэк напрямую на destination в урезанных средах
+      }
+    }
+
+    return ctx.destination;
+  }
+
+  private getCooldownMs(type: SoundType | 'tensionTick'): number {
+    if (type === 'tensionTick' || FAST_UI_SOUNDS.includes(type)) {
+      return DEBOUNCE_MS;
+    }
+    if (JINGLE_SOUNDS.includes(type)) {
+      return JINGLE_COOLDOWN_MS;
+    }
+    return ACTION_COOLDOWN_MS;
+  }
+
+  private getMaxConcurrentForType(key: VoiceKey): number {
+    if (key === 'warmup') return 1;
+    if (key === 'tensionTick') return 2;
+    if (FAST_UI_SOUNDS.includes(key)) return 2;
+    return 1;
+  }
+
+  private enforceConcurrencyLimit(key: VoiceKey): void {
+    const maxForType = this.getMaxConcurrentForType(key);
+    const sameTypeVoices = this.activeVoices.filter((voice) => voice.key === key);
+    if (sameTypeVoices.length >= maxForType) {
+      const toEvictCount = sameTypeVoices.length - maxForType + 1;
+      for (let i = 0; i < toEvictCount; i++) {
+        sameTypeVoices[i]?.stopSoft();
+      }
+    }
+
+    while (this.activeVoices.length >= MAX_TOTAL_CONCURRENT_SFX) {
+      const victim =
+        this.activeVoices.find((voice) => !voice.jingle) ?? this.activeVoices[0];
+      if (!victim) break;
+      victim.stopSoft();
+    }
+  }
+
   private startSource(
-    ctx: AudioContext, source: AudioScheduledSourceNode, jingle: boolean, gain?: GainNode,
+    ctx: AudioContext,
+    source: AudioScheduledSourceNode,
+    jingle: boolean,
+    gain?: GainNode,
+    voiceKey: VoiceKey = 'warmup',
   ): void {
     const stingerToken = jingle ? musicManager.beginStinger() : null;
     let released = false;
+    let softStopTimer: ReturnType<typeof setTimeout> | null = null;
+
+    const removeFromVoices = () => {
+      const idx = this.activeVoices.indexOf(voiceEntry);
+      if (idx !== -1) this.activeVoices.splice(idx, 1);
+    };
+
     const release = () => {
       if (released) return;
       released = true;
-      this.active.delete(stop);
+      if (softStopTimer !== null) {
+        clearTimeout(softStopTimer);
+        softStopTimer = null;
+      }
+      this.active.delete(stopImmediate);
+      removeFromVoices();
       source.onended = null;
       source.disconnect();
       gain?.disconnect();
       if (stingerToken) musicManager.endStinger(stingerToken);
     };
-    const stop = () => {
+
+    const stopImmediate = () => {
       try { source.stop(); } catch {} finally { release(); }
     };
+
+    const stopSoft = () => {
+      if (released) return;
+      removeFromVoices();
+      const hasGainRamp =
+        Boolean(gain?.gain) &&
+        typeof gain?.gain.linearRampToValueAtTime === 'function' &&
+        typeof gain?.gain.setValueAtTime === 'function' &&
+        typeof ctx.currentTime === 'number';
+
+      if (!hasGainRamp) {
+        stopImmediate();
+        return;
+      }
+
+      try {
+        const t = ctx.currentTime;
+        const param = gain!.gain;
+        const currentVal = Number.isFinite(param.value) && param.value > 0 ? param.value : 0.001;
+        param.cancelScheduledValues?.(t);
+        param.setValueAtTime(currentVal, t);
+        param.linearRampToValueAtTime(0.0001, t + VOICE_STEAL_FADE_SEC);
+        source.stop(t + VOICE_STEAL_FADE_SEC + 0.004);
+        softStopTimer = setTimeout(release, Math.ceil((VOICE_STEAL_FADE_SEC + 0.03) * 1000));
+      } catch {
+        stopImmediate();
+      }
+    };
+
+    const voiceEntry: ActiveVoice = {
+      key: voiceKey,
+      jingle,
+      stopImmediate,
+      stopSoft,
+    };
+
     try {
-      source.connect(gain ?? ctx.destination);
-      gain?.connect(ctx.destination);
+      const outputNode = this.getMasterOutput(ctx);
+      source.connect(gain ?? outputNode);
+      gain?.connect(outputNode);
       source.onended = release;
       source.start();
-      this.active.set(stop, jingle);
+      this.active.set(stopImmediate, jingle);
+      if (voiceKey !== 'warmup') {
+        this.activeVoices.push(voiceEntry);
+      }
     } catch (error) {
       release();
       throw error;
@@ -259,7 +413,8 @@ class SoundController {
 
   private isDuplicate(type: SoundType | 'tensionTick', now: number): boolean {
     const last = this.lastPlayTime.get(type);
-    if (last !== undefined && now >= last && now - last < DEBOUNCE_MS) return true;
+    const cooldownMs = this.getCooldownMs(type);
+    if (last !== undefined && now >= last && now - last < cooldownMs) return true;
     this.lastPlayTime.set(type, now);
     return false;
   }
@@ -269,6 +424,7 @@ class SoundController {
     const ctx = this.ctx;
     if (!ctx || ctx.state !== 'running' || !ctx.createOscillator) return;
     if (this.isDuplicate('tensionTick', Date.now())) return;
+    this.enforceConcurrencyLimit('tensionTick');
 
     // Короткий мягкий импульс в отдельном канале, без остановки звука действия.
     const tone = ctx.createOscillator();
@@ -278,7 +434,7 @@ class SoundController {
     gain.gain.setValueAtTime(0, t);
     gain.gain.linearRampToValueAtTime(Math.min(1, volume) * 0.045, t + 0.006);
     gain.gain.exponentialRampToValueAtTime(0.0001, t + 0.075);
-    this.startSource(ctx, tone, false, gain);
+    this.startSource(ctx, tone, false, gain, 'tensionTick');
     tone.stop(t + 0.08);
   }
 
@@ -316,24 +472,25 @@ class SoundController {
     if (ctx && this.warmedUp) this.resumeContext();
     const level = Math.min(1, volume);
     if (!ctx || ctx.state !== 'running') {
-      this.playHtml(selectedPath, level, jingle);
+      this.playHtml(selectedPath, level, jingle, type);
       return;
     }
 
     const playBuffer = (buffer: AudioBuffer | null) => {
       if (buffer && ctx.state === 'running') {
         try {
+          this.enforceConcurrencyLimit(type);
           const source = ctx.createBufferSource();
           source.buffer = buffer;
           const gain = ctx.createGain();
           gain.gain.value = level;
-          this.startSource(ctx, source, jingle, gain);
+          this.startSource(ctx, source, jingle, gain, type);
           return;
         } catch (error) {
           console.warn('[Audio] Web Audio playback failed:', error);
         }
       }
-      this.playHtml(selectedPath, level, jingle);
+      this.playHtml(selectedPath, level, jingle, type);
     };
     const cached = this.bufferCache.get(selectedPath);
     if (cached) return playBuffer(cached);
@@ -348,15 +505,23 @@ class SoundController {
     });
   }
 
-  private playHtml(path: string, volume: number, jingle: boolean): void {
+  private playHtml(path: string, volume: number, jingle: boolean, type: SoundType = 'click'): void {
     if (typeof Audio === 'undefined') return;
+    this.enforceConcurrencyLimit(type);
     const audio = new Audio(path);
     const stingerToken = jingle ? musicManager.beginStinger() : null;
     let released = false;
+
+    const removeFromVoices = () => {
+      const idx = this.activeVoices.indexOf(voiceEntry);
+      if (idx !== -1) this.activeVoices.splice(idx, 1);
+    };
+
     const release = () => {
       if (released) return;
       released = true;
       this.active.delete(stop);
+      removeFromVoices();
       audio.onended = audio.onerror = null;
       if (stingerToken) musicManager.endStinger(stingerToken);
     };
@@ -365,10 +530,17 @@ class SoundController {
       audio.pause();
       audio.currentTime = 0;
     };
+    const voiceEntry: ActiveVoice = {
+      key: type,
+      jingle,
+      stopImmediate: stop,
+      stopSoft: stop,
+    };
     try {
       audio.volume = volume;
       audio.onended = audio.onerror = release;
       this.active.set(stop, jingle);
+      this.activeVoices.push(voiceEntry);
       audio.play()?.catch(release);
     } catch {
       release();

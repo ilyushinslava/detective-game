@@ -7,6 +7,7 @@
 
 <<<<<<< HEAD
 <<<<<<< HEAD
+<<<<<<< HEAD
 ## Выравнивание prod URL и очистка (`chore/align-prod-url-and-cleanup`)
 
 От `main`. В `.env.production` адреса `VITE_LOCAL_API_URL`, `VITE_WS_GATEWAY` и первый элемент `VITE_WS_GATEWAYS` переведены с `https://detective-game.fly.dev` на актуальный Render-сервер `https://detective-game-server.onrender.com` (резервный Cloudflare Worker сохранён). Удалён неиспользуемый корневой `amvera.yml`, в `src/server/cors.ts` обновлён комментарий для `PUBLIC_CLIENT_ORIGIN` на Render/Standalone, а в `README.md` и `docs/ARCHITECTURE.md` сняты устаревшие пометки о временном Fly.io в `.env.production`.
@@ -27,6 +28,14 @@
 
 Прошли профильные Vitest 11/11 (`SettingsModal.test.tsx`, `LegalModal.test.tsx`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build` (`dist/privacy.html`, `dist/terms.html` в сборке). Публикации не было. Следующий шаг — ревью ветки и публикация `git push origin feat/legal-and-accessibility`.
 >>>>>>> feat/legal-and-accessibility
+=======
+## Сведение SFX и быстрый FTUE (`feat/audio-and-onboarding-polish`)
+
+От `main`. В `src/utils/audio.ts` добавлен дифференцированный cooldown по типам звуков (`85 мс` для UI-кликов, `110 мс` для игровых/статусных SFX, `120 мс` для джинглов), лимит одновременных экземпляров одного эффекта (`1` для игровых/статусных/джинглов, `2` для быстрых UI-кликов, общий потолок `6`) с мягким fade-out вытеснением (`18 мс`) и мастер-шина с `DynamicsCompressorNode` (`0.92` headroom) для защиты от клиппинга (совместимо с Chrome 79+). В `src/utils/menuAmbient.ts` добавлено математическое отслеживание текущей амплитуды `fadeGain` для бесшовного переключения `меню ↔ игра` во время активного fade-in/fade-out без скачков в Chrome 79 и обнуление усиления перед остановкой осцилляторов. В главном меню (`DesktopLobbyView.tsx`, `ModeShowcase.tsx`, `LobbyHomeView.tsx`, `MainMenu.tsx`, `TablesScreen.tsx`, `ru.ts`, `en.ts`) прямо под «Быстрой игрой» выведены компактные действия «Создать комнату» и «Войти по коду» (без стен текста и без прокрутки), а `OnboardingTooltip.tsx` закрывается также по `Escape` без захвата фокуса пульта на ТВ.
+
+Прошли профильные Vitest (`audioAndHaptics`, `menuAmbient`, `musicManager`, `tvAudio`, `onboardingTips` — 50/50; `SplashScreen`, `TablesScreen`, `TvLobbyView`, `tutorialFullFlow`, `tutorialLabels` — 38/38), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — прослушать сведение в браузере/на ТВ и согласовать слияние.
+
+>>>>>>> feat/audio-and-onboarding-polish
 ## Процедурный нео-нуар фон главного меню (`feature/menu-procedural-ambient`)
 
 От `main`. Добавлен изолированный Web Audio API модуль `src/utils/menuAmbient.ts` (совместим с Chrome 79+, без внешних аудиофайлов и без изменения `soundManager`/`musicManager`): низкий тёплый дрон в ре миноре (два расстроенных `triangle`/`sine` осциллятора через `lowpass` с медленной LFO-модуляцией), редкие мягкие щипки/аккорды (`D, F, G, A, C`, ~68 BPM) с тёмным `delay/feedback`-хвостом и случайными паузами 4–9 с, а также отфильтрованный бесшовный розовый шум дождя/ленты. Подключён в `src/hooks/useMusicScene.ts` для сцены `menu` при отсутствии внешних треков: плавные fade-in (2.5 с) и fade-out (1.5 с), мгновенная синхронизация с громкостью и тумблером музыки `musicManager`, уважение политики autoplay (старт после первого клика/тапа) и подавление в режиме `CONTROLLER`. Игровая логика и сервер не затронуты.

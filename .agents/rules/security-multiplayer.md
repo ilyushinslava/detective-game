@@ -48,6 +48,17 @@ always_on: false
 ## 4. Защита очередности ходов
 
 - Сервер строго сверяет `currentTurn` с ролью отправителя (`player.role`).
-- В режиме «Директива "Ноль"» ход сверяется с активным индексом шпиона (`activeSpyIndex === playerIndex`).
+- В режиме «Директива „Ноль“» (2–9 агентов, `MAX_ONLINE_AGENTS = 9`) ход сверяется с активным индексом шпиона (`activeSpyIndex === playerIndex`).
 - Действия не в свой ход немедленно отклоняются без изменения состояния.
+- Флаг `isPassAndPlay: true` в `START_MATCH` разрешён только при `this.isTvParty && isTvSender`; в обычном онлайне возвращается `PASS_AND_PLAY_FORBIDDEN`.
+
+---
+
+## 5. Профили, авторизация и защита HTTP/WS (`server-standalone.mjs`)
+
+- **Единый позывной и асинхронный `scrypt` (`server/profileStore/`):** регистрация и привязка аккаунта выполняются атомарно по единому позывному (`^[a-zA-Z0-9_]{3,20}$`) и паролю (`6–128` символов) с выдачей резервного ключа восстановления (`INQR-XXXX-XXXX-XXXX-XXXX`). После асинхронного `scrypt` выполняется повторная проверка состояния учётной записи внутри SQLite-транзакции (`BEGIN IMMEDIATE`).
+- **Закрытие IDOR:** в `server/profileStore/profileOps.mjs` установлен `allowAnonymousPlayerId: false`; операции профиля требуют валидный Bearer-токен сессии (хранится в SQLite как SHA-256).
+- **Rate limiting и `TRUST_PROXY`:** в `server/standalone/profileRoutes.mjs` действуют лимиты на `/api/profile/init` (15/мин), `/api/profile/register` (5/мин), `/api/profile/login` (10/мин) и `/api/profile/recover` (5/мин). Заголовки `X-Forwarded-For` / `X-Real-IP` учитываются только при `TRUST_PROXY=1`.
+- **CORS и защита парсинга:** allowlist origins задаётся в `src/server/cors.ts` (`ALLOWED_ORIGINS`); `src/server/safeJsonParse.ts` отбрасывает ключи `__proto__`, `constructor`, `prototype`.
+- **Клиентский кэш (`src/utils/storage.ts`):** при удалении ключа из нативного `localStorage`/`sessionStorage` сбрасывается и in-memory копия, чтобы удалённый токен сессии не возвращался из памяти.
 

@@ -32,7 +32,11 @@
 - Штамп «АЛИБИ» строго сапфирово-синий (`#2563EB`), минимальный кегль основного UI — `11px`, запрещены системные цветные эмодзи и `truncate` на именах/ролях/действиях/ошибках.
 
 ## Безопасность сервера, хранилище и PWA
-- В `server-profile-store.mjs` установлен `allowAnonymousPlayerId: false` (закрытие IDOR); экономика (`AWARD_POT`) и сетевой MMR (`/api/match-result`) защищены серверным `recoveryKey`.
+- В `server/profileStore/profileOps.mjs` (подключается через `server-profile-store.mjs`) установлен `allowAnonymousPlayerId: false` (закрытие IDOR); экономика (`AWARD_POT`, `REFUND_BET`) и сетевой MMR (`/api/match-result`) защищены серверным `recoveryKey`.
+- Регистрация и привязка аккаунта используют атомарную модель единого позывного (`^[a-zA-Z0-9_]{3,20}$`), пароль (`6–128` символов) и резервный ключ восстановления (`INQR-XXXX-XXXX-XXXX-XXXX`); хеширование выполняется асинхронным `scrypt` с повторной проверкой состояния учётной записи внутри SQLite-транзакции.
+- В `src/utils/storage.ts` чтение из `safeLocalStorage`/`safeSessionStorage` при удалении ключа из нативного хранилища сбрасывает in-memory копию (удалённый в браузере токен не возвращается из памяти).
+- Rate limiting эндпоинтов профилей (`server/standalone/profileRoutes.mjs`) доверяет заголовкам `X-Forwarded-For`/`X-Real-IP` только при `TRUST_PROXY=1`.
 - Флаг `isPassAndPlay: true` в `START_MATCH` разрешён только при `this.isTvParty && isTvSender`; в обычном 2-player онлайне сервер возвращает `PASS_AND_PLAY_FORBIDDEN`.
-- `JSON.parse` на сервере использует reviver, отбрасывающий ключи `__proto__`, `constructor`, `prototype` (защита от Prototype Pollution).
-- База профилей `dossier.sqlite` поддерживает индексы ускорения запросов, а `workbox.globPatterns` в `vite.config.ts` кэширует только `.woff2` (без `.woff`).
+- `JSON.parse` на сервере (`src/server/safeJsonParse.ts`) использует reviver, отбрасывающий ключи `__proto__`, `constructor`, `prototype` (защита от Prototype Pollution).
+- База профилей `dossier.sqlite` поддерживает индексы ускорения запросов (`server/profileStore/schema.mjs`).
+- Сборка Vite (`vite.config.ts`) таргетирует `["es2020", "chrome79", "edge88", "firefox78", "safari14"]`; `workbox.globPatterns` (`**/*.{js,css,html,ico,png,svg}`) кэширует базовый клиент, меню, стартовый экран и лобби ТВ (исключая тяжёлые ленивые чанки), а шрифты (`.woff2`/`.woff`), портреты (`.webp`) и аудио (`.mp3`/`.ogg`) кэшируются по требованию через `runtimeCaching`.

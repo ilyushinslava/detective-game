@@ -36,9 +36,9 @@
 
 | Среда | Сервер и адрес | Особенности |
 | --- | --- | --- |
-| Фронтенд (Production) | GitHub Pages (`/detective-game/`) | Статический клиент PWA, собирается через `npm run build`. |
-| Основной шлюз | Fly.io, `detective-game.fly.dev` | Node.js, HTTP и WebSocket через `server-standalone.mjs`. |
-| Резервный шлюз | Cloudflare Workers, `detective-game-server.ilyushinslava.workers.dev` | PartyServer и Durable Objects. |
+| Фронтенд (Production) | GitHub Pages (`https://ilyushinslava.github.io/detective-game/`, ветка `gh-pages`) | Статический клиент PWA, собирается через `npm run build` (`VITE_BASE_PATH=/detective-game/`). |
+| Бэкенд (Render / Standalone) | Render (`https://detective-game-server.onrender.com`, конфиг `render.yaml`) | Node.js, HTTP API профилей и WebSocket через `server-standalone.mjs`. В текущем `.env.production` временно указан `https://detective-game.fly.dev` (переопределяется в `.env.production.local`). |
+| Резервный шлюз | Cloudflare Workers (`https://detective-game-server.ilyushinslava.workers.dev`) | PartyServer и Durable Objects (без локального REST API профилей). |
 | База и рейтинги (опц.) | Supabase | Доверенная запись результатов матчей, профили и миграции. |
 | Домашняя сеть | `START_GAME.bat` → `start-game.ps1` → `server-standalone.mjs` | Порт `1999`, клиент и сервер на одном адресе. Облачные шлюзы не нужны. |
 
@@ -46,15 +46,23 @@
 
 Для LAN используется `.env.standalone` с `VITE_WS_GATEWAY=same-origin` и базовым путём `/`. Сборка для GitHub Pages использует `/detective-game/`. Обе записываются в `dist/`. Лаунчер проверяет метку `standalone.txt` и при необходимости собирает LAN-версию заново. Не запускайте другую сборку в эту папку во время игры.
 
-### Хранение данных и размещение
+### Хранение данных, авторизация и размещение
 
-Standalone хранит результаты и очередь в SQLite (`.match-data/results.sqlite`). Путь можно изменить через `MATCH_RESULTS_DB_PATH`. Для облачной доставки результатов используется Supabase. Серверные ключи хранятся вне клиентской сборки. При перезапуске процесса активные комнаты могут быть потеряны.
+Standalone хранит профили и сессии в `.match-data/dossier.sqlite`, а результаты матчей и очередь доставки — в `.match-data/results.sqlite`. Каталог задаётся через `MATCH_DATA_DIR`, отдельные пути — через `PROFILE_DB_PATH` и `MATCH_RESULTS_DB_PATH`. При отсутствии ключей Supabase сервер работает полностью автономно на локальной SQLite; при наличии ключей дополнительно включает облачную доставку результатов. Серверные ключи хранятся вне клиентской сборки. При перезапуске процесса активные игровые комнаты в памяти теряются.
 
-Для Render см. [инструкцию](docs/DEPLOY_RENDER.md). Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
+**Авторизация и профили (без сбора Email):**
+- Регистрация и привязка аккаунта выполняются атомарно по единому позывному (`3–20` символов: латинские буквы, цифры и `_`, регистронезависимая уникальность) и паролю (`6–128` символов).
+- При регистрации сервер генерирует резервный ключ восстановления (`INQR-XXXX-XXXX-XXXX-XXXX`), позволяющий сбросить пароль и перевыпустить сессию.
+- Пароли и ключи восстановления хешируются асинхронным `scrypt` с повторной проверкой состояния учётной записи внутри SQLite-транзакции; токены сессии хранятся в БД в виде SHA-256.
+- На клиенте `src/utils/storage.ts` синхронизирует кэш с нативным `localStorage`/`sessionStorage`: удалённый в браузере токен сессии не возвращается из памяти.
 
-## PWA и iPhone
+Для Render см. [инструкцию](docs/DEPLOY_RENDER.md). За reverse proxy (Render, Nginx) задавайте `TRUST_PROXY=1` для корректного определения IP клиента в rate limiter. Для другого домена настройте TLS, `ALLOWED_ORIGINS` и передачу WebSocket Upgrade для `/parties/`. При изменении адресов пересоберите клиент для обновления CSP. Для отдельного API профилей предусмотрен `VITE_LOCAL_API_URL`.
 
-Откройте HTTPS-версию в Safari и дождитесь первой загрузки. После добавления на домашний экран откройте приложение с ярлыка при доступной сети (доступен также быстрый ярлык PWA **«Подключиться к ТВ»** с переходом в `?clientType=CONTROLLER`). Верхняя область вокруг iOS Dynamic Island / safe-area закрыта сплошным фоном `#07080B` поверх экранов и диалогов. Workbox заранее сохраняет клиент, портреты, звуки, иконки и шрифты. API, комнаты, WebSocket и `/health` требуют соединения с сервером.
+## PWA, Chrome 79 и iPhone
+
+Откройте HTTPS-версию в Safari и дождитесь первой загрузки. После добавления на домашний экран откройте приложение с ярлыка при доступной сети (доступен также быстрый ярлык PWA **«Подключиться к ТВ»** с переходом в `?clientType=CONTROLLER`). Верхняя область вокруг iOS Dynamic Island / safe-area закрыта сплошным фоном `#07080B` поверх экранов и диалогов.
+
+Сборка Vite таргетирует `["es2020", "chrome79", "edge88", "firefox78", "safari14"]` для совместимости со старыми Chromium WebView на ТВ; в `index.html` встроен диагностический оверлей запуска для `?clientType=TV_DISPLAY`. Workbox (`workbox.globPatterns: ["**/*.{js,css,html,ico,png,svg}"]`) заранее кэширует базовый клиент, меню, стартовый экран и лобби ТВ (исключая `og-image.png`, `design-preview.html` и тяжёлые ленивые чанки), а портреты (`.webp`), шрифты (`.woff2`/`.woff`), звуки (`.mp3`/`.ogg`) и ленивые чанки кэшируются по требованию через `runtimeCaching`. API, комнаты, WebSocket и `/health` работают строго в режиме `NetworkOnly`.
 
 При открытии и возврате во вкладку клиент проверяет обновления Service Worker. В стартовом меню до первой партии новая версия применяется автоматически. Во время игры можно отложить обновление. После активации Workbox удаляет устаревшие записи.
 
@@ -77,8 +85,8 @@ npm run build
 
 При отсутствии `.env` игра и `server-standalone.mjs` работают автономно на локальной SQLite (`.match-data/dossier.sqlite` и `results.sqlite`). Для облачной конфигурации или кастомизации используются переменные из `.env.example`:
 
-- **Supabase** — клиент использует `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Для доставки обязательны `STANDALONE_SUPABASE_URL` и `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` (или `SUPABASE_SERVICE_ROLE_KEY`). Для проверки личности нужен `STANDALONE_SUPABASE_PUBLIC_KEY` либо публичный ключ клиента. Перед запуском примените миграции `20261223_trusted_agent_result.sql` (для 3–4 агентов) и `20261224_feedback_cascade.sql` (каскадное удаление отзывов).
-- **Standalone-сервер и SQLite:** `PORT` (по умолчанию `1999`), `STANDALONE_HOST`, `PROFILE_DB_PATH`, `MATCH_RESULTS_DB_PATH`, `ALLOWED_ORIGINS`.
+- **Supabase** — клиент использует `VITE_SUPABASE_URL` и `VITE_SUPABASE_ANON_KEY`. Для доставки обязательны `STANDALONE_SUPABASE_URL` и `STANDALONE_SUPABASE_SERVICE_ROLE_KEY` (или `SUPABASE_SERVICE_ROLE_KEY`). Для проверки личности нужен `STANDALONE_SUPABASE_PUBLIC_KEY` либо публичный ключ клиента. Перед запуском примените актуальные миграции из `supabase/migrations/` (включая `20261223_trusted_agent_result.sql`, `20261224_feedback_cascade.sql` и `20261229_secret_service_9p.sql` для 3–9 агентов).
+- **Standalone-сервер и SQLite:** `PORT` (по умолчанию `1999`), `STANDALONE_HOST`, `MATCH_DATA_DIR`, `PROFILE_DB_PATH`, `MATCH_RESULTS_DB_PATH`, `ALLOWED_ORIGINS`, `PUBLIC_CLIENT_ORIGIN`, `TRUST_PROXY` (`1` за reverse proxy для rate limiting).
 - **Клиент, шлюзы и LAN:** `VITE_BASE_PATH`, `VITE_WS_GATEWAY`, `VITE_WS_GATEWAYS`, `VITE_PARTYKIT_HOST`, `VITE_LOCAL_API_URL`, `VITE_DEV_LAN_HOST`.
 
 ### Подготовка Android и Android TV
@@ -136,7 +144,11 @@ Playwright сам запускает Vite на `127.0.0.1:17317/detective-game/`
 
 ## Документация
 
-- [Состояние проекта и обязательные инварианты](docs/PROJECT_STATUS.md)
+- [Состояние проекта](docs/PROJECT_STATUS.md) и [обязательные инварианты](INVARIANTS.md)
 - [Архитектура](docs/ARCHITECTURE.md) и [решения](docs/DECISIONS.md)
 - [Правила игры](docs/GAME_RULES.md) и [приватность мультиплеера](.agents/rules/security-multiplayer.md)
 - [Правила разработки](AGENTS.md), [проверки](.agents/rules/code-quality.md) и [Neo-Noir](.agents/rules/ui-neo-noir.md)
+
+## Лицензия
+
+Проприетарное ПО — **All Rights Reserved** (© 2026 Slava Ilyushin). Подробные условия см. в файле [LICENSE](LICENSE).

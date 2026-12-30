@@ -20,7 +20,7 @@
 │  MobileControllerView    │   TutorialScreen.tsx     │ ProfileScreen.tsx│
 │  (Пульт: вырезка 3×3)    │   (Академия: 4 дела, 16 ш)│ (Досье + 18 ачив)│
 ├──────────────────────────┴──────────────────────────┴──────────────────┤
-│ Контексты: AuthContext (Логин/Пароль), I18nProvider (RU/EN)           │
+│ Контексты: AuthContext (Единый позывной/Пароль/Ключ), I18nProvider     │
 └──────────────────────────┬──────────────────────────┬──────────────────┘
                            │                          │
               Custom Hooks │                          │ Supabase JS SDK
@@ -38,7 +38,7 @@
                    │ WebSocket Protocol (JSON)
                    ▼
 ┌────────────────────────────────────────────────────────────────────────┐
-│         СЕРВЕРНЫЙ СЛОЙ (Fly.io / Cloudflare Workers / Standalone)        │
+│         СЕРВЕРНЫЙ СЛОЙ (Render / Cloudflare Workers / Standalone)      │
 ├────────────────────────────────────────────────────────────────────────┤
 │ GameRoomServer (src/server/index.ts):                                  │
 │ - Управление комнатами и реестр лобби (/rooms, /lobby)                 │
@@ -64,8 +64,8 @@
    - `MainMenu.tsx` — главное меню (ранее «Штаб»). Включает модульную сетку `LobbyGrid.tsx` (3 карточки: Одиночные дела PVE, На одном экране PVP, широкий ТВ Режим), стилизованные `ModeCard.tsx` (outline-стиль без заливки, `border-white/20`) и правый пульт `NetworkSidebar.tsx` (Inset Terminal Deck: `bg-black/60 border border-white/10 shadow-[inset_0_2px_25px_rgba(0,0,0,0.9)] backdrop-blur-2xl` с биометрическим слайдером и доступом к комнатам).
    - `LobbyBottomNav.tsx` — нижний навигационный бар: строго 3 равные вкладки («Главное меню», «Сеть», «Досье») с симметричными иконками 24×24px. Мультиплеер изолирован от главного экрана.
    - `TablesScreen.tsx` — независимый экран комнат открытых и приватных столов с защитой кодом Морзе.
-   - `ProfileScreen.tsx` — личный профиль детектива: статистика побед, уровень, рейтинг (MMR), история матчей, блок безопасного сохранения аккаунта (логин/пароль) и вкладка 18 достижений (`ProfileAchievements.tsx`).
-   - `LoginModal.tsx` — окно авторизации для восстановления профиля на любом устройстве.
+   - `ProfileScreen.tsx` — личный профиль детектива: статистика побед, уровень, рейтинг (MMR), история матчей, блок безопасного сохранения аккаунта (единый позывной 3–20 символов, пароль + резервный ключ восстановления) и вкладка 18 достижений (`AchievementsSection.tsx`).
+   - `AuthModal.tsx` (`src/components/auth/AuthModal.tsx`, с обёрткой `LoginModal.tsx`) — окно регистрации, входа и восстановления профиля по резервному ключу (`INQR-...`) на любом устройстве.
    - `GameScreen.tsx` — стандартный экран с карточками персонажей, игровой доской `GameBoard.tsx` и нижней панелью действий (стрелки маневра поля следуют Board Shift Arrows Contract: строго белая вспышка на 250 мс, запрет персистентного свечения). Поддерживает двухшаговый предпросмотр карт из шторки прямо на реальном поле (`handPreviewId` — 1-й тап подсвечивает карточку и блокирует сдвиги, 2-й тап подтверждает действие), анимацию переезда патруля в `THIEF_HUNT` (`patrolTransition`: `patrol-enter-pulse` / `patrol-depart-fade` на 850 мс) и кинематографичный оверлей `SuspenseOverlay.tsx` (через `useSuspenseClimax.ts` и `tvDramaturgy.ts` с исходами `alibi`, `caught`, `exposed`, `killed`).
    - `TutorialScreen.tsx` — Академия детективов (4 канонических дела, 16 линейных шагов с единственным индикатором прогресса в шапке, неподвижная 4-слотовая вёрстка Zero-Jump в `100dvh`).
    - `DuelScreen.tsx` — режим «Очная ставка» (`LINE_UP`): открыт в главном меню и доступен для запуска во всех форматах.
@@ -73,14 +73,13 @@
    - `TvLobbyView.tsx` — экран ожидания игроков на ТВ: чистый QR-код, оптический код Морзе с крупными неоновыми пилюлями, выбор формата (с телефонами / Pass & Play) и кнопка «В МЕНЮ» в правом верхнем углу (5-значный PIN удалён).
    - `ControllerConnectView.tsx` — экран подключения смартфонов к ТВ: авторизация через сканирование QR-камерой либо тактический ввод позывного Морзе с оригинальными аудиосэмплами из `public/sounds/`.
    - `MobileControllerView.tsx` — мобильный пульт: пространственная мини-карта 3×3 («Ваши соседи»), единая панель манёвра **«МАНЁВР»** (`ControllerShiftPanel.tsx`) на дорожках линий поля (Zero Layout Shift, без режимов «Рельсы» и «Перекрёсток»), экран ожидания («режим радиомолчания» с биометрической шторкой досье), личный автономный блокнот детектива и кнопка аварийного выхода.
-   - `TvNetworkDisconnectModal.tsx` & `OfflineFallback.tsx` — отказоустойчивые оверлеи потери связи (`z-[70]` и `z-[10000]`) с гарантированной кнопкой «В МЕНЮ (ОТМЕНА)», принудительно прерывающей reconnect-цикл и очищающей URL.
+   - `TvNetworkDisconnectModal.tsx` & `DisconnectModal.tsx` — отказоустойчивые оверлеи потери связи с безопасным переподключением, выходом в лобби/меню (для ТВ — «Переподключиться» и «Новая комната» без сброса в обычное меню) и отображением причины обрыва.
    - `PwaUpdateToast.tsx` — ненавязчивое уведомление о выходе новой версии приложения (`registerType: "prompt"`).
 
 ### Кастомные хуки и сервисы (Hooks & State Integration)
 
 1. **Игровые и профильные хуки (`src/hooks/`):**
-   - `src/hooks/useProfile.ts` — ядро профиля игрока: локальное кэширование (`safeLocalStorage`/IndexedDB), облачная синхронизация Supabase, рейтинг (MMR), вызов безопасной RPC-функции `record_match_result`.
-   - `src/hooks/useAchievements.ts` — отслеживание и начисление 18 достижений через `achievementEngine.ts`.
+   - `src/hooks/useProfile.ts` — ядро профиля игрока: локальное кэширование (`safeLocalStorage`/IndexedDB), синхронизация с локальным SQLite REST API (`src/lib/localProfileApi.ts`) или облачным Supabase, рейтинг (MMR) и 18 достижений (`src/utils/achievementEngine.ts`, `src/data/achievements.ts`).
    - `src/hooks/useGameActions.ts` — единая точка диспетчеризации игровых действий (маневр, атака, опрос, обвинение).
    - `src/hooks/useBoardVisuals.ts` — расчёт визуальных состояний карточек (соседство, активная цель, радар, подсветка линии маневра).
    - `src/hooks/useGameTimer.ts` — таймер хода с автоматическим завершением при истечении времени.
@@ -88,16 +87,15 @@
    - `src/hooks/useGameLog.ts` — форматирование и хранение тактического журнала событий.
    - `src/hooks/useMatchEndHandler.ts` — обработка финала матча, начисление MMR (+25/-20) и переход к результатам.
    - `src/hooks/useLobbyNetwork.ts` — управление сетевыми комнатами, создание столов, автоопрос комнат и валидация кодов.
-   - `src/hooks/useHaptics.ts` — эргономичный React-хук тактильной отдачи с мемоизированными методами вызова.
 
 2. **Сетевые и служебные модули (`src/utils/`):**
    - `src/utils/partyPeer.ts` — синглтон управления WebSocket-соединением (`PartyService`), функция безопасного парсинга `parseAndValidatePacket`.
-   - `src/utils/storage.ts` — безопасный фасад `safeLocalStorage`, `safeSessionStorage` и IndexedDB `requiem_game_db`.
-   - `src/utils/audio.ts` — 2-канальный менеджер `soundManager` (UI и Action каналы, базовый дебаунс 85 мс, освобождение полифонических узлов по `onended`, 25 оригинальных mp3 сэмплов).
+   - `src/utils/storage.ts` — безопасный фасад `safeLocalStorage`, `safeSessionStorage` и IndexedDB `requiem_game_db` (при удалении ключа из нативного хранилища сбрасывает in-memory кэш, не возвращая удалённый токен сессии).
+   - `src/utils/audio.ts` — 2-канальный менеджер `soundManager` (UI и Action каналы, базовый дебаунс 85 мс, освобождение полифонических узлов по `onended`, 23 оригинальных mp3 сэмпла из `public/sounds/`); фоновая музыка управляется отдельно через `src/utils/musicManager.ts`.
    - `src/utils/haptics.ts` — ядро кроссплатформенной тактильной отдачи на Capacitor Haptics с безопасным каскадом веб-фоллбэков.
 
 3. **Интернационализация и аутентификация:**
-   - `src/contexts/AuthContext.tsx` — контекст анонимной авторизации и привязки аккаунта по логину/паролю без сбора персональных данных (виртуальный адрес Supabase для старых аккаунтов, `@underinquiry.local` для SQLite).
+   - `src/contexts/AuthContext.tsx` — контекст анонимной авторизации, атомарной регистрации/привязки единого позывного (`^[a-zA-Z0-9_]{3,20}$`), входа по паролю (`6–128` символов) и восстановления по резервному ключу (`INQR-XXXX-XXXX-XXXX-XXXX`) без сбора персональных данных (`@noir.local` для Supabase Auth, `@underinquiry.local` для standalone SQLite).
    - `src/i18n/context.tsx` — типизированный React-провайдер интернационализации (`useTranslation`, `useLanguage`) со словарями `ru.ts` и `en.ts`.
 
 ---
@@ -112,8 +110,8 @@
    npm run dev:worker
    # эквивалент: npm run party:dev
    ```
-2. **Облачный и автономный сервер (Fly.io / Cloudflare Workers):**
-   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP, использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. В .env.production основным шлюзом указан Fly.io (`detective-game.fly.dev`), резервный — на Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`).
+2. **Облачный и автономный сервер (Render / Cloudflare Workers / Standalone):**
+   `server-standalone.mjs` — независимый Node.js runner на библиотеке `ws` и HTTP (с модулями в `server/standalone/` и `server/profileStore/`), использующий `jiti` для динамической загрузки `src/server/index.ts` без предварительной компиляции. Фронтенд публикуется на GitHub Pages (`gh-pages`, `/detective-game/`). Контур бэкенда описан в `render.yaml` (`https://detective-game-server.onrender.com`, см. [DEPLOY_RENDER.md](DEPLOY_RENDER.md)); резервный шлюз — Cloudflare Workers (`detective-game-server.ilyushinslava.workers.dev`). В текущем `.env.production` временно указан `https://detective-game.fly.dev` (адреса переопределяются в `.env.production.local`).
 
 ### Жизненный цикл комнаты (`ServerRoomState`):
 - `EMPTY` — комната создана, ожидает хоста.
@@ -197,7 +195,7 @@
 
 Система построена по гибридной архитектуре **Offline-First с облачной синхронизацией**:
 1. **Локальное хранилище клиента:** `IndexedDB` (база `requiem_game_db`, хранилище `key_val`) с автомиграцией и безопасными обёртками `safeLocalStorage` / `safeSessionStorage`. Игра сохраняет 100% автономность без подключения к сети.
-2. **Серверное хранилище Standalone (SQLite):** `server-standalone.mjs` использует две раздельные базы SQLite — `dossier.sqlite` (профили, авторизация) и `results.sqlite` (результаты матчей и очередь доставки в Supabase). Каталог задаётся переменной `MATCH_DATA_DIR` (на Amvera — постоянный том `/data`, с независимым поиском в `/data` и `/data/.match-data`; пути также переопределяются через `PROFILE_DB_PATH` и `MATCH_RESULTS_DB_PATH`).
+2. **Серверное хранилище Standalone (SQLite):** `server-standalone.mjs` использует две раздельные базы SQLite — `dossier.sqlite` (профили, сессии, асинхронный `scrypt` для паролей и резервных ключей, атомарная регистрация единого позывного) и `results.sqlite` (результаты матчей и очередь доставки в Supabase). Каталог задаётся переменной `MATCH_DATA_DIR` (по умолчанию `.match-data`, на Render Free — временная ФС контейнера `/home/node/app/.match-data`; пути также переопределяются через `PROFILE_DB_PATH` и `MATCH_RESULTS_DB_PATH`). Rate limiting эндпоинтов профилей (`server/standalone/profileRoutes.mjs`) поддерживает `TRUST_PROXY=1`.
 3. **Облачная база (Supabase):**
    - Таблицы `profiles`, `matches`, `match_participants`.
    - Авторизация по логину/паролю без сбора Email-адресов (виртуальный адрес Supabase для старых аккаунтов, `@underinquiry.local` для SQLite).
@@ -213,9 +211,9 @@
   - **2 независимых SFX-канала:** UI-канал (`click`, `confirm`, `error`) и Action-канал (`slide`, `kill`, `arrest`, `steal`, `patrol`, `disguise`, `radar`, `win`).
   - **Анти-наложение:** запуск любого Action-звука принудительно останавливает текущий UI-звук и предыдущий Action-звук (`try/catch`).
   - **Базовый дебаунс 85 мс:** предотвращает наслоение одинаковых звуков при повторных кликах.
-  - **Аудиобиблиотека:** строго 25 оригинальных mp3 сэмплов из папки `public/sounds/`. Процедурный синтез через `createOscillator` запрещён для игровых/UI-эффектов (единственное исключение — непрерывный аналоговый CW-тон телеграфного ключа Морзе в `src/utils/audio.ts`).
+  - **Аудиобиблиотека:** 23 оригинальных mp3 сэмпла из папки `public/sounds/` (плюс независимый канал фоновой музыки `musicManager.ts` из `public/audio/`). Процедурный синтез через `createOscillator` запрещён для игровых/UI-эффектов (единственное исключение — непрерывный аналоговый CW-тон телеграфного ключа Морзе в `src/utils/audio.ts`).
 - **Тактильный отклик (`src/utils/haptics.ts`):** Использует Capacitor Haptics с безопасным каскадом веб-фоллбэков (`navigator.vibrate`).
-- **PWA (Progressive Web App):** Настроен через `vite-plugin-pwa`. Включает компонент `PwaUpdateToast.tsx` (`registerType: "prompt"`), автоматическое разделение общих чанков ТВ и пульта средствами Rollup и кэширование в `workbox.globPatterns` (шрифты `.woff2` без `.woff` и ассеты) для офлайн-работы.
+- **PWA и совместимость с Chrome 79:** Настроено через `vite-plugin-pwa` (`registerType: "prompt"`, `PwaUpdateToast.tsx`) и `build.target: ["es2020", "chrome79", "edge88", "firefox78", "safari14"]`. `workbox.globPatterns` (`**/*.{js,css,html,ico,png,svg}`) кэширует базовый клиент, меню, домашний экран и лобби ТВ (исключая `og-image.png`, `design-preview.html` и тяжёлые ленивые чанки), а портреты (`.webp`), шрифты (`.woff2`/`.woff`), аудио (`.mp3`/`.ogg`) и ленивые чанки кэшируются по требованию через `runtimeCaching`. API, комнаты, WebSocket и `/health` работают в режиме `NetworkOnly`.
 - **CI:** GitHub Actions запускает проверку TypeScript, Vitest, production-сборку и Playwright при push в `main` и в Pull Request в `main`. Актуальные результаты и команды запуска приведены в [статусе проекта](PROJECT_STATUS.md).
 
 ---

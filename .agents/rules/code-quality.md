@@ -45,7 +45,7 @@ always_on: true
 4. **Полный аудит проекта (комплексная проверка):**
    ```bash
    npm run audit:all
-   # выполняет цепочку: vitest run && tsc --noEmit && vite build
+   # выполняет цепочку: vitest run && tsc --noEmit && tsc --noEmit -p tsconfig.app.json && npm run check:worker && vite build
    ```
 
 5. **Оптимизация изображений для прекэша PWA:**
@@ -74,7 +74,7 @@ always_on: true
   - `src/utils/__tests__/maniac.test.ts`
   - `src/utils/__tests__/thiefHunt.test.ts`
   - `src/utils/__tests__/secretService.test.ts`
-  - `src/utils/__tests__/duelLogic.test.ts`
+  - `src/server/__tests__/duelProhibitedActions.test.ts`
   - `src/utils/__tests__/tvSessionFlow.test.ts`
 
 ## 5. Аудиосистема и оригинальные звуки (`public/sounds`)
@@ -98,4 +98,4 @@ always_on: true
 - После `npm ci` установи Chromium командой `npx playwright install chromium`. В Linux CI используй `npx playwright install --with-deps --only-shell chromium`.
 - Запускай `npm run test:e2e`. Playwright сам поднимает Vite и standalone WebSocket-сервер на `127.0.0.1`, ждёт HTTP-готовности и останавливает процессы после прогона. Тесты используют локальные комнаты и отключённый Supabase.
 - Если песочница возвращает `EACCES` на loopback, запрашивай выполнение всей команды `npm run test:e2e` вне сетевой песочницы. Системный прокси, брандмауэр и хостинг для этого сценария не меняются.
-- Для визуальной диагностики используй `npm run test:e2e -- --headed`, для отчёта — `npx playwright show-report`. Сценарии, размеры экранов и порты описаны в [README.md](README.md).
+- Для визуальной диагностики используй `npm run test:e2e -- --headed`, для отчёта — `npx playwright show-report`. Сценарии, размеры экранов и порты описаны в [README.md](../../README.md).

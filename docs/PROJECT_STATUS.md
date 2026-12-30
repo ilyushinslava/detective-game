@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Синхронизация документации с актуальным кодом (`docs/sync-with-current-code`)
+
+От `main` (`af406fd`). Проведена полная сверка документации (`README.md`, `INVARIANTS.md`, `docs/*`, `.agents/rules/*`) с фактическим кодом, конфигами и инфраструктурой без изменения кода приложения. Удалены ссылки на удалённые файлы (`src/hooks/useHaptics.ts`, `src/hooks/useAchievements.ts`, `OfflineFallback.tsx`, `src/utils/__tests__/duelLogic.test.ts`), исправлены битые относительные ссылки в `docs/DECISIONS.md` и `.agents/rules/code-quality.md`. Актуализированы разделы по единой авторизации (позывной 3–20 символов `[a-zA-Z0-9_]`, пароль + резервный ключ `INQR-...`, асинхронный `scrypt`, поведение `storage.ts`), инфраструктуре (`gh-pages` + Render `https://detective-game-server.onrender.com`, сняты упоминания Amvera как активного прода), флагам (`TRUST_PROXY`, `VITE_LOCAL_API_URL`), PWA precache / `runtimeCaching` и совместимости с Chrome 79, `SECRET_SERVICE` до 9 агентов (`20261229_secret_service_9p.sql`), а также добавлен раздел о лицензии (`LICENSE`, All Rights Reserved) в `README.md`.
+
+Прошли `git diff --check` и проверка всех относительных ссылок в markdown-документации. Публикации не было. Следующий шаг — ревью ветки `docs/sync-with-current-code` и при необходимости переключение `.env.production` с `detective-game.fly.dev` на `detective-game-server.onrender.com`.
+
 ## Единая авторизация, профиль и LICENSE (`fix/unified-auth-and-profile`)
 
 В `.env.production` задан `VITE_LOCAL_API_URL=https://detective-game.fly.dev` для GitHub Pages. В `server/profileStore/*` и `server/standalone/profileRoutes.mjs` закреплены атомарная регистрация/привязка единого позывного (3–20 символов, латиница/цифры/`_`) и повторная проверка учётных данных после асинхронного `scrypt`. Обновлены `AuthModal.tsx`, `AuthContext.tsx`, `ProfileScreen.tsx`, `useProfile.ts`, `localProfileApi.ts`, словари локализации и исправлен `src/utils/storage.ts` (удалённый в браузере токен больше не возвращается из памяти). Добавлен корневой `LICENSE` (All Rights Reserved, 2026 Slava Ilyushin) и выполнен аудит отслеживаемых файлов на секреты — утечек нет.
@@ -266,9 +272,9 @@ Playwright на локальных компонентах прошёл 320×568,
 
 ## Открытые вопросы и следующий шаг
 
-- **Продуктовые согласования и выпуск:** точка вызова `reserveBet` в игровом потоке, применение миграций `20261223_trusted_agent_result.sql` и `20261224_feedback_cascade.sql` на тестовой/боевой Supabase БД, заполнение контактов оператора и сроков хранения, проверка сохранности раздельных SQLite на постоянном томе Amvera `/data`.
-- **Проверка на физических устройствах:** холодный старт и статус-бар установленной PWA на iPhone (Dynamic Island / safe-area), замер отклика пульта и QR-сканера на реальных iOS/Android, проверка на Android TV (1280×720 / 1920×1080, D-Pad) и длинных английских подписей.
-- **Следующий шаг:** после слияния `round68/docs-rules-and-tests-sync` — подтвердить прохождение Linux CI и подготовить релизный чеклист перед публикацией.
+- **Продуктовые согласования и выпуск:** точка вызова `reserveBet` в игровом потоке, применение миграций `20261223_trusted_agent_result.sql`, `20261224_feedback_cascade.sql` и `20261229_secret_service_9p.sql` на тестовой/боевой Supabase БД, заполнение контактов оператора и сроков хранения, переключение `.env.production` с `detective-game.fly.dev` на актуальный Render URL (`https://detective-game-server.onrender.com`).
+- **Проверка на физических устройствах:** холодный старт и статус-бар установленной PWA на iPhone (Dynamic Island / safe-area), замер отклика пульта и QR-сканера на реальных iOS/Android, проверка на Android TV (1280×720 / 1920×1080, D-Pad, Chrome 79+) и длинных английских подписей.
+- **Следующий шаг:** после слияния `docs/sync-with-current-code` — проверить актуальный прогон Linux CI и согласовать переключение `.env.production` на Render перед следующей публикацией `gh-pages`.
 
 ---
 
@@ -282,25 +288,27 @@ npx vitest run
 npm run build
 ```
 
-## Проверка Amvera и SQLite (`/data`)
+## Проверка Render / Standalone и SQLite
 
-При старте `server-standalone.mjs` пишет в stdout строку `STORAGE_READY` с выбранным `dbDir` и флагом `legacyDirDetected` (наличие старых БД в `/data/.match-data`). Ручной дымовой тест после деплоя и перезапуска контейнера:
+При старте `server-standalone.mjs` пишет в stdout строку `STORAGE_READY` с выбранным `dbDir` и флагом `legacyDirDetected`. Ручной дымовой тест после деплоя на Render (`https://detective-game-server.onrender.com`, см. [DEPLOY_RENDER.md](DEPLOY_RENDER.md)):
 
 ```bash
-export AMVERA_URL="https://<your-app>.amvera.io"
+export SERVER_URL="https://detective-game-server.onrender.com"
 
 # 1. Проверка здоровья и доступности обеих SQLite
-curl -fsS "$AMVERA_URL/health"
+curl -fsS "$SERVER_URL/health"
 
 # 2. Создание/сохранение профиля (скопируйте sessionToken из ответа)
-curl -fsS -X POST "$AMVERA_URL/api/profile/init" \
+curl -fsS -X POST "$SERVER_URL/api/profile/init" \
   -H "Content-Type: application/json" \
-  -d '{"agentName":"AmveraSmoke"}'
+  -d '{"agentName":"RenderSmoke"}'
 
-# 3. После перезапуска контейнера в панели Amvera — проверка сохранности в /data
-curl -fsS "$AMVERA_URL/api/profile" \
+# 3. Проверка чтения профиля по Bearer-токену
+curl -fsS "$SERVER_URL/api/profile" \
   -H "Authorization: Bearer <SESSION_TOKEN>"
 ```
+
+*(На тарифе Render Free файлы SQLite временные и очищаются при засыпании, перезапуске или новом деплое.)*
 
 ## Правила фиксации изменений
 

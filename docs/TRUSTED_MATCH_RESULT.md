@@ -46,11 +46,12 @@ cash 0. Победа увеличивает счётчик соответств�
 выше READ COMMITTED конфликт параллельной транзакции может вернуть `40001`.
 В таком случае отправитель повторяет запрос в новой транзакции.
 
-## Матчи на 3–4 агентов (`record_trusted_agent_result`)
+## Матчи на 3–9 агентов (`record_trusted_agent_result`)
 
-Для многопользовательских партий `SECRET_SERVICE` на 3 или 4 места предусмотрена
-отдельная RPC-функция `public.record_trusted_agent_result` (миграция
-`20261223_trusted_agent_result.sql`), сохраняющая обратную совместимость и
+Для многопользовательских партий `SECRET_SERVICE` на 3–9 мест предусмотрена
+отдельная RPC-функция `public.record_trusted_agent_result` (создана в миграции
+`20261223_trusted_agent_result.sql` для 3–4 мест и расширена до 3–9 мест в
+`20261229_secret_service_9p.sql`), сохраняющая обратную совместимость и
 повторную доставку существующих 2-местных заданий через
 `record_trusted_match_result`. Отправитель в Standalone
 (`server-match-delivery.mjs`) и Worker (`src/server/partykitSupabase.ts`)
@@ -62,7 +63,7 @@ cash 0. Победа увеличивает счётчик соответств�
 | `p_match_id`, `p_format`, `p_started_at`, `p_finished_at`, `p_duration_seconds` | Те же ограничения, что и в `record_trusted_match_result` (`p_format` — `standalone_online` или `standalone_rematch`). |
 | `p_mode` | Строго `SECRET_SERVICE`. |
 | `p_finish_reason` | `GAME_COMPLETED`, `TURN_TIMEOUT` или `OPPONENT_ABANDONED`. |
-| `p_profiles` | Массив `uuid[]` длиной строго 3 или 4 (индекс задаёт `seat_no` от `0` до `n - 1`). Все элементы не `NULL`. |
+| `p_profiles` | Массив `uuid[]` длиной от 3 до 9 (индекс задаёт `seat_no` от `0` до `n - 1`). Все элементы не `NULL`. |
 | `p_roles` | Массив `text[]` той же длины `n`; значения — `KILLER`, `DETECTIVE` или `SPY`. |
 | `p_outcomes` | Массив `text[]` той же длины `n`; значения — `win` или `loss`. Минимум 1 победитель и строго меньше `n` победителей; более 1 победителя допускается только при `OPPONENT_ABANDONED`. |
 
@@ -104,7 +105,7 @@ node supabase/tests/run-private-match-history.mjs (Resolve-Path node_modules/.tr
 
 Для среды без доступа к npm в команде установки можно передать путь к архиву
 `pglite-0.3.15.tgz`. Сам прогон использует базы в памяти и синтетические роли.
-Он применяет все семь миграций по порядку, отдельно проверяет пустую базу и
+Он применяет миграции из `supabase/migrations/` по порядку, отдельно проверяет пустую базу и
 обновление базы со старым результатом. PGlite обслуживает одно соединение,
 поэтому параллельная отправка запросов в раннере проверяет повтор записи и
 начислений в очереди одного соединения. Гонка двух независимых транзакций

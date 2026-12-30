@@ -67,6 +67,7 @@ class SoundController {
   private lastActionSoundTime = -Infinity;
   private echoSuppressionUntil = new Map<SoundType, number>();
   private active = new Map<() => void, boolean>(); // остановка -> джингл
+  private activeSoftStops = new Map<() => void, () => void>();
   private activeVoices: ActiveVoice[] = [];
   private pending = new Map<SoundType, Promise<AudioBuffer | null>>();
 
@@ -335,6 +336,7 @@ class SoundController {
         softStopTimer = null;
       }
       this.active.delete(stopImmediate);
+      this.activeSoftStops.delete(stopImmediate);
       removeFromVoices();
       source.onended = null;
       source.disconnect();
@@ -388,6 +390,7 @@ class SoundController {
       source.onended = release;
       source.start();
       this.active.set(stopImmediate, jingle);
+      this.activeSoftStops.set(stopImmediate, stopSoft);
       if (voiceKey !== 'warmup') {
         this.activeVoices.push(voiceEntry);
       }
@@ -400,7 +403,10 @@ class SoundController {
   public stopJingles(): void {
     for (const type of JINGLE_SOUNDS) this.pending.delete(type);
     for (const stop of [...this.active.keys()]) {
-      if (this.active.get(stop)) stop();
+      if (this.active.get(stop)) {
+        const stopSoft = this.activeSoftStops.get(stop);
+        (stopSoft ?? stop)();
+      }
     }
   }
 

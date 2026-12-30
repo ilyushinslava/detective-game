@@ -24,6 +24,8 @@ export interface TelegramBackButton {
 
 export interface TelegramHapticFeedback {
   impactOccurred?: (style: TelegramHapticImpactStyle) => void;
+  notificationOccurred?: (type: "error" | "success" | "warning") => void;
+  selectionChanged?: () => void;
 }
 
 export interface TelegramWebApp {

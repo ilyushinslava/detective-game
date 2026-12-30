@@ -138,11 +138,12 @@ export default defineConfig(({ mode }) => {
           /^\/(?:detective-game\/)?ws(?:\/|$)/,
           /^\/(?:detective-game\/)?health(?:\/|$)/,
           /^\/(?:detective-game\/)?rooms(?:\/|$)/,
+          /^\/(?:detective-game\/)?downloads(?:\/|$)/,
         ],
-        // Гарантируем прямой сетевой доступ (без кэша SW) к API профилей/матчей, комнатам, WS и /health
+        // Гарантируем прямой сетевой доступ (без кэша SW) к API профилей/матчей, комнатам, WS, /health и /downloads
         runtimeCaching: [
           {
-            urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:api|parties|party|ws|health|rooms)(?:\/|$|\?)/,
+            urlPattern: /^https?:\/\/[^/]+\/(?:detective-game\/)?(?:api|parties|party|ws|health|rooms|downloads)(?:\/|$|\?)/,
             handler: "NetworkOnly",
           },
           {

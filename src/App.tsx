@@ -19,7 +19,7 @@ import { useMatchEndHandler } from "./hooks/useMatchEndHandler";
 import { useAiTurn } from "./hooks/useAiTurn";
 import { useGameActions } from "./hooks/useGameActions";
 import { useBoardVisuals } from "./hooks/useBoardVisuals";
-import { useTvPartySession } from "./hooks/useTvPartySession";
+import { readStoredTvPartySession, useTvPartySession } from "./hooks/useTvPartySession";
 import { useMatchTransitions } from "./hooks/useMatchTransitions";
 import { createInitialState } from "./utils/gameLogic";
 import { soundManager } from "./utils/audio";
@@ -34,6 +34,7 @@ import { closeTopModal } from "./components/ui/Modal";
 import {
   bindTelegramBackButton,
   initTelegramWebApp,
+  isTelegramWebApp,
   setTelegramClosingConfirmation,
 } from "./utils/telegram";
 import { characterImages } from "./constants/characterImages";
@@ -74,9 +75,25 @@ const TV_SCREEN_TRANSITION = {
 const TV_LITE_TRANSITION = { duration: 0 } as const;
 
 export default function App() {
+  const [isTelegramSdkReady, setIsTelegramSdkReady] = useState(() => isTelegramWebApp());
+
   useEffect(() => {
     window.dispatchEvent(new Event("game-mounted"));
-    initTelegramWebApp();
+    if (initTelegramWebApp()) {
+      setIsTelegramSdkReady(true);
+      return;
+    }
+    const sdkScript = document.getElementById("telegram-web-app-sdk");
+    if (!sdkScript) return;
+    const handleSdkLoad = () => {
+      if (initTelegramWebApp()) {
+        setIsTelegramSdkReady(true);
+      }
+    };
+    sdkScript.addEventListener("load", handleSdkLoad, { once: true });
+    return () => {
+      sdkScript.removeEventListener("load", handleSdkLoad);
+    };
   }, []);
 
   const { t: { gameplay: g }, lang } = useTranslation();
@@ -114,7 +131,12 @@ export default function App() {
     didMountRef.current = true;
   }, []);
 
-  const isTvLocked = isAndroidTv || clientTypeParam === "TV_DISPLAY";
+  const initialIsTvDisplayParam = useMemo(() => {
+    if (typeof window === "undefined") return false;
+    const params = new URLSearchParams(window.location.search);
+    return (params.get("clientType") || params.get("role"))?.toUpperCase() === "TV_DISPLAY";
+  }, []);
+  const isTvLocked = isAndroidTv || initialIsTvDisplayParam;
 
   const clearUrlParams = useCallback(() => {
     setClientTypeParam(undefined);
@@ -122,17 +144,38 @@ export default function App() {
     setRoomParam(null);
   }, []);
 
+  const inviteRoomCode =
+    roomParam &&
+    clientTypeParam !== "TV_DISPLAY" &&
+    clientTypeParam !== "CONTROLLER" &&
+    !targetRoomParam
+      ? roomParam.trim() || null
+      : null;
+
+  const handleInviteRoomConsumed = useCallback(() => {
+    setRoomParam(null);
+    if (typeof window !== "undefined") {
+      try {
+        const cleanUrl = new URL(window.location.href);
+        cleanUrl.searchParams.delete("room");
+        const nextSearch = cleanUrl.searchParams.toString();
+        const nextUrl = `${cleanUrl.pathname}${nextSearch ? `?${nextSearch}` : ""}${cleanUrl.hash}`;
+        window.history.replaceState({}, "", nextUrl);
+      } catch {}
+    }
+  }, []);
+
   const [showSplash, setShowSplash] = useState(() => {
     const initialController =
       clientTypeParam === "CONTROLLER" ||
       Boolean(targetRoomParam) ||
-      (Boolean(roomParam) && clientTypeParam !== "TV_DISPLAY") ||
-      safeLocalStorage.getItem("tv_session_party_state") === "CONTROLLER";
-    return !initialController && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession());
+      readStoredTvPartySession()?.state === "CONTROLLER";
+    return !initialController && !inviteRoomCode && (isAndroidTv || clientTypeParam === "TV_DISPLAY" || !readRoomSession());
   });
   const [, setActiveMode] = useState<GameModeType>("MANIAC_VS_OPERATIVE");
   const [isLobbyOpen, setIsLobbyOpen] = useState(() => !isAndroidTv && clientTypeParam !== "TV_DISPLAY");
   const [isMenuBusy, setIsMenuBusy] = useState(false);
+  const [hasMenuBackTarget, setHasMenuBackTarget] = useState(false);
   const [hasStartedEver, setHasStartedEver] = useState(false);
   const {
     profile,
@@ -544,14 +587,14 @@ export default function App() {
     if (typeof document === "undefined") return;
     const root = document.documentElement;
     if (isTvDisplay) {
-      root.classList.add("tv-lite");
+      root.classList.add("tv-lite", "tv-root-active");
       root.setAttribute("data-tv-perf", "lite");
     } else {
-      root.classList.remove("tv-lite");
+      root.classList.remove("tv-lite", "tv-root-active");
       root.removeAttribute("data-tv-perf");
     }
     return () => {
-      root.classList.remove("tv-lite");
+      root.classList.remove("tv-lite", "tv-root-active");
       root.removeAttribute("data-tv-perf");
     };
   }, [isTvDisplay]);
@@ -707,7 +750,7 @@ export default function App() {
     return () => {
       setTelegramClosingConfirmation(false);
     };
-  }, [isActiveMatchForTelegram]);
+  }, [isActiveMatchForTelegram, isTelegramSdkReady]);
 
   const telegramBackHandlerRef = useRef<() => void>(() => {});
   telegramBackHandlerRef.current = () => {
@@ -729,6 +772,7 @@ export default function App() {
     isNotebookOpen ||
     isLogOpen ||
     isHandSheetOpen ||
+    hasMenuBackTarget ||
     tvPartyState !== "NONE" ||
     !isLobbyOpen ||
     activeTab !== "LOBBY",
@@ -738,7 +782,7 @@ export default function App() {
     return bindTelegramBackButton(shouldShowTelegramBackButton, () => {
       telegramBackHandlerRef.current();
     });
-  }, [shouldShowTelegramBackButton]);
+  }, [shouldShowTelegramBackButton, isTelegramSdkReady]);
 
   const tvScreenTransition = isTvDisplay ? TV_LITE_TRANSITION : TV_SCREEN_TRANSITION;
 
@@ -831,6 +875,9 @@ export default function App() {
             <MainMenu
               allowRoomResume={tvPartyState === "NONE" && !isControllerMode}
               onActivityChange={setIsMenuBusy}
+              onBackTargetChange={setHasMenuBackTarget}
+              inviteRoomCode={inviteRoomCode}
+              onInviteRoomConsumed={handleInviteRoomConsumed}
               onStartTvParty={handleStartTvPartyFromMenu}
               profile={profile}
               onUpdateProfile={updateProfile}

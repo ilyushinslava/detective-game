@@ -123,7 +123,6 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
     isPauseOpen,
     activeDisconnected,
     isDisconnected,
-    tvGraceLeft,
   } = useTvBoardControls({
     boardRef,
     disconnectedPlayer,
@@ -610,13 +609,20 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
     );
   }
 
+  const isTvLiteMode =
+    typeof document !== 'undefined' &&
+    Boolean(
+      document.documentElement.classList.contains('tv-lite') ||
+      document.querySelector('.tv-lite')
+    );
+
   return (
     <div
       ref={boardRef}
-      className="tv-root flex h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden px-[3vw] py-[3vh] gap-2 sm:gap-2.5 font-sans relative box-border"
+      className="tv-root flex h-screen h-[100dvh] w-screen flex-col bg-background-main text-zinc-100 select-none overflow-hidden px-[3vw] py-[3vh] gap-2 sm:gap-2.5 font-sans relative box-border"
     >
       {/* Кинематографичный радиальный градиент Neo-Noir */}
-      <div aria-hidden="true" className="absolute inset-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
+      <div aria-hidden="true" className="absolute top-0 right-0 bottom-0 left-0 bg-[image:var(--neo-tv-atmosphere)] pointer-events-none" />
 
       {/* Верхний компактный хедер телевизора */}
       <TvBoardHeader
@@ -638,7 +644,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
         {/* ЛЕВАЯ ЗОНА (~68%): Primary Stage (Масштабируемое поле 5×5 / 6×6 / 7×7) */}
         <div className="w-full flex-1 min-h-0 sm:w-[66%] lg:w-[68%] sm:h-full flex items-center justify-center min-w-0">
           <div
-            className={`neo-panel relative h-full max-h-full max-w-full aspect-square ${
+            className={`neo-panel tv-board-frame relative h-full max-h-full max-w-full aspect-square ${
               boardSize >= 6 ? 'p-1.5 sm:p-2 2xl:p-2.5' : 'p-2 sm:p-2.5 2xl:p-3'
             } rounded-neo-panel-large border border-white/15 border-t-2 border-t-white/20 flex items-center justify-center`}
           >
@@ -772,6 +778,40 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
                                 ? "z-20"
                                 : "z-10";
 
+                    const cellContent = (
+                      <TvCell
+                        char={char}
+                        index={index}
+                        isLineActive={isLineActive}
+                        inRadarCenter={inRadarCenter}
+                        inRadarArea={inRadarArea}
+                        isTargetVictim={isCharacterTargetVictim(char.id, gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE, gameState?.victimList)}
+                        isUniformedOfficer={uniformedOfficerSet.has(char.id)}
+                        mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
+                        boardSize={boardSize}
+                        row={row}
+                        col={col}
+                        isError={char.id === errorCardId}
+                        shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
+                        isSuspenseSpotlight={isSuspenseSpotlight}
+                        isSuspenseDimmed={isSuspenseDimmed}
+                        suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
+                        suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
+                        suspenseOutcome={isSuspenseSpotlight ? activeSuspenseClimax?.outcome : undefined}
+                      />
+                    );
+
+                    if (isTvLiteMode) {
+                      return (
+                        <div
+                          key={char.id || `cell_${index}`}
+                          className={`w-full h-full min-w-0 min-h-0 relative ${cellZIndex}`}
+                        >
+                          {cellContent}
+                        </div>
+                      );
+                    }
+
                     return (
                       <motion.div
                         key={char.id || `cell_${index}`}
@@ -780,26 +820,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
                         transition={char.id === errorCardId ? ERROR_TRANSITION : CELL_TRANSITION}
                         className={`w-full h-full min-w-0 min-h-0 relative ${cellZIndex}`}
                       >
-                        <TvCell
-                          char={char}
-                          index={index}
-                          isLineActive={isLineActive}
-                          inRadarCenter={inRadarCenter}
-                          inRadarArea={inRadarArea}
-                          isTargetVictim={isCharacterTargetVictim(char.id, gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE, gameState?.victimList)}
-                          isUniformedOfficer={uniformedOfficerSet.has(char.id)}
-                          mode={gameState?.mode || GAME_MODES.MANIAC_VS_OPERATIVE}
-                          boardSize={boardSize}
-                          row={row}
-                          col={col}
-                          isError={char.id === errorCardId}
-                          shiftTrail={gameState?.showLastShiftTrail ? gameState.lastShift : null}
-                          isSuspenseSpotlight={isSuspenseSpotlight}
-                          isSuspenseDimmed={isSuspenseDimmed}
-                          suspenseStampText={isSuspenseSpotlight ? activeSuspenseClimax?.stampText ?? null : null}
-                          suspenseTone={activeSuspenseClimax?.tone ?? 'law'}
-                          suspenseOutcome={isSuspenseSpotlight ? activeSuspenseClimax?.outcome : undefined}
-                        />
+                        {cellContent}
                       </motion.div>
                     );
                   })}
@@ -847,7 +868,7 @@ export const TvBoardView: React.FC<TvBoardViewProps> = React.memo(({
         } : undefined}
         hideExit={hideExit}
         activeDisconnected={activeDisconnected}
-        tvGraceLeft={tvGraceLeft}
+        gracePeriodSeconds={activeDisconnected?.graceTimeoutSec}
         roomCode={roomCode || ''}
         morseCode={morseCode}
       />

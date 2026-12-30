@@ -108,7 +108,21 @@ export const GameOverModal: React.FC<GameOverModalProps> = ({
       lightboxCloseRef.current?.focus({ preventScroll: true });
     });
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') {
+      const isBackKey =
+        e.key === 'Escape' ||
+        e.key === 'Backspace' ||
+        e.key === 'BrowserBack' ||
+        e.key === 'GoBack' ||
+        e.keyCode === 27 ||
+        e.keyCode === 4 ||
+        e.keyCode === 8;
+      const isConfirmKey =
+        e.key === 'Enter' ||
+        e.key === ' ' ||
+        e.keyCode === 13 ||
+        e.keyCode === 23 ||
+        e.keyCode === 66;
+      if (isBackKey || isConfirmKey) {
         e.preventDefault();
         e.stopPropagation();
         setSelectedPhotoChar(null);

@@ -627,30 +627,35 @@ a,
 }
 
 /* DEBT-06: Адаптивное масштабирование интерфейса TV Party для больших экранов */
-html:has(.tv-root) {
+html.tv-root-active,
+.tv-root {
   font-size: 14px;
 }
 
 @media screen and (min-width: 1280px) {
-  html:has(.tv-root) {
+  html.tv-root-active,
+  .tv-root {
     font-size: 16px;
   }
 }
 
 @media screen and (min-width: 1920px) {
-  html:has(.tv-root) {
+  html.tv-root-active,
+  .tv-root {
     font-size: 18px;
   }
 }
 
 @media screen and (min-width: 2560px) {
-  html:has(.tv-root) {
+  html.tv-root-active,
+  .tv-root {
     font-size: 22px;
   }
 }
 
 @media screen and (min-width: 3840px) {
-  html:has(.tv-root) {
+  html.tv-root-active,
+  .tv-root {
     font-size: 26px;
   }
 }
@@ -1770,13 +1775,10 @@ html:has(.tv-root) {
   --neo-row-divider: 1px solid var(--neo-modal-divider);
 }
 
-/* Выбранные элементы, предупреждения и карточки с корешком сохраняют оформление. */
+/* Выбранные элементы и предупреждения сохраняют оформление (совместимость с Chrome 79 без :where/:has). */
 .neo-card-flat,
 .neo-card-row,
-.neo-modal-dossier .neo-dossier-folder:not(:where(
-  [aria-pressed="true"], [aria-selected="true"], [role="alert"],
-  :has(> .neo-dossier-folder-spine)
-)) {
+.neo-modal-dossier .neo-dossier-folder:not([aria-pressed="true"]):not([aria-selected="true"]):not([role="alert"]) {
   --neo-folder-frame: none;
   background: transparent;
   border: 0;
@@ -1954,10 +1956,14 @@ button.neo-card-interactive:active:not(:disabled) {
   cursor: not-allowed;
 }
 
-:is(
-  .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
-) {
+.neo-button-primary,
+.neo-button-secondary,
+.neo-button-law,
+.neo-button-danger,
+.neo-button-reward,
+.neo-btn-secondary,
+.neo-btn-law,
+.neo-btn-danger {
   background: var(--control-fill);
   border: 1px solid rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 24%);
   border-top-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 56%);
@@ -1965,20 +1971,28 @@ button.neo-card-interactive:active:not(:disabled) {
   color: white;
 }
 
-:is(
-  .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
-):hover:not(:disabled) {
+.neo-button-primary:hover:not(:disabled),
+.neo-button-secondary:hover:not(:disabled),
+.neo-button-law:hover:not(:disabled),
+.neo-button-danger:hover:not(:disabled),
+.neo-button-reward:hover:not(:disabled),
+.neo-btn-secondary:hover:not(:disabled),
+.neo-btn-law:hover:not(:disabled),
+.neo-btn-danger:hover:not(:disabled) {
   background: var(--control-hover);
   border-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 42%);
   border-top-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 72%);
   box-shadow: var(--neo-control-relief-hover);
 }
 
-:is(
-  .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
-):disabled {
+.neo-button-primary:disabled,
+.neo-button-secondary:disabled,
+.neo-button-law:disabled,
+.neo-button-danger:disabled,
+.neo-button-reward:disabled,
+.neo-btn-secondary:disabled,
+.neo-btn-law:disabled,
+.neo-btn-danger:disabled {
   background: var(--neo-control-disabled-fill);
   border-color: var(--neo-control-disabled-border);
   border-top-color: var(--neo-control-disabled-border);
@@ -2085,6 +2099,10 @@ button.neo-card-interactive:active:not(:disabled) {
   --board-edge: 1.5rem;
   --board-gap: 0.25rem;
   display: grid;
+  width: 100%;
+  height: 100%;
+  width: min(100%, 100vh);
+  height: min(100%, 100vh);
   width: min(100cqw, 100cqh);
   height: min(100cqw, 100cqh);
   max-width: 100%;
@@ -2122,6 +2140,10 @@ button.neo-card-interactive:active:not(:disabled) {
   .match-board {
     --board-edge: 1.25rem;
     --board-gap: 0.125rem;
+    width: 100%;
+    height: 100%;
+    width: min(100%, 100vh);
+    height: min(100%, 100vh);
     width: min(100cqw, 100cqh);
     height: min(100cqw, 100cqh);
     max-width: 100%;
@@ -2131,12 +2153,14 @@ button.neo-card-interactive:active:not(:disabled) {
     grid-template-rows: var(--board-edge) minmax(0, 1fr) var(--board-edge);
   }
 
-  .match-board :is(.match-board-column-controls, .match-board-row-controls) > button {
+  .match-board .match-board-column-controls > button,
+  .match-board .match-board-row-controls > button {
     position: relative;
   }
 
   /* Expand only toward the outside of the frame, clear of all adjacent tracks. */
-  .match-board :is(.match-board-column-controls, .match-board-row-controls) > button::after {
+  .match-board .match-board-column-controls > button::after,
+  .match-board .match-board-row-controls > button::after {
     content: "";
     position: absolute;
     inset: 0;

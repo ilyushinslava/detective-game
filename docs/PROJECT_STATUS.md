@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Чёрный экран YaOS (`fix/tv-black-screen-diag`)
+
+Для `?clientType=TV_DISPLAY` добавлены ранний вывод ошибок и статус пустого #root через 8 секунд. CSP разрешает скрипт по хешу. Для синтаксиса JS задан Chrome 79, версия WebView станции пока неизвестна.
+
+Прошли Vitest CSP (14 тестов), 7 локальных сценариев Playwright с имитацией загрузки, обе проверки TypeScript и сборка в общей рабочей копии. Публикации не было. Следующий шаг после согласованного выпуска — снять текст оверлея и userAgent на реальном ТВ, определить причину и затем убрать диагностику.
+
 ## Основной шлюз Fly.io (`fix/fly-primary-gateway`)
 
 От `main`. В `.env.production` первым шлюзом прописан `https://detective-game.fly.dev`, резервным в `VITE_WS_GATEWAYS` оставлен `https://detective-game-server.ilyushinslava.workers.dev` (без пересборки APK).

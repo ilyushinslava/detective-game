@@ -1,5 +1,7 @@
 // SEC-ENV-01: формирование CSP и вставка meta-тега только в production-сборку.
 import { describe, it, expect } from "vitest";
+import { createHash } from "node:crypto";
+import { readFileSync } from "node:fs";
 import {
   CSP_META_HTTP_EQUIV,
   buildCspMetaTag,
@@ -84,6 +86,15 @@ describe("SEC-ENV-01: CSP policy", () => {
 });
 
 describe("SEC-ENV-01: Vite CSP plugin", () => {
+  it("разрешает только встроенную диагностику ТВ с учётом CRLF", () => {
+    const html = readFileSync("index.html", "utf8").replace(/\r?\n/g, "\r\n");
+    const result = createCspPlugin().transformIndexHtml(html + "<script>other()</script>");
+    const script = result.split('<script id="tv-diagnostics">')[1].split("</script>")[0];
+    const hash = createHash("sha256").update(script.replace(/\r\n/g, "\n")).digest("base64");
+    expect(getDirective(result, "script-src")).toBe(`'self' 'sha256-${hash}'`);
+    expect(result.indexOf(CSP_META_HTTP_EQUIV)).toBeLessThan(result.indexOf("<script"));
+  });
+
   it("применяется только на сборке (apply: build)", () => {
     expect(createCspPlugin().apply).toBe("build");
   });

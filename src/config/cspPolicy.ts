@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { DEFAULT_GATEWAY, parseGateway } from "./gateway.ts";
 
 /**
@@ -116,7 +117,6 @@ export function gatewaySources(value = ""): string[] {
  * Повторный вызов идемпотентен (не дублирует meta-тег).
  */
 export function createCspPlugin(config: CspConfig = {}): CspVitePlugin {
-  const metaTag = buildCspMetaTag(config);
 
   return {
     name: "neo-noir-csp-meta",
@@ -124,6 +124,13 @@ export function createCspPlugin(config: CspConfig = {}): CspVitePlugin {
     transformIndexHtml(html: string): string {
       if (html.includes(`http-equiv="${CSP_META_HTTP_EQUIV}"`)) {
         return html;
+      }
+      let metaTag = buildCspMetaTag(config);
+      const diagnostics = html.match(/<script id="tv-diagnostics">([\s\S]*?)<\/script>/);
+      if (diagnostics) {
+        // HTML-парсер нормализует переводы строк до проверки CSP.
+        const hash = createHash("sha256").update(diagnostics[1].replace(/\r\n?/g, "\n")).digest("base64");
+        metaTag = metaTag.replace("script-src 'self'", `script-src 'self' 'sha256-${hash}'`);
       }
       return html.replace(/<head(\s[^>]*)?>/i, (headTag) => `${headTag}\n    ${metaTag}`);
     },

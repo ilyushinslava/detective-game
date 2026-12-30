@@ -1,6 +1,6 @@
 import { useTranslation } from "../../i18n/context";
 import React, { useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { GAME_TITLE } from '../../constants/gameMeta';
 
 export interface TvScreensaverProps {
@@ -17,6 +17,7 @@ export interface TvScreensaverProps {
  */
 export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss }) => {
   const { t: { gameplay: g }, lang } = useTranslation();
+  const shouldReduceMotion = useReducedMotion();
   useEffect(() => {
     if (!isIdle) return;
 
@@ -52,20 +53,28 @@ export const TvScreensaver: React.FC<TvScreensaverProps> = ({ isIdle, onDismiss 
           initial={{ opacity: 0 }}
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
-          transition={{ duration: 0.8, ease: 'easeInOut' }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.8, ease: 'easeInOut' }}
           className="fixed inset-0 z-curtain bg-black flex items-center justify-center overflow-hidden cursor-none select-none"
         >
           {/* Медленно плавающий логотип для предотвращения статического выгорания люминофоров OLED */}
           <motion.div
-            animate={{
-              x: ['-22vw', '20vw', '-10vw', '18vw', '-22vw'],
-              y: ['-18vh', '15vh', '-12vh', '16vh', '-18vh'],
-            }}
-            transition={{
-              duration: 40,
-              repeat: Infinity,
-              ease: 'linear',
-            }}
+            animate={
+              shouldReduceMotion
+                ? { x: 0, y: 0 }
+                : {
+                    x: ['-22vw', '20vw', '-10vw', '18vw', '-22vw'],
+                    y: ['-18vh', '15vh', '-12vh', '16vh', '-18vh'],
+                  }
+            }
+            transition={
+              shouldReduceMotion
+                ? { duration: 0 }
+                : {
+                    duration: 40,
+                    repeat: Infinity,
+                    ease: 'linear',
+                  }
+            }
             className="flex flex-col items-center justify-center p-6"
           >
             <div className="flex items-center gap-3 mb-2">

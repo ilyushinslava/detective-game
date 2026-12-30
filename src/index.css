@@ -503,6 +503,7 @@ a,
 .tv-lite .neo-clearance-tag,
 .tv-lite .neo-stamp-band,
 .tv-lite .tv-portrait,
+.tv-lite .tv-law-stamp,
 .tv-lite .tv-cinema .tv-cinema-action,
 [data-tv-perf="lite"] [class*="shadow-"],
 [data-tv-perf="lite"] .neo-panel,
@@ -513,6 +514,7 @@ a,
 [data-tv-perf="lite"] .neo-clearance-tag,
 [data-tv-perf="lite"] .neo-stamp-band,
 [data-tv-perf="lite"] .tv-portrait,
+[data-tv-perf="lite"] .tv-law-stamp,
 [data-tv-perf="lite"] .tv-cinema .tv-cinema-action {
   box-shadow: none !important;
 }

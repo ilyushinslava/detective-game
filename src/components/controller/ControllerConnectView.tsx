@@ -101,12 +101,19 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   const [holdProgress, setHoldProgress] = useState<number>(0);
   const [isDashReached, setIsDashReached] = useState<boolean>(false);
   const [isSearching, setIsSearching] = useState<boolean>(false);
+  const [isQuickReconnecting, setIsQuickReconnecting] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
 
   const attempt = useRef(0);
+  const inFlightRef = useRef<boolean>(false);
   React.useLayoutEffect(() => {
+    inFlightRef.current = false;
     setIsSearching(false);
-    return () => { attempt.current++; };
+    setIsQuickReconnecting(false);
+    return () => {
+      attempt.current++;
+      inFlightRef.current = false;
+    };
   }, [targetId, targetExpectedMorse, activeTab, morseBuffer]);
 
   const isKeyDownRef = useRef<boolean>(false);
@@ -229,6 +236,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
   };
 
   const handleResolveAndConnect = async () => {
+    if (inFlightRef.current) return;
     const cleanMorse = normalizeMorse(morseBuffer);
     if (!cleanMorse || cleanMorse.length < 7) {
       hapticError();
@@ -236,6 +244,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       return;
     }
 
+    inFlightRef.current = true;
     const id = ++attempt.current;
     setIsSearching(true);
     setErrorMessage(null);
@@ -272,7 +281,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
         soundManager.play('error');
         hapticError();
       } finally {
-        if (id === attempt.current) setIsSearching(false);
+        if (id === attempt.current) {
+          inFlightRef.current = false;
+          setIsSearching(false);
+        }
       }
       return;
     }
@@ -301,7 +313,10 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
       soundManager.play('error');
       hapticError();
     } finally {
-      if (id === attempt.current) setIsSearching(false);
+      if (id === attempt.current) {
+        inFlightRef.current = false;
+        setIsSearching(false);
+      }
     }
   };
 
@@ -334,7 +349,9 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           onClick={() => {
             hapticImpactLight();
             attempt.current++;
+            inFlightRef.current = false;
             setIsSearching(false);
+            setIsQuickReconnecting(false);
             onBackToMenu();
           }}
           className={`min-h-[45px] px-3 text-xs font-sans font-bold uppercase text-zinc-400 hover:text-white rounded-neo-control border border-white/5 hover:border-white/15 bg-[rgb(var(--neo-recess))]/40 transition cursor-pointer flex items-center justify-center tracking-wider whitespace-nowrap shrink-0 ${activeBannerText ? 'h-compact:h-[45px]' : ''}`}
@@ -406,7 +423,11 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
           <button
             type="button"
             data-testid="quick-reconnect-btn"
+            disabled={isSearching || isQuickReconnecting}
             onClick={() => {
+              if (inFlightRef.current || isQuickReconnecting) return;
+              inFlightRef.current = true;
+              setIsQuickReconnecting(true);
               hapticConfirm();
               soundManager.play('confirm');
               if (recentRoom.playerName && (!nickname || nickname === g.agent)) {
@@ -414,7 +435,7 @@ export const ControllerConnectView: React.FC<ControllerConnectViewProps> = ({
               }
               onConnect(recentRoom.roomCode);
             }}
-            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer touch-manipulation active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
+            className="neo-clearance-tag neo-clearance-tag--law w-full min-h-[44px] text-blue-100 hover:brightness-110 transition cursor-pointer touch-manipulation active:scale-[0.98] disabled:opacity-60 disabled:pointer-events-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-500/70"
           >
             <span className="neo-clearance-spine" aria-hidden="true" />
             <span className="relative z-10 flex items-center justify-between gap-2 flex-1 min-w-0 px-3 py-2">

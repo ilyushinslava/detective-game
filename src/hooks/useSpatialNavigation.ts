@@ -25,13 +25,21 @@ export function useSpatialNavigation({
     const elements = Array.from(root.querySelectorAll<HTMLElement>(selector));
     return elements.filter((el) => {
       const style = window.getComputedStyle(el);
-      return (
-        style.display !== 'none' &&
-        style.visibility !== 'hidden' &&
-        style.opacity !== '0' &&
-        el.offsetParent !== null &&
-        !el.hasAttribute('disabled') && !el.closest('[inert]')
-      );
+      if (
+        style.display === 'none' ||
+        style.visibility === 'hidden' ||
+        style.opacity === '0' ||
+        el.hasAttribute('disabled') ||
+        el.closest('[inert]')
+      ) {
+        return false;
+      }
+      if (el.offsetParent !== null) return true;
+      if (style.position === 'fixed') {
+        const rect = el.getBoundingClientRect();
+        return rect.width > 0 && rect.height > 0;
+      }
+      return false;
     });
   }, [containerRef]);
 

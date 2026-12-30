@@ -795,6 +795,28 @@ export default function App() {
     openRules();
   }, [openRules]);
 
+  const handleOpenGameRules = useCallback(() => {
+    openRules(gameState.mode);
+  }, [openRules, gameState.mode]);
+
+  const handleConfirmTurnReady = useCallback(() => {
+    dispatchAction({ type: "CONFIRM_TURN_READY" });
+  }, [dispatchAction]);
+
+  const handleTvExitToLobby = useCallback(() => {
+    soundManager.stopJingles?.();
+    partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
+  }, []);
+
+  const handleTvRestart = useCallback((roleAction: "SWAP" | "RANDOM" | "SAME" = "SWAP") => {
+    soundManager.stopJingles?.();
+    setTvLinePreview(null);
+    partyService.sendAction({
+      type: "TV_CONFIRM_RESTART",
+      payload: { roleAction },
+    });
+  }, [setTvLinePreview]);
+
   const handleOpenDevPanel = useCallback(() => {
     setIsDevPanelOpen(true);
   }, []);
@@ -987,7 +1009,7 @@ export default function App() {
                     setIsMenuOpen={setIsPauseOpen}
                     isNotebookOpen={isNotebookOpen}
                     setIsNotebookOpen={setIsNotebookOpen}
-                    onOpenRules={() => openRules(gameState.mode)}
+                    onOpenRules={handleOpenGameRules}
                     isOpponentConnected={isOpponentConnected}
                     opponentDisconnectedNotice={isOpponentConnected === false ? (opponentDisconnectedNotice || g.waitingForOpponentToReconnect) : false}
                     isLocalOffline={isLocalOffline}
@@ -995,7 +1017,7 @@ export default function App() {
                     localReconnectExhausted={localReconnectExhausted}
                     onReconnect={reconnectToRoom}
                     isInspectorPending={isInspectorPending}
-                    onConfirmTurnReady={() => dispatchAction({ type: "CONFIRM_TURN_READY" })}
+                    onConfirmTurnReady={handleConfirmTurnReady}
                   />
                 </Suspense>
               )}
@@ -1245,18 +1267,8 @@ export default function App() {
                 players={tvPlayers}
                 disconnectedPlayer={tvDisconnectedPlayer}
                 onExit={handleExitTvParty}
-                onExitToLobby={() => {
-                  soundManager.stopJingles?.();
-                  partyService.sendAction({ type: "TV_EXIT_TO_LOBBY" });
-                }}
-                onRestart={(roleAction = "SWAP") => {
-                  soundManager.stopJingles?.();
-                  setTvLinePreview(null);
-                  partyService.sendAction({
-                    type: "TV_CONFIRM_RESTART",
-                    payload: { roleAction },
-                  });
-                }}
+                onExitToLobby={handleTvExitToLobby}
+                onRestart={handleTvRestart}
               />
             </Suspense>
           </motion.div>

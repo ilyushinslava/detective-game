@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Очередь результатов матчей (`fix/match-result-origin`)
+
+В IndexedDB `crime_city_match_recovery/seats` очищаются незавершённые записи Amvera и некорректные адреса. История сохраняется. Поллинг и привязка гостевого результата разрешены только для origin выбранного игрового шлюза. После выбора шлюза очередь проверяется повторно.
+
+Vitest в `src/` — 87/87, обе проверки TypeScript и production-сборка прошли в общей рабочей копии. Открытых вопросов нет. Следующий шаг — согласовать слияние в main.
+
 ## Основной шлюз Fly.io (`fix/fly-primary-gateway`)
 
 От `main`. В `.env.production` первым шлюзом прописан `https://detective-game.fly.dev`, резервным в `VITE_WS_GATEWAYS` оставлен `https://detective-game-server.ilyushinslava.workers.dev` (без пересборки APK).

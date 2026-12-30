@@ -1,4 +1,5 @@
 import { DAILY_CHANGE, dailyCredits } from "../utils/dailyCase";
+import { activeGateway, subscribeGateway } from "../config/gatewaySession";
 // src/hooks/useProfile.ts
 // Реактивный хук работы с профилем агента Supabase (с Offline-First кэшированием)
 
@@ -134,12 +135,19 @@ export function useProfile() {
     };
     const retry = () => void recoverPendingMatches().catch(() => {});
     const unsubscribe = subscribeToRecoveredMatches(refresh);
+    let gateway = activeGateway();
+    const unsubscribeGateway = subscribeGateway(() => {
+      if (gateway === activeGateway()) return;
+      gateway = activeGateway();
+      if (gateway) retry();
+    });
     window.addEventListener("online", retry);
     refresh();
     retry();
     return () => {
       active = false;
       unsubscribe();
+      unsubscribeGateway();
       window.removeEventListener("online", retry);
     };
   }, [owner, profileKey, authContext?.session?.access_token]);

@@ -28,6 +28,8 @@ test("1. Холодный старт, PWA, #07080B фон, 100dvh, >= 44x44 px, 
   const swText = await swRes.text();
   expect(swText).toContain(".woff2");
   expect(swText).not.toMatch(/\.woff["'`]/);
+  // /downloads/* должен обходить navigateFallback (не отдавать index.html через SW)
+  expect(swText).toContain("downloads");
 
   // 3) Проверка 3 мобильных вьюпортов (390x844, 375x667, альбомный 844x390)
   const viewports = [

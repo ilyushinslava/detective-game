@@ -11,11 +11,6 @@ vi.mock("../../i18n/context", () => ({
     lang: "ru",
     setLang: mockSetLang,
   }),
-  useLanguage: () => ({
-    t: { ...ru, menu: { ...(ru as any).menu, settings: "Settings" } },
-    lang: "ru",
-    setLang: mockSetLang,
-  }),
 }));
 
 vi.mock("../../utils/audio", () => ({

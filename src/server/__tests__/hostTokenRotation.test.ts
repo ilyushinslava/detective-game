@@ -3,6 +3,7 @@
 // Инвариант: при восстановлении хоста по hostToken выдаётся новый hostToken,
 // предыдущий принимается ещё HOST_TOKEN_ROTATION_GRACE_MS, после чего отклоняется.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
+import { createMockConn, createMockRoom, findMessage, messagesOfType, parseSent } from "./helpers/mockRoom";
 import GameRoomServer, {
   HOST_TOKEN_ROTATION_GRACE_MS,
   publicRoomsRegistry,
@@ -10,38 +11,6 @@ import GameRoomServer, {
   morseToRoomRegistry,
   morseToRoomsRegistry,
 } from "../index";
-
-function createMockConn(id: string) {
-  const sent: any[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      try {
-        sent.push(JSON.parse(msg));
-      } catch (_) {
-        sent.push(msg);
-      }
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-    connections,
-  };
-}
-
-function findMsg(conn: any, type: string) {
-  return conn.sent.find((m: any) => m && m.type === type);
-}
-
-function findAllMsgs(conn: any, type: string) {
-  return conn.sent.filter((m: any) => m && m.type === type);
-}
 
 describe("E-4: ротация hostToken с окном совместимости", () => {
   let server: GameRoomServer;
@@ -97,7 +66,7 @@ describe("E-4: ротация hostToken с окном совместимости
     const conn2 = addConn("conn_host_2");
     connect(conn2, { clientId: "c_host_2", hostToken: t1 });
 
-    const authMsg = findMsg(conn2, "AUTH_TOKEN");
+    const authMsg = findMessage(conn2, "AUTH_TOKEN");
     const t2 = authMsg?.hostToken as string;
     expect(t2).toBeTruthy();
     expect(t2).not.toBe(t1);
@@ -108,15 +77,15 @@ describe("E-4: ротация hostToken с окном совместимости
     // Сессия хоста перенесена на новый clientId.
     expect(server.state.players["c_host"]).toBeUndefined();
     expect(server.state.players["c_host_2"].isHost).toBe(true);
-    expect(findMsg(conn2, "SESSION_RESTORED")).toBeDefined();
+    expect(findMessage(conn2, "SESSION_RESTORED")).toBeDefined();
 
     // Повторное восстановление со СТАРЫМ токеном в пределах 60с проходит.
     const conn3 = addConn("conn_host_3");
     connect(conn3, { clientId: "c_host_3", hostToken: t1 });
 
-    expect(findMsg(conn3, "ERROR")).toBeUndefined();
+    expect(findMessage(conn3, "ERROR")).toBeUndefined();
     expect(conn3.close).not.toHaveBeenCalled();
-    const t3 = findMsg(conn3, "AUTH_TOKEN")?.hostToken as string;
+    const t3 = findMessage(conn3, "AUTH_TOKEN")?.hostToken as string;
     expect(t3).toBeTruthy();
     expect(t3).not.toBe(t1);
     expect(server.state.players["c_host_3"].isHost).toBe(true);
@@ -127,7 +96,7 @@ describe("E-4: ротация hostToken с окном совместимости
 
     const conn2 = addConn("conn_host_2");
     connect(conn2, { clientId: "c_host_2", hostToken: t1 });
-    const t2 = findMsg(conn2, "AUTH_TOKEN")?.hostToken as string;
+    const t2 = findMessage(conn2, "AUTH_TOKEN")?.hostToken as string;
     expect(t2).not.toBe(t1);
 
     vi.advanceTimersByTime(HOST_TOKEN_ROTATION_GRACE_MS + 1_000);
@@ -136,15 +105,15 @@ describe("E-4: ротация hostToken с окном совместимости
     const staleConn = addConn("conn_host_stale");
     connect(staleConn, { clientId: "c_host_stale", hostToken: t1 });
 
-    expect(findMsg(staleConn, "ERROR")?.message).toBe("UNAUTHORIZED_SESSION");
+    expect(findMessage(staleConn, "ERROR")?.message).toBe("UNAUTHORIZED_SESSION");
     expect(staleConn.close).toHaveBeenCalled();
-    expect(findMsg(staleConn, "SESSION_RESTORED")).toBeUndefined();
+    expect(findMessage(staleConn, "SESSION_RESTORED")).toBeUndefined();
 
     // Текущий hostToken по-прежнему работает.
     const freshConn = addConn("conn_host_fresh");
     connect(freshConn, { clientId: "c_host_fresh", hostToken: t2 });
-    expect(findMsg(freshConn, "ERROR")).toBeUndefined();
-    expect(findMsg(freshConn, "AUTH_TOKEN")?.hostToken).toBeTruthy();
+    expect(findMessage(freshConn, "ERROR")).toBeUndefined();
+    expect(findMessage(freshConn, "AUTH_TOKEN")?.hostToken).toBeTruthy();
     expect(freshConn.close).not.toHaveBeenCalled();
   });
 
@@ -153,12 +122,12 @@ describe("E-4: ротация hostToken с окном совместимости
 
     const conn2 = addConn("conn_rot_2");
     connect(conn2, { clientId: "c_host_2", hostToken: t1 });
-    const t2 = findMsg(conn2, "AUTH_TOKEN")?.hostToken as string;
+    const t2 = findMessage(conn2, "AUTH_TOKEN")?.hostToken as string;
     expect(t2).not.toBe(t1);
 
     const conn3 = addConn("conn_rot_3");
     connect(conn3, { clientId: "c_host_3", hostToken: t2 });
-    const t3 = findMsg(conn3, "AUTH_TOKEN")?.hostToken as string;
+    const t3 = findMessage(conn3, "AUTH_TOKEN")?.hostToken as string;
     expect(t3).not.toBe(t2);
 
     // t3 — текущий, t2 — предыдущий.
@@ -168,15 +137,15 @@ describe("E-4: ротация hostToken с окном совместимости
     // t1 больше не валиден.
     const staleConn = addConn("conn_rot_stale");
     connect(staleConn, { clientId: "c_host_stale", hostToken: t1 });
-    expect(findMsg(staleConn, "ERROR")?.message).toBe("UNAUTHORIZED_SESSION");
+    expect(findMessage(staleConn, "ERROR")?.message).toBe("UNAUTHORIZED_SESSION");
     expect(staleConn.close).toHaveBeenCalled();
 
     // t2 принимается в пределах окна.
     const prevConn = addConn("conn_rot_prev");
     connect(prevConn, { clientId: "c_host_prev", hostToken: t2 });
-    expect(findMsg(prevConn, "ERROR")).toBeUndefined();
+    expect(findMessage(prevConn, "ERROR")).toBeUndefined();
     expect(prevConn.close).not.toHaveBeenCalled();
-    expect(findMsg(prevConn, "AUTH_TOKEN")?.hostToken).toBeTruthy();
+    expect(findMessage(prevConn, "AUTH_TOKEN")?.hostToken).toBeTruthy();
   });
 
   it("(г) публичные сообщения не содержат hostToken/previousHostToken/previousHostTokenExpiresAt", () => {
@@ -188,14 +157,14 @@ describe("E-4: ротация hostToken с окном совместимости
     // Ротация hostToken: появляется новый токен и метаданные предыдущего.
     const hostConn2 = addConn("conn_host_rot");
     connect(hostConn2, { clientId: "c_host_rot", hostToken: t1 });
-    const t2 = findMsg(hostConn2, "AUTH_TOKEN")?.hostToken as string;
+    const t2 = findMessage(hostConn2, "AUTH_TOKEN")?.hostToken as string;
     expect(t2).toBeDefined();
     expect(t2).not.toBe(t1);
 
     // Ни один публичный пакет не должен содержать серверные поля hostToken.
     const ownSessionTypes = new Set(["AUTH_TOKEN", "SESSION_RESTORED", "STATE_SNAPSHOT"]);
     for (const conn of connections) {
-      for (const packet of conn.sent) {
+      for (const packet of parseSent(conn)) {
         if (!packet || typeof packet !== "object") continue;
         if (ownSessionTypes.has(packet.type)) continue;
         const raw = JSON.stringify(packet);
@@ -208,7 +177,7 @@ describe("E-4: ротация hostToken с окном совместимости
 
     // ROOM_STATUS: у игроков нет серверных полей hostToken.
     for (const conn of connections) {
-      for (const statusMsg of findAllMsgs(conn, "ROOM_STATUS")) {
+      for (const statusMsg of messagesOfType(conn, "ROOM_STATUS")) {
         const raw = JSON.stringify(statusMsg);
         expect(raw).not.toContain("previousHostToken");
         expect(raw).not.toContain("previousHostTokenExpiresAt");
@@ -223,7 +192,7 @@ describe("E-4: ротация hostToken с окном совместимости
     }
 
     // Кросс-утечек нет: гостю не уходят hostToken-ы хоста.
-    const guestPackets = JSON.stringify(guestConn.sent);
+    const guestPackets = JSON.stringify(parseSent(guestConn));
     expect(guestPackets).not.toContain(t1);
     expect(guestPackets).not.toContain(t2);
   });
@@ -232,7 +201,7 @@ describe("E-4: ротация hostToken с окном совместимости
     const hostConn = addConn("conn_new_host");
     connect(hostConn, { clientId: "c_new_host", isHost: "true" });
 
-    const hostAuth = findMsg(hostConn, "AUTH_TOKEN");
+    const hostAuth = findMessage(hostConn, "AUTH_TOKEN");
     expect(hostAuth?.authToken).toBeTruthy();
     expect(hostAuth?.hostToken).toBeTruthy();
     expect(server.state.hostToken).toBe(hostAuth?.hostToken);

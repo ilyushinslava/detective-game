@@ -283,12 +283,6 @@ a,
   }
 }
 
-@media (orientation: portrait) and (max-width: 359px) {
-  .match-board {
-    --board-edge: 1.05rem;
-  }
-}
-
 @media (max-width: 639px) {
   .tutorial-board .character-name {
     display: block;
@@ -361,16 +355,11 @@ a,
 @media (max-height: 960px) {
   .game-over-screen { @apply p-2.5; }
   .game-over-screen .game-over-outcome-card { @apply p-2.5 mb-2; }
-  .game-over-screen .game-over-decoration { @apply hidden; }
   .game-over-screen .game-over-heading { @apply mb-1 text-2xl leading-tight; }
   .game-over-screen .game-over-outcome { @apply mb-1.5; }
   .game-over-screen .game-over-details { @apply pt-1.5 mb-1 flex-row flex-wrap justify-center gap-x-3 gap-y-1; }
   .game-over-details .game-over-rating { @apply mb-0; }
-  .game-over-screen .game-over-reveal-label { @apply mb-1; }
-  .game-over-screen .game-over-participants { @apply mb-2 gap-2; }
-  .game-over-participants .game-over-participant { @apply min-h-20 gap-1.5 p-2; }
   .game-over-participant .game-over-participant-name { @apply pr-0; }
-  .game-over-participant .game-over-photo-hint { @apply hidden; }
   .game-over-screen .game-over-actions { @apply pt-2; }
   .game-over-screen .game-over-rematches { @apply gap-1.5; }
   .game-over-screen .game-over-rematches > div { @apply grid-cols-2 gap-1.5; }
@@ -386,9 +375,6 @@ a,
   .game-over-screen .game-over-outcome > span { @apply py-0.5; }
   .game-over-screen .game-over-details { @apply pt-0.5 mt-0 mb-0 gap-y-0.5; }
   .game-over-screen [data-testid="game-over-match-title"] { @apply py-0.5 px-2 text-[11px]; }
-  .game-over-screen .game-over-reveal-label { @apply hidden; }
-  .game-over-screen .game-over-participants { @apply mb-1 gap-1.5; }
-  .game-over-participants .game-over-participant { @apply min-h-[3.5rem] gap-1 p-1; }
   .game-over-screen .game-over-actions { @apply pt-0.5; }
   .game-over-screen .game-over-rematches { @apply gap-1; }
   .game-over-screen .game-over-rematches > div { @apply grid-cols-2 gap-1; }
@@ -1383,18 +1369,6 @@ html:has(.tv-root) {
 /* ============================================================================
    Тактильное досье: Карточки-зацепки, Ярлык доступа, Видоискатель 3×3
    ============================================================================ */
-.neo-stamp-band-zone--victory {
-  top: 12px;
-  bottom: 54px;
-}
-
-.game-over-participant .neo-stamp-band-zone--victory {
-  position: relative;
-  inset: auto;
-  min-height: 2.5rem;
-  flex: 1;
-}
-
 .neo-clue-slip {
   position: relative;
   display: flex;
@@ -1915,11 +1889,11 @@ button.neo-card-interactive:active:not(:disabled) {
   @apply text-zinc-100 bg-white/[0.04];
 }
 
-.neo-button-primary, .neo-btn-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }
+.neo-button-primary { --control-fill: var(--neo-control-primary); --control-hover: var(--neo-control-primary-hover); }
 .neo-button-secondary, .neo-btn-secondary { --control-fill: var(--neo-control-secondary); --control-hover: var(--neo-control-secondary-hover); }
 .neo-button-law, .neo-btn-law { --control-fill: var(--neo-control-law); --control-hover: var(--neo-control-law-hover); --control-edge: var(--neo-control-law-edge); }
 .neo-button-danger, .neo-btn-danger { --control-fill: var(--neo-control-danger); --control-hover: var(--neo-control-danger-hover); --control-edge: var(--neo-control-danger-edge); }
-.neo-button-reward, .neo-btn-reward { --control-fill: var(--neo-control-reward); --control-hover: var(--neo-control-reward-hover); --control-edge: var(--neo-control-reward-edge); }
+.neo-button-reward { --control-fill: var(--neo-control-reward); --control-hover: var(--neo-control-reward-hover); --control-edge: var(--neo-control-reward-edge); }
 
 .neo-btn {
   position: relative;
@@ -1946,7 +1920,7 @@ button.neo-card-interactive:active:not(:disabled) {
 
 :is(
   .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-primary, .neo-btn-secondary, .neo-btn-law, .neo-btn-danger, .neo-btn-reward
+  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
 ) {
   background: var(--control-fill);
   border: 1px solid rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 24%);
@@ -1957,7 +1931,7 @@ button.neo-card-interactive:active:not(:disabled) {
 
 :is(
   .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-primary, .neo-btn-secondary, .neo-btn-law, .neo-btn-danger, .neo-btn-reward
+  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
 ):hover:not(:disabled) {
   background: var(--control-hover);
   border-color: rgb(var(--control-edge, var(--neo-control-neutral-edge)) / 42%);
@@ -1967,7 +1941,7 @@ button.neo-card-interactive:active:not(:disabled) {
 
 :is(
   .neo-button-primary, .neo-button-secondary, .neo-button-law, .neo-button-danger, .neo-button-reward,
-  .neo-btn-primary, .neo-btn-secondary, .neo-btn-law, .neo-btn-danger, .neo-btn-reward
+  .neo-btn-secondary, .neo-btn-law, .neo-btn-danger
 ):disabled {
   background: var(--neo-control-disabled-fill);
   border-color: var(--neo-control-disabled-border);

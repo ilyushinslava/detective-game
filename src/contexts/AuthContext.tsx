@@ -21,7 +21,7 @@ import type { Language } from "../i18n/types";
 import { partyService } from "../utils/partyPeer";
 import type { UserProfile } from "../types/profile";
 
-export const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
+const LOGIN_REGEX = /^[a-zA-Z0-9_]{3,20}$/;
 
 /**
  * Преобразование пользовательского логина в виртуальный email noir.local.

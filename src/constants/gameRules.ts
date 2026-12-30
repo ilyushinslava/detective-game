@@ -29,7 +29,7 @@ export const BOARD_GRID_SIZE = 5;
 export const DEFAULT_MAX_TURNS = 16;
 export const MAX_AGENTS = 9;
 export const MAX_ONLINE_AGENTS = MAX_AGENTS;
-export const EXTENDED_BOARD_GRID_SIZE = 6;
+const EXTENDED_BOARD_GRID_SIZE = 6;
 
 export function boardSizeForAgents(count: number): number {
   if (count >= 7) return 7;

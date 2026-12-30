@@ -4,6 +4,7 @@
 // сокета не меняет состояние новой сессии; границы grace/dual-disconnect защищены.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { listNetworkRooms } from "../lobby";
+import { createMockConn, createMockRoom, findMessage, messagesOfType } from "./helpers/mockRoom";
 import GameRoomServer, {
   DISCONNECT_GRACE_PERIOD_MS,
   publicRoomsRegistry,
@@ -11,38 +12,6 @@ import GameRoomServer, {
   morseToRoomRegistry,
   morseToRoomsRegistry,
 } from "../index";
-
-function createMockConn(id: string) {
-  const sent: any[] = [];
-  return {
-    id,
-    sent,
-    send: vi.fn((msg: string) => {
-      try {
-        sent.push(JSON.parse(msg));
-      } catch (_) {
-        sent.push(msg);
-      }
-    }),
-    close: vi.fn(),
-  };
-}
-
-function createMockRoom(id: string, connections: any[]) {
-  return {
-    id,
-    getConnections: () => connections,
-    connections,
-  };
-}
-
-function findMsg(conn: any, type: string) {
-  return conn.sent.find((m: any) => m && m.type === type);
-}
-
-function findAllMsgs(conn: any, type: string) {
-  return conn.sent.filter((m: any) => m && m.type === type);
-}
 
 describe("SEC-NET-06: Session reconnect race protection", () => {
   let server: GameRoomServer;
@@ -106,10 +75,10 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     connections.push(restored);
     connect(restored, { clientId: "new_guest", authToken: guestToken });
     expect(server.state.status).toBe("PLAYING");
-    expect(findMsg(restored, "SESSION_RESTORED").status).toBe("PLAYING");
+    expect(findMessage(restored, "SESSION_RESTORED").status).toBe("PLAYING");
     for (const conn of [hostConn, restored]) {
-      expect(findAllMsgs(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
-      expect(findAllMsgs(conn, "ALL_PLAYERS_READY")).toHaveLength(1);
+      expect(messagesOfType(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
+      expect(messagesOfType(conn, "ALL_PLAYERS_READY")).toHaveLength(1);
     }
   });
 
@@ -121,7 +90,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.status).toBe("READY_TO_START");
     server.onMessage(ready, guestConn);
     for (const conn of [hostConn, guestConn]) {
-      expect(findAllMsgs(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
+      expect(messagesOfType(conn, "STATE_UPDATE").at(-1).status).toBe("PLAYING");
     }
   });
 
@@ -169,7 +138,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     const back = createMockConn("returned");
     connections.push(back);
     connect(back, { clientId: back.id, authToken: token });
-    expect(findMsg(back, "SESSION_RESTORED").state.mySpyIndex).toBe(count - 1);
+    expect(findMessage(back, "SESSION_RESTORED").state.mySpyIndex).toBe(count - 1);
     vi.advanceTimersByTime(1);
     expect(server.state.players.seat0).toBeUndefined();
     expect(server.state.gameState!.spies![0]).toMatchObject({ departed: true, secretId: "" });
@@ -229,7 +198,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(next.spies?.map(spy => spy.trophies)).toEqual(Array(count).fill(0));
     expect(new Set(next.spies?.map(spy => spy.secretId)).size).toBe(count);
     players.forEach((conn, index) => {
-      const state = findAllMsgs(conn, "STATE_UPDATE").at(-1).state;
+      const state = messagesOfType(conn, "STATE_UPDATE").at(-1).state;
       expect(state.mySpyIndex).toBe(index);
       expect(state.spies.map((spy: { secretId: string | null }) => spy.secretId))
         .toEqual(next.spies!.map((spy, i) => i === index ? spy.secretId : null));
@@ -252,8 +221,8 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     server.onMessage(settings, hostConn);
     expect(server.state.readyClients.size).toBe(0);
     expect(server.state.gameState).not.toBe(previous);
-    const host = findAllMsgs(hostConn, "STATE_UPDATE").at(-1);
-    const guest = findAllMsgs(guestConn, "STATE_UPDATE").at(-1);
+    const host = messagesOfType(hostConn, "STATE_UPDATE").at(-1);
+    const guest = messagesOfType(guestConn, "STATE_UPDATE").at(-1);
     expect(host).toMatchObject({ role: "DETECTIVE", state: { killerSecretId: null, detectiveSecretId: expect.any(String) } });
     expect(guest).toMatchObject({ role: "KILLER", state: { detectiveSecretId: null, killerSecretId: expect.any(String) } });
     server.onMessage(ready, hostConn);
@@ -269,12 +238,12 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     connect(host, { clientId: "h", isHost: "true", mode: "LINE_UP" });
     const reload = (status: string) => {
       const old = host;
-      const authToken = findMsg(old, "AUTH_TOKEN").authToken;
+      const authToken = findMessage(old, "AUTH_TOKEN").authToken;
       host = createMockConn("host-" + connections.length);
       connections.push(host);
       connect(host, { clientId: "h", authToken, restoreOnly: "true", isHost: "true" });
       server.onClose(old);
-      const restored = findMsg(host, "SESSION_RESTORED");
+      const restored = findMessage(host, "SESSION_RESTORED");
       expect(restored?.status).toBe(status);
       expect(restored.authToken).not.toBe(authToken);
       return restored.state;
@@ -300,8 +269,8 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
       ? game.detectiveSecretId : game.killerSecretId });
     expect(server.state.status).toBe("FINISHED");
     const late = createMockConn("finished");
-    connect(late, { clientId: "h", restoreOnly: "true", authToken: findMsg(host, "AUTH_TOKEN").authToken });
-    expect(findMsg(late, "ERROR")?.message).toBe("ROOM_NOT_FOUND");
+    connect(late, { clientId: "h", restoreOnly: "true", authToken: findMessage(host, "AUTH_TOKEN").authToken });
+    expect(findMessage(late, "ERROR")?.message).toBe("ROOM_NOT_FOUND");
     send(host, "REQUEST_RESTART");
     send(guest, "CONFIRM_RESTART");
     const rematch = reload("READY_TO_START");
@@ -342,11 +311,11 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
 
     // Старый сокет замещён и закрыт, ему отправлено SESSION_SUPERSEDED.
     expect(hostConn.close).toHaveBeenCalled();
-    expect(findMsg(hostConn, "SESSION_SUPERSEDED")?.reason).toBe("NEW_SESSION");
+    expect(findMessage(hostConn, "SESSION_SUPERSEDED")?.reason).toBe("NEW_SESSION");
 
     // Новый сокет получил восстановление сессии.
-    expect(findMsg(hostConn2, "SESSION_RESTORED")).toBeDefined();
-    expect(findMsg(hostConn2, "SESSION_RESTORED")?.clientId).toBe("c_host");
+    expect(findMessage(hostConn2, "SESSION_RESTORED")).toBeDefined();
+    expect(findMessage(hostConn2, "SESSION_RESTORED")?.clientId).toBe("c_host");
   });
 
   it("(б) onClose старого сокета после реконнекта с новым clientId не меняет состояние и не шлёт PRESENCE_CHANGED{connected:false}", () => {
@@ -374,11 +343,11 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.players["c_guest_new"].isDisconnected).toBe(false);
 
     // Никаких уведомлений об отключении.
-    const disconnectPresence = findAllMsgs(hostConn, "PRESENCE_CHANGED").filter(
+    const disconnectPresence = messagesOfType(hostConn, "PRESENCE_CHANGED").filter(
       (m: any) => m.connected === false
     );
     expect(disconnectPresence).toHaveLength(0);
-    expect(findAllMsgs(hostConn, "PLAYER_DISCONNECTED")).toHaveLength(0);
+    expect(messagesOfType(hostConn, "PLAYER_DISCONNECTED")).toHaveLength(0);
 
     // Таймер грейса не создан.
     expect((server as any).disconnectTimers.size).toBe(0);
@@ -394,8 +363,8 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     connect(attackerConn, { clientId: "c_guest", authToken: hostToken });
 
     expect(attackerConn.close).toHaveBeenCalled();
-    expect(findMsg(attackerConn, "ERROR")?.message).toBe("SESSION_CONFLICT");
-    expect(findMsg(attackerConn, "SESSION_RESTORED")).toBeUndefined();
+    expect(findMessage(attackerConn, "ERROR")?.message).toBe("SESSION_CONFLICT");
+    expect(findMessage(attackerConn, "SESSION_RESTORED")).toBeUndefined();
 
     // Состояние игроков не изменилось.
     expect(Object.keys(server.state.players).sort()).toEqual(["c_guest", "c_host"]);
@@ -455,7 +424,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.status).toBe("PLAYING");
     expect(server.state.players["c_guest"].isDisconnected).toBe(false);
 
-    const annulled = findAllMsgs(hostConn, "MATCH_ANNULLED");
+    const annulled = messagesOfType(hostConn, "MATCH_ANNULLED");
     expect(annulled).toHaveLength(0);
   });
 
@@ -481,7 +450,7 @@ describe("SEC-NET-06: Session reconnect race protection", () => {
     expect(server.state.players["c_guest_new"]).toBeDefined();
     expect(server.state.players["c_guest_new"].isDisconnected).toBe(false);
     expect(server.state.status).toBe("PLAYING");
-    expect(findMsg(hostConn, "MATCH_OVER")).toBeUndefined();
+    expect(findMessage(hostConn, "MATCH_OVER")).toBeUndefined();
   });
 
   it("(ж) осиротевший старый сокет не может подделать CLIENT_BACKGROUNDED для соперника", () => {

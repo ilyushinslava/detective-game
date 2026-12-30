@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
 import { useTranslation } from '../../i18n/context';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
+import { renderSilhouette } from '../character/characterSilhouettes';
 import { Icons } from './Icons';
 import {
   SUSPENSE_BUILDUP_MS,
@@ -27,6 +28,11 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const [isRevealed, setIsRevealed] = useState(false);
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [climax?.targetId]);
 
   useEffect(() => {
     if (!climax) {
@@ -81,7 +87,7 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
       aria-live="assertive"
       initial={{ opacity: 0 }}
       animate={{ opacity: 1 }}
-      transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.22, 1, 0.36, 1] }}
+      transition={{ duration: reducedMotion ? 0 : 0.35, ease: [0.22, 1, 0.36, 1] }}
       className="fixed inset-0 z-popover pointer-events-none flex items-center justify-center p-6 pt-[max(1.5rem,env(safe-area-inset-top))] pb-[max(1.5rem,env(safe-area-inset-bottom))] select-none overflow-hidden"
     >
           {/* Затемнение и радиальный прожектор */}
@@ -99,13 +105,13 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
             }}
           />
 
-          {/* Контрастная вспышка удара только для успешного задержания / разоблачения / убийства */}
+          {/* Мягкая световая вспышка удара только для успешного задержания / разоблачения / убийства */}
           {isRevealed && isHitStamp && !reducedMotion && (
             <motion.div
               aria-hidden="true"
-              initial={{ opacity: isKilled ? 0.45 : 0.35 }}
+              initial={{ opacity: isKilled ? 0.28 : 0.22 }}
               animate={{ opacity: 0 }}
-              transition={{ duration: isKilled ? 0.28 : 0.35, ease: 'easeOut' }}
+              transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
               className={`absolute inset-0 pointer-events-none ${
                 isKilled
                   ? 'bg-rose-700/45'
@@ -157,9 +163,9 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 )}
                 <motion.div
                   aria-hidden="true"
-                  initial={{ scale: 0.75, opacity: 0.4 }}
-                  animate={{ scale: isKilled ? [1.15, 0.86, 1.04] : [0.85, 1.14, 0.92], opacity: [0.45, 0.95, 0.45] }}
-                  transition={{ duration: isKilled ? 0.36 : 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                  initial={{ scale: 0.88, opacity: 0.35 }}
+                  animate={{ scale: isKilled ? [1.1, 0.94, 1.02] : [0.92, 1.08, 0.96], opacity: [0.4, 0.88, 0.4] }}
+                  transition={{ duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
                   className={`absolute inset-0 rounded-full border-2 ${
                     isKilled
                       ? 'border-rose-500/75 shadow-[0_0_30px_rgba(225,29,72,0.5)]'
@@ -172,9 +178,9 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 />
                 <motion.div
                   aria-hidden="true"
-                  initial={{ scale: 1.05, opacity: 0.35 }}
-                  animate={{ scale: [1.05, 0.8, 1.05], opacity: [0.35, 0.85, 0.35] }}
-                  transition={{ duration: isKilled ? 0.36 : 0.7, repeat: Infinity, ease: 'easeInOut' }}
+                  initial={{ scale: 1.04, opacity: 0.35 }}
+                  animate={{ scale: [1.04, 0.9, 1.04], opacity: [0.35, 0.8, 0.35] }}
+                  transition={{ duration: isKilled ? 1.05 : 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
                   className={`absolute inset-3 rounded-full border ${
                     isKilled
                       ? 'border-rose-400/65'
@@ -201,8 +207,11 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
               </div>
             ) : (
               <div className="w-full flex flex-col items-center gap-3.5">
-                {portraitUrl && (
-                  <div
+                {(portraitUrl || climax.targetName) && (
+                  <motion.div
+                    initial={reducedMotion ? false : { opacity: 0, scale: 0.96 }}
+                    animate={{ opacity: 1, scale: 1 }}
+                    transition={{ duration: reducedMotion ? 0 : 0.55, ease: [0.22, 1, 0.36, 1] }}
                     className={`relative w-28 h-28 sm:w-32 sm:h-32 rounded-neo-panel overflow-hidden bg-background-surface shadow-[0_12px_32px_rgba(0,0,0,0.82)] ${
                       isCaught
                         ? 'border-2 border-slate-300/85'
@@ -213,13 +222,25 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                             : 'border border-sky-400/70'
                     }`}
                   >
-                    <img
-                      src={portraitUrl}
-                      alt={climax.targetName || ''}
-                      className={`w-full h-full object-cover object-top grayscale contrast-115 ${
-                        isKilled ? 'brightness-50' : 'brightness-90'
-                      }`}
-                    />
+                    {portraitUrl && !imgError ? (
+                      <img
+                        src={portraitUrl}
+                        alt={climax.targetName || ''}
+                        draggable={false}
+                        decoding="async"
+                        onError={() => setImgError(true)}
+                        className={`w-full h-full object-cover object-top grayscale contrast-115 ${
+                          isKilled ? 'brightness-50' : 'brightness-90'
+                        }`}
+                      />
+                    ) : (
+                      <div
+                        data-testid={`${testId}-portrait-fallback`}
+                        className="w-full h-full flex items-center justify-center opacity-40"
+                      >
+                        {renderSilhouette(climax.targetId || 'fallback')}
+                      </div>
+                    )}
                     {isCaught && (
                       <div
                         className={`neo-arrest-gate ${reducedMotion ? '' : 'neo-arrest-gate--animate'}`}
@@ -243,17 +264,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                         {!reducedMotion && <div className="neo-fx-killed-glint" aria-hidden="true" />}
                       </>
                     )}
-                  </div>
+                  </motion.div>
                 )}
 
                 {isAlibiMiss ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 0.92 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 0.94 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{
-                      duration: reducedMotion ? 0 : 0.56,
-                      delay: reducedMotion ? 0 : 0.28,
+                      duration: reducedMotion ? 0 : 0.72,
+                      delay: reducedMotion ? 0 : 0.24,
                       ease: [0.22, 1, 0.36, 1],
                     }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--alibi neo-stamp-band--flow relative inset-auto w-full"
@@ -263,11 +284,11 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : isKilled ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.22 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.14 }}
                     animate={{ opacity: 1, scale: 1 }}
                     transition={{
-                      duration: reducedMotion ? 0 : 0.68,
-                      ease: [0.16, 1, 0.3, 1],
+                      duration: reducedMotion ? 0 : 0.78,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--dead neo-stamp-band--flow relative inset-auto w-full border-2 border-rose-500/85 bg-background-main/95 shadow-[0_0_34px_rgba(225,29,72,0.48),inset_0_0_16px_rgba(225,29,72,0.25)]"
                   >
@@ -286,16 +307,16 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : isExposed ? (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.28 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.18 }}
                     animate={
                       reducedMotion
                         ? { opacity: 1, scale: 1 }
-                        : { opacity: [0, 1, 1], scale: [1.28, 0.96, 1] }
+                        : { opacity: [0, 1, 1], scale: [1.18, 0.985, 1] }
                     }
                     transition={{
-                      duration: reducedMotion ? 0 : 0.72,
-                      times: [0, 0.66, 1],
-                      ease: [0.16, 1, 0.3, 1],
+                      duration: reducedMotion ? 0 : 0.82,
+                      times: [0, 0.68, 1],
+                      ease: [0.22, 1, 0.36, 1],
                     }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--exposed neo-stamp-band--flow relative inset-auto w-full shadow-[0_0_28px_rgba(184,93,75,0.4)]"
                   >
@@ -304,17 +325,17 @@ export const SuspenseOverlay: React.FC<SuspenseOverlayProps> = ({
                 ) : (
                   <motion.div
                     data-testid={`${testId}-stamp`}
-                    initial={reducedMotion ? false : { opacity: 0, scale: 1.2 }}
+                    initial={reducedMotion ? false : { opacity: 0, scale: 1.14 }}
                     animate={
                       reducedMotion
                         ? { opacity: 1, scale: 1 }
-                        : { opacity: [0, 1, 1], scale: [1.2, 0.97, 1] }
+                        : { opacity: [0, 1, 1], scale: [1.14, 0.985, 1] }
                     }
                     transition={{
-                      duration: reducedMotion ? 0 : 0.48,
-                      delay: reducedMotion ? 0 : 0.34,
-                      times: [0, 0.65, 1],
-                      ease: [0.16, 1, 0.3, 1],
+                      duration: reducedMotion ? 0 : 0.68,
+                      delay: reducedMotion ? 0 : 0.28,
+                      times: [0, 0.68, 1],
+                      ease: [0.22, 1, 0.36, 1],
                     }}
                     className="neo-stamp-band neo-stamp-band--large neo-stamp-band--arrested neo-stamp-band--flow relative inset-auto w-full shadow-[0_8px_24px_rgba(0,0,0,0.82)]"
                   >

@@ -147,7 +147,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
       data-tv-cell-id={char.id}
       data-tv-suspense-spotlight={isSuspenseSpotlight ? "true" : undefined}
       data-tv-suspense-dimmed={isSuspenseDimmed ? "true" : undefined}
-      className={`tv-board-cell relative w-full h-full rounded-neo-control overflow-hidden border transition-colors duration-150 motion-reduce:transition-none flex flex-col select-none ${frameClass}`}
+      className={`tv-board-cell relative w-full h-full rounded-neo-control overflow-hidden border transition-[transform,opacity,border-color,background-color] duration-500 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none flex flex-col select-none ${frameClass}`}
     >
       {/* 1. Зона портрета (flex-1 min-h-0): лицо всегда хорошо видно и не перекрывается нижней плашкой имени */}
       <div className="relative flex-1 min-h-0 w-full overflow-hidden">
@@ -170,7 +170,7 @@ export const TvCell: React.FC<TvCellProps> = React.memo(({
             <img
               src={portraitUrl}
               alt={char.name}
-              className={`w-full h-full object-cover object-top transition-[filter,opacity] duration-700 ease-out motion-reduce:transition-none ${
+              className={`w-full h-full object-cover object-top transition-[filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                 isDead ? "grayscale contrast-110 brightness-50 opacity-80" : "opacity-95"
               }`}
               onError={() => setImgError(true)}

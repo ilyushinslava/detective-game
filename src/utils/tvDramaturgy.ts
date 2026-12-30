@@ -2,17 +2,17 @@ import { ru } from "../i18n/ru";
 import { triggerHaptic } from './haptics';
 import type { GameState } from '../types/game';
 
-/** Длительность кинематографичной паузы саспенса перед экраном итогов (1.5–1.8 с). */
-export const TV_SUSPENSE_CLIMAX_MS = 1650;
+/** Длительность кинематографичной паузы саспенса перед экраном итогов (~2.25 с). */
+export const TV_SUSPENSE_CLIMAX_MS = 2250;
 
-/** Фаза нагнетания (прожектор и пульсация прицела) до удара штампа исхода. */
-export const SUSPENSE_BUILDUP_MS = 750;
+/** Фаза нагнетания (прожектор и плавная фокусировка прицела) до удара штампа исхода. */
+export const SUSPENSE_BUILDUP_MS = 1150;
 
-/** Короткая фаза наведения для кинематографики убийства без затяжки. */
-export const KILL_SUSPENSE_BUILDUP_MS = 380;
+/** Фаза наведения для кинематографики убийства. */
+export const KILL_SUSPENSE_BUILDUP_MS = 950;
 
 /** Общая длительность кинематографики убийства (прицел + удар штампа «УБИТ»). */
-export const KILL_SUSPENSE_CLIMAX_MS = 1250;
+export const KILL_SUSPENSE_CLIMAX_MS = 1950;
 
 export interface SuspenseClimaxState {
   targetId: string;

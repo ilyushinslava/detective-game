@@ -5,6 +5,12 @@
 > Дата обновления: **2026-12-30**
 > Архив истории: [PROJECT_STATUS_HISTORY_2026_12.md](archive/PROJECT_STATUS_HISTORY_2026_12.md) (раунды 11–37 и декабрьские этапы) и [PROJECT_STATUS_HISTORY.md](archive/PROJECT_STATUS_HISTORY.md) (до 2026-12-08)
 
+## Плавность анимаций статусов и портрет прицела (`fix/status-animations-and-reticle-portrait`)
+
+От `main` (`d28c9a36`). Увеличены длительности и смягчены кривые (`cubic-bezier(0.22, 1, 0.36, 1)`) анимаций статусных штампов (`АРЕСТОВАН`, `АЛИБИ`, `РАСКРЫТ`, `УБИТ`), вспышек, затемнения поля ТВ и прицела/наведения (`neo-noir.css`, `index.css`, `CharacterStamps.tsx`, `SuspenseOverlay.tsx`, `ControllerOverlays.tsx`, `TvBoardStageOverlays.tsx`, `TvCell.tsx`, `CharacterCard.tsx`, `tvDramaturgy.ts`); в `.tv-lite` отключены тяжёлые анимации статусных эффектов и переходы ячеек. В `getCharacterPortraitPath` убран сырой `new URL(...)`-фолбэк, генерировавший битые URL для синтетических `targetId` (`false-accusation`, `spy-miss-*`); в `SuspenseOverlay` и `ControllerOverlays` добавлены `onError`-фолбэк силуэта и рендер `<img>` без `loading="lazy"`.
+
+Прошли профильные Vitest (47/47: `SuspenseOverlay`, `TvBoardView`, `TvDramaturgyAndPreview`, `CharacterCardLayers`, `CharacterCardMemo`), `npx tsc --noEmit`, `npx tsc --noEmit -p tsconfig.app.json` и `npm run build`. Публикации не было. Следующий шаг — ревью и визуальная проверка в браузере/на ТВ, затем согласование слияния.
+
 ## Запуск ТВ и клиентские ошибки (`fix/tv-chrome79-and-client-bugs`)
 
 От `main` (`c6eb7777`). Исправлены несовместимые с Chrome 79 вызовы, диагностика запуска ТВ, диалоги без showModal, отмена подключения, Escape и фокус. Обработаны ошибки Supabase, IndexedDB, localStorage и копирования резервного ключа. В precache включены меню, его стартовые зависимости, домашний экран и лобби ТВ. Сервер и CSP не менялись.

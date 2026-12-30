@@ -467,6 +467,14 @@ a,
   --neo-screen-duration: 0ms;
   --neo-screen-duration-tv: 0ms;
   --neo-screen-scale-from: 1;
+  --neo-stamp-arrest-bars-duration: 0ms;
+  --neo-stamp-arrest-flash-duration: 0ms;
+  --neo-stamp-arrest-stamp-delay: 0ms;
+  --neo-stamp-arrest-stamp-duration: 0ms;
+  --neo-stamp-killed-shadow-duration: 0ms;
+  --neo-stamp-killed-glint-duration: 0ms;
+  --neo-stamp-exposed-focus-duration: 0ms;
+  --neo-stamp-alibi-scan-duration: 0ms;
 }
 
 .tv-lite *,
@@ -543,6 +551,25 @@ a,
 .tv-lite .tv-board-cell,
 [data-tv-perf="lite"] .tv-board-cell {
   contain: layout style paint;
+  transition: none !important;
+}
+
+.tv-lite .neo-arrest-gate--animate .neo-arrest-bars,
+.tv-lite .neo-arrest-gate--animate .neo-arrest-flash,
+.tv-lite .neo-arrest-gate--animate .neo-arrest-stamp,
+.tv-lite .neo-fx-alibi-scan,
+.tv-lite .neo-fx-exposed-frame,
+.tv-lite .neo-fx-killed-shadow,
+.tv-lite .neo-fx-killed-glint,
+[data-tv-perf="lite"] .neo-arrest-gate--animate .neo-arrest-bars,
+[data-tv-perf="lite"] .neo-arrest-gate--animate .neo-arrest-flash,
+[data-tv-perf="lite"] .neo-arrest-gate--animate .neo-arrest-stamp,
+[data-tv-perf="lite"] .neo-fx-alibi-scan,
+[data-tv-perf="lite"] .neo-fx-exposed-frame,
+[data-tv-perf="lite"] .neo-fx-killed-shadow,
+[data-tv-perf="lite"] .neo-fx-killed-glint {
+  animation: none !important;
+  will-change: auto !important;
 }
 
 .tv-lite .shift-trail-cell,
@@ -1037,22 +1064,18 @@ html:has(.tv-root) {
   user-select: none;
 }
 
-/* Статус «АРЕСТОВАН»: ровная стальная решётка (Вариант A) с металлическим отскоком + отложенный удар штампа */
+/* Статус «АРЕСТОВАН»: плавная стальная решётка (Вариант A) с мягкой посадкой + отложенный штамп */
 @keyframes neoArrestBarsDrop {
   0% {
     transform: translateY(-104%);
-    opacity: 0.45;
+    opacity: 0.4;
   }
-  68% {
-    transform: translateY(2.4%);
+  74% {
+    transform: translateY(1.2%);
     opacity: 1;
   }
-  82% {
-    transform: translateY(-1.6%);
-    opacity: 1;
-  }
-  92% {
-    transform: translateY(0.6%);
+  88% {
+    transform: translateY(-0.5%);
     opacity: 1;
   }
   100% {
@@ -1062,11 +1085,11 @@ html:has(.tv-root) {
 }
 
 @keyframes neoArrestSoftSheen {
-  0%, 48% {
+  0%, 35% {
     opacity: 0;
   }
-  70% {
-    opacity: 0.38;
+  65% {
+    opacity: 0.28;
   }
   100% {
     opacity: 0;
@@ -1076,11 +1099,11 @@ html:has(.tv-root) {
 @keyframes neoArrestStampSmooth {
   0% {
     opacity: 0;
-    transform: translateY(-50%) scale(1.22);
+    transform: translateY(-50%) scale(1.14);
   }
-  65% {
+  68% {
     opacity: 1;
-    transform: translateY(-50%) scale(0.97);
+    transform: translateY(-50%) scale(0.985);
   }
   100% {
     opacity: 1;
@@ -1094,11 +1117,11 @@ html:has(.tv-root) {
     transform: translateX(-135%) skewX(-12deg);
     opacity: 0;
   }
-  16% {
-    opacity: 0.92;
+  18% {
+    opacity: 0.85;
   }
   82% {
-    opacity: 0.84;
+    opacity: 0.78;
   }
   100% {
     transform: translateX(155%) skewX(-12deg);
@@ -1106,15 +1129,15 @@ html:has(.tv-root) {
   }
 }
 
-/* Статус «РАСКРЫТ»: выразительный зум-подъезд и фиксация сургучной рамки видоискателя */
+/* Статус «РАСКРЫТ»: плавный зум-подъезд и фиксация сургучной рамки видоискателя */
 @keyframes neoExposedFocusSmooth {
   0% {
-    transform: scale(1.32);
+    transform: scale(1.18);
     opacity: 0;
   }
-  64% {
-    transform: scale(0.96);
-    opacity: 0.96;
+  68% {
+    transform: scale(0.985);
+    opacity: 0.94;
   }
   100% {
     transform: scale(1);
@@ -1122,7 +1145,7 @@ html:has(.tv-root) {
   }
 }
 
-/* Статус «УБИТ»: мягкое затухание фона карточки + медленный рубиновый блик */
+/* Статус «УБИТ»: мягкое затухание фона карточки + плавный рубиновый блик */
 @keyframes neoKilledShadowSmooth {
   0% {
     opacity: 0;
@@ -1135,15 +1158,15 @@ html:has(.tv-root) {
 @keyframes neoKilledGlintSmooth {
   0% {
     opacity: 0;
-    transform: scale(0.84);
+    transform: scale(0.88);
   }
-  42% {
-    opacity: 0.62;
-    transform: scale(1.04);
+  45% {
+    opacity: 0.45;
+    transform: scale(1.02);
   }
   100% {
     opacity: 0;
-    transform: scale(1.12);
+    transform: scale(1.08);
   }
 }
 
@@ -1191,7 +1214,7 @@ html:has(.tv-root) {
 }
 
 .neo-arrest-gate--animate .neo-arrest-flash {
-  animation: neoArrestSoftSheen var(--neo-stamp-arrest-flash-duration) ease-out forwards;
+  animation: neoArrestSoftSheen var(--neo-stamp-arrest-flash-duration) var(--neo-stamp-ease-scan) forwards;
 }
 
 .neo-arrest-stamp {
@@ -1329,9 +1352,9 @@ html:has(.tv-root) {
   z-index: 16;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(circle at 50% 48%, rgba(225, 29, 72, 0.48), rgba(159, 18, 57, 0.12) 55%, transparent 78%);
+  background: radial-gradient(circle at 50% 48%, rgba(225, 29, 72, 0.42), rgba(159, 18, 57, 0.1) 55%, transparent 78%);
   will-change: transform, opacity;
-  animation: neoKilledGlintSmooth var(--neo-stamp-killed-glint-duration) ease-out forwards;
+  animation: neoKilledGlintSmooth var(--neo-stamp-killed-glint-duration) var(--neo-stamp-ease-scan) forwards;
 }
 
 @media (prefers-reduced-motion: reduce) {

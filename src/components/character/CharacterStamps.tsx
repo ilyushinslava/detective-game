@@ -111,35 +111,35 @@ export const CharacterStamps: React.FC<CharacterStampsProps> = ({
       }
       if (variant === "dead") {
         return {
-          initial: { opacity: 0, scale: 1.24, y: "-50%", rotate: -8 },
+          initial: { opacity: 0, scale: 1.16, y: "-50%", rotate: -7.5 },
           animate: { opacity: 1, scale: 1, y: "-50%", rotate: -6 },
           exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
-          transition: { duration: 0.74, delay: 0.14, ease: [0.16, 1, 0.3, 1] as const },
+          transition: { duration: 0.82, delay: 0.14, ease: [0.22, 1, 0.36, 1] as const },
         };
       }
       if (variant === "exposed") {
         return {
-          initial: { opacity: 0, scale: 1.32, y: "-50%", rotate: -9 },
+          initial: { opacity: 0, scale: 1.18, y: "-50%", rotate: -7.5 },
           animate: {
             opacity: [0, 1, 1],
-            scale: [1.32, 0.96, 1],
+            scale: [1.18, 0.985, 1],
             y: "-50%",
-            rotate: [-9, -5.4, -6],
+            rotate: [-7.5, -5.8, -6],
           },
           exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
           transition: {
-            duration: 0.76,
+            duration: 0.84,
             delay: 0.12,
-            times: [0, 0.66, 1],
-            ease: [0.16, 1, 0.3, 1] as const,
+            times: [0, 0.68, 1],
+            ease: [0.22, 1, 0.36, 1] as const,
           },
         };
       }
       return {
-        initial: { opacity: 0, scale: 0.92, y: "-50%", rotate: -6 },
+        initial: { opacity: 0, scale: 0.94, y: "-50%", rotate: -6 },
         animate: { opacity: 1, scale: 1, y: "-50%", rotate: -6 },
         exit: { opacity: 0, scale: 0.96, y: "-50%", rotate: -6 },
-        transition: { duration: 0.56, delay: 0.42, ease: [0.22, 1, 0.36, 1] as const },
+        transition: { duration: 0.72, delay: 0.36, ease: [0.22, 1, 0.36, 1] as const },
       };
     })();
 

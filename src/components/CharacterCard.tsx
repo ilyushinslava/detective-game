@@ -166,7 +166,7 @@ const CharacterCardComponent = ({
         return (
           <div
             data-testid="character-portrait"
-            className={`absolute inset-0 flex items-center justify-center pointer-events-none z-0 transition-[filter,opacity] duration-700 ease-out motion-reduce:transition-none ${
+            className={`absolute inset-0 flex items-center justify-center pointer-events-none z-0 transition-[filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
               isDead ? "grayscale contrast-110 brightness-50" : ""
             }`}
           >
@@ -175,7 +175,7 @@ const CharacterCardComponent = ({
                 src={imageAsset}
                 alt={character.name}
                 draggable={false}
-                className={`w-full h-full object-cover object-top rounded-neo-card-compact pointer-events-none select-none transition-[filter,opacity] duration-700 ease-out motion-reduce:transition-none ${
+                className={`w-full h-full object-cover object-top rounded-neo-card-compact pointer-events-none select-none transition-[filter,opacity] duration-700 ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none ${
                   isDead
                     ? "opacity-80 grayscale contrast-110 brightness-50"
                     : "opacity-75 grayscale contrast-125"

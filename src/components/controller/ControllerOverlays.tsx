@@ -2,6 +2,7 @@ import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
+import { renderSilhouette } from '../character/characterSilhouettes';
 import { TURN_GRACE_PERIOD_SECONDS } from '../../constants/gameRules';
 import { partyService } from '../../utils/partyPeer';
 import { triggerHaptic } from '../../utils/haptics';
@@ -272,6 +273,11 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
+  const [imgError, setImgError] = useState(false);
+
+  useEffect(() => {
+    setImgError(false);
+  }, [activeSuspenseClimax.targetId]);
   const outcome =
     activeSuspenseClimax.outcome ??
     (activeSuspenseClimax.tone === 'law' ? 'alibi' : 'caught');
@@ -312,9 +318,9 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
       {!shouldReduceMotion && (
         <motion.div
           aria-hidden="true"
-          initial={{ scale: 0.82, opacity: 0.25 }}
-          animate={{ scale: [0.85, 1.14, 0.9], opacity: [0.25, 0.6, 0.25] }}
-          transition={{ duration: 0.9, repeat: Infinity, ease: 'easeInOut' }}
+          initial={{ scale: 0.9, opacity: 0.25 }}
+          animate={{ scale: [0.92, 1.08, 0.94], opacity: [0.25, 0.58, 0.25] }}
+          transition={{ duration: 1.25, repeat: Infinity, ease: [0.22, 1, 0.36, 1] }}
           className={`pointer-events-none absolute w-56 h-56 rounded-full border-2 ${
             isKilled
               ? 'border-rose-500/45 shadow-[0_0_48px_rgba(225,29,72,0.3)]'
@@ -347,7 +353,7 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
           </span>
         )}
 
-        {portraitUrl && (
+        {(portraitUrl || activeSuspenseClimax.targetName) && (
           <div
             className={`relative w-28 h-28 rounded-neo-panel overflow-hidden bg-background-surface shadow-[0_12px_32px_rgba(0,0,0,0.82)] ${
               isCaught
@@ -359,13 +365,25 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
                     : 'border border-sky-400/70'
             }`}
           >
-            <img
-              src={portraitUrl}
-              alt={activeSuspenseClimax.targetName || ''}
-              className={`w-full h-full object-cover object-top grayscale contrast-115 ${
-                isKilled ? 'brightness-50' : 'brightness-90'
-              }`}
-            />
+            {portraitUrl && !imgError ? (
+              <img
+                src={portraitUrl}
+                alt={activeSuspenseClimax.targetName || ''}
+                draggable={false}
+                decoding="async"
+                onError={() => setImgError(true)}
+                className={`w-full h-full object-cover object-top grayscale contrast-115 ${
+                  isKilled ? 'brightness-50' : 'brightness-90'
+                }`}
+              />
+            ) : (
+              <div
+                data-testid="controller-suspense-portrait-fallback"
+                className="w-full h-full flex items-center justify-center opacity-40"
+              >
+                {renderSilhouette(activeSuspenseClimax.targetId || 'fallback')}
+              </div>
+            )}
             {isCaught && (
               <div
                 className={`neo-arrest-gate ${shouldReduceMotion ? '' : 'neo-arrest-gate--animate'}`}
@@ -395,7 +413,7 @@ export const ControllerSuspenseClimaxView: React.FC<ControllerSuspenseClimaxView
         <motion.div
           initial={shouldReduceMotion ? false : { opacity: 0, scale: isAlibi ? 0.95 : 1.08 }}
           animate={{ opacity: 1, scale: 1 }}
-          transition={{ duration: shouldReduceMotion ? 0 : 0.46, delay: isCaught && !shouldReduceMotion ? 0.14 : 0, ease: [0.22, 1, 0.36, 1] }}
+          transition={{ duration: shouldReduceMotion ? 0 : 0.72, delay: isCaught && !shouldReduceMotion ? 0.22 : 0, ease: [0.22, 1, 0.36, 1] }}
           className={`neo-stamp-band neo-stamp-band--large neo-stamp-band--flow relative inset-auto w-full ${
             isKilled
               ? 'neo-stamp-band--dead border-2 border-rose-500/85 bg-background-main/95 shadow-[0_0_34px_rgba(225,29,72,0.48)]'

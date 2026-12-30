@@ -177,16 +177,16 @@
   --neo-stamp-exposed-glow: rgba(184, 93, 75, 0.38);
 
   /* Тайминги и кривые драматичного появления статусных штампов */
-  --neo-stamp-ease-impact: cubic-bezier(0.16, 1, 0.3, 1);
-  --neo-stamp-ease-scan: cubic-bezier(0.25, 0.1, 0.25, 1);
-  --neo-stamp-arrest-bars-duration: 800ms;
-  --neo-stamp-arrest-flash-duration: 920ms;
-  --neo-stamp-arrest-stamp-delay: 1020ms;
-  --neo-stamp-arrest-stamp-duration: 480ms;
-  --neo-stamp-killed-shadow-duration: 780ms;
-  --neo-stamp-killed-glint-duration: 760ms;
-  --neo-stamp-exposed-focus-duration: 760ms;
-  --neo-stamp-alibi-scan-duration: 860ms;
+  --neo-stamp-ease-impact: cubic-bezier(0.22, 1, 0.36, 1);
+  --neo-stamp-ease-scan: cubic-bezier(0.22, 1, 0.36, 1);
+  --neo-stamp-arrest-bars-duration: 900ms;
+  --neo-stamp-arrest-flash-duration: 960ms;
+  --neo-stamp-arrest-stamp-delay: 760ms;
+  --neo-stamp-arrest-stamp-duration: 680ms;
+  --neo-stamp-killed-shadow-duration: 860ms;
+  --neo-stamp-killed-glint-duration: 880ms;
+  --neo-stamp-exposed-focus-duration: 860ms;
+  --neo-stamp-alibi-scan-duration: 900ms;
 
   /* Tactile Dossier: Clue slips, Clearance tags, Viewfinder */
   --neo-clue-fill: linear-gradient(160deg, #191e29 0%, #10131a 60%, #090b10 100%);

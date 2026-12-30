@@ -23,15 +23,10 @@ for (const [path, url] of Object.entries(portraitModules)) {
  * во всех сборках (dev, GitHub Pages, standalone).
  */
 export const getCharacterPortraitPath = (id: string): string => {
-  const normalized = id.replace(/^.*\/|\.webp$/g, '');
-  if (portraitById[normalized]) {
-    return portraitById[normalized];
-  }
-  try {
-    return new URL(`../assets/characters/${normalized}.webp`, import.meta.url).href;
-  } catch {
-    return '';
-  }
+  if (!id) return '';
+  const normalized = id.trim().replace(/^.*\/|\.webp$/g, '');
+  if (!normalized) return '';
+  return portraitById[normalized] ?? '';
 };
 
 /**

@@ -1,8 +1,9 @@
 // @vitest-environment jsdom
 import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, act, cleanup } from '@testing-library/react';
+import { render, screen, act, cleanup, fireEvent } from '@testing-library/react';
 import { SuspenseOverlay } from '../SuspenseOverlay';
 import { useSuspenseClimax } from '../../../hooks/useSuspenseClimax';
+import { getCharacterPortraitPath } from '../../../constants/characterImages';
 import { createInitialState } from '../../../utils/gameLogic';
 import {
   KILL_SUSPENSE_BUILDUP_MS,
@@ -341,5 +342,49 @@ describe('SuspenseOverlay & useSuspenseClimax', () => {
     expect(missLogClimax?.outcome).toBe('alibi');
     rerender(<SuspenseOverlay climax={missLogClimax} reducedMotion />);
     expect(screen.getByTestId('game-suspense-overlay').getAttribute('data-suspense-outcome')).toBe('alibi');
+  });
+
+  it('использует штатный хелпер портретов без loading=lazy, не рендерит битый img для синтетических targetId и показывает fallback при ошибке загрузки', () => {
+    expect(getCharacterPortraitPath('c1')).toBeTruthy();
+    expect(getCharacterPortraitPath('false-accusation')).toBe('');
+    expect(getCharacterPortraitPath('spy-miss-5')).toBe('');
+
+    const { container, rerender } = render(
+      <SuspenseOverlay
+        reducedMotion
+        climax={{
+          targetId: 'c1',
+          targetName: 'Агент Альфа',
+          stampText: 'АРЕСТОВАН',
+          tone: 'threat',
+          outcome: 'caught',
+        }}
+      />
+    );
+
+    const img = container.querySelector('img');
+    expect(img).not.toBeNull();
+    expect(img?.getAttribute('src')).toBe(getCharacterPortraitPath('c1'));
+    expect(img?.getAttribute('loading')).toBeNull();
+
+    // При ошибке загрузки портрета показывается силуэт-fallback вместо битого img
+    fireEvent.error(img!);
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.getByTestId('game-suspense-overlay-portrait-fallback')).toBeDefined();
+
+    // Для синтетического targetId без реального персонажа битый img не рендерится
+    rerender(
+      <SuspenseOverlay
+        reducedMotion
+        climax={{
+          targetId: 'spy-miss-5',
+          stampText: 'АЛИБИ',
+          tone: 'law',
+          outcome: 'alibi',
+        }}
+      />
+    );
+    expect(container.querySelector('img')).toBeNull();
+    expect(screen.queryByTestId('game-suspense-overlay-portrait-fallback')).toBeNull();
   });
 });

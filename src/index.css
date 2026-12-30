@@ -315,6 +315,7 @@ a,
 .tv-lite .neo-modal-dossier,
 .tv-lite .neo-dossier-folder,
 .tv-lite .neo-clearance-tag,
+.tv-lite .neo-stamp-band,
 .tv-lite .tv-portrait,
 .tv-lite .tv-cinema .tv-cinema-action,
 [data-tv-perf="lite"] [class*="shadow-"],
@@ -324,6 +325,7 @@ a,
 [data-tv-perf="lite"] .neo-modal-dossier,
 [data-tv-perf="lite"] .neo-dossier-folder,
 [data-tv-perf="lite"] .neo-clearance-tag,
+[data-tv-perf="lite"] .neo-stamp-band,
 [data-tv-perf="lite"] .tv-portrait,
 [data-tv-perf="lite"] .tv-cinema .tv-cinema-action {
   box-shadow: none !important;
@@ -364,18 +366,28 @@ a,
   opacity: 0.35;
 }
 
+.tv-lite .neo-enter-dossier,
+.tv-lite .neo-screen-enter,
+[data-tv-perf="lite"] .neo-enter-dossier,
+[data-tv-perf="lite"] .neo-screen-enter {
+  animation: none !important;
+  will-change: auto !important;
+}
+
 .tv-lite .neo-control,
 .tv-lite .neo-btn,
 .tv-lite .neo-card-interactive,
 .tv-lite .neo-dossier-folder,
 .tv-lite .neo-clearance-tag,
 .tv-lite .neo-clue-slip,
+.tv-lite .tv-cinema button,
 [data-tv-perf="lite"] .neo-control,
 [data-tv-perf="lite"] .neo-btn,
 [data-tv-perf="lite"] .neo-card-interactive,
 [data-tv-perf="lite"] .neo-dossier-folder,
 [data-tv-perf="lite"] .neo-clearance-tag,
-[data-tv-perf="lite"] .neo-clue-slip {
+[data-tv-perf="lite"] .neo-clue-slip,
+[data-tv-perf="lite"] .tv-cinema button {
   transition: none !important;
 }
 

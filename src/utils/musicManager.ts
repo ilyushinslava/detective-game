@@ -519,8 +519,10 @@ export class MusicManager {
     this.duckTarget = clamped;
     this.duckStart = this.now();
     this.duckDuration = Math.max(0, durationMs);
-    if (this.duckDuration === 0) {
+    if (this.duckDuration === 0 || (!this.activeDeck && this.fadingOutDecks.length === 0)) {
       this.duckFactor = clamped;
+      this.duckFrom = clamped;
+      this.duckDuration = 0;
       this.applyAllDeckVolumes();
     } else {
       this.ensureAnimationLoop();
@@ -549,6 +551,8 @@ export class MusicManager {
     try {
       deck.audio.pause();
       deck.audio.currentTime = 0;
+      deck.audio.removeAttribute?.("src");
+      deck.audio.load?.();
     } catch {
       // ignore
     }

@@ -35,20 +35,43 @@ export function useSpatialNavigation({
     });
   }, [containerRef]);
 
-  // Установка первоначального фокуса при монтировании (с ожиданием снятия inert, напр. заставки SplashScreen)
+  // Установка первоначального фокуса при монтировании (с ожиданием снятия inert и сетевого оверлея)
   useEffect(() => {
     if (!enabled) return;
     let observer: MutationObserver | null = null;
+    let networkObserver: MutationObserver | null = null;
 
-    const disconnectObserver = () => {
+    const disconnectObservers = () => {
       if (observer) {
         observer.disconnect();
         observer = null;
       }
+      if (networkObserver) {
+        networkObserver.disconnect();
+        networkObserver = null;
+      }
     };
 
     const tryApplyInitialFocus = (): boolean => {
-      if (typeof document === 'undefined' || document.querySelector('[data-tv-network-active]')) return true;
+      if (typeof document === 'undefined') return true;
+      if (document.querySelector('[data-tv-network-active]')) {
+        if (!networkObserver && typeof MutationObserver !== 'undefined' && document.body) {
+          networkObserver = new MutationObserver(() => {
+            if (!document.querySelector('[data-tv-network-active]')) {
+              networkObserver?.disconnect();
+              networkObserver = null;
+              tryApplyInitialFocus();
+            }
+          });
+          networkObserver.observe(document.body, {
+            childList: true,
+            subtree: true,
+            attributes: true,
+            attributeFilter: ['data-tv-network-active'],
+          });
+        }
+        return false;
+      }
       const root = containerRef?.current || document;
       const rootEl = root instanceof Element ? root : document.documentElement;
       const inertAncestor = rootEl.closest('[inert]');
@@ -56,7 +79,8 @@ export function useSpatialNavigation({
         if (!observer && typeof MutationObserver !== 'undefined') {
           observer = new MutationObserver(() => {
             if (!rootEl.closest('[inert]')) {
-              disconnectObserver();
+              observer?.disconnect();
+              observer = null;
               tryApplyInitialFocus();
             }
           });
@@ -71,7 +95,7 @@ export function useSpatialNavigation({
 
       if (initialFocusSelector) {
         const initialEl = root.querySelector<HTMLElement>(initialFocusSelector);
-        if (initialEl) {
+        if (initialEl && !initialEl.hasAttribute('disabled') && !initialEl.closest('[inert]')) {
           initialEl.focus({ preventScroll: preventInitialScroll });
           return true;
         }
@@ -90,7 +114,7 @@ export function useSpatialNavigation({
 
     return () => {
       clearTimeout(timer);
-      disconnectObserver();
+      disconnectObservers();
     };
   }, [enabled, initialFocusSelector, preventInitialScroll, containerRef, getFocusableElements]);
 
@@ -120,7 +144,12 @@ export function useSpatialNavigation({
       const currentActive = document.activeElement as HTMLElement;
       if (!focusables.includes(currentActive)) {
         e.preventDefault();
-        focusables[0].focus();
+        const root = containerRef?.current || document;
+        const preferred = initialFocusSelector
+          ? root.querySelector<HTMLElement>(initialFocusSelector)
+          : null;
+        const fallbackTarget = preferred && focusables.includes(preferred) ? preferred : focusables[0];
+        fallbackTarget.focus();
         return;
       }
 
@@ -175,5 +204,5 @@ export function useSpatialNavigation({
 
     window.addEventListener('keydown', handleKeyDown, true);
     return () => window.removeEventListener('keydown', handleKeyDown, true);
-  }, [containerRef, enabled, getFocusableElements]);
+  }, [containerRef, enabled, getFocusableElements, initialFocusSelector]);
 }

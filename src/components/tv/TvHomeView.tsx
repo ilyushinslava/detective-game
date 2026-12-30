@@ -4,6 +4,7 @@ import { GAME_TITLE } from '../../constants/gameMeta';
 import { ALL_CHARACTERS } from '../../constants/characters';
 import { getCharacterPortraitPath } from '../../constants/characterImages';
 import { soundManager } from '../../utils/audio';
+import { musicManager } from '../../utils/musicManager';
 import { useSpatialNavigation } from '../../hooks/useSpatialNavigation';
 import { Icons } from '../ui/Icons';
 
@@ -38,7 +39,7 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
       <div className="tv-fan" aria-hidden="true">
         {poster.map(({ id }, index) => (
           <div key={id} className="tv-portrait">
-            <img className="size-full object-cover object-top" src={getCharacterPortraitPath(id)} alt="" />
+            <img className="size-full object-cover object-top" src={getCharacterPortraitPath(id)} alt="" decoding="async" />
             <span className="absolute top-[5%] rounded-neo-badge bg-black/80 px-[.35em] font-mono font-bold">
               #{id.replace(/^c/, '').padStart(2, '0')}
             </span>
@@ -54,7 +55,14 @@ export const TvHomeView: React.FC<TvHomeViewProps> = ({ onCreateRoom }) => {
         {g.createRoom}
       </button>
       <div className="flex items-center divide-x divide-white/15">
-        <button type="button" onClick={() => setMuted(soundManager.toggleMute())}>
+        <button
+          type="button"
+          onClick={() => {
+            const nextMuted = soundManager.toggleMute();
+            musicManager.setEnabled(!nextMuted);
+            setMuted(nextMuted);
+          }}
+        >
           {muted ? <Icons.VolumeOff className="size-[1.3em]" /> : <Icons.VolumeOn className="size-[1.3em]" />}
           {muted ? g.unmuteTv : g.muteTv}
         </button>

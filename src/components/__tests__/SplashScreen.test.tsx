@@ -27,3 +27,18 @@ it("releases Enter and Space when the splash starts fading", () => {
     vi.useRealTimers();
   }
 });
+
+it("принимает DPAD_CENTER (keyCode 23) на ТВ и отменяет таймер onComplete при размонтировании", () => {
+  vi.useFakeTimers();
+  const onComplete = vi.fn();
+  const view = render(<SplashScreen isTv onComplete={onComplete} />);
+  try {
+    expect(fireEvent.keyDown(window, { keyCode: 23, cancelable: true })).toBe(false);
+    view.unmount();
+    vi.advanceTimersByTime(500);
+    expect(onComplete).not.toHaveBeenCalled();
+  } finally {
+    vi.clearAllTimers();
+    vi.useRealTimers();
+  }
+});

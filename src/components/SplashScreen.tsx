@@ -18,6 +18,16 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   const [isFading, setIsFading] = useState(false);
   const [isTriggered, setIsTriggered] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
+  const completeTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (completeTimerRef.current) {
+        clearTimeout(completeTimerRef.current);
+        completeTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // Изолируем меню под занавесом от скринридеров и клавиатуры (aria-hidden + inert)
   useEffect(() => {
@@ -68,7 +78,8 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
     triggerHaptic('medium');
 
     setIsFading(true);
-    setTimeout(() => {
+    completeTimerRef.current = setTimeout(() => {
+      completeTimerRef.current = null;
       onComplete();
     }, 400);
   };
@@ -86,7 +97,14 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
   useEffect(() => {
     if (isTriggered) return;
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.code === 'Space' || e.code === 'Enter') {
+      if (
+        e.code === 'Space' ||
+        e.code === 'Enter' ||
+        e.key === 'Enter' ||
+        e.keyCode === 13 ||
+        e.keyCode === 23 ||
+        e.keyCode === 66
+      ) {
         e.preventDefault();
         handleStart();
       }
@@ -106,9 +124,9 @@ export const SplashScreen: React.FC<SplashScreenProps> = ({
       aria-label={isFading ? undefined : t.splash.ariaLabel}
       tabIndex={-1}
       onClick={!isTv ? handleStart : undefined}
-      className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity duration-700 select-none outline-none ${
-        isTv ? 'cursor-default' : 'cursor-pointer'
-      } overflow-hidden ${
+      className={`fixed inset-0 z-curtain flex items-center justify-center bg-background-main transition-opacity ${
+        isTv ? 'duration-200 cursor-default' : 'duration-700 cursor-pointer'
+      } select-none outline-none overflow-hidden ${
         isFading ? 'opacity-0 pointer-events-none' : 'opacity-100'
       }`}
     >

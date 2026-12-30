@@ -21,15 +21,7 @@ import {
 } from "./roleReveal";
 import { Modal } from "./ui/Modal";
 import { Button } from "./ui/Button";
-
-const ROLE_REVEAL_FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
+import { useModalAccessibility } from "../hooks/useModalAccessibility";
 
 export interface RoleRevealModalProps {
   daily?: boolean;
@@ -106,104 +98,17 @@ export const RoleRevealModal = ({
   const modalRootRef = useRef<HTMLDivElement>(null);
   const dialogRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        if (fullscreenImage) {
-          e.preventDefault();
-          e.stopPropagation();
-          setFullscreenImage(null);
-          return;
-        }
-        if (showExitConfirm) {
-          return;
-        }
-        if (onCancelMatch) {
-          e.preventDefault();
-          e.stopPropagation();
-          setShowExitConfirm(true);
-        }
-        return;
-      }
-
-      if (e.key === "Tab" && !fullscreenImage && !showExitConfirm) {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        const focusables = Array.from(
-          dialog.querySelectorAll<HTMLElement>(ROLE_REVEAL_FOCUSABLE_SELECTOR)
-        ).filter(
-          (el) =>
-            !el.hasAttribute("hidden") &&
-            el.getAttribute("aria-hidden") !== "true" &&
-            el.getAttribute("tabindex") !== "-1"
-        );
-        if (focusables.length === 0) {
-          e.preventDefault();
-          dialog.focus({ preventScroll: true });
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-        if (e.shiftKey) {
-          if (!dialog.contains(active) || active === first || active === dialog) {
-            e.preventDefault();
-            last.focus({ preventScroll: true });
-          }
-        } else if (!dialog.contains(active) || active === last) {
-          e.preventDefault();
-          first.focus({ preventScroll: true });
-        }
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => window.removeEventListener("keydown", handleKeyDown);
-  }, [fullscreenImage, showExitConfirm, onCancelMatch]);
-
-  useEffect(() => {
-    if (fullscreenImage || showExitConfirm) return;
-    const rafId = window.requestAnimationFrame(() => {
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      if (document.activeElement && dialog.contains(document.activeElement)) return;
-      const focusables = Array.from(
-        dialog.querySelectorAll<HTMLElement>(ROLE_REVEAL_FOCUSABLE_SELECTOR)
-      ).filter(
-        (el) =>
-          !el.hasAttribute("hidden") &&
-          el.getAttribute("aria-hidden") !== "true" &&
-          el.getAttribute("tabindex") !== "-1"
-      );
-      if (focusables.length > 0) {
-        focusables[0].focus({ preventScroll: true });
-      } else {
-        dialog.focus({ preventScroll: true });
-      }
-    });
-    return () => window.cancelAnimationFrame(rafId);
-  }, [phase, fullscreenImage, showExitConfirm]);
-
-  // Фикс сдвига вьюпорта на iOS после закрытия полноэкранного фото персонажа
-  useEffect(() => {
-    if (fullscreenImage !== null || typeof window === "undefined") return;
-    const resetViewportScroll = () => {
-      if (import.meta.env.MODE !== "test") {
-        window.scrollTo(0, 0);
-      }
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-      if (modalRootRef.current) {
-        modalRootRef.current.scrollTop = 0;
-      }
-    };
-    resetViewportScroll();
-    const raf = requestAnimationFrame(resetViewportScroll);
-    const timer = setTimeout(resetViewportScroll, 180);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(timer);
-    };
-  }, [fullscreenImage]);
+  useModalAccessibility({
+    isOpen: !fullscreenImage && !showExitConfirm,
+    dialogRef,
+    onClose: onCancelMatch ? () => setShowExitConfirm(true) : undefined,
+    restoreFocus: false,
+    focusDeps: [phase],
+    resetScrollOnClose: true,
+    scrollResetActive: fullscreenImage === null,
+    scrollContainerRef: modalRootRef,
+    scrollResetDelayMs: 180,
+  });
 
   // Онлайн-ожидание и АФК-таймер
   const [isWaitingRemote, setIsWaitingRemote] = useState(false);

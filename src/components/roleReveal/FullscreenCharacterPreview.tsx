@@ -1,8 +1,9 @@
 import { useTranslation } from "../../i18n/context";
-import React, { useEffect, useRef } from "react";
+import React, { useRef } from "react";
 import { createPortal } from "react-dom";
 import { motion, AnimatePresence, useReducedMotion } from "framer-motion";
 import { NEO_MODAL_DURATION, NEO_MODAL_EASE } from "../ui/Modal";
+import { useModalAccessibility } from "../../hooks/useModalAccessibility";
 
 export interface FullscreenCharacterPreviewProps {
   character: { id: string; name: string; url: string } | null;
@@ -15,54 +16,25 @@ export const FullscreenCharacterPreview: React.FC<FullscreenCharacterPreviewProp
 }) => {
   const { t: { gameplay: g } } = useTranslation();
   const shouldReduceMotion = useReducedMotion();
-  const previousFocusRef = useRef<HTMLElement | null>(null);
+  const dialogRef = useRef<HTMLDivElement | null>(null);
   const modalTransition = {
     duration: shouldReduceMotion ? 0 : NEO_MODAL_DURATION,
     ease: NEO_MODAL_EASE,
   };
 
-  useEffect(() => {
-    if (!character) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === "Escape") {
-        e.preventDefault();
-        e.stopPropagation();
-        onClose();
-      }
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      window.removeEventListener("keydown", handleKeyDown);
-      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
-        previousFocusRef.current.focus();
-      }
-    };
-  }, [character, onClose]);
-
-  useEffect(() => {
-    if (character) return;
-    if (typeof window === "undefined") return;
-    const resetViewport = () => {
-      if (import.meta.env.MODE !== "test") {
-        window.scrollTo(0, 0);
-      }
-      document.documentElement.scrollTop = 0;
-      document.body.scrollTop = 0;
-    };
-    resetViewport();
-    const raf = requestAnimationFrame(resetViewport);
-    const timer = setTimeout(resetViewport, 160);
-    return () => {
-      cancelAnimationFrame(raf);
-      clearTimeout(timer);
-    };
-  }, [character]);
+  useModalAccessibility({
+    isOpen: Boolean(character),
+    dialogRef,
+    onClose,
+    resetScrollOnClose: true,
+  });
 
   const content = (
     <AnimatePresence>
       {character && (
         <motion.div
+          ref={dialogRef}
+          tabIndex={-1}
           role="dialog"
           aria-modal="true"
           aria-label={character.name}

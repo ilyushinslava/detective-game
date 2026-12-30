@@ -1,73 +1,30 @@
 import { useTranslation } from "../../i18n/context";
 import { selectGateway } from "../../config/gatewaySession";
-import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import React, { useEffect, useRef, useState } from "react";
 import { Html5Qrcode, Html5QrcodeSupportedFormats } from "html5-qrcode";
 import { soundManager } from "../../utils/audio";
 import { hapticSelection, hapticSuccess } from "../../utils/haptics";
 import { Button } from "../ui/Button";
+import {
+  useQrCameraZoom,
+  getAvailableZoomPresets,
+  getNearestZoomPreset,
+  clampPinchZoom,
+  type ExtendedTrackConstraintSet,
+} from "./useQrCameraZoom";
+import { useQrScannerShutdown } from "./useQrScannerShutdown";
 
-interface ZoomCapabilities {
-  min: number;
-  max: number;
-  step: number;
-}
+export { getAvailableZoomPresets, getNearestZoomPreset, clampPinchZoom };
 
 type ExtendedTrackCapabilities = MediaTrackCapabilities & {
   zoom?: { min: number; max: number; step?: number };
   focusMode?: string[];
 };
 
-type ExtendedTrackConstraintSet = MediaTrackConstraintSet & {
-  zoom?: number;
-  focusMode?: string;
-};
-
-const ZOOM_PRESETS = [1, 2, 3] as const;
-const PINCH_ZOOM_THROTTLE_MS = 50;
-
-export function getNearestZoomPreset(presets: number[], zoomValue: number): number | null {
-  if (presets.length === 0) return null;
-  let nearest = presets[0];
-  let minDiff = Math.abs(zoomValue - nearest);
-  for (let i = 1; i < presets.length; i++) {
-    const diff = Math.abs(zoomValue - presets[i]);
-    if (diff < minDiff) {
-      minDiff = diff;
-      nearest = presets[i];
-    }
-  }
-  return nearest;
-}
-
-export function clampPinchZoom(
-  startZoom: number,
-  startDistance: number,
-  currentDistance: number,
-  capabilities: ZoomCapabilities
-): number {
-  if (!(startDistance > 0) || !(currentDistance > 0)) {
-    return Math.min(capabilities.max, Math.max(capabilities.min, startZoom));
-  }
-  const scaled = startZoom * (currentDistance / startDistance);
-  return Math.min(capabilities.max, Math.max(capabilities.min, scaled));
-}
-
 export function getQrBoxSize(viewfinderWidth: number, viewfinderHeight: number): { width: number; height: number } {
   const minEdge = Math.floor(Math.min(viewfinderWidth, viewfinderHeight));
   const size = Math.min(minEdge, Math.max(100, Math.floor(minEdge * 0.78)));
   return { width: size, height: size };
-}
-
-export function getAvailableZoomPresets(capabilities: ZoomCapabilities | null): number[] {
-  if (!capabilities || !(capabilities.max > capabilities.min)) return [];
-  const levels = ZOOM_PRESETS.filter((z) => z >= capabilities.min && z <= capabilities.max);
-  if (levels.length === 0) {
-    return [Number(capabilities.min.toFixed(1)), Number(capabilities.max.toFixed(1))];
-  }
-  if (levels.length === 1 && capabilities.max > levels[0]) {
-    levels.push(Number(capabilities.max.toFixed(1)) as 1 | 2 | 3);
-  }
-  return Array.from(new Set(levels));
 }
 
 export function parseQrRoomCode(decodedText: string): string | null {
@@ -126,8 +83,6 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   const [isInitializing, setIsInitializing] = useState<boolean>(true);
   const [scanHint, setScanHint] = useState<string | null>(null);
   const [restartEpoch, setRestartEpoch] = useState<number>(0);
-  const [zoomCapabilities, setZoomCapabilities] = useState<ZoomCapabilities | null>(null);
-  const [zoomValue, setZoomValue] = useState<number>(1);
   const scannerRef = useRef<Html5Qrcode | null>(null);
   const videoTrackRef = useRef<MediaStreamTrack | null>(null);
   const activeStreamRef = useRef<MediaStream | null>(null);
@@ -137,201 +92,30 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
   const onScanSuccessRef = useRef(onScanSuccess);
   onScanSuccessRef.current = onScanSuccess;
   const hintTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const zoomValueRef = useRef<number>(1);
-  const pinchStateRef = useRef<{ startDistance: number; startZoom: number } | null>(null);
-  const lastZoomApplyTimeRef = useRef<number>(0);
-  const pendingZoomRafRef = useRef<number | null>(null);
-  const pendingZoomValueRef = useRef<number | null>(null);
   const containerId = useRef<string>(`qr-reader-${Math.random().toString(36).substring(2, 9)}`);
 
-  const zoomPresets = useMemo(() => getAvailableZoomPresets(zoomCapabilities), [zoomCapabilities]);
-  const nearestZoomPreset = useMemo(
-    () => getNearestZoomPreset(zoomPresets, zoomValue),
-    [zoomPresets, zoomValue]
-  );
+  const {
+    zoomValue,
+    zoomPresets,
+    nearestZoomPreset,
+    applyCameraZoom,
+    handleTouchStart,
+    handleTouchMove,
+    handleTouchEnd,
+    handleTouchCancel,
+    cancelPendingZoomRaf,
+    resetZoomGestures,
+    resetZoomCapabilities,
+    initZoomFromTrack,
+  } = useQrCameraZoom(videoTrackRef);
 
-  const commitTrackZoom = useCallback((clampedZoom: number) => {
-    const track = videoTrackRef.current;
-    if (!track || typeof track.applyConstraints !== "function") return;
-    lastZoomApplyTimeRef.current = Date.now();
-    try {
-      const constraints: MediaTrackConstraints = {
-        advanced: [{ zoom: clampedZoom } as ExtendedTrackConstraintSet],
-      };
-      void track.applyConstraints(constraints).catch(() => {});
-    } catch {}
-  }, []);
-
-  const cancelPendingZoomRaf = useCallback(() => {
-    if (pendingZoomRafRef.current !== null) {
-      cancelAnimationFrame(pendingZoomRafRef.current);
-      pendingZoomRafRef.current = null;
-    }
-  }, []);
-
-  const flushPendingZoom = useCallback(() => {
-    cancelPendingZoomRaf();
-    const pending = pendingZoomValueRef.current;
-    if (pending !== null) {
-      pendingZoomValueRef.current = null;
-      commitTrackZoom(pending);
-    }
-  }, [cancelPendingZoomRaf, commitTrackZoom]);
-
-  const scheduleTrackZoom = useCallback(
-    (clampedZoom: number) => {
-      const elapsed = Date.now() - lastZoomApplyTimeRef.current;
-      if (elapsed >= PINCH_ZOOM_THROTTLE_MS) {
-        cancelPendingZoomRaf();
-        pendingZoomValueRef.current = null;
-        commitTrackZoom(clampedZoom);
-        return;
-      }
-
-      pendingZoomValueRef.current = clampedZoom;
-      if (pendingZoomRafRef.current === null) {
-        const tick = () => {
-          pendingZoomRafRef.current = null;
-          const pending = pendingZoomValueRef.current;
-          if (pending === null) return;
-          if (Date.now() - lastZoomApplyTimeRef.current >= PINCH_ZOOM_THROTTLE_MS) {
-            pendingZoomValueRef.current = null;
-            commitTrackZoom(pending);
-          } else {
-            pendingZoomRafRef.current = requestAnimationFrame(tick);
-          }
-        };
-        pendingZoomRafRef.current = requestAnimationFrame(tick);
-      }
-    },
-    [cancelPendingZoomRaf, commitTrackZoom]
-  );
-
-  const applyCameraZoom = useCallback(
-    (nextZoom: number) => {
-      const caps = zoomCapabilities;
-      if (!videoTrackRef.current || !caps) return;
-      const clamped = Math.min(caps.max, Math.max(caps.min, nextZoom));
-      cancelPendingZoomRaf();
-      pendingZoomValueRef.current = null;
-      zoomValueRef.current = clamped;
-      setZoomValue(clamped);
-      hapticSelection();
-      commitTrackZoom(clamped);
-    },
-    [zoomCapabilities, cancelPendingZoomRaf, commitTrackZoom]
-  );
-
-  const handleTouchStart = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      if (!zoomCapabilities || e.touches.length !== 2) return;
-      const [t1, t2] = [e.touches[0], e.touches[1]];
-      const distance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      if (distance > 0) {
-        pinchStateRef.current = {
-          startDistance: distance,
-          startZoom: zoomValueRef.current,
-        };
-      }
-    },
-    [zoomCapabilities]
-  );
-
-  const handleTouchMove = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      const pinch = pinchStateRef.current;
-      if (!pinch || !zoomCapabilities || e.touches.length !== 2) return;
-      const [t1, t2] = [e.touches[0], e.touches[1]];
-      const currentDistance = Math.hypot(t2.clientX - t1.clientX, t2.clientY - t1.clientY);
-      if (!(currentDistance > 0)) return;
-      const clamped = clampPinchZoom(pinch.startZoom, pinch.startDistance, currentDistance, zoomCapabilities);
-      zoomValueRef.current = clamped;
-      setZoomValue(clamped);
-      scheduleTrackZoom(clamped);
-    },
-    [zoomCapabilities, scheduleTrackZoom]
-  );
-
-  const handleTouchEnd = useCallback(
-    (e: React.TouchEvent<HTMLDivElement>) => {
-      if (e.touches.length < 2 && pinchStateRef.current) {
-        pinchStateRef.current = null;
-        flushPendingZoom();
-      }
-    },
-    [flushPendingZoom]
-  );
-
-  const handleTouchCancel = useCallback(() => {
-    pinchStateRef.current = null;
-    cancelPendingZoomRaf();
-    pendingZoomValueRef.current = null;
-  }, [cancelPendingZoomRaf]);
-
-  const stopMediaTracks = useCallback(() => {
-    try {
-      const track = videoTrackRef.current;
-      if (track && typeof track.stop === "function") {
-        track.stop();
-      }
-    } catch {}
-    videoTrackRef.current = null;
-
-    try {
-      const stream = activeStreamRef.current;
-      if (stream && typeof stream.getTracks === "function") {
-        stream.getTracks().forEach((t) => {
-          try {
-            t.stop();
-          } catch {}
-        });
-      }
-    } catch {}
-    activeStreamRef.current = null;
-
-    try {
-      const videos = readerContainerRef.current?.querySelectorAll("video");
-      videos?.forEach((video) => {
-        const srcStream = video.srcObject as MediaStream | null;
-        if (srcStream && typeof srcStream.getTracks === "function") {
-          srcStream.getTracks().forEach((t) => {
-            try {
-              t.stop();
-            } catch {}
-          });
-        }
-        try {
-          video.pause();
-          video.srcObject = null;
-        } catch {}
-      });
-    } catch {}
-  }, []);
-
-  const stopScannerInstance = useCallback(
-    (instance: Html5Qrcode | null) => {
-      stopMediaTracks();
-      if (!instance) return;
-      try {
-        const stopPromise = instance.isScanning ? instance.stop() : Promise.resolve();
-        void Promise.resolve(stopPromise)
-          .catch(() => {})
-          .finally(() => {
-            if (isStoppedRef.current || scannerRef.current === instance) {
-              stopMediaTracks();
-            }
-            try {
-              instance.clear();
-            } catch {}
-          });
-      } catch {
-        try {
-          instance.clear();
-        } catch {}
-      }
-    },
-    [stopMediaTracks]
-  );
+  const { stopScannerInstance } = useQrScannerShutdown({
+    scannerRef,
+    videoTrackRef,
+    activeStreamRef,
+    readerContainerRef,
+    isStoppedRef,
+  });
 
   useEffect(() => {
     let cancelled = false;
@@ -355,9 +139,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         cancelled = true;
         isStoppedRef.current = true;
         clearFallbackLoop();
-        cancelPendingZoomRaf();
-        pendingZoomValueRef.current = null;
-        pinchStateRef.current = null;
+        resetZoomGestures();
         stopScannerInstance(html5QrCode ?? scannerRef.current);
       } else if (document.visibilityState === "visible" && !hasScannedRef.current) {
         setRestartEpoch((n) => n + 1);
@@ -390,7 +172,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
     setIsInitializing(true);
     setCameraError(null);
     setScanHint(null);
-    setZoomCapabilities(null);
+    resetZoomCapabilities();
 
     try {
       // Отключаем экспериментальный BarcodeDetector: на iOS Safari и ряде Android WebView
@@ -582,22 +364,7 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
                   .catch(() => {});
               }
 
-              if (
-                caps?.zoom &&
-                typeof caps.zoom.min === "number" &&
-                typeof caps.zoom.max === "number" &&
-                caps.zoom.max > caps.zoom.min
-              ) {
-                const step = typeof caps.zoom.step === "number" && caps.zoom.step > 0 ? caps.zoom.step : 0.1;
-                setZoomCapabilities({ min: caps.zoom.min, max: caps.zoom.max, step });
-                const settings = (typeof track.getSettings === "function"
-                  ? track.getSettings()
-                  : {}) as MediaTrackSettings & { zoom?: number };
-                const currentZoom =
-                  typeof settings.zoom === "number" ? settings.zoom : Math.max(caps.zoom.min, Math.min(caps.zoom.max, 1));
-                zoomValueRef.current = currentZoom;
-                setZoomValue(currentZoom);
-              }
+              initZoomFromTrack(track, caps?.zoom);
             }
           } catch {}
 
@@ -625,15 +392,20 @@ export const QrCameraScanner: React.FC<QrCameraScannerProps> = ({
         clearTimeout(hintTimerRef.current);
         hintTimerRef.current = null;
       }
-      cancelPendingZoomRaf();
-      pendingZoomValueRef.current = null;
-      pinchStateRef.current = null;
+      resetZoomGestures();
       stopScannerInstance(html5QrCode);
       if (scannerRef.current === html5QrCode) {
         scannerRef.current = null;
       }
     };
-  }, [restartEpoch, cancelPendingZoomRaf, stopScannerInstance]);
+  }, [
+    restartEpoch,
+    cancelPendingZoomRaf,
+    resetZoomGestures,
+    resetZoomCapabilities,
+    initZoomFromTrack,
+    stopScannerInstance,
+  ]);
 
   return (
     <div

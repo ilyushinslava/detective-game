@@ -2,6 +2,7 @@ import { useTranslation } from "../../i18n/context";
 import React, { useEffect, useId, useRef } from 'react';
 import { createPortal } from 'react-dom';
 import { motion, AnimatePresence, useReducedMotion } from 'framer-motion';
+import { useModalAccessibility } from '../../hooks/useModalAccessibility';
 
 export const NEO_MODAL_EASE = [0.22, 1, 0.36, 1] as const;
 export const NEO_MODAL_DURATION = 0.24;
@@ -134,23 +135,6 @@ export const closeTopModal = (): boolean => {
   return false;
 };
 
-const FOCUSABLE_SELECTOR = [
-  'button:not([disabled])',
-  '[href]',
-  'input:not([disabled])',
-  'select:not([disabled])',
-  'textarea:not([disabled])',
-  '[tabindex]:not([tabindex="-1"])',
-].join(', ');
-
-const getFocusableElements = (container: HTMLElement): HTMLElement[] =>
-  Array.from(container.querySelectorAll<HTMLElement>(FOCUSABLE_SELECTOR)).filter(
-    (el) =>
-      !el.hasAttribute('hidden') &&
-      el.getAttribute('aria-hidden') !== 'true' &&
-      el.getAttribute('tabindex') !== '-1'
-  );
-
 export interface ModalProps {
   isOpen: boolean;
   onClose?: () => void;
@@ -198,7 +182,6 @@ export const Modal: React.FC<ModalProps> = ({
   const titleId = useId();
   const dialogRef = useRef<HTMLDivElement | null>(null);
   const backdropRef = useRef<HTMLDivElement | null>(null);
-  const previousFocusRef = useRef<HTMLElement | null>(null);
   const modalIdRef = useRef<symbol | null>(null);
   const onCloseRef = useRef(onClose);
   onCloseRef.current = onClose;
@@ -260,66 +243,13 @@ export const Modal: React.FC<ModalProps> = ({
     };
   }, [isOpen]);
 
-  useEffect(() => {
-    if (!isOpen) return;
-    previousFocusRef.current = document.activeElement instanceof HTMLElement ? document.activeElement : null;
-    const rafId = window.requestAnimationFrame(() => {
-      const dialog = dialogRef.current;
-      if (!dialog) return;
-      if (document.activeElement && document.activeElement !== dialog && dialog.contains(document.activeElement)) return;
-      const focusables = getFocusableElements(dialog);
-      if (focusables.length > 0) {
-        focusables[0].focus({ preventScroll: true });
-      } else {
-        dialog.focus({ preventScroll: true });
-      }
-    });
-    return () => {
-      window.cancelAnimationFrame(rafId);
-      if (previousFocusRef.current && previousFocusRef.current.isConnected) {
-        previousFocusRef.current.focus();
-      }
-    };
-  }, [isOpen]);
-
-  useEffect(() => {
-    if (!isOpen) return;
-    const modalId = modalIdRef.current!;
-    const handleKeyDown = (e: KeyboardEvent) => {
-      if (!isTopModal(modalId)) return;
-      if (e.key === 'Escape' && onClose) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.stopImmediatePropagation?.();
-        onClose();
-        return;
-      }
-      if (e.key === 'Tab') {
-        const dialog = dialogRef.current;
-        if (!dialog) return;
-        const focusables = getFocusableElements(dialog);
-        if (focusables.length === 0) {
-          e.preventDefault();
-          dialog.focus({ preventScroll: true });
-          return;
-        }
-        const first = focusables[0];
-        const last = focusables[focusables.length - 1];
-        const active = document.activeElement;
-        if (e.shiftKey) {
-          if (!dialog.contains(active) || active === first || active === dialog) {
-            e.preventDefault();
-            last.focus({ preventScroll: true });
-          }
-        } else if (!dialog.contains(active) || active === last) {
-          e.preventDefault();
-          first.focus({ preventScroll: true });
-        }
-      }
-    };
-    window.addEventListener('keydown', handleKeyDown);
-    return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isOpen, onClose]);
+  useModalAccessibility({
+    isOpen,
+    dialogRef,
+    onClose,
+    shouldHandleKeyDown: () => isTopModal(modalIdRef.current!),
+    stopImmediatePropagationOnEscape: true,
+  });
 
   const content = (
     <AnimatePresence>
